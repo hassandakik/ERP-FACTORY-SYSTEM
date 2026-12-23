@@ -2484,11 +2484,11 @@
     },
     {
       "path": "server/services/hmdConnector/businessWrites.ts",
-      "blobSha": "f32d69dc1a8055db9cd341c69c363f3bc661cf0b"
+      "blobSha": "7ec5c9cd9d7b0ec0210eaba7142f022a65a524bd"
     },
     {
       "path": "tests/hmd-business-writes.database.test.ts",
-      "blobSha": "97f2cd41218db1121e77defd14441955164a419f"
+      "blobSha": "af0329acff718f51a69802c9af631f840181d76e"
     },
     {
       "path": "server/routes/ledger/ledgerAccountCreate.ts",
@@ -2504,7 +2504,7 @@
     },
     {
       "path": "server/services/hmdConnector/businessReverse.ts",
-      "blobSha": "fed0be07a46ab36ff5288fcfa8558b4bc0a41894"
+      "blobSha": "9be569a0aab25c45901197059fca84a012b5a2f8"
     },
     {
       "path": "server/services/hmdConnector/businessFinalize.ts",
@@ -2821,6 +2821,30 @@
     {
       "path": "server/services/payroll/factoryPayrollUpdate.ts",
       "blobSha": "afc089b38adebc66c53d53cae18c27967d0a9808"
+    },
+    {
+      "path": "server/services/hmdConnector/businessContract.ts",
+      "blobSha": "dfed2607c13f7c070ff289451964405f8a0349ef"
+    },
+    {
+      "path": "server/services/hmdConnector/businessRetail.ts",
+      "blobSha": "d8ac0750342603ff72827b6e10cf66ea594d1ee3"
+    },
+    {
+      "path": "server/middleware/productionBonusVoucherBoundary.ts",
+      "blobSha": "21d4671350f8bf27fed9b59b8e8959c4057eb3e1"
+    },
+    {
+      "path": "server/routes/factory/docs-users/daybookVoucherVoid.ts",
+      "blobSha": "fdf679b067fad11d3d22028e113972b3386740a8"
+    },
+    {
+      "path": "server/routes/registerRetailProductCatalogRoutes.ts",
+      "blobSha": "c0dee5d1c20896a44f3e1c412492f22dadac44ed"
+    },
+    {
+      "path": "server/routes/rental/shared/monthly-rows.ts",
+      "blobSha": "7f41fb21771defda7d492f9a604e16bef306d7c4"
     }
   ]
 }

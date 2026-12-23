@@ -81,7 +81,7 @@ describe("ledger actions", () => {
             companyId,
           ]);
         expect(permits(access, rule, true)).toBe(false);
-        expect(permits({ ...access, companyType: "retail" }, rule, false)).toBe(false);
+        expect(permits({ ...access, companyType: "wrong" }, rule, false)).toBe(false);
         expect(permits({ ...access, can: (_, verb) => verb !== action }, rule, false)).toBe(false);
         const actor = { employeeId, authEpoch: "a", enrollmentEpoch: "e", familyId: "f", clientId: "c", resource: "r" };
         async function journal(): Promise<Record<string, Json>> {
@@ -122,7 +122,8 @@ describe("ledger actions", () => {
         const rental = resource.endsWith(".rentals");
         const module = companyType.toUpperCase();
         async function unit(): Promise<Record<string, Json>> {
-          if (action === "create") return { unitType: "SHOP", unitNumber: "U1", locationGroup: "A" };
+          if (action === "create" && companyType !== "properties")
+            return { unitType: "SHOP", unitNumber: "U1", locationGroup: "A" };
           const unitId = Number(
             (
               await db.query(
@@ -131,6 +132,13 @@ describe("ledger actions", () => {
               )
             ).rows[0].id
           );
+          if (companyType === "properties")
+            return {
+              unitId,
+              tenantName: "Test Tenant",
+              startDate: new Date().toISOString().slice(0, 10),
+              rentalAmount: "200",
+            };
           return action === "edit" ? { unitId, notes: "New notes" } : { unitId };
         }
         const party = resource === "erp.parties" || resource === "erp.suppliers.edit";
@@ -427,43 +435,53 @@ describe("ledger actions", () => {
           ).rows[0].id;
           return { payrollId, txDate, deductions: "20", overtimePay: "10", expectedNet: "300" };
         }
-        const request: Record<string, Json> = payroll
-          ? await payrollFixture()
-          : invoice
-            ? await invoiceFixture()
-            : mix
-              ? await mixFixture()
-              : raw
-                ? await rawFixture()
-                : purchasing
-                  ? await purchasingFixture(db, companyId, kind)
-                  : inventory
-                    ? await inventoryFixture(db, companyId, loaded)
-                    : factoryContainer
-                      ? await factoryContainerInput()
-                      : documentEntry
-                        ? await daybookInput()
-                        : stock
-                          ? await stockInput()
-                          : loading
-                            ? await loadingInput()
-                            : worker
-                              ? await workerInput()
-                              : pressing
-                                ? { day: "2025-01-02", hour: 10, targetKgPerHour: 850 }
-                                : remove || changeDate || proforma || action === "approve"
-                                  ? await orderInput()
-                                  : party
-                                    ? await contact()
-                                    : rental
-                                      ? await unit()
-                                      : action === "reverse" || optional
-                                        ? await journal()
-                                        : action === "create"
-                                          ? { name: "Created", code: "NEWLED", accountType: "Asset" }
-                                          : action === "edit"
-                                            ? { name: "Renamed", accountId }
-                                            : { accountId };
+        const voidJournal = resource === "factory.daybook" && action === "void";
+        const request: Record<string, Json> = voidJournal
+          ? { voucherId: (await journal()).voucherId }
+          : resource === "retail.products"
+            ? {
+                name: "Coat",
+                brandName: "Winter",
+                code: "WT",
+                variants: [{ size: "M", color: "blue", cost: "10", sellingPrice: "18" }],
+              }
+            : payroll
+              ? await payrollFixture()
+              : invoice
+                ? await invoiceFixture()
+                : mix
+                  ? await mixFixture()
+                  : raw
+                    ? await rawFixture()
+                    : purchasing
+                      ? await purchasingFixture(db, companyId, kind)
+                      : inventory
+                        ? await inventoryFixture(db, companyId, loaded)
+                        : factoryContainer
+                          ? await factoryContainerInput()
+                          : documentEntry
+                            ? await daybookInput()
+                            : stock
+                              ? await stockInput()
+                              : loading
+                                ? await loadingInput()
+                                : worker
+                                  ? await workerInput()
+                                  : pressing
+                                    ? { day: "2025-01-02", hour: 10, targetKgPerHour: 850 }
+                                    : remove || changeDate || proforma || action === "approve"
+                                      ? await orderInput()
+                                      : party
+                                        ? await contact()
+                                        : rental
+                                          ? await unit()
+                                          : action === "reverse" || optional
+                                            ? await journal()
+                                            : action === "create"
+                                              ? { name: "Created", code: "NEWLED", accountType: "Asset" }
+                                              : action === "edit"
+                                                ? { name: "Renamed", accountId }
+                                                : { accountId };
         function invocation(suffix: string, input: Json) {
           const op = layer.tools.find((t) => t.operation.id === base + suffix)?.operation;
           if (!op) throw Error(base);
@@ -522,6 +540,26 @@ describe("ledger actions", () => {
           await expect(post.run()).rejects.toThrow();
           await db.query("rollback to before_write");
           expect(await count()).toBe(action === "delete" ? 1 : 0);
+          return;
+        }
+        if (resource === "retail.products") {
+          expect(
+            (await db.query("select barcode from retail_product_variants where company_id=$1", [companyId])).rows[0]
+              .barcode
+          ).toBeTruthy();
+          await expect(post.run()).rejects.toThrow();
+          return;
+        }
+        if (voidJournal) {
+          expect(
+            (
+              await db.query(
+                "select id from factory_daybook_entries where company_id=$1 and tx_type='JOURNAL_VOIDED'",
+                [companyId]
+              )
+            ).rowCount
+          ).toBe(1);
+          await expect(post.run()).rejects.toThrow();
           return;
         }
         if (payroll) {
@@ -760,6 +798,17 @@ describe("ledger actions", () => {
           await expect(post.run()).rejects.toThrow();
           await db.query("rollback to before_write");
           expect((await db.query("select id from ledger_accounts where company_id=$1", [companyId])).rowCount).toBe(1);
+          return;
+        }
+        if (resource === "properties.rentals") {
+          expect(
+            (
+              await db.query("select id from property_monthly_ledger where company_id=$1 and expected_amount=200", [
+                companyId,
+              ])
+            ).rowCount
+          ).toBe(1);
+          await expect(post.run()).rejects.toThrow();
           return;
         }
         if (rental) {

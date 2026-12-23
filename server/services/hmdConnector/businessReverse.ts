@@ -1,3 +1,8 @@
+import { voidDaybookVoucherTx } from "../../routes/factory/docs-users/daybookVoucherVoid";
+import { isProductionBonusVoucher } from "../../middleware/productionBonusVoucherBoundary";
+import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
+import { vouchers } from "@shared/schema";
+import { eq, and, isNull } from "drizzle-orm";
 import { requireStandaloneJournal } from "./businessJournalGuard";
 import { closedObject } from "hmd-system-connector/mcp/schema";
 import { SecurityFault, type Json } from "hmd-system-connector/security";
@@ -102,4 +107,42 @@ export async function reversalPlan(db: PoolClient, employeeId: string, companyId
     return "factory-reversal-" + companyId + "-" + id;
   }
   return { summary, revision: JSON.stringify(original), apply };
+}
+
+export async function voidJournalPlan(db: PoolClient, u: string, companyId: number, input: Json) {
+  const tx = connectorTransaction(db),
+    actor = await administrator(tx, companyId, u);
+  const { voucherId } = input as { voucherId: number };
+  const today = await companyBusinessDate(companyId, tx);
+  const checked = await reversalPlan(db, u, companyId, { voucherId, reversalDate: today, reason: "Daybook void" });
+  const scope = and(eq(vouchers.companyId, companyId), eq(vouchers.id, voucherId), isNull(vouchers.deletedAt));
+  const [voucher] = await tx.select().from(vouchers).where(scope).for("update");
+  if (
+    !voucher ||
+    voucherMutationBlockReason(voucher) ||
+    /^(PAYMENT|RECEIPT)-/.test(voucher.voucherNumber || "") ||
+    (await isProductionBonusVoucher(voucherId, tx))
+  )
+    reject();
+  await openPeriodRevision(tx, companyId, voucher.voucherDate);
+  if (voucher.effectiveDate) await openPeriodRevision(tx, companyId, voucher.effectiveDate);
+  if (
+    (
+      await db.query(
+        "select id from factory_daybook_entries where company_id=$1 and reference_table='vouchers' and reference_id=$2 for update",
+        [companyId, voucherId]
+      )
+    ).rowCount
+  )
+    reject();
+  return {
+    summary: { ...checked.summary, today, voucherId },
+    revision: JSON.stringify([checked.revision, voucher, today]),
+    async apply() {
+      if (await voidDaybookVoucherTx(tx, { actor, companyId, voucherId, voucher, today, daybookEntryId: null }))
+        reject();
+      if ((await tx.select().from(vouchers).where(scope)).length) reject();
+      return "daybook-void-" + companyId + "-" + voucherId;
+    },
+  };
 }

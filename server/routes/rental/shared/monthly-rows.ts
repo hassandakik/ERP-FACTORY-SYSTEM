@@ -11,8 +11,12 @@ import { eq, sql } from "drizzle-orm";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, toMoney, type MoneyInput } from "../../../lib/money";
 
-export async function ensureMonthlyLedgerRows(contractId: number, asOfDate?: string) {
-  const [contract] = await db.select().from(propertyContracts).where(eq(propertyContracts.id, contractId));
+export async function ensureMonthlyLedgerRows(
+  contractId: number,
+  asOfDate?: string,
+  executor: import("../../../db").DatabaseOrTransaction = db
+) {
+  const [contract] = await executor.select().from(propertyContracts).where(eq(propertyContracts.id, contractId));
   if (!contract || contract.status !== "ACTIVE") return;
 
   const terms = rentalBillingTerms(contract);
@@ -28,7 +32,7 @@ export async function ensureMonthlyLedgerRows(contractId: number, asOfDate?: str
   // Upsert each period: insert new rows; update expectedAmount if it was stored as 0
   // (handles the case where a row was created before the contract amount was set).
   for (const period of duePeriods) {
-    await db.execute(sql`
+    await executor.execute(sql`
       INSERT INTO property_monthly_ledger (
         company_id, module, contract_id, unit_id, year, month, expected_amount, paid_amount
       ) VALUES (

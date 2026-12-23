@@ -895,5 +895,32 @@
       "mod_factory"
     ],
     "permission": "factory.containers"
+  },
+  {
+    "resource": "retail.products",
+    "action": "create",
+    "routeId": "POST /api/retail/products#1",
+    "features": [],
+    "permission": "retail.stock_items"
+  },
+  {
+    "resource": "factory.daybook",
+    "action": "void",
+    "routeId": "DELETE /api/factory/daybook/entry/:id/void#1",
+    "features": [
+      "mod_factory",
+      "mod_accounting",
+      "page_accounts"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "properties.rentals",
+    "action": "create",
+    "routeId": "POST /api/properties/rental/contracts#1",
+    "features": [
+      "mod_properties"
+    ],
+    "permission": "properties.contracts"
   }
 ]

@@ -1,3 +1,6 @@
+import { contractPlan, contractSchema } from "./businessContract";
+import { voidJournalPlan } from "./businessReverse";
+import { retailSchema, retailPlan } from "./businessRetail";
 import { offloadSchema, offloadPlan, relabelSchema, relabelPlan } from "./businessCorrection";
 import { payrollSchemas, payrollPlan } from "./businessPayroll";
 import { invoicePlan, invoiceSchema } from "./businessInvoice";
@@ -38,6 +41,27 @@ const version = "ledger-v1";
 const prefix = "business.";
 type Spec = (typeof entries)[number];
 function adapter({ routeId, resource, action }: Spec) {
+  if (resource === "properties.rentals" && action === "create")
+    return {
+      action: "create" as const,
+      schema: contractSchema,
+      label: "start independent USD lease without guarantee and create due rows",
+      plan: contractPlan,
+    };
+  if (resource === "factory.daybook" && action === "void")
+    return {
+      action: "void" as const,
+      schema: finalizeSchema,
+      label: "void standalone Factory USD journal from daybook",
+      plan: voidJournalPlan,
+    };
+  if (resource === "retail.products" && action === "create")
+    return {
+      action: "create" as const,
+      schema: retailSchema,
+      label: "create retail product with generated barcodes and zero stock",
+      plan: retailPlan,
+    };
   if (resource === "factory.bales.relabel" && action === "edit")
     return {
       action: "edit" as const,
