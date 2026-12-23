@@ -1,5 +1,36 @@
 [
   {
+    "version": "3.41.0",
+    "date": "2026-12-24",
+    "changes": [
+      "Pages open faster: the system checks who is signed in, and Factory access, while the page is still loading.",
+      "After an update the browser downloads only the files that changed, and tabs that are already open keep working without reloading themselves."
+    ]
+  },
+  {
+    "version": "3.40.1",
+    "date": "2026-12-24",
+    "changes": [
+      "Print large logo artwork on the top and bottom of A4 with one separate reference label on the right; trim empty logo banner space and remove duplicate REF display prefixes.",
+      "Keep the separate sticker print accessible when mobile browsers block the second printing window, without changing Priority Scan assignments or barcode data."
+    ]
+  },
+  {
+    "version": "3.40.0",
+    "date": "2026-12-23",
+    "changes": [
+      "Use the new full-height brand panel with company-configurable logo artwork and category colors on factory sticker, A4 and A5 bale labels.",
+      "Remove generated HMD and H&M wordmarks; preserve article codes, references, priority colors and letters, and print only after barcode and artwork images load."
+    ]
+  },
+  {
+    "version": "3.39.2",
+    "date": "2026-12-23",
+    "changes": [
+      "Long workspace tables now scroll with the page while wide tables still scroll sideways."
+    ]
+  },
+  {
     "version": "3.39.1",
     "date": "2026-12-23",
     "changes": [

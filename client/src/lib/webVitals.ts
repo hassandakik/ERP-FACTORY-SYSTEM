@@ -1,5 +1,5 @@
 /**
- * Sampled Core Web Vitals (LCP, INP, CLS) and TTFB for the page the user
+ * Core Web Vitals (LCP, INP, CLS) and TTFB for the page the user
  * opened, sent once to POST /api/client-metrics/web-vitals when the page is
  * hidden or unloaded. The server only logs them (server/routes/auth/clientMetricsRoutes.ts).
  *
@@ -11,7 +11,8 @@
  */
 
 export const WEB_VITALS_ENDPOINT = "/api/client-metrics/web-vitals";
-export const WEB_VITALS_SAMPLE_RATE = 0.1;
+/** Every page open: this is an internal system with few users, and a tenth of them was too few to compare releases. */
+export const WEB_VITALS_SAMPLE_RATE = 1;
 
 type MetricName = "LCP" | "INP" | "CLS" | "TTFB";
 type Rating = "good" | "needs-improvement" | "poor";

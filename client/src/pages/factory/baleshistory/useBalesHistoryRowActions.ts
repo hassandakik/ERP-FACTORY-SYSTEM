@@ -1,3 +1,5 @@
+import { writeBaleLabelPair } from "@/lib/baleLabelPrintWindow";
+import { requiresColorLabelPrinting } from "@/lib/labelPrintBranding";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { needsFactoryBaleBannerPicker, withGermanGoodsBaleBrand } from "@/lib/germanGoodsBaleLabels";
 // Extracted from ./useBalesHistoryModel.tsx to keep that module under the source-size cap.
@@ -171,8 +173,9 @@ export function useBalesHistoryRowActions({
       pieces: baleRow.bale.quantity || 1,
       approxWeightKg: baleRow.bale.weightKg || "0",
       productName: baleRow.bale.productName || baleRow.product?.name || baleRow.bale.category || "",
+      designColor: baleRow.product?.labelDesignColor || undefined,
     });
-    const label: LabelData = resolveLabel();
+    const [label]: LabelData[] = withGermanGoodsBaleBrand([resolveLabel()], companyName);
 
     try {
       const response = await modeApiRequest("POST", "/api/bale-label-prints/reprint", { baleId: baleRow.bale.id });
@@ -194,7 +197,7 @@ export function useBalesHistoryRowActions({
       return;
     }
 
-    if (isZebraMode() && !label.priorityColor) {
+    if (isZebraMode() && !requiresColorLabelPrinting([label])) {
       try {
         const zpl = buildZplBatch([label], true);
         await printRawZpl(zpl);
@@ -208,6 +211,7 @@ export function useBalesHistoryRowActions({
         openBrowserReprint([label]);
       }
     } else {
+      if (isZebraMode()) toast({ title: "Color labels use browser printing", description: "Zebra RAW is monochrome; use a color printer to retain the logo panel and priority markings." });
       openBrowserReprint([label]);
     }
   };
@@ -222,40 +226,16 @@ export function useBalesHistoryRowActions({
       setDesignPickerOpen(true);
       return;
     }
-    const paperHtml = fmt === "A5" ? generateA5LabelsHtml(labels) : generateCombinedLabelsHtml(labels, designColor);
-    const stickerHtml = generateStickerLabelsHtml(labels);
 
     const w1 = window.open("", "_blank", "width=800,height=900");
-    if (w1) {
-      w1.document.write(paperHtml);
-      w1.document.close();
-      w1.focus();
-      setTimeout(() => w1.print(), 500);
-    }
-
     const w2 = window.open("", "_blank", "width=400,height=600");
-    if (w2) {
-      w2.document.write(stickerHtml);
-      w2.document.close();
-      w2.focus();
-      const imgs = w2.document.images;
-      let loaded = 0;
-      const total = imgs.length;
-      const tryPrint = () => {
-        loaded++;
-        if (loaded >= total) setTimeout(() => w2.print(), 300);
-      };
-      if (total === 0) {
-        setTimeout(() => w2.print(), 300);
-      } else {
-        for (let i = 0; i < total; i++) {
-          if (imgs[i].complete) tryPrint();
-          else imgs[i].onload = imgs[i].onerror = tryPrint;
-        }
-      }
-    }
-
-    if (!w1 && !w2) {
+    const opened = writeBaleLabelPair(
+      w1, w2,
+      () => fmt === "A5" ? generateA5LabelsHtml(labels, designColor) : generateCombinedLabelsHtml(labels, designColor),
+      () => generateStickerLabelsHtml(labels, designColor),
+      (message) => toast({ title: "Label printing failed", description: message, variant: "destructive" })
+    );
+    if (!opened) {
       toast({ title: "Warning", description: "Please allow pop-ups to print labels", variant: "destructive" });
     }
   };

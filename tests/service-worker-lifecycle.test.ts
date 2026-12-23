@@ -4,7 +4,8 @@
  * caches only, navigations use the preloaded response and keep the HTML shell
  * in the current versioned cache (served when offline), and API requests go
  * to the network with no-store and are never cached (Retail photos revalidate
- * through the HTTP cache but are never served stale offline).
+ * through the HTTP cache but are never served stale offline). Opening a page
+ * starts the sign-in and Factory access reads early and hands them to that page.
  */
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
@@ -78,6 +79,7 @@ function loadServiceWorker(cacheNames: string[] = []) {
     Headers,
     console,
     setTimeout,
+    Date,
   });
   const fire = async (name: string, extra: Record<string, unknown> = {}) => {
     const waits: Array<Promise<unknown>> = [];
@@ -213,5 +215,99 @@ describe("service worker", () => {
 
     sw.fetch.mockRejectedValueOnce(new Error("offline"));
     expect(defined(await get("/api/retail/media/5?v=2"), '(await get("/api/retail/media...').status).toBe(503);
+  });
+
+  describe("early start-up reads", () => {
+    const PAGE = "page-1";
+    const FACTORY_READS = ["/api/factory/my-access", "/api/factory/settings", "/api/my-permissions"];
+    const json = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+    const bootstrap = (companyType = "factory") => ({ companyId: 7, company: { companyType } });
+
+    function openWorker(answers: Record<string, () => Response> = {}) {
+      const sw = loadServiceWorker();
+      sw.fetch.mockImplementation(async (input: Request) => {
+        const path = new URL(input.url).pathname;
+        return answers[path]?.() ?? (path === "/api/bootstrap" ? json(bootstrap()) : json({ from: path }));
+      });
+      const asked = () => sw.fetch.mock.calls.map(([input]) => new URL(input.url).pathname);
+      const open = (path: string) =>
+        sw.fire("fetch", {
+          request: navigationRequest(path),
+          resultingClientId: PAGE,
+          preloadResponse: Promise.resolve(new Response("<html></html>", { headers: { "content-type": "text/html" } })),
+        });
+      const read = (path: string, clientId = PAGE, headers: Record<string, string> = {}) =>
+        sw.fire("fetch", { clientId, request: new Request(ORIGIN + path, { headers }) });
+      return { sw, asked, open, read };
+    }
+
+    it("asks for the sign-in and Factory access while the page opens, and hands each answer over once", async () => {
+      const { sw, asked, open, read } = openWorker();
+      await open("/factory/daybook");
+      expect(asked().sort()).toEqual(["/api/bootstrap", ...FACTORY_READS].sort());
+
+      const first = defined(await read("/api/bootstrap"), "bootstrap");
+      expect(await first.json()).toEqual(bootstrap());
+      const access = defined(await read(FACTORY_READS[0]), "access");
+      expect(await access.json()).toEqual({ from: FACTORY_READS[0] });
+      expect(asked()).toHaveLength(4);
+
+      await read("/api/bootstrap");
+      expect(asked()).toHaveLength(5);
+      // Private answers never reach a cache.
+      for (const store of sw.stores.values()) expect([...store.keys()]).toEqual(["/"]);
+    });
+
+    it("reads Factory access on other pages only for a Factory company", async () => {
+      const factory = openWorker();
+      await factory.open("/vouchers");
+      expect(factory.asked()).toHaveLength(4);
+      const erp = openWorker({ "/api/bootstrap": () => json(bootstrap("erp")) });
+      await erp.open("/vouchers");
+      expect(erp.asked()).toEqual(["/api/bootstrap"]);
+      const login = openWorker();
+      await login.open("/login");
+      expect(login.asked()).toEqual([]);
+    });
+
+    it("drops the answers on any write, so a sign-in or company switch is never answered from before it", async () => {
+      const { sw, asked, open, read } = openWorker();
+      const write = (path: string) =>
+        sw.fire("fetch", { clientId: "other", request: new Request(ORIGIN + path, { method: "POST" }) });
+      await open("/factory/daybook");
+      await write("/api/screen-feed/control/tab-heartbeat");
+      await read("/api/bootstrap");
+      expect(asked()).toHaveLength(4);
+      await write("/api/auth/set-company");
+      await read(FACTORY_READS[0]);
+      expect(asked()).toHaveLength(5);
+    });
+
+    it("asks the server for another page, another company, a failed read or an old answer", async () => {
+      const { asked, open, read } = openWorker({ [FACTORY_READS[1]]: () => json({ message: "no" }, 500) });
+      await open("/factory/daybook");
+      await read("/api/bootstrap", "page-2");
+      expect(asked()).toHaveLength(5);
+      await read(FACTORY_READS[0], PAGE, { "X-Expected-Company-Id": "8" });
+      expect(asked()).toHaveLength(6);
+      await read(FACTORY_READS[1]);
+      expect(asked()).toHaveLength(7);
+
+      const later = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 31_000);
+      try {
+        await read("/api/bootstrap");
+        expect(asked()).toHaveLength(8);
+      } finally {
+        later.mockRestore();
+      }
+    });
+
+    it("passes a confirmed signed-out answer on", async () => {
+      const { asked, open, read } = openWorker({ "/api/bootstrap": () => json({ message: "Unauthorized" }, 401) });
+      await open("/daybook");
+      expect(defined(await read("/api/bootstrap"), "bootstrap").status).toBe(401);
+      expect(asked()).toEqual(["/api/bootstrap"]);
+    });
   });
 });

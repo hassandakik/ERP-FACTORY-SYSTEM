@@ -74,9 +74,9 @@ export function capturePrints(blocked = false): string[] {
     if (!target) return null;
     vi.spyOn(target.document, "write").mockImplementation((html: string) => {
       pages.push(html);
-      frame.remove();
     });
-    target.print = () => undefined;
+    target.focus = () => undefined;
+    target.print = () => frame.remove();
     return target;
   });
   return pages;

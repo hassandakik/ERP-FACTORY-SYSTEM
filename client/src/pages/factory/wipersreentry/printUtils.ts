@@ -1,4 +1,5 @@
-import { allHaveGermanGoodsBaleBanners } from "@/lib/germanGoodsBaleLabels";
+import { writeBaleLabelPair, writeBaleLabelWindow } from "@/lib/baleLabelPrintWindow";
+import { needsFactoryBaleBannerPicker } from "@/lib/germanGoodsBaleLabels";
 import { getErrorDetails } from "@shared/errorUtils";
 import {
   generateA5LabelsHtml,
@@ -20,6 +21,7 @@ export function buildLabelData(bales: CreatedBale[]): LabelData[] {
     pieces: 1,
     approxWeightKg: bale.weightKg || "0",
     productName: bale.productName || "",
+    designColor: bale.labelDesignColor || undefined,
   }));
 }
 
@@ -53,19 +55,19 @@ export function printLabelsInBrowser(
   designColor?: A4DesignColor
 ): boolean {
   prefetchBannersForPrint();
-  if (format === "A4" && !designColor && !allHaveGermanGoodsBaleBanners(labels)) return false;
+  if (needsFactoryBaleBannerPicker(format, designColor, labels)) return false;
 
   const popup = window.open("", "_blank");
-  if (!popup) return true;
-  const html =
-    format === "sticker"
-      ? generateStickerLabelsHtml(labels)
-      : format === "A5"
-        ? generateA5LabelsHtml(labels)
-        : generateCombinedLabelsHtml(labels, designColor);
-  popup.document.write(html);
-  popup.document.close();
-  popup.focus();
-  setTimeout(() => popup.print(), 500);
+  if (format === "sticker") {
+    if (popup) writeBaleLabelWindow(popup, () => generateStickerLabelsHtml(labels, designColor));
+  } else {
+    const stickerWindow = window.open("", "_blank");
+    writeBaleLabelPair(
+      popup,
+      stickerWindow,
+      () => format === "A5" ? generateA5LabelsHtml(labels, designColor) : generateCombinedLabelsHtml(labels, designColor),
+      () => generateStickerLabelsHtml(labels, designColor),
+    );
+  }
   return true;
 }

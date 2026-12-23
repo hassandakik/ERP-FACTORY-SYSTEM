@@ -129,7 +129,7 @@ export function useFactoryReprintLabelsState() {
   const handlePrint = async () => {
     if (!recordChanges.allowed) return;
     const rowsToPrint = filteredBales.filter((r) => printableIds.has(r.bale.id));
-    await reprintSelectedBales({ rowsToPrint, modeApiRequest, toast, openBrowserPrint });
+    await reprintSelectedBales({ rowsToPrint, modeApiRequest, toast, openBrowserPrint, companyName });
   };
 
   const allFilteredSelected = filteredBales.length > 0 && printableIds.size === filteredBales.length;
