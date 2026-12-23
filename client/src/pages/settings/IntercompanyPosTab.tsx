@@ -60,24 +60,34 @@ export function IntercompanyPosTab() {
               {/* Enable toggle */}
               <div className="flex items-center justify-between">
                 <div>
-                  <Label className="text-sm font-medium">Enable auto-transfer</Label>
+                  <Label htmlFor="interco-enabled" className="text-sm font-medium">
+                    Enable auto-transfer
+                  </Label>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     When off, no vouchers are created for POS sales.
                   </p>
                 </div>
-                <Switch data-testid="switch-interco-enabled" checked={enabled} onCheckedChange={setEnabled} />
+                <Switch
+                  id="interco-enabled"
+                  data-testid="switch-interco-enabled"
+                  checked={enabled}
+                  onCheckedChange={setEnabled}
+                />
               </div>
 
               {/* Skip source voucher toggle */}
               <div className="flex items-center justify-between">
                 <div>
-                  <Label className="text-sm font-medium">Skip source company voucher</Label>
+                  <Label htmlFor="interco-skip-source" className="text-sm font-medium">
+                    Skip source company voucher
+                  </Label>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     Only create the mirror entry in the destination company. Use for SP companies so the intercompany
                     credit does not reduce Cash in the source Net Position.
                   </p>
                 </div>
                 <Switch
+                  id="interco-skip-source"
                   data-testid="switch-interco-skip-source"
                   checked={skipSourceVoucher}
                   onCheckedChange={setSkipSourceVoucher}
@@ -86,9 +96,9 @@ export function IntercompanyPosTab() {
 
               {/* Dest company */}
               <div className="space-y-1.5">
-                <Label>Destination Company</Label>
+                <Label htmlFor="interco-dest-company">Destination Company</Label>
                 <Select value={destCompanyId} onValueChange={setDestCompanyId} data-testid="select-dest-company">
-                  <SelectTrigger data-testid="select-dest-company-trigger">
+                  <SelectTrigger id="interco-dest-company" data-testid="select-dest-company-trigger">
                     <SelectValue placeholder="Select destination company…" />
                   </SelectTrigger>
                   <SelectContent>
@@ -214,7 +224,13 @@ export function IntercompanyPosTab() {
             <div className="space-y-1 text-sm text-muted-foreground">
               <p>
                 Status:{" "}
-                <span className={config.enabled ? "text-success-soft-foreground font-medium" : "text-destructive-soft-foreground font-medium"}>
+                <span
+                  className={
+                    config.enabled
+                      ? "text-success-soft-foreground font-medium"
+                      : "text-destructive-soft-foreground font-medium"
+                  }
+                >
                   {config.enabled ? "Enabled" : "Disabled"}
                 </span>
               </p>
@@ -223,7 +239,11 @@ export function IntercompanyPosTab() {
               <p>Dest interco account ID: {config.destIntercoAccountId}</p>
               <p>
                 Skip source voucher:{" "}
-                <span className={config.skipSourceVoucher ? "text-warning-soft-foreground font-medium" : "text-muted-foreground"}>
+                <span
+                  className={
+                    config.skipSourceVoucher ? "text-warning-soft-foreground font-medium" : "text-muted-foreground"
+                  }
+                >
                   {config.skipSourceVoucher ? "Yes (dest-only mode)" : "No"}
                 </span>
               </p>

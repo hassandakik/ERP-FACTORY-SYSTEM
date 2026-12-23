@@ -138,7 +138,7 @@ export function FxRatesCard() {
                 <TableHead>Currency</TableHead>
                 <TableHead>Rate to USD</TableHead>
                 <TableHead>Last Updated</TableHead>
-                <TableHead />
+                <TableHead>Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

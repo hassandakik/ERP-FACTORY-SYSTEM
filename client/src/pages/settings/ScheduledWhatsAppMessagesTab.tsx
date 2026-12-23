@@ -39,58 +39,60 @@ export function ScheduledWhatsAppMessagesTab() {
     submit,
   } = useScheduledWhatsAppMessagesTabState();
 
-  const renderLoadingState = () => <CardContent className="space-y-3">
-    {loading && <LoadingState title="Loading schedules..." />}
-    {!loading && schedulesError && !schedules.length && (
-      <ErrorState onAction={() => void refetchSchedules()} actionLabel="Try again" />
-    )}
-    {!loading && !schedulesError && !schedules.length && <EmptyState title="No scheduled messages yet." />}
-    {schedules.map((item) => (
-      <div key={item.id} className="rounded-lg border p-4 space-y-2">
-        <div className="flex flex-wrap items-center gap-2 justify-between">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold">{item.title}</span>
-            <Badge variant={item.enabled ? "secondary" : "outline"}>{item.enabled ? "Active" : "Paused"}</Badge>
+  const renderLoadingState = () => (
+    <CardContent className="space-y-3">
+      {loading && <LoadingState title="Loading schedules..." />}
+      {!loading && schedulesError && !schedules.length && (
+        <ErrorState onAction={() => void refetchSchedules()} actionLabel="Try again" />
+      )}
+      {!loading && !schedulesError && !schedules.length && <EmptyState title="No scheduled messages yet." />}
+      {schedules.map((item) => (
+        <div key={item.id} className="rounded-lg border p-4 space-y-2">
+          <div className="flex flex-wrap items-center gap-2 justify-between">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold">{item.title}</span>
+              <Badge variant={item.enabled ? "secondary" : "outline"}>{item.enabled ? "Active" : "Paused"}</Badge>
+            </div>
+            <div className="flex gap-2">
+              <Button size="sm" variant="outline" onClick={() => beginEdit(item)}>
+                <Pencil className="w-3 h-3 me-1" /> Edit
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={remove.isPending}
+                onClick={voidAsync(async () => {
+                  const confirmed = await confirmAction({
+                    title: "Delete this scheduled message?",
+                    description: "The message and its history will be deleted.",
+                    confirmText: "Delete",
+                    tone: "destructive",
+                  });
+                  if (confirmed) remove.mutate(item.id);
+                })}
+                aria-label={"Delete " + item.title}
+              >
+                <Trash2 className="w-4 h-4" />
+              </Button>
+            </div>
           </div>
-          <div className="flex gap-2">
-            <Button size="sm" variant="outline" onClick={() => beginEdit(item)}>
-              <Pencil className="w-3 h-3 me-1" /> Edit
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={remove.isPending}
-              onClick={voidAsync(async () => {
-                const confirmed = await confirmAction({
-                  title: "Delete this scheduled message?",
-                  description: "The message and its history will be deleted.",
-                  confirmText: "Delete",
-                  tone: "destructive",
-                });
-                if (confirmed) remove.mutate(item.id);
-              })}
-              aria-label={"Delete " + item.title}
-            >
-              <Trash2 className="w-4 h-4" />
-            </Button>
-          </div>
-        </div>
-        <p className="text-sm whitespace-pre-wrap break-words">{item.message}</p>
-        <p className="text-xs text-muted-foreground">
-          {formatDays(item.weeklyTimes)} · {item.timezone}
-        </p>
-        <p className="text-xs text-muted-foreground">
-          Groups:{" "}
-          {item.recipientIds.map((id) => recipients.find((r) => r.id === id)?.name || "Removed group").join(", ")}
-        </p>
-        {(item.startDate || item.endDate) && (
+          <p className="text-sm whitespace-pre-wrap break-words">{item.message}</p>
           <p className="text-xs text-muted-foreground">
-            Date range: {item.startDate || "Any"} to {item.endDate || "Ongoing"}
+            {formatDays(item.weeklyTimes)} · {item.timezone}
           </p>
-        )}
-      </div>
-    ))}
-  </CardContent>;
+          <p className="text-xs text-muted-foreground">
+            Groups:{" "}
+            {item.recipientIds.map((id) => recipients.find((r) => r.id === id)?.name || "Removed group").join(", ")}
+          </p>
+          {(item.startDate || item.endDate) && (
+            <p className="text-xs text-muted-foreground">
+              Date range: {item.startDate || "Any"} to {item.endDate || "Ongoing"}
+            </p>
+          )}
+        </div>
+      ))}
+    </CardContent>
+  );
   return (
     <div className="space-y-6 max-w-5xl" data-testid="scheduled-whatsapp-messages-settings">
       <div className="flex flex-wrap gap-3 items-start justify-between">
@@ -193,7 +195,8 @@ export function ScheduledWhatsAppMessagesTab() {
                         onChange={(e) =>
                           setForm((prev) => ({
                             ...prev,
-                            weeklyTimes: { ...prev.weeklyTimes, [key]: e.target.value },
+                            // A cleared field keeps the day on at its last time.
+                            weeklyTimes: { ...prev.weeklyTimes, [key]: e.target.value || prev.weeklyTimes[key] },
                           }))
                         }
                       />
@@ -252,7 +255,11 @@ export function ScheduledWhatsAppMessagesTab() {
                 <p className="text-sm font-medium">Automatic sending enabled</p>
                 <p className="text-xs text-muted-foreground">Switch off to pause this entire message schedule.</p>
               </div>
-              <Switch checked={form.enabled} onCheckedChange={(value) => setField("enabled", value)} />
+              <Switch
+                aria-label="Automatic sending enabled"
+                checked={form.enabled}
+                onCheckedChange={(value) => setField("enabled", value)}
+              />
             </div>
             <div className="flex flex-wrap gap-2">
               <Button disabled={save.isPending} onClick={submit}>

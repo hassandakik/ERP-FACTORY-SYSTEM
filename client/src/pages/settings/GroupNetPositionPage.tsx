@@ -85,7 +85,10 @@ export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
 
         <div className="flex flex-wrap items-end gap-2">
           <div className="space-y-1">
-            <label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+            <label
+              htmlFor="group-net-position-date"
+              className="text-xs font-medium text-muted-foreground flex items-center gap-1.5"
+            >
               <CalendarDays className="h-3.5 w-3.5" /> As of date
             </label>
             <BrowseDateNavigation
@@ -100,6 +103,7 @@ export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
                 max={todayStr()}
                 onChange={(event) => setAsOfDate(event.target.value || todayStr())}
                 className="w-full sm:w-[170px]"
+                id="group-net-position-date"
                 data-testid="input-group-net-position-date"
               />
             </BrowseDateNavigation>
