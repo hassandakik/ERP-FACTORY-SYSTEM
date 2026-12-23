@@ -1,4 +1,5 @@
 // Extracted from ./useAdvancesModel.tsx to keep that module under the source-size cap.
+import { assertRecordChange } from "../utils";
 import { useState } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -6,6 +7,8 @@ import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { FactoryWorker } from "@shared/schema";
+import { useCompany } from "@/contexts/CompanyContext";
+import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { AdvanceRecord, AuditAdvance, CashAccount } from "../types";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
@@ -13,7 +16,17 @@ export function wasHandledGlobally(error: unknown): boolean {
   return typeof error === "object" && error !== null && "_handledGlobally" in error && error._handledGlobally === true;
 }
 
+/** Reads one of the advances endpoints, failing with the server's own reason. */
+export async function readAdvances<T>(url: string): Promise<T> {
+  const res = await fetch(url, { credentials: "include" });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.message || "Failed to load advances");
+  return body;
+}
+
 export function useAdvancesDataModel() {
+  const { selectedCompany } = useCompany();
+  const keyOf = (url: string, ...parts: unknown[]) => companyQueryKey(url, selectedCompany?.id, ...parts);
   const { formatDisplayDate } = useDateFormat();
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
@@ -49,53 +62,44 @@ export function useAdvancesDataModel() {
   const [bulkAmounts, setBulkAmounts] = useState<Record<number, string>>({});
   const [bulkSelected, setBulkSelected] = useState<Set<number>>(new Set());
 
-  const { data: advances, isLoading } = useQuery<AdvanceRecord[]>({
-    queryKey: ["/api/factory/advances", filterStatus],
-    queryFn: async () => {
-      const params = new URLSearchParams();
-      if (filterStatus !== "all") params.set("status", filterStatus);
-      const url = `/api/factory/advances${params.toString() ? `?${params}` : ""}`;
-      const res = await fetch(url, { credentials: "include" });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed to load advances");
-      }
-      return res.json();
-    },
+  const {
+    data: advances,
+    isLoading,
+    isError: advancesFailed,
+    refetch: refetchAdvances,
+  } = useQuery<AdvanceRecord[]>({
+    queryKey: keyOf("/api/factory/advances", filterStatus),
+    queryFn: () => readAdvances(`/api/factory/advances${filterStatus === "all" ? "" : `?status=${filterStatus}`}`),
   });
 
   const { data: workers } = useQuery<FactoryWorker[]>({
-    queryKey: ["/api/factory/workers?active=true"],
+    queryKey: keyOf("/api/factory/workers?active=true"),
     staleTime: 60_000,
     refetchOnWindowFocus: false,
   });
 
   const { data: cashAccounts } = useQuery<CashAccount[]>({
-    queryKey: ["/api/factory/cash-accounts"],
+    queryKey: keyOf("/api/factory/cash-accounts"),
     staleTime: 60_000,
     refetchOnWindowFocus: false,
   });
 
-  const { data: unvouchered, isLoading: unvoucheredLoading } = useQuery<AdvanceRecord[]>({
-    queryKey: ["/api/factory/advances/unvouchered"],
-    queryFn: async () => {
-      const res = await fetch("/api/factory/advances/unvouchered", { credentials: "include" });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed");
-      }
-      return res.json();
-    },
+  const {
+    data: unvouchered,
+    isLoading: unvoucheredLoading,
+    isError: unvoucheredFailed,
+    refetch: refetchUnvouchered,
+  } = useQuery<AdvanceRecord[]>({
+    queryKey: keyOf("/api/factory/advances/unvouchered"),
+    queryFn: () => readAdvances("/api/factory/advances/unvouchered"),
     enabled: postAccountingOpen,
   });
 
   const postAccountingMutation = useMutation({
     mutationFn: async (data: { cashAccountId: number }) => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+      assertRecordChange(recordChanges);
       const res = await apiRequest("POST", "/api/factory/advances/post-accounting", data);
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.message || "Failed");
-      return json;
+      return res.json();
     },
     onSuccess: (data) => {
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
@@ -126,15 +130,13 @@ export function useAdvancesDataModel() {
 
   const repayByMonthMutation = useMutation({
     mutationFn: async (month: string) => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+      assertRecordChange(recordChanges);
       const res = await apiRequest("POST", "/api/factory/advances/repay-by-month", {
         month,
         repaymentDate: repayByMonthForm.repaymentDate,
         cashAccountId: parseInt(repayByMonthForm.cashAccountId),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to repay");
-      return { ...data, month };
+      return { ...(await res.json()), month };
     },
     onSuccess: (data) => {
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
@@ -162,7 +164,7 @@ export function useAdvancesDataModel() {
   });
   const cashAdjMutation = useMutation({
     mutationFn: async (data: typeof cashAdjForm) => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+      assertRecordChange(recordChanges);
       const res = await apiRequest("POST", "/api/factory/advances/cash-adjustment", {
         cashAccountId: parseInt(data.cashAccountId),
         amount: data.amount,
@@ -170,9 +172,7 @@ export function useAdvancesDataModel() {
         date: data.date,
         narration: data.narration,
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.message || "Failed");
-      return json;
+      return res.json();
     },
     onSuccess: () => {
       toast({ title: "Adjustment posted", description: "Cash account balance corrected." });
@@ -202,31 +202,19 @@ export function useAdvancesDataModel() {
   const {
     data: auditData,
     isLoading: auditLoading,
+    isError: auditFailed,
     refetch: refetchAudit,
   } = useQuery<AuditResult>({
-    queryKey: ["/api/factory/advances/repayment-audit"],
-    queryFn: async () => {
-      const res = await fetch("/api/factory/advances/repayment-audit", { credentials: "include" });
-      if (!res.ok) {
-        const e = await res.json();
-        throw new Error(e.message || "Failed");
-      }
-      return res.json();
-    },
+    queryKey: keyOf("/api/factory/advances/repayment-audit"),
+    queryFn: () => readAdvances("/api/factory/advances/repayment-audit"),
     enabled: repayAuditOpen,
     staleTime: 15000,
     refetchOnMount: true,
   });
 
   const { data: auditCashBalance } = useQuery<{ balance: string; name: string }>({
-    queryKey: ["/api/factory/cash-account-balance", repayAuditForm.cashAccountId],
-    queryFn: async () => {
-      const res = await fetch(`/api/factory/cash-account-balance/${repayAuditForm.cashAccountId}`, {
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error("Failed to fetch balance");
-      return res.json();
-    },
+    queryKey: keyOf("/api/factory/cash-account-balance", repayAuditForm.cashAccountId),
+    queryFn: () => readAdvances(`/api/factory/cash-account-balance/${repayAuditForm.cashAccountId}`),
     enabled: !!repayAuditForm.cashAccountId && repayAuditOpen,
     staleTime: 15000,
     refetchOnMount: true,
@@ -234,6 +222,12 @@ export function useAdvancesDataModel() {
   return {
     addOpen,
     advances,
+    advancesFailed,
+    refetchAdvances,
+    auditFailed,
+    unvoucheredFailed,
+    refetchUnvouchered,
+    keyOf,
     auditCashBalance,
     auditData,
     auditLoading,

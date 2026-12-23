@@ -29,159 +29,29 @@ import { AdvancesBulkSelectionBar } from "./AdvancesBulkSelectionBar";
 
 export function AdvancesPanel(props: { model: ReturnType<typeof useAdvancesModel> }) {
   const [repayTarget, setRepayTarget] = useState<AdvanceRecord | null>(null);
-  const {
-    addOpen,
-    advances,
-    auditCashBalance,
-    auditData,
-    auditLoading,
-    bulkAmounts,
-    bulkCashAccountId,
-    bulkForm,
-    bulkMutation,
-    bulkOpen,
-    bulkSelected,
-    bulkUpdateCashAccountMutation,
-    canChangeExistingRecords,
-    cashAccounts,
-    cashAdjForm,
-    cashAdjMutation,
-    cashAdjOpen,
-    confirmRepay,
-    createMutation,
-    deleteMutation,
-    deleteTarget,
-    filterStatus,
-    filterWorker,
-    filtered,
-    form,
-    formatDate,
-    isLoading,
-    postAccountingMutation,
-    postAccountingOpen,
-    postCashAccountId,
-    reconcileMutation,
-    reconcileOpen,
-    reconcilePreview,
-    reconcilePreviewLoading,
-    refetchAudit,
-    repayAuditForm,
-    repayAuditMutation,
-    repayAuditOpen,
-    repayByMonthExpanded,
-    repayByMonthForm,
-    repayByMonthMutation,
-    repayByMonthOpen,
-    repayingMonth,
-    reverseMutation,
-    reverseTarget,
-    selectedIds,
-    setAddOpen,
-    setBulkAmounts,
-    setBulkCashAccountId,
-    setBulkForm,
-    setBulkOpen,
-    setBulkSelected,
-    setCashAdjForm,
-    setCashAdjOpen,
-    setConfirmRepay,
-    setDeleteTarget,
-    setFilterStatus,
-    setFilterWorker,
-    setPostAccountingOpen,
-    setPostCashAccountId,
-    setReconcileOpen,
-    setRepayAuditForm,
-    setRepayAuditOpen,
-    setRepayByMonthExpanded,
-    setRepayByMonthForm,
-    setRepayByMonthOpen,
-    setRepayingMonth,
-    setReverseTarget,
-    setSelectedIds,
-    stats,
-    unvouchered,
-    unvoucheredLoading,
-    workers,
-  } = useAdvancesPanelState(props);
+  const model = useAdvancesPanelState(props);
+  const { canChangeExistingRecords, deleteMutation, deleteTarget, selectedIds, setDeleteTarget } = model;
   return (
     <div className="space-y-5">
       {/* Stats pills */}
-      <AdvancesStatsCards isLoading={isLoading} stats={stats} />
+      <AdvancesStatsCards {...model} />
 
       {/* Filter + actions row */}
-      <AdvancesToolbar
-        canChangeExistingRecords={canChangeExistingRecords}
-        filterStatus={filterStatus}
-        filterWorker={filterWorker}
-        filtered={filtered}
-        formatDate={formatDate}
-        setAddOpen={setAddOpen}
-        setBulkOpen={setBulkOpen}
-        setCashAdjOpen={setCashAdjOpen}
-        setFilterStatus={setFilterStatus}
-        setFilterWorker={setFilterWorker}
-        setPostAccountingOpen={setPostAccountingOpen}
-        setReconcileOpen={setReconcileOpen}
-        setRepayAuditOpen={setRepayAuditOpen}
-        setRepayByMonthOpen={setRepayByMonthOpen}
-        workers={workers}
-      />
+      <AdvancesToolbar {...model} />
 
       {/* Bulk action bar — visible when rows are selected */}
-      {selectedIds.size > 0 && (
-        <AdvancesBulkSelectionBar
-          selectedIds={selectedIds}
-          setSelectedIds={setSelectedIds}
-          canChangeExistingRecords={canChangeExistingRecords}
-          cashAccounts={cashAccounts}
-          bulkCashAccountId={bulkCashAccountId}
-          setBulkCashAccountId={setBulkCashAccountId}
-          bulkUpdateCashAccountMutation={bulkUpdateCashAccountMutation}
-        />
-      )}
+      {selectedIds.size > 0 && <AdvancesBulkSelectionBar {...model} />}
 
       {/* Table */}
-      <AdvancesPanelSection
-        onRepay={setRepayTarget}
-        canChangeExistingRecords={canChangeExistingRecords}
-        filterStatus={filterStatus}
-        filterWorker={filterWorker}
-        filtered={filtered}
-        formatDate={formatDate}
-        isLoading={isLoading}
-        selectedIds={selectedIds}
-        setDeleteTarget={setDeleteTarget}
-        setReverseTarget={setReverseTarget}
-        setSelectedIds={setSelectedIds}
-      />
+      <AdvancesPanelSection onRepay={setRepayTarget} {...model} />
 
       {canChangeExistingRecords && repayTarget && (
         <ReceiveRepaymentDialog advance={repayTarget} onClose={() => setRepayTarget(null)} />
       )}
 
-      <BulkAdvanceDialog
-        bulkAmounts={bulkAmounts}
-        bulkForm={bulkForm}
-        bulkMutation={bulkMutation}
-        bulkOpen={bulkOpen}
-        bulkSelected={bulkSelected}
-        cashAccounts={cashAccounts}
-        setBulkAmounts={setBulkAmounts}
-        setBulkForm={setBulkForm}
-        setBulkOpen={setBulkOpen}
-        setBulkSelected={setBulkSelected}
-        workers={workers}
-      />
+      <BulkAdvanceDialog {...model} />
 
-      <RecordAdvanceDialog
-        addOpen={addOpen}
-        cashAccounts={cashAccounts}
-        createMutation={createMutation}
-        form={form}
-        setAddOpen={setAddOpen}
-        workers={workers}
-      />
+      <RecordAdvanceDialog {...model} />
 
       <Dialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
         <DialogContent>
@@ -209,84 +79,24 @@ export function AdvancesPanel(props: { model: ReturnType<typeof useAdvancesModel
       </Dialog>
 
       {/* Reverse Advance Dialog */}
-      <ReverseAdvanceDialog
-        reverseMutation={reverseMutation}
-        reverseTarget={reverseTarget}
-        setReverseTarget={setReverseTarget}
-      />
+      <ReverseAdvanceDialog {...model} />
 
       {/* ── Repayment Audit Dialog ── */}
-      <RepaymentAuditDialog
-        auditCashBalance={auditCashBalance}
-        auditData={auditData}
-        auditLoading={auditLoading}
-        cashAccounts={cashAccounts}
-        formatDate={formatDate}
-        refetchAudit={refetchAudit}
-        repayAuditForm={repayAuditForm}
-        repayAuditMutation={repayAuditMutation}
-        repayAuditOpen={repayAuditOpen}
-        setRepayAuditForm={setRepayAuditForm}
-        setRepayAuditOpen={setRepayAuditOpen}
-      />
+      <RepaymentAuditDialog {...model} />
 
       {/* ── Cash Account Adjustment Dialog ── */}
-      <CashAccountAdjustmentDialog
-        cashAccounts={cashAccounts}
-        cashAdjForm={cashAdjForm}
-        cashAdjMutation={cashAdjMutation}
-        cashAdjOpen={cashAdjOpen}
-        setCashAdjForm={setCashAdjForm}
-        setCashAdjOpen={setCashAdjOpen}
-      />
+      <CashAccountAdjustmentDialog {...model} />
 
       {/* ── Repay by Month Dialog ── */}
-      <RepayByMonthDialog
-        advances={advances}
-        cashAccounts={cashAccounts}
-        repayByMonthExpanded={repayByMonthExpanded}
-        repayByMonthForm={repayByMonthForm}
-        repayByMonthMutation={repayByMonthMutation}
-        repayByMonthOpen={repayByMonthOpen}
-        repayingMonth={repayingMonth}
-        setConfirmRepay={setConfirmRepay}
-        setRepayByMonthExpanded={setRepayByMonthExpanded}
-        setRepayByMonthForm={setRepayByMonthForm}
-        setRepayByMonthOpen={setRepayByMonthOpen}
-        setRepayingMonth={setRepayingMonth}
-      />
+      <RepayByMonthDialog {...model} />
 
       {/* ── Confirm Repay Dialog ── */}
-      <ConfirmRepaymentDialog
-        cashAccounts={cashAccounts}
-        confirmRepay={confirmRepay}
-        repayByMonthForm={repayByMonthForm}
-        repayByMonthMutation={repayByMonthMutation}
-        setConfirmRepay={setConfirmRepay}
-        setRepayingMonth={setRepayingMonth}
-      />
+      <ConfirmRepaymentDialog {...model} />
 
-      <PostAccountingPreviewDialog
-        cashAccounts={cashAccounts}
-        formatDate={formatDate}
-        postAccountingMutation={postAccountingMutation}
-        postAccountingOpen={postAccountingOpen}
-        postCashAccountId={postCashAccountId}
-        setPostAccountingOpen={setPostAccountingOpen}
-        setPostCashAccountId={setPostCashAccountId}
-        unvouchered={unvouchered}
-        unvoucheredLoading={unvoucheredLoading}
-      />
+      <PostAccountingPreviewDialog {...model} />
 
       {/* Reconcile confirmation dialog */}
-      <ReconcileBalancesDialog
-        formatDate={formatDate}
-        reconcileMutation={reconcileMutation}
-        reconcileOpen={reconcileOpen}
-        reconcilePreview={reconcilePreview}
-        reconcilePreviewLoading={reconcilePreviewLoading}
-        setReconcileOpen={setReconcileOpen}
-      />
+      <ReconcileBalancesDialog {...model} />
     </div>
   );
 }

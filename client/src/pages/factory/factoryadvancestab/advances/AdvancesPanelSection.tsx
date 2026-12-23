@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ErrorState } from "@/components/ui/page-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { AdvanceRecord } from "../types";
 import { ViewUsd } from "@/components/ViewUsd";
@@ -18,6 +19,8 @@ export function AdvancesPanelSection({
   filtered,
   formatDate,
   isLoading,
+  advancesFailed,
+  refetchAdvances,
   selectedIds,
   setDeleteTarget,
   setReverseTarget,
@@ -30,6 +33,8 @@ export function AdvancesPanelSection({
   | "filtered"
   | "formatDate"
   | "isLoading"
+  | "advancesFailed"
+  | "refetchAdvances"
   | "selectedIds"
   | "setDeleteTarget"
   | "setReverseTarget"
@@ -73,17 +78,11 @@ export function AdvancesPanelSection({
           ) : filtered.length === 0 ? (
             <TableRow>
               <TableCell colSpan={9}>
-                <div className="flex flex-col items-center gap-2 py-10 text-center">
-                  <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
-                    <Banknote className="h-5 w-5 text-muted-foreground" />
-                  </div>
-                  <p className="text-sm font-medium">No advances found</p>
-                  <p className="text-xs text-muted-foreground">
-                    {filterWorker !== "all" || filterStatus !== "all"
-                      ? "Try adjusting your filters"
-                      : "Record an advance to get started"}
-                  </p>
-                </div>
+                {advancesFailed ? (
+                  <ErrorState onAction={() => void refetchAdvances()} actionLabel="Try again" />
+                ) : (
+                  <NoAdvances isFiltered={filterWorker !== "all" || filterStatus !== "all"} />
+                )}
               </TableCell>
             </TableRow>
           ) : (
@@ -230,5 +229,19 @@ function AdvancesTableHeader({
         </TableHead>
       </TableRow>
     </TableHeader>
+  );
+}
+
+function NoAdvances({ isFiltered }: { isFiltered: boolean }) {
+  return (
+    <div className="flex flex-col items-center gap-2 py-10 text-center">
+      <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
+        <Banknote className="h-5 w-5 text-muted-foreground" />
+      </div>
+      <p className="text-sm font-medium">No advances found</p>
+      <p className="text-xs text-muted-foreground">
+        {isFiltered ? "Try adjusting your filters" : "Record an advance to get started"}
+      </p>
+    </div>
   );
 }

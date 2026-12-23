@@ -14,7 +14,7 @@ import { BookOpen, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
-import { EmptyState, LoadingState } from "@/components/ui/page-state";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import {
   Dialog,
   DialogContent,
@@ -34,6 +34,8 @@ export function PostAccountingPreviewDialog({
   setPostCashAccountId,
   unvouchered,
   unvoucheredLoading,
+  unvoucheredFailed,
+  refetchUnvouchered,
 }: {
   cashAccounts: AdvancesModel["cashAccounts"];
   formatDate: AdvancesModel["formatDate"];
@@ -44,6 +46,8 @@ export function PostAccountingPreviewDialog({
   setPostCashAccountId: AdvancesModel["setPostCashAccountId"];
   unvouchered: AdvancesModel["unvouchered"];
   unvoucheredLoading: AdvancesModel["unvoucheredLoading"];
+  unvoucheredFailed: AdvancesModel["unvoucheredFailed"];
+  refetchUnvouchered: AdvancesModel["refetchUnvouchered"];
 }) {
   const fmt = useDisplayUsdFormatter();
   return (
@@ -79,6 +83,8 @@ export function PostAccountingPreviewDialog({
 
           {unvoucheredLoading ? (
             <LoadingState className="py-6" />
+          ) : unvoucheredFailed ? (
+            <ErrorState onAction={() => void refetchUnvouchered()} actionLabel="Try again" />
           ) : !unvouchered?.length ? (
             <EmptyState
               icon={BookOpen}

@@ -24,7 +24,6 @@ import {
   type AdvancesModel,
   type AmountDueRecord,
 } from "./BulkAdvanceWorkerAmountsTable";
-import { formatNumber } from "@/lib/format/numbers";
 
 export function BulkAdvanceDialog({
   bulkAmounts,
@@ -38,6 +37,7 @@ export function BulkAdvanceDialog({
   setBulkOpen,
   setBulkSelected,
   workers,
+  keyOf,
 }: {
   bulkAmounts: AdvancesModel["bulkAmounts"];
   bulkForm: AdvancesModel["bulkForm"];
@@ -50,9 +50,10 @@ export function BulkAdvanceDialog({
   setBulkOpen: AdvancesModel["setBulkOpen"];
   setBulkSelected: AdvancesModel["setBulkSelected"];
   workers: AdvancesModel["workers"];
+  keyOf: AdvancesModel["keyOf"];
 }) {
   const { data: amountDue = {} } = useQuery<AmountDueRecord>({
-    queryKey: ["/api/factory/workers/amount-due"],
+    queryKey: keyOf("/api/factory/workers/amount-due"),
     queryFn: async () => {
       const res = await fetch("/api/factory/workers/amount-due", { credentials: "include" });
       if (!res.ok) return {};
@@ -63,19 +64,20 @@ export function BulkAdvanceDialog({
     refetchOnWindowFocus: false,
   });
 
-  const fmtDue = (n: number) => formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const fmtDate = (s: string) =>
     new Date(s + "T00:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
+
+  const close = () => {
+    setBulkOpen(false);
+    setBulkAmounts({});
+    setBulkSelected(new Set());
+  };
 
   return (
     <Dialog
       open={bulkOpen}
       onOpenChange={(open) => {
-        if (!open) {
-          setBulkOpen(false);
-          setBulkAmounts({});
-          setBulkSelected(new Set());
-        }
+        if (!open) close();
       }}
     >
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
@@ -87,8 +89,9 @@ export function BulkAdvanceDialog({
           {/* Shared fields */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Date</Label>
+              <Label htmlFor="bulk-advance-date">Date</Label>
               <Input
+                id="bulk-advance-date"
                 type="date"
                 value={bulkForm.advanceDate}
                 onChange={(e) => setBulkForm((p) => ({ ...p, advanceDate: e.target.value }))}
@@ -113,7 +116,7 @@ export function BulkAdvanceDialog({
                 value={bulkForm.repaymentType}
                 onValueChange={(v) => setBulkForm((p) => ({ ...p, repaymentType: v }))}
               >
-                <SelectTrigger data-testid="select-bulk-repayment-type">
+                <SelectTrigger aria-label="Repayment Type" data-testid="select-bulk-repayment-type">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -123,8 +126,9 @@ export function BulkAdvanceDialog({
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Notes</Label>
+              <Label htmlFor="bulk-advance-notes">Notes</Label>
               <Input
+                id="bulk-advance-notes"
                 placeholder="Optional notes for all"
                 value={bulkForm.notes}
                 onChange={(e) => setBulkForm((p) => ({ ...p, notes: e.target.value }))}
@@ -139,14 +143,13 @@ export function BulkAdvanceDialog({
             workers={workers}
             bulkSelected={bulkSelected}
             amountDue={amountDue}
-            fmtDue={fmtDue}
             fmtDate={fmtDate}
             bulkAmounts={bulkAmounts}
             setBulkAmounts={setBulkAmounts}
           />
         </div>
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={() => setBulkOpen(false)} data-testid="button-cancel-bulk-advance">
+          <Button variant="outline" onClick={close} data-testid="button-cancel-bulk-advance">
             Cancel
           </Button>
           <Button

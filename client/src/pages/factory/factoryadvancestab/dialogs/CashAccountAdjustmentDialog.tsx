@@ -70,10 +70,11 @@ export function CashAccountAdjustmentDialog({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>
+              <Label htmlFor="cash-adjustment-amount">
                 Adjustment Amount <span className="text-destructive">*</span>
               </Label>
               <NumericInput
+                id="cash-adjustment-amount"
                 min="0.01"
                 step="0.01"
                 placeholder="0.00"
@@ -88,7 +89,7 @@ export function CashAccountAdjustmentDialog({
                 value={cashAdjForm.direction}
                 onValueChange={(v) => setCashAdjForm((p) => ({ ...p, direction: v }))}
               >
-                <SelectTrigger data-testid="select-cadj-direction">
+                <SelectTrigger aria-label="Direction" data-testid="select-cadj-direction">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -100,10 +101,11 @@ export function CashAccountAdjustmentDialog({
           </div>
 
           <div className="space-y-2">
-            <Label>
+            <Label htmlFor="cash-adjustment-date">
               Date <span className="text-destructive">*</span>
             </Label>
             <Input
+              id="cash-adjustment-date"
               type="date"
               value={cashAdjForm.date}
               onChange={(e) => setCashAdjForm((p) => ({ ...p, date: e.target.value }))}
@@ -112,8 +114,9 @@ export function CashAccountAdjustmentDialog({
           </div>
 
           <div className="space-y-2">
-            <Label>Narration</Label>
+            <Label htmlFor="cash-adjustment-narration">Narration</Label>
             <Input
+              id="cash-adjustment-narration"
               value={cashAdjForm.narration}
               onChange={(e) => setCashAdjForm((p) => ({ ...p, narration: e.target.value }))}
               data-testid="input-cadj-narration"

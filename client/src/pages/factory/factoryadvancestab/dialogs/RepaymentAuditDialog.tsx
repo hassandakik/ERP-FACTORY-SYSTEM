@@ -19,6 +19,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { ErrorState } from "@/components/ui/page-state";
 
 import type { AuditAdvance } from "../types";
 import { RepaymentAuditSummary } from "./RepaymentAuditSummary";
@@ -42,6 +43,7 @@ export function RepaymentAuditDialog({
   auditCashBalance,
   auditData,
   auditLoading,
+  auditFailed,
   cashAccounts,
   formatDate,
   refetchAudit,
@@ -54,6 +56,7 @@ export function RepaymentAuditDialog({
   auditCashBalance: AdvancesModel["auditCashBalance"];
   auditData: AdvancesModel["auditData"];
   auditLoading: AdvancesModel["auditLoading"];
+  auditFailed: AdvancesModel["auditFailed"];
   cashAccounts: AdvancesModel["cashAccounts"];
   formatDate: AdvancesModel["formatDate"];
   refetchAudit: AdvancesModel["refetchAudit"];
@@ -86,6 +89,8 @@ export function RepaymentAuditDialog({
             <Loader2 className="h-4 w-4 animate-spin" />
             Scanning advances…
           </div>
+        ) : auditFailed ? (
+          <ErrorState />
         ) : !auditData ? null : (
           (() => {
             const { summary, advances: auditAdvances } = auditData;
@@ -119,6 +124,7 @@ export function RepaymentAuditDialog({
             variant="outline"
             onClick={voidAsync(() => refetchAudit())}
             disabled={auditLoading}
+            aria-label="Refresh"
             data-testid="button-audit-refresh"
           >
             {auditLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <SearchCheck className="h-4 w-4" />}

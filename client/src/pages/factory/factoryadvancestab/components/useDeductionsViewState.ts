@@ -1,4 +1,5 @@
 // Extracted from ./DeductionsView.tsx
+import { assertRecordChange } from "../utils";
 import { defined } from "@shared/defined";
 import { useState, useMemo } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -10,6 +11,7 @@ import type { FactoryWorker } from "@shared/schema";
 import type { DeductionRecord } from "../types";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { companyQueryKey } from "@/lib/companyQueryScope";
 import { API } from "@/lib/api/endpoints";
 import { useCompany } from "@/contexts/CompanyContext";
 import { readCompleteWorkerDeductions } from "@/lib/readCompleteWorkerDeductions";
@@ -45,7 +47,7 @@ export function useDeductionsViewState() {
   });
 
   const { data: workers = [] } = useQuery<FactoryWorker[]>({
-    queryKey: [API.factory.workers.path],
+    queryKey: companyQueryKey(API.factory.workers.path, selectedCompany?.id),
     queryFn: fetchFactoryWorkers,
     staleTime: 60_000,
     refetchOnWindowFocus: false,
@@ -61,15 +63,13 @@ export function useDeductionsViewState() {
 
   const createMutation = useMutation({
     mutationFn: async () => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+      assertRecordChange(recordChanges);
       const res = await apiRequest("POST", `/api/factory/workers/${form.workerId}/deductions`, {
         amount: form.amount,
         reason: form.reason || undefined,
         deductionDate: form.deductionDate,
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to create deduction");
-      return data;
+      return res.json();
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-deductions"] });
@@ -85,7 +85,7 @@ export function useDeductionsViewState() {
 
   const deleteMutation = useMutation({
     mutationFn: async ({ workerId, id }: { workerId: number; id: number }) => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+      assertRecordChange(recordChanges);
       const res = await fetch(`/api/factory/workers/${workerId}/deductions/${id}`, {
         method: "DELETE",
         credentials: "include",

@@ -74,8 +74,9 @@ export function RepayByMonthDialog({
         {/* Shared repayment fields */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-2">
           <div className="space-y-2">
-            <Label>Repayment Date</Label>
+            <Label htmlFor="repay-by-month-date">Repayment Date</Label>
             <Input
+              id="repay-by-month-date"
               type="date"
               value={repayByMonthForm.repaymentDate}
               onChange={(e) => setRepayByMonthForm((p) => ({ ...p, repaymentDate: e.target.value }))}

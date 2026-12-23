@@ -17,6 +17,7 @@ import type { FactoryWorker } from "@shared/schema";
 
 import type { RepaymentRecord } from "../types";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
+import { companyQueryKey } from "@/lib/companyQueryScope";
 import { API } from "@/lib/api/endpoints";
 import { useCompany } from "@/contexts/CompanyContext";
 import { fetchContinuousJson } from "@/lib/continuousListClient";
@@ -100,7 +101,7 @@ export function RepaymentsView() {
   const [filterWorker, setFilterWorker] = useState("all");
 
   const { data: workers } = useQuery<FactoryWorker[]>({
-    queryKey: [API.factory.workers.path],
+    queryKey: companyQueryKey("/api/factory/workers?active=true", selectedCompany?.id),
     queryFn: async () => {
       const res = await fetch("/api/factory/workers?active=true", { credentials: "include" });
       return res.json();

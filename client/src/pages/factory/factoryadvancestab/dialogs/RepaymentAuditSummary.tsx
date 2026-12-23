@@ -78,10 +78,11 @@ export function RepaymentAuditSummary({
               />
             </div>
             <div className="space-y-2">
-              <Label>
+              <Label htmlFor="audit-repayment-date">
                 Default Repayment Date <span className="text-destructive">*</span>
               </Label>
               <Input
+                id="audit-repayment-date"
                 type="date"
                 value={repayAuditForm.repaymentDate}
                 onChange={(e) => setRepayAuditForm((p) => ({ ...p, repaymentDate: e.target.value }))}

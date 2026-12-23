@@ -19,6 +19,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { ErrorState } from "@/components/ui/page-state";
 
 export function ReconcileBalancesDialog({
   formatDate,
@@ -26,6 +27,8 @@ export function ReconcileBalancesDialog({
   reconcileOpen,
   reconcilePreview,
   reconcilePreviewLoading,
+  reconcilePreviewFailed,
+  refetchReconcilePreview,
   setReconcileOpen,
 }: {
   formatDate: AdvancesModel["formatDate"];
@@ -33,6 +36,8 @@ export function ReconcileBalancesDialog({
   reconcileOpen: AdvancesModel["reconcileOpen"];
   reconcilePreview: AdvancesModel["reconcilePreview"];
   reconcilePreviewLoading: AdvancesModel["reconcilePreviewLoading"];
+  reconcilePreviewFailed: AdvancesModel["reconcilePreviewFailed"];
+  refetchReconcilePreview: AdvancesModel["refetchReconcilePreview"];
   setReconcileOpen: AdvancesModel["setReconcileOpen"];
 }) {
   const recordChanges = useExistingRecordChangeAccess();
@@ -52,6 +57,8 @@ export function ReconcileBalancesDialog({
             <Loader2 className="h-4 w-4 animate-spin" />
             Calculating preview…
           </div>
+        ) : reconcilePreviewFailed ? (
+          <ErrorState onAction={() => void refetchReconcilePreview()} actionLabel="Try again" />
         ) : !reconcilePreview ? null : (
           (() => {
             const dirty = reconcilePreview.changes.filter((c) => c.changed);
@@ -122,8 +129,8 @@ export function ReconcileBalancesDialog({
               onClick={() => reconcileMutation.mutate()}
               disabled={
                 reconcileMutation.isPending ||
-                reconcilePreviewLoading ||
-                reconcilePreview?.changes.filter((c) => c.changed).length === 0
+                reconcilePreviewFailed ||
+                !reconcilePreview?.changes.some((c) => c.changed)
               }
               data-testid="button-confirm-reconcile"
             >
