@@ -14,16 +14,25 @@ describe("Excel export module recovery", () => {
     expect(dispatch).not.toHaveBeenCalled();
   });
 
-  it("recovers a caught stale engine import without replaying the export", async () => {
+  it("downloads the engine a second time after a failed download", async () => {
+    const module = { buildWorkbook: vi.fn() };
+    const load = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError("Failed to fetch dynamically imported module: /assets/engine.js"))
+      .mockResolvedValueOnce(module);
+    await expect(loadExcelExportModule(load)).resolves.toBe(module);
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it("reports an engine that is gone without reloading a screen with unsaved work", async () => {
     vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(true);
     const dispatch = vi.spyOn(window, "dispatchEvent");
     const load = vi
       .fn()
       .mockRejectedValue(new TypeError("Failed to fetch dynamically imported module: /assets/engine-OLD.js"));
     await expect(loadExcelExportModule(load)).rejects.toThrow(/export again/);
-    expect(load).toHaveBeenCalledTimes(1);
-    expect(dispatch).toHaveBeenCalledTimes(1);
-    expect(dispatch.mock.calls[0][0].type).toBe("erp:asset-load-failed");
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(dispatch).not.toHaveBeenCalled();
   });
 
   it("does not trigger reload when offline", async () => {

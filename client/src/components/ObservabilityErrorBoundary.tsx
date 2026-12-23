@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { isChunkLoadError } from "@/lib/chunkLoadError";
 import { reportClientError } from "@/lib/clientObservability";
 
 interface Props {
@@ -23,6 +24,9 @@ export class ObservabilityErrorBoundary extends Component<Props, State> {
       stack: error.stack,
       componentStack: info.componentStack || undefined,
     });
+    // The login page and the workspace shell load outside every page boundary, so
+    // a tab left open over a deploy recovers from here.
+    if (isChunkLoadError(error)) window.dispatchEvent(new Event("erp:asset-load-failed"));
   }
 
   render(): ReactNode {
