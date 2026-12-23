@@ -1,13 +1,12 @@
 // Extracted from ./AdvancedRestrictions.tsx to keep that module under the source-size cap.
+import { CheckboxRow } from "./CheckboxRow";
 import { Check, ChevronDown, ChevronRight, X } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { ALL_FACTORY_PAGES, FACTORY_PAGE_GROUPS, FACTORY_TAB_GROUPS, FACTORY_TABS } from "./UserManagementConstants";
 import { isFactoryTabVisibleInProfile } from "@shared/factoryPermissionCatalog";
 import { useAdvancedRestrictionsState } from "./useAdvancedRestrictionsState";
-import { StopRowActivation } from "@/components/StopRowActivation";
 export { useAdvancedRestrictionsState, type AdvancedRestrictionsProps } from "./useAdvancedRestrictionsState";
 
 export function AdvancedRestrictionsSection({
@@ -55,55 +54,53 @@ export function AdvancedRestrictionsSection({
           const isOpen = openTabGroups.has(group);
           return (
             <Collapsible key={group} open={isOpen} onOpenChange={() => toggleTabGroup(group)}>
-              <CollapsibleTrigger asChild>
-                <div
-                  className="flex items-center justify-between cursor-pointer select-none rounded-md px-2.5 py-1.5 bg-muted/30 hover-elevate"
+              <div className="flex items-center justify-between rounded-md px-2.5 py-1.5 bg-muted/30 hover-elevate">
+                <CollapsibleTrigger
+                  className="flex grow items-center gap-2"
                   data-testid={`group-tabs-${group.toLowerCase().replace(/\s+/g, "-")}`}
                 >
-                  <div className="flex items-center gap-2">
-                    {isOpen ? (
-                      <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-                    ) : (
-                      <ChevronRight className="h-3.5 w-3.5 text-muted-foreground rtl:-scale-x-100" />
-                    )}
-                    <span className="text-xs font-semibold">{group}</span>
-                    <Badge variant="secondary" className="text-xs">
-                      {visibleCount}/{groupTabs.length} shown
-                    </Badge>
-                  </div>
-                  <StopRowActivation className="flex gap-1">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-6 text-xs px-2"
-                      onClick={() => setFactoryTabsVisible(groupTabs, false)}
-                      data-testid={`button-tabs-hide-all-${group}`}
-                    >
-                      Hide all
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-6 text-xs px-2"
-                      onClick={() => setFactoryTabsVisible(groupTabs, true)}
-                      data-testid={`button-tabs-show-all-${group}`}
-                    >
-                      Show all
-                    </Button>
-                  </StopRowActivation>
+                  {isOpen ? (
+                    <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+                  ) : (
+                    <ChevronRight className="h-3.5 w-3.5 text-muted-foreground rtl:-scale-x-100" />
+                  )}
+                  <span className="text-xs font-semibold">{group}</span>
+                  <Badge variant="secondary" className="text-xs">
+                    {visibleCount}/{groupTabs.length} shown
+                  </Badge>
+                </CollapsibleTrigger>
+                <div className="flex gap-1">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 text-xs px-2"
+                    onClick={() => setFactoryTabsVisible(groupTabs, false)}
+                    data-testid={`button-tabs-hide-all-${group}`}
+                  >
+                    Hide all
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 text-xs px-2"
+                    onClick={() => setFactoryTabsVisible(groupTabs, true)}
+                    data-testid={`button-tabs-show-all-${group}`}
+                  >
+                    Show all
+                  </Button>
                 </div>
-              </CollapsibleTrigger>
+              </div>
               <CollapsibleContent>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-1 px-2 py-1.5 ps-8">
                   {groupTabs.map((tab) => (
-                    <div key={tab.key} className="flex items-center gap-2">
-                      <Checkbox
-                        checked={isFactoryTabVisibleInProfile(tab, hiddenCostFields)}
-                        onCheckedChange={(checked) => setFactoryTabsVisible([tab], checked === true)}
-                        data-testid={`checkbox-tab-${tab.key}`}
-                      />
-                      <span className="text-sm">{tab.label}</span>
-                    </div>
+                    <CheckboxRow
+                      key={tab.key}
+                      checked={isFactoryTabVisibleInProfile(tab, hiddenCostFields)}
+                      onCheckedChange={(checked) => setFactoryTabsVisible([tab], checked === true)}
+                      data-testid={`checkbox-tab-${tab.key}`}
+                    >
+                      {tab.label}
+                    </CheckboxRow>
                   ))}
                 </div>
               </CollapsibleContent>
@@ -167,12 +164,14 @@ export function AdvancedRestrictionsSection2({
           return (
             <div key={group} className="space-y-1.5">
               <div className="flex items-center gap-2">
-                <Checkbox
+                <CheckboxRow
+                  heading
                   checked={allSel}
                   onCheckedChange={() => toggleGroup(group, groupPages)}
                   data-testid={`checkbox-group-${group.toLowerCase().replace(/\s+/g, "-")}`}
-                />
-                <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{group}</span>
+                >
+                  {group}
+                </CheckboxRow>
                 {someSel && !allSel && (
                   <Badge variant="secondary" className="text-xs">
                     partial
@@ -181,14 +180,14 @@ export function AdvancedRestrictionsSection2({
               </div>
               <div className="ms-6 grid grid-cols-1 md:grid-cols-2 gap-1">
                 {groupPages.map((page) => (
-                  <div key={page.key} className="flex items-center gap-2">
-                    <Checkbox
-                      checked={pageAccess.has(page.key)}
-                      onCheckedChange={() => togglePage(page.key)}
-                      data-testid={`checkbox-page-${page.key.replace(/\//g, "-")}`}
-                    />
-                    <span className="text-sm">{page.label}</span>
-                  </div>
+                  <CheckboxRow
+                    key={page.key}
+                    checked={pageAccess.has(page.key)}
+                    onCheckedChange={() => togglePage(page.key)}
+                    data-testid={`checkbox-page-${page.key.replace(/\//g, "-")}`}
+                  >
+                    {page.label}
+                  </CheckboxRow>
                 ))}
               </div>
             </div>

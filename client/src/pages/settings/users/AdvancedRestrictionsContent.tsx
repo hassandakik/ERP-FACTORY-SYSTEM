@@ -1,8 +1,8 @@
 // Extracted from ./AdvancedRestrictions.tsx
+import { CheckboxRow } from "./CheckboxRow";
 import { Check, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { ALL_ERP_PAGES, ERP_PAGE_GROUPS } from "./UserManagementConstants";
 import { useAdvancedRestrictionsState } from "./AdvancedRestrictionsSection";
 
@@ -58,12 +58,14 @@ export function AdvancedRestrictionsContent({
           return (
             <div key={`erp-${group}`} className="space-y-1.5">
               <div className="flex items-center gap-2">
-                <Checkbox
+                <CheckboxRow
+                  heading
                   checked={allSel}
                   onCheckedChange={() => toggleGroup(group, groupPages)}
                   data-testid={`checkbox-erp-group-${group.toLowerCase().replace(/\s+/g, "-")}`}
-                />
-                <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{group}</span>
+                >
+                  {group}
+                </CheckboxRow>
                 {someSel && !allSel && (
                   <Badge variant="secondary" className="text-xs">
                     partial
@@ -72,14 +74,14 @@ export function AdvancedRestrictionsContent({
               </div>
               <div className="ms-6 grid grid-cols-1 md:grid-cols-2 gap-1">
                 {groupPages.map((page) => (
-                  <div key={page.key} className="flex items-center gap-2">
-                    <Checkbox
-                      checked={pageAccess.has(page.key)}
-                      onCheckedChange={() => togglePage(page.key)}
-                      data-testid={`checkbox-erp-page-${page.key}`}
-                    />
-                    <span className="text-sm">{page.label}</span>
-                  </div>
+                  <CheckboxRow
+                    key={page.key}
+                    checked={pageAccess.has(page.key)}
+                    onCheckedChange={() => togglePage(page.key)}
+                    data-testid={`checkbox-erp-page-${page.key}`}
+                  >
+                    {page.label}
+                  </CheckboxRow>
                 ))}
               </div>
             </div>
