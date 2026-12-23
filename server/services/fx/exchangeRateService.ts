@@ -15,7 +15,8 @@
  *
  * No fetching, no writing, no default of 1 for a missing rate.
  */
-import { type SQL, sql } from "drizzle-orm";
+import { exchangeRates } from "@shared/schema";
+import { and, desc, eq, lte, type SQL, sql } from "drizzle-orm";
 
 import type { DatabaseOrTransaction } from "../../db";
 import { resultRows } from "../../lib/queryResult";
@@ -207,4 +208,28 @@ export function loadSettlementRateHistory(
           ${to ? sql`AND effective_date <= ${to}::date` : sql``}
         ORDER BY effective_date DESC, id DESC LIMIT 201
       `);
+}
+
+// Cross pairs are outside fx_rate_quotes. Return only the saved direction,
+// never a reciprocal or a synthetic quote via a third currency.
+export async function recordedCrossPair(
+  tx: DatabaseOrTransaction,
+  companyId: number,
+  { fromCurrency, toCurrency, asOf }: { fromCurrency: string; toCurrency: string; asOf: string }
+) {
+  if (fromCurrency === toCurrency || [fromCurrency, toCurrency].includes("USD")) return null;
+  const [row] = await tx
+    .select({ storedRate: exchangeRates.rate, effectiveDate: exchangeRates.effectiveDate })
+    .from(exchangeRates)
+    .where(
+      and(
+        eq(exchangeRates.companyId, companyId),
+        eq(exchangeRates.fromCurrency, fromCurrency),
+        eq(exchangeRates.toCurrency, toCurrency),
+        lte(exchangeRates.effectiveDate, asOf)
+      )
+    )
+    .orderBy(desc(exchangeRates.effectiveDate))
+    .limit(1);
+  return row ?? null;
 }

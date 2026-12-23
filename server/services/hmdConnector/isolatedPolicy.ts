@@ -155,11 +155,8 @@ async function linkedDestination(client: PoolClient, intent: Intent, rule: Rule,
   }
   return destination;
 }
-async function destinationAllowed(
-  identity: ReturnType<typeof isolatedIdentity>,
-  { client, id, rule, approval }: Scope,
-  destination: number
-) {
+async function destinationAllowed(identity: ReturnType<typeof isolatedIdentity>, scope: Scope, destination: number) {
+  const { client, id, rule, approval } = scope;
   const other = await identity.resolve(client, id, destination);
   if (
     other?.companyType !== "erp" ||
@@ -168,7 +165,7 @@ async function destinationAllowed(
     !(await allowErpFeatures(client, other, rule.features ?? [], approval))
   )
     return false;
-  return true;
+  return permitsFeatures({ ...scope, access: other, intent: { ...scope.intent, companyId: destination } });
 }
 async function permitsPurchaseExtensions(scope: Scope, request: Json) {
   const { rule } = scope;
@@ -288,16 +285,11 @@ async function permitsPosDestination(identity: ReturnType<typeof isolatedIdentit
     if (typeof d !== "number" || d === intent.companyId || !(await destinationAllowed(identity, scope, d)))
       return false;
     const other = await identity.resolve(client, scope.id, d);
-    if (
-      !other ||
-      ![access, other].every(
-        (x) =>
-          x.can("erp.vouchers", "view") &&
-          x.can("erp.vouchers", "create") &&
-          (!scope.approval || x.can("erp.vouchers", "approve"))
-      )
-    )
-      return false;
+    if (!other) return false;
+    for (const member of [access, other]) {
+      if (!canPostMirror(member, scope.approval)) return false;
+      if (!(await allowErpFeatures(client, member, mirrorFeatures, scope.approval))) return false;
+    }
   }
 
   return true;
@@ -335,4 +327,14 @@ async function permitsLinkedDestination(identity: ReturnType<typeof isolatedIden
     return destinationAllowed(identity, scope, destination);
   }
   return true;
+}
+
+const mirrorFeatures = ["mod_accounting", "page_vouchers", "act_create_voucher"] as const;
+
+export function canPostMirror(member: Pick<Access, "can">, approval: boolean) {
+  return (
+    member.can("erp.vouchers", "view") &&
+    member.can("erp.vouchers", "create") &&
+    (!approval || member.can("erp.vouchers", "approve"))
+  );
 }

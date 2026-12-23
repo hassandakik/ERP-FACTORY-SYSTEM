@@ -2056,7 +2056,7 @@
     },
     {
       "path": "server/services/hmdConnector/isolatedPolicy.ts",
-      "blobSha": "e7b0f2942d64ffb20ff9ccf3d2377a515a0c2cd7"
+      "blobSha": "5c2be8227bc7f8f1366aabcac0aa8e43735da0fa"
     },
     {
       "path": "server/services/hmdConnector/purchaseImportBindings.ts",
@@ -2432,7 +2432,23 @@
     },
     {
       "path": "tests/hmd-isolated-policy-boundaries.test.ts",
-      "blobSha": "05267c9e154a0fb5a206f791f25079191b983996"
+      "blobSha": "40b891a7653adeb67f2d974cf33dd0d2530d182c"
+    },
+    {
+      "path": "server/services/accounting/connectorAccountingReadService.ts",
+      "blobSha": "ca4fb9f707470d5e55904e8e08d0dd05c9ade9f8"
+    },
+    {
+      "path": "server/services/fx/exchangeRateService.ts",
+      "blobSha": "327c2b93a3c09abf7eee72eb10c2e25fe9376aea"
+    },
+    {
+      "path": "server/services/hmdConnector/accountingReadBindings.ts",
+      "blobSha": "299b5d9f6409d7ab46c0d49690f8a373e08fb6b9"
+    },
+    {
+      "path": "tests/hmd-connector-accounting-reads.database.test.ts",
+      "blobSha": "56375a00c44624582f9383a7422f25d1cce58753"
     }
   ]
 }

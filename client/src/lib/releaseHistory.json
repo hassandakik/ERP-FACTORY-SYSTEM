@@ -1,5 +1,13 @@
 [
   {
+    "version": "3.37.0",
+    "date": "2026-12-23",
+    "changes": [
+      "The isolated AI connector can read exchange rates recorded directly between two foreign currencies.",
+      "Linked POS previews and postings check voucher and cost access in both companies."
+    ]
+  },
+  {
     "version": "3.36.0",
     "date": "2026-12-23",
     "changes": [
