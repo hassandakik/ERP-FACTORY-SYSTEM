@@ -5,13 +5,21 @@ import { BONUS_CATEGORY_COUNTED_BALE_STATUSES } from "../productionBonusCategory
 import type { TargetBonusRow, TargetBonusStatus } from "./targetBonusReview";
 
 type LiveRow = {
-  date: string; workerId: number | string; workerName: string;
-  category: string | null; linkGroupId: number | string | null;
-  targetBales: number | string | null; producedBales: number | string;
-  extraBales: number | string; ratePerBale: number | string | null;
-  proposedAmount: number | string; status: TargetBonusStatus | null;
-  reviewedBy: string | null; reviewedAt: string | null;
-  lockedAmount: number | string | null; targetConfigured: boolean;
+  date: string;
+  workerId: number | string;
+  workerName: string;
+  category: string | null;
+  linkGroupId: number | string | null;
+  targetBales: number | string | null;
+  producedBales: number | string;
+  extraBales: number | string;
+  ratePerBale: number | string | null;
+  proposedAmount: number | string;
+  status: TargetBonusStatus | null;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  lockedAmount: number | string | null;
+  targetConfigured: boolean;
 };
 
 /** Read authoritative physical bales, active links and effective dated targets.
@@ -19,7 +27,10 @@ type LiveRow = {
  * Production does not need to be closed to calculate or approve a daily bonus.
  */
 export async function loadLiveTargetBonusRows(
-  executor: DatabaseOrTransaction, companyId: number, start: string, end: string,
+  executor: DatabaseOrTransaction,
+  companyId: number,
+  start: string,
+  end: string
 ): Promise<TargetBonusRow[]> {
   const result = await executor.execute(sql`
     WITH work_days AS (
@@ -38,7 +49,11 @@ export async function loadLiveTargetBonusRows(
       WHERE b.company_id = ${companyId}
         AND b.finalized_by IS NOT NULL
         AND b.stock_entry_date BETWEEN ${start}::date AND ${end}::date
-        AND b.status IN (${sql.join(BONUS_CATEGORY_COUNTED_BALE_STATUSES.map(status=>sql`${status}`),sql`, `)})
+        AND COALESCE(b.stock_entry_date, b.created_at::date) BETWEEN ${start}::date AND ${end}::date
+        AND b.status IN (${sql.join(
+          BONUS_CATEGORY_COUNTED_BALE_STATUSES.map((status) => sql`${status}`),
+          sql`, `
+        )})
       GROUP BY b.stock_entry_date, b.finalized_by
       UNION ALL
       SELECT (b.stock_entry_date + 1) AS work_date, b.finalized_by AS worker_id,
@@ -51,13 +66,27 @@ export async function loadLiveTargetBonusRows(
       WHERE b.company_id = ${companyId}
         AND b.finalized_by IS NOT NULL
         AND b.stock_entry_date BETWEEN (${start}::date - 1) AND (${end}::date - 1)
-        AND b.status IN (${sql.join(BONUS_CATEGORY_COUNTED_BALE_STATUSES.map(status=>sql`${status}`),sql`, `)})
+        AND COALESCE(b.stock_entry_date, b.created_at::date) BETWEEN (${start}::date - 1) AND (${end}::date - 1)
+        AND b.status IN (${sql.join(
+          BONUS_CATEGORY_COUNTED_BALE_STATUSES.map((status) => sql`${status}`),
+          sql`, `
+        )})
         AND COALESCE(b.finalized_at,b.created_at) > c.ended_at
       GROUP BY b.stock_entry_date, b.finalized_by
     ),
     credited_bales AS MATERIALIZED (
       SELECT work_date, worker_id, SUM(bales)::integer AS bales
       FROM bale_work_days GROUP BY work_date, worker_id
+    ),
+    planner_workers AS MATERIALIZED (
+      -- Workers in a saved Production Planner group, checked once per worker.
+      SELECT member.id FROM factory_workers member
+      WHERE member.company_id = ${companyId} AND EXISTS (
+        SELECT 1 FROM factory_worker_categories planner
+        WHERE planner.company_id=member.company_id
+          AND (planner.worker_ids @> jsonb_build_array(member.id)
+            OR planner.worker_ids @> jsonb_build_array(member.id::text))
+      )
     )
     SELECT d.work_date::text AS date, w.id AS "workerId",
       w.full_name AS "workerName",
@@ -81,6 +110,7 @@ export async function loadLiveTargetBonusRows(
     JOIN factory_workers w ON w.company_id = ${companyId}
     LEFT JOIN factory_staff_tracking_entries saved
       ON saved.company_id=w.company_id AND saved.person_id=w.id
+      AND saved.period_start BETWEEN ${start}::date AND ${end}::date
       AND saved.person_type='worker' AND saved.page_type='production'
       AND saved.period_type='daily' AND saved.period_start=d.work_date
       AND saved.period_end=d.work_date
@@ -131,16 +161,9 @@ export async function loadLiveTargetBonusRows(
     LEFT JOIN factory_target_bonus_reviews review
       ON review.company_id=w.company_id AND review.production_date=d.work_date
       AND review.worker_id=w.id
-    WHERE EXISTS (
-      -- Production Targets only lists workers assigned to a saved Production
-      -- Planner group; other Stock Entry workers are not bonus candidates.
-      SELECT 1 FROM factory_worker_categories planner
-      WHERE planner.company_id=w.company_id
-        AND (
-          planner.worker_ids @> jsonb_build_array(w.id)
-          OR planner.worker_ids @> jsonb_build_array(w.id::text)
-        )
-    )
+    -- Production Targets only lists workers assigned to a saved Production
+    -- Planner group; other Stock Entry workers are not bonus candidates.
+    WHERE w.id IN (SELECT id FROM planner_workers)
       AND NOT EXISTS (
       SELECT 1 FROM factory_staff_tracking_period_closures c
       WHERE c.company_id=w.company_id AND c.page_type='production'
@@ -154,16 +177,22 @@ export async function loadLiveTargetBonusRows(
            (w.active=TRUE AND (w.date_joined IS NULL OR w.date_joined<=d.work_date)))
     ORDER BY d.work_date DESC,w.full_name,w.id
   `);
-  return (resultRows(result) as LiveRow[]).map(row=>({
-    date:String(row.date).slice(0,10),workerId:Number(row.workerId),
-    workerName:String(row.workerName),category:String(row.category??""),
-    linkGroupId:row.linkGroupId==null?null:Number(row.linkGroupId),
-    targetBales:Number(row.targetBales),producedBales:Number(row.producedBales),
-    extraBales:Number(row.extraBales),
-    ratePerBale:row.ratePerBale==null?null:Number(row.ratePerBale),
-    proposedAmount:Number(row.proposedAmount),status:row.status??"pending",
-    reviewedBy:row.reviewedBy,reviewedAt:row.reviewedAt,
-    lockedAmount:row.lockedAmount==null?null:Number(row.lockedAmount),
-    targetConfigured:Boolean(row.targetConfigured),sourceFinalized:false,
+  return (resultRows(result) as LiveRow[]).map((row) => ({
+    date: String(row.date).slice(0, 10),
+    workerId: Number(row.workerId),
+    workerName: String(row.workerName),
+    category: String(row.category ?? ""),
+    linkGroupId: row.linkGroupId == null ? null : Number(row.linkGroupId),
+    targetBales: Number(row.targetBales),
+    producedBales: Number(row.producedBales),
+    extraBales: Number(row.extraBales),
+    ratePerBale: row.ratePerBale == null ? null : Number(row.ratePerBale),
+    proposedAmount: Number(row.proposedAmount),
+    status: row.status ?? "pending",
+    reviewedBy: row.reviewedBy,
+    reviewedAt: row.reviewedAt,
+    lockedAmount: row.lockedAmount == null ? null : Number(row.lockedAmount),
+    targetConfigured: Boolean(row.targetConfigured),
+    sourceFinalized: false,
   }));
 }

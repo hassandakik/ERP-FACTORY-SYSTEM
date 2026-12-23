@@ -27,11 +27,19 @@ export interface TargetBonusRow {
 }
 
 type DbRow = {
-  date: string; workerId: string | number; workerName: string; category: string | null;
-  linkGroupId: string | number | null; targetBales: string | number;
-  producedBales: string | number; extraBales: string | number;
-  ratePerBale: string | number | null; proposedAmount: string | number;
-  status: TargetBonusStatus | null; reviewedBy: string | null; reviewedAt: string | null;
+  date: string;
+  workerId: string | number;
+  workerName: string;
+  category: string | null;
+  linkGroupId: string | number | null;
+  targetBales: string | number;
+  producedBales: string | number;
+  extraBales: string | number;
+  ratePerBale: string | number | null;
+  proposedAmount: string | number;
+  status: TargetBonusStatus | null;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
   lockedAmount: string | number | null;
   targetConfigured?: boolean;
 };
@@ -68,7 +76,11 @@ export async function loadTargetBonusRows(
        AND c.period_end = b.stock_entry_date
       WHERE b.company_id = ${companyId} AND b.finalized_by IS NOT NULL
         AND b.stock_entry_date BETWEEN ${start}::date AND ${end}::date
-        AND b.status IN (${sql.join(BONUS_CATEGORY_COUNTED_BALE_STATUSES.map(status => sql`${status}`), sql`, `)})
+        AND COALESCE(b.stock_entry_date, b.created_at::date) BETWEEN ${start}::date AND ${end}::date
+        AND b.status IN (${sql.join(
+          BONUS_CATEGORY_COUNTED_BALE_STATUSES.map((status) => sql`${status}`),
+          sql`, `
+        )})
         AND (c.ended_at IS NULL OR COALESCE(b.finalized_at,b.created_at) <= c.ended_at)
       GROUP BY b.stock_entry_date, b.finalized_by
       UNION ALL
@@ -81,7 +93,11 @@ export async function loadTargetBonusRows(
        AND c.period_end = b.stock_entry_date
       WHERE b.company_id = ${companyId} AND b.finalized_by IS NOT NULL
         AND b.stock_entry_date BETWEEN (${start}::date - 1) AND (${end}::date - 1)
-        AND b.status IN (${sql.join(BONUS_CATEGORY_COUNTED_BALE_STATUSES.map(status => sql`${status}`), sql`, `)})
+        AND COALESCE(b.stock_entry_date, b.created_at::date) BETWEEN (${start}::date - 1) AND (${end}::date - 1)
+        AND b.status IN (${sql.join(
+          BONUS_CATEGORY_COUNTED_BALE_STATUSES.map((status) => sql`${status}`),
+          sql`, `
+        )})
         AND COALESCE(b.finalized_at,b.created_at) > c.ended_at
       GROUP BY b.stock_entry_date, b.finalized_by
     ),
@@ -183,8 +199,10 @@ export async function loadTargetBonusRows(
   }));
   const liveRows = await loadLiveTargetBonusRows(executor, companyId, start, end);
   return [...finalizedRows, ...liveRows]
-    .filter(row => isProductionWorkday(row.date)).sort((a,b) =>
-    b.date.localeCompare(a.date) || a.workerName.localeCompare(b.workerName) || a.workerId - b.workerId);
+    .filter((row) => isProductionWorkday(row.date))
+    .sort(
+      (a, b) => b.date.localeCompare(a.date) || a.workerName.localeCompare(b.workerName) || a.workerId - b.workerId
+    );
 }
 
 export function targetBonusIsValidDate(date: unknown): date is string {
