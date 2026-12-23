@@ -16,8 +16,8 @@ The check, the guide, and a module map that is tested against the real folders.
 
 | Order | Item | Left to convert | Risk and how to do it |
 |---|---|---|---|
-| 1 | Browser dates | 30 in 27 files | Low. Fixes a real bug: users ahead of UTC get yesterday's date just after midnight. |
-| 2 | Small helpers: `escapeHtml`, `isRecord`, route ids, paging | 51 in 43 files | Low. Compare each copy first; some reject different input. |
+| Done | Browser dates, `escapeHtml` | 1 date left on purpose | Fixed yesterday's date showing just after midnight. The POS draft matcher in `usePosDrafts.ts` compares UTC on both sides, so it stays. |
+| 2 | Small helpers: `isRecord`, route ids, paging | 34 in 26 files | Low. The matching `isRecord` copies are done. The rest accept or reject different input, so compare each one. |
 | 3 | Summary cards, print windows, old aliases | 68 in 56 files | Low. Check each screen. Label and barcode printing keeps its own layout. |
 | 4 | Number and date display | 118 in 99 files | Low to medium. Move `formatKg` and `formatQuantity` into `lib/format`, then retire `lib/formatNumber`. |
 | 5 | Error replies | 1,564 in 820 files | Medium. The browser reads some codes and messages. One route folder per PR. |

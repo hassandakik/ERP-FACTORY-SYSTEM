@@ -23,6 +23,7 @@ import { AccountSearchSelect } from "./AccountSearchSelect";
 import { useRentalPaymentAccounts } from "@/hooks/rental/useRentalUnits";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { API } from "@/lib/api/endpoints";
+import { getAppDate } from "@/lib/queryClientGetAppDate";
 
 type BulkPaymentResponse = {
   processed: number;
@@ -54,7 +55,7 @@ function BulkPaymentDialog({
   const cashAccounts = useRentalPaymentAccounts(apiBase, fallbackAccounts);
   const { toast } = useToast();
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getAppDate();
   const [paymentDate, setPaymentDate] = useState(today);
   const [scheduleFuturePayment, setScheduleFuturePayment] = useState(false);
   const [cashAccountId, setCashAccountId] = useState("");
@@ -190,7 +191,7 @@ function BulkPaymentDialog({
               data-testid={`input-${testIdPrefix}-bulk-notes`}
             />
           </div>
-          {paymentDate > new Date().toISOString().slice(0, 10) && (
+          {paymentDate > getAppDate() && (
             <div className="sm:col-span-2 flex items-center gap-3">
               <Switch
                 id={`${testIdPrefix}-bulk-schedule-future`}

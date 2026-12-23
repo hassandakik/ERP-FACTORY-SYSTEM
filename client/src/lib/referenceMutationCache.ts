@@ -1,8 +1,8 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { queryPathname } from "./frontendDataArchitecture";
 import { API } from "@/lib/api/endpoints";
+import { isRecord } from "@shared/typeGuards";
 
-type JsonRecord = Record<string, unknown>;
 type ReferenceMutationKind = "list" | "object";
 
 interface ReferenceMutationRule {
@@ -104,10 +104,6 @@ const REFERENCE_MUTATION_RULES: readonly ReferenceMutationRule[] = [
     payloadKeys: ["preferences", "data"],
   },
 ];
-
-function isRecord(value: unknown): value is JsonRecord {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
 
 function entityId(value: unknown): string | number | null {
   if (!isRecord(value)) return null;

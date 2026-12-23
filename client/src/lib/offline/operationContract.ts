@@ -1,3 +1,4 @@
+import { isRecord } from "@shared/typeGuards";
 /** A fail-closed, versioned contract for Phase 1 offline writes. */
 export type OfflineOutcome = "acknowledged" | "paused" | "retry" | "conflict" | "rejected";
 export type OfflineOperationState = "pending" | "sending" | "acknowledged" | "conflict" | "rejected" | "needs_review";
@@ -70,10 +71,6 @@ function offlineJournalCents(value: unknown): bigint | null {
   return BigInt(whole) * 100n + BigInt((fractional + "00").slice(0, 2));
 }
 
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
 function hasOnlyKeys(record: Record<string, unknown>, allowed: Set<string>): boolean {
   return !Object.keys(record).some((key) => !allowed.has(key));
 }
@@ -110,7 +107,7 @@ function isBalancedOfflineJournal(entries: unknown[]): boolean {
   let debits = 0n;
   let credits = 0n;
   for (const entry of entries) {
-    if (!isPlainRecord(entry)) return false;
+    if (!isRecord(entry)) return false;
     const row = entry;
     if (!hasOnlyKeys(row, OFFLINE_JOURNAL_LINE)) return false;
     const account = Number(row.ledgerAccountId);
@@ -125,11 +122,11 @@ function isBalancedOfflineJournal(entries: unknown[]): boolean {
 }
 
 export function isVettedOfflineVoucherPayload(input: unknown): boolean {
-  if (!isPlainRecord(input)) return false;
+  if (!isRecord(input)) return false;
   const data = input;
   if (!hasOnlyKeys(data, OFFLINE_JOURNAL_TOP)) return false;
   if (!isAcceptableClientRequestId(data.clientRequestId)) return false;
-  if (!isPlainRecord(data.voucher)) return false;
+  if (!isRecord(data.voucher)) return false;
   if (!isVettedOfflineVoucherHeader(data.voucher)) return false;
   if (!Array.isArray(data.entries) || data.entries.length < 2 || data.entries.length > 100) return false;
   return isBalancedOfflineJournal(data.entries);
@@ -147,7 +144,7 @@ function parseJsonPair(first: string, second: string): [unknown, unknown] | null
 function journalLineSignatures(entries: unknown[]): string[] | null {
   const result: string[] = [];
   for (const line of entries) {
-    if (!isPlainRecord(line)) return null;
+    if (!isRecord(line)) return null;
     const row = line;
     const id = Number(row.ledgerAccountId);
     const debit = offlineJournalCents(row.debitAmount);
@@ -207,11 +204,11 @@ export function matchesOfflineVoucherAcknowledgement(
   const parsed = parseJsonPair(operation.payload, responseText);
   if (!parsed) return false;
   const [source, received] = parsed;
-  if (!isVettedOfflineVoucherPayload(source) || !isPlainRecord(source) || !isPlainRecord(received)) return false;
+  if (!isVettedOfflineVoucherPayload(source) || !isRecord(source) || !isRecord(received)) return false;
   const original = source;
   const receipt = received;
   const posted = receipt.voucher;
-  if (!isPlainRecord(posted)) return false;
+  if (!isRecord(posted)) return false;
   if (!receiptEchoesOperation(operation, original, receipt, posted)) return false;
   if (!receiptMatchesJournal(original, receipt, posted)) return false;
 

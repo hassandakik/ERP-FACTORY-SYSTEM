@@ -4,6 +4,7 @@ import { pool } from "../db";
 import { evaluateOperationalAlerts, getOperationalIncidentSnapshot } from "./operationalAlerts";
 import { getRuntimePerformanceSnapshot } from "./runtimePerformance";
 import type { RequestSample, RouteAggregate } from "./performanceDashboardTypes";
+import { escapeHtml } from "@shared/escapeHtml";
 
 const CLIENT_ABORT_STATUS = 499;
 const NORMAL_LATENCY_BUDGET_MS = 500;
@@ -233,12 +234,6 @@ export function getPerformanceDashboardSnapshot() {
 function isMonitoringRole(req: Request): boolean {
   const role = String(req.session?.currentRole || req.user?.role || "").toLowerCase();
   return hasRolePermissionIgnoringCase(role, "system.admin");
-}
-function escapeHtml(value: unknown): string {
-  return String(value ?? "").replace(
-    /[&<>"]/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] || c
-  );
 }
 export function handlePerformanceDashboard(req: Request, res: Response): boolean {
   const paths = [
