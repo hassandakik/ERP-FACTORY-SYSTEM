@@ -82,50 +82,50 @@ export function BatchRow({
   );
   const allGroupSelected = groupPayable.length > 0 && groupPayable.every((payroll) => selectedIds.has(payroll.id));
   const bonusPayroll = group.records.find((payroll) => payroll.id === bonusPayrollId) ?? null;
-  const renderCheckbox = () => <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          <div className="text-end">
-            <p className={`font-mono font-bold tabular-nums ${condensed ? "text-xs" : "text-sm"}`}>
-              <ViewUsd value={total} />
-            </p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              {paidCount > 0 && <span className="font-medium text-success-soft-foreground">{paidCount} paid</span>}
-              {paidCount > 0 && unpaidCount > 0 && " · "}
-              {unpaidCount > 0 && (
-                <span className="font-medium text-warning-soft-foreground">{unpaidCount} pending</span>
-              )}
-            </p>
-          </div>
-          {groupPayable.length > 0 && (
-            <Checkbox
-              checked={allGroupSelected}
-              onCheckedChange={(checked) => {
-                setSelectedIds((previous) => {
-                  const next = new Set(previous);
-                  groupPayable.forEach((payroll) => (checked ? next.add(payroll.id) : next.delete(payroll.id)));
-                  return next;
-                });
-              }}
-              onClick={(event) => event.stopPropagation()}
-              data-testid={`checkbox-group-${group.key}`}
-              aria-label="Select all payable workers in batch"
-            />
-          )}
-          {recordChanges.allowed && (
-            <Button
-              size="icon"
-              variant="ghost"
-              className="h-9 w-9 rounded-lg text-muted-foreground hover:text-destructive"
-              onClick={(event) => {
-                event.stopPropagation();
-                setDeleteBatchGroup(group);
-              }}
-              data-testid={`button-delete-batch-${group.key}`}
-              title="Delete batch — reverses all payments and accounting entries"
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          )}
-        </div>;
+  const renderCheckbox = () => (
+    <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+      <div className="text-end">
+        <p className={`font-mono font-bold tabular-nums ${condensed ? "text-xs" : "text-sm"}`}>
+          <ViewUsd value={total} />
+        </p>
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          {paidCount > 0 && <span className="font-medium text-success-soft-foreground">{paidCount} paid</span>}
+          {paidCount > 0 && unpaidCount > 0 && " · "}
+          {unpaidCount > 0 && <span className="font-medium text-warning-soft-foreground">{unpaidCount} pending</span>}
+        </p>
+      </div>
+      {groupPayable.length > 0 && (
+        <Checkbox
+          checked={allGroupSelected}
+          onCheckedChange={(checked) => {
+            setSelectedIds((previous) => {
+              const next = new Set(previous);
+              groupPayable.forEach((payroll) => (checked ? next.add(payroll.id) : next.delete(payroll.id)));
+              return next;
+            });
+          }}
+          onClick={(event) => event.stopPropagation()}
+          data-testid={`checkbox-group-${group.key}`}
+          aria-label="Select all payable workers in batch"
+        />
+      )}
+      {recordChanges.allowed && (
+        <Button
+          size="icon"
+          variant="ghost"
+          className="h-9 w-9 rounded-lg text-muted-foreground hover:text-destructive"
+          onClick={(event) => {
+            event.stopPropagation();
+            setDeleteBatchGroup(group);
+          }}
+          data-testid={`button-delete-batch-${group.key}`}
+          title="Delete batch — reverses all payments and accounting entries"
+        >
+          <Trash2 className="h-4 w-4" />
+        </Button>
+      )}
+    </div>
+  );
   return (
     <div>
       <div
@@ -167,7 +167,9 @@ export function BatchRow({
           >
             <TableHeader>
               <TableRow className="bg-muted/30 hover:bg-muted/30 dark:bg-white/[0.04] dark:hover:bg-white/[0.04]">
-                <TableHead className="h-9 w-10 ps-8 text-xs font-semibold" />
+                <TableHead className="h-9 w-10 ps-8 text-xs font-semibold">
+                  <span className="sr-only">Select</span>
+                </TableHead>
                 <TableHead className="h-9 text-xs font-semibold">Worker</TableHead>
                 <TableHead className="h-9 text-center text-xs font-semibold">Present</TableHead>
                 <TableHead className="h-9 text-center text-xs font-semibold">Absent</TableHead>
@@ -178,7 +180,9 @@ export function BatchRow({
                 <TableHead className="h-9 text-end text-xs font-semibold">Net</TableHead>
                 <TableHead className="h-9 text-xs font-semibold">Status</TableHead>
                 <TableHead className="h-9 text-xs font-semibold">Paid On</TableHead>
-                <TableHead className="h-9 text-xs" />
+                <TableHead className="h-9 text-xs">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <DirectoryChunks
@@ -213,6 +217,7 @@ export function BatchRow({
                                 return next;
                               })
                             }
+                            aria-label="Select"
                             data-testid={`checkbox-payroll-${payroll.id}`}
                           />
                         )}

@@ -110,8 +110,11 @@ export function PayrollPaymentDialogs({ payroll }: { payroll: FactoryPayrollStat
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1">
-              <Label className="text-xs">Payment Date</Label>
+              <Label className="text-xs" htmlFor="input-bulk-payment-date">
+                Payment Date
+              </Label>
               <Input
+                id="input-bulk-payment-date"
                 type="date"
                 value={bulkPaymentDate}
                 onChange={(e) => setBulkPaymentDate(e.target.value)}

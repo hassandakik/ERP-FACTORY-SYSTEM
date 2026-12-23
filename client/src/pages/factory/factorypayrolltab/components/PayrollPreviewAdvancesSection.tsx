@@ -37,8 +37,11 @@ export function PayrollPreviewAdvancesSection({
           <ViewUsd value={r.totalAdvanceBalance} />
         </Button>
         <div className="flex items-center gap-2 ms-auto">
-          <span className="text-xs text-muted-foreground">Deduct:</span>
+          <label htmlFor={`input-advance-deduct-${r.id}`} className="text-xs text-muted-foreground">
+            Deduct:
+          </label>
           <NumericInput
+            id={`input-advance-deduct-${r.id}`}
             step="0.01"
             min="0"
             max={r.totalAdvanceBalance}

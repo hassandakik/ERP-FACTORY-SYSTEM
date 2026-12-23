@@ -13,9 +13,8 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { queryClient } from "@/lib/queryClient";
 import type { FactoryPayrollState } from "../useFactoryPayroll";
-import { previewExportRows, previewRowTotals } from "./previewRowTotals";
+import { previewExportRows, previewRowTotals, withoutDeduction } from "./previewRowTotals";
 import { PayrollPreviewAdvancesSection } from "./PayrollPreviewAdvancesSection";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -70,8 +69,9 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                 )}
                 {r.transportMonthly > 0 && (
                   <span className="text-muted-foreground flex flex-wrap items-center gap-1">
-                    <span>Transport/mo:</span>
+                    <label htmlFor={`input-transport-${r.id}`}>Transport/mo:</label>
                     <NumericInput
+                      id={`input-transport-${r.id}`}
                       step="0.01"
                       min="0"
                       value={payroll.transportOverrides[r.id] ?? r.transportMonthly.toFixed(2)}
@@ -186,7 +186,7 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                                     variant: "destructive",
                                   });
                                 } else {
-                                  void queryClient.invalidateQueries({ queryKey: ["/api/factory/payrolls/preview"] });
+                                  payroll.setPreviewRows((rows) => withoutDeduction(rows, r.id, ded));
                                 }
                               } catch {
                                 payroll.toast({

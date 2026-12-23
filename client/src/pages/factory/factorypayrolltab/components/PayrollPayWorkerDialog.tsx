@@ -58,8 +58,11 @@ export function PayrollPayWorkerDialog({
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1">
-            <Label className="text-xs">Payment Date</Label>
+            <Label className="text-xs" htmlFor="input-pay-payment-date">
+              Payment Date
+            </Label>
             <Input
+              id="input-pay-payment-date"
               type="date"
               value={payPaymentDate}
               onChange={(e) => setPayPaymentDate(e.target.value)}
