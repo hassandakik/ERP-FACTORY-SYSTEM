@@ -12,6 +12,7 @@ import {
   extractFilePathsFromMessage,
   extractSearchPattern,
   grepProjectFiles,
+  isSensitiveWorkspacePath,
   listProjectDir,
   readProjectFile,
   readProjectFileRaw,
@@ -35,6 +36,42 @@ describe("resolveWorkspacePath", () => {
   it("rejects traversal out of the workspace", () => {
     expect(() => resolveWorkspacePath("../outside.txt")).toThrow('Path traversal rejected: "../outside.txt"');
     expect(() => resolveWorkspacePath("server/../../x")).toThrow("Path traversal rejected");
+  });
+
+  it("refuses files whose content must never reach the AI provider", () => {
+    for (const sensitive of [
+      ".env",
+      ".env.production",
+      "config/.env.local",
+      ".git/config",
+      ".npmrc",
+      "certs/server.key",
+      "certs/server.pem",
+      "android/release.keystore",
+      "id_ed25519",
+      "credentials.json",
+      "config/google-service-account.json",
+      "client_secret.json",
+      "auth/token.yaml",
+    ]) {
+      expect(isSensitiveWorkspacePath(sensitive), sensitive).toBe(true);
+      expect(() => resolveWorkspacePath(sensitive), sensitive).toThrow("Sensitive file rejected");
+    }
+    expect(() => resolveWorkspacePath("server/../.env")).toThrow("Sensitive file rejected");
+  });
+
+  it("still serves source code about tokens and secrets, and the example environment file", () => {
+    for (const allowed of [
+      ".env.example",
+      "server/services/security/sessionSecret.ts",
+      "server/lib/csrfToken.ts",
+      "client/src/pages/credentials/CredentialList.tsx",
+      "docs/security/secret-rotation.md",
+      "package.json",
+    ]) {
+      expect(isSensitiveWorkspacePath(allowed), allowed).toBe(false);
+      expect(resolveWorkspacePath(allowed)).toBe(path.join(WORKSPACE_ROOT, allowed));
+    }
   });
 });
 
