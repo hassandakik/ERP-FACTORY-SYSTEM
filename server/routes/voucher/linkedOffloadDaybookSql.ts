@@ -49,3 +49,32 @@ export const groupedLinkedOffloadDaybookRows = `
        WHERE receipt_journal.payload->>'receiptJournalId' = candidate.sort_id::text
          AND receipt_journal.payload->>'companyId' = candidate.payload->>'companyId'
      )`;
+
+// Reversal events identify immutable pairs even after a replacement receipt
+// or when only one posting date falls within the selected range.
+export const visibleLinkedReceiptJournalSql = `(
+  v.voucher_type IS DISTINCT FROM 'Journal' OR v.source_module IS DISTINCT FROM 'INTERCOMPANY_CONTAINER'
+  OR v.id::text NOT IN (
+    SELECT p.voucher_id::text FROM accounting_posting_requests p
+    WHERE p.company_id = $1 AND p.voucher_id IS NOT NULL
+      AND p.source_type IN ('ic-phase3-source-adjustment', 'ic-phase3-source-sale',
+                            'ic-phase3-source-cost', 'ic-phase3-destination-git')
+    UNION ALL
+    SELECT pair.id
+    FROM intercompany_destination_receipts r
+    JOIN intercompany_audit_events a
+      ON a.event_key = 'ic-linked-receipt-reversed:' || r.id
+      AND a.event_type = 'intercompany-linked-receipt-reversed'
+      AND a.relationship_id = r.relationship_id
+      AND a.payload->>'destinationCompanyId' = r.destination_company_id::text
+      AND a.payload->>'tradeId' = r.trade_id::text
+      AND a.payload->>'receiptId' = r.id::text
+    CROSS JOIN LATERAL (VALUES
+      (r.receipt_voucher_id::text, a.payload->>'receiptReversalVoucherId'),
+      (r.local_charge_voucher_id::text, a.payload->>'localReversalVoucherId')
+    ) AS journals(original, reversal)
+    CROSS JOIN LATERAL (VALUES (journals.original), (journals.reversal)) AS pair(id)
+    WHERE r.destination_company_id = $1
+      AND journals.original IS NOT NULL AND journals.reversal IS NOT NULL
+  )
+)`;

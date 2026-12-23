@@ -5,6 +5,7 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { wantsContinuousChunk } from "./daybookPaginationRoutesHelpers";
 import { daybookDateRange } from "./daybookPaginationRoutesRequest";
 import { hasLinkedOffloadReadSchema } from "../../services/intercompany/linked-offload-read-model/linkedOffloadReadModel";
+import { visibleLinkedReceiptJournalSql } from "./linkedOffloadDaybookSql";
 import { daybookBaseCtes } from "./daybookPaginationRoutesSql";
 import {
   applyDaybookRequestFilters,
@@ -78,9 +79,9 @@ async function handleDaybook(req: Request, res: Response) {
     !offloadConditions.includes("FALSE") &&
     filters.statusFilter !== "optional" &&
     (scope.ccRaw === undefined || scope.ccRaw === "all");
-  const includeLinkedOffloads =
-    resolveScopePosOffloadConditions() &&
-    (await hasLinkedOffloadReadSchema());
+  const linkedSchema = await hasLinkedOffloadReadSchema();
+  if (linkedSchema) voucherConditions.push(visibleLinkedReceiptJournalSql);
+  const includeLinkedOffloads = resolveScopePosOffloadConditions() && linkedSchema;
   const baseCtes = daybookBaseCtes(
     voucherConditions,
     offloadConditions,
