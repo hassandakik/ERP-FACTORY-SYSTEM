@@ -119,7 +119,7 @@ export function useFactoryLoadingDispatchFinanceState({ orderId, dispatchId, com
     queryFn: () => readJson<Preview>(url),
     enabled,
     staleTime: 5000,
-    refetchInterval: formOpen ? false : 15000,
+    refetchInterval: formOpen ? false : 30_000,
   });
   const data = preview.data;
   const canEdit = enabled && Boolean(data?.canEdit) && data?.status !== "POSTED" && data?.status !== "CONSOLIDATED";

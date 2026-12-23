@@ -59,14 +59,14 @@ export function useFactoryLoadingDispatchCompareState() {
     queryKey: companyQueryKey(url, companyId),
     queryFn: () => getComparison(url),
     enabled: valid && Boolean(companyId),
-    refetchInterval: 5000,
+    refetchInterval: 30_000,
   });
   const reconciliationUrl = "/api/factory/customer-orders/" + orderId + "/loading-dispatches/order-reconciliation";
   const buildUseQueryInput = (): import("@tanstack/react-query").UseQueryOptions<DispatchOrderReconciliation> => ({
     queryKey: companyQueryKey(reconciliationUrl, companyId),
     queryFn: () => fetchFinancialReconciliation(reconciliationUrl),
     enabled: valid && Boolean(companyId) && dispatchId === null,
-    refetchInterval: removeOpen ? false : 10000,
+    refetchInterval: removeOpen ? false : 30_000,
   });
   const financialReconciliation = useQuery<DispatchOrderReconciliation>(buildUseQueryInput());
   const refreshAllReconciliation = () => {

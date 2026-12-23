@@ -1,8 +1,9 @@
 import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from "@/components/ui/table";
 // Extracted from ./GroupConsolidationAccounting.tsx to keep that module under the source-size cap.
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { useQuery } from "@tanstack/react-query";
+import { useParallelPrefetch } from "@/hooks/useParallelPrefetch";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -13,8 +14,30 @@ import {
   type TransferReport,
 } from "./GroupConsolidationAccountingTypes";
 
+const REPORT_URL = "/api/accounting/consolidation/report";
+
+const scopeOf = (companyIds: number[]) => [...companyIds].sort((a, b) => a - b).join(",");
+
+/** The accessible companies and the ones ticked. Until the user changes the ticks, that is all of them. */
+function useCompanySelection() {
+  const [ticked, setTicked] = useState<number[] | null>(null);
+  const companies = useQuery<CompanyList>({
+    queryKey: ["/api/accounting/consolidation/companies"],
+    queryFn: () => read("/api/accounting/consolidation/companies"),
+    retry: false,
+  });
+  const available = companies.data?.companies ?? [];
+  const allIds = available.map((x) => x.id);
+  const setChosen: Dispatch<SetStateAction<number[]>> = (next) =>
+    setTicked((current) => {
+      const ids = typeof next === "function" ? next(current ?? allIds) : next;
+      return scopeOf(ids) === scopeOf(allIds) ? null : ids;
+    });
+  return { companies, available, chosen: ticked ?? allIds, untouched: ticked === null, setChosen };
+}
+
 export function useGroupConsolidationAccountingState() {
-  const [chosen, setChosen] = useState<number[]>([]);
+  const { companies, available, chosen, untouched, setChosen } = useCompanySelection();
   const [from, setFrom] = useState("");
   const [asOf, setAsOf] = useState("");
   const [filter, setFilter] = useState("");
@@ -25,36 +48,23 @@ export function useGroupConsolidationAccountingState() {
     allowedValues: ["pairs", "trial", "transfers", "workpaper"] as const,
     defaultValue: "pairs",
   });
-  const companies = useQuery<CompanyList>({
-    queryKey: ["/api/accounting/consolidation/companies"],
-    queryFn: () => read("/api/accounting/consolidation/companies"),
-    retry: false,
-  });
-  const available = companies.data?.companies ?? [];
-  // Identity of the accessible selection is defined by company IDs, not by the
-  // array object, so the default selection keys on the joined ID list.
-  const availableIdsKey = available.map((x) => x.id).join(",");
-  const companyScope = companies.data?.scope;
-  useEffect(() => {
-    if (!availableIdsKey) return;
-    const ids = availableIdsKey.split(",").map(Number);
-    setChosen((current) => (current.length === 0 ? ids : current));
-  }, [companyScope, availableIdsKey]);
-  const companyString = useMemo(
-    () =>
-      chosen
-        .slice()
-        .sort((a, b) => a - b)
-        .join(","),
-    [chosen]
-  );
-  const query = new URLSearchParams({ companyIds: companyString });
+  const companyString = scopeOf(chosen);
+  // The opening report covers every accessible company, which the server resolves itself,
+  // so it is read together with the company list instead of after it.
+  const reportScope = untouched ? "all" : companyString;
+  const query = new URLSearchParams({ companyIds: reportScope });
   if (from) query.set("fromDate", from);
   if (asOf) query.set("asOfDate", asOf);
   const ready = chosen.length > 0 && companies.isSuccess;
+  const reportQuery = {
+    queryKey: [REPORT_URL, reportScope, from, asOf],
+    queryFn: () => read<Consolidation>(REPORT_URL + "?" + query.toString()),
+  };
+  useParallelPrefetch([reportQuery], untouched && companies.isPending);
   const report = useQuery<Consolidation>({
-    queryKey: ["/api/accounting/consolidation/report", companyString, from, asOf],
-    queryFn: () => read("/api/accounting/consolidation/report?" + query.toString()),
+    ...reportQuery,
+    // Until the companies are known the page is not on any report, so it shows none.
+    queryKey: ready ? reportQuery.queryKey : [REPORT_URL],
     enabled: ready,
     retry: false,
   });
