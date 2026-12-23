@@ -140,10 +140,8 @@ async function repairCompany(
     `SELECT p.id
        FROM factory_payrolls p
        LEFT JOIN (
-         SELECT d.reference_id, COUNT(*) AS copies
-           FROM factory_daybook_entries d
-          WHERE d.company_id=$1
-            AND d.tx_type='PAYROLL_PAYMENT'
+         SELECT d.reference_id, COUNT(*) AS copies FROM factory_daybook_entries d
+          WHERE d.company_id=$1 AND d.tx_type='PAYROLL_PAYMENT'
             AND d.reference_table='factory_payrolls'
           GROUP BY d.reference_id
        ) mirrors ON mirrors.reference_id=p.id
