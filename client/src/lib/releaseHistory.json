@@ -1,5 +1,13 @@
 [
   {
+    "version": "3.38.10",
+    "date": "2026-12-23",
+    "changes": [
+      "Restoring a database backup now has a final step that puts its access settings back, so the system starts on the restored copy.",
+      "The nightly training recordings no longer stop at the Factory Vouchers page, and the nightly money check passes again."
+    ]
+  },
+  {
     "version": "3.38.9",
     "date": "2026-12-23",
     "changes": [

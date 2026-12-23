@@ -94,6 +94,7 @@ test("reviewable training videos narrate every visible control as H.264 + AAC MP
   assert.ok(recorder.includes("MAX_LAYERS = ") && recorder.includes("layerOnly: true") && recorder.includes("hiddenControlsExplained"), "hidden menus, lists and dialogs are opened and their controls explained");
   assert.ok(recorder.includes("explainsSharedChrome") && recorder.includes("sharedChromeNarration("), "the shared top bar and sidebar are explained once per mode, not in every video");
   assert.ok(recorder.includes('window.print = () => undefined') && recorder.includes('"Browser.setDownloadBehavior", { behavior: "deny" }'), "printing, pop-ups and downloads are neutralised");
+  assert.ok(recorder.includes('page.on("dialog", (dialog) => void dialog.accept()'), "the unsaved-draft question never blocks the browser");
   assert.ok(recorder.includes("parentPath: [...tabPath]") && recorder.includes("for (const parent of next.parentPath) await clickTab(page, parent);"), "nested tab strips restore their parent tab before exploration");
   assert.ok(recorder.includes('segment.tabPath.join("/") !== appliedPath'), "replay re-applies the whole tab path whenever it branches");
   assert.ok(recorder.includes('page.keyboard.press("Escape")'), "opened menus are closed again");

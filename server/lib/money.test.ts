@@ -10,8 +10,8 @@ describe("money helpers", () => {
   });
 
   it("treats empty, invalid and non-finite input as zero", () => {
-    for (const value of [null, undefined, "", "abc", Infinity, Number.NaN]) {
-      expect(toMoney(value).isZero()).toBe(true);
+    for (const value of [null, undefined, "", "abc", Infinity, Number.NaN, 0, -0]) {
+      expect(toMoney(value).toFixed(2)).toBe("0.00");
     }
   });
 

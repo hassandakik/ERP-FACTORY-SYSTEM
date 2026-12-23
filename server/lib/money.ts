@@ -43,7 +43,7 @@ function boundedDecimal(decimal: Decimal): Decimal | null {
  * parseFloat accepted keep their amount instead of becoming zero.
  */
 export function toMoney(value: MoneyInput): Decimal {
-  if (value === null || value === undefined || value === "") return new MoneyDecimal(0);
+  if (!value) return new MoneyDecimal(0);
   try {
     return boundedDecimal(new MoneyDecimal(value)) ?? new MoneyDecimal(0);
   } catch {
