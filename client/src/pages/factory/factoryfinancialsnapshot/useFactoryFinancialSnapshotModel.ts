@@ -5,29 +5,6 @@ import { useFactoryFinancialSnapshotData } from "./useFactoryFinancialSnapshotDa
 
 type SnapshotData = ReturnType<typeof useFactoryFinancialSnapshotData>;
 
-/** Loading/fetching flags, the last-updated time and the refresh action of the snapshot queries. */
-function snapshotQueryStatus(d: SnapshotData) {
-  // True only on first load (no cached data yet) — triggers full skeleton screen
-  const isLoading =
-    d.loadingSnapshot ||
-    d.loadingNP ||
-    d.loadingAgents ||
-    d.loadingFreight ||
-    d.loadingCashbank ||
-    d.loadingAdvancePinned;
-  // True whenever any background refetch is in flight — used only for the button spinner
-  const isFetching = d.fetchingSnapshot || d.fetchingNP || d.fetchingAgents;
-
-  const handleRefresh = () => {
-    void d.refetchSnapshot();
-    void d.refetchNP();
-    void d.refetchAgents();
-  };
-
-  const lastUpdated = d.snapUpdated ? new Date(d.snapUpdated).toLocaleTimeString() : null;
-  return { isLoading, isFetching, handleRefresh, lastUpdated };
-}
-
 export function useFactoryFinancialSnapshotModel() {
   const factoryFinancialSnapshotData = useFactoryFinancialSnapshotData();
   const {
@@ -40,14 +17,15 @@ export function useFactoryFinancialSnapshotModel() {
     cashbankPinned,
     advancePinned,
   } = factoryFinancialSnapshotData;
-  const { isLoading, isFetching, handleRefresh, lastUpdated } = snapshotQueryStatus(factoryFinancialSnapshotData);
 
   const computed = useMemo(() => {
     if (!netPosition || !agentAccounts) return null;
     return computeSnapshotTotals({ netPosition, agentAccounts, freightAccountRows, cashbankPinned, advancePinned });
   }, [netPosition, agentAccounts, freightAccountRows, cashbankPinned, advancePinned]);
 
-  const allLoading = isLoading || !computed;
+  const d = factoryFinancialSnapshotData;
+  // First load only (no saved figures yet) shows the full skeleton.
+  const allLoading = d.isLoading || !computed;
 
   // ── Account picker helpers ──
   const { cardLabel, pinnedRows: pinnedRowsForCard } = pickerCard(pickerFor, {
@@ -58,7 +36,6 @@ export function useFactoryFinancialSnapshotModel() {
   });
   const pickerAccounts = pickerCandidates(computed?.allAccounts || [], pinnedRowsForCard, pickerSearch);
 
-  const d = factoryFinancialSnapshotData;
   return {
     canChangeExistingRecords: recordChanges.allowed,
     addAccountMutation: d.addAccountMutation,
@@ -69,10 +46,11 @@ export function useFactoryFinancialSnapshotModel() {
     computed,
     customerExpanded: d.customerExpanded,
     freightExpanded: d.freightExpanded,
-    handleRefresh,
-    isFetching,
-    isLoading,
-    lastUpdated,
+    handleRefresh: d.refetchAll,
+    isError: d.isError,
+    isFetching: d.isFetching,
+    isLoading: d.isLoading,
+    lastUpdated: d.snapUpdated ? new Date(d.snapUpdated).toLocaleTimeString() : null,
     loadingSnapshot: d.loadingSnapshot,
     netPosition,
     pickerAccounts,

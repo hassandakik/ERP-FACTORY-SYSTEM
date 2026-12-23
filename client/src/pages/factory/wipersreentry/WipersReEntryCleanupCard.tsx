@@ -1,5 +1,6 @@
 // Extracted from ./WipersReEntry.tsx to keep that module under the source-size cap.
 import { AlertTriangle, CalendarDays, CheckSquare, ChevronDown, ChevronUp, Square, Trash2 } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -134,7 +135,9 @@ export function WipersReEntryCleanupCard({
                 <Table mobileLayout="cards">
                   <TableHeader className="sticky top-0 z-30 bg-background">
                     <TableRow>
-                      <TableHead className="w-10"></TableHead>
+                      <TableHead className="w-10">
+                        <span className="sr-only">Select</span>
+                      </TableHead>
                       <TableHead>Reference</TableHead>
                       <TableHead>Product</TableHead>
                       <TableHead>Status</TableHead>
@@ -151,11 +154,10 @@ export function WipersReEntryCleanupCard({
                       >
                         <TableCell>
                           <div className="flex items-center justify-center">
-                            {cleanupSelectedIds.has(bale.id) ? (
-                              <CheckSquare className="h-4 w-4 text-primary" />
-                            ) : (
-                              <Square className="h-4 w-4 text-muted-foreground" />
-                            )}
+                            <Checkbox
+                              checked={cleanupSelectedIds.has(bale.id)}
+                              aria-label={`Select ${bale.referenceNumber}`}
+                            />
                           </div>
                         </TableCell>
                         <TableCell className="font-mono text-sm">{bale.referenceNumber}</TableCell>

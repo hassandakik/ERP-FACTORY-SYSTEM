@@ -4,73 +4,7 @@ import { useFactoryFinancialSnapshotModel } from "./useFactoryFinancialSnapshotM
 
 export function useFactoryFinancialSnapshotPageModel() {
   const [, navigate] = useLocation();
-  const financialSnapshot = useFactoryFinancialSnapshotModel();
-  const {
-    addAccountMutation,
-    canChangeExistingRecords,
-    advanceExpanded,
-    agentExpanded,
-    cardLabel,
-    cashBankExpanded,
-    computed,
-    customerExpanded,
-    freightExpanded,
-    handleRefresh,
-    isFetching,
-    isLoading,
-    lastUpdated,
-    loadingSnapshot,
-    netPosition,
-    pickerAccounts,
-    pickerFor,
-    pickerSearch,
-    removeAccountMutation,
-    setAdvanceExpanded,
-    setAgentExpanded,
-    setCashBankExpanded,
-    setCustomerExpanded,
-    setFreightExpanded,
-    setPickerFor,
-    setPickerSearch,
-    setSupplierExpanded,
-    snapshot,
-    supplierExpanded,
-  } = financialSnapshot;
-  const allLoading = isLoading || !computed;
-
-  return {
-    navigate,
-    addAccountMutation,
-    canChangeExistingRecords,
-    advanceExpanded,
-    agentExpanded,
-    cardLabel,
-    cashBankExpanded,
-    computed,
-    customerExpanded,
-    freightExpanded,
-    handleRefresh,
-    isFetching,
-    isLoading,
-    lastUpdated,
-    loadingSnapshot,
-    netPosition,
-    pickerAccounts,
-    pickerFor,
-    pickerSearch,
-    removeAccountMutation,
-    setAdvanceExpanded,
-    setAgentExpanded,
-    setCashBankExpanded,
-    setCustomerExpanded,
-    setFreightExpanded,
-    setPickerFor,
-    setPickerSearch,
-    setSupplierExpanded,
-    snapshot,
-    supplierExpanded,
-    allLoading,
-  };
+  return { ...useFactoryFinancialSnapshotModel(), navigate };
 }
 
 export type FactoryFinancialSnapshotPageModel = ReturnType<typeof useFactoryFinancialSnapshotPageModel>;

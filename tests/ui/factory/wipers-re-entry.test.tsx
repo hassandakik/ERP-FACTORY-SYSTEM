@@ -66,6 +66,7 @@ function open(options: RenderPageOptions = {}, hidden: string[] = []) {
         },
         { bale: { id: 43, referenceNumber: "OLD43", productName: "Polo", weightKg: "10" }, product: {} },
       ]);
+      api.get("/api/factory/label-design-colors", [{ id: 1, slug: "red", label: "Red", colorHex: "#f00" }]);
       api.get("/api/excel-export/appearance", { appearance: DEFAULT_EXCEL_APPEARANCE_SETTINGS, companyName: "F" });
       api.post(PRINT, ({ body }) => ({
         results: (body as { items: Array<{ baleId: number }> }).items.map(({ baleId }) => ({
@@ -201,7 +202,7 @@ describe("wipers re-entry", () => {
       await page.user.click(screen.getByTestId(button));
       const design = within(await screen.findByRole("dialog", { name: "Choose A4 Label Design" }));
       expect(written).toEqual([]);
-      await page.user.click(design.getAllByTestId(/^button-design-/)[0]);
+      await page.user.click(design.getByRole("button", { name: "Red" }));
       expect(written.join("")).toContain("REF71");
       written = [];
     }

@@ -13,5 +13,4 @@ export const usd = (n: number) =>
     maximumFractionDigits: 2,
   }).format(n);
 
-export const kg = (n: number) =>
-  formatNumber(n, { minimumFractionDigits: 0, maximumFractionDigits: 0 }) + " kg";
+export const kg = (n: number) => formatNumber(n, { minimumFractionDigits: 0, maximumFractionDigits: 0 }) + " kg";

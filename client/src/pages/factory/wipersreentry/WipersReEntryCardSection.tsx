@@ -136,7 +136,9 @@ export function WipersReEntryCardSection({
                   <TableHead className="w-32 text-end">Weight/Bale (kg)</TableHead>
                   <TableHead className="text-end">Total Weight</TableHead>
                   <TableHead>Worker</TableHead>
-                  <TableHead className="w-10"></TableHead>
+                  <TableHead className="w-10">
+                    <span className="sr-only">Actions</span>
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
