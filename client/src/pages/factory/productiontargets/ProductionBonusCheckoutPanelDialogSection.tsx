@@ -57,6 +57,7 @@ export function ProductionBonusCheckoutPanelDialogSection({
               value={accountId}
               onChange={setAccountId}
               placeholder={t("chooseAccount")}
+              ariaLabel={t("payFrom")}
             />
           </label>
           <label className="space-y-1.5 text-sm">

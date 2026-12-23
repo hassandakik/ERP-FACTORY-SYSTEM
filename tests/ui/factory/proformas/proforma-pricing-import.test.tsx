@@ -162,7 +162,7 @@ describe("creating the imported proforma", () => {
 
   it("shows the server's refusal, and nothing for an error already shown", async () => {
     const { result, request, toast, setIsExcelImportOpen } = renderImport();
-    request.mockResolvedValueOnce(json({ message: "Duplicate proforma name" }, 409));
+    request.mockRejectedValueOnce(new Error("Duplicate proforma name"));
     await act(() => result.current.actions.bulkImportMutation.mutateAsync(body).catch(() => undefined));
     expect(toast).toHaveBeenCalledWith({
       title: "Import failed",

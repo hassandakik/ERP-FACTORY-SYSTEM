@@ -18,3 +18,8 @@ export function fileInput(testId: string): HTMLInputElement {
   if (!(input instanceof HTMLInputElement)) throw new Error(`${testId} is not an input`);
   return input;
 }
+/** Opens the account picker with this label (searched in `scope`) and chooses the named account. */
+export async function pickAccount(page: Page, scope: Pick<typeof screen, "getByRole">, label: string, account: string) {
+  await page.user.click(scope.getByRole("combobox", { name: label }));
+  await page.user.click(await screen.findByRole("option", { name: account }));
+}
