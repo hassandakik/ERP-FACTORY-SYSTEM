@@ -133,7 +133,7 @@ export function useRetailStockCountState() {
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
       }),
     enabled: retailEnabled,
-    refetchInterval: 15_000,
+    refetchInterval: 30_000,
   });
 
   const sessionQuery = useQuery({

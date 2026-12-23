@@ -78,7 +78,7 @@ export function useFactoryDispatchBatchDetailState() {
       return res.json();
     },
     enabled: Boolean(selectedCompany?.id) && !!batchId,
-    refetchInterval: visibleTabInterval(15_000),
+    refetchInterval: visibleTabInterval(30_000),
   });
 
   const { data: preview, isLoading: previewLoading } = useQuery<InvoicePreview>({

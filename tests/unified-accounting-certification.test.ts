@@ -381,6 +381,17 @@ describe("company isolation", () => {
     }
   });
 
+  it("resolves the all-companies scope to exactly the companies the picker offers", async () => {
+    const report = "/api/accounting/consolidation/report?asOfDate=" + AS_OF + "&companyIds=";
+    const picker = await admin.get("/api/accounting/consolidation/companies");
+    const ids = (picker.body.companies as Array<{ id: number }>).map((c) => c.id);
+    const all = await admin.get(report + "all");
+    const named = await admin.get(report + ids.join(","));
+    expect(all.status).toBe(200);
+    expect({ ...all.body, generatedAt: null }).toEqual({ ...named.body, generatedAt: null });
+    expect(JSON.stringify(all.body)).not.toContain(`"companyId":${other.companyId},`);
+  });
+
   it("does not list another company in the consolidation picker", async () => {
     const res = await admin.get("/api/accounting/consolidation/companies");
     expect(res.status).toBe(200);
