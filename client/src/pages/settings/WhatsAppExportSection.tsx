@@ -1,7 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -15,6 +14,7 @@ import {
   AlertTriangle,
   Moon,
 } from "lucide-react";
+import { SettingSwitchRow } from "./SettingSwitchRow";
 import { useWhatsAppExportSectionState } from "./useWhatsAppExportSectionState";
 import { WhatsAppExportSectionContent } from "./WhatsAppExportSectionContent";
 
@@ -200,21 +200,16 @@ export function WhatsAppExportSection() {
           <Separator />
 
           {/* ── Enable toggle ────────────────────────────────────────── */}
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium">Enable WhatsApp Sending</p>
-              <p className="text-xs text-muted-foreground">
-                Master switch — enables all WhatsApp auto-send features and the "Send" buttons
-              </p>
-            </div>
-            <Switch
-              aria-label="Enable WhatsApp Sending"
-              data-testid="switch-wa-enabled"
-              checked={settings?.enabled ?? false}
-              onCheckedChange={(v) => toggleEnabled.mutate(v)}
-              disabled={!settings?.hasCredentials}
-            />
-          </div>
+          <SettingSwitchRow
+            id="wa-enabled"
+            label="Enable WhatsApp Sending"
+            data-testid="switch-wa-enabled"
+            checked={settings?.enabled ?? false}
+            onCheckedChange={(v) => toggleEnabled.mutate(v)}
+            disabled={!settings?.hasCredentials}
+          >
+            Master switch — enables all WhatsApp auto-send features and the "Send" buttons
+          </SettingSwitchRow>
 
           <Separator />
 
