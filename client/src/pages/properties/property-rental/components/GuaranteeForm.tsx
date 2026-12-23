@@ -18,6 +18,7 @@ import { GuaranteeMoveToCash } from "./GuaranteeMoveToCash";
 import { GuaranteeApplyAsRent } from "./GuaranteeApplyAsRent";
 import { formatNumber } from "@/lib/format/numbers";
 import { API } from "@/lib/api/endpoints";
+import { getAppDate } from "@/lib/queryClientGetAppDate";
 
 export // ──────────────────────────────────────────────────────────
 // TAB 3: GUARANTEE TO STATEMENT
@@ -58,7 +59,7 @@ function GuaranteeForm({
   // ── Post to Statement state ──
   const [postAmount, setPostAmount] = useState(contract.guaranteeAmount);
   const [postAccountId, setPostAccountId] = useState<string>("");
-  const [postDate, setPostDate] = useState(new Date().toISOString().slice(0, 10));
+  const [postDate, setPostDate] = useState(getAppDate);
   const [postNotes, setPostNotes] = useState("");
 
   // ── Move to Cash state ──
@@ -71,13 +72,13 @@ function GuaranteeForm({
     setPostAccountId((old) => old || String(defaultCashboxId));
     setMoveAccountId((old) => old || String(defaultCashboxId));
   }, [defaultCashboxId]);
-  const [moveDate, setMoveDate] = useState(new Date().toISOString().slice(0, 10));
+  const [moveDate, setMoveDate] = useState(getAppDate);
   const [moveNotes, setMoveNotes] = useState("");
 
   // ── Apply as Rent state ── default to 1 month's rent (or remaining if less)
   const defaultRentChunk = Math.min(monthlyRent, remainingForRent).toFixed(2);
   const [rentAmount, setRentAmount] = useState(defaultRentChunk);
-  const [rentDate, setRentDate] = useState(new Date().toISOString().slice(0, 10));
+  const [rentDate, setRentDate] = useState(getAppDate);
   const [rentNotes, setRentNotes] = useState("");
   const [undoConfirm, setUndoConfirm] = useState(false);
 

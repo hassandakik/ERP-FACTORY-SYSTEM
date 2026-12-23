@@ -1,3 +1,4 @@
+import { createPdfExportDocument } from "./exportFile";
 import { prepareBaleLabelAssets } from "./baleLabelPrintWindow";
 import { LABEL_PRINT_MM, type PixelPrintFormat } from "./zebraPrint";
 
@@ -73,10 +74,9 @@ async function renderBaleLabelCanvases(html: string, format: PixelPrintFormat, a
 }
  
 export async function buildBaleLabelPdf(html: string, format: PixelPrintFormat, assertCurrent: () => void): Promise<string> {
-  const { jsPDF } = await import("jspdf");
   const { width, height } = LABEL_PRINT_MM[format];
   const orientation = width > height ? "landscape" : "portrait";
-  const pdf = new jsPDF({ orientation, unit: "mm", format: [width, height], compress: true });
+  const pdf = await createPdfExportDocument({ orientation, unit: "mm", format: [width, height], compress: true });
   await renderBaleLabelCanvases(html, format, assertCurrent, (canvas, index) => {
     if (index) pdf.addPage([width, height], orientation);
     pdf.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0, width, height, undefined, "FAST");

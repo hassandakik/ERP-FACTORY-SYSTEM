@@ -19,7 +19,10 @@ else {
   app.on('before-quit',event=>{if(!quitting&&service&&!service.isIdle()){event.preventDefault();dialog.showMessageBox({type:'info',message:'Printing is in progress. Please wait before quitting.'});}else{clearInterval(updateTimer);clearInterval(applyTimer);}});
   app.whenReady().then(async()=>{
     const dir=app.getPath('userData');fs.mkdirSync(dir,{recursive:true});
-    service=createService({file:path.join(dir,'state.json'),backend:createBackend({BrowserWindow,nativeImage}),dev:!app.isPackaged&&process.argv.includes('--dev')});
+    const workDir=path.join(dir,'print-temp');
+    // Single-instance lock: stale images from an interrupted render can be purged.
+    fs.rmSync(workDir,{recursive:true,force:true});fs.mkdirSync(workDir,{recursive:true});
+    service=createService({file:path.join(dir,'state.json'),backend:createBackend({BrowserWindow,nativeImage,workDir}),dev:!app.isPackaged&&process.argv.includes('--dev')});
     await service.listen();
     const pref=path.join(dir,'startup-initialized');
     const first=!fs.existsSync(pref);

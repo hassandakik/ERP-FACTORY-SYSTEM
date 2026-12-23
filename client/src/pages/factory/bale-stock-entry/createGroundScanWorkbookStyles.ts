@@ -2,6 +2,7 @@
 import type { Cell, Row } from "exceljs";
 import type { useGroundScanState } from "./useGroundScanState";
 import type { fetchGroundScanComparison } from "./fetchGroundScanComparison";
+import { getAppDate } from "@/lib/queryClientGetAppDate";
 
 export async function createGroundScanWorkbookStyles(
   {
@@ -33,7 +34,7 @@ export async function createGroundScanWorkbookStyles(
     stockLocations: ReturnType<typeof useGroundScanState>["stockLocations"];
   }["stockLocations"]
 ) {
-  const dateStr = new Date().toISOString().slice(0, 10);
+  const dateStr = getAppDate();
   const timeStr = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
   const { ExcelJS } = await import("@/lib/excelHelper");

@@ -25,7 +25,9 @@ function createUpdater({publicKey,dir,isIdle,beginUpdate=()=>isIdle(),cancelUpda
     if(!publicKey||!isPackaged||platform!=='win32'||checking)return false;
     checking=true;
     try{
-      const m=verifyManifest(JSON.parse((await boundedDownload(ROOT+'manifest.json',16000,fetcher)).toString()),publicKey);
+      const manifest=JSON.parse((await boundedDownload(ROOT+'manifest.json',16000,fetcher)).toString());
+      if(typeof manifest?.version==='string'&&semver.test(manifest.version)&&!newer(manifest.version,VERSION))return false;
+      const m=verifyManifest(manifest,publicKey);
       const bytes=await boundedDownload(m.url,200*1024*1024,fetcher);
       if(crypto.createHash('sha256').update(bytes).digest('hex')!==m.sha256)throw Error('Update content hash mismatch.');
       await fs.mkdir(dir,{recursive:true});

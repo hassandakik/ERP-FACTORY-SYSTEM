@@ -2,7 +2,7 @@ const fs=require('node:fs/promises');
 const path=require('node:path');
 const os=require('node:os');
 const {MM}=require('./service.cjs');
-function createBackend({BrowserWindow,nativeImage}) {
+function createBackend({BrowserWindow,nativeImage,workDir=os.tmpdir()}) {
   function window() {
     return new BrowserWindow({show:false,webPreferences:{sandbox:true,nodeIntegration:false,contextIsolation:true,webSecurity:true,javascript:false,partition:'hmd-print-agent-isolated'}});
   }
@@ -17,7 +17,7 @@ function createBackend({BrowserWindow,nativeImage}) {
       const image=nativeImage.createFromBuffer(Buffer.from(png,'base64'));
       if(image.isEmpty())throw Error('A label PNG could not be decoded.');
     }
-    const dir=await fs.mkdtemp(path.join(os.tmpdir(),'hmd-print-'));
+    const dir=await fs.mkdtemp(path.join(workDir,'hmd-print-'));
     let win;
     try{
       const html='<!doctype html><meta charset=utf-8><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'"><style>@page{size:'+w+'mm '+h+'mm;margin:0}html,body{margin:0;padding:0}img{display:block;width:'+w+'mm;height:'+h+'mm;break-inside:avoid;break-after:page}img:last-child{break-after:auto}</style>'+pages.map(p=>'<img src="data:image/png;base64,'+p+'">').join('');

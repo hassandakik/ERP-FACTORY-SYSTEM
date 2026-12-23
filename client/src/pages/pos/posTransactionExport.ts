@@ -7,6 +7,7 @@ import { getErrorDetails } from "@shared/errorUtils";
 import type { PosEditVoucher, PosToast, SaleRow } from "./pos-components/posTypes";
 import { posText } from "@/i18n/catalog/pos";
 import { posDisplayProfit, posProfitCurrency, sumPosDisplayAmounts } from "./utils/posCalculations";
+import { getAppDate } from "@/lib/queryClientGetAppDate";
 
 export async function exportPosTransaction({
   rows,
@@ -83,7 +84,7 @@ export async function exportPosTransaction({
     const blob = new Blob([buffer], {
       type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     });
-    const dateStr = editVoucher?.voucherDate?.slice(0, 10) ?? new Date().toISOString().slice(0, 10);
+    const dateStr = editVoucher?.voucherDate?.slice(0, 10) ?? getAppDate();
     const num = editVoucher?.voucherNumber ?? editVoucherId ?? "txn";
     downloadBlob(blob, exportFileName(`transaction ${num}`, "xlsx", { date: dateStr }));
   } catch (err) {

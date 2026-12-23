@@ -58,7 +58,7 @@ export function HmdPrintAgentSettings({ paperFormat }: {paperFormat:"A4"|"A5"}) 
       {([{role:"paper",value:paper,set:setPaper,label:paperFormat+" paper printer"},{role:"sticker",value:sticker,set:setSticker,label:"Sticker printer (3 × 1.97 inches)"}]).map(item=><div key={item.role} className="space-y-1">
         <Label>{item.label}</Label><Select value={item.value} onValueChange={item.set} disabled={busy}>
           <SelectTrigger aria-label={item.label}><SelectValue placeholder="Choose printer" /></SelectTrigger>
-          <SelectContent>{options.map(name=><SelectItem key={name} value={name}>{name}{status&&!available.some(p=>p.name===name)?" (missing)":""}</SelectItem>)}</SelectContent>
+          <SelectContent>{options.map(name=><SelectItem key={name} value={name}>{name}{status&&!available.some(p=>p.name===name)?" (missing)":(available.find(p=>p.name===name)?.status||0)>0?" (driver status "+available.find(p=>p.name===name)?.status+")":""}</SelectItem>)}</SelectContent>
         </Select>
       </div>)}
       <Button disabled={busy||!paper||!sticker||paper===sticker} onClick={voidAsync(()=>action(async()=>{await setAgentPrinters(paper,sticker);await refresh();toast({title:"Printer assignments saved"});}))}>Save assigned printers</Button>
