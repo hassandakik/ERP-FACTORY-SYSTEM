@@ -44,24 +44,8 @@ export function registerCreditNoteReadRoutes(app: Express) {
         });
       }
 
-      const entries = await db.select().from(voucherEntries).where(eq(voucherEntries.voucherId, voucherId));
-      const noteItems = await db
-        .select({
-          id: creditNoteItems.id,
-          stockItemId: creditNoteItems.stockItemId,
-          locationId: creditNoteItems.locationId,
-          quantity: creditNoteItems.quantity,
-          rate: creditNoteItems.rate,
-          totalValue: creditNoteItems.totalValue,
-          stockItemName: stockItems.name,
-          stockItemCode: stockItems.code,
-          stockItemUom: stockItems.uom,
-          locationName: locations.name,
-        })
-        .from(creditNoteItems)
-        .leftJoin(stockItems, eq(creditNoteItems.stockItemId, stockItems.id))
-        .leftJoin(locations, eq(creditNoteItems.locationId, locations.id))
-        .where(eq(creditNoteItems.voucherId, voucherId));
+      const entries = await loadNoteEntries(voucherId);
+      const noteItems = await loadNoteItems(voucherId);
 
       const entryLedgerIds = [...new Set(entries.map((entry) => entry.ledgerAccountId).filter((id) => id != null))];
       const ledgerTypes = new Map(
@@ -180,4 +164,35 @@ async function loadCreditNoteItemCostRates(items: Array<{ stockItemId: number; l
     const offload = offloadRates.get(item.stockItemId);
     return isPositiveRate(offload) ? offload : "0";
   };
+}
+
+/** The note's ledger lines in the order they were posted; the first cash or bank line is the refund account. */
+function loadNoteEntries(voucherId: number) {
+  return db
+    .select()
+    .from(voucherEntries)
+    .where(eq(voucherEntries.voucherId, voucherId))
+    .orderBy(asc(voucherEntries.id));
+}
+
+/** The note's stock lines in the order they were entered. */
+function loadNoteItems(voucherId: number) {
+  return db
+    .select({
+      id: creditNoteItems.id,
+      stockItemId: creditNoteItems.stockItemId,
+      locationId: creditNoteItems.locationId,
+      quantity: creditNoteItems.quantity,
+      rate: creditNoteItems.rate,
+      totalValue: creditNoteItems.totalValue,
+      stockItemName: stockItems.name,
+      stockItemCode: stockItems.code,
+      stockItemUom: stockItems.uom,
+      locationName: locations.name,
+    })
+    .from(creditNoteItems)
+    .leftJoin(stockItems, eq(creditNoteItems.stockItemId, stockItems.id))
+    .leftJoin(locations, eq(creditNoteItems.locationId, locations.id))
+    .where(eq(creditNoteItems.voucherId, voucherId))
+    .orderBy(asc(creditNoteItems.id));
 }

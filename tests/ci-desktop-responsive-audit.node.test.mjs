@@ -5,6 +5,7 @@ import { focusVisibleControls } from "../scripts/lib/browser-control-focus.mjs";
 import {
   assertDesktopSurface,
   desktopAuditSettings,
+  desktopDestination,
   isCanonicalWorkspaceRoute,
   outermostTableRegions,
   readDesktopSurface,
@@ -208,4 +209,21 @@ test("desktop fixture routes bind every declared dynamic route to the appropriat
   assert.deepEqual(desktopSeededRoutes("properties", ["/properties/voucher-detail/:voucherId"], { voucher: 9 }), [
     "/properties/voucher-detail/9",
   ]);
+});
+
+test("retired URLs require the exact workspace, edit record and tab", () => {
+  for (const [workspace, prefix] of [
+    ["erp", ""],
+    ["properties", "/properties"],
+    ["factory", "/factory"],
+  ]) {
+    const base = prefix + "/vouchers";
+    const destination = base + "?edit=42&tab=journal&from=daybook";
+    assert.equal(desktopDestination(workspace, base + "/42/edit"), destination);
+    assert.equal(desktopDestination(workspace, destination), destination);
+  }
+  assert.equal(desktopDestination("factory", "/vouchers/42/edit"), "/vouchers/42/edit");
+  assert.equal(desktopDestination("erp", "/stock-items/1/history"), "/stock-items/1/history");
+  assert.equal(desktopDestination("erp", "/stock-items"), "/stock?tab=items");
+  assert.equal(desktopDestination("pos", "/pos-settings"), "/my-settings");
 });

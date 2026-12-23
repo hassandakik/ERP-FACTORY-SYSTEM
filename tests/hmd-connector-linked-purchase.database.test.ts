@@ -219,12 +219,14 @@ describe("HMD canonical linked Properties purchase", () => {
     const preview = async (
       fileId: string,
       containerNumber: string,
-      destinationCompanyId = world.destinationCompanyId
+      destinationCompanyId = world.destinationCompanyId,
+      accountId?: number
     ) =>
       (
         await registry.call(service, "hmd-linked-token", "hmd_linked_purchase_import_preview", {
           companyId: world.sourceCompanyId,
           input: {
+            ...(accountId ? { parentPayment: { accountId, charges: ["freight"] } } : {}),
             fileId,
             containerNumber,
             externalSupplierId: world.externalSupplierId,
@@ -314,7 +316,23 @@ describe("HMD canonical linked Properties purchase", () => {
       world.destinationCompanyId,
     ]);
 
-    const finalView = await preview(ref.fileId, containerNumber);
+    const parentCash = Number(
+      (
+        await pool.query(
+          "INSERT INTO ledger_accounts(company_id,code,name,account_type,active) VALUES($1,$2,'Parent cash','Cash',TRUE) RETURNING id",
+          [world.sourceCompanyId, `PC-${suffix}`]
+        )
+      ).rows[0].id
+    );
+    const finalView = await preview(ref.fileId, containerNumber, world.destinationCompanyId, parentCash);
+    expect(finalView.plan.canonicalPlan.journal).toContainEqual({
+      companyId: world.sourceCompanyId,
+      targetId: parentCash,
+      targetType: "account",
+      side: "credit",
+      amount: "10.00",
+      voucherKey: "parent-payment",
+    });
     const finalPending = await prepare(finalView, `linked-${suffix}-final`);
     await approve(finalPending);
     const committed = await execute(finalView, finalPending, `linked-${suffix}-final`);
@@ -324,6 +342,14 @@ describe("HMD canonical linked Properties purchase", () => {
       replayed: true,
     });
 
+    expect(
+      (
+        await pool.query(
+          "SELECT credit_amount::numeric(20,2) AS paid FROM voucher_entries WHERE ledger_account_id=$1",
+          [parentCash]
+        )
+      ).rows
+    ).toEqual([{ paid: "10.00" }]);
     const rows = await pool.query(
       `SELECT c.id AS container_id,c.status,c.offload_date,t.id AS trade_id,
         count(DISTINCT CASE WHEN p.company_id=$2 THEN p.id END)::int AS destination_pos,

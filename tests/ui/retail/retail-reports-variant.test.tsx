@@ -149,6 +149,11 @@ describe("Retail variant reports", () => {
     expect(within(table).getAllByRole("row")[1]).toHaveTextContent("ZaraLinen ShirtBlueMZR-00011028320.00180.00");
     fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-11-01" } });
     fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-11-30" } });
+    fireEvent.click(screen.getByTestId("button-prev-day"));
+    expect(screen.getByLabelText("From")).not.toHaveValue("2026-11-01");
+    fireEvent.click(screen.getByTestId("button-next-day"));
+    expect(screen.getByLabelText("From")).toHaveValue("2026-11-01");
+    expect(screen.getByLabelText("To")).toHaveValue("2026-11-30");
     await waitFor(() =>
       expect(lastQuery(page, SALES_URL)).toEqual({
         from: new Date("2026-11-01T00:00:00").toISOString(),

@@ -5609,5 +5609,270 @@
     "en": "Module plan changed",
     "ar": "تغيّرت خطة الوحدة",
     "fr": "Plan du module modifié"
+  },
+  {
+    "en": "Linked payment already posted",
+    "ar": "تم ترحيل الدفعة المرتبطة مسبقًا",
+    "fr": "Le paiement lié a déjà été comptabilisé"
+  },
+  {
+    "en": "Invalid attendance evidence",
+    "ar": "إثبات الحضور غير صالح",
+    "fr": "Justificatif de présence non valide"
+  },
+  {
+    "en": "Attendance evidence reused",
+    "ar": "سبق استخدام إثبات الحضور",
+    "fr": "Justificatif de présence déjà utilisé"
+  },
+  {
+    "en": "Foreign voucher leg count mismatch",
+    "ar": "عدد قيود سند العملة الأجنبية غير مطابق",
+    "fr": "Nombre de lignes incorrect dans la pièce en devise"
+  },
+  {
+    "en": "Foreign voucher target mismatch",
+    "ar": "الجهة المستهدفة في سند العملة الأجنبية غير مطابقة",
+    "fr": "La destination de la pièce en devise ne correspond pas"
+  },
+  {
+    "en": "Foreign voucher amount mismatch",
+    "ar": "مبلغ سند العملة الأجنبية غير مطابق",
+    "fr": "Le montant de la pièce en devise ne correspond pas"
+  },
+  {
+    "en": "Foreign voucher mismatch",
+    "ar": "سند العملة الأجنبية غير مطابق",
+    "fr": "La pièce en devise ne correspond pas"
+  },
+  {
+    "en": "Queue denied",
+    "ar": "لا يُسمح بالوصول إلى قائمة الانتظار",
+    "fr": "Accès à la file d’attente refusé"
+  },
+  {
+    "en": "Periodic receipt changed",
+    "ar": "تغيّر سجل الاستلام الدوري",
+    "fr": "La réception périodique a changé"
+  },
+  {
+    "en": "Duplicate reversal journal",
+    "ar": "قيد عكسي مكرر",
+    "fr": "Écriture de contrepassation en double"
+  },
+  {
+    "en": "Extra receipt journal entries",
+    "ar": "قيود إضافية في يومية الاستلام",
+    "fr": "Écritures supplémentaires dans le journal de réception"
+  },
+  {
+    "en": "Proforma mismatch",
+    "ar": "الفاتورة الأولية غير مطابقة",
+    "fr": "La facture pro forma ne correspond pas"
+  },
+  {
+    "en": "Invoice changed",
+    "ar": "تغيّرت الفاتورة",
+    "fr": "La facture a changé"
+  },
+  {
+    "en": "Unsupported rental history",
+    "ar": "سجل الإيجارات غير مدعوم",
+    "fr": "Historique locatif non pris en charge"
+  },
+  {
+    "en": "Existing guarantee",
+    "ar": "الضمان موجود مسبقًا",
+    "fr": "Dépôt de garantie déjà enregistré"
+  },
+  {
+    "en": "Guarantee mismatch",
+    "ar": "الضمان غير مطابق",
+    "fr": "Le dépôt de garantie ne correspond pas"
+  },
+  {
+    "en": "Page or member unavailable",
+    "ar": "الصفحة أو العضو غير متاح",
+    "fr": "Page ou membre indisponible"
+  },
+  {
+    "en": "Membership changed",
+    "ar": "تغيّرت العضوية",
+    "fr": "L’adhésion a changé"
+  },
+  {
+    "en": "Invalid mirror scope",
+    "ar": "نطاق العملية المقابلة غير صالح",
+    "fr": "Périmètre de l’opération miroir non valide"
+  },
+  {
+    "en": "Incomplete mirror",
+    "ar": "العملية المقابلة غير مكتملة",
+    "fr": "Opération miroir incomplète"
+  },
+  {
+    "en": "Invalid payroll scope",
+    "ar": "نطاق الرواتب غير صالح",
+    "fr": "Périmètre de paie non valide"
+  },
+  {
+    "en": "Payroll changed",
+    "ar": "تغيّرت بيانات الرواتب",
+    "fr": "Les données de paie ont changé"
+  },
+  {
+    "en": "Existing sale or changed capture mode",
+    "ar": "البيع مسجّل مسبقًا أو تغيّر وضع التسجيل",
+    "fr": "Vente déjà enregistrée ou mode de saisie modifié"
+  },
+  {
+    "en": "LAN site changed",
+    "ar": "تغيّر موقع الشبكة المحلية",
+    "fr": "Le site du réseau local a changé"
+  },
+  {
+    "en": "Missing lease",
+    "ar": "عقد الإيجار مفقود",
+    "fr": "Bail manquant"
+  },
+  {
+    "en": "Price changed",
+    "ar": "تغيّر السعر",
+    "fr": "Le prix a changé"
+  },
+  {
+    "en": "Parent payment access denied",
+    "ar": "لا يُسمح بالوصول إلى دفعة الشركة الأم",
+    "fr": "Accès au paiement de la société mère refusé"
+  },
+  {
+    "en": "Invalid parent payment",
+    "ar": "دفعة الشركة الأم غير صالحة",
+    "fr": "Paiement de la société mère non valide"
+  },
+  {
+    "en": "Invalid charge settlement",
+    "ar": "تسوية الرسوم غير صالحة",
+    "fr": "Règlement des frais non valide"
+  },
+  {
+    "en": "Parent settlement unavailable",
+    "ar": "تسوية الشركة الأم غير متاحة",
+    "fr": "Règlement de la société mère indisponible"
+  },
+  {
+    "en": "Missing trade evidence",
+    "ar": "إثبات العملية التجارية مفقود",
+    "fr": "Justificatif de transaction manquant"
+  },
+  {
+    "en": "Missing charge evidence",
+    "ar": "إثبات الرسوم مفقود",
+    "fr": "Justificatif des frais manquant"
+  },
+  {
+    "en": "Unconfirmed periodic receipt",
+    "ar": "لم يتم تأكيد الاستلام الدوري",
+    "fr": "Réception périodique non confirmée"
+  },
+  {
+    "en": "Correction reason too long",
+    "ar": "سبب التصحيح طويل جدًا",
+    "fr": "Motif de correction trop long"
+  },
+  {
+    "en": "Receipt identity changed",
+    "ar": "تغيّر معرّف الاستلام",
+    "fr": "L’identifiant de réception a changé"
+  },
+  {
+    "en": "Missing approved exchange rate",
+    "ar": "سعر الصرف المعتمد مفقود",
+    "fr": "Taux de change approuvé manquant"
+  },
+  {
+    "en": "Missing approved row",
+    "ar": "الصف المعتمد مفقود",
+    "fr": "Ligne approuvée manquante"
+  },
+  {
+    "en": "Missing article approval",
+    "ar": "الموافقة على الصنف مفقودة",
+    "fr": "Approbation de l’article manquante"
+  },
+  {
+    "en": "Alias conflict",
+    "ar": "تعارض في الرمز البديل",
+    "fr": "Conflit d’alias"
+  },
+  {
+    "en": "Unsupported report cell",
+    "ar": "خلية التقرير غير مدعومة",
+    "fr": "Cellule de rapport non prise en charge"
+  },
+  {
+    "en": "PDF too large",
+    "ar": "حجم ملف PDF كبير جدًا",
+    "fr": "Fichier PDF trop volumineux"
+  },
+  {
+    "en": "Narrow report selection",
+    "ar": "قلّص نطاق التقرير",
+    "fr": "Réduisez le périmètre du rapport"
+  },
+  {
+    "en": "Invalid queue cursor",
+    "ar": "مؤشر قائمة الانتظار غير صالح",
+    "fr": "Curseur de file d’attente non valide"
+  },
+  {
+    "en": "Export authorized",
+    "ar": "تم السماح بالتصدير",
+    "fr": "Exportation autorisée"
+  },
+  {
+    "en": "Explicit selection required",
+    "ar": "يجب تحديد الاختيار صراحةً",
+    "fr": "Une sélection explicite est requise"
+  },
+  {
+    "en": "Missing report transaction",
+    "ar": "معاملة التقرير مفقودة",
+    "fr": "Transaction du rapport manquante"
+  },
+  {
+    "en": "Report source unavailable",
+    "ar": "مصدر التقرير غير متاح",
+    "fr": "Source du rapport indisponible"
+  },
+  {
+    "en": "Missing authorized report grant",
+    "ar": "إذن الوصول إلى التقرير مفقود",
+    "fr": "Autorisation d’accès au rapport manquante"
+  },
+  {
+    "en": "Payment mismatch",
+    "ar": "الدفعة غير مطابقة",
+    "fr": "Le paiement ne correspond pas"
+  },
+  {
+    "en": "Wrong shift account",
+    "ar": "حساب الوردية غير صحيح",
+    "fr": "Compte de caisse du service incorrect"
+  },
+  {
+    "en": "Unsupported refund",
+    "ar": "عملية رد المبلغ غير مدعومة",
+    "fr": "Remboursement non pris en charge"
+  },
+  {
+    "en": "Original tender allocation changed",
+    "ar": "تغيّر توزيع وسائل الدفع الأصلية",
+    "fr": "La répartition initiale des moyens de paiement a changé"
+  },
+  {
+    "en": "Refund exceeds available payments",
+    "ar": "المبلغ المسترد يتجاوز المدفوعات المتاحة",
+    "fr": "Le remboursement dépasse les paiements disponibles"
   }
 ]

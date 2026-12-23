@@ -11,6 +11,7 @@ import {
   companies,
   glInventoryCutovers,
   inventory,
+  inventoryValueMovements,
   ledgerAccounts,
   locations,
   stockItems,
@@ -372,5 +373,43 @@ describe("HMD public canonical stock-adjustment binding on PostgreSQL", () => {
       ).replayed
     ).toBe(false);
     expect(await balance()).toEqual({ quantity: "11.000", averageRate: "5.0000000", totalValue: "55.00" });
+    const movements = await db
+      .select()
+      .from(inventoryValueMovements)
+      .where(
+        and(
+          eq(inventoryValueMovements.companyId, companyId),
+          eq(inventoryValueMovements.stockItemId, itemId),
+          eq(inventoryValueMovements.locationId, locationId)
+        )
+      )
+      .orderBy(inventoryValueMovements.id);
+    expect(movements.map((m) => [m.quantityDelta, m.valueDelta])).toEqual([
+      ["2.000", "10.00"],
+      ["-1.000", "-5.00"],
+    ]);
+    const closing = await balance();
+    expect(movements.reduce((sum, m) => sum + Number(m.quantityDelta), Number(before.quantity))).toBe(
+      Number(closing.quantity)
+    );
+    expect(movements.reduce((sum, m) => sum + Number(m.valueDelta), Number(before.totalValue))).toBe(
+      Number(closing.totalValue)
+    );
+    const lines = await db
+      .select({
+        number: vouchers.voucherNumber,
+        debit: voucherEntries.debitAmount,
+        credit: voucherEntries.creditAmount,
+      })
+      .from(voucherEntries)
+      .innerJoin(vouchers, eq(vouchers.id, voucherEntries.voucherId))
+      .where(eq(vouchers.companyId, companyId));
+    expect(lines).toHaveLength(4);
+    for (const movement of movements) {
+      const pair = lines.filter((line) => line.number === movement.sourceNumber);
+      expect(pair).toHaveLength(2);
+      for (const side of ["debit", "credit"] as const)
+        expect(pair.reduce((sum, line) => sum + Number(line[side]), 0)).toBe(Math.abs(Number(movement.valueDelta)));
+    }
   });
 });

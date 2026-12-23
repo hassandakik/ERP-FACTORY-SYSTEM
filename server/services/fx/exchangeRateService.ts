@@ -2,7 +2,7 @@
  * The one exchange-rate read service (audit item 4.5,
  * docs/engineering/exchange-rate-store.md).
  *
- * Every saved rate is read from the fx_rate_quotes view (migration 0070), which
+ * Normalized quotes are read from the fx_rate_quotes view (migration 0070), which
  * presents exchange_rates (ERP, Rentals) and factory_fx_rates (Factory) as one
  * store with an explicit direction, and comes back as an FxQuote (./fxQuote.ts)
  * whose conversions are exact in the stored direction.
@@ -153,4 +153,58 @@ export async function confirmedFactoryQuote(
     (await latestQuote(executor, { ...base, sources: ["manual"] })) ??
     (await latestQuote(executor, { ...base, sources: ["auto"] }))
   );
+}
+
+/** Lock both underlying rows for the lifetime of an approved purchase. */
+export async function lockedPurchaseRate(tx: DatabaseOrTransaction, c: number, date: string, currency: string) {
+  const result = await tx.execute<{
+    rate: string;
+  }>(sql`select r.rate from exchange_rates r join companies c on c.id=r.company_id
+ where c.id=${c} and c.active and c.base_currency='USD' and c.display_currency=${currency}
+ and r.from_currency='USD' and r.to_currency=${currency} and r.effective_date<=${date}::date
+ order by r.effective_date desc limit 1 for share of r,c`);
+  return result.rows[0]?.rate ?? null;
+}
+
+/** Activity reporting retains the original quote direction, row ID and source timestamp. */
+export function loadSettlementRateHistory(
+  executor: DatabaseOrTransaction,
+  factory: boolean,
+  companyId: number,
+  from: string | null,
+  to: string | null
+) {
+  return factory
+    ? executor.execute(sql`
+        SELECT id, effective_date::text AS date, created_at::text AS recorded_at,
+          currency_code || ' rate' AS reference,
+          'Factory saved FX rate (USD per foreign unit)' AS description,
+          UPPER(currency_code) AS currency,
+          NULL::text AS native_amount, NULL::text AS usd_amount,
+          rate_to_usd::text AS rate, NULL::integer AS voucher_id,
+          NULL::text AS source_key
+        FROM factory_fx_rates
+        WHERE company_id = ${companyId} AND source = 'manual'
+        ${from ? sql`AND effective_date >= ${from}::date` : sql``}
+        ${to ? sql`AND effective_date <= ${to}::date` : sql``}
+        ORDER BY effective_date DESC, created_at DESC, id DESC LIMIT 201
+      `)
+    : executor.execute(sql`
+        SELECT id, effective_date::text AS date, NULL::text AS recorded_at,
+          from_currency || ' → ' || to_currency AS reference,
+          'Saved accounting FX rate (quoted currency pair)' AS description,
+          CASE WHEN UPPER(from_currency) = 'USD'
+            THEN CASE WHEN UPPER(to_currency) = 'XOF' THEN 'CFA' ELSE UPPER(to_currency) END
+            ELSE CASE WHEN UPPER(from_currency) = 'XOF' THEN 'CFA' ELSE UPPER(from_currency) END
+          END AS currency,
+          NULL::text AS native_amount, NULL::text AS usd_amount,
+          rate::text AS rate, NULL::integer AS voucher_id,
+          NULL::text AS source_key
+        FROM exchange_rates
+        WHERE company_id = ${companyId}
+          AND (UPPER(from_currency) = 'USD' OR UPPER(to_currency) = 'USD')
+          ${from ? sql`AND effective_date >= ${from}::date` : sql``}
+          ${to ? sql`AND effective_date <= ${to}::date` : sql``}
+        ORDER BY effective_date DESC, id DESC LIMIT 201
+      `);
 }

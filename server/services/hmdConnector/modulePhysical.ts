@@ -47,6 +47,7 @@ export interface PhysicalEvidence {
             requestId: string;
             capturedAt: string;
           }
+        | { kind: "attendance"; workerId: number; date: string }
         | { kind: "count"; sessionId: number; locationId: number; counterId: string }
       ))
   >;

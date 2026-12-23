@@ -292,3 +292,48 @@ describe("same-category linked daily target", () => {
     expect(within(shared).getByRole("button", { name: "Edit 19", hidden: true })).toBeInTheDocument();
   });
 });
+
+it("edits only the selected mobile worker's manual bonus", () => {
+  const onAmountChange = vi.fn();
+  render(
+    <ProductionBonusWeeklySheet
+      from="2026-11-05"
+      to="2026-11-05"
+      workers={[worker]}
+      selected={[18]}
+      onToggle={vi.fn()}
+      loading={false}
+      manualMode
+      manualAmounts={{}}
+      onAmountChange={onAmountChange}
+    />
+  );
+  fireEvent.change(screen.getByTestId("bonus-mobile-amount-18"), { target: { value: "15" } });
+  expect(onAmountChange).toHaveBeenCalledWith(18, "15");
+});
+
+const unavailableStates = [
+  { paidDays: 1 },
+  { weeklyProjected: true },
+  { weeklyApproved: true },
+  { needsSetup: 1 },
+  { extra: 0 },
+];
+
+it.each(unavailableStates)("disables selection without ready days %#", (status) => {
+  const onToggle = vi.fn();
+  render(
+    <ProductionBonusWeeklySheet
+      from="2026-11-05"
+      to="2026-11-05"
+      workers={[{ ...worker, readyDays: 0, ...status }]}
+      selected={[]}
+      onToggle={onToggle}
+      loading={false}
+    />
+  );
+  const card = within(screen.getByTestId("bonus-mobile-worker-18"));
+  expect(card.getByRole("checkbox")).toBeDisabled();
+  expect(card.getByText("Factory Operator")).toBeDisabled();
+  expect(onToggle).not.toHaveBeenCalled();
+});

@@ -4,7 +4,7 @@ import { FactoryTripPoReceiptError } from "./factoryDispatchPoImportReceipt";
 import { getSessionCompanyId } from "../../lib/requestContext";
 import type { poImportPoStep } from "./poImportPoStep";
 import type { poImportStep } from "./poImportStep";
-type PoImportContext = Extract<Awaited<ReturnType<typeof poImportStep>>, { done: false }>;
+type PoImportContext = Extract<Awaited<ReturnType<typeof poImportStep>>, { freshStockItems: unknown }>;
 export async function resolveImportStockItem(
   req: Request,
   { freshStockItems, factoryTripCheck, containerPreview }: PoImportContext,

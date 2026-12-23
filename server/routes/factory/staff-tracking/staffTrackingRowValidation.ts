@@ -1,10 +1,8 @@
+import { trackingRoster, dailyAttendance } from "../../../services/factory/trackingRoster";
 // Extracted from ./registerStaffTrackingBulkRoute.ts
 
-import { and, eq, inArray, sql } from "drizzle-orm";
-import { db } from "../../../db";
 import { factoryStaffTrackingMessages } from "../../../i18n/factoryStaffTrackingMessages";
 
-import { employees, factoryAttendance, factoryWorkers } from "@shared/schema";
 import { loadActiveProductionWorkerLinks } from "../../../services/factory/production-worker-links/productionWorkerLinks";
 import {
   isNew,
@@ -16,23 +14,7 @@ import {
 } from "./factoryStaffTrackingValueHelpers";
 import { loadWorkerGroupNames, STATUSES } from "./factoryStaffTrackingQueries";
 export async function loadStaff(companyId: number, page: TrackingPage, periodType: PeriodType, periodStart: string) {
-  const allWorkers = await db
-    .select({ id: factoryWorkers.id, dateJoined: factoryWorkers.dateJoined })
-    .from(factoryWorkers)
-    .where(eq(factoryWorkers.companyId, companyId));
-  const allEmployees = await db
-    .select({ id: employees.id })
-    .from(employees)
-    .where(
-      and(
-        eq(employees.companyId, companyId),
-        eq(employees.employeeType, "Employee"),
-        sql`${employees.deletedAt} IS NULL`
-      )
-    );
-  const workerIds = new Set(allWorkers.map((row) => row.id));
-  const workerJoinDates = new Map(allWorkers.map((row) => [row.id, row.dateJoined]));
-  const employeeIds = new Set(allEmployees.map((row) => row.id));
+  const { workerIds, workerJoinDates, employeeIds } = await trackingRoster(companyId);
   const workerGroupNames = await loadWorkerGroupNames(companyId);
   const activeProductionLinks =
     page === "production" && periodType === "daily"
@@ -41,16 +23,7 @@ export async function loadStaff(companyId: number, page: TrackingPage, periodTyp
   const productionAttendance = new Map<number, string>();
 
   if (page === "production" && periodType === "daily" && workerIds.size > 0) {
-    const attendanceRows = await db
-      .select({ workerId: factoryAttendance.workerId, status: factoryAttendance.status })
-      .from(factoryAttendance)
-      .where(
-        and(
-          eq(factoryAttendance.companyId, companyId),
-          eq(factoryAttendance.attendanceDate, periodStart),
-          inArray(factoryAttendance.workerId, [...workerIds])
-        )
-      );
+    const attendanceRows = await dailyAttendance(companyId, periodStart, workerIds);
     attendanceRows.forEach((row) => productionAttendance.set(row.workerId, row.status));
   }
 

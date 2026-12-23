@@ -3,7 +3,7 @@ import type Decimal from "decimal.js";
 import { factoryMixBatches, factoryBales } from "@shared/schema";
 import { validateSupplierUsageReportRequest } from "./validateSupplierUsageReportRequest";
 
-type Usage = Extract<Awaited<ReturnType<typeof validateSupplierUsageReportRequest>>, { done: false }>;
+type Usage = Extract<Awaited<ReturnType<typeof validateSupplierUsageReportRequest>>, { allMixSources: unknown }>;
 type Bale = typeof factoryBales.$inferSelect;
 export function groupMaterials({ allMixSources, allContainers }: Usage) {
   const mixBatchIdsByContainer = new Map<number, Set<number>>();

@@ -109,3 +109,15 @@ export function formatZonedClock(value: DateInput, timeZone: string, placeholder
     hourCycle: "h23",
   }).format(date);
 }
+
+/** Factory scan evidence uses the recording site's clock, including seconds. */
+export function formatScanClock(date: Date, timeZone: string, includeDate = false): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    ...(includeDate ? { day: "2-digit" as const, month: "2-digit" as const, year: "numeric" as const } : {}),
+    timeZone,
+    hourCycle: "h23",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).format(date);
+}

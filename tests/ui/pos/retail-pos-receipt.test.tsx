@@ -3,7 +3,8 @@
  * receipt at the chosen paper width, with the money lines a customer checks.
  */
 import { defined } from "@shared/defined";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { RetailReceipt } from "@/pages/pos/retailReceipt";
+import { render, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { RetailSale } from "@/pages/pos/retailPosTypes";
 import { returnableSale } from "./retailPosFixtures";
 import { addToSale, chooseTender, openPos, saveSale } from "./retailPosPage";
@@ -98,4 +99,30 @@ describe("Retail POS receipt", () => {
     ).toBe("58mm");
     expect(window.localStorage.getItem("retail-pos-receipt-width")).toBe("58");
   });
+});
+
+it("prints discount reasons and distinguishes refunds from issued store credit", () => {
+  const item = defined(RECEIPT_SALE.items[0], "receipt item");
+  const payment = defined(RECEIPT_SALE.payments?.[1], "credit payment");
+  const sale: RetailSale = {
+    ...RECEIPT_SALE,
+    approvedByName: "Manager",
+    items: ["percent", "promotion", "override"].map((lineDiscountType, id) => ({
+      ...item,
+      id,
+      lineDiscountType,
+      lineDiscountValue: 10,
+      lineDiscountAmount: 3,
+    })),
+    payments: [
+      { ...payment, id: 1, method: "store_credit", paymentType: "refund", amount: 8 },
+      { ...payment, id: 2, method: "credit", paymentType: "refund", amount: 5 },
+    ],
+  };
+  const { container } = render(<RetailReceipt sale={sale} />);
+  expect(container).toHaveTextContent("Discount 10%");
+  expect(container).toHaveTextContent("Discount (promotion)");
+  expect(container).toHaveTextContent("Discount (override)");
+  expect(container).toHaveTextContent("CUSTOMER CREDIT ISSUED");
+  expect(container).toHaveTextContent("REVERSED CREDIT");
 });

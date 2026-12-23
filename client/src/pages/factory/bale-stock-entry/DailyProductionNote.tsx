@@ -1,3 +1,4 @@
+import { API } from "@/lib/api/endpoints";
 import { useState } from "react";
 import { Pencil, Check, X } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -18,52 +19,29 @@ type Props = {
 export function DailyProductionNote({ companyId, day, personIds, name, value, locked }: Props) {
   const [draft, setDraft] = useState<string>();
   const [editing, setEditing] = useState(false);
-  const client = useQueryClient();
-  const { toast } = useToast();
-  const save = useMutation({
-    mutationFn: async (notes: string) => {
-      const response = await factoryApiRequest("POST", "/api/factory/staff-tracking/bulk", {
-        page: "production",
-        periodType: "daily",
-        periodStart: day,
-        periodEnd: day,
-        notesOnly: true,
-        records: personIds.map((personId) => ({ personType: "worker", personId, notes })),
-      });
-      if (!response.ok) throw new Error("Could not save note");
-    },
-    onSuccess: async (_, notes) => {
-      const queryKey = companyQueryKey("/api/factory/staff-tracking", companyId, "production", "daily", day, day);
-      await client.cancelQueries({ queryKey });
-      client.setQueryData<ProductionResponse>(queryKey, (data) =>
-        data && { ...data, rows: data.rows.map((row) => personIds.includes(row.personId) ? { ...row, notes } : row) }
-      );
-      setDraft(undefined);
-      setEditing(false);
-    },
-    onError: () => {
-      toast({ title: "Note not saved", description: `${name} · ${day}`, variant: "destructive" });
-    },
-  });
+  const close = () => {
+    setDraft(undefined);
+    setEditing(false);
+  };
+  const save = useSaveDailyNote({ companyId, day, personIds, name }, close);
 
-  if (locked) return <div dir="auto" className="whitespace-pre-wrap break-words text-sm">{value || "—"}</div>;
-
-  if (!editing) return (
-    <div className="flex items-center gap-2">
-      {value && <div dir="auto" className="min-w-0 flex-1 whitespace-pre-wrap break-words text-sm">{value}</div>}
-      <button type="button" disabled={!companyId} aria-label={`Edit notes for ${name}`}
-        title={value ? "Edit note" : "Add note"}
-        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-        onClick={() => { setDraft(value); setEditing(true); }}>
-        <Pencil className="h-4 w-4" />
-      </button>
-    </div>
-  );
-
+  if (locked || !editing)
+    return (
+      <NoteDisplay
+        {...{ locked, companyId, name, value }}
+        edit={() => {
+          setDraft(value);
+          setEditing(true);
+        }}
+      />
+    );
   const finish = () => {
     if (save.isPending) return;
     if (draft !== undefined && draft !== value) save.mutate(draft);
-    else { setDraft(undefined); setEditing(false); }
+    else {
+      setDraft(undefined);
+      setEditing(false);
+    }
   };
 
   return (
@@ -82,22 +60,138 @@ export function DailyProductionNote({ companyId, day, personIds, name, value, lo
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Escape" && !save.isPending) {
-              event.stopPropagation(); setDraft(undefined); setEditing(false);
+              event.stopPropagation();
+              close();
             }
             if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-              event.preventDefault(); finish();
+              event.preventDefault();
+              finish();
             }
           }}
         />
-        <button type="button" aria-label="Save note" title="Save note" disabled={save.isPending || !companyId}
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md hover:bg-muted"
-          onClick={finish}><Check className="h-4 w-4" /></button>
-        <button type="button" aria-label="Cancel note edit" title="Cancel" disabled={save.isPending}
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md hover:bg-muted"
-          onClick={() => { setDraft(undefined); setEditing(false); }}><X className="h-4 w-4" /></button>
+        <NoteActions pending={save.isPending} disabled={!companyId} close={close} finish={finish} />
       </div>
-      {save.isPending && <span className="text-xs" role="status">Saving…</span>}
-      {save.isError && <span className="text-xs text-destructive" role="alert">Not saved · try again</span>}
+      {save.isPending && (
+        <span className="text-xs" role="status">
+          Saving…
+        </span>
+      )}
+      {save.isError && (
+        <span className="text-xs text-destructive" role="alert">
+          Not saved · try again
+        </span>
+      )}
     </div>
+  );
+}
+
+function NoteDisplay({
+  locked,
+  companyId,
+  name,
+  value,
+  edit,
+}: Pick<Props, "locked" | "companyId" | "name" | "value"> & { edit: () => void }) {
+  if (locked)
+    return (
+      <div dir="auto" className="whitespace-pre-wrap break-words text-sm">
+        {value || "—"}
+      </div>
+    );
+
+  return (
+    <div className="flex items-center gap-2">
+      {value && (
+        <div dir="auto" className="min-w-0 flex-1 whitespace-pre-wrap break-words text-sm">
+          {value}
+        </div>
+      )}
+      <button
+        type="button"
+        disabled={!companyId}
+        aria-label={`Edit notes for ${name}`}
+        title={value ? "Edit note" : "Add note"}
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        onClick={() => {
+          edit();
+        }}
+      >
+        <Pencil className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}
+function useSaveDailyNote(
+  { companyId, day, personIds, name }: Pick<Props, "companyId" | "day" | "personIds" | "name">,
+  close: () => void
+) {
+  const client = useQueryClient();
+  const { toast } = useToast();
+  return useMutation({
+    mutationFn: async (notes: string) => {
+      const response = await factoryApiRequest("POST", API.factory.staffTrackingBulk.path, {
+        page: "production",
+        periodType: "daily",
+        periodStart: day,
+        periodEnd: day,
+        notesOnly: true,
+        records: personIds.map((personId) => ({ personType: "worker", personId, notes })),
+      });
+      if (!response.ok) throw new Error("Could not save note");
+    },
+    onSuccess: async (_, notes) => {
+      const queryKey = companyQueryKey(API.factory.staffTracking.path, companyId, "production", "daily", day, day);
+      await client.cancelQueries({ queryKey });
+      client.setQueryData<ProductionResponse>(
+        queryKey,
+        (data) =>
+          data && {
+            ...data,
+            rows: data.rows.map((row) => (personIds.includes(row.personId) ? { ...row, notes } : row)),
+          }
+      );
+      close();
+    },
+    onError: () => {
+      toast({ title: "Note not saved", description: `${name} · ${day}`, variant: "destructive" });
+    },
+  });
+}
+
+function NoteActions({
+  pending,
+  disabled,
+  close,
+  finish,
+}: {
+  pending: boolean;
+  disabled: boolean;
+  close: () => void;
+  finish: () => void;
+}) {
+  return (
+    <>
+      {" "}
+      <button
+        type="button"
+        aria-label="Save note"
+        title="Save note"
+        disabled={pending || disabled}
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md hover:bg-muted"
+        onClick={finish}
+      >
+        <Check className="h-4 w-4" />
+      </button>
+      <button
+        type="button"
+        aria-label="Cancel note edit"
+        title="Cancel"
+        disabled={pending}
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md hover:bg-muted"
+        onClick={close}
+      >
+        <X className="h-4 w-4" />
+      </button>
+    </>
   );
 }

@@ -37,7 +37,6 @@ const twoWorkers = () => [
 ];
 
 describe("Production Targets — End Production", () => {
-  // Closing the day sends no notes: the server keeps each worker's saved daily note.
   it("finalizes the day with each worker's category, target and attendance, then opens the next day", async () => {
     const page = mountTargets({ rowsFor: twoWorkers, api: (api) => api.post(BULK, { success: true }) });
     await ready();
