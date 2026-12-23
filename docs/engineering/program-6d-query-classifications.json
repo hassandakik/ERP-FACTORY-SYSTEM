@@ -2,6 +2,13 @@
   "program": "6D",
   "classifications": [
     {
+      "id": "P6D-f4aab907fcb5",
+      "reviewedAt": "2026-12-23",
+      "rationale": "countChecks executes one aggregate per distinct visible integrity rule. Each SELECT COUNT returns a single row and at most three run concurrently.",
+      "status": "false-positive",
+      "falsePositiveReason": "visibleChecks filters the fixed 17-entry INTEGRITY_CHECKS array in server/services/factory-intelligence/integrityCatalog.ts by cost and selling permissions. No query supplies the loop input. Adding factory records cannot increase the number of queries."
+    },
+    {
       "id": "P6D-e5bb8454666a",
       "reviewedAt": "2026-12-22",
       "rationale": "Factory replay checks each distinct pre-existing key against the last replay for that site.",
