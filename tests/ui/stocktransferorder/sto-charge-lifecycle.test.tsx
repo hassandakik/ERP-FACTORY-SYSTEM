@@ -43,18 +43,18 @@ async function showCharges(page: Awaited<ReturnType<typeof openChargedOrder>>) {
   if (toggle.getAttribute("aria-expanded") !== "true") await page.user.click(toggle);
 }
 
-it("sends one revisioned reversal only after confirming, without a voucher write", async () => {
+it("sends one versioned cancellation only after confirming, without a voucher write", async () => {
   const page = await openChargedOrder("posted");
   await showCharges(page);
-  const reverse = screen.getByRole("button", { name: "Reverse charged order" });
+  const reverse = screen.getByRole("button", { name: "Cancel posting" });
   await page.user.click(reverse);
-  const prompt = within(await screen.findByRole("alertdialog", { name: "Reverse this charged transfer?" }));
+  const prompt = within(await screen.findByRole("alertdialog", { name: "Cancel this transfer posting?" }));
   expect(prompt.getByText(/previous payment vouchers stay unchanged/i)).toBeVisible();
-  await page.user.click(prompt.getByRole("button", { name: /cancel/i }));
+  await page.user.click(prompt.getByRole("button", { name: /^cancel$/i }));
   expect(page.sent("POST", path)).toHaveLength(0);
 
   await page.user.click(reverse);
-  await page.user.click(await screen.findByRole("button", { name: "Reverse transfer" }));
+  await page.user.click(await screen.findByRole("button", { name: "Cancel posting and save" }));
   await waitFor(() =>
     expect(page.sent("POST", path)).toEqual([
       {
@@ -74,7 +74,7 @@ it("sends one revisioned reversal only after confirming, without a voucher write
 it("allows new charges on a returned order and defaults to Optional", async () => {
   const page = await openChargedOrder("reversed");
   await showCharges(page);
-  expect(screen.queryByRole("button", { name: "Reverse charged order" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Cancel posting" })).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Add Charge" })).toBeEnabled();
   expect(screen.getByTestId("switch-optional")).toHaveAttribute("aria-checked", "true");
   await processOrder(page);

@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.38.3",
+    "date": "2026-12-23",
+    "changes": [
+      "Cancel posting now removes transfer charges from active accounts without creating a reversal journal. Existing payments stay unchanged."
+    ]
+  },
+  {
     "version": "3.38.2",
     "date": "2026-12-23",
     "changes": [
