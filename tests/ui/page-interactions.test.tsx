@@ -286,7 +286,6 @@ const PAGES: Array<{
     // The loading-agent endpoint returns names, unlike the generic object-record fixture.
     seedRoutes: { "/api/factory/loading-agents": () => ["Agent A", "Agent B"] },
   },
-  { name: "WasteDispatch", load: () => import("@/pages/factory/wastedispatch/WasteDispatch"), factory: true },
   { name: "StockEntryTab", load: () => import("@/pages/factory/bale-stock-entry/StockEntryTab"), factory: true },
   { name: "POSPriceList", load: () => import("@/pages/pos/POSPriceList") },
   { name: "POSImport", load: () => import("@/pages/pos/POSImport") },

@@ -13,16 +13,24 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
+import { useCompany } from "@/contexts/CompanyContext";
 import { PageHeader } from "@/components/PageHeader";
 import { FactorySalesDispatchSwitcher } from "./shared/FactorySalesDispatchSwitcher";
 import { Textarea } from "@/components/ui/textarea";
-import { fmt, fmtKg } from "./wastedispatch/utils";
+import { fmtKg } from "./wastedispatch/utils";
+import { WasteDispatchViewingAmount } from "./wastedispatch/WasteDispatchViewingAmount";
 import { useWasteDispatchModel } from "./wastedispatch/useWasteDispatchModel";
 import { WasteBaleGroupTable } from "./wastedispatch/components/WasteBaleGroupTable";
 import { DispatchHistoryPanel } from "./wastedispatch/components/DispatchHistoryPanel";
 import { ConfirmDisposalDialog, DeleteDispatchDialog, PrintDispatchDialog } from "./wastedispatch/OptimizedDialogs";
 
+/** Bales picked for one company must not stay picked after switching to another. */
 export default function WasteDispatchOptimized() {
+  const { selectedCompany } = useCompany();
+  return <WasteDispatchPage key={selectedCompany?.id ?? "no-company"} />;
+}
+
+function WasteDispatchPage() {
   const model = useWasteDispatchModel();
   const {
     scanInput,
@@ -143,7 +151,7 @@ export default function WasteDispatchOptimized() {
                   <div className="flex items-center gap-1.5">
                     <DollarSign className="h-3.5 w-3.5 text-muted-foreground" />
                     <span className="text-sm font-medium" data-testid="text-total-cost">
-                      {fmt(selectedTotals.cost)} write-off
+                      <WasteDispatchViewingAmount value={selectedTotals.cost} /> write-off
                     </span>
                   </div>
                 </div>

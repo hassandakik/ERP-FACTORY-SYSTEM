@@ -9,6 +9,7 @@ import { useWasteDispatchMoney } from "./useWasteDispatchMoney";
  */
 
 import { useMutation } from "@tanstack/react-query";
+import { companyQueryKey } from "@/lib/companyQueryScope";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { fetchHistoryBales } from "./optimizedData";
 import { printDispatchDocument } from "./optimizedPrint";
@@ -25,6 +26,7 @@ export function useWasteDispatchModel() {
   const fmt = useWasteDispatchMoney();
   const wasteDispatchPageState = useWasteDispatchPageState();
   const {
+    companyId,
     toast,
     search,
     setSearch,
@@ -55,6 +57,8 @@ export function useWasteDispatchModel() {
     setPrintData,
     summary,
     summaryLoading,
+    summaryError,
+    refetchSummary,
     history,
     historyLoading,
     historyError,
@@ -66,6 +70,7 @@ export function useWasteDispatchModel() {
   } = wasteDispatchPageState;
 
   const wasteDispatchSelection = useWasteDispatchSelection({
+    companyId,
     summary,
     history,
     expandedGroups,
@@ -104,6 +109,7 @@ export function useWasteDispatchModel() {
   } = wasteDispatchSelection;
 
   const deleteDispatchMutation = useDeleteWasteDispatch({
+    companyId,
     toast,
     setDeleteDispatchId,
     setExpandedHistoryIds,
@@ -122,7 +128,7 @@ export function useWasteDispatchModel() {
   const handleHistoryPrint = async (dispatch: HistoryItem) => {
     try {
       const bales = await queryClient.fetchQuery({
-        queryKey: ["/api/factory/waste-dispatch/history-bales", dispatch.id],
+        queryKey: companyQueryKey("/api/factory/waste-dispatch/history-bales", companyId, dispatch.id),
         queryFn: () => fetchHistoryBales(dispatch.id),
         staleTime: DETAIL_STALE_MS,
       });
@@ -134,6 +140,7 @@ export function useWasteDispatchModel() {
 
   return {
     // state
+    companyId,
     search,
     setSearch,
     debouncedSearch,
@@ -160,6 +167,8 @@ export function useWasteDispatchModel() {
     setPrintData,
     // data
     summaryLoading,
+    summaryError,
+    refetchSummary,
     historyLoading,
     historyError,
     historyFetchError,
@@ -192,11 +201,15 @@ export function useWasteDispatchModel() {
 }
 
 function useDeleteWasteDispatch({
+  companyId,
   toast,
   setDeleteDispatchId,
   setExpandedHistoryIds,
   invalidateWasteReads,
-}: Pick<ReturnType<typeof useWasteDispatchPageState>, "toast" | "setDeleteDispatchId" | "setExpandedHistoryIds"> &
+}: Pick<
+  ReturnType<typeof useWasteDispatchPageState>,
+  "companyId" | "toast" | "setDeleteDispatchId" | "setExpandedHistoryIds"
+> &
   Pick<ReturnType<typeof useWasteDispatchSelection>, "invalidateWasteReads">) {
   const deleteDispatchMutation = useMutation({
     mutationFn: async (id: number) => {
@@ -205,7 +218,9 @@ function useDeleteWasteDispatch({
     },
     onSuccess: (result, id) => {
       invalidateWasteReads();
-      queryClient.removeQueries({ queryKey: ["/api/factory/waste-dispatch/history-bales", id] });
+      queryClient.removeQueries({
+        queryKey: companyQueryKey("/api/factory/waste-dispatch/history-bales", companyId, id),
+      });
       setDeleteDispatchId(null);
       setExpandedHistoryIds((previous) => {
         const next = new Set(previous);

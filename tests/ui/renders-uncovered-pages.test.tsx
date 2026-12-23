@@ -224,7 +224,7 @@ const PAGES: Array<{ name: string; load: () => Promise<Record<string, unknown>>;
   },
   {
     name: "WasteDispatch",
-    load: () => import("@/pages/factory/wastedispatch/WasteDispatch"),
+    load: () => import("@/pages/factory/WasteDispatchOptimized"),
     landmark: "input-scan-ref",
   },
   {

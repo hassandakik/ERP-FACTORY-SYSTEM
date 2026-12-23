@@ -3,6 +3,8 @@ import { useUpdateEffect } from "@/hooks/use-update-effect";
 // Extracted from ./useWasteDispatchModel.ts
 import { useEffect, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { companyQueryKey } from "@/lib/companyQueryScope";
+import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
 import { getDefaultPeriodValue } from "@/components/ui/period-filter";
 import { readWasteJson } from "./optimizedData";
@@ -17,6 +19,8 @@ export const HISTORY_PAGE_SIZE = 10;
 
 export function useWasteDispatchPageState() {
   const { toast } = useToast();
+  const { selectedCompany } = useCompany();
+  const companyId = selectedCompany?.id;
   const [search, setSearch] = useView("search", "");
   const [debouncedSearch, setDebouncedSearch] = useState(() => search.trim());
   const [balePage, setBalePage] = useState(1);
@@ -56,8 +60,13 @@ export function useWasteDispatchPageState() {
   });
   if (debouncedSearch) summaryParams.set("search", debouncedSearch);
 
-  const { data: summary, isLoading: summaryLoading } = useQuery<SummaryResponse>({
-    queryKey: ["/api/factory/waste-dispatch/summary", balePage, debouncedSearch],
+  const {
+    data: summary,
+    isLoading: summaryLoading,
+    isError: summaryError,
+    refetch: refetchSummary,
+  } = useQuery<SummaryResponse>({
+    queryKey: companyQueryKey("/api/factory/waste-dispatch/summary", companyId, balePage, debouncedSearch),
     queryFn: () => readWasteJson(`/api/factory/waste-dispatch/summary?${summaryParams.toString()}`),
     staleTime: 30_000,
     refetchOnWindowFocus: false,
@@ -77,7 +86,12 @@ export function useWasteDispatchPageState() {
     fetchNextPage: fetchNextHistoryPage,
     refetch: refetchHistory,
   } = useInfiniteQuery({
-    queryKey: ["/api/factory/waste-dispatch/history-summary", historyStartDate, historyEndDate],
+    queryKey: companyQueryKey(
+      "/api/factory/waste-dispatch/history-summary",
+      companyId,
+      historyStartDate,
+      historyEndDate
+    ),
     initialPageParam: 1,
     queryFn: ({ pageParam }) => {
       const params = new URLSearchParams({ page: String(pageParam), limit: String(HISTORY_PAGE_SIZE) });
@@ -97,6 +111,7 @@ export function useWasteDispatchPageState() {
     if (balePage > totalPages) setBalePage(totalPages);
   }, [balePage, summary?.pagination.totalPages]);
   return {
+    companyId,
     toast,
     search,
     setSearch,
@@ -127,6 +142,8 @@ export function useWasteDispatchPageState() {
     setPrintData,
     summary,
     summaryLoading,
+    summaryError: summaryError && !summary,
+    refetchSummary,
     history,
     historyLoading,
     historyError,
