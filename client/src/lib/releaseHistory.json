@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.38.1",
+    "date": "2026-12-23",
+    "changes": [
+      "Charged transfer orders can return to Optional under the same voucher number. Bales return to their sources and charges stay on the draft until it is finalized again."
+    ]
+  },
+  {
     "version": "3.38.0",
     "date": "2026-12-23",
     "changes": [

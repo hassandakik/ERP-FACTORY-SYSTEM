@@ -59,9 +59,9 @@ function SourceLocationOption({
   );
 }
 
-/** A posted or reversed charged order can no longer be switched back to a draft. */
+/** A completed reversal is terminal. */
 function chargeLifecycleLocksOptional(status: string | null | undefined) {
-  return status === "posted" || status === "reversed";
+  return status === "reversed";
 }
 
 function StockTransferExportMenu({ model, onSendWhatsApp }: { model: Model; onSendWhatsApp: () => void }) {

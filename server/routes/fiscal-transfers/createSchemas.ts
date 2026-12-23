@@ -34,7 +34,7 @@ export const createStockTransferInput = {
     chargeLifecycle: z
       .strictObject({
         transferId: z.number().int().positive(),
-        action: z.enum(["attach", "save-draft", "finalize", "revise", "reverse"]),
+        action: z.enum(["attach", "save-draft", "finalize", "revise", "reverse", "make-optional"]),
         expectedRevision: z.number().int().nonnegative(),
         expectedOrder: z.strictObject({
           voucherDate: z.string().date(),
