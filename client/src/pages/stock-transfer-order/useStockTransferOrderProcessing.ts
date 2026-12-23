@@ -231,6 +231,15 @@ export function useStockTransferOrderSubmission({
       }
       return;
     }
+    if (existingTransfer?.chargeLifecycleStatus === "posted" && isOptional) {
+      const confirmed = await confirmAction({
+        title: "Make this transfer Optional?",
+        description: "Return the bales to their original locations and remove the posted charges from the linked accounts. The same voucher keeps the charges as a draft. Payments stay unchanged.",
+        confirmText: "Make Optional",
+        tone: "destructive",
+      });
+      if (!confirmed) return;
+    }
     const clearDraftCharges = draft && charges.length === 0;
     if (clearDraftCharges) {
       const confirmed = await confirmAction({

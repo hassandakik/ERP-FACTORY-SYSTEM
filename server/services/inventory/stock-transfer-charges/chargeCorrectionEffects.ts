@@ -36,6 +36,7 @@ export interface ChargeCorrectionContext {
   locationId: number;
   date: string;
   revision: number;
+  makeOptional?: boolean;
   action: "revise" | "reverse";
 }
 
@@ -94,6 +95,7 @@ interface CorrectionMovement {
 }
 
 async function recordMovement(tx: DbTransaction, ctx: ChargeCorrectionContext, movement: CorrectionMovement) {
+  if (ctx.makeOptional) return;
   const { number, itemId, locationId, quantity, delta } = movement;
   if (quantity.isZero() && delta.isZero()) return;
   await tx.insert(inventoryValueMovements).values({
@@ -261,9 +263,9 @@ async function restoreSourceLineTx(
       occurredAt: new Date().toISOString(),
       allowNegativeStock: true,
       source: {
-        sourceType: "stock-transfer-order-charge-reversal",
+        sourceType: ctx.makeOptional ? "stock-transfer-order-optional" : "stock-transfer-order-charge-reversal",
         sourceId: String(ctx.transferId),
-        idempotencyKey: `sto-charge-reverse:${ctx.transferId}:${line.sourceLocationId}:${line.stockItemId}`,
+        idempotencyKey: `sto-charge-${ctx.makeOptional ? "optional" : "reverse"}:${ctx.transferId}:${ctx.revision}:${line.sourceLocationId}:${line.stockItemId}`,
       },
     },
     canonicalStockMovementAdapter

@@ -34,6 +34,16 @@ only value to destination stock. Optional orders can remain drafts or finalize.
 This interactive ERP-only action is excluded from the connector because it
 requires review of the current order and stock before posting a liability.
 
+To return a posted charged order to **Optional**, keep the date, destination and
+items unchanged, turn on **Optional**, and confirm **Update Voucher**. This
+returns the bales to their sources and removes the linked charge journals from
+the accounts without a reversal voucher. The ERP retains the archived journals
+for audit and leaves payments alone. The same transfer holds the draft charges.
+Turn **Optional** off and save to move the bales and post the charges again.
+This action requires the original periods to be open and the destination stock
+to match the recorded snapshot. It stays in the interactive ERP because the
+operator must review the stock and account effects before confirming.
+
 For posted orders, edit charges on the Stock Transfer Order screen. A
 correction updates destination valuation and posts only the change to Inventory
 and creditors, preserving the original voucher and journal. To cancel the

@@ -24,6 +24,7 @@ export interface StockChargeLifecycleState {
   snapshot?: StockChargeSnapshot[];
   createFingerprint?: string;
   lastRequest?: { id: string; digest: string };
+  suspendedJournalIds?: number[];
   lastJournalId?: number | null;
 }
 

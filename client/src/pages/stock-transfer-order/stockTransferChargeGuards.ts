@@ -8,8 +8,12 @@ export function matchesSavedDraft(
   transfer: ExistingStockTransfer | undefined,
   charges: readonly StockTransferCharge[]
 ) {
-  const saved = transfer?.charges;
-  if (transfer?.chargeLifecycleStatus !== "draft" || !transfer.chargeRevision || transfer.chargeVoucherId ||
+  return transfer?.chargeLifecycleStatus === "draft" && !transfer.chargeVoucherId && matchesSavedCharges(transfer, charges);
+}
+
+export function matchesSavedCharges(transfer: ExistingStockTransfer, charges: readonly StockTransferCharge[]) {
+  const saved = transfer.charges;
+  if (!transfer.chargeRevision ||
       !saved?.length || saved.length !== charges.length) return false;
   return charges.every((row, i) => {
     const original = saved[i];

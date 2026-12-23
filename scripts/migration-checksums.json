@@ -416,6 +416,10 @@
       {
         "id": "0104_user_two_factor",
         "checksum": "a20abbba9a9f8d3b31167e104623073e19d0fff9d8f3452a4a60c4f21c0755b2"
+      },
+      {
+        "id": "0105_optional_transfer_charges",
+        "checksum": "7367632885c137f5497828c2bdb3d44603d86b27d22bef107a9cd9396163ea9a"
       }
   ]
 }
