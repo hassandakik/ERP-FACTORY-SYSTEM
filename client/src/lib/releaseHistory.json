@@ -3,6 +3,7 @@
     "version": "3.39.0",
     "date": "2026-12-23",
     "changes": [
+      "Allow explicitly enrolled Factory owners to request pre-stock bale removal and view selected operations with existing permissions.",
       "Add approved Factory goods imports, shipment details, pending duty confirmation and unposted container removal.",
       "Support approved pre-stock bale corrections, removals and customer proforma header changes.",
       "Review changes to Factory loading proforma links and close verified trips through the isolated connector.",

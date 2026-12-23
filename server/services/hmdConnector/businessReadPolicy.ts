@@ -4,6 +4,7 @@ import type { isolatedIdentity } from "./isolatedIdentity";
 import type { Intent } from "hmd-system-connector/security";
 
 type Access = NonNullable<Awaited<ReturnType<ReturnType<typeof isolatedIdentity>["resolve"]>>>;
+const ownerFactoryViews = new Set(["factory.containers", "factory.mixing", "factory.loading", "factory.loading.scan"]);
 const catalog = new Map(business.map((b) => ["phase5." + b.name, b]));
 export const businessRules = business.map((b) => ({
   id: "phase5." + b.name,
@@ -28,7 +29,8 @@ export async function allowBusinessRead(client: PoolClient, a: Access, intent: I
     a.viewOnly ||
     a.locationId !== null ||
     a.hidden.length ||
-    !["Admin", "Developer"].includes(a.role)
+    (!["Admin", "Developer"].includes(a.role) &&
+      !(a.role === "Owner" && b.action === "view" && ownerFactoryViews.has(b.pageId)))
   )
     return false;
   if (

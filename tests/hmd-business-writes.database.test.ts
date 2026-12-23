@@ -68,6 +68,17 @@ describe("ledger actions", () => {
         expect(rule.permission).toBe(permission);
         expect(permits({ ...access, grant: { ...grant, approve: true } }, rule, true)).toBe(true);
         expect(permits(access, rule, false)).toBe(true);
+        const ownerRemoval = resource === "factory.bales" && action === "delete";
+        const owner = { ...access, role: "Owner" };
+        expect(permits(owner, rule, false)).toBe(ownerRemoval);
+        expect(permits({ ...owner, grant: { ...grant, approve: true } }, rule, true)).toBe(false);
+        expect(permits({ ...owner, can: (_key, verb) => verb !== "delete" }, rule, false)).toBe(false);
+        expect(permits({ ...owner, viewOnly: true }, rule, false)).toBe(false);
+        if (ownerRemoval)
+          await db.query("update user_company_roles set role='Owner' where user_id=$1 and company_id=$2", [
+            employeeId,
+            companyId,
+          ]);
         expect(permits(access, rule, true)).toBe(false);
         expect(permits({ ...access, companyType: "retail" }, rule, false)).toBe(false);
         expect(permits({ ...access, can: (_, verb) => verb !== action }, rule, false)).toBe(false);

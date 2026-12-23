@@ -1,7 +1,7 @@
 import { closedObject } from "hmd-system-connector/mcp/schema";
 import { SecurityFault, type Json } from "hmd-system-connector/security";
 import type { PoolClient } from "pg";
-import { administrator } from "./businessLedger";
+import { administrator, preStockRemovalActor } from "./businessLedger";
 import { connectorTransaction } from "./connectorTransaction";
 import { writeAuditEvent } from "../audit";
 import { factoryBales, customerProformas } from "@shared/schema";
@@ -37,7 +37,7 @@ export async function balePlan(
   input: Json
 ) {
   const tx = connectorTransaction(db),
-    actor = await administrator(tx, companyId, userId);
+    actor = await (action === "delete" ? preStockRemovalActor : administrator)(tx, companyId, userId);
   const { baleId, weightKg, reason } = input as { baleId: number; weightKg: number; reason: string };
   await lockPriorityScanQueueTx(tx, companyId);
   const [row] = await tx

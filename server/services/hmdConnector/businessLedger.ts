@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, inArray } from "drizzle-orm";
 import type { PoolClient } from "pg";
 import { ledgerAccounts, users, userCompanyRoles, type LedgerAccount } from "@shared/schema";
 import { closedObject } from "hmd-system-connector/mcp/schema";
@@ -33,7 +33,13 @@ function conflict(): never {
 function scope(companyId: number, id: number) {
   return and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.id, id));
 }
-export async function administrator(tx: Tx, companyId: number, userId: string) {
+export function administrator(tx: Tx, companyId: number, userId: string) {
+  return companyActor(tx, companyId, userId, ["Admin"]);
+}
+export function preStockRemovalActor(tx: Tx, companyId: number, userId: string) {
+  return companyActor(tx, companyId, userId, ["Admin", "Owner"]);
+}
+async function companyActor(tx: Tx, companyId: number, userId: string, roles: string[]) {
   const [u] = await tx
     .select({ username: users.username })
     .from(users)
@@ -43,7 +49,7 @@ export async function administrator(tx: Tx, companyId: number, userId: string) {
         eq(users.id, userId),
         eq(users.active, true),
         eq(userCompanyRoles.companyId, companyId),
-        eq(userCompanyRoles.role, "Admin")
+        inArray(userCompanyRoles.role, roles)
       )
     )
     .for("share");

@@ -58,11 +58,17 @@ function permitsRemaining({ companyType, locationId }: Access, rule: Rule) {
   if (rule.resource.startsWith("properties.")) return companyType === "properties";
   return true;
 }
-function permitsCompany(access: Access, rule: Rule) {
+function permitsCompany(access: Access, rule: Rule, approval: boolean) {
   if (rule.id.startsWith("business.")) {
     const group = rule.resource.split(".")[0];
     return (
-      access.role === "Admin" &&
+      (access.role === "Admin" ||
+        (!approval &&
+          access.role === "Owner" &&
+          rule.resource === "factory.bales" &&
+          rule.permission === "factory.bales" &&
+          rule.requires === "delete" &&
+          ["business.factory.bales.delete.preview", "business.factory.bales.delete.post"].includes(rule.id))) &&
       !access.customType &&
       !access.viewOnly &&
       access.can(rule.permission, "view") &&
@@ -95,7 +101,7 @@ export function permits(access: Access, rule: Rule, approval: boolean) {
     permitsApproval(access, rule, approval) &&
     permitsModule(access, rule) &&
     permitsRemaining(access, rule) &&
-    permitsCompany(access, rule)
+    permitsCompany(access, rule, approval)
   );
 }
 type Scope = { client: PoolClient; id: string; intent: Intent; access: Access; rule: Rule; approval: boolean };

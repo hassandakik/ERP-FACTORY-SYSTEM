@@ -66,6 +66,13 @@ describe("Scoped business reads", () => {
     await client.query("begin");
     try {
       expect(await allowBusinessRead(client, access, intent)).toBe(true);
+      const owner = { ...access, role: "Owner" };
+      expect(await allowBusinessRead(client, owner, intent)).toBe(
+        b.action === "view" &&
+          ["factory.containers", "factory.loading", "factory.loading.scan", "factory.mixing"].includes(b.pageId)
+      );
+      expect(await allowBusinessRead(client, { ...owner, can: () => false }, intent)).toBe(false);
+      expect(await allowBusinessRead(client, { ...owner, hidden: ["cost"] }, intent)).toBe(false);
       for (const changes of [
         { companyId: 2 },
         { companyType: "wrong" },
