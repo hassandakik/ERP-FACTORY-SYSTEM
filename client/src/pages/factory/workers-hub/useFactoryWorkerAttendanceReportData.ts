@@ -50,23 +50,6 @@ export function useFactoryWorkerAttendanceReportData() {
   const [approvalRecords, setApprovalRecords] = useState<AttendanceReportRecord[] | null>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  /* Helper: navigate month offset for thisMonth mode */
-  const navigateMonth = useCallback(
-    (offset: number) => {
-      const d = new Date(customStart + "T00:00:00");
-      d.setMonth(d.getMonth() + offset);
-      const y = d.getFullYear();
-      const m = d.getMonth() + 1;
-      const newStart = `${y}-${String(m).padStart(2, "0")}-01`;
-      const lastDay = new Date(y, m, 0).getDate();
-      const newEnd = `${y}-${String(m).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
-      setCustomStart(newStart);
-      setCustomEnd(newEnd);
-      setMode("thisMonth");
-    },
-    [customStart]
-  );
-
   /* Computed start/end from mode */
   const { startDate, endDate } = useMemo(() => {
     if (mode === "today") return { startDate: isoToday(), endDate: isoToday() };
@@ -191,7 +174,6 @@ export function useFactoryWorkerAttendanceReportData() {
     approvalRecords,
     setApprovalRecords,
     saveTimer,
-    navigateMonth,
     dateRangeError,
     data,
     isLoading,

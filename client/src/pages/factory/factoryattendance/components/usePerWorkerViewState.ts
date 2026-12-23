@@ -173,6 +173,8 @@ export function usePerWorkerViewState() {
     loadingAttendance,
     attendanceError,
     attendanceRecords,
+    // Saving before the marked days are known would overwrite them as absent.
+    attendanceLoaded: Boolean(attendanceRecords),
     refetchAttendance,
     dates,
     presentCount,

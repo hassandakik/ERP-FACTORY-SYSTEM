@@ -80,6 +80,7 @@ export function FactoryAttendanceCardSectionContent({
                   <td className="px-4 py-2">
                     <Select value={status} onValueChange={(v) => setStatus(worker.id, v as AttendanceStatus)}>
                       <SelectTrigger
+                        aria-label={worker.fullName}
                         data-testid={`select-status-${worker.id}`}
                         data-attendance-status={status}
                         className={`attendance-status-trigger h-9 rounded-lg bg-background/70 text-xs font-medium ${STATUS_COLORS[status] ?? ""}`}
@@ -141,6 +142,7 @@ export function FactoryAttendanceCardSectionContent({
               </div>
               <Select value={status} onValueChange={(v) => setStatus(worker.id, v as AttendanceStatus)}>
                 <SelectTrigger
+                  aria-label={worker.fullName}
                   data-testid={`select-status-mobile-${worker.id}`}
                   data-attendance-status={status}
                   className={`attendance-status-trigger h-10 rounded-lg bg-background/70 text-sm font-medium ${STATUS_COLORS[status] ?? ""}`}

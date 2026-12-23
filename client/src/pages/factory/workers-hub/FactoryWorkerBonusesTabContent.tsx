@@ -33,7 +33,9 @@ export function FactoryWorkerBonusesTabContent({
               <TableHead className="text-end">Amount</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Notes</TableHead>
-              <TableHead />
+              <TableHead>
+                <span className="sr-only">Actions</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

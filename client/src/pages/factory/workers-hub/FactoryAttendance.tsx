@@ -1,3 +1,4 @@
+import { ErrorState } from "@/components/ui/page-state";
 import { FactoryMachineAttendanceCard } from "../factoryattendance/machine/FactoryMachineAttendanceCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -20,6 +21,8 @@ import { voidAsync } from "@/lib/voidAsync";
 
 export default function FactoryAttendance() {
   const {
+    attendanceFailed,
+    reloadAttendance,
     approvalDates,
     approvalOpen,
     approveAttendanceSave,
@@ -120,7 +123,9 @@ export default function FactoryAttendance() {
             {workers.length > 0 && <AttendanceSummaryGrid counts={counts} />}
 
             {/* Attendance Table */}
+            {attendanceFailed && <ErrorState onAction={() => void reloadAttendance()} actionLabel="Try again" />}
             <FactoryAttendanceCardSection
+              attendanceFailed={attendanceFailed}
               attendanceMap={attendanceMap}
               attendancePct={attendancePct}
               counts={counts}

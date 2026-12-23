@@ -1,3 +1,4 @@
+import { ErrorState } from "@/components/ui/page-state";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { Plus, Gift, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,8 @@ import { FactoryWorkerBonusesTabContent, fmt } from "./FactoryWorkerBonusesTabCo
 
 export default function FactoryWorkerBonusesTab() {
   const {
+    bonusesFailed,
+    reloadBonuses,
     AdminDialog,
     addForm,
     addMutation,
@@ -101,6 +104,8 @@ export default function FactoryWorkerBonusesTab() {
             <Skeleton key={i} className="h-12 w-full" />
           ))}
         </div>
+      ) : bonusesFailed ? (
+        <ErrorState onAction={() => void reloadBonuses()} actionLabel="Try again" />
       ) : bonuses.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center text-muted-foreground">
@@ -138,8 +143,9 @@ export default function FactoryWorkerBonusesTab() {
           </DialogHeader>
           <div className="space-y-3">
             <div>
-              <Label>Payment Date</Label>
+              <Label htmlFor="input-pay-date">Payment Date</Label>
               <Input
+                id="input-pay-date"
                 type="date"
                 value={payForm.paidDate}
                 onChange={(e) => setPayForm((f) => ({ ...f, paidDate: e.target.value }))}

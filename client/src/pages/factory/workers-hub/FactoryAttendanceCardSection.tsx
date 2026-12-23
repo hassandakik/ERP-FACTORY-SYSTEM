@@ -12,6 +12,7 @@ import { SearchField } from "@/components/ui/search-field";
 import { FactoryAttendanceCardSectionContent } from "./FactoryAttendanceCardSectionContent";
 
 export function FactoryAttendanceCardSection({
+  attendanceFailed,
   attendanceMap,
   attendancePct,
   counts,
@@ -31,6 +32,7 @@ export function FactoryAttendanceCardSection({
   workers,
 }: Pick<
   ReturnType<typeof useFactoryAttendanceState>,
+  | "attendanceFailed"
   | "attendanceMap"
   | "attendancePct"
   | "counts"
@@ -49,37 +51,40 @@ export function FactoryAttendanceCardSection({
   | "workerSearch"
   | "workers"
 >) {
-  const renderLoader2 = () => <div className="attendance-save-bar sticky bottom-0 z-20 flex flex-col gap-2 border-t border-border/70 bg-background/95 px-4 py-3 backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between">
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-      <span>
-        <strong className="text-foreground">{counts.present}</strong> present
-      </span>
-      <span>
-        <strong className="text-foreground">{counts.absent}</strong> absent
-      </span>
-      {counts.other > 0 && (
+  if (attendanceFailed) return null;
+  const renderLoader2 = () => (
+    <div className="attendance-save-bar sticky bottom-0 z-20 flex flex-col gap-2 border-t border-border/70 bg-background/95 px-4 py-3 backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
         <span>
-          <strong className="text-foreground">{counts.other}</strong> other
+          <strong className="text-foreground">{counts.present}</strong> present
         </span>
-      )}
-      <span>{attendancePct}% attendance</span>
+        <span>
+          <strong className="text-foreground">{counts.absent}</strong> absent
+        </span>
+        {counts.other > 0 && (
+          <span>
+            <strong className="text-foreground">{counts.other}</strong> other
+          </span>
+        )}
+        <span>{attendancePct}% attendance</span>
+      </div>
+      <Button
+        size="sm"
+        className="rounded-xl shadow-xs sm:min-w-36"
+        data-testid="button-save-attendance-sticky"
+        onClick={handleSave}
+        disabled={saveMutation.isPending || selectedDate > attendanceToday() || !recordChanges.allowed}
+        title={recordChanges.reason ?? undefined}
+      >
+        {saveMutation.isPending ? (
+          <Loader2 className="me-1.5 h-4 w-4 animate-spin" />
+        ) : (
+          <Save className="me-1.5 h-4 w-4" />
+        )}
+        {saveMutation.isPending ? "Saving…" : "Save Attendance"}
+      </Button>
     </div>
-    <Button
-      size="sm"
-      className="rounded-xl shadow-xs sm:min-w-36"
-      data-testid="button-save-attendance-sticky"
-      onClick={handleSave}
-      disabled={saveMutation.isPending || selectedDate > attendanceToday() || !recordChanges.allowed}
-      title={recordChanges.reason ?? undefined}
-    >
-      {saveMutation.isPending ? (
-        <Loader2 className="me-1.5 h-4 w-4 animate-spin" />
-      ) : (
-        <Save className="me-1.5 h-4 w-4" />
-      )}
-      {saveMutation.isPending ? "Saving…" : "Save Attendance"}
-    </Button>
-  </div>;
+  );
   return (
     <Card className="attendance-register overflow-hidden border-border/70 bg-card/75 shadow-none">
       <CardHeader className="attendance-register-header gap-3 border-b border-border/60 bg-muted/15 px-4 py-4 sm:px-5">
@@ -118,6 +123,7 @@ export function FactoryAttendanceCardSection({
               <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as typeof statusFilter)}>
                 <SelectTrigger
                   className="h-9 w-[145px] rounded-xl bg-background/70"
+                  aria-label="Status"
                   data-testid="select-attendance-status-filter"
                 >
                   <SelectValue />
@@ -173,9 +179,7 @@ export function FactoryAttendanceCardSection({
             workers={workers}
           />
         )}
-        {workers.length > 0 && (
-          renderLoader2()
-        )}
+        {workers.length > 0 && renderLoader2()}
       </CardContent>
     </Card>
   );

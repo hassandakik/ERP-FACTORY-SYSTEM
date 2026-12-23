@@ -40,6 +40,7 @@ export function PerWorkerView() {
     loadingAttendance,
     attendanceError,
     attendanceRecords,
+    attendanceLoaded,
     refetchAttendance,
     dates,
     presentCount,
@@ -53,23 +54,26 @@ export function PerWorkerView() {
     selectedWorker,
   } = usePerWorkerViewState();
 
-  const renderCardHeader = () => <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-border/60 bg-muted/15 px-4 py-4 sm:px-5">
-    <CardTitle className="flex items-center gap-2 text-base">
-      <User className="h-4 w-4" />
-      {selectedWorker ? selectedWorker.fullName : "Select a worker"}
-      {selectedWorker?.employeeCode && <Badge variant="secondary">{selectedWorker.employeeCode}</Badge>}
-    </CardTitle>
-    {workerIdNum && dates.length > 0 && (
-      <span className="text-sm text-muted-foreground">
-        {startDate} to {endDate}
-      </span>
-    )}
-  </CardHeader>;
+  const renderCardHeader = () => (
+    <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-border/60 bg-muted/15 px-4 py-4 sm:px-5">
+      <CardTitle className="flex items-center gap-2 text-base">
+        <User className="h-4 w-4" />
+        {selectedWorker ? selectedWorker.fullName : "Select a worker"}
+        {selectedWorker?.employeeCode && <Badge variant="secondary">{selectedWorker.employeeCode}</Badge>}
+      </CardTitle>
+      {workerIdNum && dates.length > 0 && (
+        <span className="text-sm text-muted-foreground">
+          {startDate} to {endDate}
+        </span>
+      )}
+    </CardHeader>
+  );
   return (
     <div className="space-y-4">
       {/* Controls */}
       {approvalRequired && <Badge variant="secondary">Earlier dates require Admin approval to save</Badge>}
       <PerWorkerViewCard
+        attendanceLoaded={attendanceLoaded}
         dates={dates}
         deselectAll={deselectAll}
         endDate={endDate}
@@ -183,6 +187,7 @@ export function PerWorkerView() {
                         <StopRowActivation className="px-4 py-3" as="td">
                           <div className="flex items-center gap-2">
                             <Checkbox
+                              aria-label={date}
                               data-testid={`checkbox-date-${date}`}
                               checked={isChecked}
                               onCheckedChange={() => toggleDate(date)}

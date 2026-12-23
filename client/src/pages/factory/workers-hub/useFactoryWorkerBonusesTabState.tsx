@@ -97,7 +97,12 @@ export function useFactoryWorkerBonusesTabState() {
     [selectedCompany?.id, workerFilter, statusFilter]
   );
 
-  const { data: bonuses = [], isLoading } = useQuery<BonusRecord[]>({
+  const {
+    data: bonuses = [],
+    isLoading,
+    isLoadingError: bonusesFailed,
+    refetch: reloadBonuses,
+  } = useQuery<BonusRecord[]>({
     queryKey: qKey,
     enabled: Boolean(selectedCompany?.id),
     queryFn: async () => {
@@ -185,6 +190,8 @@ export function useFactoryWorkerBonusesTabState() {
     onError: (e: ClientErrorLike) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
   });
   return {
+    bonusesFailed,
+    reloadBonuses,
     AdminDialog,
     addForm,
     addMutation,
@@ -236,9 +243,9 @@ export function FactoryWorkerBonusesTabDialogSection({
         </DialogHeader>
         <div className="space-y-3">
           <div>
-            <Label>Worker</Label>
+            <Label htmlFor="select-add-worker">Worker</Label>
             <Select value={addForm.workerId} onValueChange={(v) => setAddForm((f) => ({ ...f, workerId: v }))}>
-              <SelectTrigger data-testid="select-add-worker">
+              <SelectTrigger id="select-add-worker" data-testid="select-add-worker">
                 <SelectValue placeholder="Select worker" />
               </SelectTrigger>
               <SelectContent>
@@ -252,8 +259,9 @@ export function FactoryWorkerBonusesTabDialogSection({
           </div>
           <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
             <div>
-              <Label>Date</Label>
+              <Label htmlFor="input-worker-bonus-date">Date</Label>
               <Input
+                id="input-worker-bonus-date"
                 type="date"
                 value={addForm.bonusDate}
                 onChange={(e) => setAddForm((f) => ({ ...f, bonusDate: e.target.value }))}
@@ -261,8 +269,9 @@ export function FactoryWorkerBonusesTabDialogSection({
               />
             </div>
             <div>
-              <Label>Amount</Label>
+              <Label htmlFor="input-worker-bonus-amount">Amount</Label>
               <NumericInput
+                id="input-worker-bonus-amount"
                 placeholder="0.00"
                 value={addForm.amount}
                 onChange={(e) => setAddForm((f) => ({ ...f, amount: e.target.value }))}
@@ -271,8 +280,9 @@ export function FactoryWorkerBonusesTabDialogSection({
             </div>
           </div>
           <div>
-            <Label>Notes (optional)</Label>
+            <Label htmlFor="input-worker-bonus-notes">Notes (optional)</Label>
             <Textarea
+              id="input-worker-bonus-notes"
               placeholder="e.g. Production bonus..."
               value={addForm.notes}
               onChange={(e) => setAddForm((f) => ({ ...f, notes: e.target.value }))}

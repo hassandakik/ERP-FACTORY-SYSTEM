@@ -71,7 +71,12 @@ export function useFactoryAttendanceData() {
   const [statusFilter, setStatusFilter] = useState<"all" | "present" | "absent" | "other">("all");
   const attendanceReportRef = useRef<HTMLDivElement>(null);
 
-  const { data, isLoading } = useQuery<{ workers: WorkerRow[]; attendance: AttendanceRecord[] }>({
+  const {
+    data,
+    isLoading,
+    isError: attendanceFailed,
+    refetch: reloadAttendance,
+  } = useQuery<{ workers: WorkerRow[]; attendance: AttendanceRecord[] }>({
     queryKey: companyQueryKey("/api/factory/attendance", selectedCompany?.id, selectedDate),
     enabled: Boolean(selectedCompany?.id),
     queryFn: async () => {
@@ -256,6 +261,8 @@ export function useFactoryAttendanceData() {
     printDocument(html, { onBlocked: () => toast(POPUP_BLOCKED_TOAST) });
   };
   return {
+    attendanceFailed: attendanceFailed && !data,
+    reloadAttendance,
     approvalDates,
     approvalOpen,
     approveAttendanceSave,
