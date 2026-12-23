@@ -1,4 +1,7 @@
 // Extracted from ./useStockTransferOrderSelection.ts
+import { matchesSavedCharges } from "./stockTransferChargeGuards";
+import { orderShape } from "./stockTransferChargeActions";
+import { toIsoLocalDate } from "@/lib/format/dates";
 import { useEffect } from "react";
 import type { ExistingStockTransfer, OrderItem } from "../stocktransferorder/types";
 import type { StockTransferCharge } from "./stockTransferCharges";
@@ -9,6 +12,7 @@ type DraftEffectsInput = Pick<
   | "charges"
   | "draftKey"
   | "hasDraft"
+  | "setHasDraft"
   | "selectedLocationIds"
   | "destinationLocationId"
   | "editDataLoaded"
@@ -29,7 +33,7 @@ type DraftEffectsInput = Pick<
 >;
 
 /** Saved charges in editor form, with stable row ids for the transfer being edited. */
-function savedChargesForEditing(transfer: ExistingStockTransfer): StockTransferCharge[] {
+export function savedChargesForEditing(transfer: ExistingStockTransfer): StockTransferCharge[] {
   return (transfer.charges ?? []).map((charge, index) => ({
     ...charge,
     id: `saved-${transfer.id}-${index}`,
@@ -118,9 +122,12 @@ function useEditTransferPreload({
 
 /** Keep this company's draft in local storage; an edit keeps one only while it has charges. */
 function useStockTransferDraftAutosave({
+  existingTransfer,
+  existingVoucher,
   charges,
   draftKey,
   hasDraft,
+  setHasDraft,
   selectedLocationIds,
   destinationLocationId,
   editDataLoaded,
@@ -131,9 +138,32 @@ function useStockTransferDraftAutosave({
   transferDate,
 }: DraftEffectsInput) {
   useEffect(() => {
-    if (!draftKey || hasDraft || (editVoucherId !== null && !editDataLoaded)) return;
+    if (!draftKey || (editVoucherId !== null && !editDataLoaded)) return;
     try {
-      if ((editVoucherId !== null && charges.length === 0) || (orderItems.length === 0 && charges.length === 0)) {
+      const unchanged =
+        existingTransfer &&
+        matchesSavedCharges(existingTransfer, charges) &&
+        orderShape(orderItems) === orderShape(existingTransfer.items ?? []) &&
+        destinationLocationId === existingTransfer.destinationLocationId &&
+        isOptional === existingVoucher?.optional &&
+        toIsoLocalDate(transferDate) === existingVoucher?.voucherDate?.slice(0, 10);
+      if (hasDraft) {
+        // Older clients cached even untouched posted orders. Keep any differing local data.
+        if (!unchanged || existingTransfer.chargeLifecycleStatus !== "posted") return;
+        const cached = JSON.parse(localStorage.getItem(draftKey) ?? "null");
+        if (
+          !cached ||
+          cached.destinationLocationId !== destinationLocationId ||
+          cached.isOptional !== isOptional ||
+          cached.transferDate !== transferDate.toISOString() ||
+          JSON.stringify(cached.orderItems) !== JSON.stringify(orderItems) ||
+          JSON.stringify(cached.selectedLocationIds) !== JSON.stringify(selectedLocationIds) ||
+          JSON.stringify(cached.charges) !== JSON.stringify(charges)
+        )
+          return;
+        setHasDraft(false);
+      }
+      if (unchanged || (charges.length === 0 && (editVoucherId !== null || orderItems.length === 0))) {
         localStorage.removeItem(draftKey);
         setAutosaveStatus("idle");
         return;
@@ -155,8 +185,11 @@ function useStockTransferDraftAutosave({
       setAutosaveStatus("failed");
     }
   }, [
+    existingTransfer,
+    existingVoucher,
     draftKey,
     hasDraft,
+    setHasDraft,
     editVoucherId,
     editDataLoaded,
     destinationLocationId,

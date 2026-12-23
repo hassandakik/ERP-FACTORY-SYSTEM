@@ -18,11 +18,13 @@ import { clientAddressRateLimitKey } from "../../security/clientAddress";
 import { sharedRateLimitStore } from "../../security/postgresRateLimitStore";
 import { registerPasskeyRegistrationRoutes } from "./passkeyRegistrationRoutes";
 import { getSessionUserId } from "../../lib/requestContext";
-import { isTwoFactorRequired } from "../../services/security/twoFactorPolicy";
+import { raiseAccountSecurityAlert } from "../../services/security/accountSecurityAlerts";
+import { isTwoFactorEnabled, isTwoFactorRequired } from "../../services/security/twoFactorPolicy";
 import { getTwoFactorEnrollment } from "../../services/security/twoFactorStore";
 import { rolesOfUser } from "../auth/twoFactorChallenge";
 
 async function mustUseSecondFactor(userId: string): Promise<boolean> {
+  if (!isTwoFactorEnabled()) return false;
   const [roles, enrollment] = await Promise.all([rolesOfUser(userId), getTwoFactorEnrollment(userId)]);
   return isTwoFactorRequired({ roles, enrolled: Boolean(enrollment) });
 }
@@ -104,10 +106,17 @@ export function registerPasskeyRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const userId = getSessionUserId(req);
-        await db.execute(sql`
+        const removed = await db.execute(sql`
         DELETE FROM passkey_credentials
         WHERE id = ${parseInt(req.params.id)} AND user_id = ${userId}
       `);
+        if ((removed.rowCount ?? 0) > 0) {
+          raiseAccountSecurityAlert(req, {
+            event: "PASSKEY_REMOVED",
+            userId,
+            username: req.session.username ?? userId,
+          });
+        }
         res.json({ ok: true });
       } catch (err: unknown) {
         res.status(500).json({ message: getErrorMessage(err) });

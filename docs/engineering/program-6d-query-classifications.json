@@ -7774,6 +7774,13 @@
       "status": "false-positive",
       "rationale": "Factory Intelligence countChecks runs one COUNT per data check in the fixed, code-defined INTEGRITY_CHECKS catalog (17 checks), three at a time.",
       "falsePositiveReason": "The loop iterates the static check catalog filtered by cost and selling visibility, not database rows. Each iteration is a different aggregate query over its own SQL, so the work is bounded by the catalog size and cannot grow with the data; it is not a per-row read that batching or preloading would replace."
+    },
+    {
+      "id": "P6D-2bc627293303",
+      "reviewedAt": "2026-12-23",
+      "status": "false-positive",
+      "rationale": "suspendChargeJournals asserts each accounting date open once, for the distinct voucher dates of a single transfer's charge journals (the original posting and its corrections), before archiving them.",
+      "falsePositiveReason": "The loop iterates the distinct dates of one transfer's charge journals, already locked by the preceding SELECT ... FOR UPDATE, not an unbounded row set. Each iteration calls the erp_assert_accounting_date_open guard, which must raise for a closed date; it is not a read whose results could be preloaded, and its count is bounded by that transfer's posting cycle."
     }
   ]
 }

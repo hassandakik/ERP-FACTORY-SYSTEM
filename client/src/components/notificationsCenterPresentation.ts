@@ -114,6 +114,7 @@ export const EVENT_META: Record<string, { label: string; className: string }> = 
   ERP_PURCHASE_ORDER_IMPORTED: { label: "Purchasing", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
   ERP_PURCHASE_ORDER_UPDATED: { label: "Purchasing", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
   ERP_PURCHASE_ORDER_DELETED: { label: "Purchasing", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
+  SECURITY_ACCOUNT_ALERT: { label: "Security", className: "bg-destructive/10 text-destructive border-destructive/30" },
   TICKET_CREATED: { label: "Ticket", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
   TICKET_SEEN: { label: "Ticket", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
   TICKET_START: { label: "Ticket", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },

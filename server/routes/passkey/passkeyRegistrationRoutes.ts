@@ -10,6 +10,7 @@ import { z } from "zod";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { credentialEnvelope, getRpID, getRpOrigins, requireFreshPasswordProof } from "./passkeyRoutesHelpers";
 import { getSessionUserId } from "../../lib/requestContext";
+import { raiseAccountSecurityAlert } from "../../services/security/accountSecurityAlerts";
 
 const registerOptionsInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
@@ -110,6 +111,7 @@ export function registerPasskeyRegistrationRoutes(app: Express) {
         }
 
         await savePasskey(userId, verification.registrationInfo.credential, req.body);
+        raiseAccountSecurityAlert(req, { event: "PASSKEY_ADDED", userId, username: req.session.username ?? userId });
 
         res.json({ verified: true });
       } catch (err: unknown) {

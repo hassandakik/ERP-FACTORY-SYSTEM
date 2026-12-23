@@ -29,10 +29,11 @@ function getDeviceIcon(ua: string | null) {
 /** Browser names by user-agent marker; the first match wins. */
 const BROWSER_RULES: Array<[(ua: string) => boolean, string]> = [
   [(ua) => ua.includes("Edg/") || ua.includes("Edge/"), "Edge"],
+  // Opera also names Chrome, so it is checked first.
+  [(ua) => ua.includes("OPR/") || ua.includes("Opera/"), "Opera"],
   [(ua) => ua.includes("Chrome/") && !ua.includes("Chromium"), "Chrome"],
   [(ua) => ua.includes("Firefox/"), "Firefox"],
   [(ua) => ua.includes("Safari/") && !ua.includes("Chrome"), "Safari"],
-  [(ua) => ua.includes("OPR/") || ua.includes("Opera/"), "Opera"],
 ];
 
 function parseBrowser(ua: string | null) {
@@ -42,11 +43,12 @@ function parseBrowser(ua: string | null) {
 
 function parseOS(ua: string | null) {
   if (!ua) return null;
+  // iPhones and iPads also say "like Mac OS X".
+  if (ua.includes("iPhone") || ua.includes("iPad")) return "iOS";
   if (ua.includes("Windows NT")) return "Windows";
   if (ua.includes("Mac OS X")) return "macOS";
   if (ua.includes("Linux") && !ua.includes("Android")) return "Linux";
   if (ua.includes("Android")) return "Android";
-  if (ua.includes("iPhone") || ua.includes("iPad")) return "iOS";
   return null;
 }
 

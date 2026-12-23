@@ -1,7 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -15,6 +14,7 @@ import {
   AlertTriangle,
   Moon,
 } from "lucide-react";
+import { SettingSwitchRow } from "./SettingSwitchRow";
 import { useWhatsAppExportSectionState } from "./useWhatsAppExportSectionState";
 import { WhatsAppExportSectionContent } from "./WhatsAppExportSectionContent";
 
@@ -51,65 +51,67 @@ export function WhatsAppExportSection() {
     groups,
   } = useWhatsAppExportSectionState();
 
-  const renderAlertTriangle = () => <div className="flex items-center gap-2 flex-wrap">
-    <Button
-      size="default"
-      onClick={() => saveSettings.mutate()}
-      disabled={saveSettings.isPending}
-      data-testid="button-wa-save-credentials"
-    >
-      {saveSettings.isPending ? "Saving…" : "Save Credentials"}
-    </Button>
-    {settings?.hasCredentials && (
+  const renderAlertTriangle = () => (
+    <div className="flex items-center gap-2 flex-wrap">
       <Button
         size="default"
-        variant="outline"
-        onClick={() => {
-          setCheckStateEnabled(true);
-          void refetchInstanceState();
-        }}
-        disabled={instanceStateLoading}
-        data-testid="button-check-main-instance-state"
+        onClick={() => saveSettings.mutate()}
+        disabled={saveSettings.isPending}
+        data-testid="button-wa-save-credentials"
       >
-        {instanceStateLoading ? (
-          <Loader2 className="h-4 w-4 animate-spin me-2" />
-        ) : (
-          <RefreshCw className="h-4 w-4 me-2" />
-        )}
-        Check Status
+        {saveSettings.isPending ? "Saving…" : "Save Credentials"}
       </Button>
-    )}
-    {instanceStateData &&
-      (instanceStateData.state === "authorized" ? (
-        <Badge variant="success" className="gap-1">
-          <CheckCircle className="h-3 w-3" />
-          Authorized
-        </Badge>
-      ) : instanceStateData.state === "sleepMode" ? (
-        <Badge variant="warning" className="gap-1">
-          <Moon className="h-3 w-3" />
-          Sleeping
-        </Badge>
-      ) : instanceStateData.state === "notAuthorized" ? (
-        <Badge
-          variant="destructive"
-          className="bg-destructive-soft text-destructive-soft-foreground border-transparent gap-1"
+      {settings?.hasCredentials && (
+        <Button
+          size="default"
+          variant="outline"
+          onClick={() => {
+            setCheckStateEnabled(true);
+            void refetchInstanceState();
+          }}
+          disabled={instanceStateLoading}
+          data-testid="button-check-main-instance-state"
         >
-          <XCircle className="h-3 w-3" />
-          Not authorized
-        </Badge>
-      ) : instanceStateData.state === "yellowCard" ? (
-        <Badge variant="warning" className="gap-1">
-          <AlertTriangle className="h-3 w-3" />
-          Warning
-        </Badge>
-      ) : (
-        <Badge variant="secondary" className="gap-1">
-          <XCircle className="h-3 w-3 text-muted-foreground" />
-          Unknown
-        </Badge>
-      ))}
-  </div>;
+          {instanceStateLoading ? (
+            <Loader2 className="h-4 w-4 animate-spin me-2" />
+          ) : (
+            <RefreshCw className="h-4 w-4 me-2" />
+          )}
+          Check Status
+        </Button>
+      )}
+      {instanceStateData &&
+        (instanceStateData.state === "authorized" ? (
+          <Badge variant="success" className="gap-1">
+            <CheckCircle className="h-3 w-3" />
+            Authorized
+          </Badge>
+        ) : instanceStateData.state === "sleepMode" ? (
+          <Badge variant="warning" className="gap-1">
+            <Moon className="h-3 w-3" />
+            Sleeping
+          </Badge>
+        ) : instanceStateData.state === "notAuthorized" ? (
+          <Badge
+            variant="destructive"
+            className="bg-destructive-soft text-destructive-soft-foreground border-transparent gap-1"
+          >
+            <XCircle className="h-3 w-3" />
+            Not authorized
+          </Badge>
+        ) : instanceStateData.state === "yellowCard" ? (
+          <Badge variant="warning" className="gap-1">
+            <AlertTriangle className="h-3 w-3" />
+            Warning
+          </Badge>
+        ) : (
+          <Badge variant="secondary" className="gap-1">
+            <XCircle className="h-3 w-3 text-muted-foreground" />
+            Unknown
+          </Badge>
+        ))}
+    </div>
+  );
   return (
     <div className="border rounded-md">
       <button
@@ -198,20 +200,16 @@ export function WhatsAppExportSection() {
           <Separator />
 
           {/* ── Enable toggle ────────────────────────────────────────── */}
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium">Enable WhatsApp Sending</p>
-              <p className="text-xs text-muted-foreground">
-                Master switch — enables all WhatsApp auto-send features and the "Send" buttons
-              </p>
-            </div>
-            <Switch
-              data-testid="switch-wa-enabled"
-              checked={settings?.enabled ?? false}
-              onCheckedChange={(v) => toggleEnabled.mutate(v)}
-              disabled={!settings?.hasCredentials}
-            />
-          </div>
+          <SettingSwitchRow
+            id="wa-enabled"
+            label="Enable WhatsApp Sending"
+            data-testid="switch-wa-enabled"
+            checked={settings?.enabled ?? false}
+            onCheckedChange={(v) => toggleEnabled.mutate(v)}
+            disabled={!settings?.hasCredentials}
+          >
+            Master switch — enables all WhatsApp auto-send features and the "Send" buttons
+          </SettingSwitchRow>
 
           <Separator />
 

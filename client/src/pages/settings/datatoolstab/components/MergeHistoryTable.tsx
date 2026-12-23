@@ -1,4 +1,5 @@
 // Extracted from ./MergeHistoryCard.tsx
+import { ActionsTableHead } from "@/pages/factory/shared/ActionsTableHead";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -63,7 +64,7 @@ export function MergeHistoryTable({
                 <TableHead>Kept item</TableHead>
                 <TableHead>Merged away</TableHead>
                 <TableHead>Date</TableHead>
-                <TableHead className="w-32"></TableHead>
+                <ActionsTableHead className="w-32" />
               </TableRow>
             </TableHeader>
             <TableBody>

@@ -14503,6 +14503,149 @@
         }
       ],
       "reason": "Only a column id written in detailRows.ts can become the ORDER BY identifier; page and size are bound parameters."
+    },
+    {
+      "id": "255430a8193d9a6c05d5",
+      "path": "tests/helpers/genericCompanyRows.ts",
+      "kind": "assembled-sql-text",
+      "context": "genericInsert",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "table names from information_schema.columns in seedGenericCompanyRows() tests/helpers/genericCompanyRows.ts (public base tables with company_id and integer id).",
+          "validation": "Catalog identifier read from the test database itself, double-quoted; never request data."
+        },
+        {
+          "expression": "names.join(\", \")",
+          "source": "column_name values from information_schema.columns for that table in genericInsert().",
+          "validation": "Catalog identifiers, each double-quoted; values are bound as $n parameters."
+        },
+        {
+          "expression": "values.map((_, i) => `$${i + 1}`).join(\", \")",
+          "source": "Positional placeholders generated from the values array length.",
+          "validation": "Placeholder text only; values bound."
+        }
+      ],
+      "reason": "Generic seeding of one row per company-owned table for the foreign-record read sweep and the privileged-route refusal sweep, inside their rolled-back test transaction. Identifiers come from the test database catalog and values are bound; run only by vitest against the disposable test database (server/db.ts NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "fa4a448f12faa9f861aa",
+      "path": "tests/stock-transfer-order-charges-postgres.test.ts",
+      "kind": "sql.raw",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "repair.replace(\"sum(e.credit_amount)=950\", \"sum(e.credit_amount)=951\")",
+          "source": "repair = readFileSync(\"migrations/0107_cancel_matched_transfer_charges.sql\") with replaceAll/replace of the migration's production literals tests/stock-transfer-order-charges-postgres.test.ts:839-843.",
+          "validation": "Text is the committed migration file; substitutions are test-created values only: voucherNumber (voucher inserted by this test), id and creditor.id (serial ids from INSERT RETURNING in this test), date (test constant). The extra replace changes the guard's expected total so the repair must refuse."
+        }
+      ],
+      "reason": "Replays the committed repair migration 0107 against this test's own fixture rows inside the rolled-back disposable test transaction (the test throws rolledBack). Test file run only by vitest against the disposable test database (server/db.ts NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "42480532c4a741b10148",
+      "path": "tests/stock-transfer-order-charges-postgres.test.ts",
+      "kind": "sql.raw",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "repair",
+          "source": "repair = readFileSync(\"migrations/0107_cancel_matched_transfer_charges.sql\") with replaceAll/replace of the migration's production literals tests/stock-transfer-order-charges-postgres.test.ts:839-843.",
+          "validation": "Text is the committed migration file; substitutions are test-created values only: voucherNumber (voucher inserted by this test), id and creditor.id (serial ids from INSERT RETURNING in this test), date (test constant)."
+        }
+      ],
+      "reason": "Replays the committed repair migration 0107 against this test's own fixture rows inside the rolled-back disposable test transaction (the test throws rolledBack). Test file run only by vitest against the disposable test database (server/db.ts NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "075e4ce528ae91c4c959",
+      "path": "tests/db/transfer-charge-migration-scope.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "dbName",
+          "source": "const suffix = process.pid + \"_\" + Math.random().toString(36).slice(2, 8); dbName = \"sto_scope_\" + suffix; role = \"sto_owner_\" + suffix; password = \"fixture_\" + suffix (tests/db/transfer-charge-migration-scope.node.test.mjs:41-44).",
+          "validation": "Every value is a fixed lowercase prefix plus the process id and six base-36 characters, so it can only contain [a-z0-9_] and is a valid unquoted identifier or literal; no external input reaches it."
+        }
+      ],
+      "reason": "Node test that creates, migrates and drops its own disposable database and login role on the MIGRATION_TEST_ADMIN_URL test server (skipped when unset). The interpolated names are generated by the test itself; no HTTP request, cookie, import file or production data reaches this text."
+    },
+    {
+      "id": "7b7a3393cfd77411de5a",
+      "path": "tests/db/transfer-charge-migration-scope.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "role",
+          "source": "const suffix = process.pid + \"_\" + Math.random().toString(36).slice(2, 8); dbName = \"sto_scope_\" + suffix; role = \"sto_owner_\" + suffix; password = \"fixture_\" + suffix (tests/db/transfer-charge-migration-scope.node.test.mjs:41-44).",
+          "validation": "Every value is a fixed lowercase prefix plus the process id and six base-36 characters, so it can only contain [a-z0-9_] and is a valid unquoted identifier or literal; no external input reaches it."
+        },
+        {
+          "expression": "password",
+          "source": "const suffix = process.pid + \"_\" + Math.random().toString(36).slice(2, 8); dbName = \"sto_scope_\" + suffix; role = \"sto_owner_\" + suffix; password = \"fixture_\" + suffix (tests/db/transfer-charge-migration-scope.node.test.mjs:41-44).",
+          "validation": "Every value is a fixed lowercase prefix plus the process id and six base-36 characters, so it can only contain [a-z0-9_] and is a valid unquoted identifier or literal; no external input reaches it."
+        }
+      ],
+      "reason": "Node test that creates, migrates and drops its own disposable database and login role on the MIGRATION_TEST_ADMIN_URL test server (skipped when unset). The interpolated names are generated by the test itself; no HTTP request, cookie, import file or production data reaches this text."
+    },
+    {
+      "id": "95ddd1e2c1ecebe113ce",
+      "path": "tests/db/transfer-charge-migration-scope.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "role",
+          "source": "const suffix = process.pid + \"_\" + Math.random().toString(36).slice(2, 8); dbName = \"sto_scope_\" + suffix; role = \"sto_owner_\" + suffix; password = \"fixture_\" + suffix (tests/db/transfer-charge-migration-scope.node.test.mjs:41-44).",
+          "validation": "Every value is a fixed lowercase prefix plus the process id and six base-36 characters, so it can only contain [a-z0-9_] and is a valid unquoted identifier or literal; no external input reaches it."
+        }
+      ],
+      "reason": "Node test that creates, migrates and drops its own disposable database and login role on the MIGRATION_TEST_ADMIN_URL test server (skipped when unset). The interpolated names are generated by the test itself; no HTTP request, cookie, import file or production data reaches this text."
+    },
+    {
+      "id": "355a9ac2f7f67e85970b",
+      "path": "tests/db/transfer-charge-migration-scope.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "dbName",
+          "source": "const suffix = process.pid + \"_\" + Math.random().toString(36).slice(2, 8); dbName = \"sto_scope_\" + suffix; role = \"sto_owner_\" + suffix; password = \"fixture_\" + suffix (tests/db/transfer-charge-migration-scope.node.test.mjs:41-44).",
+          "validation": "Every value is a fixed lowercase prefix plus the process id and six base-36 characters, so it can only contain [a-z0-9_] and is a valid unquoted identifier or literal; no external input reaches it."
+        }
+      ],
+      "reason": "Node test that creates, migrates and drops its own disposable database and login role on the MIGRATION_TEST_ADMIN_URL test server (skipped when unset). The interpolated names are generated by the test itself; no HTTP request, cookie, import file or production data reaches this text."
+    },
+    {
+      "id": "b1681f3f20746fc435b9",
+      "path": "tests/db/transfer-charge-migration-scope.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "role",
+          "source": "const suffix = process.pid + \"_\" + Math.random().toString(36).slice(2, 8); dbName = \"sto_scope_\" + suffix; role = \"sto_owner_\" + suffix; password = \"fixture_\" + suffix (tests/db/transfer-charge-migration-scope.node.test.mjs:41-44).",
+          "validation": "Every value is a fixed lowercase prefix plus the process id and six base-36 characters, so it can only contain [a-z0-9_] and is a valid unquoted identifier or literal; no external input reaches it."
+        }
+      ],
+      "reason": "Node test that creates, migrates and drops its own disposable database and login role on the MIGRATION_TEST_ADMIN_URL test server (skipped when unset). The interpolated names are generated by the test itself; no HTTP request, cookie, import file or production data reaches this text."
     }
   ]
 }

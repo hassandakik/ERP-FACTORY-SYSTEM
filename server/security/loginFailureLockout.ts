@@ -30,7 +30,8 @@ interface FailureEntry {
 export interface LoginFailureLockout {
   /** Milliseconds left on the account's lock, or 0 when it may try to sign in. */
   remainingLockMs(username: string): number;
-  recordFailure(username: string): void;
+  /** Counts a failure; true when this failure started a lock. */
+  recordFailure(username: string): boolean;
   recordSuccess(username: string): void;
 }
 
@@ -76,11 +77,11 @@ export function createLoginFailureLockout(options: LoginFailureLockoutOptions): 
         entries.set(key, entry);
       }
       entry.failures += 1;
-      if (entry.failures >= options.maxFailures) {
-        entry.lockedUntil = at + options.lockMs;
-        entry.failures = 0;
-        entry.windowStartedAt = at;
-      }
+      if (entry.failures < options.maxFailures) return false;
+      entry.lockedUntil = at + options.lockMs;
+      entry.failures = 0;
+      entry.windowStartedAt = at;
+      return true;
     },
     recordSuccess(username) {
       entries.delete(normalizeUsername(username));
@@ -91,7 +92,8 @@ export function createLoginFailureLockout(options: LoginFailureLockoutOptions): 
 /** The lockout as the login route uses it: the shared store answers asynchronously. */
 export interface SharedLoginFailureLockout {
   remainingLockMs(username: string): Promise<number>;
-  recordFailure(username: string): Promise<void>;
+  /** Counts a failure; true when this failure started a lock. */
+  recordFailure(username: string): Promise<boolean>;
   recordSuccess(username: string): Promise<void>;
 }
 
@@ -141,7 +143,7 @@ export function createPostgresLoginFailureLockout(
          RETURNING hits`,
         [failKey, options.windowMs]
       );
-      if (Number(rows[0]?.hits ?? 0) < options.maxFailures) return;
+      if (Number(rows[0]?.hits ?? 0) < options.maxFailures) return false;
       await db.query(
         `INSERT INTO rate_limit_counters (key, hits, reset_at)
          VALUES ($1, 1, now() + make_interval(secs => $2::double precision / 1000))
@@ -149,6 +151,7 @@ export function createPostgresLoginFailureLockout(
         [lockoutKey("lock", username), options.lockMs]
       );
       await db.query(`DELETE FROM rate_limit_counters WHERE key = $1`, [failKey]);
+      return true;
     },
     async recordSuccess(username) {
       await (
@@ -193,11 +196,13 @@ export function withMemoryFallback(
       }
     },
     async recordFailure(username) {
-      memory.recordFailure(username);
+      // The shared store decides when it answers; the process count otherwise.
+      const lockedHere = memory.recordFailure(username);
       try {
-        await shared.recordFailure(username);
+        return await shared.recordFailure(username);
       } catch (error) {
         onError(error);
+        return lockedHere;
       }
     },
     async recordSuccess(username) {
