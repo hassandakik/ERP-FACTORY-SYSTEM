@@ -277,7 +277,7 @@ function submissionLabel(isPending: boolean, mode: DialogMode) {
       : "Create Batch";
 }
 
-function BatchDialogHeader({ mode }: { mode: "create" | "topup" }) {
+function BatchDialogHeader({ mode }: { mode: DialogMode }) {
   return (
     <DialogHeader>
       <DialogTitle>{mode === "topup" ? "Add to Existing Batch" : "Create Mix Batch"}</DialogTitle>
