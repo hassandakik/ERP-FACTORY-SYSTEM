@@ -35,22 +35,13 @@ function safeBrandColor(hex: string): string {
   return "#FFFFFF";
 }
 
-function brandInk(hex: string): string {
-  const [red, green, blue] = [1, 3, 5].map((offset) => parseInt(hex.slice(offset, offset + 2), 16));
-  return (red * 299 + green * 587 + blue * 114) / 1000 >= 150 ? "#000000" : "#FFFFFF";
-}
-
 function brandPanel(branding: BaleLabelBranding, paperBanner = false): string {
   const color = safeBrandColor(branding.colorHex);
-  const ink = brandInk(color);
   const artwork = branding.artworkUrl
     ? '<img class="brand-artwork" alt="Brand logo" src="' + escapePriorityText(branding.artworkUrl) + '" />'
     : "";
-  const category = branding.category
-    ? '<div class="brand-category" data-fit-text><span>' + escapePriorityText(branding.category) + '</span></div>'
-    : "";
-  return '<aside class="brand-panel' + (paperBanner ? ' a4-banner' : '') + '" style="--brand-color:' + color + ';--brand-ink:' + ink + '">'
-    + artwork + category + '</aside>';
+  return '<aside class="brand-panel' + (paperBanner ? ' a4-banner' : '') + '" style="--brand-color:' + color + '">'
+    + artwork + '</aside>';
 }
 
 function priorityMark(label: LabelData, format: BrandedLabelFormat): string {
@@ -88,8 +79,7 @@ function renderLabel(entry: BrandedLabelEntry, format: BrandedLabelFormat, showB
     + (showBrand ? brandPanel(branding) : "") + '<div class="label-details">' + nameMarkup(label)
     + '<div class="article-row"><div class="article-code" data-fit-text><span>' + escapePriorityText(label.articleCode) + '</span></div>'
     + '<div class="weight" data-fit-text><span>' + escapePriorityText(formatLabelNum(label.approxWeightKg)) + ' KG</span></div></div>'
-    + '<div class="metadata"><div class="pieces" data-fit-text><span>PIECES: ' + escapePriorityText(formatLabelNum(label.pieces)) + '</span></div>'
-    + priority + '</div>'
+    + '<div class="metadata">' + priority + '</div>'
     + '<div class="barcode-area"><img class="barcode-img' + (sticker ? " ref-barcode-img" : "")
     + '" data-print-barcode src="' + escapePriorityText(image) + '" alt="Barcode" /></div>'
     + '<div class="reference" data-fit-text><span>' + (/^REF/i.test(label.referenceNumber.trim()) ? "" : "REF ") + '<span class="reference-number">'
@@ -133,16 +123,14 @@ const layoutCss = [
   ".print-page {background:#fff;break-inside:avoid;page-break-inside:avoid;break-after:page;page-break-after:always;overflow:hidden;}",
   ".print-page:last-child {break-after:auto;page-break-after:auto;}",
   ".branded-label {width:100%;height:100%;display:grid;grid-template-columns:25.6% minmax(0,1fr);grid-template-rows:minmax(0,1fr);container-type:inline-size;overflow:hidden;background:#fff;break-inside:avoid;page-break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact;}",
-  ".brand-panel {height:100%;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2cqw;padding:2cqw 1.5cqw;background:var(--brand-color);color:var(--brand-ink);overflow:hidden;}",
-  ".brand-artwork {display:block;width:100%;min-height:0;max-height:84%;flex:1 1 auto;object-fit:contain;object-position:center;}",
-  ".brand-category {width:100%;max-height:22%;min-height:0;display:flex;align-items:center;justify-content:center;flex-shrink:0;text-align:center;font:900 3cqw/1.15 Arial,Helvetica,sans-serif;letter-spacing:.12cqw;overflow-wrap:anywhere;text-transform:uppercase;}",
+  ".brand-panel {height:100%;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2cqw;padding:2cqw 1.5cqw;background:var(--brand-color);overflow:hidden;}",
+  ".brand-artwork {display:block;width:100%;min-height:0;max-height:100%;flex:1 1 auto;object-fit:contain;object-position:center;}",
   ".label-details {min-width:0;height:100%;padding:2cqw 2.5cqw 1.5cqw;display:grid;grid-template-rows:minmax(0,1fr) 10% auto minmax(0,38%) 8%;gap:.8cqw;overflow:hidden;}",
   ".product-name {min-height:0;display:flex;align-items:center;font-family:Impact,'Arial Black','Arial Narrow',Arial,sans-serif;font-size:var(--name-scale);line-height:1;font-weight:900;text-transform:uppercase;overflow-wrap:anywhere;}",
-  ".brand-category span,.product-name span,.article-code span,.weight span,.reference span,.pieces span {min-width:0;max-width:100%;}",
+  ".product-name span,.article-code span,.weight span,.reference span {min-width:0;max-width:100%;}",
   ".article-row {min-width:0;min-height:0;border-top:.35cqw solid #000;border-bottom:.35cqw solid #000;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,43%);align-items:stretch;gap:1cqw;font:900 4.7cqw/1.05 Arial,Helvetica,sans-serif;}",
   ".article-code,.weight {min-width:0;min-height:0;display:flex;align-items:center;overflow-wrap:anywhere;}.weight {justify-content:flex-end;text-align:right;}",
-  ".metadata {display:flex;justify-content:space-between;align-items:center;gap:1cqw;min-height:3cqw;font:700 2.7cqw/1 Arial,Helvetica,sans-serif;}",
-  ".pieces {min-width:0;min-height:0;height:100%;display:flex;align-items:center;overflow-wrap:anywhere;}",
+  ".metadata {display:flex;justify-content:flex-end;align-items:center;gap:1cqw;min-height:0;font:700 2.7cqw/1 Arial,Helvetica,sans-serif;}",
   ".priority-mark {display:flex;align-items:center;justify-content:center;flex-shrink:0;white-space:nowrap;font-weight:900;line-height:1;-webkit-print-color-adjust:exact;print-color-adjust:exact;}",
   ".sticker-priority {width:9mm;height:10mm;background:#fff;color:#000 !important;-webkit-text-fill-color:#000;font:900 24pt/1 Arial,Helvetica,sans-serif;}",
   // Ten narrow modules of whitespace at both ends, including short numeric Code 128 references.
@@ -161,13 +149,17 @@ function formatCss(format: BrandedLabelFormat, preview: boolean): string {
   // One A4 sheet: large upper/lower artwork, one sticker-sized detail at
   // the right of the first half, and a name-only lower half.
   if (format === "A4") {
-    return page + ".a4-page {display:grid;grid-template-rows:1fr 1fr;}"
-      + (preview ? ".a4-top-half,.a4-bottom-half {min-height:0;padding:2.381%;}" : ".a4-top-half,.a4-bottom-half {min-height:0;padding:5mm;}")
-      + ".a4-top-half,.a4-bottom-half {display:grid;grid-template-rows:minmax(0,1fr) 36.1%;gap:2%;}"
+    return page + ".a4-page {display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);}"
+      // The upper detail ends 3 mm before the fold/cut at exactly 148.5 mm.
+      // Keep the right-hand sticker at 76.2 x 50 mm and the outer margins at 5 mm.
+      + (preview
+        ? ".a4-top-half,.a4-bottom-half {padding:2.381%;}.a4-top-half {padding-bottom:1.429%;grid-template-rows:minmax(0,1fr) 35.59%;}.a4-bottom-half {grid-template-rows:minmax(0,1fr) 36.1%;}"
+        : ".a4-top-half,.a4-bottom-half {padding:5mm;grid-template-rows:minmax(0,1fr) 50mm;}.a4-top-half {padding-bottom:3mm;}")
+      + ".a4-top-half,.a4-bottom-half {display:grid;min-height:0;gap:2%;}"
+      + ".a4-name-block .label-details {padding-top:6cqw;}"
       + ".a4-logo-block,.a4-name-block,.a4-sticker-detail {grid-template-columns:minmax(0,1fr);}"
       + ".a4-logo-block .brand-panel {background:#fff;color:#000;gap:0;padding:.5cqw;}"
-      + ".a4-logo-block .brand-artwork {max-height:90%;width:100%;object-fit:contain;}"
-      + ".a4-logo-block .brand-category {font-size:2.4cqw;max-height:10%;}"
+      + ".a4-logo-block .brand-artwork {max-height:100%;width:100%;object-fit:contain;}"
       + ".a4-detail-row {display:grid;grid-template-columns:minmax(0,1fr) 38.1%;gap:3%;align-items:stretch;min-height:0;}"
       + ".a4-sticker-detail {border:.25mm solid #000;}"
       + ".a4-sticker-detail .label-details {padding:1.3cqw 2cqw 1.2cqw;grid-template-rows:minmax(0,1fr) 12% auto minmax(0,31%) 10%;}"

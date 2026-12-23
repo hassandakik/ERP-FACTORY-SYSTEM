@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.40.2",
+    "date": "2026-12-24",
+    "changes": [
+      "Remove printed label color captions and pieces text; move the A4 barcode detail and product names slightly lower while leaving clear space for the center cut."
+    ]
+  },
+  {
     "version": "3.40.1",
     "date": "2026-12-24",
     "changes": [
