@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { ZodError } from "zod";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -15,6 +16,12 @@ import {
   type RefSacRow,
   type RefSacVoid,
 } from "@shared/factoryRefSacContracts";
+
+/** A refused field explains itself; a ZodError's own message is raw JSON. */
+function refSacErrorText(err: unknown): string {
+  const refused = err instanceof ZodError ? err.issues[0]?.message : undefined;
+  return refused ?? (err instanceof Error ? err.message : "Unable to update REF SAC.");
+}
 
 type Props = {
   companyId: number;
@@ -65,7 +72,7 @@ export function RefSacRows({
       }
       setAction(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to update REF SAC.");
+      setError(refSacErrorText(err));
     }
   }
 

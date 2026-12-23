@@ -299,6 +299,40 @@ describe("Dispatch comparison", () => {
     expect(await screen.findByTestId("compare-article-JEANS")).toBeInTheDocument();
   });
 
+  it("shows every truck's posting, the separate charges and what blocks signing", async () => {
+    const trip = {
+      dispatchId: 7,
+      dispatchNumber: 1,
+      financialStatus: "POSTED",
+      physicallyScannedBales: 1,
+      postedBales: 1,
+      customerTotal: "1200.00",
+      physicalStatus: "CLOSED",
+      postingId: "55",
+      erpPoFileStatus: "GENERATED_NOT_CONFIRMED_IMPORTED",
+    };
+    const base = buildReconciliation();
+    const page = openCompare({
+      role: "Normal User",
+      api: (api) =>
+        api.get(RECONCILIATION, {
+          ...base,
+          summary: { ...base.summary, existingOrderChargeTotal: "40.00" },
+          trips: [trip, { ...trip, dispatchId: 8, dispatchNumber: 2, postingId: null, erpPoFileStatus: "NONE" }],
+          warnings: ["Truck 2 has no plate"],
+        }),
+    });
+    expect(await screen.findByTestId("order-reconciliation-trip-7")).toHaveTextContent(/Post #55 .*Excel generated/);
+    expect(screen.getByTestId("order-reconciliation-trip-8")).toHaveTextContent(/Not posted .*Not yet exported/);
+    expect(screen.getByText(/Separate original loading charges: \$ 40/)).toBeInTheDocument();
+    expect(screen.getByText("Truck 2 has no plate")).toBeInTheDocument();
+    expect(screen.getByText("Admin, Owner or Developer approval is required.")).toBeInTheDocument();
+    await page.user.click(screen.getByRole("button", { name: "Refresh" }));
+    await waitFor(() => expect(page.api.callsTo("GET", COMPARISON).length).toBeGreaterThan(1));
+    await page.user.click(screen.getByTestId("button-compare-dispatch-report"));
+    expect(page.path()).toBe("/factory/sales/loading/dispatch/42/report");
+  });
+
   it("rejects an invalid loading id", () => {
     renderPage(<FactoryLoadingDispatchCompare />, {
       appMode: "factory",

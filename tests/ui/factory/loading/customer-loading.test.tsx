@@ -170,6 +170,23 @@ describe("Customer Loading", () => {
     expect(screen.queryByTestId("customer-loading-product-1")).toBeNull();
   });
 
+  it("narrows by category and weight, and steps between quantities with the arrow keys", async () => {
+    const page = openCustomerLoading();
+    await chooseCustomer(page);
+    const quantity = (name: string) => screen.getByRole("textbox", { name: `Quantity for ${name}` });
+    quantity("Mixed shirts").focus();
+    await page.user.keyboard("{ArrowDown}");
+    expect(quantity("Kids wear")).toHaveFocus();
+    await page.user.keyboard("{ArrowUp}{ArrowUp}");
+    expect(quantity("Mixed shirts")).toHaveFocus();
+    await page.user.click(screen.getByRole("combobox", { name: "Category" }));
+    await page.user.click(await screen.findByRole("option", { name: "Clothing" }));
+    await waitFor(() => expect(screen.queryByTestId("customer-loading-product-3")).toBeNull());
+    await page.user.click(screen.getByRole("combobox", { name: "Weight" }));
+    await page.user.click((await screen.findAllByRole("option"))[1]);
+    await waitFor(() => expect(screen.getAllByTestId(/^customer-loading-product-/)).toHaveLength(1));
+  });
+
   it("opens a loaded product's history", async () => {
     const page = openCustomerLoading({
       api: (api) =>
