@@ -66,22 +66,10 @@ const dateRangeValid = (start: string, end: string) =>
   isBonusReportDate(end) &&
   start <= end &&
   (Date.parse(end + "T12:00:00Z") - Date.parse(start + "T12:00:00Z")) / 86400000 < 366;
-/**
- * Phase 7 standalone report component. Mount inside the privileged Production
- * Targets area during phase 8 after the authoritative bonus ledger/report
- * loader is registered. Do not show this panel to pressing workers.
- */
-export function ProductionBonusHistoryPanel() {
-  const { toast } = useToast();
+/** The saved bonus ledger between two dates; nothing is asked while the dates are invalid. */
+function useBonusHistoryReport(start: string, end: string, valid: boolean) {
   const { selectedCompany } = useCompany();
-  const [start, setStart] = useState(() => addIsoDays(factoryProductionToday(), -29));
-  const [end, setEnd] = useState(() => factoryProductionToday());
-  const [worker, setWorker] = useState("all");
-  const [status, setStatus] = useState("all");
-  const [exporting, setExporting] = useState(false);
-  const valid = dateRangeValid(start, end);
-
-  const { data, isLoading, error, refetch } = useQuery<ProductionTargetBonusReport>({
+  return useQuery<ProductionTargetBonusReport>({
     queryKey: companyQueryKey(
       "/api/factory/production-target-bonuses/report",
       selectedCompany?.id,
@@ -100,6 +88,24 @@ export function ProductionBonusHistoryPanel() {
       return response.json();
     },
   });
+}
+
+/**
+ * Phase 7 standalone report component. Mount inside the privileged Production
+ * Targets area during phase 8 after the authoritative bonus ledger/report
+ * loader is registered. Do not show this panel to pressing workers.
+ */
+export function ProductionBonusHistoryPanel() {
+  const { toast } = useToast();
+  const { selectedCompany } = useCompany();
+  const [start, setStart] = useState(() => addIsoDays(factoryProductionToday(), -29));
+  const [end, setEnd] = useState(() => factoryProductionToday());
+  const [worker, setWorker] = useState("all");
+  const [status, setStatus] = useState("all");
+  const [exporting, setExporting] = useState(false);
+  const valid = dateRangeValid(start, end);
+
+  const { data, isLoading, error, refetch } = useBonusHistoryReport(start, end, valid);
 
   const selected = useMemo(() => {
     if (!valid || !data) return null;
