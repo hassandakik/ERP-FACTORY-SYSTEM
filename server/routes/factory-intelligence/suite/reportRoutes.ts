@@ -2,11 +2,7 @@
 import type { Express, Request, Response, RequestHandler } from "express";
 import { z } from "zod";
 import { daysBetween, NAMED_PERIODS, type NamedPeriod, namedPeriod } from "@shared/factoryIntelligence/calendar";
-import {
-  INTELLIGENCE_API_BASE,
-  INTELLIGENCE_FEATURE_KEYS,
-  type IntelligenceFeatureKey,
-} from "@shared/factoryIntelligence/features";
+import { INTELLIGENCE_FEATURE_KEYS, type IntelligenceFeatureKey } from "@shared/factoryIntelligence/features";
 import type { IntelligenceReport } from "@shared/factoryIntelligence/report";
 import { parsePlanning, type PlanningScenario } from "@shared/factoryIntelligence/requests";
 import { validatedInput, validateRequest } from "../../../lib/validateRequest";
@@ -206,7 +202,7 @@ async function answer(
 
 export function registerIntelligenceReportRoutes(app: Express, requireAuth: RequestHandler) {
   app.get(
-    `${INTELLIGENCE_API_BASE}/:feature/report`,
+    "/api/factory/intelligence-suite/:feature/report",
     requireAuth,
     validateRequest(reportInput),
     (req: Request, res: Response) => {
@@ -225,7 +221,7 @@ export function registerIntelligenceReportRoutes(app: Express, requireAuth: Requ
   );
 
   app.get(
-    `${INTELLIGENCE_API_BASE}/:feature/details`,
+    "/api/factory/intelligence-suite/:feature/details",
     requireAuth,
     validateRequest(detailInput),
     (req: Request, res: Response) => {

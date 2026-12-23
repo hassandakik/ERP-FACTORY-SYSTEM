@@ -2,11 +2,7 @@
 import type { Express, Request, Response, RequestHandler } from "express";
 import { z } from "zod";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import {
-  INTELLIGENCE_API_BASE,
-  INTELLIGENCE_FEATURE_KEYS,
-  type IntelligenceFeatureKey,
-} from "@shared/factoryIntelligence/features";
+import { INTELLIGENCE_FEATURE_KEYS, type IntelligenceFeatureKey } from "@shared/factoryIntelligence/features";
 import {
   observationSchema,
   preferencesSchema,
@@ -76,7 +72,6 @@ const PROBLEMS = {
 const missing = (res: Response) => deny(res, 404, "This record no longer exists.", "NOT_FOUND");
 
 function registerScenarioRoutes(app: Express, requireAuth: RequestHandler) {
-  const path = `${INTELLIGENCE_API_BASE}/:feature/scenarios`;
   const listInput = { params: scenarioParams, query: emptyQuery };
   const answer = (res: Response, result: Awaited<ReturnType<typeof store.createScenario>>, status = 200) => {
     if ("row" in result) return res.status(status).json(result.row);
@@ -85,7 +80,7 @@ function registerScenarioRoutes(app: Express, requireAuth: RequestHandler) {
   };
 
   app.get(
-    path,
+    "/api/factory/intelligence-suite/:feature/scenarios",
     requireAuth,
     validateRequest(listInput),
     guarded(
@@ -95,7 +90,7 @@ function registerScenarioRoutes(app: Express, requireAuth: RequestHandler) {
     )
   );
   app.post(
-    path,
+    "/api/factory/intelligence-suite/:feature/scenarios",
     requireAuth,
     validateRequest(createInput),
     guarded(
@@ -109,7 +104,7 @@ function registerScenarioRoutes(app: Express, requireAuth: RequestHandler) {
     )
   );
   app.put(
-    `${path}/:id`,
+    "/api/factory/intelligence-suite/:feature/scenarios/:id",
     requireAuth,
     validateRequest(updateInput),
     guarded(
@@ -123,7 +118,7 @@ function registerScenarioRoutes(app: Express, requireAuth: RequestHandler) {
     )
   );
   app.delete(
-    `${path}/:id`,
+    "/api/factory/intelligence-suite/:feature/scenarios/:id",
     requireAuth,
     validateRequest(removeScenarioInput),
     guarded(
@@ -139,9 +134,8 @@ function registerScenarioRoutes(app: Express, requireAuth: RequestHandler) {
 }
 
 function registerTargetRoutes(app: Express, requireAuth: RequestHandler) {
-  const path = `${INTELLIGENCE_API_BASE}/expected-actual/targets`;
   app.get(
-    path,
+    "/api/factory/intelligence-suite/expected-actual/targets",
     requireAuth,
     guarded(
       () => "expected-actual",
@@ -152,7 +146,7 @@ function registerTargetRoutes(app: Express, requireAuth: RequestHandler) {
     )
   );
   app.post(
-    path,
+    "/api/factory/intelligence-suite/expected-actual/targets",
     requireAuth,
     validateRequest(targetInput),
     guarded(
@@ -167,7 +161,7 @@ function registerTargetRoutes(app: Express, requireAuth: RequestHandler) {
     )
   );
   app.delete(
-    `${path}/:id`,
+    "/api/factory/intelligence-suite/expected-actual/targets/:id",
     requireAuth,
     validateRequest(removeInput),
     guarded(
@@ -184,9 +178,8 @@ function registerTargetRoutes(app: Express, requireAuth: RequestHandler) {
 }
 
 function registerObservationRoutes(app: Express, requireAuth: RequestHandler) {
-  const observations = `${INTELLIGENCE_API_BASE}/balance-control/observations`;
   app.post(
-    observations,
+    "/api/factory/intelligence-suite/balance-control/observations",
     requireAuth,
     validateRequest(observationInput),
     guarded(
@@ -201,7 +194,7 @@ function registerObservationRoutes(app: Express, requireAuth: RequestHandler) {
     )
   );
   app.delete(
-    `${observations}/:id`,
+    "/api/factory/intelligence-suite/balance-control/observations/:id",
     requireAuth,
     validateRequest(removeInput),
     guarded(
@@ -218,10 +211,9 @@ function registerObservationRoutes(app: Express, requireAuth: RequestHandler) {
 }
 
 export function registerIntelligenceMetadataRoutes(app: Express, requireAuth: RequestHandler) {
-  const preferences = `${INTELLIGENCE_API_BASE}/:feature/preferences`;
   const readInput = { params: featureParams, query: emptyQuery };
   app.get(
-    preferences,
+    "/api/factory/intelligence-suite/:feature/preferences",
     requireAuth,
     validateRequest(readInput),
     guarded(
@@ -231,7 +223,7 @@ export function registerIntelligenceMetadataRoutes(app: Express, requireAuth: Re
     )
   );
   app.put(
-    preferences,
+    "/api/factory/intelligence-suite/:feature/preferences",
     requireAuth,
     validateRequest(preferencesInput),
     guarded(
@@ -246,7 +238,7 @@ export function registerIntelligenceMetadataRoutes(app: Express, requireAuth: Re
   registerTargetRoutes(app, requireAuth);
 
   app.put(
-    `${INTELLIGENCE_API_BASE}/dead-stock/reviews`,
+    "/api/factory/intelligence-suite/dead-stock/reviews",
     requireAuth,
     validateRequest(reviewInput),
     guarded(
