@@ -81,9 +81,7 @@ function showStaleAssetRecoveryMessage() {
 
   const staleAssetRecoveryContent = createStaleAssetRecoveryContent();
   const { title, description, button } = staleAssetRecoveryContent;
-  button.addEventListener("click", async () => {
-    button.disabled = true;
-    await clearErpCachesForRecovery().catch(() => undefined);
+  const loadCurrentVersion = () => {
     try {
       sessionStorage.removeItem(pathScopedKey(ASSET_RECOVERY_PREFIX));
     } catch {
@@ -94,6 +92,10 @@ function showStaleAssetRecoveryMessage() {
     cleanUrl.searchParams.delete("_asset_recovery");
     cleanUrl.searchParams.delete("_sw");
     window.location.replace(cleanUrl.toString());
+  };
+  button.addEventListener("click", () => {
+    button.disabled = true;
+    void clearErpCachesForRecovery().then(loadCurrentVersion, loadCurrentVersion);
   });
 
   content.append(title, description, button);
@@ -104,9 +106,8 @@ function showStaleAssetRecoveryMessage() {
 async function clearErpCachesForRecovery() {
   if (!("serviceWorker" in navigator)) return;
 
-  // Only when the user presses the button after an automatic reload did not help.
-  // Page files are named by their content, so a first reload needs no clearing:
-  // that would make the browser download the whole application again.
+  // Only for the button shown when the automatic reload did not help. That reload
+  // clears nothing: files are named by content, and all would download again.
   const registration = await navigator.serviceWorker.getRegistration("/").catch(() => undefined);
   await registration?.update().catch(() => undefined);
 
