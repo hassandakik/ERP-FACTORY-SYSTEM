@@ -124,3 +124,21 @@ it("allows item revisions and sharing when draft charges match the saved order",
   expect(screen.getByTestId("export-order-with-cost")).not.toHaveAttribute("data-disabled");
   expect(page.sent("POST", path)).toHaveLength(0);
 });
+
+it("confirms a posted order's return to Optional and sends its charges once", async () => {
+  const page = await openChargedOrder("posted");
+  await page.user.click(screen.getByTestId("switch-optional"));
+  await processOrder(page);
+  const dialog = within(await screen.findByRole("alertdialog", { name: "Make this transfer Optional?" }));
+  expect(page.sent("POST", path)).toHaveLength(0);
+  await page.user.click(dialog.getByRole("button", { name: "Make Optional" }));
+  await waitFor(() => expect(page.sent("POST", path)).toEqual([{
+    chargeLifecycle: {
+      transferId: TRANSFER_ID,
+      expectedRevision: 2,
+      action: "make-optional",
+      requestId: expect.any(String),
+      charges: [expect.objectContaining({ description: "Transport", creditAccountId: 102 })],
+    },
+  }]));
+});

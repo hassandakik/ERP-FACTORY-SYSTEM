@@ -383,6 +383,61 @@ describe("Stock Transfer Order charge posting", () => {
 });
 
 describe("charged transfer lifecycle", () => {
+  it("takes a revised order off the books without a reversal and reposts the same transfer exactly once", async () => {
+    await expect(
+      db.transaction(async (tx) => {
+        const { input, data, stockItemId } = await repopulate(tx);
+        const created = await createStockTransferTx(tx, { ...input, optional: true });
+        const draft = await applyChargedTransferPostingTx(tx, created, { ...data, draft: true }, date, ctx.location2Id);
+        expect(draft.transfer.chargeLifecycle).toMatchObject({ status: "draft", revision: 1 });
+        const context = { companyId: ctx.companyId, userId: ctx.userId, transferId: draft.transfer.id, date };
+        const values = async () =>
+          await tx
+            .select({ quantity: s.inventory.quantity, value: s.inventory.totalValue })
+            .from(s.inventory)
+            .where(and(eq(s.inventory.companyId, ctx.companyId), eq(s.inventory.stockItemId, stockItemId)))
+            .orderBy(s.inventory.locationId);
+        const opening = await values();
+        const finalize = {
+          ...context,
+          action: "finalize" as const,
+          expectedRevision: 1,
+          requestId: "finalize",
+          digest: "finalize",
+        };
+        await changeStockTransferChargeLifecycleTx(tx, finalize);
+        await changeStockTransferChargeLifecycleTx(tx, {
+          ...context,
+          action: "revise",
+          expectedRevision: 2,
+          requestId: "revise",
+          digest: "revise",
+          charges: [{ ...data.charges[0], amount: "3.50" }],
+        });
+        const active = () => tx.select().from(s.vouchers).where(and(
+          eq(s.vouchers.companyId, ctx.companyId), sql`deleted_at IS NULL`));
+        const before = await values();
+        const optional = { ...context, action: "make-optional" as const, requestId: "optional",
+          digest: "optional", expectedRevision: 3 };
+        expect(await changeStockTransferChargeLifecycleTx(tx, optional)).toMatchObject({ status: "draft", revision: 4 });
+        expect(await changeStockTransferChargeLifecycleTx(tx, optional)).toMatchObject({ replayed: true });
+        expect(await values()).toEqual(opening);
+        expect(await active()).toMatchObject([{ id: draft.newVoucher.id, voucherNumber: draft.newVoucher.voucherNumber, optional: true }]);
+        expect(await tx.select().from(s.vouchers).where(eq(s.vouchers.companyId, ctx.companyId))).toHaveLength(3);
+        const resume = { ...finalize, requestId: "resume", digest: "resume", expectedRevision: 4 };
+        expect(await changeStockTransferChargeLifecycleTx(tx, resume)).toMatchObject({ status: "posted" });
+        expect(await changeStockTransferChargeLifecycleTx(tx, resume)).toMatchObject({ replayed: true });
+        expect(await values()).toEqual(before);
+        expect(await active()).toHaveLength(2);
+        const repeat = { ...optional, requestId: "repeat", digest: "repeat", expectedRevision: 5 };
+        await changeStockTransferChargeLifecycleTx(tx, repeat);
+        expect(await values()).toEqual(opening);
+        expect(await active()).toHaveLength(1);
+        throw rolledBack;
+      })
+    ).rejects.toBe(rolledBack);
+  });
+
   it("does not write lifecycle or audit evidence for a voucher outside the input company", async () => {
     await expect(
       db.transaction(async (tx) => {
