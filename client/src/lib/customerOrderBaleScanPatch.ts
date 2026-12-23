@@ -1,3 +1,4 @@
+import { isRecord } from "@shared/typeGuards";
 export interface CustomerOrderBaleScanPatch {
   compactBaleScan: true;
   orderId: number;
@@ -12,10 +13,6 @@ export interface CustomerOrderBaleScanPatch {
     totalQtyBales: number;
     updatedAt: string | Date | null;
   };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
 export function isCustomerOrderBaleScanPatch(value: unknown): value is CustomerOrderBaleScanPatch {

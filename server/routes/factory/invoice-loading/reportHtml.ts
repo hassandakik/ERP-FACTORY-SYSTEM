@@ -5,7 +5,7 @@
  * handlers already loaded and scoped to the company, and every user-entered
  * value is passed through escapeHtml.
  */
-import { escapeHtml } from "../../../lib/escapeHtml";
+import { escapeHtml } from "@shared/escapeHtml";
 import { sumMoney, toMoney } from "../../../lib/money";
 import type { buildLoadingSummary } from "./_helpers";
 

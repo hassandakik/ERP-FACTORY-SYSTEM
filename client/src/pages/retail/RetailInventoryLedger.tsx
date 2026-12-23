@@ -20,6 +20,7 @@ import {
   LocationLedger,
   type InventoryReconciliation,
 } from "./RetailInventoryBalances";
+import { getAppDate } from "@/lib/queryClientGetAppDate";
 interface OpeningPlan {
   openingDate: string;
   subLedgerValue: string;
@@ -131,7 +132,7 @@ function isRetailCompanyMember(company: Company | null | undefined, companyKey: 
 function useInventoryOpening(companyKey: number, role: string, canApply: boolean) {
   const { t } = useModuleTranslation(retailCatalog);
   const { toast } = useToast();
-  const [openingDate, setOpeningDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [openingDate, setOpeningDate] = useState(getAppDate);
   const [plan, setPlan] = useState<OpeningPlan | null>(null);
 
   const reconciliationQuery = useQuery<InventoryReconciliation>({

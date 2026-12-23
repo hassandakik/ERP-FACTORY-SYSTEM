@@ -17,6 +17,7 @@ import { exportFileName } from "@/lib/exportFile";
 import { hmdLogoPath } from "./utils";
 import type { BaleOrderSheetInput } from "./baleOrderSheetExportTypes";
 import { writeNoPriceBaleOrderSheet } from "./baleOrderSheetExportNoPrice";
+import { getAppDate } from "@/lib/queryClientGetAppDate";
 
 export type { BaleOrderSheetInput } from "./baleOrderSheetExportTypes";
 
@@ -28,7 +29,7 @@ export async function downloadPricedBaleOrderSheet(
   const ExcelJS = ExcelJSModule.default ?? ExcelJSModule;
 
   const priceHeader = priceType === "selling" ? "Selling Price" : "Production Price";
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getAppDate();
   const fileName = exportFileName(
     priceType === "selling" ? "HMD order selling price" : "HMD order production price",
     "xlsx"

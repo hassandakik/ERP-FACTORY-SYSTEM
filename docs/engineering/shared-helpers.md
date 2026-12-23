@@ -1,0 +1,57 @@
+# Shared helpers: use these, do not write another
+
+Every item below has one shared home. A PR that adds a new copy fails the
+**Shared helper rules** check, for people and AI tools alike.
+
+Check your branch before pushing:
+
+```bash
+git fetch origin main && npm run audit:shared-helpers
+```
+
+## What to use
+
+| Rule | When you need | Use | Not |
+|---|---|---|---|
+| `session-company` | The company a request belongs to | `resolveActiveCompanyId(req)` in `server/routes/helpers/resolveActiveCompanyId.ts` | `factoryCompanyId \|\| currentCompanyId`, in either order |
+| `business-date-client` | Today's date in the browser | `getAppDate()` in `client/src/lib/queryClientGetAppDate.ts` | `new Date().toISOString().slice(0, 10)`, which is the UTC date |
+| `business-date-server` | Today's date on the server | `getClientDate(req)` or `getCompanyBusinessDate(timezone)` in `server/lib/dateUtils.ts` | The same UTC expression |
+| `money-helper` | Parse, add or round money on the server | `toMoney`, `sumMoney`, `roundCents`, `moneyString` in `server/lib/money.ts` | A local `money()`, `round2()` or `toCents()` |
+| `error-reply` | Answer a failed request | `sendHttpError(res, error)` in `server/lib/httpHandlers.ts` | `res.status(500).json(...)` |
+| `error-responder` | Refuse with a status and message | Throw `HttpError` (`server/lib/httpError.ts`), then `sendHttpError` | A local `sendError()` or `errorResponse()` |
+| `route-id` | Read an id from a URL or query | `parseId` in `server/lib/parseId.ts`, or `validateRequest` | A local `positiveId()` |
+| `list-pagination` | Read page and limit | `parseListPagination` in `server/lib/listPagination.ts` | A local `parsePagination()` |
+| `escape-html` | Put text into generated HTML | `escapeHtml` in `shared/escapeHtml.ts` | A local `escapeHtml()` |
+| `is-record` | Check an unknown value is an object | `isRecord` in `shared/typeGuards.ts` | A local `isRecord()` |
+| `display-format` | Show a number, amount or date | `client/src/lib/format`; `formatKg` and `formatQuantity` in `client/src/lib/formatNumber.ts` | A local `fmt()`, `formatQty()` or `fmtDate()` |
+| `stat-card` | A summary or KPI card | `StatCard` in `client/src/components/StatCard.tsx` | A new `SummaryCard` or `KpiCard` |
+| `print-document` | Print generated HTML | `printDocument(html)` in `client/src/lib/printDocument.ts` | `window.open` plus `.print()` |
+| `old-alias` | Debounce, confirm or KPI card | `useDebounce`, `ConfirmDialog`, `StatCard` | `useDebouncedValue`, `ConfirmationDialog`, `KPICard` |
+
+These also have one home and are covered by existing checks: API addresses
+(`client/src/lib/api/endpoints.ts`), role checks (`hasRolePermission`), long lists
+(`sendBoundedList`), balances (the balance engine) and Excel exports
+(`ReportExportMenu`).
+
+## How the check decides
+
+- **New code** must use the shared helper.
+- **Existing code** is left alone until you rewrite the line. Moving or renaming a
+  file is fine.
+- **`escape-html`** is stricter: if you change a file that still has its own copy,
+  replace it. Rules become this strict once the swap is known to be safe.
+
+Swapping company, date or money code can change results. Do it on purpose, with a
+test, one area at a time. See [unification-plan.md](unification-plan.md).
+
+## Exceptions
+
+Add one entry to `SHARED_HELPER_EXCEPTIONS` in
+`scripts/lib/shared-helper-rules.mjs`: one rule, one file, a reason, an owner and
+an end date. The repository owner approves it in the PR.
+
+## Adding a rule
+
+Create the shared helper first, then add the rule to
+`scripts/lib/shared-helper-rules.mjs`, a row above, and an example in
+`tests/ci-shared-helpers.node.test.mjs`.

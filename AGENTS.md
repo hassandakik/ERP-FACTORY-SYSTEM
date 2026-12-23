@@ -15,6 +15,15 @@ These instructions apply to every human or AI contributor, including ChatGPT, Co
 
 The automatic release recovery job (`recover` in `.github/workflows/repo-maintenance.yml`) runs every 10 minutes, and on manual dispatch with `only: release-recovery`, to recover missing entries after skipped CI. It does not replace the normal PR versioning policy. Recovery uses commit subjects and defaults to patch bumps unless the subject starts with conventional feat syntax. The sidebar shows only the release version; the release information dialog shows the build commit.
 
+## Mandatory shared helpers
+
+Before writing a helper, read [docs/engineering/shared-helpers.md](docs/engineering/shared-helpers.md). It names the one shared version for company selection, dates, money, error replies, ids, paging, formatting, cards and printing.
+
+- New or rewritten code must use the shared version. The `Shared helper rules` PR check fails on a new copy, and the aggregate PR check depends on it.
+- Run `npm run audit:shared-helpers` before requesting review.
+- Do not rename a copy, reword a line or edit the rules to get past the check. A real exception goes in `SHARED_HELPER_EXCEPTIONS` with a reason, owner and end date, and needs the repository owner's approval.
+- Do not convert existing company, date or money code as a side effect of other work. Follow [docs/engineering/unification-plan.md](docs/engineering/unification-plan.md).
+
 ## HMD AI connector compatibility
 
 - Read `.github/hmd-connector-compatibility.json` and the pinned connector audit before changing API contracts, permissions, navigation or applicable business operations.

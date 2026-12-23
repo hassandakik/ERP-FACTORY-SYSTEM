@@ -26,6 +26,7 @@ import { type StockAdjustmentPayload } from "./StockAdjustmentDialog";
 import { type DeductStockPayload } from "./DeductStockDialog";
 import { type AddToBatchSource } from "./AddToBatchDialog";
 import { API } from "@/lib/api/endpoints";
+import { getAppDate } from "@/lib/queryClientGetAppDate";
 
 interface AddToBatchPayload {
   batchId: number;
@@ -56,7 +57,7 @@ export function useProductionRawStockData() {
   const [adjIsNewMaterial, setAdjIsNewMaterial] = useState(false);
   const [deductingRow, setDeductingRow] = useState<RawStockRow | null>(null);
   const [addToBatchSource, setAddToBatchSource] = useState<AddToBatchSource | null>(null);
-  const [mixBatchDate, setMixBatchDate] = useState(() => new Date().toISOString().substring(0, 10));
+  const [mixBatchDate, setMixBatchDate] = useState(getAppDate);
 
   const mixBatchPrintRef = useRef<HTMLDivElement>(null);
 

@@ -1,3 +1,4 @@
+import { isRecord } from "@shared/typeGuards";
 /**
  * Parser for the read-only LAN operator report (GET /api/edge/operator/status).
  * Anything that does not match the expected shape is rejected rather than
@@ -27,9 +28,6 @@ export interface EdgeOperatorStatus {
 const count = (value: unknown): number | null =>
   typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null;
 const optionalCount = (value: unknown): number | null => (value === undefined ? 0 : count(value));
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
 function parseStream(value: unknown): EdgeOperatorStream | null {
   if (!isRecord(value) || typeof value.stream !== "string" || typeof value.installed !== "boolean") return null;
   const captured = count(value.captured);

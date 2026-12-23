@@ -1,4 +1,5 @@
 import { resolveFetchUrl as resolveRequestUrl, fetchRequestMethod as requestMethod } from "./fetchRequestUtils";
+import { isRecord } from "@shared/typeGuards";
 
 const REQUEST_HEADER = "x-erp-compact-response";
 const RESPONSE_HEADER = "x-erp-compact-response";
@@ -66,10 +67,6 @@ function inputWithProfile(input: RequestInfo | URL, url: URL, profile: string | 
   return profiled.toString();
 }
 
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
 function decodeValue(value: unknown, dictionary: string[]): unknown {
   if (typeof value === "string") {
     if (value.startsWith("~~")) return value.slice(1);
@@ -83,7 +80,7 @@ function decodeValue(value: unknown, dictionary: string[]): unknown {
 
   if (Array.isArray(value)) return value.map((item) => decodeValue(item, dictionary));
 
-  if (!isPlainRecord(value)) return value;
+  if (!isRecord(value)) return value;
 
   const keys = Object.keys(value);
   if (keys.length === 1 && keys[0] === "~a") {
@@ -113,7 +110,7 @@ function decodeValue(value: unknown, dictionary: string[]): unknown {
 
 function isEnvelope(value: unknown): value is CompactEnvelope {
   return (
-    isPlainRecord(value) &&
+    isRecord(value) &&
     value.__erpWire === 1 &&
     Array.isArray(value.d) &&
     value.d.every((item) => typeof item === "string") &&

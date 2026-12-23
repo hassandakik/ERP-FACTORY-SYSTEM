@@ -4,6 +4,7 @@ import { Loader2, Receipt } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { API } from "@/lib/api/endpoints";
+import { getAppDate } from "@/lib/queryClientGetAppDate";
 
 export interface ContainerEntry {
   id: number;
@@ -97,7 +98,7 @@ export function formatDayShort(dateStr: string) {
 }
 
 export function isToday(dateStr: string) {
-  return dateStr === new Date().toISOString().substring(0, 10);
+  return dateStr === getAppDate();
 }
 
 // ── Offload charges dialog ─────────────────────────────────────────────────────

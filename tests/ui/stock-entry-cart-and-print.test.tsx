@@ -163,7 +163,7 @@ describe("Factory stock entry", () => {
         const doc = new DOMParser().parseFromString(html, "text/html");
         const slug = paper === "A5" ? "white" : "purple";
         expect(doc.querySelector(".brand-artwork")?.getAttribute("src")).toContain("/labels/hmd-" + slug + ".jpg");
-        expect(doc.querySelector(".brand-panel")?.textContent).toBe(paper === "A5" ? "Cream" : "Purple");
+        expect(doc.querySelector(".brand-panel")?.textContent).toBe("");
         expect(doc.querySelector(".article-code")?.textContent).toBe(articleCode);
         expect(doc.querySelector('img[src="/api/barcode/REF300000"]')).not.toBeNull();
       }

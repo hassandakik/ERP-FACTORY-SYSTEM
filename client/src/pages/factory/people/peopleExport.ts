@@ -8,6 +8,7 @@ import { exportFileName } from "@/lib/exportFile";
 import { formatMoneyDisplay } from "@/lib/moneyDisplay";
 import type { UsdReportProjection } from "@/lib/usdReportProjection";
 import { printDocument } from "@/lib/printDocument";
+import { escapeHtml } from "@shared/escapeHtml";
 
 export type PeopleExportCellType = "text" | "integer" | "money" | "date";
 
@@ -190,10 +191,6 @@ export async function exportPeopleTablePdf<Row>(spec: PeopleExportSpec<Row>): Pr
     ),
   });
   doc.save(fileName(spec as PeopleExportSpec<unknown>, "pdf"));
-}
-
-function escapeHtml(value: string): string {
-  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
 /** Builds the print document; exported for tests. */
