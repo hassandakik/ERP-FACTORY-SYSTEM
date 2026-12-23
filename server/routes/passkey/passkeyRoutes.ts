@@ -18,6 +18,7 @@ import { clientAddressRateLimitKey } from "../../security/clientAddress";
 import { sharedRateLimitStore } from "../../security/postgresRateLimitStore";
 import { registerPasskeyRegistrationRoutes } from "./passkeyRegistrationRoutes";
 import { getSessionUserId } from "../../lib/requestContext";
+import { raiseAccountSecurityAlert } from "../../services/security/accountSecurityAlerts";
 import { isTwoFactorRequired } from "../../services/security/twoFactorPolicy";
 import { getTwoFactorEnrollment } from "../../services/security/twoFactorStore";
 import { rolesOfUser } from "../auth/twoFactorChallenge";
@@ -104,10 +105,17 @@ export function registerPasskeyRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const userId = getSessionUserId(req);
-        await db.execute(sql`
+        const removed = await db.execute(sql`
         DELETE FROM passkey_credentials
         WHERE id = ${parseInt(req.params.id)} AND user_id = ${userId}
       `);
+        if ((removed.rowCount ?? 0) > 0) {
+          raiseAccountSecurityAlert(req, {
+            event: "PASSKEY_REMOVED",
+            userId,
+            username: req.session.username ?? userId,
+          });
+        }
         res.json({ ok: true });
       } catch (err: unknown) {
         res.status(500).json({ message: getErrorMessage(err) });

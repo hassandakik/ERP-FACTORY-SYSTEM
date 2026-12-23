@@ -1,6 +1,6 @@
 [
   {
-    "version": "3.37.2",
+    "version": "3.38.1",
     "date": "2026-12-23",
     "changes": [
       "Editing a user from ERP Settings no longer resets their page restrictions, app access and hidden cost fields.",
@@ -12,6 +12,15 @@
       "Editing a POS user's role keeps their primary location, and no longer drops locations when the list fails to load.",
       "Active Sessions names iPhones, iPads and Opera correctly.",
       "Switches, dates and tables on several settings pages now have names for screen readers."
+    ]
+  },
+  {
+    "version": "3.38.0",
+    "date": "2026-12-23",
+    "changes": [
+      "You are now notified when your account is locked after wrong passwords or codes, when a recovery code is used, and when your password, a passkey or your authenticator app changes.",
+      "Admins can choose who else receives these alerts under Notification Settings, Security, Account Security Alert.",
+      "These events are now recorded in the security audit trail and counted in the security anomaly report."
     ]
   },
   {

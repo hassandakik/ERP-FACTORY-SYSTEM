@@ -17,6 +17,7 @@ const GROUP_ICONS: Record<string, typeof Truck> = {
   Loading: Truck,
   Invoice: FileText,
   Intercompany: ArrowLeftRight,
+  Security: Shield,
 };
 
 // ── User initials helper ───────────────────────────────────────────────────────
