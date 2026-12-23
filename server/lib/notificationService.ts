@@ -48,6 +48,7 @@ export const NOTIFICATION_EVENT_TYPES = {
   ERP_PURCHASE_ORDER_IMPORTED: "ERP_PURCHASE_ORDER_IMPORTED",
   ERP_PURCHASE_ORDER_UPDATED: "ERP_PURCHASE_ORDER_UPDATED",
   ERP_PURCHASE_ORDER_DELETED: "ERP_PURCHASE_ORDER_DELETED",
+  SECURITY_ACCOUNT_ALERT: "SECURITY_ACCOUNT_ALERT",
 } as const;
 
 export type NotificationEventType = (typeof NOTIFICATION_EVENT_TYPES)[keyof typeof NOTIFICATION_EVENT_TYPES];
@@ -62,6 +63,12 @@ interface DispatchOptions {
   companyId: number;
   /** Stable identity for retries of one committed business event. */
   idempotencyKey?: string;
+  /**
+   * Users who receive this event without a notification rule (the account an
+   * account-security alert is about). They must still be active and assigned
+   * to the company.
+   */
+  alsoNotifyUserIds?: readonly string[];
 }
 
 export async function dispatchNotification(opts: DispatchOptions): Promise<void> {
@@ -81,9 +88,8 @@ export async function dispatchNotification(opts: DispatchOptions): Promise<void>
       logger.error("[NotificationService] Refusing notification without valid company scope");
       return;
     }
-    if (rules.length === 0) return;
-
-    const recipientIds = [...new Set(rules.map((r) => r.recipientUserId))];
+    const recipientIds = recipientsOf(rules, opts);
+    if (recipientIds.length === 0) return;
     const stableKey = opts.idempotencyKey ? `${opts.eventType}:${opts.idempotencyKey}` : null;
 
     // Only deliver to users that exist AND have active=true
@@ -180,6 +186,10 @@ export async function dispatchNotification(opts: DispatchOptions): Promise<void>
   } catch (err: unknown) {
     logger.error("[NotificationService] Failed to dispatch notification:", { error: getErrorMessage(err) });
   }
+}
+
+function recipientsOf(rules: readonly { recipientUserId: string }[], opts: DispatchOptions): string[] {
+  return [...new Set([...rules.map((r) => r.recipientUserId), ...(opts.alsoNotifyUserIds ?? [])])];
 }
 
 function notificationIdentity(opts: DispatchOptions, recipientUserId: string, stableKey: string | null) {

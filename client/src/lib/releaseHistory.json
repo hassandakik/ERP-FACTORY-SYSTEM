@@ -1,5 +1,14 @@
 [
   {
+    "version": "3.38.0",
+    "date": "2026-12-23",
+    "changes": [
+      "You are now notified when your account is locked after wrong passwords or codes, when a recovery code is used, and when your password, a passkey or your authenticator app changes.",
+      "Admins can choose who else receives these alerts under Notification Settings, Security, Account Security Alert.",
+      "These events are now recorded in the security audit trail and counted in the security anomaly report."
+    ]
+  },
+  {
     "version": "3.37.1",
     "date": "2026-12-23",
     "changes": [

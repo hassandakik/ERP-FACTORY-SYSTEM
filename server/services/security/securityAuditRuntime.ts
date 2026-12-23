@@ -1,4 +1,4 @@
-import type { Database } from "../../db";
+import type { Database, DatabaseOrTransaction } from "../../db";
 import { and, desc, eq, gte, like } from "drizzle-orm";
 import { auditLog } from "@shared/schema";
 import {
@@ -30,7 +30,7 @@ export function toAuditLogInsert(input: SecurityEventInput, username: string) {
 }
 
 export async function persistSecurityEvent(
-  db: Database,
+  db: DatabaseOrTransaction,
   input: SecurityEventInput,
   username: string
 ): Promise<SecurityAuditRecord> {
