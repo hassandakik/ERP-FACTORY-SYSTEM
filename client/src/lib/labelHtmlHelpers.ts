@@ -16,7 +16,7 @@ export type LabelData = {
   productName: string;
   designColor?: A4DesignColor | null;
   customerLogoUrl?: string;
-  /** Company wordmark, supplied by the print entry point rather than the article code. */
+  /** Legacy company routing marker for automatic article-to-banner selection; not printed branding. */
   defaultLogo?: "H&M";
   barcodeDataUrl?: string;
   /** Immutable assigned Priority Scan color; omitted for ordinary labels. */
@@ -97,27 +97,23 @@ export function escapePriorityText(value: string | number | null | undefined): s
 
 /**
  * Show the immutable recorded priority color as a large solid print-safe box.
- * Ordinary labels retain their original HMD logo instead.
+ * No company wordmark is synthesized; ordinary labels use configured artwork.
  */
 export function renderPriorityColorBox(
-  label: Pick<LabelData, "referenceNumber" | "priorityColor" | "defaultLogo">,
+  label: Pick<LabelData, "referenceNumber" | "priorityColor">,
   cssClass = "priority-color-box",
-  showPaperLetter = false,
-  showDefaultWordmark = true
+  showPaperLetter = false
 ): string {
   const color = validatePriorityLabelColor(label as LabelData);
   if (!color) return "";
   // The fixed letter belongs to the exact saved color, not a priority position.
-  // Legacy colors without an M-W assignment retain the company wordmark.
-  const wordmark = escapePriorityText(label.defaultLogo ?? (showDefaultWordmark ? "HMD" : ""));
+  // Legacy colors outside the fixed palette retain a plain color box.
   const letter = showPaperLetter ? getPriorityScanLetter(color) : null;
   const ink = letter ? getPriorityScanLetterInk(color) : "#000000";
   const content = letter
     ? `<span class="priority-color-box-letter" data-priority-letter="${letter}" style="color: ${ink} !important; -webkit-text-fill-color: ${ink} !important;">${letter}</span>`
-    : wordmark
-      ? `<span class="priority-color-box-text">${wordmark}</span>`
-      : "";
-  return `<div class="${cssClass}" style="background-color: ${color} !important; -webkit-print-color-adjust: exact; print-color-adjust: exact;" data-priority-color="${color}" role="img" aria-label="${letter ? `Priority letter ${letter}, color ${color}` : `${wordmark ? `${wordmark} ` : ""}priority color ${color}`}">${content}</div>`;
+    : "";
+  return `<div class="${cssClass}" style="background-color: ${color} !important; -webkit-print-color-adjust: exact; print-color-adjust: exact;" data-priority-color="${color}" role="img" aria-label="${letter ? `Priority letter ${letter}, color ${color}` : `priority color ${color}`}">${content}</div>`;
 }
 
 /**
@@ -127,15 +123,12 @@ export function renderPriorityColorBox(
 export function priorityColorBoxCss(widthMm: number, heightMm: number): string {
   // A4=30pt in 25×14mm, A5=25pt in 22×12mm, smaller legacy boxes scale down.
   const letterPt = heightMm >= 14 ? 30 : heightMm >= 12 ? 25 : 20;
-  return `.priority-color-box { width: ${widthMm}mm; height: ${heightMm}mm; border-radius: 2mm; display: flex !important; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .priority-color-box-text { color: #000000 !important; -webkit-text-fill-color: #000000 !important; font: 900 7pt/1 Arial, sans-serif; letter-spacing: 0.2mm; text-align: center; } .priority-color-box-letter { display: block; max-width: 100%; font: 900 ${letterPt}pt/1 Arial, Helvetica, sans-serif; text-align: center; white-space: nowrap; letter-spacing: 0; }`;
+  return `.priority-color-box { width: ${widthMm}mm; height: ${heightMm}mm; border-radius: 2mm; display: flex !important; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .priority-color-box-letter { display: block; max-width: 100%; font: 900 ${letterPt}pt/1 Arial, Helvetica, sans-serif; text-align: center; white-space: nowrap; letter-spacing: 0; }`;
 }
 
-/** Used by legacy Pressing and Production labels to retain their ordinary HMD logo. */
+/** Legacy adapter: no forced wordmark; existing priority color marking is preserved. */
 export function renderLegacyPriorityLogo(label: Pick<LabelData, "referenceNumber" | "priorityColor">): string {
-  return (
-    renderPriorityColorBox(label) ||
-    '<div class="logo-text">HMD</div><div class="logo-subtitle">INTERNATIONAL GROUP</div>'
-  );
+  return renderPriorityColorBox(label);
 }
 
 export const detailBlockCss = `
@@ -165,7 +158,7 @@ export const A4_DESIGN_OPTIONS: { value: string; label: string; color: string; p
   { value: "green", label: "Green (#2)", color: "#047857", previewUrl: "" },
   { value: "gold", label: "Gold (#3)", color: "#B8860B", previewUrl: "" },
   { value: "white", label: "White (#4)", color: "#F5F5F5", previewUrl: "" },
-  { value: "red", label: "HMD Intl (#5)", color: "#B91C1C", previewUrl: "" },
+  { value: "red", label: "Red (#5)", color: "#B91C1C", previewUrl: "" },
 ];
 
 // Cache-busting timestamps for custom banner images.

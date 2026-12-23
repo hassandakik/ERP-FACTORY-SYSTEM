@@ -33,24 +33,18 @@ function getHeaderImage(code: string): string {
   return "";
 }
 
-const companyWordmarkCss =
-  ".company-label-wordmark { display: flex; align-items: center; color: #000; font: 900 13pt/1 Arial, Helvetica, sans-serif; white-space: nowrap; }";
-
-/** Preserve customer logos and saved priority colors over the default wordmark. */
+/** Preserve uploaded customer logos and saved priority colors without a forced wordmark. */
 function renderSmallLabelLogo(label: LabelData, cssClass = "logo-img", showPriorityColor = true): string {
   // Keep validation for all formats, but only paper labels visualize priority colors.
   const color = validatePriorityLabelColor(label);
   if (!color || !showPriorityColor) {
-    if (label.defaultLogo === "H&M" && !label.customerLogoUrl) {
-      return `<span class="${cssClass} company-label-wordmark">H&amp;M</span>`;
-    }
     if (label.customerLogoUrl) {
       return `<img class="${cssClass}" src="${label.customerLogoUrl}" alt="Logo" />`;
     }
     // Keep the original header height so the barcode stays in the same place.
     return `<span class="${cssClass} label-logo-spacer" aria-hidden="true"></span>`;
   }
-  return renderPriorityColorBox(label, `${cssClass} priority-color-box`, true, false);
+  return renderPriorityColorBox(label, `${cssClass} priority-color-box`, true);
 }
 
 function buildDetailBlock(label: LabelData) {
@@ -102,11 +96,9 @@ export function generateCombinedLabelsHtml(labels: LabelData[], designColor?: A4
     const effectiveColor = companyBanner || label.designColor || designColor;
     const bannerUrl = effectiveColor ? getDesignBannerUrl(effectiveColor) : getHeaderImage(label.articleCode);
     const banner =
-      bannerUrl && (companyBanner || label.defaultLogo !== "H&M")
+      bannerUrl
         ? `<img class="a4-banner-img${companyBanner ? " a4-company-banner" : ""}" src="${bannerUrl}" alt="" />`
-        : label.defaultLogo === "H&M" && (companyBanner || bannerUrl)
-          ? '<div class="a4-company-wordmark">H&amp;M</div>'
-          : "";
+        : "";
     const gapContent = `<div class="a4-preprint-gap">${banner}</div>`;
 
     labelsHtml += `
@@ -135,7 +127,6 @@ export function generateCombinedLabelsHtml(labels: LabelData[], designColor?: A4
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: Arial, Helvetica, sans-serif; margin: 0; padding: 0; }
 ${detailBlockCss}
-${companyWordmarkCss}
 
     .a4-page { width: 210mm; height: 297mm; page-break-after: always; page-break-inside: avoid; break-inside: avoid; overflow: hidden; display: flex; flex-direction: column; background: #fff; }
     .a4-page:last-child { page-break-after: auto; }
@@ -143,7 +134,6 @@ ${companyWordmarkCss}
     .a4-top-half { height: 148.5mm; flex-shrink: 0; overflow: hidden; display: flex; flex-direction: column; }
     .a4-preprint-gap { height: 90mm; flex-shrink: 0; overflow: hidden; padding: 6mm 6mm 10mm; }
     .a4-bottom-half .a4-preprint-gap { padding-top: 12mm; padding-bottom: 4mm; }
-    .a4-company-wordmark { height: 100%; display: grid; place-items: center; color: #000; font: 900 48pt/1 Arial, Helvetica, sans-serif; }
     .a4-banner-img { width: 100%; height: 100%; object-fit: contain; display: block; }
     .a4-top-content { height: 58.5mm; flex-shrink: 0; display: flex; flex-direction: row; gap: 6mm; align-items: flex-start; padding: 0 10mm; }
     .a4-detail-left { flex-shrink: 0; width: 76mm; max-height: 58.5mm; overflow: hidden; border: 0.3mm solid #ccc; }
@@ -202,7 +192,6 @@ export function generateA5LabelsHtml(labels: LabelData[]) {
     .label-top { display: flex; justify-content: space-between; align-items: center; }
     .logo-section { flex-shrink: 0; }
     .logo-img { height: 12mm; width: auto; object-fit: contain; display: block; }
-    ${companyWordmarkCss}
     ${priorityColorBoxCss(22, 12)}
     .info-section { text-align: right; font-size: 7pt; line-height: 1.4; }
     .info-key { font-weight: 900; }
@@ -277,9 +266,7 @@ export function generateStickerLabelsHtml(labels: LabelData[]) {
     .label-content { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 0.5mm; height: 100%; }
     .label-top { display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
     .logo-section { flex-shrink: 0; }
-    ${companyWordmarkCss}
     .sticker-logo { height: 10mm; width: auto; object-fit: contain; display: block; }
-    .sticker-logo.company-label-wordmark { display: flex; }
     .sticker-logo-with-letter { display: flex; align-items: center; gap: 2mm; max-width: 37mm; }
     .sticker-logo-with-letter .sticker-logo { max-width: 25mm; min-width: 0; flex-shrink: 1; }
     .sticker-priority-letter { width: 9mm; height: 10mm; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: #000 !important; -webkit-text-fill-color: #000 !important; font: 900 24pt/1 Arial, Helvetica, sans-serif; text-align: center; white-space: nowrap; background: transparent !important; }

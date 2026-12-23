@@ -407,23 +407,21 @@ describe("Automatic Priority Printing labels", () => {
 describe("Pressing/Production priority logo replacement", () => {
   const paperPrinters = [generateCombinedLabelsHtml, generateA5LabelsHtml];
 
-  it("retains ordinary HMD text and replaces priority text with the saved color box", () => {
-    expect(renderLegacyPriorityLogo({ referenceNumber: "R1" })).toBe(
-      '<div class="logo-text">HMD</div><div class="logo-subtitle">INTERNATIONAL GROUP</div>'
-    );
+  it("never synthesizes a wordmark and preserves the saved color box", () => {
+    expect(renderLegacyPriorityLogo({ referenceNumber: "R1" })).toBe("");
     expect(renderPriorityColorBox({ referenceNumber: "R1" })).toBe("");
     const html = renderLegacyPriorityLogo({ referenceNumber: "R1", priorityColor: "Blue" });
     expect(html).toContain("background-color: #2563eb !important");
     expect(html).toContain('data-priority-color="#2563eb"');
-    // The ordinary logo text is replaced; the box shows only its small "HMD" mark.
+    // Historical colors without a fixed letter remain a plain saved-color box.
     expect(html).not.toContain('class="logo-text"');
     expect(html).not.toContain("INTERNATIONAL GROUP");
     const box = defined(
       new DOMParser().parseFromString(html, "text/html").querySelector(".priority-color-box"),
       "priority color box"
     );
-    expect(box.children).toHaveLength(1);
-    expect(box.textContent).toBe("HMD");
+    expect(box.children).toHaveLength(0);
+    expect(box.textContent).toBe("");
     expect(() => renderLegacyPriorityLogo({ referenceNumber: "R1", priorityColor: "url(x)" })).toThrow(
       /Unrecognized Priority Scan label color/
     );
@@ -478,19 +476,20 @@ describe("German Goods artwork", () => {
       `/labels/hmd-${slug}.jpg?banner=v3`,
       `/labels/hmd-${slug}.jpg?banner=v3`,
     ]);
-    expect(doc.querySelector(".logo-section")?.textContent?.trim()).toBe("H&M");
+    expect(doc.querySelector(".logo-section")?.textContent?.trim()).toBe("");
+    expect(doc.querySelector(".label-logo-spacer")).not.toBeNull();
   });
 
-  it("prints the H&M wordmark in the banner gap when an H&M label has no company banner", () => {
+  it("uses the configured banner rather than synthesizing a wordmark for an unmatched German Goods code", () => {
     const parse = (markup: string) => new DOMParser().parseFromString(markup, "text/html");
     const withDesign = parse(
       generateCombinedLabelsHtml([label({ articleCode: "H&M14014", defaultLogo: "H&M", designColor: "red" })])
     );
-    expect(withDesign.querySelectorAll(".a4-banner-img")).toHaveLength(0);
-    expect(Array.from(withDesign.querySelectorAll(".a4-company-wordmark"), (node) => node.textContent)).toEqual([
-      "H&M",
-      "H&M",
+    expect(Array.from(withDesign.querySelectorAll(".a4-banner-img"), (node) => node.getAttribute("src"))).toEqual([
+      "/labels/hmd-red.jpg?banner=v3",
+      "/labels/hmd-red.jpg?banner=v3",
     ]);
+    expect(withDesign.querySelectorAll(".a4-company-wordmark")).toHaveLength(0);
 
     const withoutBanner = parse(generateCombinedLabelsHtml([label({ articleCode: "ART-100", defaultLogo: "H&M" })]));
     expect(withoutBanner.querySelectorAll(".a4-banner-img, .a4-company-wordmark")).toHaveLength(0);

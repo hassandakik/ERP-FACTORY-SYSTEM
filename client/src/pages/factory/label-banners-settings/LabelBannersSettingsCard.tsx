@@ -13,8 +13,7 @@ export function LabelBannersSettingsCard() {
       </CardHeader>
       <CardContent className="text-sm text-muted-foreground space-y-2">
         <p>
-          Each color slot maps to a design option that can be assigned to a bale product. When printing an A4 label, the
-          banner image for that color fills the top of the page.
+          Each color slot maps to a design option that can be assigned to a bale product. The new label uses the slot color and uploaded artwork in its left panel; the existing A4 print still uses the banner area.
         </p>
         <p>
           Built-in colors (purple, green, gold, white, red) cannot be deleted, but you can upload a custom banner for
@@ -22,7 +21,7 @@ export function LabelBannersSettingsCard() {
           appear in the design picker on all product forms.
         </p>
         <p>
-          Recommended banner size: <strong>1240 × 350 px</strong> · JPG gives the best file size for photos.
+          For the new side panel, use portrait or square logo artwork with the brand name in the image. Preview the label before changing the color or logo. Existing A4 banners are still supported.
         </p>
       </CardContent>
     </Card>

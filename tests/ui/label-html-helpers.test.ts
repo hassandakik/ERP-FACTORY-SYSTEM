@@ -1,6 +1,6 @@
 /**
  * Small label helpers that the print layouts depend on: priority-text
- * escaping, and the legacy Pressing/Production logo that falls back to the HMD text when a label has no priority colour.
+ * escaping, and the legacy Pressing/Production priority color markup without forced branding.
  */
 import {
   escapePriorityText,
@@ -16,10 +16,8 @@ describe("label html helpers", () => {
     expect(escapePriorityText(7)).toBe("7");
   });
 
-  it("keeps the ordinary HMD logo without a priority colour", () => {
-    expect(renderLegacyPriorityLogo({ referenceNumber: "REF-1", priorityColor: null })).toContain(
-      "INTERNATIONAL GROUP"
-    );
+  it("does not force a company wordmark without a priority colour", () => {
+    expect(renderLegacyPriorityLogo({ referenceNumber: "REF-1", priorityColor: null })).toBe("");
   });
 
   it("prints the recorded priority colour box instead of the logo", () => {
