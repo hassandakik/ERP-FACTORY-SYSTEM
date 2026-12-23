@@ -229,14 +229,18 @@ export function useStockTransferOrderSubmission({
     }
     const draft = existingTransfer?.chargeLifecycleStatus === "draft";
     if (draft && orderShape(orderItems) !== orderShape(existingTransfer.items ?? [])) {
-      if (matchesSavedDraft(existingTransfer, charges) && isOptional &&
-          destinationLocationId === existingTransfer.destinationLocationId &&
-          toIsoLocalDate(transferDate) === existingVoucher?.voucherDate?.slice(0, 10)) {
+      if (
+        matchesSavedDraft(existingTransfer, charges) &&
+        isOptional &&
+        destinationLocationId === existingTransfer.destinationLocationId &&
+        toIsoLocalDate(transferDate) === existingVoucher?.voucherDate?.slice(0, 10)
+      ) {
         await workflows.handleSaveAsRevision();
       } else {
         toast({
           title: "Save item changes separately",
-          description: "Restore the saved charges, date and destination, then use Save as Revision before changing charges.",
+          description:
+            "Restore the saved charges, date and destination, then use Save as Revision before changing charges.",
           variant: "destructive",
         });
       }
@@ -245,7 +249,8 @@ export function useStockTransferOrderSubmission({
     if (existingTransfer?.chargeLifecycleStatus === "posted" && isOptional) {
       const confirmed = await confirmAction({
         title: "Make this transfer Optional?",
-        description: "Return the bales to their original locations and remove the posted charges from the linked accounts. The same voucher keeps the charges as a draft. Payments stay unchanged.",
+        description:
+          "Return the bales to their original locations and remove the posted charges from the linked accounts. The same voucher keeps the charges as a draft. Payments stay unchanged.",
         confirmText: "Make Optional",
         tone: "destructive",
       });
@@ -266,7 +271,13 @@ export function useStockTransferOrderSubmission({
     setIsProcessing(true);
     // A failed save is reported by the mutation's onError and keeps the order for another try.
     processOrderMutation.mutate(
-      { orderItems, destinationLocationId, voucherDate: toIsoLocalDate(transferDate), optional: isOptional, clearDraftCharges },
+      {
+        orderItems,
+        destinationLocationId,
+        voucherDate: toIsoLocalDate(transferDate),
+        optional: isOptional,
+        clearDraftCharges,
+      },
       {
         onSuccess: () => {
           if (!editVoucherId) setOrderItems([]);
