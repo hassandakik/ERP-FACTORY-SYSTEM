@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.36.1",
+    "date": "2026-12-23",
+    "changes": [
+      "Daybook keeps reversed linked offloads and automatic linked PO adjustments out of transactions and totals. Replacement offloads remain visible."
+    ]
+  },
+  {
     "version": "3.36.0",
     "date": "2026-12-23",
     "changes": [
