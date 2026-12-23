@@ -108,6 +108,14 @@ function StockTransferOrderTitle({
   onSendWhatsApp,
 }: StockTransferOrderHeaderProps & { onSendWhatsApp: () => void }) {
   const { editVoucherId, navigate } = model;
+  const [confirmSwitch, setConfirmSwitch] = useState(false);
+  const openNormalView = () => {
+    if (onSwitchToNormalView) {
+      onSwitchToNormalView();
+      return;
+    }
+    navigate(`/vouchers?edit=${editVoucherId}&tab=transfer`);
+  };
   const title = editVoucherId ? "Edit Stock Transfer Order" : "Stock Transfer Order";
   const actions = (
     <>
@@ -115,14 +123,7 @@ function StockTransferOrderTitle({
         <Button
           variant="outline"
           size="sm"
-          disabled={model.pendingCharges}
-          onClick={() => {
-            if (onSwitchToNormalView) {
-              onSwitchToNormalView();
-              return;
-            }
-            navigate(`/vouchers?edit=${editVoucherId}&tab=transfer`);
-          }}
+          onClick={() => (model.pendingCharges ? setConfirmSwitch(true) : openNormalView())}
           data-testid="button-switch-to-normal-view"
         >
           <List className="h-4 w-4 me-2" />
@@ -130,6 +131,20 @@ function StockTransferOrderTitle({
         </Button>
       )}
 
+      <Dialog open={confirmSwitch} onOpenChange={setConfirmSwitch}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Open Normal View?</DialogTitle>
+          </DialogHeader>
+          <p>Normal View opens the saved transfer. Unsaved changes to items or charges may be lost.</p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirmSwitch(false)}>
+              Cancel
+            </Button>
+            <Button onClick={openNormalView}>Open Normal View</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <StockTransferExportMenu model={model} onSendWhatsApp={onSendWhatsApp} />
     </>
   );
