@@ -9,6 +9,13 @@
     ]
   },
   {
+    "version": "3.37.1",
+    "date": "2026-12-23",
+    "changes": [
+      "Add tests for the rules that refuse invalid journals, vouchers and changes to closed periods. Nothing changes on screen."
+    ]
+  },
+  {
     "version": "3.37.0",
     "date": "2026-12-23",
     "changes": [

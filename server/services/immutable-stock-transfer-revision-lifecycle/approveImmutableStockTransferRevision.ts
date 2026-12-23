@@ -2,6 +2,7 @@
 import { type AuditTxHook } from "../../lib/auditTxHook";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type Decimal from "decimal.js";
+import { stockChargeState, writeChargeLifecycleState } from "../inventory/stockTransferChargeLifecycleState";
 import { db } from "../../db";
 import { assertNoBaleMirrorMovementTx } from "../accounting/perpetualInventory/cutoverRefusal";
 import { applyTransferRevisionDeltaTx, postTransferResidualTx } from "../inventory/conservedStockTransfer";
@@ -64,6 +65,7 @@ export async function approveImmutableStockTransferRevision(
     }
     // Wave 15: the revision moves value conserved and each line keeps its
     // value_moved (see applyTransferRevisionDeltaTx).
+    const draft = await beginDraftRevision(tx, transferId, voucherId, companyId);
     const deltas: Decimal[] = [];
     for (const change of changes) {
       let valueMoved: string | null | undefined = change.existing?.valueMoved;
@@ -132,6 +134,16 @@ export async function approveImmutableStockTransferRevision(
       .update(vouchers)
       .set({ totalAmount, locationId: headerSourceId, ...(headerSourceId === null ? { locationName: null } : {}) })
       .where(eq(vouchers.id, voucherId));
+    if (draft) {
+      if (!finalItems.length) {
+        throw lifecycleError("A charged draft needs at least one item.", "STOCK_TRANSFER_REVISION_STATUS");
+      }
+      await writeChargeLifecycleState(
+        tx,
+        { companyId, transferId, userId: reviewerId, action: "approve-draft-revisions" },
+        { ...draft, revision: draft.revision + 1 }
+      );
+    }
     await tx.execute(sql`
       UPDATE stock_transfer_revisions
       SET status = 'approved', optional = false, reviewed_at = now(), reviewed_by = ${reviewerId}
@@ -277,4 +289,42 @@ function assertDestinationStock(change: Approval["changes"][number], required: n
     error.availableQuantity = available;
     throw error;
   }
+}
+
+// lockedRevision already holds both rows until commit. Use the same transient
+// state as finalizeChargedDraft, but restore the draft before recording approval.
+async function beginDraftRevision(tx: Transaction, transferId: number, voucherId: number, companyId: number) {
+  const [order] = await tx
+    .select({
+      state: stockTransferVouchers.chargeLifecycle,
+      journal: stockTransferVouchers.chargeVoucherId,
+      posting: stockTransferVouchers.chargePosting,
+      applied: stockTransferVouchers.inventoryApplied,
+      optional: vouchers.optional,
+    })
+    .from(stockTransferVouchers)
+    .innerJoin(vouchers, eq(vouchers.id, stockTransferVouchers.voucherId))
+    .where(and(eq(stockTransferVouchers.id, transferId), eq(vouchers.id, voucherId), eq(vouchers.companyId, companyId)));
+  if (!order) throw new Error("Stock transfer not found");
+  if (order.state == null && order.journal == null && order.posting == null) return null;
+  const draft = stockChargeState(order.state);
+  if (
+    draft?.status !== "draft" ||
+    !draft.charges.length ||
+    draft.lastJournalId != null ||
+    order.journal != null ||
+    order.posting != null ||
+    order.optional !== true ||
+    order.applied !== false
+  ) {
+    throw lifecycleError(
+      "Only unposted optional orders with draft charges can be revised.",
+      "STOCK_TRANSFER_REVISION_STATUS"
+    );
+  }
+  await tx
+    .update(stockTransferVouchers)
+    .set({ chargeLifecycle: { ...draft, status: "finalizing" } })
+    .where(eq(stockTransferVouchers.id, transferId));
+  return draft;
 }
