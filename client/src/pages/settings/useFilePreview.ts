@@ -6,44 +6,54 @@ import type { PreviewState, StoredFile } from "./FileStorageTabTypes";
 export function useFilePreview() {
   const [preview, setPreview] = useState<PreviewState | null>(null);
   const previewBlobUrl = useRef<string | null>(null);
+  // The file being shown; an answer for a preview that was closed or replaced is dropped.
+  const current = useRef<symbol | null>(null);
 
   const openPreview = async (file: StoredFile) => {
-    const { readFromBuffer } = await import("@/lib/excelHelper");
     const type = getPreviewType(file);
-    setPreview({ file, type, loading: true });
+    const request = Symbol(file.fileName);
+    current.current = request;
+    const show = (next: PreviewState) => {
+      if (current.current === request) setPreview(next);
+    };
+    show({ file, type, loading: true });
     try {
       const res = await fetch(`/api/files/${file.id}/preview`, { credentials: "include" });
       if (!res.ok) throw new Error("Failed");
 
       if (type === "pdf" || type === "image") {
         const blob = await res.blob();
+        if (current.current !== request) return;
         const url = URL.createObjectURL(blob);
         previewBlobUrl.current = url;
-        setPreview({ file, type, blobUrl: url, loading: false });
+        show({ file, type, blobUrl: url, loading: false });
       } else if (type === "csv") {
         const text = await res.text();
-        setPreview({ file, type, rows: parseCsvPreviewRows(text), loading: false });
+        show({ file, type, rows: parseCsvPreviewRows(text), loading: false });
       } else if (type === "text") {
         const text = await res.text();
-        setPreview({ file, type, text, loading: false });
+        show({ file, type, text, loading: false });
       } else if (type === "excel") {
         const ab = await res.arrayBuffer();
         try {
+          const { readFromBuffer } = await import("@/lib/excelHelper");
           const wb = await readFromBuffer(ab);
           const sheet = wb.worksheets[0];
           const rows: unknown[][] = [];
           sheet.eachRow((row) => {
-            rows.push((row.values as unknown[]).slice(1));
+            const cells: string[] = [];
+            row.eachCell({ includeEmpty: true }, (cell) => cells.push(cell.text));
+            rows.push(cells);
           });
-          setPreview({ file, type, rows, loading: false });
+          show({ file, type, rows, loading: false });
         } catch {
-          setPreview({ file, type: "unsupported", loading: false });
+          show({ file, type: "unsupported", loading: false });
         }
       } else {
-        setPreview({ file, type: "unsupported", loading: false });
+        show({ file, type: "unsupported", loading: false });
       }
     } catch {
-      setPreview((p) => (p ? { ...p, loading: false, error: true } : null));
+      show({ file, type, loading: false, error: true });
     }
   };
 
@@ -55,11 +65,18 @@ export function useFilePreview() {
   }, []);
 
   const closePreview = useCallback(() => {
+    current.current = null;
     revokePreviewUrl();
     setPreview(null);
   }, [revokePreviewUrl]);
 
-  useEffect(() => () => revokePreviewUrl(), [revokePreviewUrl]);
+  useEffect(
+    () => () => {
+      current.current = null;
+      revokePreviewUrl();
+    },
+    [revokePreviewUrl]
+  );
 
   return { preview, openPreview, closePreview };
 }
@@ -67,7 +84,7 @@ export function useFilePreview() {
 /** Split CSV text into rows, honouring double-quoted cells (quotes are dropped). */
 export function parseCsvPreviewRows(text: string): string[][] {
   return text
-    .split("\n")
+    .split(/\r?\n/)
     .filter(Boolean)
     .map((line) => {
       const result: string[] = [];

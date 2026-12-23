@@ -86,7 +86,11 @@ export function CompanyTimezoneCard() {
             onValueChange={(timezone) => section.update({ timezone })}
             disabled={section.isSaving}
           >
-            <SelectTrigger aria-label="Company Timezone" className="w-full max-w-sm" data-testid="select-company-timezone">
+            <SelectTrigger
+              aria-label="Company Timezone"
+              className="w-full max-w-sm"
+              data-testid="select-company-timezone"
+            >
               <SelectValue placeholder="Select timezone…" />
             </SelectTrigger>
             <SelectContent>

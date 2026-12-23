@@ -119,43 +119,45 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
       : []),
   ];
   const visibleCards = cards.filter((card) => isDev || !card.devOnly);
-  const renderSharedSectionHeading = () => <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs">
-          <Wrench className="h-5 w-5" />
+  const renderSharedSectionHeading = () => (
+    <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs">
+            <Wrench className="h-5 w-5" />
+          </div>
+          <Badge variant="secondary" className="rounded-full px-3 py-1 text-xs">
+            Admin tools
+          </Badge>
         </div>
-        <Badge variant="secondary" className="rounded-full px-3 py-1 text-xs">
-          Admin tools
-        </Badge>
+        <div>
+          <SharedSectionHeading>System Tools</SharedSectionHeading>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+            Recovery, diagnostics, and financial insights for{" "}
+            <span className="font-medium text-foreground">{selectedCompany?.name || "the current company"}</span>.
+          </p>
+        </div>
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <ShieldCheck className="h-4 w-4 text-success-soft-foreground" />
+          Access and actions are filtered by your role.
+        </div>
       </div>
-      <div>
-        <SharedSectionHeading>System Tools</SharedSectionHeading>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-          Recovery, diagnostics, and financial insights for{" "}
-          <span className="font-medium text-foreground">{selectedCompany?.name || "the current company"}</span>.
-        </p>
-      </div>
-      <div className="flex items-center gap-2 text-xs text-muted-foreground">
-        <ShieldCheck className="h-4 w-4 text-success-soft-foreground" />
-        Access and actions are filtered by your role.
-      </div>
-    </div>
-    <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-3 sm:min-w-[330px]">
-      <div className="rounded-xl border border-border/60 bg-background/70 p-3">
-        <p className="text-2xl font-semibold tabular-nums">{visibleCards.length}</p>
-        <p className="mt-1 text-xs text-muted-foreground">Tools</p>
-      </div>
-      <div className="rounded-xl border border-border/60 bg-background/70 p-3">
-        <p className="text-2xl font-semibold">{isDev ? "Developer" : "Admin"}</p>
-        <p className="mt-1 text-xs text-muted-foreground">Access</p>
-      </div>
-      <div className="rounded-xl border border-border/60 bg-background/70 p-3">
-        <p className="text-2xl font-semibold">{isFactory ? "Factory" : isProperties ? "Properties" : "ERP"}</p>
-        <p className="mt-1 text-xs text-muted-foreground">Workspace</p>
+      <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-3 sm:min-w-[330px]">
+        <div className="rounded-xl border border-border/60 bg-background/70 p-3">
+          <p className="text-2xl font-semibold tabular-nums">{visibleCards.length}</p>
+          <p className="mt-1 text-xs text-muted-foreground">Tools</p>
+        </div>
+        <div className="rounded-xl border border-border/60 bg-background/70 p-3">
+          <p className="text-2xl font-semibold">{isDev ? "Developer" : "Admin"}</p>
+          <p className="mt-1 text-xs text-muted-foreground">Access</p>
+        </div>
+        <div className="rounded-xl border border-border/60 bg-background/70 p-3">
+          <p className="text-2xl font-semibold">{isFactory ? "Factory" : isProperties ? "Properties" : "ERP"}</p>
+          <p className="mt-1 text-xs text-muted-foreground">Workspace</p>
+        </div>
       </div>
     </div>
-  </div>;
+  );
   return (
     <div className="space-y-8">
       <header className="relative overflow-hidden rounded-2xl border border-primary/15 bg-card p-5 shadow-xs sm:p-6">
@@ -206,7 +208,11 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
                   value={parentCompanyData?.parentCompanyId?.toString() || "none"}
                   onValueChange={(val) => setParentCompanyMutation.mutate(val === "none" ? null : parseInt(val))}
                 >
-                  <SelectTrigger className="w-full" data-testid="select-parent-company">
+                  <SelectTrigger
+                    aria-label="Master parent company"
+                    className="w-full"
+                    data-testid="select-parent-company"
+                  >
                     <SelectValue placeholder="No parent company set" />
                   </SelectTrigger>
                   <SelectContent>

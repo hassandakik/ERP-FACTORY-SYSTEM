@@ -11,6 +11,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { ErrorState } from "@/components/ui/page-state";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -28,10 +29,15 @@ interface CleanEmptyAccountsDialogProps {
 
 export function CleanEmptyAccountsDialog({ open, onOpenChange, companyId }: CleanEmptyAccountsDialogProps) {
   const { toast } = useToast();
-  const [selected, setSelected] = useState<number[]>([]);
+  const [ticked, setSelected] = useState<number[]>([]);
   const [filter, setFilter] = useState("");
 
-  const { data: emptyAccounts = [], isLoading } = useQuery<LedgerAccount[]>({
+  const {
+    data: emptyAccounts = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<LedgerAccount[]>({
     queryKey: ["/api/ledger-accounts/empty", companyId],
     enabled: open && !!companyId,
   });
@@ -60,6 +66,8 @@ export function CleanEmptyAccountsDialog({ open, onOpenChange, companyId }: Clea
   });
 
   const filtered = emptyAccounts.filter((a) => searchAny(filter, a.name, a.code));
+  // Only accounts on screen are deleted: a search must not leave hidden ones ticked.
+  const selected = filtered.filter((a) => ticked.includes(a.id)).map((a) => a.id);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -81,6 +89,7 @@ export function CleanEmptyAccountsDialog({ open, onOpenChange, companyId }: Clea
                 <TableRow>
                   <TableHead className="w-12">
                     <Checkbox
+                      aria-label="Select all"
                       checked={filtered.length > 0 && selected.length === filtered.length}
                       onCheckedChange={(checked) => {
                         if (checked) setSelected(filtered.map((a) => a.id));
@@ -99,6 +108,12 @@ export function CleanEmptyAccountsDialog({ open, onOpenChange, companyId }: Clea
                       Loading accounts...
                     </TableCell>
                   </TableRow>
+                ) : isError ? (
+                  <TableRow>
+                    <TableCell colSpan={3}>
+                      <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
+                    </TableCell>
+                  </TableRow>
                 ) : filtered.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={3} className="text-center py-8 text-muted-foreground">
@@ -110,6 +125,7 @@ export function CleanEmptyAccountsDialog({ open, onOpenChange, companyId }: Clea
                     <TableRow key={account.id}>
                       <TableCell>
                         <Checkbox
+                          aria-label={`Select ${account.name}`}
                           checked={selected.includes(account.id)}
                           onCheckedChange={(checked) => {
                             if (checked) setSelected([...selected, account.id]);

@@ -46,7 +46,9 @@ export function FileStorageTabContent({
         <Table mobileLayout="cards">
           <TableHeader>
             <TableRow>
-              <TableHead className="w-8"></TableHead>
+              <TableHead className="w-8">
+                <span className="sr-only">Type</span>
+              </TableHead>
               <TableHead>Name</TableHead>
               <TableHead className="w-24">Size</TableHead>
               <TableHead className="w-32">Uploaded</TableHead>

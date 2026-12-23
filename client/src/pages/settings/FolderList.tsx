@@ -90,6 +90,7 @@ export function FolderList({
                 onClick={() => onRename(folder.id, folder.name)}
                 data-testid={`button-rename-folder-${folder.id}`}
                 title="Rename folder"
+                aria-label={`Rename folder ${folder.name}`}
               >
                 <Pencil className="h-3 w-3" />
               </Button>
@@ -100,6 +101,7 @@ export function FolderList({
                 onClick={() => onDelete(folder.id, folder.name, fileCountForFolder(folder.id) > 0)}
                 data-testid={`button-delete-folder-${folder.id}`}
                 title="Delete folder"
+                aria-label={`Delete folder ${folder.name}`}
               >
                 <Trash2 className="h-3 w-3 text-destructive" />
               </Button>

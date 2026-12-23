@@ -93,6 +93,7 @@ export function FileStorageTab() {
                 const file = e.target.files?.[0];
                 if (file) upload(file);
               }}
+              aria-label="Upload"
               data-testid="input-file-picker"
             />
           </div>

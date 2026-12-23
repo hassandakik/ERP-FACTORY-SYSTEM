@@ -104,6 +104,7 @@ export function ParentCreditAccountSelect({ company }: { company: Pick<Company, 
         <Input
           value={newAccountName}
           onChange={(e) => setNewAccountName(e.target.value)}
+          aria-label="Account name"
           placeholder="Account name..."
           className="h-8 w-32 text-xs"
           data-testid={`input-new-credit-account-${company.id}`}
@@ -150,7 +151,11 @@ export function ParentCreditAccountSelect({ company }: { company: Pick<Company, 
       }}
       disabled={updateSettingsMutation.isPending}
     >
-      <SelectTrigger className="w-40 h-8 text-xs" data-testid={`select-credit-account-${company.id}`}>
+      <SelectTrigger
+        aria-label="Parent Credit Account"
+        className="w-40 h-8 text-xs"
+        data-testid={`select-credit-account-${company.id}`}
+      >
         <SelectValue placeholder="Not Set">{currentAccount ? currentAccount.name : "Not Set"}</SelectValue>
       </SelectTrigger>
       <SelectContent>

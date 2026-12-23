@@ -63,7 +63,7 @@ export function ResetCompanyDataDialog({ open, onOpenChange, companies }: ResetC
                     Clear all vouchers and entries for a company. This is IRREVERSIBLE.
                   </p>
                   <Select value={selected} onValueChange={setSelected}>
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Select company">
                       <SelectValue placeholder="Select company..." />
                     </SelectTrigger>
                     <SelectContent>

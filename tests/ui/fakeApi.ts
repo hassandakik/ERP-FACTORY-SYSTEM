@@ -118,6 +118,8 @@ function parseBody(body: BodyInit | null | undefined): unknown {
 }
 
 function toResponse(reply: Reply): Response {
+  // A test can hand over a Response itself, for files and other non-JSON bodies.
+  if (reply instanceof Response) return reply;
   const { status, body, headers } = isFakeResponse(reply) ? reply : { status: 200, body: reply, headers: undefined };
   const noBody = status === 204 || status === 304;
   return new Response(noBody ? null : JSON.stringify(body ?? null), {

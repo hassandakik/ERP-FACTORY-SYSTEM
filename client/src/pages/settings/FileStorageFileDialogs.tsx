@@ -119,7 +119,7 @@ function MoveFileDialog({ request, folders }: { request: FileRequest; folders: F
           <DialogTitle>Move File</DialogTitle>
         </DialogHeader>
         <Select value={target} onValueChange={setTarget}>
-          <SelectTrigger data-testid="select-move-destination">
+          <SelectTrigger aria-label="Select folder..." data-testid="select-move-destination">
             <SelectValue placeholder="Select folder..." />
           </SelectTrigger>
           <SelectContent>
@@ -227,6 +227,7 @@ export function FileStorageNameDialog({
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
         <Input
+          aria-label={placeholder}
           placeholder={placeholder}
           value={value}
           onChange={(e) => onValueChange(e.target.value)}

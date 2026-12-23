@@ -94,6 +94,7 @@ export function PermissionChangeAudit() {
         )}
         <div
           className="max-h-[480px] max-sm:max-h-none max-sm:overflow-visible space-y-2 overflow-y-auto"
+          role="region"
           aria-label="Permission audit records"
         >
           {records.map((record) => {

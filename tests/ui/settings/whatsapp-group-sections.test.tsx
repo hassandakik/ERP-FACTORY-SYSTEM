@@ -242,7 +242,7 @@ describe("stock and net position report", () => {
     sendDayOfWeek: 3,
     lastSentAt: "2026-05-01T08:00:00Z",
   };
-  function open(cfg: unknown, answer?: unknown) {
+  function open(cfg: object, answer?: object) {
     return renderPage(<StockReportSection />, {
       api: (api) => {
         api.get("/api/companies", [
