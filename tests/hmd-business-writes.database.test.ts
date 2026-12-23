@@ -106,14 +106,44 @@ describe("ledger actions", () => {
               ? { voucherId }
               : { voucherId, reason: "Synthetic correction", reversalDate: "2025-01-02" };
         }
-        const request: Record<string, Json> =
-          action === "reverse" || optional
-            ? await journal()
-            : action === "create"
-              ? { name: "Created", code: "NEWLED", accountType: "Asset" }
-              : action === "edit"
-                ? { name: "Renamed", accountId }
-                : { accountId };
+        const rental = resource.endsWith(".rentals");
+        const module = companyType.toUpperCase();
+        async function unit(): Promise<Record<string, Json>> {
+          if (action === "create") return { unitType: "SHOP", unitNumber: "U1", locationGroup: "A" };
+          const unitId = Number(
+            (
+              await db.query(
+                "insert into property_units(company_id,module,unit_type,unit_number,location_group) values($1,$2,'SHOP','U1','A') returning id",
+                [companyId, module]
+              )
+            ).rows[0].id
+          );
+          return action === "edit" ? { unitId, notes: "New notes" } : { unitId };
+        }
+        const party = resource === "erp.parties" || resource === "erp.suppliers.edit";
+        const supplier = resource === "erp.suppliers.edit";
+        async function contact(): Promise<Record<string, Json>> {
+          const phone = "+123456789";
+          if (action === "create") return { legalName: "Fixture", phone };
+          const inserted = await db.query(
+            supplier
+              ? "insert into suppliers(company_id,code,legal_name,email) values($1,'TEMP','Fixture','test@example.invalid') returning id"
+              : "insert into customers(company_id,code,legal_name) values($1,'TEMP','Fixture') returning id",
+            [companyId]
+          );
+          return { partyId: Number(inserted.rows[0].id), phone };
+        }
+        const request: Record<string, Json> = party
+          ? await contact()
+          : rental
+            ? await unit()
+            : action === "reverse" || optional
+              ? await journal()
+              : action === "create"
+                ? { name: "Created", code: "NEWLED", accountType: "Asset" }
+                : action === "edit"
+                  ? { name: "Renamed", accountId }
+                  : { accountId };
         function invocation(suffix: string, input: Json) {
           const op = layer.tools.find((t) => t.operation.id === base + suffix)?.operation;
           if (!op) throw Error(base);
@@ -146,7 +176,44 @@ describe("ledger actions", () => {
           await expect(post.run()).rejects.toThrow();
           await db.query("rollback to before_write");
         }
+        if (rental && action === "delete") {
+          await db.query(
+            "insert into property_contracts(company_id,module,unit_id,tenant_name,start_date) values($1,$2,$3,'Synthetic','2025-01-01')",
+            [companyId, module, request.unitId]
+          );
+          await expect(post.run()).rejects.toThrow();
+          await db.query("rollback to before_write");
+        }
         await expect(post.run()).resolves.toHaveProperty("receiptId");
+        if (party) {
+          const saved = await db.query(
+            supplier
+              ? "select phone from suppliers where company_id=$1"
+              : "select phone from customers where company_id=$1",
+            [companyId]
+          );
+          expect(saved.rows).toEqual([{ phone: request.phone }]);
+          await expect(post.run()).rejects.toThrow();
+          await db.query("rollback to before_write");
+          expect((await db.query("select id from ledger_accounts where company_id=$1", [companyId])).rowCount).toBe(1);
+          return;
+        }
+        if (rental) {
+          const units = async () =>
+            (
+              await db.query("select unit_number,notes,active from property_units where company_id=$1 and module=$2", [
+                companyId,
+                module,
+              ])
+            ).rows;
+          expect(await units()).toEqual([
+            { unit_number: "U1", notes: action === "edit" ? "New notes" : null, active: action !== "delete" },
+          ]);
+          await expect(post.run()).rejects.toThrow();
+          await db.query("rollback to before_write");
+          expect((await units()).length).toBe(action === "create" ? 0 : 1);
+          return;
+        }
         if (optional && action === "create") {
           expect((await db.query("select total_amount from vouchers where company_id=$1", [companyId])).rows).toEqual([
             { total_amount: "10.00" },

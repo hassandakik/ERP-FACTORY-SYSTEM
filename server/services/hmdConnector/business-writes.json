@@ -375,5 +375,89 @@
       "mod_factory"
     ],
     "permission": "factory.accounting"
+  },
+  {
+    "resource": "erp.rentals",
+    "action": "create",
+    "routeId": "POST /api/erp/rental/units#1",
+    "features": [
+      "mod_erp"
+    ],
+    "permission": "properties.units"
+  },
+  {
+    "resource": "erp.rentals",
+    "action": "edit",
+    "routeId": "PATCH /api/erp/rental/units/:id#1",
+    "features": [
+      "mod_erp"
+    ],
+    "permission": "properties.units"
+  },
+  {
+    "resource": "erp.rentals",
+    "action": "delete",
+    "routeId": "DELETE /api/erp/rental/units/:id#1",
+    "features": [
+      "mod_erp"
+    ],
+    "permission": "properties.units"
+  },
+  {
+    "resource": "factory.rentals",
+    "action": "create",
+    "routeId": "POST /api/factory/rental/units#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "properties.units"
+  },
+  {
+    "resource": "factory.rentals",
+    "action": "edit",
+    "routeId": "PATCH /api/factory/rental/units/:id#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "properties.units"
+  },
+  {
+    "resource": "factory.rentals",
+    "action": "delete",
+    "routeId": "DELETE /api/factory/rental/units/:id#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "properties.units"
+  },
+  {
+    "resource": "erp.parties",
+    "action": "create",
+    "routeId": "POST /api/customers#1",
+    "features": [
+      "mod_erp",
+      "page_customers"
+    ],
+    "permission": "erp.customers"
+  },
+  {
+    "resource": "erp.parties",
+    "action": "edit",
+    "routeId": "PUT /api/customers/:id#1",
+    "features": [
+      "mod_erp",
+      "page_customers"
+    ],
+    "permission": "erp.customers"
+  },
+  {
+    "resource": "erp.suppliers.edit",
+    "action": "edit",
+    "routeId": "PATCH /api/suppliers/:id#1",
+    "features": [
+      "mod_erp",
+      "page_suppliers"
+    ],
+    "permission": "erp.suppliers"
   }
 ]

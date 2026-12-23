@@ -1,3 +1,5 @@
+import { partyPlan, partySchemas } from "./businessParty";
+import { rentalPlan, rentalSchemas } from "./businessRental";
 import { createJournalPlan, journalSchema } from "./businessCreateJournal";
 import { descriptionSchema, finalizePlan, finalizeSchema } from "./businessFinalize";
 import { reversalPlan, reversalSchema } from "./businessReverse";
@@ -19,6 +21,29 @@ const version = "ledger-v1";
 const prefix = "business.";
 type Spec = (typeof entries)[number];
 function adapter({ routeId, resource, action }: Spec) {
+  if ((resource === "erp.parties" || resource === "erp.suppliers.edit") && (action === "create" || action === "edit")) {
+    const change: "create" | "edit" = action;
+    return {
+      action: change,
+      schema: partySchemas[change],
+      label: change === "create" ? "create customer and zero-opening ledger" : "update contact phone",
+      plan: (db: PoolClient, u: string, c: number, input: Json) => partyPlan(db, u, c, resource, change, input),
+    };
+  }
+  if (["erp.rentals", "factory.rentals"].includes(resource) && Object.hasOwn(rentalSchemas, action)) {
+    const change = action as Change;
+    return {
+      action: change,
+      schema: rentalSchemas[change],
+      label:
+        change === "create"
+          ? "create rental unit"
+          : change === "edit"
+            ? "change rental unit notes"
+            : "deactivate rental unit without an active contract",
+      plan: (db: PoolClient, u: string, c: number, input: Json) => rentalPlan(db, u, c, resource, change, input),
+    };
+  }
   if (action === "create" && routeId === "POST /api/vouchers/with-entries#1")
     return {
       action: "create" as const,

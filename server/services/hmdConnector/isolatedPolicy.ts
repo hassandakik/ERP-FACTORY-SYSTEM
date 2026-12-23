@@ -60,7 +60,7 @@ function permitsRemaining({ companyType, locationId }: Access, rule: Rule) {
 }
 function permitsCompany(access: Access, rule: Rule) {
   if (rule.id.startsWith("business.")) {
-    const group = rule.permission.split(".")[0];
+    const group = rule.resource.split(".")[0];
     return (
       access.role === "Admin" &&
       !access.customType &&
@@ -125,7 +125,11 @@ async function permitsFeatures(scope: Scope) {
   if (!/^(phase9|phase10|phase11|business)\./.test(rule.id) || !rule.features?.length) return true;
   if (!(await allowErpFeatures(client, access, rule.features, rule.id.startsWith("business.") && scope.approval)))
     return false;
-  if (rule.id.startsWith("phase9.") || rule.permission.startsWith("factory.")) {
+  if (
+    rule.id.startsWith("phase9.") ||
+    rule.permission.startsWith("factory.") ||
+    (rule.id.startsWith("business.") && rule.resource.startsWith("factory."))
+  ) {
     const denied = await client.query(
       "select 1 from factory_user_profiles where company_id=$1 and user_id=$2 and (not has_factory_access or hide_all_costs or cardinality(hidden_cost_fields)>0) for share",
       [intent.companyId, id]
