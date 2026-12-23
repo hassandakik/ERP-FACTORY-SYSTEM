@@ -251,13 +251,33 @@ describe("edit contract info", () => {
       expect(row.tenant_name).toBe("Tenant");
     }));
 
-  it("moves the start date, cleans earlier months and restores zeroed paid months", () =>
+  it("refuses to move paid periods without reconciliation and preserves all ledger rows", () =>
+    withFactoryWorld(async (w) => {
+      const unitId = await unit(w);
+      const id = await contract(w, unitId);
+      await ledgerRow(w, id, unitId, 2026, 1, "100", "0");
+      await ledgerRow(w, id, unitId, 2026, 2, "100", "60");
+      await ledgerRow(w, id, unitId, 2026, 4, "0", "100");
+      const snapshot = () => w.q("SELECT * FROM property_monthly_ledger WHERE contract_id = $1 ORDER BY id", [id]);
+      const before = await snapshot();
+      const res = await w.agent
+        .patch(`${BASE}/contracts/${id}/info`)
+        .send({ tenantName: "Renamed", startDate: "2026-03-01" });
+      expect(res.status).toBe(409);
+      expect(res.body.message).toMatch(/reconciliation/);
+      expect(await snapshot()).toEqual(before);
+      const [row] = await w.q("SELECT tenant_name, start_date::text AS start FROM property_contracts WHERE id=$1", [
+        id,
+      ]);
+      expect(row).toEqual({ tenant_name: "Tenant", start: "2026-01-01" });
+    }));
+
+  it("moves an unpaid lease and cleans only earlier months", () =>
     withFactoryWorld(async (w) => {
       const unitId = await unit(w);
       const id = await contract(w, unitId);
       const unpaidEarly = await ledgerRow(w, id, unitId, 2026, 1, "100", "0");
-      const paidEarly = await ledgerRow(w, id, unitId, 2026, 2, "100", "60");
-      const zeroedLater = await ledgerRow(w, id, unitId, 2026, 4, "0", "100");
+      const unpaidLater = await ledgerRow(w, id, unitId, 2026, 4, "100", "0");
       const res = await w.agent.patch(`${BASE}/contracts/${id}/info`).send({
         tenantName: "Renamed",
         startDate: "2026-03-01",
@@ -272,8 +292,7 @@ describe("edit contract info", () => {
         [id]
       );
       expect(rows.find((r) => r.id === unpaidEarly)).toBeUndefined();
-      expect(rows.find((r) => r.id === paidEarly)?.e).toBe("0.00");
-      expect(rows.find((r) => r.id === zeroedLater)?.e).toBe("100.00");
+      expect(rows.find((r) => r.id === unpaidLater)?.e).toBe("100.00");
       const [c] = await w.q(
         `SELECT tenant_name, start_date::text AS s, guarantee_amount::text AS g, guarantee_period, is_internal
            FROM property_contracts WHERE id = $1`,

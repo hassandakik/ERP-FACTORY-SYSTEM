@@ -2,7 +2,7 @@
  * Location Inventory: the location grid, a location's stock-group summary with
  * its quantity and value totals, and the filters that narrow it.
  */
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../pageHarness";
 import { openLocation, openLocationInventory, openWarehouseGroups, SHOP, WAREHOUSE } from "./locationInventoryPage";
 
@@ -153,8 +153,8 @@ describe("Location Inventory – locations and stock groups", () => {
   it("compares opening and closing stock when a movement period is set", async () => {
     const page = openLocationInventory();
     await openWarehouseGroups(page);
-    await page.user.type(screen.getByLabelText("Movement from"), "2026-11-01");
-    await page.user.type(screen.getByLabelText("Movement to"), "2026-11-30");
+    fireEvent.change(screen.getByLabelText("Movement from"), { target: { value: "2026-11-01" } });
+    fireEvent.change(screen.getByLabelText("Movement to"), { target: { value: "2026-11-30" } });
 
     await waitFor(() =>
       expect(

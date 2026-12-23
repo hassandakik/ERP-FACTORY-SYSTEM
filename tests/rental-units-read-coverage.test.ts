@@ -108,7 +108,7 @@ describe("rental units read", () => {
       await payment(w, c, "900", { ledgerRowId: jan, date: "2026-04-01" }); // future posted: excluded as of March
       await payment(w, c, "100", { ledgerRowId: jan, status: "SCHEDULED", date: "2026-04-01" });
 
-      const res = await units(w, "/api/factory/rental", "WAREHOUSE");
+      const res = await units(w, "/api/factory/rental", "WAREHOUSE", "2026-03-04");
       expect(res.status, JSON.stringify(res.body)).toBe(200);
       const byId = new Map(res.body.map((u: { id: number }) => [u.id, u]));
       expect(byId.get(vacant)).toMatchObject({ contract: null, outstanding: null, guaranteeRemaining: null });
@@ -123,8 +123,15 @@ describe("rental units read", () => {
         isShared: false,
       });
 
+      // The March anniversary creates a due period even before the posting job inserts its ledger row.
+      const anniversary = await units(w, "/api/factory/rental", "WAREHOUSE", "2026-03-05");
+      expect(anniversary.body.find((u: { id: number }) => u.id === unitId)).toMatchObject({
+        expectedAsOf: 300,
+        paidAsOf: 170,
+        outstanding: 130,
+      });
       await payment(w, c, "100", { ledgerRowId: jan });
-      const credit = await units(w, "/api/factory/rental", "WAREHOUSE");
+      const credit = await units(w, "/api/factory/rental", "WAREHOUSE", "2026-03-04");
       const row = credit.body.find((u: { id: number }) => u.id === unitId);
       expect(row).toMatchObject({ outstanding: 0, prepaidCredit: 70 });
     });
@@ -151,7 +158,7 @@ describe("rental units read", () => {
       await payment(w, sc, "30", { ledgerRowId: row, notes: "[Guarantee applied]" });
       await payment(w, sc, "40", { ledgerRowId: row, status: "SCHEDULED", date: "2026-05-01" });
 
-      const res = await units(w, "/api/factory/rental", "SHOP");
+      const res = await units(w, "/api/factory/rental", "SHOP", "2026-02-04");
       expect(res.status).toBe(200);
       const ids = res.body.map((u: { id: number }) => u.id);
       expect(ids).toEqual([shop, internalWarehouse, sharedUnit]);
@@ -193,7 +200,8 @@ describe("rental units read", () => {
         isInternalLeaseProjection: true,
         sourceModule: "FACTORY",
         sourceCompanyId: source,
-        expectedAsOf: 0,
+        expectedAsOf: 300,
+        outstanding: 300,
         prepaidCredit: null,
       });
       expect(warehouses.body[0].contract.id).toBe(factoryLease);

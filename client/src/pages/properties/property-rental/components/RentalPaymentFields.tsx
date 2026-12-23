@@ -49,13 +49,11 @@ export function AllocationSplit({
   currency: string;
 }) {
   return (
-    <div className="rounded-md border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 p-3 space-y-1.5">
-      <p className="text-xs font-semibold text-blue-700 dark:text-blue-300">
-        Payment will be split across {allocations.length} months
-      </p>
+    <div className="rounded-md border border-primary/30 bg-primary/5 p-3 space-y-1.5">
+      <p className="text-xs font-semibold text-primary">Payment will be split across {allocations.length} months</p>
       <div className="space-y-1">
         {allocations.map((a, i) => (
-          <div key={i} className="flex items-center justify-between text-xs text-blue-800 dark:text-blue-200">
+          <div key={i} className="flex items-center justify-between text-xs text-primary">
             <span>
               {MONTH_NAMES[a.month]} {a.year}
             </span>

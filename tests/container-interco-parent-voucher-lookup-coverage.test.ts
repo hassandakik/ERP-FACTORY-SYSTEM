@@ -184,6 +184,10 @@ describe("containerHelpersStep parent voucher lookup", () => {
         const result = await run({ ...base, legacyPoMatch: bad });
         expect(result.done === false && result.parentVoucher).toBeUndefined();
       }
+      // The verification query must fetch the third entry so an otherwise matching pair cannot pass.
+      await entry(w, unnamed, { supplier, credit: "1.00" });
+      const extraLine = await run(base);
+      expect(extraLine.done === false && extraLine.parentVoucher).toBeUndefined();
       const noSub = await run({ ...base, verifiedSubsidiaryCompanyId: 2147483000 });
       expect(noSub.done === false && noSub.parentVoucher).toBeUndefined();
     });

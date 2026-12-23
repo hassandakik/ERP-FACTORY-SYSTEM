@@ -13,14 +13,7 @@ const h = vi.hoisted(() => ({
 }));
 vi.mock("../server/storage/auth", () => ({ getCompanyById: async () => h.company }));
 vi.mock("../server/storage/accounting/exchange-rates", () => ({ getExchangeRateForDate: async () => h.rate }));
-vi.mock("../server/storage", () => ({
-  storage: {
-    getCompanyById: async () => h.company,
-    getExchangeRateForDate: async () => h.rate,
-  },
-}));
-vi.mock("../server/services/accounting/companyBusinessDate", () => ({ companyBusinessDate: async () => h.today }));
-
+import * as companyClock from "../server/services/accounting/companyBusinessDate";
 import {
   assertZmwImportPrices,
   PosZmwRateError,
@@ -38,6 +31,7 @@ import type { DbTransaction } from "../server/db";
 const ZAMBIA = { baseCurrency: "USD", displayCurrency: "ZMW" };
 
 beforeEach(() => {
+  vi.spyOn(companyClock, "companyBusinessDate").mockImplementation(async () => h.today);
   h.company = { ...ZAMBIA };
   h.rate = { rate: "26.5" };
   h.today = "2026-10-20";

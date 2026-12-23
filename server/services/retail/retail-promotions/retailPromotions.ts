@@ -126,9 +126,10 @@ export function bestPromotionForLine(
 /** All active promotions for a company (promotion sets are small and cached per checkout). */
 export async function listActiveRetailPromotions(
   companyId: number,
-  at: Date = new Date()
+  at: Date = new Date(),
+  executor: Pick<typeof db, "select"> = db
 ): Promise<RetailPromotionRow[]> {
-  const rows = await db
+  const rows = await executor
     .select()
     .from(retailPromotions)
     .where(

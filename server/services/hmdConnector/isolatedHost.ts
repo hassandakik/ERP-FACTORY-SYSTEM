@@ -1,3 +1,4 @@
+import { pendingReports } from "./reportQueue";
 import { canonical } from "hmd-system-connector/security";
 import type { HmdAccountPeriodReportConfig } from "./accountPeriodReportBinding";
 import type { PhysicalEvidence } from "./modulePhysical";
@@ -143,7 +144,14 @@ function fileAccess(
         );
       })
     );
-  return { report, file };
+  const queue = (req: Request, companyId: number, mine: boolean, cursor?: string) =>
+    file(req, companyId, async ({ employeeId }) => {
+      const tx = current.getStore();
+      const access = tx && (await identity.resolve(tx.context, employeeId, companyId));
+      if (!tx || !access || (!mine && !access.grant.approve)) throw Error("Queue denied");
+      return pendingReports(tx.context, companyId, employeeId, { policy, identity, mine, cursor });
+    });
+  return { report, file, queue };
 }
 export function createIsolatedHmdHost(config: IsolatedHostConfig) {
   const runtime = hostRuntime(config);
@@ -154,7 +162,7 @@ export function createIsolatedHmdHost(config: IsolatedHostConfig) {
   const host = createIsolatedMcpHost<PoolClient>({
     environment: "isolated",
     issuer,
-    version: "0.33.0",
+    version: "0.38.0",
     tools: registry.tools,
     wire: createNodeMcpWire(),
     security: {
@@ -175,9 +183,19 @@ export function createIsolatedHmdHost(config: IsolatedHostConfig) {
     },
     browserFactory: () => browser.consent,
   });
-  const { report, file } = fileAccess(runtime, registry, policy);
+  const { report, file, queue } = fileAccess(runtime, registry, policy);
   const mcp = createNodeMcpHandler<Request, Response>(host, { resolveBrowserContext: browser.context });
   async function handler(req: Request, res: Response, next?: () => void) {
+    const inbox = /^\/hmd\/reports\/([1-9]\d{0,9})\/(pending|mine)(?:\/([a-f0-9]{64}))?$/.exec(req.url);
+    if (inbox) {
+      res.set("Cache-Control", "private, no-store");
+      try {
+        res.json(await queue(req, Number(inbox[1]), inbox[2] === "mine", inbox[3]));
+      } catch {
+        res.sendStatus(403);
+      }
+      return;
+    }
     const route = /^\/hmd\/reports\/([1-9]\d{0,9})\/([a-f0-9-]{36})$/.exec(req.url);
     if (!route) return mcp(req, res, next);
     res.set("Cache-Control", "private, no-store").set("X-Content-Type-Options", "nosniff");

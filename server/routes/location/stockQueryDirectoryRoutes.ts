@@ -1,15 +1,15 @@
 import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
-import { db } from "../../db";
+
 import { requireAuth, requireNonPOS } from "../../auth";
 import { stockItems } from "@shared/schema";
-import { and, eq, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, isNull, or, type SQL } from "drizzle-orm";
 import { stockQueryDirectoryContract } from "@shared/stockQueryDirectoryHeaders";
 import {
   stockQueryDirectoryConditions,
   stockQueryDirectoryFacet,
-  stockQueryDirectoryOrder,
+  stockQueryDirectoryPage,
 } from "../../services/inventory/stockQueryDirectoryQuery";
 import { requirePageAccess, requirePermission } from "../../lib/permissionMiddleware";
 
@@ -54,19 +54,7 @@ export function registerStockQueryDirectoryRoutes(app: Express) {
         return sendStockQueryFacet(req, res, baseConditions, headers);
       }
       const where = and(...baseConditions, ...stockQueryDirectoryConditions(headers));
-      const [countRows, data] = await Promise.all([
-        db
-          .select({ total: sql<number>`count(*)::int` })
-          .from(stockItems)
-          .where(where),
-        db
-          .select({ id: stockItems.id, code: stockItems.code, name: stockItems.name, active: stockItems.active })
-          .from(stockItems)
-          .where(where)
-          .orderBy(...stockQueryDirectoryOrder(headers))
-          .limit(pageSize)
-          .offset(offset),
-      ]);
+      const [countRows, data] = await stockQueryDirectoryPage(where, headers, pageSize, offset);
       const total = countRows[0]?.total ?? 0;
       return res.json({ data, page, pageSize, total, totalPages: Math.ceil(total / pageSize) });
     } catch (error: unknown) {
@@ -123,19 +111,7 @@ function registerOfflineStockQueryPageRoute(app: Express) {
             )
           );
         const where = and(...baseConditions, ...stockQueryDirectoryConditions(headers));
-        const [countRows, data] = await Promise.all([
-          db
-            .select({ total: sql<number>`count(*)::int` })
-            .from(stockItems)
-            .where(where),
-          db
-            .select({ id: stockItems.id, code: stockItems.code, name: stockItems.name, active: stockItems.active })
-            .from(stockItems)
-            .where(where)
-            .orderBy(...stockQueryDirectoryOrder(headers))
-            .limit(pageSize)
-            .offset((page - 1) * pageSize),
-        ]);
+        const [countRows, data] = await stockQueryDirectoryPage(where, headers, pageSize, (page - 1) * pageSize);
         const total = countRows[0]?.total ?? 0;
         res.setHeader("Cache-Control", "private, no-store");
         return res.json({

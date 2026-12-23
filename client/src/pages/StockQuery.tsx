@@ -127,7 +127,8 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
   const hasSearch = debouncedSearch.trim().length > 0;
   const totalResults = isFactory ? items.length : (pagedStockItems?.total ?? 0);
 
-  const renderStockQueryResults = () => isError ? (
+  const renderStockQueryResults = () =>
+    isError ? (
       <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-20" />
     ) : items.length === 0 && (isFactory || !headerFilters) ? (
       <EmptyState
@@ -225,7 +226,9 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
             </div>
           ))}
         </div>
-      ) : renderStockQueryResults()}
+      ) : (
+        renderStockQueryResults()
+      )}
     </div>
   );
 }

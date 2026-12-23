@@ -1,3 +1,4 @@
+import { parsePurchaseOrderUpload } from "@/lib/api/parsePurchaseOrderUpload";
 // Extracted from ./POImport.tsx to keep that module under the source-size cap.
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -130,12 +131,7 @@ export function usePOParseValidation({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (formData: FormData) => {
       requireLive();
-      const res = await fetch(API.poImport.parse.path, { method: "POST", body: formData });
-      if (!res.ok) {
-        const error = await res.json();
-        throw new Error(error.message || "Failed to parse file");
-      }
-      return await res.json();
+      return parsePurchaseOrderUpload(formData);
     },
     onSuccess: (data) => {
       reviewDraft.forgetCurrentDraft();

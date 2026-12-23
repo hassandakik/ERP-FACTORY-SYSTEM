@@ -1,3 +1,10 @@
+import { createHmdCurrentStateSourceBindings } from "../server/services/hmdConnector/reportSourceBindings";
+import { readHeldSource } from "../server/services/hmdConnector/reportSelections";
+import { selectedReportBindings } from "../server/services/hmdConnector/reportSelections";
+import { withCurrentGrant } from "../server/services/hmdConnector/accountPeriodReportBinding";
+import { runWithPinnedDbClient } from "../server/lib/pinnedDbClient";
+import type { Json } from "hmd-system-connector/security";
+import type { ReportPage } from "hmd-system-connector/reports";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -76,7 +83,7 @@ describe("HMD canonical account-period report on migrated PostgreSQL", () => {
     enableReports();
     const world = await seedWorld();
     const accountId = await world.one(
-      "INSERT INTO ledger_accounts (company_id, code, name, account_type) VALUES ($1, $2, 'Synthetic period cash', 'Asset') RETURNING id",
+      "INSERT INTO ledger_accounts (company_id, code, name, account_type, opening_balance_side,opening_balance_currency) VALUES ($1, $2, 'Synthetic period cash', 'Cash','Dr','USD') RETURNING id",
       [world.companyId, `HMD-RPT-${randomUUID().slice(0, 8)}`]
     );
     const counterpartyId = await world.one(
@@ -181,6 +188,122 @@ describe("HMD canonical account-period report on migrated PostgreSQL", () => {
       familyId: "hmd-report-family",
       resource: "https://hmd-test.invalid/mcp",
     };
+    await world.q(
+      "INSERT INTO report_manual_input_history(company_id,template_id,input_key,revision,value,effective_at,reason,created_by) VALUES ($1,$2,'sample',1,$3,'2026-02-01','Synthetic period input',$4)",
+      [world.companyId, templateId, JSON.stringify({ kind: "text", text: "February" }), world.userId]
+    );
+    const dest = await world.one(
+      "insert into companies(code,name,company_type,base_currency) values($1,'Linked','erp','USD') returning id",
+      [randomUUID().slice(0, 12)]
+    );
+    await world.q("insert into user_company_roles(user_id,company_id,role) values($1,$2,'Developer')", [
+      world.userId,
+      dest,
+    ]);
+    const linked = await world.one(
+      "insert into ledger_accounts(company_id,code,name,account_type) values($1,'Mirror','Counterparty','Asset') returning id",
+      [dest]
+    );
+    const link = await world.one(
+      "insert into intercompany_account_links(source_company_id,source_ledger_account_id,dest_company_id,dest_ledger_account_id) values($1,$2,$3,$4) returning id",
+      [world.companyId, accountId, dest, linked]
+    );
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+      await client.query("select set_config('app.current_company_id',$1,true)", [String(world.companyId)]);
+      await runWithPinnedDbClient(client, () =>
+        withCurrentGrant({ ownerCompanyId: world.companyId }, actor, async (grant) => {
+          const sources = createPhase11Reporting({
+            environment: "isolated",
+            productionEnabled: false,
+            erpCommit: ERP_REVIEW,
+            bindings: createHmdCurrentStateSourceBindings({
+              erpCommit: ERP_REVIEW,
+              principalUserId: actor.employeeId,
+              apiGrant: grant,
+              readHeld: readHeldSource,
+            }),
+          });
+          for (const { operation: source } of sources.tools) {
+            const result = await source.execute(client, actor, {
+              companyId: world.companyId,
+              operationId: source.id,
+              version: source.version,
+              action: "export",
+              resource: source.resource,
+              risk: "read",
+              input: { limit: 10, offset: 0, format: "json", filters: {} },
+              idempotencyKey: null,
+            });
+            expect(result).toMatchObject({ companyId: world.companyId, rows: [] });
+          }
+          const read = async (suffix: string, filters: Json) => {
+            const reports = createPhase11Reporting({
+              environment: "isolated",
+              productionEnabled: false,
+              erpCommit: ERP_REVIEW,
+              bindings: selectedReportBindings(ERP_REVIEW, grant),
+            });
+            const op = reports.tools.find((t) => t.name === "hmd_report_" + suffix)?.operation;
+            if (!op) throw Error("Missing selection");
+            return (await op.execute(client, actor, {
+              companyId: world.companyId,
+              operationId: op.id,
+              version: op.version,
+              action: "export",
+              resource: op.resource,
+              risk: "read",
+              input: { limit: 100, offset: 0, format: "json", filters },
+              idempotencyKey: null,
+            })) as ReportPage;
+          };
+          const selection = { accountKind: "ledger", recordIds: [accountId], from, asOf };
+          expect((await read("balances", selection)).rows[0].data).toMatchObject({
+            closing: "125.30",
+            periodCredit: "15.05",
+            periodDebit: "40.10",
+          });
+          expect((await read("statement", selection)).rows.map((r) => r.data.runningBalance)).toEqual([
+            "100.25",
+            "140.35",
+            "125.30",
+            "125.30",
+          ]);
+          expect((await read("voucher_lines", { from, asOf })).rows).toHaveLength(4);
+          expect(
+            (
+              await read("fx_closing", {
+                asOf,
+                accounts: [{ accountKind: "ledger", accountId }],
+                fxClosing: { mode: "translated-usd", maxRateAgeDays: 30 },
+              })
+            ).rows
+          ).toHaveLength(1);
+          expect(
+            (
+              await read("manual_inputs", {
+                asOf,
+                manualInputs: { templateId, entries: [{ key: "sample", kind: "text" }] },
+              })
+            ).rows[0].data
+          ).toMatchObject({ inputKey: "sample", revision: 1 });
+          expect((await read("property_payments", { from, asOf })).rows).toEqual([]);
+          expect((await read("sp_offloads", { from, asOf })).rows).toEqual([]);
+          expect(
+            (await read("intercompany_links", { destinationCompanyId: dest, recordIds: [link] })).rows[0].data
+          ).toMatchObject({ sourceAccountId: accountId, destinationAccountId: linked });
+          await expect(read("balances", { ...selection, companyId: world.companyId + 1 })).rejects.toThrow();
+          await expect(read("statement", { ...selection, recordIds: [accountId, counterpartyId] })).rejects.toThrow();
+          await expect(
+            read("intercompany_links", { destinationCompanyId: world.companyId + 100000, recordIds: [1] })
+          ).rejects.toThrow();
+        })
+      );
+    } finally {
+      await client.query("ROLLBACK");
+      client.release();
+    }
     const operation = layer.tools[0].operation;
     const request = {
       operationId: operation.id,

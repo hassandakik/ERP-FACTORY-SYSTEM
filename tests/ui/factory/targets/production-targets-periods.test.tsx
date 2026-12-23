@@ -120,3 +120,14 @@ describe("Production Targets — week and month", () => {
     );
   });
 });
+
+it("moves a weekly production report by a whole week", async () => {
+  const page = mountTargets({ rowsFor: weekRows });
+  await ready();
+  await choose(page, "Period", "Weekly");
+  await waitFor(() => expect(trackingQueries(page)).toContain(dayQuery("2026-11-16", "2026-11-22", "weekly")));
+  const previous = screen.getByRole("button", { name: "Previous week" });
+  await waitFor(() => expect(previous).toBeEnabled());
+  await page.user.click(previous);
+  await waitFor(() => expect(trackingQueries(page)).toContain(dayQuery("2026-11-09", "2026-11-15", "weekly")));
+});

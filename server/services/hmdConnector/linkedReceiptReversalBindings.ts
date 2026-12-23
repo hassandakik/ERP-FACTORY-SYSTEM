@@ -1,3 +1,4 @@
+import { periodicCorrection } from "./periodicCorrection";
 import { receiptRoles } from "./linkedReceiptAccess";
 import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
@@ -90,7 +91,8 @@ function correctionInput(request: LinkedReceiptReversalRequest): CorrectLinkedRe
     action: "reverse",
     postingDate: request.postingDate,
     reason: request.reason,
-    confirmedLocalChargeCorrection: false,
+    confirmedLocalChargeCorrection: request.confirmedLocalChargeCorrection === true,
+    localChargeEvidence: request.localChargeEvidence,
   };
 }
 
@@ -122,6 +124,14 @@ async function planTx(
 ): Promise<ReadyLinkedReceiptReversalPlan> {
   const access = await accessTx(database, actor, companyId, request.tradeId);
   if (!access) throw new Error("HMD linked receipt reversal access denied");
+  if (request.periodicVersion) {
+    const plan = await scoped(access, () =>
+      withCommittedHistoricalLifecycleTx(database, access.trade, access.identity, "receipt-correction", () =>
+        periodicCorrection(database, access.trade, actor, request)
+      )
+    );
+    return { ...plan.effect, effectRevision: revision({ request, ready: plan.effect, proof: plan.proof }) };
+  }
   const effect = await scoped(access, () =>
     withCommittedHistoricalLifecycleTx(database, access.trade, access.identity, "receipt", () =>
       planLinkedReceiptReversalTx(database, access.trade, correctionInput(request), access.identity)
@@ -157,6 +167,17 @@ async function reverseLinkedReceiptAtomically(
   if (!access) throw new Error("HMD linked receipt reversal access denied");
   const fresh = await planTx(database, actor, companyId, approval.request);
   if (!same(fresh, approval.canonicalPlan)) throw new Error("HMD linked receipt reversal plan changed");
+  if (fresh.accountingBasis === "historical-periodic") {
+    await scoped(access, () =>
+      withCommittedHistoricalLifecycleTx(database, access.trade, access.identity, "receipt-correction", async () => {
+        const plan = await periodicCorrection(database, access.trade, actor, approval.request);
+        if (fresh.effectRevision !== revision({ request: approval.request, ready: plan.effect, proof: plan.proof }))
+          throw new Error("Periodic receipt changed");
+        await plan.apply();
+      })
+    );
+    return { receiptId: `linked-periodic-reversal-${fresh.receiptId}` };
+  }
   const result = await scoped(access, () =>
     correctLinkedReceiptTx(database, access.trade, correctionInput(approval.request), access.identity)
   );
@@ -198,13 +219,17 @@ async function readReversalEvent(database: DbTransaction, fresh: ReadyLinkedRece
     event.relationshipId !== fresh.relationshipId ||
     !payload ||
     typeof payload.receiptReversalVoucherId !== "number" ||
-    payload.localReversalVoucherId !== null ||
+    !validLocalVoucher(fresh.originalVouchers.length, payload.localReversalVoucherId) ||
     !Array.isArray(payload.movementIds) ||
     payload.movementIds.length !== fresh.rows.length
   )
     throw new Error("HMD linked receipt reversal audit readback failed");
 
-  return { receiptReversalVoucherId: payload.receiptReversalVoucherId, movementIds: payload.movementIds };
+  return {
+    localId: localVoucherId(payload.localReversalVoucherId),
+    receiptReversalVoucherId: payload.receiptReversalVoucherId,
+    movementIds: payload.movementIds,
+  };
 }
 
 async function verifyReversalVouchers(
@@ -212,7 +237,9 @@ async function verifyReversalVouchers(
   fresh: ReadyLinkedReceiptReversalPlan,
   payload: Awaited<ReturnType<typeof readReversalEvent>>
 ) {
-  const voucherIds = [fresh.originalVouchers[0].voucherId, payload.receiptReversalVoucherId];
+  const ids = [payload.receiptReversalVoucherId, ...(payload.localId === null ? [] : [payload.localId])];
+  const voucherIds = [...fresh.originalVouchers.map((v) => v.voucherId), ...ids];
+  if (new Set(voucherIds).size !== voucherIds.length) throw new Error("Duplicate reversal journal");
   const voucherRows = await database
     .select({
       id: vouchers.id,
@@ -225,28 +252,24 @@ async function verifyReversalVouchers(
     .from(vouchers)
     .innerJoin(voucherEntries, eq(voucherEntries.voucherId, vouchers.id))
     .where(and(eq(vouchers.companyId, fresh.destinationCompanyId), inArray(vouchers.id, voucherIds)));
-  const original = voucherRows.filter((row) => row.id === fresh.originalVouchers[0].voucherId);
-  const reversal = voucherRows.filter((row) => row.id === payload.receiptReversalVoucherId);
-  const exact = (
-    rows: typeof voucherRows,
-    expected: ReadyLinkedReceiptReversalPlan["originalVouchers"][number]["lines"]
-  ) =>
-    rows.length === expected.length &&
-    expected.every((line) =>
-      rows.some(
+  const verify = (id: number, lines: ReadyLinkedReceiptReversalPlan["originalVouchers"][number]["lines"]) => {
+    const remaining = voucherRows.filter((row) => row.id === id);
+    for (const line of lines) {
+      const index = remaining.findIndex(
         (row) =>
           row.accountId === line.accountId &&
-          new Decimal(line.side === "debit" ? (row.debit ?? "0") : (row.credit ?? "0")).eq(line.amount) &&
-          new Decimal(line.side === "debit" ? (row.credit ?? "0") : (row.debit ?? "0")).isZero()
-      )
-    );
-  if (
-    !exact(original, fresh.originalVouchers[0].lines) ||
-    !exact(reversal, fresh.reversalVouchers[0].lines) ||
-    original.some((row) => row.deletedAt !== null) ||
-    reversal.some((row) => row.deletedAt !== null || row.reversalOfVoucherId !== null)
-  )
-    throw new Error("HMD linked receipt reversal voucher readback failed");
+          row.deletedAt === null &&
+          row.reversalOfVoucherId === null &&
+          new Decimal(row.debit ?? 0).eq(line.side === "debit" ? line.amount : 0) &&
+          new Decimal(row.credit ?? 0).eq(line.side === "credit" ? line.amount : 0)
+      );
+      if (index < 0) throw new Error("HMD linked receipt reversal voucher readback failed");
+      remaining.splice(index, 1);
+    }
+    if (remaining.length) throw new Error("Extra receipt journal entries");
+  };
+  fresh.originalVouchers.forEach((v) => verify(v.voucherId, v.lines));
+  fresh.reversalVouchers.forEach((v, i) => verify(ids[i], v.lines));
 }
 
 async function verifyReversalStock(
@@ -288,4 +311,10 @@ async function verifyReversalStock(
     })
   )
     throw new Error("HMD linked receipt reversal inventory readback failed");
+}
+function validLocalVoucher(count: number, id: unknown) {
+  return count === 2 ? typeof id === "number" : id === null;
+}
+function localVoucherId(id: unknown) {
+  return typeof id === "number" ? id : null;
 }

@@ -1,10 +1,10 @@
+import { shouldIgnoreTableShortcut } from "@/lib/keyboardActivation";
 import { locationMonthlyScopeKey } from "./locationMonthlyScopeKey";
 export { locationMonthlyScopeKey } from "./locationMonthlyScopeKey";
 // Extracted from ./LocationMonthlySummary.tsx to keep that module under the source-size cap.
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useParams } from "wouter";
 import { useBackToParent } from "@/hooks/use-back-to-parent";
-import { hasAnyOpenDialog } from "@/hooks/use-escape-back";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { getDefaultPeriodValue } from "@/components/ui/period-filter";
@@ -210,7 +210,7 @@ export function useLocationMonthlySummaryState({ posUser }: { posUser?: AuthMe }
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" || hasAnyOpenDialog() || !tableRows.length) return;
+      if (e.key === "Escape" || shouldIgnoreTableShortcut(e) || !tableRows.length) return;
 
       if (e.key === "ArrowUp" || e.key === "ArrowDown") {
         e.preventDefault();
