@@ -63,7 +63,7 @@ export function MergeHistoryTable({
                 <TableHead>Kept item</TableHead>
                 <TableHead>Merged away</TableHead>
                 <TableHead>Date</TableHead>
-                <TableHead className="w-32"></TableHead>
+                <TableHead className="w-32">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

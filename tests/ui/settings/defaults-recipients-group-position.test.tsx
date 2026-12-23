@@ -99,7 +99,9 @@ describe("Export recipients", () => {
     return (
       <RecipientsTab
         {...state}
-        emailRecipients={configured ? [{ id: 3, email: "books@example.com", created_at: "2026-12-01T10:00:00Z" }] : []}
+        emailRecipients={
+          configured ? [{ id: 3, email: "books@example.com", active: true, created_at: "2026-12-01T10:00:00Z" }] : []
+        }
         waGroups={configured ? [group] : []}
         waRecipients={configured ? [group, contact] : []}
         dailyWaGroup={configured ? group : undefined}

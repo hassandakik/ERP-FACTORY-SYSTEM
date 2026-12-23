@@ -176,6 +176,7 @@ export function WhatsAppExportSectionContent({
                   <XCircle className="h-4 w-4 text-muted-foreground" />
                 )}
                 <Switch
+                  aria-label={r.name}
                   checked={r.active}
                   onCheckedChange={(v) => toggleActive.mutate({ id: r.id, active: v })}
                   data-testid={`switch-wa-recipient-${r.id}`}

@@ -54,7 +54,8 @@ export function useWhatsAppExportSectionState() {
   const saveSettings = useMutation({
     mutationFn: () =>
       apiRequest("PUT", "/api/whatsapp/settings", {
-        instanceId,
+        // The field shows the saved ID until it is edited, so save what it shows.
+        instanceId: instanceId || settings?.instanceId || "",
         apiToken,
         enabled: settings?.enabled ?? false,
       }),
