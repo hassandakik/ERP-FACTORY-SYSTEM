@@ -35,7 +35,7 @@ function getSavedPos(): { x: number; y: number } {
 }
 
 /** Saves the notes text; `needsSaving` stays true after a refused save, so closing the panel tries again. */
-function useSaveNotes(loadedContent: string) {
+function useSaveNotes(loaded: NotesData | undefined) {
   const { toast } = useToast();
   const [savedRecently, setSavedRecently] = useState(false);
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -53,7 +53,7 @@ function useSaveNotes(loadedContent: string) {
     },
     onError: (error: Error) => toast({ title: "Save failed", description: error.message, variant: "destructive" }),
   });
-  const needsSaving = (content: string) => saveMutation.isError || content !== loadedContent;
+  const needsSaving = (content: string) => saveMutation.isError || content !== (loaded?.content ?? "");
   return { saveMutation, savedRecently, needsSaving };
 }
 
@@ -140,7 +140,7 @@ export function UserNotesPanel() {
     if (data && draft === null) setDraft(data.content);
   }, [data, draft]);
 
-  const { saveMutation, savedRecently, needsSaving } = useSaveNotes(data?.content ?? "");
+  const { saveMutation, savedRecently, needsSaving } = useSaveNotes(data);
 
   const scheduleSave = useCallback(
     (value: string) => {

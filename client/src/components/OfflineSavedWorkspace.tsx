@@ -5,6 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatDateTime } from "@/lib/format";
 import { SavedWorkspaceRoutes } from "./SavedWorkspaceRoutes";
+
+const PASSPHRASE_FIELD = {
+  type: "password",
+  autoComplete: "off",
+  "aria-label": "Offline passphrase",
+  placeholder: "Offline passphrase",
+};
+
 export function OfflineSavedWorkspace() {
   const {
     generation,
@@ -57,14 +65,7 @@ export function OfflineSavedWorkspace() {
               </option>
             ))}
           </select>
-          <Input
-            type="password"
-            autoComplete="off"
-            value={passphrase}
-            onChange={(e) => setPassphrase(e.target.value)}
-            aria-label="Offline passphrase"
-            placeholder="Offline passphrase"
-          />
+          <Input {...PASSPHRASE_FIELD} value={passphrase} onChange={(e) => setPassphrase(e.target.value)} />
           <Button disabled={busy || !selected || !passphrase} type="submit">
             {busy ? "Unlocking…" : "Open saved data"}
           </Button>
