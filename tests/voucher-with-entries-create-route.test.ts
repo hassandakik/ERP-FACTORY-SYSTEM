@@ -463,7 +463,7 @@ describe("POST /api/vouchers/with-entries", () => {
         exchangeRate: "1.3",
       },
       // Both GBP legs must retain the supplied USD amounts regardless of query order.
-    entries: [
+      entries: [
         {
           ledgerAccountId: ctx.cashAccountId,
           debitAmount: "90.00",

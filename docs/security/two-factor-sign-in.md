@@ -1,21 +1,20 @@
 # Two-step verification (authenticator app)
 
-Accounts that can change money, stock, users and permissions sign in with two
-steps: their password, then a 6-digit code from an authenticator app (Google
-Authenticator, Microsoft Authenticator, 1Password, Authy or any other TOTP app).
+**You do not need an authenticator app on first sign-in by default.**
+This includes Owners, Admins and Developers in production.
 
 ## Who is asked
 
 | Who | Asked for a code? |
 |---|---|
-| Anyone holding **Owner**, **Admin** or **Developer** in any company (production default) | Yes, every password sign-in |
+| Anyone in a role explicitly listed in `TWO_FACTOR_REQUIRED_ROLES` | Yes, every password sign-in |
 | Anyone who has set up an authenticator app, whatever their role | Yes |
 | Everyone else | No |
 | Passkey sign-in where the device checked fingerprint, face or PIN | No: that already proves two things |
 | Passkey sign-in without that check, for an account that must use two steps | Refused: use password and code |
 
 `TWO_FACTOR_REQUIRED_ROLES` changes the role list (comma-separated), or `none`
-turns the role requirement off. Outside production the default is `none`.
+turns the role requirement off. In every environment the default is `none`.
 Source: `server/services/security/twoFactorPolicy.ts`.
 
 ## What the person sees
