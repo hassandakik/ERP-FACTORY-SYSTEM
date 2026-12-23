@@ -167,14 +167,14 @@ function SaveGroupButton({
   picked,
   name,
 }: {
-  mutation: UseMutationResult<unknown, Error, string | null>;
+  mutation: UseMutationResult<unknown, Error, string>;
   picked: string | null;
   name: string;
 }) {
   return (
     <Button
       size="sm"
-      onClick={() => mutation.mutate(picked)}
+      onClick={() => picked && mutation.mutate(picked)}
       disabled={!picked || mutation.isPending}
       data-testid={`button-save-${name}-wa-group`}
     >

@@ -58,7 +58,7 @@ export function useFactorySupplierReturns() {
     addManual,
   } = factorySupplierReturnsData;
 
-  const factorySupplierReturnsFileActions = useFactorySupplierReturnsFileActions({
+  const fileActions = useFactorySupplierReturnsFileActions({
     preview,
     busy,
     exporting,
@@ -82,7 +82,6 @@ export function useFactorySupplierReturns() {
     setBusy,
     rawRows,
   });
-  const { exportPreview, downloadTemplate, upload, mapRows } = factorySupplierReturnsFileActions;
   async function openBatch(id: number) {
     if (selectedBatch === id) {
       setSelectedBatch(null);
@@ -176,11 +175,9 @@ export function useFactorySupplierReturns() {
     }
   }
   return {
+    ...fileActions,
     copy,
-    downloadTemplate,
     sourceFile,
-    upload,
-    mapRows,
     busy,
     rawRows,
     suppliers,
@@ -208,7 +205,6 @@ export function useFactorySupplierReturns() {
     combined,
     totalBales,
     exporting,
-    exportPreview,
     previewSupplierId,
     changeAllocation,
     removeAllocation,

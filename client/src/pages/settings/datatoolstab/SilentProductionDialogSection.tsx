@@ -110,14 +110,8 @@ export function SilentProductionDialogSection({
           })}
           data-testid="button-silent-prod-apply"
         >
-          {silentProdApplying ? (
-            <>
-              <Loader2 className="h-4 w-4 me-2 animate-spin" />
-              Applying...
-            </>
-          ) : (
-            `Apply ${silentProdType}`
-          )}
+          {silentProdApplying && <Loader2 className="h-4 w-4 me-2 animate-spin" />}
+          {silentProdApplying ? "Applying..." : `Apply ${silentProdType}`}
         </Button>
       </div>
     </>
