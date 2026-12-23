@@ -92,7 +92,9 @@ self.addEventListener("fetch", (event) => {
     // Full-resolution banners are database-backed. Only the new namespace
     // may use offline image caching; legacy cached bundled artwork is retired.
     if (/^\/labels\/hmd-[a-z0-9-]+\.jpg$/i.test(url.pathname) && url.searchParams.get("banner") === "v3") {
-      event.respondWith(networkFirstAsset(request));
+      // The server answers banners with a validator: revalidate so an
+      // unchanged 1-2 MB image costs a 304 instead of a full download.
+      event.respondWith(networkFirstAsset(request, "no-cache"));
     } else {
       event.respondWith(fetch(request.clone(), { cache: "no-store" }).catch(() => new Response(null, { status: 503 })));
     }
@@ -285,10 +287,10 @@ async function cacheFirstHashedAsset(request, event) {
   }
 }
 
-async function networkFirstAsset(request) {
+async function networkFirstAsset(request, fetchCache = "no-store") {
   const cache = await caches.open(CACHE_VERSION);
   try {
-    const response = await fetch(request.clone(), { cache: "no-store" });
+    const response = await fetch(request.clone(), { cache: fetchCache });
     const invalidResponse = rejectHtmlAssetResponse(response);
     if (invalidResponse) return invalidResponse;
     if (response.ok) await putBounded(cache, request, response.clone());

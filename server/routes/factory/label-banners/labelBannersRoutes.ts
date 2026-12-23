@@ -27,6 +27,7 @@ import {
   type RequestSchemas,
 } from "../../../lib/validateRequest";
 import { labelImageUpload, createColorInput, uploadBannerInput, slugify, rowInfo } from "./labelBannersRoutesHelpers";
+import { sendLabelBannerImage } from "./labelBannerImageResponse";
 
 import {
   companyColor,
@@ -60,23 +61,7 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
     if (!companyId || (req.query.c !== undefined && req.query.c !== String(companyId))) return res.status(404).end();
     if (!/^[a-z0-9-]+$/.test(slug)) return res.status(404).end();
     try {
-      const [row] = await db
-        .select({ imageData: labelDesignColors.imageData })
-        .from(labelDesignColors)
-        .where(companyColor(companyId, slug));
-      if (row?.imageData) {
-        // imageData is stored as a data URL: "data:<mime>;base64,<data>"
-        const match = row.imageData.match(/^data:([^;]+);base64,(.+)$/s);
-        if (match) {
-          const mimeType = match[1];
-          const buffer = Buffer.from(match[2], "base64");
-          // The slug is mutable even when a caller supplies an old timestamp.
-          // Never let an old bundled or replaced image persist in the HTTP cache.
-          res.setHeader("Cache-Control", "no-store");
-          res.setHeader("Content-Type", mimeType);
-          return res.send(buffer);
-        }
-      }
+      if (await sendLabelBannerImage(req, res, companyId, slug)) return res;
     } catch (error) {
       logger.warn("[LabelBanners] Unable to read banner image", { error });
       res.setHeader("Cache-Control", "no-store");

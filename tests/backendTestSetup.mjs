@@ -1,6 +1,7 @@
 import supertest from "supertest";
 import { afterEach } from "vitest";
 import { pool } from "../server/db";
+import { targetsDisposableTestDatabase } from "./helpers/disposableTestDatabase.mjs";
 
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 const STATE_CHANGING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
@@ -43,7 +44,7 @@ async function cleanupGeneratedRequestIdentity(request) {
   const generatedKey = request[GENERATED_KEY];
   if (!generatedKey) return;
   request[GENERATED_KEY] = null;
-  if (!process.env.DATABASE_URL && !process.env.PGHOST) return;
+  if (!targetsDisposableTestDatabase()) return;
   try {
     await pool.query("DELETE FROM accounting_posting_requests WHERE idempotency_key = $1", [generatedKey]);
   } catch {
@@ -52,7 +53,7 @@ async function cleanupGeneratedRequestIdentity(request) {
 }
 
 afterEach(async () => {
-  if (!process.env.DATABASE_URL && !process.env.PGHOST) return;
+  if (!targetsDisposableTestDatabase()) return;
   try {
     await pool.query(
       "DELETE FROM accounting_posting_requests WHERE source_type IS DISTINCT FROM $1 AND source_type IS DISTINCT FROM $2",

@@ -23,36 +23,36 @@ export async function findReceiptAdjustmentAmbiguitySupplierIds(
          AND fc.status != 'DELETED'
          AND fc.supplier_id IS NOT NULL
      ),
-     fallback_receipts AS (
+     -- First offload date per container, each computed once. As subqueries of
+     -- fallback_receipts they re-read the company's whole daybook for every
+     -- container and adjustment, which took 9 s or more per call.
+     daybook_offloads AS MATERIALIZED (
+       SELECT CASE
+                WHEN COALESCE(fde.meta_json::jsonb->>'containerId', '') ~ '^[0-9]+$'
+                THEN (fde.meta_json::jsonb->>'containerId')::numeric
+                ELSE NULL
+              END AS container_id,
+              MIN(fde.tx_date)::date AS event_date
+       FROM factory_daybook_entries fde
+       WHERE fde.company_id = $1
+         AND fde.tx_type = 'OFFLOAD_RAW_STOCK'
+       GROUP BY 1
+     ),
+     raw_stock_offloads AS MATERIALIZED (
+       SELECT frs.container_id, MIN(frs.offloaded_at) AS offloaded_at
+       FROM factory_raw_stock frs
+       WHERE frs.company_id = $1
+         AND frs.deleted_at IS NULL
+         AND frs.container_id IS NOT NULL
+       GROUP BY frs.container_id
+     ),
+     fallback_receipts AS MATERIALIZED (
        SELECT fc.supplier_id,
-              COALESCE(
-                (
-                  SELECT MIN(fde.tx_date)::date
-                  FROM factory_daybook_entries fde
-                  WHERE fde.company_id = fc.company_id
-                    AND fde.tx_type = 'OFFLOAD_RAW_STOCK'
-                    AND CASE
-                          WHEN COALESCE(fde.meta_json::jsonb->>'containerId', '') ~ '^[0-9]+$'
-                          THEN (fde.meta_json::jsonb->>'containerId')::int
-                          ELSE NULL
-                        END = fc.id
-                ),
-                (
-                  SELECT MIN(frs.offloaded_at)::date
-                  FROM factory_raw_stock frs
-                  WHERE frs.company_id = fc.company_id
-                    AND frs.container_id = fc.id
-                    AND frs.deleted_at IS NULL
-                )
-              ) AS event_date,
-              (
-                SELECT MIN(frs.offloaded_at)
-                FROM factory_raw_stock frs
-                WHERE frs.company_id = fc.company_id
-                  AND frs.container_id = fc.id
-                  AND frs.deleted_at IS NULL
-              ) AS event_created_at
+              COALESCE(dbo.event_date, rso.offloaded_at::date) AS event_date,
+              rso.offloaded_at AS event_created_at
        FROM factory_containers fc
+       LEFT JOIN daybook_offloads dbo ON dbo.container_id = fc.id
+       LEFT JOIN raw_stock_offloads rso ON rso.container_id = fc.id
        WHERE fc.company_id = $1
          AND fc.deleted_at IS NULL
          AND fc.status != 'DELETED'
@@ -66,12 +66,7 @@ export async function findReceiptAdjustmentAmbiguitySupplierIds(
          )
          AND (
            fc.actual_received_kg::numeric > 0
-           OR EXISTS (
-             SELECT 1 FROM factory_raw_stock frs
-             WHERE frs.company_id = fc.company_id
-               AND frs.container_id = fc.id
-               AND frs.deleted_at IS NULL
-           )
+           OR rso.container_id IS NOT NULL
          )
      ),
      receipt_events AS (

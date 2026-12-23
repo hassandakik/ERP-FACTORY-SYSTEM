@@ -69,3 +69,20 @@ export async function listCompanyLabelColors(companyId: number) {
       lastModified: imageUpdatedAt?.getTime() ?? null,
     }));
 }
+
+/** When the company's banner artwork last changed, or null when it has none. */
+export async function labelBannerImageVersion(companyId: number, slug: string): Promise<Date | null> {
+  const [row] = await db
+    .select({ imageUpdatedAt: colors.imageUpdatedAt })
+    .from(colors)
+    .where(and(companyColor(companyId, slug), isNotNull(colors.imageData)));
+  return row?.imageUpdatedAt ?? null;
+}
+
+export async function readLabelBannerImage(companyId: number, slug: string) {
+  const [row] = await db
+    .select({ imageData: colors.imageData, imageUpdatedAt: colors.imageUpdatedAt })
+    .from(colors)
+    .where(companyColor(companyId, slug));
+  return row;
+}
