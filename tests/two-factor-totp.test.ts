@@ -126,8 +126,8 @@ describe("recovery codes", () => {
 });
 
 describe("two-factor policy", () => {
-  it("requires Owner, Admin and Developer in production by default, nobody elsewhere", () => {
-    expect([...twoFactorRequiredRoles({ NODE_ENV: "production" })]).toEqual(["Owner", "Admin", "Developer"]);
+  it("requires no first-login authenticator setup by default in any environment", () => {
+    expect([...twoFactorRequiredRoles({ NODE_ENV: "production" })]).toEqual([]);
     expect(twoFactorRequiredRoles({ NODE_ENV: "development" }).size).toBe(0);
     expect(twoFactorRequiredRoles({ NODE_ENV: "test" }).size).toBe(0);
   });
@@ -142,7 +142,7 @@ describe("two-factor policy", () => {
   });
 
   it("asks anyone holding a required role in any company, and anyone enrolled", () => {
-    const production = { NODE_ENV: "production" };
+    const production = { NODE_ENV: "production", TWO_FACTOR_REQUIRED_ROLES: "Admin" };
     expect(isTwoFactorRequired({ roles: ["Cashier", "Admin"], enrolled: false }, production)).toBe(true);
     expect(isTwoFactorRequired({ roles: ["Cashier", "Manager"], enrolled: false }, production)).toBe(false);
     expect(isTwoFactorRequired({ roles: [], enrolled: true }, production)).toBe(true);
