@@ -188,7 +188,7 @@ export function useStockTransferOrderFormState() {
   const detailLoading = detailPending || detailFetching;
 
   const { data: existingTransfer } = useQuery<ExistingStockTransfer | undefined>({
-    queryKey: [API.stockTransfers.root.path, editVoucherId],
+    queryKey: [API.stockTransfers.root.path, editVoucherId, "chargeDetails", selectedCompany?.id],
     queryFn: () => fetchExistingTransfer(editVoucherId),
     enabled: !!editVoucherId,
   });
