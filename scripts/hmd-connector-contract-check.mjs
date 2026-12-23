@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { checkConnectorContract, verifyAttendanceDelta, verifyFactoryIntelligenceDelta } from "./lib/hmd-connector-contract.mjs";
+import { checkConnectorContract, verifyAttendanceDelta, verifyFactoryIntelligenceDelta, verifySignInDelta } from "./lib/hmd-connector-contract.mjs";
 
 const [erp, connector] = process.argv.slice(2);
 assert.ok(erp && connector && process.argv.length === 4, "Usage: node scripts/hmd-connector-contract-check.mjs ERP_DIR CONNECTOR_DIR");
@@ -17,10 +17,13 @@ const reconciliation = read(connector,"audit/reconciliation.json");
 const navigation = read(connector,"audit/navigation.json");
 const permissionSources = read(connector,"audit/permission-sources.json");
 const attendance = read(connector,"audit/attendance-exclusions.json");
+const intelligenceReview = read(connector,"audit/factory-intelligence-exclusions.json");
 // Each reviewed delta is undone newest first, so older evidence is checked against its own bytes.
-const intelligence = verifyFactoryIntelligenceDelta(read(connector,"audit/factory-intelligence-exclusions.json"),attendance,file=>readFileSync(path.join(erp,file),"utf8"));
+const signIn = verifySignInDelta(read(connector,"audit/sign-in-exclusions.json"),[intelligenceReview,attendance],file=>readFileSync(path.join(erp,file),"utf8"));
+const intelligence = verifyFactoryIntelligenceDelta(intelligenceReview,attendance,signIn.read);
 verifyAttendanceDelta(sourceLock,reconciliation,attendance,intelligence.read);
 intelligence.apply({ lock: sourceLock, reconciliation, evidence: [navigation.sources, permissionSources.files] });
+signIn.apply(sourceLock,reconciliation);
 const facts = checkConnectorContract({
   pin,
   sourceLock,

@@ -13,3 +13,4 @@ export * from "./whatsappSchedules";
 export * from "./edgeSync";
 export * from "./edgeSyncApply";
 export * from "./clusterCoordination";
+export * from "./twoFactor";

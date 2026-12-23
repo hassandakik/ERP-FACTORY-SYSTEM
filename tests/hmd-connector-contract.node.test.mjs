@@ -5,6 +5,7 @@ import {
   checkConnectorContract,
   reconcileRoutes,
   verifyAttendanceDelta,
+  verifySignInDelta,
   verifyFactoryIntelligenceDelta,
 } from "../scripts/lib/hmd-connector-contract.mjs";
 
@@ -139,7 +140,30 @@ const intelligenceReview = {
     { path: "shared/factoryAccessRegistry.ts", previousBlobSha: sha, blobSha: "c".repeat(40) },
   ],
 };
-function check(delta, reader = read, intelligence = intelligenceReview) {
+const signInReview = {
+  base: "fixture",
+  enabled: false,
+  additions: [
+    "POST /api/auth/2fa/enroll/start#1",
+    "POST /api/auth/2fa/enroll/confirm#1",
+    "POST /api/auth/2fa/verify#1",
+  ],
+  guardChanges: [
+    ["POST /api/auth/passkey/register/options#1", "requireAuth", "requireAuth > requireFreshPasswordProof"],
+    ["POST /api/auth/passkey/register/verify#1", "requireAuth", "requireAuth > requireFreshPasswordProof"],
+    ["POST /api/auth/passkey/authenticate/verify#1", "", "limitPasskeySignIn > "],
+    ["DELETE /api/auth/passkey/:id#1", "requireAuth", "requireAuth > requireFreshPasswordProof"],
+  ].map(([id, before, after]) => ({
+    id,
+    previous: (before ? before + " > " : "") + "validateRequest > <anonymous>",
+    current: (after.endsWith("> ") ? after : after + " > ") + "validateRequest > <anonymous>",
+  })),
+  sources: [
+    { path: "config/route-access-manifest.json", blobSha: "3684eaf6b28e0551391d4a52b9ae33ff0554b86f" },
+    { path: "config/route-manifest.json", blobSha: "6d5dc4de76fed64d7334eda9f2583887c42a1d7d" },
+  ],
+};
+function check(delta, reader = read, intelligence = intelligenceReview, signIn = signInReview) {
   const lock = { erpCommit: "fixture", sources: structuredClone(sources) };
   const reconciliation = {
     sources: structuredClone(sources),
@@ -148,13 +172,19 @@ function check(delta, reader = read, intelligence = intelligenceReview) {
     reviewedAdditions: 14,
   };
   const evidence = intelligenceReview.sourceChanges.map(({ path }) => [{ path, blobSha: sha }]);
-  const undone = verifyFactoryIntelligenceDelta(intelligence, delta, reader);
+  // Newest first: two-step sign-in, then Factory Intelligence, then attendance.
+  const signedIn = verifySignInDelta(signIn, [intelligence, delta], reader);
+  const undone = verifyFactoryIntelligenceDelta(intelligence, delta, signedIn.read);
   verifyAttendanceDelta(lock, reconciliation, delta, undone.read);
   undone.apply({ lock, reconciliation, evidence });
-  return { reconciliation, evidence };
+  signedIn.apply(lock, reconciliation);
+  return { reconciliation, evidence, lock };
 }
 test("attendance exclusions preserve the original manifests and reject changed scope", () => {
-  assert.equal(check(review).reconciliation.accessRegistrations, 2681);
+  const { reconciliation, lock } = check(review);
+  assert.equal(reconciliation.accessRegistrations, 2684);
+  assert.equal(reconciliation.baselineRegistrations, 2652);
+  assert.deepEqual(lock.sources, signInReview.sources);
   assert.throws(() => check({ ...review, enabled: true }));
   assert.throws(() => check({ ...review, ids: ids.slice(1) }));
   assert.throws(() => check(review, (file) => read(file).replace("limitAttendancePush", "otherGuard")));
@@ -183,4 +213,16 @@ test("Factory Intelligence exclusions undo exactly the reviewed routes and page 
   ])
     assert.throws(() => check(review, read, { ...intelligenceReview, ...edit }), JSON.stringify(edit));
   assert.throws(() => check(review, (file) => read(file).replace("intelligence-suite/settings", "other/settings")));
+});
+
+test("two-step sign-in exclusions undo exactly the reviewed auth route changes", () => {
+  const changed = (edit) => ({ ...structuredClone(signInReview), ...edit });
+  assert.throws(() => check(review, read, changed({ enabled: true })));
+  assert.throws(() => check(review, read, changed({ additions: signInReview.additions.slice(1) })));
+  assert.throws(() =>
+    check(review, read, changed({ additions: [...signInReview.additions.slice(1), "POST /api/x#1"] }))
+  );
+  assert.throws(() => check(review, read, changed({ guardChanges: signInReview.guardChanges.slice(1) })));
+  assert.throws(() => check(review, (file) => read(file).replace("limitPasskeySignIn", "otherGuard")));
+  assert.throws(() => check(review, (file) => read(file).replace("limitTwoFactorAttempts", "otherGuard")));
 });

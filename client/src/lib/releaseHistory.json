@@ -1,5 +1,15 @@
 [
   {
+    "version": "3.37.0",
+    "date": "2026-12-23",
+    "changes": [
+      "Owner, Admin and Developer accounts now confirm sign-in with a code from an authenticator app; the first sign-in sets the app up and shows one-time recovery codes.",
+      "Owner, Admin and Developer sessions end after 2 hours without activity.",
+      "Adding or removing a passkey now asks for your password again, and passkey sign-in is rate limited.",
+      "Repeated wrong passwords lock the account across every server and survive restarts."
+    ]
+  },
+  {
     "version": "3.36.1",
     "date": "2026-12-23",
     "changes": [
