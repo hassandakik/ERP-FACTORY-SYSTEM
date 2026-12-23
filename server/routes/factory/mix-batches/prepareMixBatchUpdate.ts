@@ -2,7 +2,7 @@
 import type { Request, Response } from "express";
 import { logAudit } from "../../helpers/auditHelpers";
 import { parseId } from "../../../lib/parseId";
-import { db } from "../../../db";
+import { db, type DbTransaction } from "../../../db";
 import { factoryMixBatches, factoryMixBatchSources } from "@shared/schema";
 import { and, eq, isNull } from "drizzle-orm";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
@@ -73,40 +73,13 @@ export async function prepareMixBatchUpdate(req: Request, res: Response) {
     const updates = mixMetadataPatch(name, notes, batchDate);
     if (Object.keys(updates).length === 0) return { done: true as const, value: res.json(batch) };
     // Phase 21 (B): the write and its audit commit together.
-    const updated = await db.transaction(async (tx) => {
-      const [written] = await tx
-        .update(factoryMixBatches)
-        .set(updates)
-        .where(
-          and(
-            eq(factoryMixBatches.id, id),
-            eq(factoryMixBatches.companyId, companyId),
-            isNull(factoryMixBatches.deletedAt)
-          )
-        )
-        .returning();
-      if (!written) throw new Error("Mix batch is no longer available");
-      await logAudit(
-        {
-          userId: getSessionUserId(req),
-          username: req.session.username || getSessionUserId(req),
-          companyId,
-          action: "update",
-          tableName: "factory_mix_batches",
-          recordId: id,
-          recordIdentifier: batch.batchCode + (written.name ? ` – ${written.name}` : ""),
-          changes: {
-            ...(name !== undefined ? { name: { old: batch.name ?? null, new: written.name ?? null } } : {}),
-            ...(notes !== undefined ? { notes: { old: batch.notes ?? null, new: written.notes ?? null } } : {}),
-            ...(batchDate !== undefined
-              ? { batchDate: { old: batch.batchDate ?? null, new: written.batchDate ?? null } }
-              : {}),
-          },
-        },
-        tx
-      );
-      return written;
-    });
+    const updated = await db.transaction((tx) =>
+      updateMixMetadataTx(tx, batch, updates, {
+        userId: getSessionUserId(req),
+        username: req.session.username || getSessionUserId(req),
+      })
+    );
+
     return { done: true as const, value: res.json(updated) };
   }
   // Every real source edit requires a reviewed hash; validation is
@@ -114,7 +87,8 @@ export async function prepareMixBatchUpdate(req: Request, res: Response) {
   const sourceInputs = defined(parsedSources, "parsed mix-batch sources");
   const weightOf = (source: { weightKg: string }) => toMoney(source.weightKg);
   const ZERO = new MoneyDecimal(0);
-  const hasMixEditReviewRequired = () => req.body.confirmSourceEdit !== true || typeof req.body.sourceEditReviewHash !== "string";
+  const hasMixEditReviewRequired = () =>
+    req.body.confirmSourceEdit !== true || typeof req.body.sourceEditReviewHash !== "string";
   if (hasMixEditReviewRequired()) {
     return {
       done: true as const,
@@ -182,4 +156,42 @@ export function mixMetadataPatch(
   if (notes !== undefined) updates.notes = notes?.trim() || null;
   if (batchDate !== undefined) updates.batchDate = batchDate || null;
   return updates;
+}
+
+export async function updateMixMetadataTx(
+  tx: DbTransaction,
+  batch: typeof factoryMixBatches.$inferSelect,
+  updates: ReturnType<typeof mixMetadataPatch>,
+  actor: { userId: string; username: string }
+) {
+  const { id, companyId } = batch;
+  const { name, notes, batchDate } = updates;
+  const [written] = await tx
+    .update(factoryMixBatches)
+    .set(updates)
+    .where(
+      and(eq(factoryMixBatches.id, id), eq(factoryMixBatches.companyId, companyId), isNull(factoryMixBatches.deletedAt))
+    )
+    .returning();
+  if (!written) throw new Error("Mix batch is no longer available");
+  await logAudit(
+    {
+      userId: actor.userId,
+      username: actor.username,
+      companyId,
+      action: "update",
+      tableName: "factory_mix_batches",
+      recordId: id,
+      recordIdentifier: batch.batchCode + (written.name ? ` – ${written.name}` : ""),
+      changes: {
+        ...(name !== undefined ? { name: { old: batch.name ?? null, new: written.name ?? null } } : {}),
+        ...(notes !== undefined ? { notes: { old: batch.notes ?? null, new: written.notes ?? null } } : {}),
+        ...(batchDate !== undefined
+          ? { batchDate: { old: batch.batchDate ?? null, new: written.batchDate ?? null } }
+          : {}),
+      },
+    },
+    tx
+  );
+  return written;
 }

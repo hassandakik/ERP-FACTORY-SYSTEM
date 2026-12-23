@@ -1,6 +1,5 @@
 // Extracted from ./create.ts
-import type { Request } from "express";
-import { getClientDate } from "../../../lib/dateUtils";
+
 import { factoryRawStock, factoryMixBatches, factorySuppliers } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { getStableSupplierCost } from "../../../services/factory/rawStockStableCost";
@@ -49,7 +48,7 @@ export async function insertMixBatchTx(
     "companyId" | "hasOpeningBatch" | "openingBatchId" | "supplierSources" | "onHandOnly" | "weightOf" | "batchDate"
   >,
   tx: DbTransaction,
-  req: Request
+  actor: { today: string; userId: string; username: string }
 ) {
   // Serialize batch-code assignment with carry-forward creation.
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('factory_mix_batch_sequence'), ${companyId})`);
@@ -160,7 +159,7 @@ export async function insertMixBatchTx(
       companyId,
       supplierId,
       supplierRawStocks,
-      batchDate || getClientDate(req)
+      batchDate || actor.today
     );
     const verifyStock = async () => {
       if (onHandOnly) requireMixFifoFullyAllocated(remaining.toFixed(3), supplierId, addAllowance.toFixed(3));

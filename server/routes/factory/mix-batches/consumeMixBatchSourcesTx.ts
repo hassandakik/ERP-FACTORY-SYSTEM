@@ -1,7 +1,7 @@
 // Extracted from ./create.ts
-import type { Request } from "express";
+
 import { logAudit } from "../../helpers/auditHelpers";
-import { getClientDate } from "../../../lib/dateUtils";
+
 import { factoryContainers, factoryRawStock, factoryMixBatches, factoryMixBatchSources } from "@shared/schema";
 import { eq, and, sql, isNull } from "drizzle-orm";
 import { containerUsdRate, rawSourceUsdRate } from "../../../services/factory/bale-cost-basis/baleCostBasis";
@@ -15,7 +15,6 @@ import type { parseMixBatchCreateRequest } from "./parseMixBatchCreateRequest";
 import type { insertMixBatchTx } from "./insertMixBatchTx";
 import { storedRate } from "./insertMixBatchTx";
 import { plannerMixNameMatchesWeight } from "../../../services/factory/proveUnconsumedPlannerMix";
-import { getSessionUserId } from "../../../lib/requestContext";
 
 export async function consumeMixBatchSourcesTx(
   {
@@ -45,7 +44,7 @@ export async function consumeMixBatchSourcesTx(
   > &
     Pick<Awaited<ReturnType<typeof insertMixBatchTx>>, "mixCost" | "sourceRecords" | "batchCode">,
   tx: DbTransaction,
-  req: Request
+  actor: { today: string; userId: string; username: string }
 ) {
   for (const source of sources) {
     // Container-linked source: the rate is that specific container's own
@@ -132,12 +131,11 @@ export async function consumeMixBatchSourcesTx(
     });
   }
 
-  const settled = await mixCost.settle(tx, companyId, batchDate || getClientDate(req));
+  const settled = await mixCost.settle(tx, companyId, batchDate || actor.today);
   const dTotalWeightKg = settled.totalWeight;
   const dTotalCost = settled.totalCost;
-  const resolveInsertFactoryMixBatches = () => tx
-    .insert(factoryMixBatches)
-    .values({
+  const resolveInsertFactoryMixBatches = () =>
+    tx.insert(factoryMixBatches).values({
       companyId,
       batchCode,
       batchNumber: batchCode,
@@ -151,8 +149,7 @@ export async function consumeMixBatchSourcesTx(
       batchDate: batchDate || null,
       status: "COMPLETED",
     });
-  const [mixBatch] = await resolveInsertFactoryMixBatches()
-    .returning();
+  const [mixBatch] = await resolveInsertFactoryMixBatches().returning();
   for (const sr of sourceRecords) {
     const resolveInventorySupplierId = () => (sr.sourceBatchId != null ? null : (sr.supplierId ?? null));
     const getSourceId = () => sr.supplierId || sr.containerId || sr.sourceBatchId || null;
@@ -199,8 +196,8 @@ export async function consumeMixBatchSourcesTx(
   const created = { ...mixBatch, unvalued: settled.unvalued };
   await logAudit(
     {
-      userId: getSessionUserId(req),
-      username: getUsername(req),
+      userId: actor.userId,
+      username: actor.username,
       companyId,
       action: "create",
       tableName: "factory_mix_batches",
@@ -229,10 +226,6 @@ function getTotalCost(weight: import("decimal.js").default, costUsd: import("dec
 
 function containerSupplierId(ctnRow: { supplierId: number | null }) {
   return ctnRow?.supplierId ?? null;
-}
-
-function getUsername(req: Request) {
-  return req.session.username || getSessionUserId(req);
 }
 
 function getSupplierId(ctnSupplierId: number | null) {

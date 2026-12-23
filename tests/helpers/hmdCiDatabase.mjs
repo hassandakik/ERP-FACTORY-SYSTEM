@@ -24,10 +24,14 @@ export default async function setup(project) {
     await admin.end();
   }
 
+  const created = ["hmd_backend_ci"];
   async function cleanup() {
     const owner = new Client({ connectionString: env.DATABASE_URL });
     await owner.connect();
     try {
+      if (created.includes("hmd_ci_modules")) await owner.query("DROP DATABASE hmd_ci_modules WITH (FORCE)");
+      if (created.includes("hmd_ci_periodic")) await owner.query("DROP DATABASE hmd_ci_periodic WITH (FORCE)");
+      if (created.includes("hmd_ci_linked")) await owner.query("DROP DATABASE hmd_ci_linked WITH (FORCE)");
       await owner.query("DROP DATABASE hmd_backend_ci WITH (FORCE)");
     } finally {
       await owner.end();
@@ -46,7 +50,31 @@ export default async function setup(project) {
     } finally {
       await target.end();
     }
-    project.provide("hmdTestDatabase", url.href);
+    // Each committed Properties enrollment locks a different global parent.
+    // Clone the empty migrated schema before any suite seeds a company.
+    const provisioner = new Client({ connectionString: env.DATABASE_URL });
+    await provisioner.connect();
+    try {
+      const databases = { default: url.href };
+      await provisioner.query("CREATE DATABASE hmd_ci_linked TEMPLATE hmd_backend_ci");
+      created.push("hmd_ci_linked");
+      await provisioner.query("CREATE DATABASE hmd_ci_periodic TEMPLATE hmd_backend_ci");
+      created.push("hmd_ci_periodic");
+      await provisioner.query("CREATE DATABASE hmd_ci_modules TEMPLATE hmd_backend_ci");
+      created.push("hmd_ci_modules");
+      for (const [suite, name] of Object.entries({
+        "linked-receipt-reversal": "hmd_ci_linked",
+        "periodic-reversal": "hmd_ci_periodic",
+        modules: "hmd_ci_modules",
+      })) {
+        const isolated = new URL(url.href);
+        isolated.pathname = "/" + name;
+        databases[suite] = isolated.href;
+      }
+      project.provide("hmdTestDatabases", databases);
+    } finally {
+      await provisioner.end();
+    }
     return cleanup;
   } catch (error) {
     await cleanup();

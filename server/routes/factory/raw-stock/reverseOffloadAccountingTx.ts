@@ -1,5 +1,5 @@
 // Extracted from ./createReverseOffload.ts
-import type { Request } from "express";
+
 import Decimal from "decimal.js";
 import { and, eq, ilike, inArray, isNull, or } from "drizzle-orm";
 import {
@@ -17,7 +17,10 @@ import {
   getAuthoritativeSupplierRemainingKg,
   getLockedSupplierRate,
 } from "../../../services/factory/rawStockLockedRate";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
+import {
+  retireVouchersTx,
+  sessionRetirementActor,
+} from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import {
   REVERSAL_STATUS_MESSAGE,
   ReverseOffloadError,
@@ -30,7 +33,7 @@ export async function reverseOffloadAccountingTx(
   tx: DbTransaction,
   containerId: number,
   companyId: number,
-  req: Request
+  actor: ReturnType<typeof sessionRetirementActor>
 ) {
   // The container row is the reversal's ownership token. Locking it before
   // anything is read is what makes a double-submit safe: without it two
@@ -170,7 +173,7 @@ export async function reverseOffloadAccountingTx(
       companyId,
       voucherIds: vIds,
       reason: "factory-raw-stock-offload-reverse",
-      actor: sessionRetirementActor(req),
+      actor,
     });
   }
   // 4b. Correct the supplier's locked rate before removing this container's
@@ -192,9 +195,8 @@ export async function reverseOffloadAccountingTx(
     const supplierRemainingKgBefore = new Decimal(
       await getAuthoritativeSupplierRemainingKg(tx, companyId, container.supplierId)
     );
-    const resolveContainerRemainingKg = () => new Decimal(rawStockRow.receivedKg || "0").minus(
-      new Decimal(rawStockRow.usedKg || "0")
-    );
+    const resolveContainerRemainingKg = () =>
+      new Decimal(rawStockRow.receivedKg || "0").minus(new Decimal(rawStockRow.usedKg || "0"));
     const containerRemainingKg = resolveContainerRemainingKg();
     const supplierValueBefore = supplierRemainingKgBefore.times(currentLockedRate);
     const containerRemainingValue = containerRemainingKg.times(new Decimal(rawStockRow.costPerKgUsd || "0"));

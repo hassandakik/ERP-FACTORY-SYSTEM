@@ -61,15 +61,15 @@ async function releaseOrderBalesInBulk(tx: DbTransaction, baleIds: number[]): Pr
 // the cancel back (it used to run after commit and be non-fatal).
 async function writeCancelAuditTx(
   tx: DbTransaction,
-  req: Request,
+  actor: { userId: string; username: string },
   companyId: number,
   orderId: number,
   order: CustomerOrder
 ): Promise<void> {
   await logAudit(
     {
-      userId: getSessionUserId(req),
-      username: req.session.username || getSessionUserId(req),
+      userId: actor.userId,
+      username: actor.username,
       companyId,
       action: "update",
       tableName: "factory_customer_orders",
@@ -110,91 +110,13 @@ export function registerOrderCancelRoutes(app: Express) {
           return res.status(400).json({ message: "Only DRAFT or LOADING orders can be cancelled" });
         }
 
-        const isV5Loading = Boolean(order.proformaIdUsed && order.status === "LOADING");
-        const cancelToday = req.body?.txDate || getClientDate(req);
-        const cancelledBy = req.session?.username || "user";
-
-        const updated = await db.transaction(async (tx) => {
-          // Same ordering as every other capacity-changing writer: proforma lock
-          // first, then order/bale row locks. Cancelling releases this order's
-          // bales back to the proforma, so a scan or import racing this cancel
-          // must wait and re-read capacity rather than measure it mid-release.
-          if (order.proformaIdUsed) {
-            await acquireProformaCapacityTransactionLock(tx, {
-              companyId,
-              proformaId: order.proformaIdUsed,
-            });
-          }
-
-          const orderBales = await tx
-            .select({ baleId: customerOrderBales.baleId })
-            .from(customerOrderBales)
-            .where(eq(customerOrderBales.orderId, orderId));
-          const baleIds = orderBales.map((row) => row.baleId);
-
-          if (isV5Loading) {
-            await tx.execute(
-              sql`INSERT INTO customer_order_bales_history
-                  (original_id, order_id, bale_id, bale_reference, location_id,
-                   weight, article_code, bale_name, price_used, scanned_by)
-                SELECT id, order_id, bale_id, bale_reference, location_id,
-                       weight, article_code, bale_name, price_used, scanned_by
-                FROM customer_order_bales
-                WHERE order_id = ${orderId}`
-            );
-          }
-
-          await releaseOrderBalesInBulk(tx, baleIds);
-
-          if (isV5Loading) {
-            await tx.delete(customerOrderBales).where(eq(customerOrderBales.orderId, orderId));
-            await recalculateOrderTotals(tx, orderId);
-          }
-
-          const [cancelledOrder] = await tx
-            .update(customerOrders)
-            .set({ status: "CANCELLED", updatedAt: new Date() })
-            .where(
-              and(
-                eq(customerOrders.id, orderId),
-                eq(customerOrders.companyId, companyId),
-                eq(customerOrders.status, order.status)
-              )
-            )
-            .returning();
-
-          if (!cancelledOrder) {
-            throw new Error(ORDER_CANCEL_CONFLICT);
-          }
-
-          const [cancelCustomer] = await tx
-            .select({ legalName: customers.legalName })
-            .from(customers)
-            .where(eq(customers.id, order.customerId));
-
-          await tx
-            .delete(factoryDaybookEntries)
-            .where(
-              and(
-                eq(factoryDaybookEntries.companyId, companyId),
-                eq(factoryDaybookEntries.txType, "ORDER_CANCELLED"),
-                eq(factoryDaybookEntries.referenceId, orderId)
-              )
-            );
-
-          await writeDaybookEntry(tx, {
-            companyId,
-            txDate: cancelToday,
-            txType: "ORDER_CANCELLED",
-            referenceId: orderId,
-            description: isV5Loading
-              ? `V5 container cancelled: ${cancelCustomer?.legalName || "Customer"}, ${orderBales.length} bale link${orderBales.length !== 1 ? "s" : ""} removed. Cancelled by: ${cancelledBy}.`
-              : `Order cancelled: ${cancelCustomer?.legalName || "Customer"}, ${orderBales.length} bale${orderBales.length !== 1 ? "s" : ""} released`,
-          });
-
-          await writeCancelAuditTx(tx, req, companyId, orderId, order);
-          return cancelledOrder;
-        });
+        const userId = getSessionUserId(req);
+        const updated = await db.transaction((tx) =>
+          cancelCustomerOrderTx(tx, order, req.body?.txDate || getClientDate(req), {
+            userId,
+            username: req.session.username || userId,
+          })
+        );
 
         return res.json(updated);
       } catch (error: unknown) {
@@ -285,4 +207,95 @@ export function registerOrderCancelRoutes(app: Express) {
   // ───────────────────────────────────────────────
   // CONTAINER LOADING WORKFLOW
   // ───────────────────────────────────────────────
+}
+
+export async function cancelCustomerOrderTx(
+  tx: DbTransaction,
+  order: CustomerOrder,
+  cancelToday: string,
+  actor: { userId: string; username: string }
+) {
+  const { companyId, id: orderId } = order;
+  if (!["DRAFT", "LOADING"].includes(order.status)) throw new Error(ORDER_CANCEL_CONFLICT);
+  const isV5Loading = Boolean(order.proformaIdUsed && order.status === "LOADING");
+  const cancelledBy = actor.username;
+  // Same ordering as every other capacity-changing writer: proforma lock
+  // first, then order/bale row locks. Cancelling releases this order's
+  // bales back to the proforma, so a scan or import racing this cancel
+  // must wait and re-read capacity rather than measure it mid-release.
+  if (order.proformaIdUsed) {
+    await acquireProformaCapacityTransactionLock(tx, {
+      companyId,
+      proformaId: order.proformaIdUsed,
+    });
+  }
+
+  const orderBales = await tx
+    .select({ baleId: customerOrderBales.baleId })
+    .from(customerOrderBales)
+    .where(eq(customerOrderBales.orderId, orderId));
+  const baleIds = orderBales.map((row) => row.baleId);
+
+  if (isV5Loading) {
+    await tx.execute(
+      sql`INSERT INTO customer_order_bales_history
+                  (original_id, order_id, bale_id, bale_reference, location_id,
+                   weight, article_code, bale_name, price_used, scanned_by)
+                SELECT id, order_id, bale_id, bale_reference, location_id,
+                       weight, article_code, bale_name, price_used, scanned_by
+                FROM customer_order_bales
+                WHERE order_id = ${orderId}`
+    );
+  }
+
+  await releaseOrderBalesInBulk(tx, baleIds);
+
+  if (isV5Loading) {
+    await tx.delete(customerOrderBales).where(eq(customerOrderBales.orderId, orderId));
+    await recalculateOrderTotals(tx, orderId);
+  }
+
+  const [cancelledOrder] = await tx
+    .update(customerOrders)
+    .set({ status: "CANCELLED", updatedAt: new Date() })
+    .where(
+      and(
+        eq(customerOrders.id, orderId),
+        eq(customerOrders.companyId, companyId),
+        eq(customerOrders.status, order.status)
+      )
+    )
+    .returning();
+
+  if (!cancelledOrder) {
+    throw new Error(ORDER_CANCEL_CONFLICT);
+  }
+
+  const [cancelCustomer] = await tx
+    .select({ legalName: customers.legalName })
+    .from(customers)
+    .where(eq(customers.id, order.customerId));
+
+  await tx
+    .delete(factoryDaybookEntries)
+    .where(
+      and(
+        eq(factoryDaybookEntries.companyId, companyId),
+        eq(factoryDaybookEntries.txType, "ORDER_CANCELLED"),
+        eq(factoryDaybookEntries.referenceId, orderId)
+      )
+    );
+
+  await writeDaybookEntry(tx, {
+    companyId,
+    txDate: cancelToday,
+    txType: "ORDER_CANCELLED",
+    referenceId: orderId,
+    description: isV5Loading
+      ? `V5 container cancelled: ${cancelCustomer?.legalName || "Customer"}, ${orderBales.length} bale link${orderBales.length !== 1 ? "s" : ""} removed. Cancelled by: ${cancelledBy}.`
+      : `Order cancelled: ${cancelCustomer?.legalName || "Customer"}, ${orderBales.length} bale${orderBales.length !== 1 ? "s" : ""} released`,
+  });
+
+  await writeCancelAuditTx(tx, actor, companyId, orderId, order);
+  return cancelledOrder;
 }

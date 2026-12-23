@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -36,3 +37,36 @@ const facts = checkConnectorContract({
   blobSha: (file) => git(erp, "rev-parse", "HEAD:" + file),
 });
 console.log(JSON.stringify(facts, null, 2));
+
+// Inspect pinned data only. Do not execute code from the connector checkout.
+const business = read(connector, "audit/business-routes.json");
+const review = read(connector, "audit/action-review.json");
+const expected = review.rows.filter((row) => row.status !== "excluded");
+assert.equal(expected.length, 163);
+assert.deepEqual(
+  business.rows.map(({ id, permission }) => [id, permission]),
+  expected.map(({ id, permission }) => [id, permission])
+);
+const liveRoutes = read(erp, "config/route-access-manifest.json").routes;
+const signatures = new Set();
+const checked = new Map();
+const signature = (id) => id.replace(/#\d+$/, "");
+for (const row of business.rows) {
+  assert.equal(row.enabled, false, row.id);
+  assert.equal(row.candidates.length === 0, row.kind === "unbound", row.id);
+  for (const candidate of row.candidates) {
+    const matches = liveRoutes.filter((route) => route.id === candidate.routeId);
+    assert.equal(matches.length, 1, candidate.routeId);
+    const [route] = matches;
+    assert.equal(route.auth, "session", route.id);
+    assert.equal(route.companyScope, candidate.companyScope, route.id);
+    assert.deepEqual(route.permission === "none" ? [] : route.permission, candidate.features, route.id);
+    checked.set(route.id, route);
+    signatures.add(signature(route.id));
+  }
+}
+for (const route of liveRoutes) {
+  if (signatures.has(signature(route.id))) assert(checked.has(route.id), route.id);
+}
+const digest = createHash("sha256").update(JSON.stringify([...checked.values()])).digest("hex");
+assert.equal(digest, business.accessDigest, "Connector business action guards changed");

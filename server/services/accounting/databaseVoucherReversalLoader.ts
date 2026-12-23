@@ -22,7 +22,11 @@ export function createDatabaseVoucherReversalLoader(): VoucherReversalLoader<Dri
       const voucher = await readCompanyVoucherForUpdate(tx, companyId, voucherId);
       if (!voucher) return null;
 
-      const entries = await tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, voucherId));
+      const entries = await tx
+        .select()
+        .from(voucherEntries)
+        .where(eq(voucherEntries.voucherId, voucherId))
+        .orderBy(voucherEntries.id);
 
       const [reversalAudit] = await tx
         .select({ id: auditLog.id })

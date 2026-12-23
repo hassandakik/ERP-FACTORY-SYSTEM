@@ -53,9 +53,20 @@ export async function refreshPurchaseOrderContainerTx(
   });
 }
 
-async function updateContainerTotalsTx(
+export async function updateContainerTotalsTx(
   tx: DbTransaction,
-  edit: Parameters<typeof updateLockedPurchaseOrder>[0]["cfw1"]
+  edit: Pick<
+    Parameters<typeof updateLockedPurchaseOrder>[0]["cfw1"],
+    | "existingPO"
+    | "id"
+    | "newFreight"
+    | "newItemsTotal"
+    | "newSurcharge"
+    | "newFumigation"
+    | "newDocumentCharges"
+    | "newDiscount"
+    | "newOtherCharges"
+  >
 ) {
   const {
     existingPO,

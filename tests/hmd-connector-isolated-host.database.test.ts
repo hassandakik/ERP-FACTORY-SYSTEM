@@ -110,6 +110,8 @@ it("enforces consent, PKCE, company revocation and separate human approval for P
           ...g,
           operations: [
             ...g.operations,
+            "business.erp.accounts.create.preview",
+            "business.erp.accounts.create.post",
             "phase11.report.hmd_report_history",
             "phase11.report.hmd_report_stock_items",
             "phase11.report.hmd_report_voucher_lines",
@@ -374,6 +376,23 @@ it("enforces consent, PKCE, company revocation and separate human approval for P
     expect(denied.body.result?.structuredContent?.receiptId).toBeUndefined();
     expect(await journal("execute", exact, approved)).toMatchObject({ receiptId: posted.receiptId, replayed: true });
     await erp.checkJournal();
+    const ledger = async (suffix: string, input: object, extra: object = {}) => {
+      const r = await call("hmd_business_erp_accounts_create_" + suffix, { companyId: erp.companyId, input, ...extra });
+      expect(r.body.result, suffix).toMatchObject({ isError: false });
+      return r.body.result.structuredContent;
+    };
+    const creation = { code: "HXLED", name: "Synthetic ledger", accountType: "Asset" };
+    const ledgerPreview = (await ledger("preview", creation)).data;
+    const write = { request: creation, previewId: ledgerPreview.previewId, summary: ledgerPreview.summary };
+    const key = { idempotencyKey: "account-create-key" };
+    const proposal = await ledger("post_prepare", write, key);
+    const ledgerApproval = { approvalId: proposal.approvalId, fingerprint: proposal.fingerprint, decision: "approve" };
+    await owner.post("/review").set(journalHeaders).send({ approvalId: proposal.approvalId }).expect(200);
+    await owner.post("/decide").set(journalHeaders).send(ledgerApproval).expect(200);
+    const executeLedger = () => ledger("post_execute", write, { ...key, approvalId: proposal.approvalId });
+    const first = await executeLedger();
+    expect(first).toMatchObject({ status: "committed", replayed: false });
+    expect(await executeLedger()).toMatchObject({ receiptId: first.receiptId, replayed: true });
     await host.close();
     host = start();
     await measureReads(async () => {

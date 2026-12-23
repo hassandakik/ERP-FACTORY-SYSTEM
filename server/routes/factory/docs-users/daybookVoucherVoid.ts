@@ -16,15 +16,17 @@ import {
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
+import {
+  retireVouchersTx,
+  sessionRetirementActor,
+} from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { cancelFxAgentSettlementVoucherTx } from "../../../services/factory/fxAgentSettlementCancellation";
 import { EMPLOYEE_CASH_POSTING_SOURCE_TYPES, voucherFxRate } from "./daybookEditPolicy";
 
 type EmployeeVoucherEntry = typeof voucherEntries.$inferSelect;
 
 /** The voucher being voided, the optional real daybook row, and the request it came from. */
-export type DaybookVoidContext = {
-  req: Request;
+export type DaybookVoidContext = ({ req: Request } | { actor: { userId: string; username: string } }) & {
   companyId: number;
   voucherId: number;
   daybookEntryId: number | null;
@@ -210,8 +212,8 @@ async function readEmployeeCashFacts(tx: DbTransaction, companyId: number, vouch
 
 /** 5. Write a VOIDED audit daybook entry (no voucher reference so it won't be filtered by soft-delete logic) */
 async function writeVoidedAuditEntry(tx: DbTransaction, context: DaybookVoidContext) {
-  const { req, companyId, voucherId, voucher, today } = context;
-  const session = req.session;
+  const { companyId, voucherId, voucher, today } = context;
+  const session = "req" in context ? context.req.session : context.actor;
   const voucherTxTypeMap: Record<string, string> = { Payment: "PAYMENT", Receipt: "RECEIPT", Journal: "JOURNAL" };
   const txTypeVal = voucherTxTypeMap[voucher.voucherType] || "JOURNAL";
   const voidTxType = `${txTypeVal}_VOIDED`;
@@ -238,7 +240,7 @@ async function writeVoidedAuditEntry(tx: DbTransaction, context: DaybookVoidCont
  * daybook row, payroll/advance and employee balance effects are reversed.
  */
 export async function voidDaybookVoucherTx(tx: DbTransaction, context: DaybookVoidContext) {
-  const { req, companyId, voucherId, daybookEntryId, voucher, today } = context;
+  const { companyId, voucherId, daybookEntryId, voucher, today } = context;
   const vNum = voucher.voucherNumber || "";
   // Cancel the linked native EUR payout and USD voucher together. A generic
   // voucher retirement alone would strand the wallet movement.
@@ -246,7 +248,7 @@ export async function voidDaybookVoucherTx(tx: DbTransaction, context: DaybookVo
     tx,
     companyId,
     voucherId,
-    actor: sessionRetirementActor(req),
+    actor: "req" in context ? sessionRetirementActor(context.req) : context.actor,
     asOfDate: today,
   });
   if (fxPaymentCancelled) return fxPaymentCancelled;
@@ -261,7 +263,7 @@ export async function voidDaybookVoucherTx(tx: DbTransaction, context: DaybookVo
     companyId,
     voucherIds: [voucherId],
     reason: "factory-daybook-void",
-    actor: sessionRetirementActor(req),
+    actor: "req" in context ? sessionRetirementActor(context.req) : context.actor,
   });
 
   // 3. Delete the real daybook entry if it exists
@@ -271,13 +273,13 @@ export async function voidDaybookVoucherTx(tx: DbTransaction, context: DaybookVo
 
   await cascadeVoidByVoucherNumber(tx, companyId, vNum);
 
-  if (
+  const hasEmployeeImpact = () =>
     empEntries.length > 0 &&
     (Boolean(employeeCashPosting) ||
       vNum.startsWith("EMP-DEP-") ||
       vNum.startsWith("EMP-WD-") ||
-      vNum.startsWith("EMP-PAY-"))
-  ) {
+      vNum.startsWith("EMP-PAY-"));
+  if (hasEmployeeImpact()) {
     await reverseEmployeeCashBalances(tx, companyId, empEntries);
   }
 

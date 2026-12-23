@@ -53,7 +53,7 @@ export async function resyncPurchaseOrderVoucher({
     { done: false }
   >["freightParentVoucherNeedsUpdate"];
   tx: DbTransaction;
-  req: Request;
+  req: { session: Pick<Request["session"], "userId" | "username"> };
   newHasParentFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newHasParentFreight"];
   newFreightParentAccountId: Extract<
     ContainerFreightWriteRoutesStepResult,

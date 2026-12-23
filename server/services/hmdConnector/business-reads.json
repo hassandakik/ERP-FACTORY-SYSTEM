@@ -1,0 +1,886 @@
+[
+  {
+    "key": "business_accounts",
+    "name": "hmd_factory_accounting_view",
+    "pageId": "factory.accounting",
+    "action": "view",
+    "resource": "factory.accounting",
+    "features": [
+      "mod_factory",
+      "page_accounts",
+      "mod_accounting"
+    ],
+    "additionalResources": [],
+    "fields": [
+      "code",
+      "name",
+      "accountType"
+    ],
+    "parent": null,
+    "description": "Visible active factory ledger codes and account types",
+    "routeId": "GET /api/ledger-accounts#1",
+    "sourceFiles": [
+      {
+        "path": "shared/schema/accounting.ts",
+        "blobSha": "c22fbfcfe75231a1e1dd68be652238bc69503848"
+      }
+    ]
+  },
+  {
+    "key": "business_accounts",
+    "name": "hmd_factory_accounting_export",
+    "pageId": "factory.accounting",
+    "action": "export",
+    "resource": "factory.accounting",
+    "features": [
+      "mod_factory",
+      "page_accounts",
+      "mod_accounting",
+      "exp_excel"
+    ],
+    "additionalResources": [],
+    "fields": [
+      "code",
+      "name",
+      "accountType"
+    ],
+    "parent": null,
+    "description": "Visible active factory ledger codes and account types",
+    "routeId": "GET /api/ledger-accounts#1",
+    "sourceFiles": [
+      {
+        "path": "shared/schema/accounting.ts",
+        "blobSha": "c22fbfcfe75231a1e1dd68be652238bc69503848"
+      }
+    ]
+  },
+  {
+    "key": "business_accounts",
+    "name": "hmd_factory_vouchers_create_view",
+    "pageId": "factory.vouchers.create",
+    "action": "view",
+    "resource": "factory.accounting",
+    "features": [
+      "mod_factory",
+      "page_accounts",
+      "mod_accounting"
+    ],
+    "additionalResources": [],
+    "fields": [
+      "code",
+      "name",
+      "accountType"
+    ],
+    "parent": null,
+    "description": "Visible active factory ledger codes and account types",
+    "routeId": "GET /api/accounts/voucher-sidebar#1",
+    "sourceFiles": [
+      {
+        "path": "shared/schema/accounting.ts",
+        "blobSha": "c22fbfcfe75231a1e1dd68be652238bc69503848"
+      }
+    ]
+  },
+  {
+    "key": "business_accounts",
+    "name": "hmd_factory_accounting_create_view",
+    "pageId": "factory.accounting.create",
+    "action": "view",
+    "resource": "factory.accounting",
+    "features": [
+      "mod_factory",
+      "page_accounts",
+      "mod_accounting"
+    ],
+    "additionalResources": [],
+    "fields": [
+      "code",
+      "name",
+      "accountType"
+    ],
+    "parent": null,
+    "description": "Visible active factory ledger codes and account types",
+    "routeId": "GET /api/accounts/voucher-sidebar#1",
+    "sourceFiles": [
+      {
+        "path": "shared/schema/accounting.ts",
+        "blobSha": "c22fbfcfe75231a1e1dd68be652238bc69503848"
+      }
+    ]
+  },
+  {
+    "key": "business_voucher",
+    "name": "hmd_factory_vouchers_create_export",
+    "pageId": "factory.vouchers.create",
+    "action": "export",
+    "resource": "factory.accounting",
+    "features": [
+      "mod_factory",
+      "page_vouchers",
+      "fld_account_balances",
+      "mod_accounting",
+      "exp_excel"
+    ],
+    "additionalResources": [],
+    "fields": [
+      "number",
+      "type",
+      "date",
+      "currency",
+      "total"
+    ],
+    "parent": "voucherId",
+    "description": "Factory voucher header by voucher ID",
+    "routeId": "GET /api/vouchers/:id/view-entries#1",
+    "sourceFiles": [
+      {
+        "path": "shared/schema/erp/vouchersHelpers.ts",
+        "blobSha": "2fd91074c25b271b979faabdeca65b5b7d8d9820"
+      }
+    ]
+  },
+  {
+    "key": "business_voucher",
+    "name": "hmd_factory_vouchers_edit_view",
+    "pageId": "factory.vouchers.edit",
+    "action": "view",
+    "resource": "factory.accounting",
+    "features": [
+      "mod_factory",
+      "page_vouchers",
+      "fld_account_balances",
+      "mod_accounting"
+    ],
+    "additionalResources": [],
+    "fields": [
+      "number",
+      "type",
+      "date",
+      "currency",
+      "total"
+    ],
+    "parent": "voucherId",
+    "description": "Factory voucher header by voucher ID",
+    "routeId": "GET /api/vouchers/:id/view-entries#1",
+    "sourceFiles": [
+      {
+        "path": "shared/schema/erp/vouchersHelpers.ts",
+        "blobSha": "2fd91074c25b271b979faabdeca65b5b7d8d9820"
+      }
+    ]
+  },
+  {
+    "key": "business_voucher",
+    "name": "hmd_factory_vouchers_detail_view",
+    "pageId": "factory.vouchers.detail",
+    "action": "view",
+    "resource": "factory.accounting",
+    "features": [
+      "mod_factory",
+      "page_vouchers",
+      "fld_account_balances",
+      "mod_accounting"
+    ],
+    "additionalResources": [],
+    "fields": [
+      "number",
+      "type",
+      "date",
+      "currency",
+      "total"
+    ],
+    "parent": "voucherId",
+    "description": "Factory voucher header by voucher ID",
+    "routeId": "GET /api/vouchers/:id/view-entries#1",
+    "sourceFiles": [
+      {
+        "path": "shared/schema/erp/vouchersHelpers.ts",
+        "blobSha": "2fd91074c25b271b979faabdeca65b5b7d8d9820"
+      }
+    ]
+  },
+  {
+    "key": "business_voucher",
+    "name": "hmd_factory_vouchers_detail_export",
+    "pageId": "factory.vouchers.detail",
+    "action": "export",
+    "resource": "factory.accounting",
+    "features": [
+      "mod_factory",
+      "page_vouchers",
+      "fld_account_balances",
+      "mod_accounting",
+      "exp_excel"
+    ],
+    "additionalResources": [],
+    "fields": [
+      "number",
+      "type",
+      "date",
+      "currency",
+      "total"
+    ],
+    "parent": "voucherId",
+    "description": "Factory voucher header by voucher ID",
+    "routeId": "GET /api/vouchers/:id/view-entries#1",
+    "sourceFiles": [
+      {
+        "path": "shared/schema/erp/vouchersHelpers.ts",
+        "blobSha": "2fd91074c25b271b979faabdeca65b5b7d8d9820"
+      }
+    ]
+  },
+  {
+    "key": "business_daybook",
+    "name": "hmd_factory_daybook_view",
+    "pageId": "factory.daybook",
+    "action": "view",
+    "resource": "factory.accounting",
+    "features": [
+      "mod_factory",
+      "page_daybook",
+      "page_vouchers",
+      "fld_account_balances"
+    ],
+    "additionalResources": [],
+    "fields": [
+      "number",
+      "type",
+      "date",
+      "currency",
+      "total"
+    ],
+    "parent": "date",
+    "description": "Posted factory voucher headers on a single business date",
+    "routeId": "GET /api/factory/daybook#1",
+    "sourceFiles": [
+      {
+        "path": "shared/schema/erp/vouchersHelpers.ts",
+        "blobSha": "2fd91074c25b271b979faabdeca65b5b7d8d9820"
+      }
+    ]
+  },
+  {
+    "key": "business_daybook",
+    "name": "hmd_factory_daybook_export",
+    "pageId": "factory.daybook",
+    "action": "export",
+    "resource": "factory.accounting",
+    "features": [
+      "mod_factory",
+      "page_daybook",
+      "page_vouchers",
+      "fld_account_balances",
+      "exp_excel"
+    ],
+    "additionalResources": [],
+    "fields": [
+      "number",
+      "type",
+      "date",
+      "currency",
+      "total"
+    ],
+    "parent": "date",
+    "description": "Posted factory voucher headers on a single business date",
+    "routeId": "GET /api/factory/daybook#1",
+    "sourceFiles": [
+      {
+        "path": "shared/schema/erp/vouchersHelpers.ts",
+        "blobSha": "2fd91074c25b271b979faabdeca65b5b7d8d9820"
+      }
+    ]
+  },
+  {
+    "key": "business_sales",
+    "name": "hmd_erp_reports_analytics_view",
+    "pageId": "erp.reports.analytics",
+    "action": "view",
+    "resource": "erp.analytics",
+    "features": [
+      "mod_analytics",
+      "page_vouchers",
+      "fld_account_balances"
+    ],
+    "additionalResources": [
+      "erp.vouchers"
+    ],
+    "fields": [
+      "number",
+      "type",
+      "date",
+      "currency",
+      "total"
+    ],
+    "parent": "date",
+    "description": "ERP sales voucher amounts on a single business date",
+    "routeId": "GET /api/reports/sales#1",
+    "sourceFiles": [
+      {
+        "path": "shared/schema/erp/vouchersHelpers.ts",
+        "blobSha": "2fd91074c25b271b979faabdeca65b5b7d8d9820"
+      }
+    ]
+  },
+  {
+    "key": "business_financial",
+    "name": "hmd_erp_reports_financial_overview_view",
+    "pageId": "erp.reports.financial-overview",
+    "action": "view",
+    "resource": "erp.analytics",
+    "features": [
+      "mod_analytics",
+      "page_vouchers",
+      "fld_account_balances"
+    ],
+    "additionalResources": [
+      "erp.vouchers"
+    ],
+    "fields": [
+      "type",
+      "currency",
+      "total",
+      "count"
+    ],
+    "parent": "date",
+    "description": "ERP voucher totals grouped by type and currency for a business date",
+    "routeId": "GET /api/reports/profit-loss#1",
+    "sourceFiles": [
+      {
+        "path": "shared/schema/erp/vouchersHelpers.ts",
+        "blobSha": "2fd91074c25b271b979faabdeca65b5b7d8d9820"
+      }
+    ]
+  },
+  {
+    "key": "business_payruns",
+    "name": "hmd_erp_payroll_export",
+    "pageId": "erp.payroll",
+    "action": "export",
+    "resource": "erp.payroll",
+    "features": [
+      "mod_erp",
+      "page_payroll",
+      "exp_excel"
+    ],
+    "additionalResources": [],
+    "fields": [
+      "date",
+      "status"
+    ],
+    "parent": null,
+    "description": "Payroll run dates and statuses without employee details",
+    "routeId": "GET /api/payroll/runs#1",
+    "sourceFiles": [
+      {
+        "path": "shared/schema/erp/worker-payroll.ts",
+        "blobSha": "f70f78b205bb7ab81d1c2f80da9078ba12ebbd5f"
+      }
+    ]
+  },
+  {
+    "key": "business_erp_units",
+    "name": "hmd_erp_rentals_view",
+    "pageId": "erp.rentals",
+    "action": "view",
+    "resource": "properties.units",
+    "features": [
+      "mod_erp"
+    ],
+    "additionalResources": [],
+    "fields": [
+      "number",
+      "type",
+      "location"
+    ],
+    "parent": null,
+    "description": "Active rental units in erp mode",
+    "routeId": "GET /api/erp/rental/units#1",
+    "sourceFiles": [
+      {
+        "path": "shared/schema/properties.ts",
+        "blobSha": "af846887a880d0c307fe3ebb3897d708c089186c"
+      }
+    ]
+  },
+  {
+    "key": "business_erp_payments",
+    "name": "hmd_erp_rentals_export",
+    "pageId": "erp.rentals",
+    "action": "export",
+    "resource": "properties.units",
+    "features": [
+      "mod_erp",
+      "fld_account_balances",
+      "exp_excel"
+    ],
+    "additionalResources": [
+      "properties.payments"
+    ],
+    "fields": [
+      "date",
+      "amount",
+      "currency"
+    ],
+    "parent": "unitId",
+    "description": "Posted rental payments for a specific unit",
+    "routeId": "GET /api/erp/rental/units/:id/statement/export#1",
+    "sourceFiles": [
+      {
+        "path": "shared/schema/properties.ts",
+        "blobSha": "af846887a880d0c307fe3ebb3897d708c089186c"
+      }
+    ]
+  },
+  {
+    "key": "business_factory_units",
+    "name": "hmd_factory_rentals_view",
+    "pageId": "factory.rentals",
+    "action": "view",
+    "resource": "properties.units",
+    "features": [
+      "mod_factory"
+    ],
+    "additionalResources": [],
+    "fields": [
+      "number",
+      "type",
+      "location"
+    ],
+    "parent": null,
+    "description": "Active rental units in factory mode",
+    "routeId": "GET /api/factory/rental/units#1",
+    "sourceFiles": [
+      {
+        "path": "shared/schema/properties.ts",
+        "blobSha": "af846887a880d0c307fe3ebb3897d708c089186c"
+      }
+    ]
+  },
+  {
+    "key": "business_factory_payments",
+    "name": "hmd_factory_rentals_export",
+    "pageId": "factory.rentals",
+    "action": "export",
+    "resource": "properties.units",
+    "features": [
+      "mod_factory",
+      "fld_account_balances",
+      "exp_excel"
+    ],
+    "additionalResources": [
+      "properties.payments"
+    ],
+    "fields": [
+      "date",
+      "amount",
+      "currency"
+    ],
+    "parent": "unitId",
+    "description": "Posted rental payments for a specific unit",
+    "routeId": "GET /api/factory/rental/units/:id/statement/export#1",
+    "sourceFiles": [
+      {
+        "path": "shared/schema/properties.ts",
+        "blobSha": "af846887a880d0c307fe3ebb3897d708c089186c"
+      }
+    ]
+  },
+  {
+    "key": "business_property",
+    "name": "hmd_properties_dashboard_view",
+    "pageId": "properties.dashboard",
+    "action": "view",
+    "resource": "properties.analytics",
+    "features": [
+      "mod_properties",
+      "fld_account_balances"
+    ],
+    "additionalResources": [
+      "properties.payments"
+    ],
+    "fields": [
+      "date",
+      "currency",
+      "amount",
+      "count"
+    ],
+    "parent": null,
+    "description": "Posted property payment totals by date and currency",
+    "routeId": "GET /api/properties/rental/reconciliation#1",
+    "sourceFiles": [
+      {
+        "path": "shared/schema/properties.ts",
+        "blobSha": "af846887a880d0c307fe3ebb3897d708c089186c"
+      }
+    ]
+  },
+  {
+    "key": "business_property",
+    "name": "hmd_properties_dashboard_export",
+    "pageId": "properties.dashboard",
+    "action": "export",
+    "resource": "properties.analytics",
+    "features": [
+      "mod_properties",
+      "fld_account_balances",
+      "exp_excel"
+    ],
+    "additionalResources": [
+      "properties.payments"
+    ],
+    "fields": [
+      "date",
+      "currency",
+      "amount",
+      "count"
+    ],
+    "parent": null,
+    "description": "Posted property payment totals by date and currency",
+    "routeId": "GET /api/properties/rental/reconciliation#1",
+    "sourceFiles": [
+      {
+        "path": "shared/schema/properties.ts",
+        "blobSha": "af846887a880d0c307fe3ebb3897d708c089186c"
+      }
+    ]
+  },
+  {
+    "key": "business_raw",
+    "name": "hmd_factory_inventory_export",
+    "pageId": "factory.inventory",
+    "action": "export",
+    "resource": "factory.raw_stock",
+    "features": [
+      "mod_factory",
+      "exp_excel"
+    ],
+    "additionalResources": [],
+    "fields": [
+      "received",
+      "used"
+    ],
+    "parent": null,
+    "description": "Raw stock received and used weights in kilograms",
+    "routeId": "GET /api/factory/raw-stock#1",
+    "sourceFiles": [
+      {
+        "path": "shared/schema/factory/raw-stock-mix-helpers.ts",
+        "blobSha": "3eae86d14b1a81070cbe86aba289801365197eb0"
+      }
+    ]
+  },
+  {
+    "key": "business_invoice",
+    "name": "hmd_factory_invoicing_export",
+    "pageId": "factory.invoicing",
+    "action": "export",
+    "resource": "factory.customer_orders",
+    "features": [
+      "mod_factory",
+      "exp_excel"
+    ],
+    "additionalResources": [],
+    "fields": [
+      "number",
+      "date",
+      "status"
+    ],
+    "parent": "orderId",
+    "description": "Invoice reference and status for a customer order",
+    "routeId": "GET /api/factory/customer-orders/:id/export-excel#1",
+    "sourceFiles": [
+      {
+        "path": "shared/schema/factory/customer-orders-helpers.ts",
+        "blobSha": "9c6d63c69dbfb35999bfed4656d1d98f35cab028"
+      }
+    ]
+  },
+  {
+    "key": "business_production",
+    "name": "hmd_factory_production_reports_export",
+    "pageId": "factory.production.reports",
+    "action": "export",
+    "resource": "factory.production",
+    "features": [
+      "mod_factory",
+      "exp_excel"
+    ],
+    "additionalResources": [
+      "factory.production"
+    ],
+    "fields": [
+      "code",
+      "weight"
+    ],
+    "parent": null,
+    "description": "Finalized bales by article and weight in kilograms",
+    "routeId": "GET /api/factory/production-summary#1",
+    "sourceFiles": [
+      {
+        "path": "shared/schema/factory/raw-stock-mix.ts",
+        "blobSha": "45b6073d998d5ef0661a9b06c2fbe165369bde63"
+      }
+    ]
+  },
+  {
+    "key": "business_production",
+    "name": "hmd_factory_reports_view",
+    "pageId": "factory.reports",
+    "action": "view",
+    "resource": "factory.analytics",
+    "features": [
+      "mod_factory"
+    ],
+    "additionalResources": [
+      "factory.production"
+    ],
+    "fields": [
+      "code",
+      "weight"
+    ],
+    "parent": null,
+    "description": "Finalized bales by article and weight in kilograms",
+    "routeId": "GET /api/factory/production-summary#1",
+    "sourceFiles": [
+      {
+        "path": "shared/schema/factory/raw-stock-mix.ts",
+        "blobSha": "45b6073d998d5ef0661a9b06c2fbe165369bde63"
+      }
+    ]
+  },
+  {
+    "key": "business_production",
+    "name": "hmd_factory_reports_export",
+    "pageId": "factory.reports",
+    "action": "export",
+    "resource": "factory.analytics",
+    "features": [
+      "mod_factory",
+      "exp_excel"
+    ],
+    "additionalResources": [
+      "factory.production"
+    ],
+    "fields": [
+      "code",
+      "weight"
+    ],
+    "parent": null,
+    "description": "Finalized bales by article and weight in kilograms",
+    "routeId": "GET /api/factory/production-summary#1",
+    "sourceFiles": [
+      {
+        "path": "shared/schema/factory/raw-stock-mix.ts",
+        "blobSha": "45b6073d998d5ef0661a9b06c2fbe165369bde63"
+      }
+    ]
+  },
+  {
+    "key": "business_mix",
+    "name": "hmd_factory_mixing_view",
+    "pageId": "factory.mixing",
+    "action": "view",
+    "resource": "factory.mix_batches",
+    "features": [
+      "mod_factory"
+    ],
+    "additionalResources": [],
+    "fields": [
+      "code",
+      "status",
+      "weight"
+    ],
+    "parent": null,
+    "description": "Mix batch codes, status and weight in kilograms",
+    "routeId": "GET /api/factory/mix-batches#1",
+    "sourceFiles": [
+      {
+        "path": "shared/schema/factory/raw-stock-mix-helpers.ts",
+        "blobSha": "3eae86d14b1a81070cbe86aba289801365197eb0"
+      }
+    ]
+  },
+  {
+    "key": "business_containers",
+    "name": "hmd_factory_containers_view",
+    "pageId": "factory.containers",
+    "action": "view",
+    "resource": "factory.containers",
+    "features": [
+      "mod_factory"
+    ],
+    "additionalResources": [],
+    "fields": [
+      "number",
+      "status"
+    ],
+    "parent": null,
+    "description": "Factory container numbers and status",
+    "routeId": "GET /api/factory/containers#1",
+    "sourceFiles": [
+      {
+        "path": "shared/schema/factory/suppliers-containers.ts",
+        "blobSha": "e585967e43984efc0e159da88b3a675c82e4c1e5"
+      }
+    ]
+  },
+  {
+    "key": "business_accounts",
+    "name": "hmd_factory_containers_new_view",
+    "pageId": "factory.containers.new",
+    "action": "view",
+    "resource": "factory.containers",
+    "features": [
+      "mod_factory",
+      "page_accounts"
+    ],
+    "additionalResources": [
+      "factory.accounting"
+    ],
+    "fields": [
+      "code",
+      "name",
+      "accountType"
+    ],
+    "parent": null,
+    "description": "Active accounts for reviewing factory container entry",
+    "routeId": "GET /api/factory/containers/account-options#1",
+    "sourceFiles": [
+      {
+        "path": "shared/schema/accounting.ts",
+        "blobSha": "c22fbfcfe75231a1e1dd68be652238bc69503848"
+      }
+    ]
+  },
+  {
+    "key": "business_loads",
+    "name": "hmd_factory_loading_view",
+    "pageId": "factory.loading",
+    "action": "view",
+    "resource": "factory.containers",
+    "features": [
+      "mod_factory"
+    ],
+    "additionalResources": [
+      "factory.customer_orders"
+    ],
+    "fields": [
+      "status"
+    ],
+    "parent": "orderId",
+    "description": "Loading dispatches for a single customer order",
+    "routeId": "GET /api/factory/customer-orders/:id/loading-dispatches#1",
+    "sourceFiles": [
+      {
+        "path": "shared/schema/factory/customer-orders-helpers.ts",
+        "blobSha": "9c6d63c69dbfb35999bfed4656d1d98f35cab028"
+      }
+    ]
+  },
+  {
+    "key": "business_scans",
+    "name": "hmd_factory_loading_scan_view",
+    "pageId": "factory.loading.scan",
+    "action": "view",
+    "resource": "factory.containers",
+    "features": [
+      "mod_factory"
+    ],
+    "additionalResources": [
+      "factory.customer_orders",
+      "factory.bales"
+    ],
+    "fields": [
+      "reference",
+      "weight"
+    ],
+    "parent": "dispatchId",
+    "description": "Active bale scans for a loading dispatch",
+    "routeId": "GET /api/factory/customer-orders/:id/loading-dispatches/:dispatchId/scans#1",
+    "sourceFiles": [
+      {
+        "path": "shared/schema/factory/raw-stock-mix.ts",
+        "blobSha": "45b6073d998d5ef0661a9b06c2fbe165369bde63"
+      }
+    ]
+  },
+  {
+    "key": "business_workers",
+    "name": "hmd_factory_workers_export",
+    "pageId": "factory.workers",
+    "action": "export",
+    "resource": "factory.employees",
+    "features": [
+      "mod_factory",
+      "exp_excel"
+    ],
+    "additionalResources": [],
+    "fields": [
+      "code",
+      "name"
+    ],
+    "parent": null,
+    "description": "Active worker codes and display names without identity documents",
+    "routeId": "GET /api/factory/workers#1",
+    "sourceFiles": [
+      {
+        "path": "shared/schema/factory/workers-payroll.ts",
+        "blobSha": "9a506362d9c9ad6b1faedc4c01d0e0335d247087"
+      }
+    ]
+  },
+  {
+    "key": "business_payroll",
+    "name": "hmd_factory_payroll_export",
+    "pageId": "factory.payroll",
+    "action": "export",
+    "resource": "factory.payroll",
+    "features": [
+      "mod_factory",
+      "page_payroll",
+      "exp_pdf",
+      "exp_excel"
+    ],
+    "additionalResources": [],
+    "fields": [
+      "start",
+      "end",
+      "status"
+    ],
+    "parent": null,
+    "description": "Payroll period and processing status by payroll record",
+    "routeId": "POST /api/factory/payroll/export-excel#1",
+    "sourceFiles": [
+      {
+        "path": "shared/schema/factory/workers-payroll-helpers.ts",
+        "blobSha": "7adf971e28a2e508d23f46ea75511e00a14def20"
+      }
+    ]
+  },
+  {
+    "key": "business_products",
+    "name": "hmd_retail_products_export",
+    "pageId": "retail.products",
+    "action": "export",
+    "resource": "retail.stock_items",
+    "features": [
+      "mod_pos",
+      "exp_excel"
+    ],
+    "additionalResources": [],
+    "fields": [
+      "code",
+      "name"
+    ],
+    "parent": null,
+    "description": "Active retail product codes and names",
+    "routeId": "GET /api/retail/products#1",
+    "sourceFiles": [
+      {
+        "path": "shared/schema/retail.ts",
+        "blobSha": "6f42876616269dec6a1740eb73d47919b8199e31"
+      }
+    ]
+  }
+]

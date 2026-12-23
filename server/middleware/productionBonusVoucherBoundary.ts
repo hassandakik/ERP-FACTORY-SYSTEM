@@ -56,9 +56,12 @@ async function anyProductionBonusVoucherEntry(values: unknown[]): Promise<boolea
 }
 
 /** True when the voucher is the payment or reversal voucher of any production bonus. */
-export async function isProductionBonusVoucher(voucherId: number): Promise<boolean> {
+export async function isProductionBonusVoucher(
+  voucherId: number,
+  executor: import("../db").DatabaseOrTransaction = db
+): Promise<boolean> {
   const row = firstRow<{ found: boolean }>(
-    await db.execute(sql`
+    await executor.execute(sql`
       SELECT EXISTS (
         SELECT 1 FROM factory_target_bonus_manual_payments
          WHERE payment_voucher_id = ${voucherId} OR reversal_voucher_id = ${voucherId}
