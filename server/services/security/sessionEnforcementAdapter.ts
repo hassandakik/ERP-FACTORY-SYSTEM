@@ -7,6 +7,18 @@ import {
 } from "./sessionSecurityPolicy";
 
 const DEFAULT_ABSOLUTE_LIFETIME_MS = 12 * 60 * 60 * 1000;
+/**
+ * Owner, Admin and Developer sessions can change money, stock, users and
+ * permissions, so a stolen or forgotten one stays usable for a shorter idle
+ * time than an ordinary user's. The 12-hour absolute limit applies to both.
+ */
+export const PRIVILEGED_IDLE_TIMEOUT_MS = 2 * 60 * 60 * 1000;
+const PRIVILEGED_SESSION_ROLES = new Set(["Owner", "Admin", "Developer"]);
+
+export function idleTimeoutForRole(role: string | null | undefined): number {
+  return role && PRIVILEGED_SESSION_ROLES.has(role) ? PRIVILEGED_IDLE_TIMEOUT_MS : DEFAULT_IDLE_TIMEOUT_MS;
+}
+
 /** Small against the idle timeout, so idle expiry is at most this much early. */
 export const LAST_SEEN_WRITE_INTERVAL_MS = 60_000;
 
@@ -27,6 +39,7 @@ type RuntimeSession = Session &
   Partial<SessionSecurityState> & {
     loginAt?: string | null;
     activeCredentialVersion?: number | null;
+    currentRole?: string | null;
   };
 
 function initialCreatedAt(session: RuntimeSession, now: number): number {
@@ -67,7 +80,7 @@ export function enforceRuntimeSession(session: RuntimeSession, options: EnforceS
     session,
     activeCredentialVersion,
     now,
-    idleTimeoutMs: DEFAULT_IDLE_TIMEOUT_MS,
+    idleTimeoutMs: idleTimeoutForRole(session.currentRole),
     requireCompanyContext: options.requireCompanyContext,
     requireRecentPasswordConfirmation: options.requireRecentPasswordConfirmation,
   });

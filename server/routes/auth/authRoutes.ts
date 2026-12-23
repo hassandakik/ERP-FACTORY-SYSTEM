@@ -4,6 +4,7 @@ import { registerActivityOverviewRoutes } from "./activityOverviewRoutes";
 import { registerAuthAuditLogRoutes } from "./auditLogRoutes";
 import { registerCompanyAccessRoutes } from "./companyAccessRoutes";
 import { registerCoreAuthRoutes } from "./coreAuthRoutes";
+import { registerTwoFactorRoutes } from "./twoFactorRoutes";
 import { registerLanguagePreferenceRoutes } from "./languagePreferenceRoutes";
 import { registerSessionRoutes } from "./sessionRoutes";
 import { registerUserAccessRoutes } from "./userAccessRoutes";
@@ -15,6 +16,7 @@ import { registerClientMetricsRoutes } from "./clientMetricsRoutes";
 
 export function registerAuthRoutes(app: Express) {
   registerCoreAuthRoutes(app);
+  registerTwoFactorRoutes(app);
   registerSessionRoutes(app);
   registerAuthAuditLogRoutes(app);
   registerActivityOverviewRoutes(app);

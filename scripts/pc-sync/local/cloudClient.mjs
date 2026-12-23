@@ -55,6 +55,11 @@ export function createCloudClient(baseUrl, { fetch: doFetch = fetch, cookie = ""
     async login(username, password) {
       const res = await call("POST", "/api/auth/login", { body: { username, password } });
       if (res.status !== 200) throw new PcSyncAgentError("PC_SYNC_LOGIN_REFUSED", { status: res.status });
+      // Accounts that must use two-step verification (Owner, Admin, Developer)
+      // cannot connect a PC: connect it with the staff account that works there.
+      if (res.body?.twoFactorRequired === true) {
+        throw new PcSyncAgentError("PC_SYNC_TWO_FACTOR_REQUIRED", { status: res.status });
+      }
       const me = await call("GET", "/api/auth/me");
       const userId = me.body?.id ?? me.body?.user?.id;
       if (me.status !== 200 || typeof userId !== "string") {

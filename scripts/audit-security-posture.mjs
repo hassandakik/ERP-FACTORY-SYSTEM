@@ -287,6 +287,39 @@ function evaluate() {
     )
   );
 
+  // --- Second factor for privileged accounts (source) ---
+  const coreAuthSource = readText("server/routes/auth/coreAuthRoutes.ts") ?? "";
+  const twoFactorPolicySource = readText("server/services/security/twoFactorPolicy.ts") ?? "";
+  const requiresSecondFactor =
+    /beginSecondFactorIfRequired\(/.test(coreAuthSource) &&
+    /"Owner",\s*"Admin",\s*"Developer"/.test(twoFactorPolicySource);
+  checks.push(
+    check(
+      "auth.privilegedSecondFactor",
+      requiresSecondFactor ? "PASS" : "FAIL",
+      requiresSecondFactor
+        ? "Password sign-in asks Owner/Admin/Developer accounts for an authenticator code in production."
+        : "Could not confirm password sign-in requires a second factor for privileged roles.",
+      ["server/routes/auth/coreAuthRoutes.ts", "server/services/security/twoFactorPolicy.ts"]
+    )
+  );
+
+  // --- Login lockout shared across instances (source) ---
+  const lockoutSource = readText("server/security/loginFailureLockout.ts") ?? "";
+  const sharedLockout =
+    /createPostgresLoginFailureLockout/.test(lockoutSource) &&
+    /export const loginFailureLockout = buildLoginFailureLockout\(/.test(lockoutSource);
+  checks.push(
+    check(
+      "auth.sharedLoginLockout",
+      sharedLockout ? "PASS" : "FAIL",
+      sharedLockout
+        ? "Per-account login lockout is stored in Postgres, shared by every instance and kept across restarts."
+        : "Could not confirm the login lockout uses the shared Postgres store.",
+      ["server/security/loginFailureLockout.ts"]
+    )
+  );
+
   // --- Spreadsheet parser dependency ---
   // SheetJS (xlsx) carries unfixed prototype-pollution / ReDoS advisories. The
   // app uses exceljs; the old package must not come back as a dependency.
