@@ -15,6 +15,7 @@ import {
   propagateFactoryArabicCatalogChange,
   type FactoryBilingualSnapshotScope,
 } from "../../../services/bilingual-snapshot/factoryBilingualSnapshotService";
+import { bulkBaleEditScope } from "./bulkBaleEditScope";
 import { registerFactoryBilingualDocumentRoutes } from "./factoryBilingualDocumentRoutes";
 import { registerFactoryBilingualSurfaceRoutes } from "./factoryBilingualSurfaceRoutes";
 import { registerFactoryFrenchCatalogReadRoutes } from "./factoryFrenchCatalogReadRoutes";
@@ -108,7 +109,7 @@ function scopeFromRequest(req: Request, payload: unknown, requestPath: string): 
     }
   }
 
-  return matchPathRule(requestPath, responseId);
+  return bulkBaleEditScope(requestPath, req.body) ?? matchPathRule(requestPath, responseId);
 }
 
 async function populateAfterSuccessfulWrite(req: Request, payload: unknown, requestPath: string): Promise<void> {
