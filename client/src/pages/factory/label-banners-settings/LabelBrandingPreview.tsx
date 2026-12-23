@@ -24,7 +24,7 @@ export function LabelBrandingPreview({
   colorHex: string;
 }) {
   const [priority, setPriority] = useState(false);
-  const [format, setFormat] = useState<"sticker" | "paper">("sticker");
+  const [format, setFormat] = useState<"sticker" | "A4" | "A5">("sticker");
   const branding = {
     category,
     colorHex,
@@ -41,15 +41,18 @@ export function LabelBrandingPreview({
       <DialogContent className="max-w-xl">
         <DialogHeader>
           <DialogTitle>New label design</DialogTitle>
-          <DialogDescription>Sample bale only. The new print layout will be enabled after printer verification.</DialogDescription>
+          <DialogDescription>Sample bale only. This uses the actual print template; no bale is created or printed.</DialogDescription>
         </DialogHeader>
         <DialogBody className="space-y-4">
           <div className="flex flex-wrap gap-2">
             <Button type="button" size="sm" variant={format === "sticker" ? "default" : "outline"} onClick={() => setFormat("sticker")}>
               Sticker (3 × 1.97 in)
             </Button>
-            <Button type="button" size="sm" variant={format === "paper" ? "default" : "outline"} onClick={() => setFormat("paper")}>
-              Paper detail
+            <Button type="button" size="sm" variant={format === "A4" ? "default" : "outline"} onClick={() => setFormat("A4")}>
+              A4 sheet
+            </Button>
+            <Button type="button" size="sm" variant={format === "A5" ? "default" : "outline"} onClick={() => setFormat("A5")}>
+              A5 (two sheets)
             </Button>
             <Button type="button" size="sm" variant={priority ? "default" : "outline"} aria-pressed={priority} onClick={() => setPriority(!priority)}>
               {priority ? "Hide priority example" : "Show priority example"}

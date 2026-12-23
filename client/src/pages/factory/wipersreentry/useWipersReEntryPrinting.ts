@@ -1,3 +1,4 @@
+import { requiresColorLabelPrinting } from "@/lib/labelPrintBranding";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { withGermanGoodsBaleBrand } from "@/lib/germanGoodsBaleLabels";
 // Extracted from ./WipersReEntry.tsx to keep that module under the source-size cap.
@@ -32,10 +33,11 @@ export function useWipersReEntryPrinting({
 
   const handlePrint = async (format: "A4" | "A5" | "sticker") => {
     if (!createdBales || createdBales.length === 0) return;
-    const labels = await preparePriorityWipersLabels(createdBales, modeApiRequest, toast);
-    if (!labels) return;
+    const prepared = await preparePriorityWipersLabels(createdBales, modeApiRequest, toast);
+    if (!prepared) return;
+    const labels = withGermanGoodsBaleBrand(prepared, companyName);
 
-    if (isZebraMode() && format === "sticker" && !labels.some((label) => label.priorityColor)) {
+    if (isZebraMode() && format === "sticker" && !requiresColorLabelPrinting(labels)) {
       try {
         const zpl = buildZplBatch(labels, true);
         await printRawZpl(zpl);
@@ -49,6 +51,7 @@ export function useWipersReEntryPrinting({
         });
       }
     }
+    if (isZebraMode() && format === "sticker" && requiresColorLabelPrinting(labels)) toast({ title: "Color labels use browser printing", description: "Zebra RAW is monochrome; use a color printer to retain the logo panel and priority markings." });
     openBrowserPrint(labels, format);
   };
 

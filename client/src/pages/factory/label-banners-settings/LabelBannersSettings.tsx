@@ -32,7 +32,7 @@ export default function LabelBannersSettings() {
     <div className="p-4 md:p-6 space-y-6 max-w-4xl mx-auto">
       <PageHeader
         title="Label Banner Images"
-        subtitle="Manage label colors and logo artwork. Preview the new side-panel design alongside the existing A4 banner settings."
+        subtitle="Manage label colors and logo artwork. Preview the side-panel design for sticker, A4 and A5 printing."
         showBackButton
       />
 

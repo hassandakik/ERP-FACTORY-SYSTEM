@@ -1,3 +1,5 @@
+import { writeBaleLabelWindow } from "@/lib/baleLabelPrintWindow";
+import { NO_LABEL_BRANDING } from "@/lib/labelPrintBranding";
 import { OfflineReviewDraftControls } from "@/components/OfflineReviewDraftControls";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { isKnownOffline } from "@/lib/offline/connectivityState";
@@ -224,7 +226,7 @@ export function StockEntryTab(props: StockEntryTabProps) {
             setPendingPrintLabels(null);
             prefetchBannersForPrint();
             const paperFormat = getPaperFormat();
-            const labelHtml = paperFormat === "A5" ? generateA5LabelsHtml(labels) : generateCombinedLabelsHtml(labels);
+            
             // Reuse the Stock Entry print tab rather than opening a third tab.
             // "No Design" only prints the full-size label; no sticker/blank tab.
             const preOpened = preOpenedWindowsRef.current;
@@ -234,11 +236,7 @@ export function StockEntryTab(props: StockEntryTabProps) {
               preOpened.sticker.close();
             }
             if (win) {
-              win.document.open();
-              win.document.write(labelHtml);
-              win.document.close();
-              win.focus();
-              setTimeout(() => win.print(), 500);
+              writeBaleLabelWindow(win, () => paperFormat === "A5" ? generateA5LabelsHtml(labels, NO_LABEL_BRANDING) : generateCombinedLabelsHtml(labels, NO_LABEL_BRANDING));
             }
           }
         }}

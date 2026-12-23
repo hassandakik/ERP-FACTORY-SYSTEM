@@ -46,7 +46,7 @@ describe("branded bale label design", () => {
     expect(sticker.querySelector(".sticker-priority")?.textContent).toBe(getPriorityScanLetter(color));
     expect(sticker.querySelector("[data-priority-color]")).toBeNull();
     expect(paper.querySelector(".paper-priority")?.getAttribute("data-priority-color")).toBe(color.toLowerCase());
-    expect(paper.querySelector(".paper-priority")?.getAttribute("style")).toContain(getPriorityScanLetterInk(color));
+    expect(paper.querySelector(".priority-color-box-letter")?.getAttribute("style")).toContain(getPriorityScanLetterInk(color));
     expect(paper.querySelector("[data-priority-letter]")?.textContent).toBe(getPriorityScanLetter(color));
     expect(paper.querySelector(".brand-panel")?.getAttribute("style")).toBe(sticker.querySelector(".brand-panel")?.getAttribute("style"));
     expect(input.priorityColor).toBe(color);

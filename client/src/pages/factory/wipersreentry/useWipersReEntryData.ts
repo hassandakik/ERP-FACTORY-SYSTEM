@@ -176,7 +176,8 @@ export function useWipersReEntryData() {
       return await response.json();
     },
     onSuccess: (data) => {
-      setCreatedBales(data.bales || []);
+      const designByArticle = new Map(cart.map((entry) => [entry.product.articleCode, entry.product.labelDesignColor]));
+      setCreatedBales((data.bales || []).map((bale: CreatedBale) => ({ ...bale, labelDesignColor: designByArticle.get(bale.articleCode || "") || undefined })));
       setCart([]);
       setConfirmOpen(false);
       void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path], refetchType: "active" });

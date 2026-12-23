@@ -3,8 +3,8 @@
     "version": "3.40.0",
     "date": "2026-12-23",
     "changes": [
-      "Preview the new full-height bale label branding panel with configurable artwork and category colors before printer rollout.",
-      "Remove automatically generated HMD and H&M wordmarks from label markup while preserving article codes, references and priority colors."
+      "Use the new full-height brand panel with company-configurable logo artwork and category colors on factory sticker, A4 and A5 bale labels.",
+      "Remove generated HMD and H&M wordmarks; preserve article codes, references, priority colors and letters, and print only after barcode and artwork images load."
     ]
   },
   {

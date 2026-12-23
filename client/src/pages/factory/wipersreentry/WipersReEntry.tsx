@@ -1,3 +1,4 @@
+import { NO_LABEL_BRANDING } from "@/lib/labelPrintBranding";
 import { TabsList, PillTabButton } from "@/components/ui/tabs";
 import { Redirect } from "wouter";
 import { AlertTriangle } from "lucide-react";
@@ -229,7 +230,7 @@ export default function WipersReEntry() {
       <Dialog open={designPickerOpen} onOpenChange={setDesignPickerOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Choose A4 Label Design</DialogTitle>
+            <DialogTitle>Choose Label Design</DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-2">
             {colors.map((opt) => (
@@ -251,6 +252,7 @@ export default function WipersReEntry() {
               </Button>
             ))}
           </div>
+          <DialogFooter><Button variant="secondary" onClick={() => { setDesignPickerOpen(false); if (pendingLabels) openBrowserPrint(pendingLabels, "A4", NO_LABEL_BRANDING); setPendingLabels(null); }} data-testid="button-design-none">No Branding</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
