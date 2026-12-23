@@ -1,4 +1,5 @@
 // Extracted from ./useExportAccountsSectionState.ts
+import { formatDatePattern } from "@/lib/format/dates";
 import type { ExcelJS } from "@/lib/excelHelper";
 
 export interface AccountTransactionRow {
@@ -63,7 +64,7 @@ export function addSheetForChunk(
     const credit = parseFloat(String(txn.creditAmount || "0"));
     runningBalance += debit - credit;
     const buildAddRowInput = () => ({
-      date: txn.voucherDate ? new Date(txn.voucherDate).toLocaleDateString("en-GB") : "",
+      date: formatDatePattern(txn.voucherDate, "dd/MM/yyyy"),
       voucherNo: txn.voucherNumber || "",
       type: txn.voucherType || "",
       description: txn.narration || txn.voucherDescription || "",

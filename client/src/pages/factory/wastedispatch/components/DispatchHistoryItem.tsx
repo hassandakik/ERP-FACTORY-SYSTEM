@@ -99,7 +99,10 @@ export function DispatchHistoryItem({
           <ChevronRight
             className={`h-3.5 w-3.5 text-muted-foreground transition-transform ${isOpen ? "rotate-90" : ""}`}
           />
-          <DispatchHeading dispatch={dispatch} />
+          <span>
+            <span className="block text-xs font-semibold">{dispatch.dispatchNumber}</span>
+            <span className="block text-xs text-muted-foreground">{dispatch.dispatchDate}</span>
+          </span>
         </button>
         <div className="flex flex-wrap items-center gap-3 text-xs">
           <span className="text-muted-foreground">
@@ -136,15 +139,6 @@ export function DispatchHistoryItem({
       </div>
       {isOpen && renderHistoryBaleTable()}
     </div>
-  );
-}
-
-function DispatchHeading({ dispatch }: Pick<Parameters<typeof DispatchHistoryItem>[0], "dispatch">) {
-  return (
-    <span>
-      <span className="block text-xs font-semibold">{dispatch.dispatchNumber}</span>
-      <span className="block text-xs text-muted-foreground">{dispatch.dispatchDate}</span>
-    </span>
   );
 }
 
