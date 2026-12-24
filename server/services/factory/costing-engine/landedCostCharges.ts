@@ -14,6 +14,8 @@ export type ChargeMoneyFields = {
   currencyCode?: string | null;
   fxRateToUsd?: string | null;
   fxRateConfirmed?: boolean | null;
+  /** Set on a charge that was undone; it no longer counts. */
+  deletedAt?: Date | string | null;
 };
 
 import type { LandedCostContainer } from "./containerLandedCost";

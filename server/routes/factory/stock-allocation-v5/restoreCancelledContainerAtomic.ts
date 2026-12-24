@@ -1,8 +1,8 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { customerOrders, factoryBales } from "@shared/schema";
-import { firstRow, resultRows } from "../../../lib/queryResult";
-import { sqlArray } from "../../../lib/sqlArray";
+import { resultRows } from "../../../lib/queryResult";
+import { findBaleOnAnotherOrder } from "../customer-orders/baleOnAnotherOrder";
 import { recalculateOrderTotals } from "../helpers/_helpers";
 import { getProformaCapacitySnapshot } from "../customer-orders/proforma-capacity/proformaCapacity";
 import { acquireProformaCapacityTransactionLock } from "../customer-orders/proformaCapacityConcurrency";
@@ -106,19 +106,7 @@ export async function restoreCancelledContainerAtomically(input: { companyId: nu
         throw new RestoreCancelledContainerError("One or more archived bales no longer belong to this company");
       }
 
-      const reused = firstRow<{ baleReference: string | null; orderId: number }>(
-        await tx.execute(sql`
-          SELECT cob.bale_reference AS "baleReference", cob.order_id AS "orderId"
-          FROM customer_order_bales cob
-          JOIN customer_orders co ON co.id = cob.order_id
-          WHERE cob.bale_id = ANY(${sqlArray(baleIds)})
-            AND cob.order_id <> ${input.orderId}
-            AND co.status <> 'CANCELLED'
-            AND co.deleted_at IS NULL
-          ORDER BY cob.id
-          LIMIT 1
-        `)
-      );
+      const reused = await findBaleOnAnotherOrder(tx, baleIds, input.orderId);
 
       rejectReusedContainer();
 

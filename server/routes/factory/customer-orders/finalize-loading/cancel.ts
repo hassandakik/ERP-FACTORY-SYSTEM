@@ -8,6 +8,7 @@ import type { Express, Request, Response } from "express";
 import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { getClientDate } from "../../../../lib/dateUtils";
+import { reserveRestoredBalesTx } from "./reserveRestoredBales";
 import { db, type DbTransaction } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { writeDaybookEntry, recalculateOrderTotals } from "../../helpers/_helpers";
@@ -155,15 +156,7 @@ export function registerOrderCancelRoutes(app: Express) {
         // Phase 21 (B): the restore and its audit commit together (it ran
         // statement by statement with an after-commit, non-fatal audit).
         const restored = await db.transaction(async (tx) => {
-          const orderBales = await tx.select().from(customerOrderBales).where(eq(customerOrderBales.orderId, orderId));
-          if (!order.proformaIdUsed) {
-            for (const ob of orderBales) {
-              await tx
-                .update(factoryBales)
-                .set({ status: "RESERVED_FOR_ORDER", updatedAt: new Date() })
-                .where(and(eq(factoryBales.id, ob.baleId), eq(factoryBales.status, "IN_STOCK")));
-            }
-          }
+          if (!order.proformaIdUsed) await reserveRestoredBalesTx(tx, orderId);
 
           const [restoredOrder] = await tx
             .update(customerOrders)

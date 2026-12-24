@@ -30,7 +30,12 @@ import {
   type ChargeCorrectionContext,
 } from "./chargeCorrectionEffects";
 
-import { assertFirstChargeOrder, assertFirstChargeStock, type ExpectedOrder } from "./firstChargeEligibility";
+import {
+  assertFirstChargeOrder,
+  assertFirstChargeStock,
+  readFirstChargeStart,
+  type ExpectedOrder,
+} from "./firstChargeEligibility";
 
 export interface LifecycleInput {
   expectedOrder?: ExpectedOrder;
@@ -431,12 +436,13 @@ async function attachCharges(tx: DbTransaction, input: LifecycleInput, order: Lo
   const rows = await getOrderItems(tx, input.transferId);
   assertFirstChargeOrder(order, rows, input.expectedOrder);
   await verifyOrderBales(tx, input, rows);
+  const previous = await readFirstChargeStart(tx, input.companyId, input.transferId);
   const change: ChargeTransition = {
     input,
     order,
-    previous: { status: "draft", revision: 0, charges: [] },
+    previous,
     charges: normalizeStockTransferCharges(input.charges),
-    revision: 1,
+    revision: previous.revision + 1,
     lastRequest: { id: input.requestId, digest: input.digest },
   };
   if (order.voucher.optional) {

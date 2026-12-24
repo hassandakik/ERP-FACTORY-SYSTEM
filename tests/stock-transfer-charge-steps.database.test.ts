@@ -186,6 +186,28 @@ describe("charges on a stock transfer order", () => {
         revision: 4,
       });
       expect([await o.stock(), await o.owed()]).toEqual([{ yard: [6, 30], shop: [4, 20] }, 0]);
+      expect(await o.attach(false, false, "3")).toMatchObject({ status: "posted", revision: 5 });
+      expect([await o.stock(), await o.owed()]).toEqual([{ yard: [6, 30], shop: [4, 23] }, 3]);
+    });
+  });
+
+  it("adds charges again after an order returned to draft and its charges were cleared", async () => {
+    await withReportWorld(async (w) => {
+      const o = await draftOrder(w);
+      const cleared = { clearDraftCharges: true as const, charges: [] };
+      await o.attach(true, false);
+      expect(await o.change("make-optional", 1)).toEqual({ status: "draft", revision: 2 });
+      expect(await o.change("save-draft", 2, cleared)).toEqual({ status: "cleared", revision: 3 });
+      expect(await o.attach(true, false, "5")).toMatchObject({ status: "posted", revision: 4 });
+      expect([await o.stock(), await o.owed()]).toEqual([{ yard: [6, 30], shop: [4, 25] }, 5]);
+
+      await o.change("make-optional", 4);
+      await o.change("save-draft", 5, cleared);
+      expect(await o.attach(true, true, "6")).toEqual({ status: "draft", revision: 7 });
+      expect(await o.change("save-draft", 7, cleared)).toEqual({ status: "cleared", revision: 8 });
+      expect(await o.attach(true, true, "8")).toEqual({ status: "draft", revision: 9 });
+      expect(await o.change("finalize", 9)).toMatchObject({ status: "posted", revision: 10 });
+      expect([await o.stock(), await o.owed()]).toEqual([{ yard: [6, 30], shop: [4, 28] }, 8]);
     });
   });
 

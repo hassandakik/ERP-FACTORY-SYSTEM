@@ -132,6 +132,7 @@ describe("charges added after a container was received", () => {
       expect(await cost()).toBeCloseTo(3.27, 6);
       const undone = await ok(w, "delete", edit, { undoDate: "2026-05-07" });
       expect(undone).toMatchObject({ action: "UNDO", newContainerCostPerKgUsd: 3.15 });
+      expect(await cost()).toBeCloseTo(3.15, 6);
       await expectReplies(w, [
         ["patch", `${edit}/legacy-rebuild`, {}, 400, "legacyBaselineRate is required"],
         [
