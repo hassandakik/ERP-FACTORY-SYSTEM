@@ -38,19 +38,20 @@ export const isBefore = (
 ) => netPositionRecordedThrough(sql.raw(fragment), scope, kind);
 
 /**
- * A voucher of the order's company numbered `number` was in the ledger by the
- * cutoff: under that number then, or retired after it (renamed
- * `{number}~DEL{id}`, original_voucher_number kept). Two EXISTS, not one OR
- * across both columns, so the number index is used.
+ * A voucher of the company numbered `number` was in the ledger by the cutoff:
+ * under that number then, or retired after it (renamed `{number}~DEL{id}`,
+ * original_voucher_number kept). Two tests, not one OR across both columns, so
+ * the number index is used; the retired numbers have no index, so they are
+ * read once as a set instead of once per order.
  */
-export const voucherKnownBy = (scope: FactoryNetPositionAsOf, number: SQL) => {
-  const known = (alias: string) =>
-    sql.raw(`${alias}.company_id = o.company_id`).append(sql`
-       AND ${isBefore(scope, `${alias}.created_at`)}
-       AND (${sql.raw(`${alias}.deleted_at`)} IS NULL OR NOT ${isBefore(scope, `${alias}.deleted_at`)})`);
-  return sql`(EXISTS (SELECT 1 FROM vouchers nv WHERE nv.voucher_number = ${number} AND ${known("nv")})
-    OR EXISTS (SELECT 1 FROM vouchers rv WHERE rv.voucher_number LIKE '%~DEL%'
-                AND rv.original_voucher_number = ${number} AND ${known("rv")}))`;
+export const voucherKnownBy = (companyId: number, scope: FactoryNetPositionAsOf, number: SQL) => {
+  const known = (alias: string) => sql`${isBefore(scope, `${alias}.created_at`)}
+       AND (${sql.raw(`${alias}.deleted_at`)} IS NULL OR NOT ${isBefore(scope, `${alias}.deleted_at`)})`;
+  return sql`(EXISTS (SELECT 1 FROM vouchers nv
+                       WHERE nv.voucher_number = ${number} AND nv.company_id = ${companyId} AND ${known("nv")})
+    OR ${number} IN (SELECT rv.original_voucher_number FROM vouchers rv
+                      WHERE rv.voucher_number LIKE '%~DEL%' AND rv.original_voucher_number IS NOT NULL
+                        AND rv.company_id = ${companyId} AND ${known("rv")}))`;
 };
 
 /** Derive stage from recorded transitions, never the row's current status. */

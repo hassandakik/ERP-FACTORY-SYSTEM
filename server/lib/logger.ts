@@ -190,6 +190,13 @@ function formatPrettyContext(ctx: Record<string, unknown>): string[] {
     "rejected",
     "failed",
     "discrepancies",
+    // Page speed reports from browsers (POST /api/client-metrics/web-vitals).
+    "page",
+    "navigationType",
+    "LCP",
+    "INP",
+    "CLS",
+    "TTFB",
   ];
   return keys.flatMap((key) => {
     const value = ctx[key];

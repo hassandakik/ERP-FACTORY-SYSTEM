@@ -19,12 +19,44 @@ import {
   type TxOrDb,
 } from "./inventoryHelperCreateNegativeLayer";
 
+type SettleableLayer = Pick<NegativeLayerRow, "qty" | "provisional_rate">;
+
 /**
  * Settle oldest negative layers FIFO for the shortage quantity a receipt
- * covers. Quantity bookkeeping only: the value the settlement takes back comes
- * from the inventory row (see adjustInventory), and the per-layer cost variance
- * is logged for audit.
+ * covers: which of `layers` (oldest first) are used up (`remainder` null) or
+ * left with a smaller quantity. Quantity bookkeeping only: the value the
+ * settlement takes back comes from the inventory row (see adjustInventory),
+ * and the per-layer cost variance is logged for audit.
  */
+export function consumeNegativeLayers<TLayer extends SettleableLayer>(
+  layers: readonly TLayer[],
+  settleQty: Dec,
+  incomingRate: Dec,
+  { locationId, stockItemId }: { locationId: number; stockItemId: number }
+): Array<{ layer: TLayer; remainder: string | null }> {
+  const settled: Array<{ layer: TLayer; remainder: string | null }> = [];
+  let remaining = settleQty;
+  for (const layer of layers) {
+    if (remaining.lte(QTY_EPSILON)) break;
+    const layerQty = toDecimal(layer.qty);
+    const consume = new D(Decimal.min(layerQty, remaining));
+    remaining = remaining.minus(consume);
+
+    const variance = incomingRate.minus(toDecimal(layer.provisional_rate)).times(consume);
+    if (variance.abs().gt(VARIANCE_LOG_THRESHOLD)) {
+      logger.info(
+        `[settleNegativeLayers] Cost variance: loc=${locationId} item=${stockItemId} ` +
+          `qty=${consume.toFixed(QTY_DP)} provisional=${layer.provisional_rate} actual=${incomingRate.toString()} variance=${variance.toFixed(VALUE_DP)}`
+      );
+    }
+
+    const layerRemainder = layerQty.minus(consume);
+    settled.push({ layer, remainder: layerRemainder.lt(QTY_EPSILON) ? null : layerRemainder.toFixed(QTY_DP) });
+  }
+  return settled;
+}
+
+/** Writes consumeNegativeLayers for one inventory row. */
 export async function settleNegativeLayers(
   tx: TxOrDb,
   locationId: number,
@@ -40,30 +72,17 @@ export async function settleNegativeLayers(
     ORDER BY id ASC
     FOR UPDATE
   `);
-  const rows = resultRows<NegativeLayerRow>(result);
-
-  let remaining = settleQty;
-  for (const layer of rows) {
-    if (remaining.lte(QTY_EPSILON)) break;
-    const layerQty = toDecimal(layer.qty);
-    const consume = new D(Decimal.min(layerQty, remaining));
-    remaining = remaining.minus(consume);
-
-    const variance = incomingRate.minus(toDecimal(layer.provisional_rate)).times(consume);
-    if (variance.abs().gt(VARIANCE_LOG_THRESHOLD)) {
-      logger.info(
-        `[settleNegativeLayers] Cost variance: loc=${locationId} item=${stockItemId} ` +
-          `qty=${consume.toFixed(QTY_DP)} provisional=${layer.provisional_rate} actual=${incomingRate.toString()} variance=${variance.toFixed(VALUE_DP)}`
-      );
-    }
-
-    const layerRemainder = layerQty.minus(consume);
-    if (layerRemainder.lt(QTY_EPSILON)) {
+  const settled = consumeNegativeLayers(resultRows<NegativeLayerRow>(result), settleQty, incomingRate, {
+    locationId,
+    stockItemId,
+  });
+  for (const { layer, remainder } of settled) {
+    if (remainder === null) {
       await tx.execute(sql`DELETE FROM inventory_negative_layers WHERE id = ${layer.id}`);
     } else {
       await tx.execute(sql`
         UPDATE inventory_negative_layers
-        SET qty = ${layerRemainder.toFixed(QTY_DP)}, updated_at = NOW()
+        SET qty = ${remainder}, updated_at = NOW()
         WHERE id = ${layer.id}
       `);
     }

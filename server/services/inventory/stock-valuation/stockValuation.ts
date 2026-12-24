@@ -33,7 +33,7 @@
  *     `factoryBaleMirrorStockItemIds` uses.
  *
  * The as-of variant replays the movements after the date backwards from the
- * stored `total_value` (calculateHistoricalLocationInventory) and applies the
+ * stored `total_value` (calculateHistoricalInventoryByLocation) and applies the
  * same policy to the replayed rows. Movements that leave no document line are
  * replayed from their dated evidence (inventory_value_movements, wave 15); an
  * evidenced movement that names no stock item (a transfer's settlement
@@ -50,10 +50,11 @@
 import type Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 
+import { defined } from "@shared/defined";
 import type { DatabaseOrTransaction } from "../../../db";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import {
-  calculateHistoricalLocationInventory,
+  calculateHistoricalInventoryByLocation,
   unitemizedInventoryMovementsAfter,
 } from "../../../routes/helpers/inventoryHistoryHelpers";
 import { factoryBaleMirrorStockItemIds } from "../../accounting/perpetualInventory/factoryValuation";
@@ -234,10 +235,11 @@ export async function companyStockValuationAsOf(
     // Reversed: the sub-ledger as of the date did not hold what moved after it.
     if (locationId === null || liveLocationIds.has(locationId)) acc.unitemized = acc.unitemized.minus(value);
   }
+  const historical = await calculateHistoricalInventoryByLocation([...liveLocationIds], companyId, asOf, executor);
   for (const location of locationRows) {
     if (location.deleted) continue;
     let value: Decimal = new MoneyDecimal(0);
-    for (const item of await calculateHistoricalLocationInventory(location.id, companyId, asOf, executor)) {
+    for (const item of defined(historical.get(location.id), "historical stock of the location")) {
       const row = classifyRow(toMoney(item.quantity), toMoney(item.totalValue));
       if (mirror.has(item.stockItemId)) {
         acc.mirror = acc.mirror.plus(row.counted);

@@ -6,14 +6,8 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { normalizeFactoryPriceCode, applyFactoryPriceSuggestions } from "@shared/factoryPriceFallback";
 import { catalogPrices, collectLineChanges, computeSuggestedPrices, linesToEditorState } from "./editProformaV5LineOps";
-import type {
-  ExistingLine,
-  ProformaData,
-  AgreedPriceRow,
-  BaleProduct,
-  Props,
-} from "./useEditProformaV5DrawerStateTypes";
-import { API } from "@/lib/api/endpoints";
+import type { ExistingLine, AgreedPriceRow, BaleProduct, Props } from "./useEditProformaV5DrawerStateTypes";
+import { customerProformaQuery, proformaProductsQuery } from "./proformaReferenceQueries";
 export type { ArticleRow, Props } from "./useEditProformaV5DrawerStateTypes";
 
 export function useEditProformaV5DrawerState({ open, onClose, proformaId, articleRows, onSuccess }: Props) {
@@ -41,15 +35,7 @@ export function useEditProformaV5DrawerState({ open, onClose, proformaId, articl
   const suggestedPricesRef = useRef<Record<string, string>>({});
   const priceScopeRef = useRef("");
 
-  const proformaQuery = useQuery<ProformaData>({
-    queryKey: ["/api/factory/customer-proformas", proformaId],
-    queryFn: async () => {
-      const res = await fetch(`/api/factory/customer-proformas/${proformaId}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to load proforma");
-      return res.json();
-    },
-    enabled: open && !!proformaId,
-  });
+  const proformaQuery = useQuery({ ...customerProformaQuery(proformaId), enabled: open && !!proformaId });
 
   // Price lookup is always scoped to customer + chosen destination.
   // Linking an old proforma never automatically changes its existing line prices.
@@ -72,15 +58,7 @@ export function useEditProformaV5DrawerState({ open, onClose, proformaId, articl
     enabled: open && !!customerId && !!proformaQuery.data?.companyId && !!destination.trim(),
   });
 
-  const productsQuery = useQuery<BaleProduct[]>({
-    queryKey: [API.factory.baleProducts.path],
-    queryFn: async () => {
-      const res = await fetch(API.factory.baleProducts.path, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to load products");
-      return res.json();
-    },
-    enabled: open,
-  });
+  const productsQuery = useQuery({ ...proformaProductsQuery(), enabled: open });
 
   const productMap = useCallback((): Map<string, BaleProduct> => {
     const m = new Map<string, BaleProduct>();

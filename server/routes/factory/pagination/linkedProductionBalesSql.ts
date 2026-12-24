@@ -1,7 +1,17 @@
 // Extracted from ./factoryProductionDaybookProjection.ts
 import { productionBalePriceSql } from "../../../services/factory/productionBaleScope";
 
-/** Match each live bale to its latest audit event, including date-corrected and imported bales. */
+const rowSecurityActive = `row_security_active('public.factory_daybook_entries')`;
+
+/**
+ * Match each live bale to its latest audit event, including date-corrected and imported bales.
+ *
+ * The ids an event lists are indexed (migration 0108), so each bale looks up its
+ * own events. PostgreSQL does not use that index for a role subject to row
+ * security (array operators are not leakproof), and a lookup per bale would then
+ * read every event each time; such a role parses all events once instead. Only
+ * one branch runs, and both give the same rows.
+ */
 export function linkedProductionBalesSql(companyParam: string, date: string, conditions: string[]): string {
   return `
     candidate_bales AS (
@@ -32,8 +42,21 @@ export function linkedProductionBalesSql(companyParam: string, date: string, con
     linked_bales AS (
       -- Keep the latest author before applying visibility. Carry each live
       -- bale through this join once, including bales without an audit event.
-      SELECT DISTINCT ON (b.id) b.*, e.id AS event_id, e.created_by, e.created_at AS event_created_at
-      FROM candidate_bales b LEFT JOIN event_items e ON e.bale_key = b.id::text
-      ORDER BY b.id, e.id DESC
+      SELECT b.*, e.id AS event_id, e.created_by, e.created_at AS event_created_at
+      FROM candidate_bales b
+      LEFT JOIN LATERAL (
+        SELECT f.id, f.created_by, f.created_at FROM factory_daybook_entries f
+        WHERE f.company_id = ${companyParam} AND f.tx_type = 'BALE_STOCK_ENTRY'
+          AND factory_stock_entry_event_bale_ids(f.meta_json) @> ARRAY[b.id::text]
+        ORDER BY f.id DESC LIMIT 1
+      ) e ON TRUE
+      WHERE NOT ${rowSecurityActive}
+      UNION ALL
+      SELECT * FROM (
+        SELECT DISTINCT ON (b.id) b.*, e.id AS event_id, e.created_by, e.created_at AS event_created_at
+        FROM candidate_bales b LEFT JOIN event_items e ON e.bale_key = b.id::text
+        ORDER BY b.id, e.id DESC
+      ) parsed_links
+      WHERE ${rowSecurityActive}
     )`;
 }

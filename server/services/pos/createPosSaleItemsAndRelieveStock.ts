@@ -8,8 +8,9 @@ import {
   toInventoryDecimal,
 } from "../../lib/inventoryMath";
 import { stockItems, stockItemLocationPrices, salesItems } from "@shared/schema";
-import { eq, and } from "drizzle-orm";
-import { lockAndDeductInventoryForSaleItem } from "./deductSaleInventory";
+import { and, eq, inArray } from "drizzle-orm";
+import { statementChunks } from "../inventory/stock-batch/stockRowKeys";
+import { lockAndDeductInventoryForSaleItems } from "./deductSaleInventory";
 import { MoneyDecimal } from "../../lib/money";
 import type { DbTransaction } from "../../db";
 import type { resolvePosSaleContext } from "./resolvePosSaleContext";
@@ -31,29 +32,34 @@ export async function createPosSaleItemsAndRelieveStock(
   tx: DbTransaction
 ) {
   const txSaleItems = [];
+  const saleLineRows: Array<typeof salesItems.$inferInsert> = [];
   const issueOrdinalByStockItem = new Map<number, number>();
   let relievedTotal = new MoneyDecimal(0);
 
-  for (const validatedItem of inventoryValidation) {
-    const { item } = validatedItem;
-    const issueOrdinal = (issueOrdinalByStockItem.get(item.stockItemId) ?? 0) + 1;
-    issueOrdinalByStockItem.set(item.stockItemId, issueOrdinal);
-
-    const { costPrice, relieved } = await lockAndDeductInventoryForSaleItem(
-      tx,
-      parsedLocationId,
-      parsedLocationId,
+  const stockLines = inventoryValidation.map((validatedItem) => {
+    const { stockItemId } = validatedItem.item;
+    const issueOrdinal = (issueOrdinalByStockItem.get(stockItemId) ?? 0) + 1;
+    issueOrdinalByStockItem.set(stockItemId, issueOrdinal);
+    return {
       validatedItem,
-      canSellNegativeStock,
-      currentCompanyId,
-      {
-        sourceId: String(txVoucher.id),
-        idempotencyKey: `pos-sale:${txVoucher.id}:rev0:issue:${item.stockItemId}:line:${issueOrdinal}`,
-      }
-    );
+      idempotencyKey: `pos-sale:${txVoucher.id}:rev0:issue:${stockItemId}:line:${issueOrdinal}`,
+    };
+  });
+  const issues = await lockAndDeductInventoryForSaleItems(tx, {
+    locationId: parsedLocationId,
+    companyId: currentCompanyId,
+    lines: stockLines,
+    canSellNegativeStock,
+    sourceId: String(txVoucher.id),
+  });
+  const { itemsById, locationPrices } = await loadSaleItemPrices(tx, parsedLocationId, [
+    ...issueOrdinalByStockItem.keys(),
+  ]);
 
+  for (const [index, { item }] of inventoryValidation.entries()) {
+    const { costPrice, relieved } = issues[index];
     relievedTotal = relievedTotal.plus(relieved);
-    const [stockItem] = await tx.select().from(stockItems).where(eq(stockItems.id, item.stockItemId));
+    const stockItem = itemsById.get(item.stockItemId);
 
     const qty = toInventoryDecimal(item.quantity);
     const sellingPrice = toInventoryDecimal(item.rate);
@@ -62,19 +68,9 @@ export async function createPosSaleItemsAndRelieveStock(
     const totalCost = isSpCompany ? multiplyInventoryValues(qty, costPriceDecimal) : relieved;
     const profit = subtractInventoryValues(totalSales, totalCost);
 
-    const [locPrice] = await tx
-      .select()
-      .from(stockItemLocationPrices)
-      .where(
-        and(
-          eq(stockItemLocationPrices.stockItemId, item.stockItemId),
-          eq(stockItemLocationPrices.locationId, parsedLocationId)
-        )
-      )
-      .limit(1);
-    const configuredPrice = toInventoryDecimal(locPrice?.sellingPrice || stockItem?.sellingPrice);
+    const configuredPrice = toInventoryDecimal(locationPrices.get(item.stockItemId) || stockItem?.sellingPrice);
 
-    await tx.insert(salesItems).values({
+    saleLineRows.push({
       voucherId: txVoucher.id,
       stockItemId: item.stockItemId,
       quantity: inventoryQuantity(qty),
@@ -102,5 +98,35 @@ export async function createPosSaleItemsAndRelieveStock(
       totalProfitVsConfigured: inventoryMoney(totalProfitVsConfigured),
     });
   }
+  for (const rows of statementChunks(saleLineRows)) await tx.insert(salesItems).values(rows);
   return { txSaleItems, relievedTotal };
+}
+
+/** Each sold item's names and prices, and its price at the sale's location when one is set. */
+async function loadSaleItemPrices(tx: DbTransaction, locationId: number, stockItemIds: number[]) {
+  const items = await tx
+    .select({
+      id: stockItems.id,
+      name: stockItems.name,
+      code: stockItems.code,
+      sellingPrice: stockItems.sellingPrice,
+    })
+    .from(stockItems)
+    .where(inArray(stockItems.id, stockItemIds));
+  const prices = await tx
+    .select({
+      stockItemId: stockItemLocationPrices.stockItemId,
+      sellingPrice: stockItemLocationPrices.sellingPrice,
+    })
+    .from(stockItemLocationPrices)
+    .where(
+      and(
+        inArray(stockItemLocationPrices.stockItemId, stockItemIds),
+        eq(stockItemLocationPrices.locationId, locationId)
+      )
+    );
+  return {
+    itemsById: new Map(items.map((item) => [item.id, item])),
+    locationPrices: new Map(prices.map((price) => [price.stockItemId, price.sellingPrice])),
+  };
 }

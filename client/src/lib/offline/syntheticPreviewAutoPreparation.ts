@@ -25,9 +25,20 @@ type PreviewMarker = {
 
 const running = new Map<string, Promise<boolean>>();
 
+// Only the synthetic phone preview server (its own origin) has this endpoint.
+// Any other server answers 404 on every page open, so ask it once per browser.
+const NOT_A_PREVIEW_KEY = "erp-not-a-phone-preview";
+
+async function fetchPreviewVersion(): Promise<Response> {
+  if (localStorage.getItem(NOT_A_PREVIEW_KEY)) return new Response(null, { status: 404 });
+  const response = await fetch(OFFLINE_API.phonePreviewVersion, { credentials: "include", cache: "no-store" });
+  if (response.status === 404) localStorage.setItem(NOT_A_PREVIEW_KEY, "1");
+  return response;
+}
+
 async function previewMarker(): Promise<PreviewMarker | null> {
   try {
-    const response = await fetch(OFFLINE_API.phonePreviewVersion, { credentials: "include", cache: "no-store" });
+    const response = await fetchPreviewVersion();
     if (!response.ok || response.redirected) return null;
     const value = (await response.json()) as Partial<PreviewMarker>;
     if (

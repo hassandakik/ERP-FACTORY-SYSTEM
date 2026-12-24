@@ -10,9 +10,10 @@ import {
   toInventoryDecimal,
 } from "../../lib/inventoryMath";
 import * as schema from "@shared/schema";
-import { type StockTransferItem } from "@shared/schema";
 import { stockTransferNarrationTx } from "../../services/inventory/stockTransferNarration";
-import { lockInventoryRow } from "../inventoryRowLock";
+import { insertTransferLinesTx } from "../../services/inventory/stock-batch/transferLineRows";
+import { stockRowKey } from "../../services/inventory/stock-batch/stockRowKeys";
+import { lockInventoryRows } from "../inventoryRowLock";
 import {
   DuplicateStockTransferError,
   StockTransferPolicyError,
@@ -61,14 +62,16 @@ export async function createStockTransfer(
     // become the accounting source of truth. A genuinely missing source has no
     // inventory cost to read, so its submitted rate is retained as the cost
     // memory used when an explicitly permitted negative row is created.
-    const costedTransferItems: TransferMovementItem[] = [];
-    for (const item of sortedTransferItems) {
-      const sourceInventory = await lockInventoryRow(tx, item.sourceLocationId, item.stockItemId);
-      costedTransferItems.push({
-        ...item,
-        rate: String(sourceInventory?.average_rate ?? item.rate ?? "0"),
-      });
-    }
+    const sourceRows = await lockInventoryRows(
+      tx,
+      sortedTransferItems.map(({ sourceLocationId, stockItemId }) => ({ locationId: sourceLocationId, stockItemId }))
+    );
+    const costedTransferItems: TransferMovementItem[] = sortedTransferItems.map((item) => ({
+      ...item,
+      rate: String(
+        sourceRows.get(stockRowKey(item.sourceLocationId, item.stockItemId))?.average_rate ?? item.rate ?? "0"
+      ),
+    }));
 
     // Validate tenant ownership before writing the transfer header. This is
     // repeated by the movement helper immediately before applying stock so both
@@ -86,35 +89,28 @@ export async function createStockTransfer(
       })
       .returning();
 
-    const transferItems: StockTransferItem[] = [];
-    const inventoryItems: { sourceLocationId: number; stockItemId: number; quantity: string; rate: string }[] = [];
     let totalAmount = toInventoryDecimal(0);
-    for (const item of costedTransferItems) {
+    const lines = costedTransferItems.map((item) => {
       const quantity = toInventoryDecimal(item.quantity);
       const rate = toInventoryDecimal(item.rate);
       const lineTotal = multiplyInventoryValues(quantity, rate);
       totalAmount = addInventoryValues(totalAmount, lineTotal);
-
-      const [transferItem] = await tx
-        .insert(schema.stockTransferItems)
-        .values({
-          transferId: transfer.id,
-          stockItemId: item.stockItemId,
-          sourceLocationId: item.sourceLocationId,
-          quantity: inventoryQuantity(quantity),
-          rate: inventoryUnitCost(rate),
-          totalAmount: inventoryMoney(lineTotal),
-        })
-        .returning();
-
-      transferItems.push(transferItem);
-      inventoryItems.push({
+      return {
+        transferId: transfer.id,
+        stockItemId: item.stockItemId,
         sourceLocationId: item.sourceLocationId,
-        stockItemId: transferItem.stockItemId,
-        quantity: transferItem.quantity,
-        rate: transferItem.rate,
-      });
-    }
+        quantity: inventoryQuantity(quantity),
+        rate: inventoryUnitCost(rate),
+        totalAmount: inventoryMoney(lineTotal),
+      };
+    });
+    const transferItems = await insertTransferLinesTx(tx, lines);
+    const inventoryItems = transferItems.map((line, index) => ({
+      sourceLocationId: costedTransferItems[index].sourceLocationId,
+      stockItemId: line.stockItemId,
+      quantity: line.quantity,
+      rate: line.rate,
+    }));
 
     if (!isOptional) {
       await applyStockTransferInventoryTx(tx, {

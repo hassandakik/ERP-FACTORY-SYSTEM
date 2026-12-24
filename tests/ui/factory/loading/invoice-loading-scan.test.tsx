@@ -52,6 +52,22 @@ describe("Invoice loading scanner", () => {
     );
   });
 
+  it("resumes the open session from its first answer, without a second read", async () => {
+    const page = openScanner({ summary: loadingSummary({ currentSessionId: 21 }) });
+    expect(await screen.findByTestId("row-scanned-bale-101")).toBeInTheDocument();
+    expect(page.api.callsTo("GET", SUMMARY).map((call) => call.query.get("sessionId"))).toEqual(["open"]);
+  });
+
+  it("reports a missing invoice at once, but retries a failed read", async () => {
+    const missing = openScanner({ api: (api) => api.get(SUMMARY, respond(404, { message: "Invoice not found" })) });
+    expect(await screen.findByText("Invoice not found")).toBeInTheDocument();
+    expect(missing.api.callsTo("GET", SUMMARY)).toHaveLength(1);
+    missing.unmount();
+
+    const failed = openScanner({ api: (api) => api.get(SUMMARY, respond(500, { message: "Try later" })) });
+    await waitFor(() => expect(failed.api.callsTo("GET", SUMMARY)).toHaveLength(2), { timeout: 4000 });
+  });
+
   it("scans a typed reference into the session", async () => {
     const page = openScanner({
       api: (api) => api.post(`${SESSIONS}/21/scan-bale`, { bale: { referenceNumber: "BL-2" } }),

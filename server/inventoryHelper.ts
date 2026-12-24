@@ -1,67 +1,18 @@
-import Decimal from "decimal.js";
+import type Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
-import { logger } from "./lib/logger";
 import { firstRow, resultRows } from "./lib/queryResult";
 import { clearResolvedNegativeLayers } from "./services/inventory/clearResolvedNegativeLayers";
+import { exactValueReceipt, planInventoryAdjustment } from "./services/inventory/stock-batch/inventoryMovementPlan";
 import {
-  D,
-  QTY_DP,
-  RATE_DP,
-  VALUE_DP,
-  ZERO,
   createNegativeLayer,
-  money,
-  toDecimal,
   type AdjustInventoryOptions,
   type AdjustInventoryResult,
-  type ExactInventoryReceiptImage,
-  type Dec,
   type InventoryRow,
   type TxOrDb,
 } from "./inventoryHelperCreateNegativeLayer";
-import {
-  costMemory,
-  issueOutcome,
-  receiptOutcome,
-  settleNegativeLayers,
-  type MovementOutcome,
-} from "./inventoryHelperReceiptOutcome";
+import { settleNegativeLayers } from "./inventoryHelperReceiptOutcome";
 export { reverseInventoryByExactValue, type ExactReversalResult } from "./inventoryHelperHelpers";
 export type { AdjustInventoryOptions, AdjustInventoryResult } from "./inventoryHelperCreateNegativeLayer";
-
-function resultOf(prevQty: Dec, prevValue: Dec, outcome: MovementOutcome, created: boolean): AdjustInventoryResult {
-  const storedNewValue = money(outcome.newValue);
-  const valueDelta = storedNewValue.minus(prevValue);
-  return {
-    previousQuantity: prevQty.toNumber(),
-    newQuantity: outcome.newQty.toNumber(),
-    previousTotalValue: prevValue.toNumber(),
-    newTotalValue: storedNewValue.toNumber(),
-    averageRate: new D(outcome.newRate.toFixed(RATE_DP)).toNumber(),
-    created,
-    valueDelta: valueDelta.toFixed(VALUE_DP),
-    receiptValue: money(outcome.receiptValue).toFixed(VALUE_DP),
-    settledQuantity: outcome.settledQty.toNumber(),
-    shortageSettlementVariance: money(outcome.receiptValue).minus(valueDelta).toFixed(VALUE_DP),
-  };
-}
-
-function exactReceiptImage(
-  before: { qty: Dec; value: Dec; rate: Dec },
-  after: MovementOutcome,
-  existedBefore: boolean
-): ExactInventoryReceiptImage {
-  const image = (qty: Dec, value: Dec, rate: Dec) => ({
-    quantity: qty.toFixed(QTY_DP),
-    totalValue: money(value).toFixed(VALUE_DP),
-    costMemory: rate.toFixed(RATE_DP),
-  });
-  return {
-    existedBefore,
-    before: image(before.qty, before.value, before.rate),
-    after: image(after.newQty, after.newValue, after.newRate),
-  };
-}
 
 // ─────────────────────────────────────────────────────────────
 // Public API
@@ -97,44 +48,17 @@ export async function adjustInventory(
     FOR UPDATE
   `);
   const existing = firstRow<InventoryRow>(lockResult);
-  const delta = toDecimal(deltaQty);
-
-  const { prevQty, prevValue, prevRate } = priorInventoryValues(existing, incomingRate);
-
-  let outcome: MovementOutcome;
-  if (delta.gt(ZERO)) {
-    const receiptValue = inventoryReceiptValue(
-      delta,
-      { prevQty, prevValue, prevRate },
-      { incomingRate, options, locationId, stockItemId }
-    );
-    outcome = receiptOutcome(prevQty, prevValue, prevRate, delta, receiptValue);
-    if (prevQty.isNegative() && outcome.settledQty.gt(ZERO)) {
-      await settleNegativeLayers(tx, locationId, stockItemId, outcome.settledQty, receiptValue.dividedBy(delta));
-    }
-  } else if (delta.lt(ZERO)) {
-    outcome = issueOutcome(prevQty, prevValue, prevRate, delta.negated());
-  } else {
-    outcome = {
-      newQty: prevQty,
-      newValue: prevValue,
-      newRate: prevRate,
-      receiptValue: ZERO,
-      settledQty: ZERO,
-      shortage: null,
-    };
+  const plan = planInventoryAdjustment(existing, { locationId, stockItemId, deltaQty, incomingRate, options });
+  if (plan.settlement) {
+    await settleNegativeLayers(tx, locationId, stockItemId, plan.settlement.quantity, plan.settlement.rate);
   }
-
-  // Kept clamp: a negative cost memory is stored as zero. The rate never
-  // regenerates value, so this drops nothing.
-  if (outcome.newRate.isNegative()) outcome.newRate = ZERO;
 
   if (existing) {
     await tx.execute(sql`
       UPDATE inventory
-      SET quantity     = ${outcome.newQty.toFixed(QTY_DP)},
-          average_rate = ${outcome.newRate.toFixed(RATE_DP)},
-          total_value  = ${money(outcome.newValue).toFixed(VALUE_DP)},
+      SET quantity     = ${plan.write.quantity},
+          average_rate = ${plan.write.averageRate},
+          total_value  = ${plan.write.totalValue},
           last_updated = NOW()
       WHERE id = ${existing.id}
     `);
@@ -145,8 +69,8 @@ export async function adjustInventory(
     // so both movements are costed exactly.
     const inserted = await tx.execute(sql`
       INSERT INTO inventory (company_id, location_id, stock_item_id, quantity, average_rate, total_value, last_updated)
-      VALUES (${companyId}, ${locationId}, ${stockItemId}, ${outcome.newQty.toFixed(QTY_DP)},
-              ${outcome.newRate.toFixed(RATE_DP)}, ${money(outcome.newValue).toFixed(VALUE_DP)}, NOW())
+      VALUES (${companyId}, ${locationId}, ${stockItemId}, ${plan.write.quantity},
+              ${plan.write.averageRate}, ${plan.write.totalValue}, NOW())
       ON CONFLICT (location_id, stock_item_id) DO NOTHING
       RETURNING id
     `);
@@ -165,31 +89,23 @@ export async function adjustInventory(
     }
   }
 
-  if (outcome.shortage) {
+  if (plan.shortage) {
     await createNegativeLayer(
       tx,
       companyId,
       locationId,
       stockItemId,
-      outcome.shortage.qty,
-      outcome.shortage.rate,
+      plan.shortage.qty,
+      plan.shortage.rate,
       sourceVoucherType,
       sourceVoucherId
     );
   }
   // Legacy reversals may leave shortage metadata after units return to zero
   // or positive stock. Never allow that metadata to settle a later receipt.
-  await clearResolvedNegativeLayers(tx, companyId, locationId, stockItemId, outcome.newQty.toFixed(QTY_DP));
+  await clearResolvedNegativeLayers(tx, companyId, locationId, stockItemId, plan.write.quantity);
 
-  const result = resultOf(prevQty, prevValue, outcome, !existing);
-  if (options.captureExactReceiptImage && delta.gt(ZERO)) {
-    result.exactReceiptImage = exactReceiptImage(
-      { qty: prevQty, value: prevValue, rate: prevRate },
-      outcome,
-      !!existing
-    );
-  }
-  return result;
+  return plan.result;
 }
 
 /** Receives stock at an exact value (see AdjustInventoryOptions.incomingValue). */
@@ -206,50 +122,16 @@ export async function receiveInventoryAtValue(
     captureExactReceiptImage?: boolean;
   }
 ): Promise<AdjustInventoryResult> {
-  const quantity = toDecimal(params.quantity);
-  // A non-positive quantity is not a receipt: it moves at the row's cost and
-  // the value is ignored (adjustInventory's own rules).
+  const { deltaQty, options } = exactValueReceipt(params);
   return adjustInventory(
     tx,
     params.locationId,
     params.stockItemId,
-    quantity.toNumber(),
+    deltaQty,
     params.companyId,
     undefined,
     params.sourceVoucherType,
     params.sourceVoucherId,
-    quantity.gt(ZERO) ? { incomingValue: params.value, captureExactReceiptImage: params.captureExactReceiptImage } : {}
+    options
   );
-}
-
-function inventoryReceiptValue(
-  delta: Dec,
-  previous: { prevQty: Dec; prevValue: Dec; prevRate: Dec },
-  source: { incomingRate?: number; options: AdjustInventoryOptions; locationId: number; stockItemId: number }
-) {
-  const { prevQty, prevValue, prevRate } = previous;
-  const { incomingRate, options, locationId, stockItemId } = source;
-  let receiptValue: Dec;
-  if (options.incomingValue !== undefined) {
-    receiptValue = money(toDecimal(options.incomingValue));
-  } else {
-    const rate = incomingRate === undefined ? costMemory(prevQty, prevValue, prevRate) : toDecimal(incomingRate);
-    receiptValue = money(delta.times(rate));
-  }
-  if (receiptValue.isNegative()) {
-    // Kept clamp: a receipt cannot carry negative value. Logged so it is not silent.
-    logger.warn(
-      `[adjustInventory] Negative receipt value received at zero: loc=${locationId} item=${stockItemId} ` +
-        `qty=${delta.toFixed(QTY_DP)} value=${receiptValue.toFixed(VALUE_DP)}`
-    );
-    receiptValue = ZERO;
-  }
-  return receiptValue;
-}
-
-function priorInventoryValues(existing: InventoryRow | undefined | null, incomingRate: number | undefined) {
-  const prevQty = existing ? toDecimal(existing.quantity) : ZERO;
-  const prevValue = existing ? money(toDecimal(existing.total_value)) : ZERO;
-  const prevRate = existing ? toDecimal(existing.average_rate) : Decimal.max(toDecimal(incomingRate), ZERO);
-  return { prevQty, prevValue, prevRate };
 }

@@ -90,6 +90,12 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
+    // Chunks refer to each other by a stable name that index.html maps to the
+    // hashed file. Without it a hash change spreads to every importer, so a
+    // two-line change renamed about 360 of 970 files and browsers downloaded
+    // them all again after each release. The map is an inline script, allowed in
+    // the CSP by its hash (server/security/importMapScriptSource.ts).
+    chunkImportMap: true,
     // Vite 8 changed the default CSS minifier from esbuild to Lightning CSS.
     // Tailwind 3 can emit inert pseudo-element selector combinations from our
     // custom utility layer that browsers/esbuild tolerate but Lightning CSS

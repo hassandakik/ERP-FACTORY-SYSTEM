@@ -31,23 +31,31 @@ export async function ensureMonthlyLedgerRows(
 
   // Upsert each period: insert new rows; update expectedAmount if it was stored as 0
   // (handles the case where a row was created before the contract amount was set).
-  for (const period of duePeriods) {
-    await executor.execute(sql`
-      INSERT INTO property_monthly_ledger (
-        company_id, module, contract_id, unit_id, year, month, expected_amount, paid_amount
-      ) VALUES (
-        ${contract.companyId}, ${contract.module}, ${contract.id}, ${contract.unitId},
-        ${period.year}, ${period.month}, ${getRentalPeriodExpectedAmount(contract.id, period.year, period.month, contract.rentalAmount, terms)}, 0
-      )
-      ON CONFLICT (contract_id, year, month)
-      DO UPDATE SET
-        expected_amount = CASE
-          WHEN property_monthly_ledger.expected_amount::numeric = 0
+  // One statement for every period: each (year, month) is due once.
+  await executor
+    .insert(propertyMonthlyLedger)
+    .values(
+      duePeriods.map(({ year, month }) => ({
+        companyId: contract.companyId,
+        module: contract.module,
+        contractId: contract.id,
+        unitId: contract.unitId,
+        year,
+        month,
+        expectedAmount: getRentalPeriodExpectedAmount(contract.id, year, month, contract.rentalAmount, terms),
+        paidAmount: "0",
+      }))
+    )
+    .onConflictDoUpdate({
+      target: [propertyMonthlyLedger.contractId, propertyMonthlyLedger.year, propertyMonthlyLedger.month],
+      set: {
+        expectedAmount: sql`CASE
+          WHEN ${propertyMonthlyLedger.expectedAmount}::numeric = 0
           THEN EXCLUDED.expected_amount
-          ELSE property_monthly_ledger.expected_amount
-        END
-    `);
-  }
+          ELSE ${propertyMonthlyLedger.expectedAmount}
+        END`,
+      },
+    });
 }
 
 type MonthlyLedgerRow = typeof propertyMonthlyLedger.$inferSelect;

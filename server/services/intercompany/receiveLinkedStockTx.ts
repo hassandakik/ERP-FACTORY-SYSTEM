@@ -2,9 +2,11 @@
 import { linkedReceiptStockEvidence } from "./linkedReceiptStockEvidence";
 import { intercompanyDestinationReceiptItems } from "@shared/schema";
 import { type DbTransaction } from "../../db";
-import { receiveInventoryAtValue } from "../../inventoryHelper";
-import { createDatabaseStockMovementAdapter } from "../inventory/databaseStockMovementAdapter";
-import { postStockMovementTx } from "../inventory/stockMovementIntegrityService";
+import type { InventoryBatch } from "../inventory/stock-batch/inventoryBatch";
+import { openInventoryBatchTx } from "../inventory/stock-batch/openInventoryBatch";
+import { openStockMovementBatchTx } from "../inventory/stock-batch/stockMovementBatch";
+import { statementChunks } from "../inventory/stock-batch/stockRowKeys";
+import type { StockMovementRequest, StockMovementResult } from "../inventory/stockMovementIntegrityService";
 import { cents } from "./payment-core/tradeRevisionMath";
 import { exactAmount } from "./payment-core/cutoverAuditCore";
 import { rejectEdit, type EditIdentity } from "./tradeSync";
@@ -30,9 +32,7 @@ export async function receiveLinkedStockTx(
     sourceRevision: ReceiptPlan["sourceRevision"];
   }
 ) {
-  const adapter = createDatabaseStockMovementAdapter();
   const occurredAt = input.postingDate + "T12:00:00.000Z";
-  const stockEvidence: ReturnType<typeof linkedReceiptStockEvidence>[] = [];
   const settlements: {
     stockItemId: number;
     quantity: string;
@@ -40,8 +40,16 @@ export async function receiveLinkedStockTx(
     valueDelta: string;
     cogsVariance: string;
   }[] = [];
-  for (const row of rows) {
-    const { received, valueDelta, variance } = await settleReceiptTx(tx, input, row, trade, voucherId);
+  const companyId = trade.destinationCompanyId;
+  const stockItemIds = rows.map((row) => row.stockItemId);
+  const inventoryRows = await openInventoryBatchTx(tx, {
+    companyId,
+    keys: stockItemIds.map((stockItemId) => ({ locationId: input.locationId, stockItemId })),
+    createMissing: true,
+  });
+  const journal = await openStockMovementBatchTx(tx, { companyId, stockItemIds, locationIds: [input.locationId] });
+  const lines = rows.map((row) => {
+    const { received, valueDelta, variance } = settleReceipt(inventoryRows, input, row, voucherId);
     settlements.push({
       stockItemId: row.stockItemId,
       quantity: row.quantity,
@@ -49,14 +57,53 @@ export async function receiveLinkedStockTx(
       valueDelta: valueDelta.toFixed(2),
       cogsVariance: variance.toFixed(2),
     });
-    const movement = await canonicalReceiptTx(tx, input, row, { trade, actor, occurredAt, sourceRevision, adapter });
+    const request = receiptMovement(input, row, { trade, actor, occurredAt, sourceRevision });
+    assertReceiptMovementValue(journal.stage(request), row);
+    return { row, received, valueDelta, variance, movementKey: request.source.idempotencyKey };
+  });
+  await inventoryRows.flush();
+  const stockEvidence = await recordReceiptItemsTx(tx, input, {
+    companyId,
+    receiptId,
+    lines,
+    movements: await journal.flush(),
+  });
+
+  return { stockEvidence, settlements };
+}
+
+interface ReceivedLine extends ReturnType<typeof settleReceipt> {
+  row: ReceiptPlan["rows"][number];
+  movementKey: string;
+}
+
+/** Writes the immutable receipt items, each naming its canonical movement, and returns their stock evidence. */
+async function recordReceiptItemsTx(
+  tx: DbTransaction,
+  input: ReceiveIntercompanyTradeInput,
+  {
+    companyId,
+    receiptId,
+    lines,
+    movements,
+  }: {
+    companyId: number;
+    receiptId: number;
+    lines: readonly ReceivedLine[];
+    movements: ReadonlyMap<string, StockMovementResult>;
+  }
+) {
+  const stockEvidence: ReturnType<typeof linkedReceiptStockEvidence>[] = [];
+  const receiptItems: Array<typeof intercompanyDestinationReceiptItems.$inferInsert> = [];
+  for (const { row, received, valueDelta, variance, movementKey } of lines) {
+    const movementId = receiptMovementId(movements.get(movementKey), row);
     stockEvidence.push(
       linkedReceiptStockEvidence({
-        companyId: trade.destinationCompanyId,
+        companyId,
         receiptId,
         locationId: input.locationId,
         stockItemId: row.stockItemId,
-        movementId: movement.movements[0].id,
+        movementId,
         receivedQuantity: exactAmount(row.quantity).toFixed(3),
         receivedValue: valueDelta.toFixed(2),
         image: received.exactReceiptImage,
@@ -65,7 +112,7 @@ export async function receiveLinkedStockTx(
           : {}),
       })
     );
-    await tx.insert(intercompanyDestinationReceiptItems).values({
+    receiptItems.push({
       receiptId,
       stockItemId: row.stockItemId,
       quantity: row.quantity,
@@ -74,25 +121,24 @@ export async function receiveLinkedStockTx(
       // Approved shortage settlement is a distinct valued adjustment, with
       // exact net change and COGS evidence recorded below in the same transaction.
       valueMoved: cents(row.value).toFixed(2),
-      canonicalMovementId: movement.movements[0].id,
+      canonicalMovementId: movementId,
     });
   }
-
-  return { stockEvidence, settlements };
+  for (const chunk of statementChunks(receiptItems)) await tx.insert(intercompanyDestinationReceiptItems).values(chunk);
+  return stockEvidence;
 }
-async function settleReceiptTx(
-  tx: DbTransaction,
+
+function settleReceipt(
+  inventoryRows: InventoryBatch,
   input: ReceiveIntercompanyTradeInput,
   row: ReceiptPlan["rows"][number],
-  trade: ReceiptPlan["data"]["trade"],
   voucherId: number | undefined
 ) {
-  const received = await receiveInventoryAtValue(tx, {
+  const received = inventoryRows.receiveAtValue({
     locationId: input.locationId,
     stockItemId: row.stockItemId,
     quantity: row.quantity,
     value: row.value,
-    companyId: trade.destinationCompanyId,
     sourceVoucherType: "intercompany-destination-receipt",
     captureExactReceiptImage: true,
     ...(voucherId !== undefined ? { sourceVoucherId: voucherId } : {}),
@@ -110,8 +156,8 @@ async function settleReceiptTx(
   }
   return { received, valueDelta, variance };
 }
-async function canonicalReceiptTx(
-  tx: DbTransaction,
+
+function receiptMovement(
   input: ReceiveIntercompanyTradeInput,
   row: ReceiptPlan["rows"][number],
   {
@@ -119,41 +165,42 @@ async function canonicalReceiptTx(
     actor,
     occurredAt,
     sourceRevision,
-    adapter,
   }: {
     trade: ReceiptPlan["data"]["trade"];
     actor: EditIdentity;
     occurredAt: string;
     sourceRevision: ReceiptPlan["sourceRevision"];
-    adapter: ReturnType<typeof createDatabaseStockMovementAdapter>;
   }
-) {
-  const movement = await postStockMovementTx(
-    tx,
-    {
-      companyId: trade.destinationCompanyId,
-      stockItemId: row.stockItemId,
-      kind: "receipt",
-      quantity: row.quantity,
-      unitCost: cents(row.value).div(row.quantity).toFixed(6),
-      toLocationId: input.locationId,
-      occurredAt,
-      source: {
-        sourceType: "intercompany-destination-receipt",
-        sourceId: String(trade.id),
-        idempotencyKey:
-          "ic-destination-receipt:" + trade.id + ":" + row.stockItemId + (sourceRevision ? ":" + sourceRevision : ""),
-      },
-      actor: { userId: actor.actorUserId, reason: input.reason.trim() },
-      allowNegativeStock: false,
+): StockMovementRequest {
+  return {
+    companyId: trade.destinationCompanyId,
+    stockItemId: row.stockItemId,
+    kind: "receipt",
+    quantity: row.quantity,
+    unitCost: cents(row.value).div(row.quantity).toFixed(6),
+    toLocationId: input.locationId,
+    occurredAt,
+    source: {
+      sourceType: "intercompany-destination-receipt",
+      sourceId: String(trade.id),
+      idempotencyKey:
+        "ic-destination-receipt:" + trade.id + ":" + row.stockItemId + (sourceRevision ? ":" + sourceRevision : ""),
     },
-    adapter
-  );
+    actor: { userId: actor.actorUserId, reason: input.reason.trim() },
+    allowNegativeStock: false,
+  };
+}
+
+function assertReceiptMovementValue(movement: { value: string }, row: ReceiptPlan["rows"][number]) {
   if (!cents(movement.value).eq(cents(row.value))) {
     rejectEdit("Canonical stock movement value does not match gross ERP landed receipt", "IC_RECEIPT_CANONICAL_VALUE");
   }
-  if (movement.idempotent || movement.movements.length !== 1) {
+}
+
+function receiptMovementId(movement: StockMovementResult | undefined, row: ReceiptPlan["rows"][number]): number {
+  if (movement) assertReceiptMovementValue(movement, row);
+  if (!movement || movement.idempotent || movement.movements.length !== 1) {
     rejectEdit("Duplicated or incomplete canonical destination stock receipt", "IC_RECEIPT_REPLAY");
   }
-  return movement;
+  return movement.movements[0].id;
 }

@@ -155,6 +155,8 @@ export async function loadProducedByWorker(
     FROM factory_bales
     WHERE company_id = ${companyId}
       AND ${dateCondition}
+      -- Implied by the dates above; this form is indexed.
+      AND COALESCE(stock_entry_date, created_at::date) BETWEEN ${carryFrom?.date ?? periodStart} AND ${periodEnd}
       AND finalized_by = ANY(${sqlArray(workerIds)})
       AND status IN (${sql.join(
         COUNTED_PRODUCTION_BALE_STATUSES.map((status) => sql`${status}`),

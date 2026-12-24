@@ -1,24 +1,6 @@
 [
   {
-    "version": "3.41.4",
-    "date": "2026-12-24",
-    "changes": [
-      "A supplier's opening balance in their favour now shows on the correct side of the factory statement.",
-      "Customers in credit no longer appear as owing on POS statements.",
-      "The Supplier Partner till refreshes its stock after each sale, and the Retail item picker says when items could not be loaded.",
-      "Spreadsheets keep edits made while a save is running, and say when a save or export failed.",
-      "Chat, stock entry history, monthly location summary and import cycle checks say when data could not be loaded instead of showing an empty page.",
-      "The item \"Last 1 Month\" and \"Last 6 Months\" periods start on the right date.",
-      "The daily stock summary says when it could not load instead of showing zero bales produced.",
-      "Daybook edits and their history stay inside the selected company.",
-      "Order profitability opens when an article is missing from the catalogue, and bale stock entry history can be filtered by several categories.",
-      "Dates that do not exist are refused on Golden Coast forms, and stock transfer errors say what is wrong.",
-      "Financial ratios show 0 for a company with no liabilities or no equity.",
-      "Added automatic checks for POS, Retail, chat, spreadsheets, suppliers, vouchers and factory screens."
-    ]
-  },
-  {
-    "version": "3.41.3",
+    "version": "3.42.1",
     "date": "2026-12-24",
     "changes": [
       "Editing an employee no longer clears their bale rates or group when those failed to load, and a new employee keeps the chosen group.",
@@ -38,7 +20,30 @@
       "Retail sales and stock count history can be filtered by date again, using the shop's own time zone.",
       "Linked container sales without a commission account can be posted, and refused transport-fee edits show the reason.",
       "The assistant and the containers PDF no longer list containers already offloaded, and the assistant's bank balances leave out deleted vouchers.",
-      "Added automatic checks for the remaining ERP pages, container loading, offline mode, payroll and server features."
+      "A supplier's opening balance in their favour now shows on the correct side of the factory statement.",
+      "Customers in credit no longer appear as owing on POS statements.",
+      "The Supplier Partner till refreshes its stock after each sale, and the Retail item picker says when items could not be loaded.",
+      "Spreadsheets keep edits made while a save is running, and say when a save or export failed.",
+      "Chat, stock entry history, monthly location summary and import cycle checks say when data could not be loaded instead of showing an empty page.",
+      "The item \"Last 1 Month\" and \"Last 6 Months\" periods start on the right date.",
+      "The daily stock summary says when it could not load instead of showing zero bales produced.",
+      "Daybook edits and their history stay inside the selected company.",
+      "Order profitability opens when an article is missing from the catalogue, and bale stock entry history can be filtered by several categories.",
+      "Dates that do not exist are refused on Golden Coast forms, and stock transfer errors say what is wrong.",
+      "Financial ratios show 0 for a company with no liabilities or no equity.",
+      "Added automatic checks for POS, Retail, chat, spreadsheets, suppliers, vouchers and factory screens."
+    ]
+  },
+  {
+    "version": "3.42.0",
+    "date": "2026-12-24",
+    "changes": [
+      "Pages open faster: the system checks who is signed in, and Factory access, while the page is still loading.",
+      "After an update the browser downloads only the files that changed, and tabs that are already open keep working without reloading themselves.",
+      "Saving a sale, a stock transfer, a linked receipt, or suspending or restoring a container offload with many lines takes far fewer trips to the database, so long documents save faster. Quantities, costs and journals are unchanged.",
+      "Hubs, group consolidation, invoice loading scan and the full-page proforma forms start loading everything they need at once instead of one step after another.",
+      "Factory Daybook, Bales, bale search, product edits, bulk worker changes and staff statistics open faster. Relabelling now skips references that have no number instead of failing.",
+      "Balances, Net Profit, Factory Net Position and Stock In & Sales are calculated faster with the same totals. Factory Net Position for a past date no longer times out."
     ]
   },
   {
