@@ -4,9 +4,8 @@ import Decimal from "decimal.js";
 import { bankAccounts, ledgerAccounts } from "@shared/schema";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { db } from "../../../db";
-import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
-import { closedPeriodErrorResponse } from "../../../lib/closedPeriodError";
 import { sendHttpError } from "../../../lib/httpHandlers";
+import { knownError, knownErrorReply } from "../../../lib/knownErrorReply";
 import { logger } from "../../../lib/logger";
 import {
   privilegedMutationRateLimit,
@@ -28,7 +27,7 @@ import {
   planGoldenCoastPhase9Withdrawal,
 } from "../../../services/accounting/golden-coast/goldenCoastHassanSavingsWithdrawal";
 import { isGoldenCoastCompany, type DbLike } from "../golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";
-import { requireSpCompany } from "../spHelpers";
+import { requireGoldenCoastCompany } from "../requireGoldenCoastCompany";
 import {
   GoldenCoastPhase9RouteError,
   resolveHassanSavingsAccount,
@@ -80,40 +79,21 @@ async function listPaymentAccounts(conn: DbLike, companyId: number) {
   ];
 }
 
-function respondKnownError(res: Response, error: unknown): boolean {
-  if (error instanceof GoldenCoastPhase9RouteError) {
-    res.status(error.status).json({ code: error.code, message: error.message });
-    return true;
-  }
-  if (error instanceof GoldenCoastPhase9WithdrawalError) {
-    const status =
-      error.code === "GC_PHASE9_WITHDRAWAL_EXCEEDS_SAVINGS" || error.code === "GC_PHASE9_BALANCE_INVALID" ? 409 : 400;
-    res.status(status).json({ code: error.code, message: error.message });
-    return true;
-  }
-  if (error instanceof PostingValidationError) {
-    res.status(400).json({ code: error.code, message: releaseDebtEnglish(error.message) });
-    return true;
-  }
-  const closed = closedPeriodErrorResponse(error);
-  if (closed) {
-    res.status(closed.status).json(closed.body);
-    return true;
-  }
-  return false;
-}
+const respondKnownError = knownErrorReply(
+  [
+    knownError(GoldenCoastPhase9RouteError),
+    knownError(GoldenCoastPhase9WithdrawalError, {
+      conflicts: ["GC_PHASE9_WITHDRAWAL_EXCEEDS_SAVINGS", "GC_PHASE9_BALANCE_INVALID"],
+    }),
+    knownError(PostingValidationError, { status: 400 }),
+  ],
+  { closedPeriod: true }
+);
 
 async function handleReadiness(req: Request, res: Response): Promise<void> {
   try {
-    const companyId = await requireSpCompany(req, res);
+    const companyId = await requireGoldenCoastCompany(db, req, res, "GC_PHASE9_NOT_CONFIGURED");
     if (!companyId) return;
-    if (!(await isGoldenCoastCompany(db, companyId))) {
-      res.status(409).json({
-        code: "GC_PHASE9_NOT_CONFIGURED",
-        message: releaseDebtEnglish("Golden Coast account setup is not configured."),
-      });
-      return;
-    }
     const savingsAccount = await resolveHassanSavingsAccount(db, companyId);
     const [savingsBalanceUsd, paymentAccounts] = await Promise.all([
       hassanSavingsCreditBalance(db, companyId, savingsAccount.id),
@@ -137,15 +117,8 @@ async function handleReadiness(req: Request, res: Response): Promise<void> {
 
 async function handleWithdrawal(req: Request, res: Response): Promise<void> {
   try {
-    const companyId = await requireSpCompany(req, res);
+    const companyId = await requireGoldenCoastCompany(db, req, res, "GC_PHASE9_NOT_CONFIGURED");
     if (!companyId) return;
-    if (!(await isGoldenCoastCompany(db, companyId))) {
-      res.status(409).json({
-        code: "GC_PHASE9_NOT_CONFIGURED",
-        message: releaseDebtEnglish("Golden Coast account setup is not configured."),
-      });
-      return;
-    }
     const withdrawal = parseGoldenCoastPhase9WithdrawalInput({ companyId, body: req.body });
     const actor = actorFromRequest(req);
 
