@@ -17,8 +17,6 @@ import type { BulkDeleteDialogProps, ReverseOffloadDialogProps } from "./SingleD
 import { API } from "@/lib/api/endpoints";
 export { SingleDeleteDialog } from "./SingleDeleteDialog";
 
-// ── Import Dialog ─────────────────────────────────────────────────────────────
-
 // ── Bulk Delete Dialog ────────────────────────────────────────────────────────
 
 export function BulkDeleteDialog({ open, selectedIds, onClose, onDeleted }: BulkDeleteDialogProps) {
@@ -104,8 +102,6 @@ export function BulkDeleteDialog({ open, selectedIds, onClose, onDeleted }: Bulk
   );
 }
 
-// ── Single Delete Dialog ──────────────────────────────────────────────────────
-
 // ── Reverse Offload Dialog ────────────────────────────────────────────────────
 
 export function ReverseOffloadDialog({ container, onClose }: ReverseOffloadDialogProps) {
@@ -188,85 +184,3 @@ export function ReverseOffloadDialog({ container, onClose }: ReverseOffloadDialo
     </>
   );
 }
-
-// ── Excel Import/Export Utilities ─────────────────────────────────────────────
-
-export async function downloadContainerTemplate() {
-  const XLSX = await import("@/lib/excelHelper");
-  const headers = [
-    "Container Number",
-    "Supplier",
-    "Origin",
-    "Total Kg",
-    "Rate/Kg",
-    "Currency",
-    "FX Rate",
-    "FX Source",
-    "Arrival Date",
-    "Status",
-    "Notes",
-    "Commission Amount",
-    "Commission Currency",
-  ];
-  const sample1 = [
-    "CNTR-2024-001",
-    "ABC Trading Co",
-    "Australia",
-    20000,
-    0.5,
-    "AUD",
-    "",
-    "AUTO",
-    "2024-06-01",
-    "PENDING",
-    "First container",
-    1000,
-    "USD",
-  ];
-  const sample2 = [
-    "CNTR-2024-002",
-    "XYZ Suppliers",
-    "China",
-    15000,
-    1.2,
-    "USD",
-    "1",
-    "MANUAL",
-    "2024-06-15",
-    "IN_TRANSIT",
-    "Second container - manual FX",
-    "",
-    "USD",
-  ];
-  const ws = XLSX.utils.aoa_to_sheet([headers, sample1, sample2]);
-  ws["!cols"] = [18, 18, 12, 10, 10, 8, 8, 8, 12, 12, 25, 14, 14].map((w) => ({ wch: w }));
-  const instructions = [
-    ["FACTORY CONTAINERS IMPORT — INSTRUCTIONS"],
-    [""],
-    ["HOW TO USE THIS TEMPLATE"],
-    ["1. Fill in the 'Containers' sheet with your data. Do NOT change column headers."],
-    ["2. Supplier names are matched by exact name. New suppliers are created automatically."],
-    ["3. Save as .xlsx and upload via the Import Excel button in Factory Containers."],
-    ["4. When re-importing, status is forced to PENDING regardless of what you enter."],
-    [""],
-    ["COLUMN GUIDE"],
-    ["Column", "Required", "Example", "Notes"],
-    ["Container Number", "YES", "CNTR-2024-001", "Must be unique"],
-    ["Supplier", "No", "ABC Trading Co", "Exact name match or new supplier created automatically"],
-    ["Origin", "No", "Australia", "Country or city of origin"],
-    ["Total Kg", "No", "20000", "Total weight in kg"],
-    ["Rate/Kg", "No", "0.50", "Price per kg in the chosen currency"],
-    ["Currency", "No", "AUD", "USD / EUR / AUD / LBP / GBP (default: USD)"],
-    ["Arrival Date", "No", "2024-06-01", "YYYY-MM-DD format"],
-    ["Status", "No", "PENDING", "PENDING / IN_TRANSIT / AVAILABLE / OFFLOADED"],
-    ["VALID CURRENCIES: USD, EUR, AUD, LBP, GBP, XOF, XAF, CFA"],
-  ];
-  const wsInstr = XLSX.utils.aoa_to_sheet(instructions);
-  wsInstr["!cols"] = [40, 12, 20, 50].map((w) => ({ wch: w }));
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Containers");
-  XLSX.utils.book_append_sheet(wb, wsInstr, "Instructions");
-  await XLSX.writeFile(wb, "factory_containers_template.xlsx");
-}
-
-// ── Full Import Dialog (stateful) ─────────────────────────────────────────────

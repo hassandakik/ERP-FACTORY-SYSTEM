@@ -45,13 +45,9 @@ export function DeletedItemsCardSection({
   const renderBaleProducts = () => data?.factoryBaleProducts?.length || 0;
   const renderRawAdjustments = () => data?.factoryRawMaterialAdjustments?.length || 0;
   const renderSelectItem = () => <SelectItem value="all">All Types ({data?.totalCount || 0})</SelectItem>;
-  const renderDeletedItemsCardSectionContent = () => items.length === 0 ? (
-      <EmptyState
-        icon={Trash2}
-        title="No deleted items"
-        description={matchesFilter(filterType)}
-        className="py-12"
-      />
+  const renderDeletedItemsCardSectionContent = () =>
+    items.length === 0 ? (
+      <EmptyState icon={Trash2} title="No deleted items" description={matchesFilter(filterType)} className="py-12" />
     ) : (
       <DeletedItemsCardSectionContent
         formatDisplayDate={formatDisplayDate}
@@ -76,7 +72,7 @@ export function DeletedItemsCardSection({
           <div className="flex w-full items-center gap-2 sm:w-auto">
             <span className="text-sm text-muted-foreground">Filter:</span>
             <Select value={filterType} onValueChange={setFilterType}>
-              <SelectTrigger className="w-full sm:w-[180px]" data-testid="select-filter-type">
+              <SelectTrigger className="w-full sm:w-[180px]" aria-label="Filter" data-testid="select-filter-type">
                 <SelectValue placeholder="All types" />
               </SelectTrigger>
               <SelectContent>

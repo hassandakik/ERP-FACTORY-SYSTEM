@@ -1,10 +1,7 @@
 // Extracted from ./GuaranteeForm.tsx
+import { LabelledInput, LabelledNumericInput, LabelledTextarea } from "@/components/ui/labelled-input";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { NumericInput } from "@/components/ui/numeric-input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import type { CashAccount } from "../types";
 import { AccountSearchSelect } from "./AccountSearchSelect";
 import type { Dispatch } from "react";
@@ -47,27 +44,25 @@ export function GuaranteeMoveToCash({
           : "Records guarantee received: Dr Cash Account / Cr Tenant Deposits"}
       </p>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <Label>Amount ($)</Label>
-          <NumericInput
-            step="0.01"
-            value={moveAmount}
-            onChange={(e) => setMoveAmount(e.target.value)}
-            data-testid={`input-${testIdPrefix}-guarantee-move-amount`}
-          />
-        </div>
-        <div>
-          <Label>Date</Label>
-          <Input
-            type="date"
-            value={moveDate}
-            onChange={(e) => setMoveDate(e.target.value)}
-            data-testid={`input-${testIdPrefix}-guarantee-move-date`}
-          />
-        </div>
+        <LabelledNumericInput
+          label="Amount ($)"
+          wrapperClassName=""
+          step="0.01"
+          value={moveAmount}
+          onChange={(e) => setMoveAmount(e.target.value)}
+          data-testid={`input-${testIdPrefix}-guarantee-move-amount`}
+        />
+        <LabelledInput
+          label="Date"
+          wrapperClassName=""
+          type="date"
+          value={moveDate}
+          onChange={(e) => setMoveDate(e.target.value)}
+          data-testid={`input-${testIdPrefix}-guarantee-move-date`}
+        />
         <div className="sm:col-span-2">
-          <Label>{tenantPays ? "Cash account (received into)" : "Target Cash Account"}</Label>
           <AccountSearchSelect
+            label={tenantPays ? "Cash account (received into)" : "Target Cash Account"}
             accounts={cashAccounts}
             value={moveAccountId}
             onChange={setMoveAccountId}
@@ -75,15 +70,14 @@ export function GuaranteeMoveToCash({
             testId={`select-${testIdPrefix}-guarantee-move-cash`}
           />
         </div>
-        <div className="sm:col-span-2">
-          <Label>Notes</Label>
-          <Textarea
-            rows={2}
-            value={moveNotes}
-            onChange={(e) => setMoveNotes(e.target.value)}
-            data-testid={`input-${testIdPrefix}-guarantee-move-notes`}
-          />
-        </div>
+        <LabelledTextarea
+          label="Notes"
+          wrapperClassName="sm:col-span-2"
+          rows={2}
+          value={moveNotes}
+          onChange={(e) => setMoveNotes(e.target.value)}
+          data-testid={`input-${testIdPrefix}-guarantee-move-notes`}
+        />
       </div>
       <div className="flex justify-end">
         <Button

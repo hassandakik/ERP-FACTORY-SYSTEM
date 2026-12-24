@@ -8,12 +8,15 @@ import { TableCell } from "@/components/ui/table";
 
 import type { LoadedItem, LoadedItemDraft } from "./types";
 
+/** The cells being typed into; the row being added also says what goes where while it is still empty. */
 export function LoadedItemEditCells({
   draft,
   setDraft,
   onSave,
   onCancel,
+  isNew = false,
 }: {
+  isNew?: boolean;
   draft: LoadedItemDraft;
   setDraft: (draft: LoadedItemDraft) => void;
   onSave: () => void;
@@ -23,6 +26,9 @@ export function LoadedItemEditCells({
     <>
       <TableCell>
         <Input
+          aria-label="Barcode"
+          placeholder={isNew ? "Barcode" : undefined}
+          data-testid={isNew ? "input-new-loaded-barcode" : undefined}
           value={draft.barcode}
           onChange={(e) => setDraft({ ...draft, barcode: e.target.value })}
           className="h-8 text-xs"
@@ -30,6 +36,9 @@ export function LoadedItemEditCells({
       </TableCell>
       <TableCell>
         <Input
+          aria-label="Item"
+          placeholder={isNew ? "Name" : undefined}
+          data-testid={isNew ? "input-new-loaded-name" : undefined}
           value={draft.itemName}
           onChange={(e) => setDraft({ ...draft, itemName: e.target.value })}
           className="h-8 text-xs"
@@ -37,6 +46,8 @@ export function LoadedItemEditCells({
       </TableCell>
       <TableCell>
         <NumericInput
+          aria-label="Qty"
+          data-testid={isNew ? "input-new-loaded-qty" : undefined}
           value={draft.qty}
           onChange={(e) => setDraft({ ...draft, qty: e.target.value })}
           className="h-8 text-xs w-14 text-end"
@@ -45,6 +56,7 @@ export function LoadedItemEditCells({
       <TableCell>
         <NumericInput
           step="0.001"
+          aria-label="Wt/Bale"
           value={draft.weightPerBale}
           onChange={(e) => setDraft({ ...draft, weightPerBale: e.target.value })}
           className="h-8 text-xs w-16 text-end"
@@ -53,6 +65,7 @@ export function LoadedItemEditCells({
       <TableCell>
         <NumericInput
           step="0.01"
+          aria-label="Price/Bale"
           value={draft.pricePerBale}
           onChange={(e) => setDraft({ ...draft, pricePerBale: e.target.value })}
           className="h-8 text-xs w-16 text-end"

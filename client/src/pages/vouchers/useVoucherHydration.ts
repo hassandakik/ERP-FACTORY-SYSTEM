@@ -1,4 +1,5 @@
 import { partiesReady, paymentSide, accountFor, samePaymentAccount, entryAmount } from "./voucherEntryHydration";
+import { typedEntries } from "./voucherMoney";
 import { useEffect, useRef } from "react";
 import { parseDateLocal } from "@/components/vouchers/PrintTemplate";
 import type { UseVoucherHydrationProps } from "./useVoucherHydrationTypes";
@@ -63,8 +64,7 @@ export function useVoucherHydration({
       accountName: paymentName,
     } = accountFor(paymentEntry, lookups, true);
 
-    const formEntries = voucherToEdit.entries
-
+    const formEntries = typedEntries(voucherToEdit, voucherToEdit.entries)
       .filter((entry) => !samePaymentAccount(entry, paymentEntry))
       .map((entry) => ({
         ...accountFor(entry, lookups, false),

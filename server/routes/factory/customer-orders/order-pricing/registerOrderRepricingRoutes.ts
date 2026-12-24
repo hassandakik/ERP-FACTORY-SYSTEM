@@ -122,7 +122,7 @@ export function registerOrderRepricingRoutes(app: Express) {
               }
             )
           );
-          return res.json({ ...(await orderWithDetails(orderId, repriced)), retainedPerKg, unmatched });
+          return res.json({ ...(await orderWithDetails(orderId, repriced, req.session)), retainedPerKg, unmatched });
         }
         if (!proformaId) return res.status(400).json({ message: "proformaId is required" });
 
@@ -159,7 +159,7 @@ export function registerOrderRepricingRoutes(app: Express) {
 
         const repriced = await loadRepriced(companyId, orderId, priceMap);
 
-        res.json(await orderWithDetails(orderId, repriced));
+        res.json(await orderWithDetails(orderId, repriced, req.session));
       } catch (error: unknown) {
         pricingErrorResponse(res, error, "Error applying proforma prices:");
       }

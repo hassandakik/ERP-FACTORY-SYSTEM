@@ -57,53 +57,45 @@ export default function AccountMigration() {
     undoTarget,
   } = useAccountMigrationState();
 
-  const renderCardDescription = () => (loadingPending || pendingError || pendingMigrations.length > 0) && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <CheckCircle className="h-5 w-5" /> Active migrations — move accounts back
-            </CardTitle>
-            <CardDescription>
-              Return an account after posting transactions in the temporary company. This list remains available after
-              you leave the page.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {loadingPending ? (
-              <Skeleton className="h-12 w-full" />
-            ) : pendingError ? (
-              <Button variant="outline" onClick={voidAsync(() => refetchPendingMigrations())}>
-                Retry loading migrations
-              </Button>
-            ) : (
-              pendingMigrations.map((migration) => {
-                const source = companies.find((c) => c.id === migration.srcCompanyId);
-                const destination = companies.find((c) => c.id === migration.destCompanyId);
-                return (
-                  <div
-                    key={migration.migrationId}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3"
-                  >
-                    <div className="space-y-1">
-                      <p className="text-sm font-medium">
-                        {source?.name ?? `Company ${migration.srcCompanyId}`}{" "}
-                        <ArrowRight className="inline h-3 w-3 rtl:-scale-x-100" />{" "}
-                        {destination?.name ?? `Company ${migration.destCompanyId}`}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {(migration.accounts ?? []).map((account) => account.originalCode).join(", ")}
-                      </p>
-                    </div>
-                    <Button variant="outline" onClick={() => setUndoTarget(migration)}>
-                      <Undo2 className="me-2 h-4 w-4" /> Move back to {source?.name ?? "original company"}
-                    </Button>
-                  </div>
-                );
-              })
-            )}
-          </CardContent>
-        </Card>
-      );
+  const renderCardDescription = () =>
+    (loadingPending || pendingError || pendingMigrations.length > 0) && (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <CheckCircle className="h-5 w-5" /> Active migrations — move accounts back
+          </CardTitle>
+          <CardDescription>
+            Return an account after posting transactions in the temporary company. This list remains available after you
+            leave the page.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {loadingPending ? (
+            <Skeleton className="h-12 w-full" />
+          ) : pendingError ? (
+            <Button variant="outline" onClick={voidAsync(() => refetchPendingMigrations())}>
+              Retry loading migrations
+            </Button>
+          ) : (
+            pendingMigrations.map((migration) => {
+              const source = companies.find((c) => c.id === migration.srcCompanyId);
+              const destination = companies.find((c) => c.id === migration.destCompanyId);
+              return (
+                <div
+                  key={migration.migrationId}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3"
+                >
+                  <MigrationRoute {...{ migration, source, destination }} />
+                  <Button variant="outline" onClick={() => setUndoTarget(migration)}>
+                    <Undo2 className="me-2 h-4 w-4" /> Move back to {source?.name ?? "original company"}
+                  </Button>
+                </div>
+              );
+            })
+          )}
+        </CardContent>
+      </Card>
+    );
   return (
     <div className="space-y-6">
       <PageHeader
@@ -149,7 +141,7 @@ export default function AccountMigration() {
                 setPreview(null);
               }}
             >
-              <SelectTrigger data-testid="select-destination-company">
+              <SelectTrigger aria-label="Destination company" data-testid="select-destination-company">
                 <SelectValue placeholder="Select destination company..." />
               </SelectTrigger>
               <SelectContent>
@@ -271,6 +263,24 @@ export default function AccountMigration() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+type Migration = ReturnType<typeof useAccountMigrationState>["pendingMigrations"][number];
+type MigrationCompany = ReturnType<typeof useAccountMigrationState>["companies"][number];
+
+function MigrationRoute(props: { migration: Migration; source?: MigrationCompany; destination?: MigrationCompany }) {
+  const { migration, source, destination } = props;
+  return (
+    <div className="space-y-1">
+      <p className="text-sm font-medium">
+        {source?.name ?? `Company ${migration.srcCompanyId}`} <ArrowRight className="inline h-3 w-3 rtl:-scale-x-100" />{" "}
+        {destination?.name ?? `Company ${migration.destCompanyId}`}
+      </p>
+      <p className="text-xs text-muted-foreground">
+        {(migration.accounts ?? []).map((account) => account.originalCode).join(", ")}
+      </p>
     </div>
   );
 }

@@ -16,6 +16,7 @@ import { eq } from "drizzle-orm";
 import { isFactorySessionLocation } from "../../../helpers/companyOwnership";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
+import { orderAnswer } from "../bookingInfo";
 
 // The loading screen sends numeric ids (locationId may be null when
 // parseInt fails); the handler parseInts them and keeps its own
@@ -117,7 +118,7 @@ export function registerOrderLoadingCreateRoute(app: Express) {
           // Notifications are best-effort; the loading is already created.
         });
 
-        res.json(order);
+        res.json(orderAnswer(req.session, order));
       } catch (error: unknown) {
         logger.error("Error creating loading order:", { error: error });
         res.status(400).json({ message: getErrorMessage(error) });

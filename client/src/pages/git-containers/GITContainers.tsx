@@ -1,10 +1,12 @@
+import { ContainersLoadError, ContainersLoading } from "./ContainersPageStates";
+import { HiddenFileInput } from "@/components/ui/hidden-file-input";
 import type { TrackingColumnField } from "@shared/trackingColumnHeaders";
 import { TrackingColumnFilter, TrackingRowsExport, visibleTrackingHeaderFields } from "./TrackingColumnFilters";
 import { ChangeEvent } from "react";
 import { Redirect } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Ship, AlertTriangle } from "lucide-react";
+import { Ship } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { isBlockingQueryError } from "@/lib/abortError";
 import { ContainerDrawer } from "./ContainerDrawer";
@@ -124,36 +126,15 @@ export default function GITContainers(props: { embedded?: boolean }) {
   if (!isAllowed) return <Redirect replace to="/" />;
 
   if (!user || isLoading) {
-    return (
-      <div className="flex flex-col h-full overflow-hidden">
-        {!embedded && <PageHeader title="Containers OTW" subtitle="Active container logistics and tracking" />}
-        <div className="flex-1 flex items-center justify-center">
-          <p className="text-sm text-muted-foreground">Loading containers…</p>
-        </div>
-      </div>
-    );
+    return <ContainersLoading embedded={embedded} />;
   }
   // A cancelled request never failed, and a failed refetch that left the last
   // page on screen does not warrant replacing it with an error screen.
   if (isBlockingQueryError(isError ? error : null, allContainers.length > 0)) {
-    const renderContainerLoadError = () => <div className="flex flex-col h-full overflow-hidden">
-      {!embedded && <PageHeader title="Containers OTW" subtitle="Active container logistics and tracking" />}
-      <div className="flex-1 flex items-center justify-center p-8">
-        <div className="text-center space-y-2">
-          <AlertTriangle className="h-8 w-8 text-destructive-soft-foreground mx-auto" />
-          <p className="text-sm font-medium">Failed to load containers</p>
-          <p className="text-xs text-muted-foreground">{error instanceof Error ? error.message : "Unknown error"}</p>
-          <Button variant="outline" size="sm" onClick={() => void refetch()} data-testid="button-containers-retry">
-            Try again
-          </Button>
-        </div>
-      </div>
-    </div>;
-    return (
-      renderContainerLoadError()
-    );
+    return <ContainersLoadError embedded={embedded} error={error} refetch={() => void refetch()} />;
   }
 
+  const isReadOnly = () => isViewOnly || (isProperties && allCompanies);
   const fields = visibleTrackingHeaderFields(colVis);
   const headerMenu = (field: TrackingColumnField, surface: "desktop" | "mobile") => (
     <TrackingColumnFilter
@@ -168,18 +149,6 @@ export default function GITContainers(props: { embedded?: boolean }) {
   );
   const sessionCompanyId = data?.mode === "single" && data.companyId ? data.companyId : null;
 
-  const renderContainerTable = () => <div className="flex-1 min-h-0">
-    <ContainerTable
-      containers={filteredContainers}
-      colVis={colVis}
-      sessionCompanyId={sessionCompanyId}
-      readOnly={isViewOnly || (isProperties && allCompanies)}
-      propertiesMode={isProperties}
-      onOpenDrawer={voidAsync(openDrawer)}
-      renderColumnHeader={(field) => headerMenu(field, "desktop")}
-      printRef={printRef}
-    />
-  </div>;
   return (
     <div className="flex flex-col h-full overflow-hidden">
       <div className="flex-1 min-h-0 overflow-hidden p-3 sm:p-4 flex flex-col gap-3">
@@ -245,7 +214,12 @@ export default function GITContainers(props: { embedded?: boolean }) {
           />
         )}
 
-        <input type="file" ref={fileInputRef} className="hidden" accept=".xlsx,.csv" onChange={handleFileChange} />
+        <HiddenFileInput
+          aria-label="Import Tracking Excel"
+          ref={fileInputRef}
+          accept=".xlsx,.csv"
+          onChange={handleFileChange}
+        />
 
         <GITContainersFilterPanels state={state} gitFilterCount={gitFilterCount} clearFilters={clearFilters} />
 
@@ -254,7 +228,18 @@ export default function GITContainers(props: { embedded?: boolean }) {
           setImportResult={setImportResult}
           undoImportMutation={undoImportMutation}
         />
-        {renderContainerTable()}
+        <div className="flex-1 min-h-0">
+          <ContainerTable
+            containers={filteredContainers}
+            colVis={colVis}
+            sessionCompanyId={sessionCompanyId}
+            readOnly={isReadOnly()}
+            propertiesMode={isProperties}
+            onOpenDrawer={voidAsync(openDrawer)}
+            renderColumnHeader={(field) => headerMenu(field, "desktop")}
+            printRef={printRef}
+          />
+        </div>
       </div>
 
       <ContainerDrawer
@@ -262,7 +247,7 @@ export default function GITContainers(props: { embedded?: boolean }) {
         onClose={() => setDrawerOpen(false)}
         container={drawerContainer}
         sessionCompanyId={sessionCompanyId}
-        readOnly={isViewOnly || (isProperties && allCompanies)}
+        readOnly={isReadOnly()}
       />
     </div>
   );

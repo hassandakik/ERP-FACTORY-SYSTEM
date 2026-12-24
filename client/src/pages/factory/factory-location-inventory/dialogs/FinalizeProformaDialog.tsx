@@ -38,6 +38,7 @@ export function FinalizeProformaDialog({
   replaceLinesMutation,
   savedProformaId,
   selectedCustomerId,
+  chosenItems,
   selectedItems,
   setCustomerSearch,
   setNewCustomerName,
@@ -69,6 +70,8 @@ export function FinalizeProformaDialog({
   replaceLinesMutation: FactoryLocationInventoryModel["replaceLinesMutation"];
   savedProformaId: FactoryLocationInventoryModel["savedProformaId"];
   selectedCustomerId: FactoryLocationInventoryModel["selectedCustomerId"];
+  /** Every ticked line, so one whose quantity is being retyped stays in the table. */
+  chosenItems: FactoryLocationInventoryModel["selectedItems"];
   selectedItems: FactoryLocationInventoryModel["selectedItems"];
   setCustomerSearch: FactoryLocationInventoryModel["setCustomerSearch"];
   setNewCustomerName: FactoryLocationInventoryModel["setNewCustomerName"];
@@ -80,25 +83,27 @@ export function FinalizeProformaDialog({
   updateFinalizePrice: FactoryLocationInventoryModel["updateFinalizePrice"];
   updateFinalizeQty: FactoryLocationInventoryModel["updateFinalizeQty"];
 }) {
-  const renderFileText = () => <Button
-    onClick={handleSaveProforma}
-    disabled={
-      !selectedCustomerId ||
-      !proformaName.trim() ||
-      (!editingProformaId && !proformaDestination.trim()) ||
-      selectedItems.length === 0 ||
-      bulkCreateMutation.isPending ||
-      replaceLinesMutation.isPending
-    }
-    data-testid="button-save-proforma"
-  >
-    <FileText className="h-4 w-4 me-1" />
-    {bulkCreateMutation.isPending || replaceLinesMutation.isPending
-      ? "Saving..."
-      : editingProformaId
-        ? "Update Proforma"
-        : "Save Proforma"}
-  </Button>;
+  const renderFileText = () => (
+    <Button
+      onClick={handleSaveProforma}
+      disabled={
+        !selectedCustomerId ||
+        !proformaName.trim() ||
+        (!editingProformaId && !proformaDestination.trim()) ||
+        selectedItems.length === 0 ||
+        bulkCreateMutation.isPending ||
+        replaceLinesMutation.isPending
+      }
+      data-testid="button-save-proforma"
+    >
+      <FileText className="h-4 w-4 me-1" />
+      {bulkCreateMutation.isPending || replaceLinesMutation.isPending
+        ? "Saving..."
+        : editingProformaId
+          ? "Update Proforma"
+          : "Save Proforma"}
+    </Button>
+  );
   return (
     <Dialog
       open={finalizeOpen}
@@ -178,7 +183,7 @@ export function FinalizeProformaDialog({
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {selectedItems.map((item) => {
+                    {chosenItems.map((item) => {
                       const lineTotal = item.selectedQty * parseFloat(item.pricePerBale || "0");
                       return (
                         <TableRow key={item.productId} data-testid={`row-finalize-item-${item.productId}`}>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, type InfiniteData } from "@tanstack/react-query";
 import { useDebounce } from "@/hooks/use-debounce";
 import {
   canonicalApiUrl,
@@ -59,6 +59,33 @@ function isExpiredSnapshotError(error: unknown): boolean {
   return error instanceof ContinuousListHttpError && error.code === GIT_SNAPSHOT_EXPIRED;
 }
 
+const loadContainerDetail = async (
+  id: number,
+  companyId: number,
+  allCompanies = false
+): Promise<EnrichedContainerRow> => {
+  // The physical row may belong to a parent the user cannot select directly;
+  // resolve it through all authorized linked destinations in the all-companies view.
+  const detailUrl = canonicalApiUrl(`/api/git/containers/${id}`, allCompanies ? { allCompanies: true } : { companyId });
+  const response = await fetch(detailUrl, { credentials: "include" });
+  if (!response.ok) {
+    const body = (await response.json().catch(() => ({ message: "Failed to load container details" }))) as {
+      message?: string;
+    };
+    throw new Error(body.message || "Failed to load container details");
+  }
+  return response.json() as Promise<EnrichedContainerRow>;
+};
+
+/**
+ * While a new filter loads, keep this scope's current rows on screen, so the search
+ * box and an open filter menu stay in place. Another company's rows are never kept.
+ */
+function keepScopeRows<T>(scope: unknown) {
+  return (previous: T | undefined, previousQuery?: { queryKey: readonly unknown[] }) =>
+    previousQuery?.queryKey[1] === scope ? previous : undefined;
+}
+
 export function usePaginatedGITContainers(filters: PaginatedContainerFilters) {
   const debouncedSearch = useDebounce(filters.search, 300);
   const handledSnapshotError = useRef<unknown>(null);
@@ -104,14 +131,16 @@ export function usePaginatedGITContainers(filters: PaginatedContainerFilters) {
     debouncedSearch,
   ]);
 
+  const queryKey = companyDataKey(
+    queryUrl,
+    filters.companyIdentity,
+    "git-containers",
+    "continuous",
+    filters.allCompanies ? "all-accessible" : "active-company"
+  );
   const query = useInfiniteQuery({
-    queryKey: companyDataKey(
-      queryUrl,
-      filters.companyIdentity,
-      "git-containers",
-      "continuous",
-      filters.allCompanies ? "all-accessible" : "active-company"
-    ),
+    queryKey,
+    placeholderData: keepScopeRows<InfiniteData<GitContinuousResponse, string | null>>(queryKey[1]),
     initialPageParam: null as string | null,
     queryFn: ({ pageParam, signal }) =>
       fetchContinuousJson<GitContinuousResponse>(
@@ -135,6 +164,7 @@ export function usePaginatedGITContainers(filters: PaginatedContainerFilters) {
     isError,
     isFetching,
     isFetchingNextPage,
+    isPlaceholderData,
     refetch,
   } = query;
 
@@ -142,9 +172,9 @@ export function usePaginatedGITContainers(filters: PaginatedContainerFilters) {
   // React Query passes an AbortSignal to every request, so changing scope/filters cancels
   // obsolete work instead of letting an old list keep downloading in the background.
   useEffect(() => {
-    if (!filters.enabled || !hasNextPage || isFetchingNextPage || isError) return;
+    if (!filters.enabled || !hasNextPage || isFetchingNextPage || isError || isPlaceholderData) return;
     void fetchNextPage();
-  }, [filters.enabled, fetchNextPage, hasNextPage, isError, isFetchingNextPage]);
+  }, [filters.enabled, fetchNextPage, hasNextPage, isError, isFetchingNextPage, isPlaceholderData]);
 
   // Tracking snapshots live in one server process and are intentionally bounded.
   // If a deploy, idle timeout, or process change invalidates the cursor mid-chain,
@@ -177,27 +207,6 @@ export function usePaginatedGITContainers(filters: PaginatedContainerFilters) {
         facets: firstPage.facets,
       }
     : undefined;
-
-  const loadContainerDetail = async (
-    id: number,
-    companyId: number,
-    allCompanies = false
-  ): Promise<EnrichedContainerRow> => {
-    // The physical row may belong to a parent the user cannot select directly;
-    // resolve it through all authorized linked destinations in the all-companies view.
-    const detailUrl = canonicalApiUrl(
-      `/api/git/containers/${id}`,
-      allCompanies ? { allCompanies: true } : { companyId }
-    );
-    const response = await fetch(detailUrl, { credentials: "include" });
-    if (!response.ok) {
-      const body = (await response.json().catch(() => ({ message: "Failed to load container details" }))) as {
-        message?: string;
-      };
-      throw new Error(body.message || "Failed to load container details");
-    }
-    return response.json() as Promise<EnrichedContainerRow>;
-  };
 
   return { ...query, data, queryUrl, loadContainerDetail };
 }

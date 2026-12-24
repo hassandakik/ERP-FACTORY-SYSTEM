@@ -86,4 +86,75 @@ describe("manual statement delivery", () => {
     expect(await readAccountStatementWhatsAppReceipt(settings, chatId, messageId)).toBe("accepted");
     expect(transport.upload).not.toHaveBeenCalled();
   });
+
+  it("refuses a sender without credentials, a bad recipient and a file that is not a PDF", async () => {
+    const pdf = Buffer.from("%PDF-test");
+    const sendAs = (over: Partial<typeof settings>, to = chatId, bytes = pdf) =>
+      sendAccountStatementPdfExact({ ...settings, ...over }, to, bytes, "statement.pdf", "");
+    const missing = "The configured WhatsApp sender is disabled or missing credentials.";
+    for (const over of [{ enabled: false }, { instanceId: "" }, { apiToken: "" }])
+      expect(await sendAs(over)).toEqual({ success: false, mode: "upload", error: missing });
+    expect((await sendAs({}, "243810000111")).error).toContain("The saved WhatsApp recipient is invalid.");
+    for (const bytes of [Buffer.alloc(0), Buffer.from("<html>")])
+      expect((await sendAs({}, chatId, bytes)).error).toBe(
+        "Statement PDF is empty or invalid. No statement was submitted."
+      );
+    expect(transport.upload).not.toHaveBeenCalled();
+  });
+
+  it("retries only an explicit rejection, once, on the shared media host", async () => {
+    transport.host.mockReturnValue("https://1234.media.greenapi.com");
+    transport.upload.mockImplementation(async (_settings, _body, _headers, shared) =>
+      shared ? new Response(JSON.stringify({ idMessage: messageId })) : new Response("failed to upload file")
+    );
+    expect(await send()).toMatchObject({ success: true, messageId });
+    expect(transport.upload.mock.calls.map((args) => args[3])).toEqual([undefined, true]);
+    transport.upload.mockImplementation(async () => new Response("failed to upload file"));
+    expect(await send()).toEqual({ success: false, mode: "upload", error: "GREEN API rejected the PDF upload." });
+    expect(transport.upload).toHaveBeenCalledTimes(4);
+  });
+
+  it("says whether a refused upload may still have been queued", async () => {
+    const reply = async (status: number) => {
+      transport.upload.mockResolvedValueOnce(new Response("no", { status }));
+      return send();
+    };
+    for (const status of [500, 408, 429])
+      expect(await reply(status)).toMatchObject({
+        uncertain: true,
+        error: `GREEN API returned HTTP ${status}. Outcome unknown; check the queue before retrying.`,
+      });
+    expect(await reply(400)).toEqual({
+      success: false,
+      mode: "upload",
+      error: "GREEN API returned HTTP 400. Check the sender and saved recipient.",
+    });
+    expect((await reply(403)).error).toContain("rejected the configured sender credentials");
+  });
+
+  it("reports an unknown receipt when it cannot ask or understand the answer", async () => {
+    const receipt = {
+      type: "outgoing",
+      typeMessage: "documentMessage",
+      idMessage: messageId,
+      chatId,
+      sendByApi: true,
+    };
+    const status = (statusMessage: string) => new Response(JSON.stringify({ ...receipt, statusMessage }));
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(status("pending"))
+      .mockResolvedValueOnce(status("yellowCard"))
+      .mockResolvedValueOnce(status("noAccount"))
+      .mockResolvedValueOnce(new Response("not found", { status: 404 }))
+      .mockResolvedValueOnce(new Response("busy", { status: 503 }))
+      .mockRejectedValueOnce(new Error("offline"));
+    vi.stubGlobal("fetch", fetch);
+    const answers = [];
+    for (let asked = 0; asked < 6; asked += 1)
+      answers.push(await readAccountStatementWhatsAppReceipt(settings, chatId, messageId));
+    expect(answers).toEqual(["pending", "yellowCard", "unknown", "accepted", "unknown", "unknown"]);
+    expect(await readAccountStatementWhatsAppReceipt(settings, chatId, "no")).toBe("unknown");
+    expect(fetch).toHaveBeenCalledTimes(6);
+  });
 });

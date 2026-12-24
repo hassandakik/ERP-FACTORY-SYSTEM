@@ -1,4 +1,3 @@
-import { routeBaleLabelJobs } from "@/lib/baleLabelPrinterRouting";
 import { requiresColorLabelPrinting } from "@/lib/labelPrintBranding";
 import { needsFactoryBaleBannerPicker, withGermanGoodsBaleBrand } from "@/lib/germanGoodsBaleLabels";
 // Extracted from ./useFactoryReprintLabelsState.ts: bale filtering, label preparation and browser/Zebra printing of reprints.
@@ -8,14 +7,8 @@ import type { getApiRequest } from "@/lib/factoryApi";
 import { isZebraMode, printRawZpl } from "@/lib/zebraPrint";
 import { buildZplBatch } from "@/lib/zplBuilder";
 import { getPaperFormat } from "@/components/LabelPrintSettings";
-import {
-  type A4DesignColor,
-  generateA5LabelsHtml,
-  generateCombinedLabelsHtml,
-  generateStickerLabelsHtml,
-  type LabelData,
-  prefetchBannersForPrint,
-} from "@/lib/labelHtml";
+import { type A4DesignColor, type LabelData, prefetchBannersForPrint } from "@/lib/labelHtml";
+import { printLabelSheets } from "@/lib/labelPrintWindows";
 import type { useToast } from "@/hooks/use-toast";
 
 export interface ReprintLocation {
@@ -96,10 +89,7 @@ export function createOpenBrowserPrint(
       askForDesign(labels);
       return;
     }
-    routeBaleLabelJobs([
-      { format: fmt, render: () => fmt === "A5" ? generateA5LabelsHtml(labels, designColor) : generateCombinedLabelsHtml(labels, designColor) },
-      { format: "sticker", render: () => generateStickerLabelsHtml(labels, designColor) },
-    ], { toast });
+    printLabelSheets(labels, designColor, { toast });
   };
 }
 
@@ -149,7 +139,11 @@ async function printLabels(labels: LabelData[], toast: Toast, openBrowserPrint: 
       openBrowserPrint(labels);
     }
   } else {
-    if (isZebraMode()) toast({ title: "Color labels use browser printing", description: "Zebra RAW is monochrome; use a color printer to retain the logo panel and priority markings." });
+    if (isZebraMode())
+      toast({
+        title: "Color labels use browser printing",
+        description: "Zebra RAW is monochrome; use a color printer to retain the logo panel and priority markings.",
+      });
     openBrowserPrint(labels);
   }
 }

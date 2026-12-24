@@ -1,12 +1,11 @@
 import { balePrefix } from "@shared/baleArticleCodes";
 import { useCompany } from "@/contexts/CompanyContext";
 // Extracted from ./StockEntryTab.tsx to keep that module under the source-size cap.
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { isKnownOffline } from "@/lib/offline/connectivityState";
-import type { LabelData } from "@/lib/labelHtml";
 import { printLabels } from "./StockEntryPrinting";
 import { eligibleProductionPositions } from "./StockEntryProductionPositions";
 import { MAX_ITEMS_PER_ENTRY, useStockEntryTabFormState } from "./useStockEntryTabFormState";
@@ -63,8 +62,6 @@ export function useStockEntryTabSubmission({
       setConfirmDialogOpen,
     });
 
-  const [designPickerOpen, setDesignPickerOpen] = useState(false);
-  const [pendingPrintLabels, setPendingPrintLabels] = useState<LabelData[] | null>(null);
   const preOpenedWindowsRef = useRef<{ a4: Window | null; sticker: Window | null } | null>(null);
 
   const stockEntryMutation = useMutation({
@@ -143,12 +140,8 @@ export function useStockEntryTabSubmission({
     },
   });
   return {
-    designPickerOpen,
     handleConfirmClick,
-    pendingPrintLabels,
     preOpenedWindowsRef,
-    setDesignPickerOpen,
-    setPendingPrintLabels,
     stockEntryMutation,
     totalKg,
   };

@@ -131,8 +131,7 @@ export interface Dashboard {
   };
 }
 
-export const money = (v: string) =>
-  formatNumber(Number(v), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const money = (v: string) => formatNumber(Number(v), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const classNames: Record<keyof Classes, string> = {
   cash_and_banks: "Cash & banks",

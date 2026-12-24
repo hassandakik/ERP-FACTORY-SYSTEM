@@ -19,7 +19,7 @@ export function useWorkerDeduction(env: PayrollActionEnv): {
     mutationFn: async () => {
       env.assertCanChangeRecords();
       if (!target) throw new Error("No worker selected");
-      return await env.apiRequest("POST", `/api/factory/workers/${target.id}/deductions`, {
+      return await env.apiRequest("POST", `/api/payroll/workers/${target.id}/deductions`, {
         amount,
         reason: reason || null,
         deductionDate: date,
@@ -31,6 +31,7 @@ export function useWorkerDeduction(env: PayrollActionEnv): {
       setAmount("");
       setReason("");
     },
+    onError: env.showError("Save failed"),
   });
 
   return {

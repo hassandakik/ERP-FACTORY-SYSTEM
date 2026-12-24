@@ -50,7 +50,6 @@ export function fromApiSheet(
     name: s.name,
     columns,
     rows,
-    lockedColumns: [],
     dirty: false,
     footerMode: "diff",
   };

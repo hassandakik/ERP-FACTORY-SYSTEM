@@ -105,7 +105,6 @@ export function fortuneToXlsx(sheets: FortuneSheet[], XLSX: typeof import("xlsx-
         );
         const xlCols: ColInfo[] = Array.from({ length: cMax + 1 }, () => ({}));
         for (const [ci, w] of Object.entries(cfg.columnlen || {})) {
-          xlCols[Number(ci)].wpx = w;
           xlCols[Number(ci)].wch = Math.round((w / 7) * 100) / 100;
         }
         for (const ci of Object.keys(cfg.colhidden || {})) xlCols[Number(ci)].hidden = true;
@@ -116,15 +115,11 @@ export function fortuneToXlsx(sheets: FortuneSheet[], XLSX: typeof import("xlsx-
     // Row heights + hidden
     const matchesCfgRowlenRowhidden = () => cfg.rowlen || cfg.rowhidden;
     if (matchesCfgRowlenRowhidden()) {
-      const resolveRMax = () => Math.max(
-        ...Object.keys(cfg.rowlen || {}).map(Number),
-        ...Object.keys(cfg.rowhidden || {}).map(Number),
-        maxR
-      );
+      const resolveRMax = () =>
+        Math.max(...Object.keys(cfg.rowlen || {}).map(Number), ...Object.keys(cfg.rowhidden || {}).map(Number), maxR);
       const rMax = resolveRMax();
       const xlRows: RowInfo[] = Array.from({ length: rMax + 1 }, () => ({}));
       for (const [ri, h] of Object.entries(cfg.rowlen || {})) {
-        xlRows[Number(ri)].hpx = h;
         xlRows[Number(ri)].hpt = Math.round((h / 1.333) * 100) / 100;
       }
       for (const ri of Object.keys(cfg.rowhidden || {})) xlRows[Number(ri)].hidden = true;

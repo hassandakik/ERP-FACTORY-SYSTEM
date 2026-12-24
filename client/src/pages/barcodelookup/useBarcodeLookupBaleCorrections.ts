@@ -1,4 +1,5 @@
 // Extracted from ./useBarcodeLookupModel.tsx
+import { lookupReferenceNumber } from "./lookupReferenceNumber";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReferenceLookupResult, ReturnToStockOrderInfo, LegacyMissingBaleReconstruction } from "./types";
 import type { UseMutationResult } from "@tanstack/react-query";
@@ -7,6 +8,13 @@ import type { useBarcodeLookupApi } from "./useBarcodeLookupApi";
 import { readError } from "./useBarcodeLookupScanActions";
 import { invalidateBaleCorrectionQueries } from "./invalidateBaleCorrectionQueries";
 import { API } from "@/lib/api/endpoints";
+
+interface RestoreRequest {
+  baleId: number;
+  reason: string;
+  recoverRecordOnly?: boolean;
+  legacyReconstruction?: LegacyMissingBaleReconstruction;
+}
 
 export function useBarcodeLookupBaleCorrections(
   {
@@ -65,7 +73,7 @@ export function useBarcodeLookupBaleCorrections(
   });
 
   const restoreDeletedMutation = useMutation({
-    mutationFn: async ({ baleId, reason, recoverRecordOnly, legacyReconstruction }: { baleId: number; reason: string; recoverRecordOnly?: boolean; legacyReconstruction?: LegacyMissingBaleReconstruction }) => {
+    mutationFn: async ({ baleId, reason, recoverRecordOnly, legacyReconstruction }: RestoreRequest) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const response = await modeApiRequest("POST", `/api/factory/bales/${baleId}/restore-to-stock`, {
         reason,
@@ -80,15 +88,15 @@ export function useBarcodeLookupBaleCorrections(
       invalidateBaleCorrectionQueries(queryClient);
       setShowRestoreDeletedDialog(false);
       setRestoreReason("");
-      const referenceNumber = referenceResult?.labelPrint?.referenceNumber;
+      const referenceNumber = lookupReferenceNumber(referenceResult);
       if (referenceNumber) referenceLookup.mutate(referenceNumber);
       toast({
         title: result.recovered ? "Deleted Record Recovered" : "Restored to Stock",
         description: result.recovered
           ? "Deleted bale record recovered. No stock or accounting quantities were changed. Review before restoring to stock."
           : result.legacy
-          ? "Legacy deleted bale restored. ERP stock quantity was already present and was not added twice."
-          : "Bale and original ERP stock quantity restored. The original removal remains in the audit history.",
+            ? "Legacy deleted bale restored. ERP stock quantity was already present and was not added twice."
+            : "Bale and original ERP stock quantity restored. The original removal remains in the audit history.",
       });
     },
     onError: (error: Error) => {
@@ -113,7 +121,7 @@ export function useBarcodeLookupBaleCorrections(
     queryKey: [API.factory.bales.path, returnableBaleId, "order-info"],
     queryFn: async () => {
       const response = await modeApiRequest("GET", `/api/factory/bales/${returnableBaleId}/order-info`);
-      if (!response.ok) return null;
+      if (!response.ok) throw await readError(response, "Request failed");
       return (await response.json()) as ReturnToStockOrderInfo;
     },
     enabled: !!returnableBaleId,

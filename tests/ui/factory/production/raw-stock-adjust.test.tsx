@@ -46,6 +46,22 @@ describe("Raw stock adjustment", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
+  it("cannot be saved twice while the first adjustment is still being recorded", async () => {
+    let finish: (reply: unknown) => void = () => undefined;
+    const reply = new Promise<unknown>((resolve) => (finish = resolve));
+    const { page, dialog } = await openRowDialog("button-adjust-3", {
+      api: (api) => api.post("/api/factory/raw-stock/adjustment", () => reply),
+    });
+    await page.user.type(within(dialog).getByPlaceholderText("0.000"), "5");
+    await page.user.click(within(dialog).getByRole("button", { name: "Save Adjustment" }));
+    const saving = await within(dialog).findByRole("button", { name: "Saving..." });
+    expect(saving).toBeDisabled();
+    await page.user.click(saving);
+    finish({ id: 3 });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(page.sent("POST", "/api/factory/raw-stock/adjustment")).toHaveLength(1);
+  });
+
   it("removes stock on a back-dated adjustment, sending a zero cost when none is entered", async () => {
     const { page, dialog } = await openRowDialog("button-adjust-mobile-3", {
       api: (api) => api.post("/api/factory/raw-stock/adjustment", { id: 2 }),

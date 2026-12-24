@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
-import type { ClientErrorLike } from "@/lib/clientError";
 import type { PayrollActionEnv, PayrollMutation } from "./payrollContracts";
 import type { WorkerGroup } from "./payrollTypes";
 
@@ -56,13 +55,7 @@ export function useWorkerGroups(env: PayrollActionEnv): {
       setCreateWorkerGroupDialogOpen(false);
       env.toast({ title: "Group created" });
     },
-    onError: (error: ClientErrorLike) => {
-      env.toast({
-        title: "Save failed",
-        description: error.message || "Failed to create group",
-        variant: "destructive",
-      });
-    },
+    onError: env.showError("Save failed"),
   });
 
   const deleteWorkerGroupMutation = useMutation({
@@ -74,6 +67,7 @@ export function useWorkerGroups(env: PayrollActionEnv): {
       env.toast({ title: "Group deleted" });
       void invalidateGroups();
     },
+    onError: env.showError("Delete failed"),
   });
 
   const addWorkerToWorkerGroupMutation = useMutation({
@@ -82,6 +76,7 @@ export function useWorkerGroups(env: PayrollActionEnv): {
       return env.apiRequest("POST", `/api/worker-groups/${groupId}/members/${workerId}`);
     },
     onSuccess: invalidateGroups,
+    onError: env.showError("Update failed"),
   });
 
   const removeWorkerFromWorkerGroupMutation = useMutation({
@@ -90,6 +85,7 @@ export function useWorkerGroups(env: PayrollActionEnv): {
       return env.apiRequest("DELETE", `/api/worker-groups/${groupId}/members/${workerId}`);
     },
     onSuccess: invalidateGroups,
+    onError: env.showError("Update failed"),
   });
 
   return {

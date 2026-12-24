@@ -7,21 +7,7 @@ import { translateApplicationText } from "@/i18n/applicationTranslations";
  */
 
 import { assertCompanyReadSnapshot, captureCompanyReadSnapshot } from "@/lib/companyCacheScope";
-import type { GroupRow, MatrixRow, StockEntryHistoryPage, WorkerMatrix } from "./types";
-
-export const STATUS_OPTIONS = [
-  "PENDING_PRESSING",
-  "LABEL_PRINTED",
-  "PRESSED",
-  "FINALIZED",
-  "IN_STOCK",
-  "RESERVED",
-  "RESERVED_FOR_ORDER",
-  "SOLD",
-  "REPACKED",
-  "DISPATCHED",
-  "DELETED",
-];
+import type { GroupRow, StockEntryHistoryPage } from "./types";
 
 /** Fetches all matching detail pages with at most two requests in flight. */
 export async function fetchAllStockEntryHistoryPages(
@@ -73,60 +59,6 @@ export async function fetchAllStockEntryHistoryPages(
   }
   checkScope();
   return items;
-}
-
-export function buildWorkerMatrix(filteredGroups: GroupRow[]): WorkerMatrix {
-  const workerSet = new Set<string>();
-  const productMap = new Map<string, Record<string, number>>();
-
-  for (const g of filteredGroups) {
-    for (const b of g.bales) {
-      const productLabel = b.productName
-        ? b.articleCode
-          ? `${b.productName} (${b.articleCode})`
-          : b.productName
-        : "—";
-      const workerKey = b.workerName || "Unassigned";
-
-      workerSet.add(workerKey);
-
-      let row = productMap.get(productLabel);
-      if (!row) {
-        row = {};
-        productMap.set(productLabel, row);
-      }
-      row[workerKey] = (row[workerKey] || 0) + 1;
-    }
-  }
-
-  const named: string[] = [];
-  let hasUnassigned = false;
-  for (const w of workerSet) {
-    if (w === "Unassigned") hasUnassigned = true;
-    else named.push(w);
-  }
-  named.sort((a, b) => a.localeCompare(b));
-  const workers = hasUnassigned ? [...named, "Unassigned"] : named;
-
-  const rows: MatrixRow[] = Array.from(productMap.entries())
-    .map(([productLabel, counts]) => ({
-      productLabel,
-      counts,
-      total: Object.values(counts).reduce((s, v) => s + v, 0),
-    }))
-    .sort((a, b) => a.productLabel.localeCompare(b.productLabel));
-
-  const workerTotals: Record<string, number> = {};
-  for (const w of workers) workerTotals[w] = 0;
-  for (const row of rows) {
-    for (const w of workers) {
-      workerTotals[w] = (workerTotals[w] || 0) + (row.counts[w] || 0);
-    }
-  }
-
-  const grandTotal = rows.reduce((s, r) => s + r.total, 0);
-
-  return { workers, rows, workerTotals, grandTotal };
 }
 
 export function formatDailyNum(val: number): string {

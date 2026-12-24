@@ -18,7 +18,6 @@ export function AccountTransactionRows({
   appMode,
   openingBalance,
   closingBalance,
-  selectedAccount,
   formatDisplayDate,
   showCustomerDestination = false,
   destinationFilter = "all",
@@ -31,7 +30,6 @@ export function AccountTransactionRows({
     totalColumns,
     totalDebit,
     totalCredit,
-    isSupplier,
     isReferenceRow,
     allSelectableSelected,
     virtualRows,
@@ -46,7 +44,6 @@ export function AccountTransactionRows({
     toggleVoucherSelection,
     hideBalances,
     appMode,
-    selectedAccount,
     showCustomerDestination,
     destinationFilter,
   });
@@ -79,7 +76,6 @@ export function AccountTransactionRows({
           handleOpenVoucher={handleOpenVoucher}
           hideBalances={hideBalances}
           isReferenceRow={isReferenceRow}
-          isSupplier={isSupplier}
           openingBalance={openingBalance}
           renderedVouchers={renderedVouchers}
           selectedVoucherIds={selectedVoucherIds}

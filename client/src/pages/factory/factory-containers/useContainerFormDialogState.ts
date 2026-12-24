@@ -11,7 +11,6 @@ import {
   type FormData,
 } from "./ContainerFormDialogEnsureDatedAutoFxRate";
 import { useContainerFormDialogFormState } from "./useContainerFormDialogFormState";
-import { useContainerFormDialogCreation } from "./useContainerFormDialogCreation";
 import { API } from "@/lib/api/endpoints";
 
 export function useContainerFormDialogState({
@@ -37,17 +36,11 @@ export function useContainerFormDialogState({
     fxEffectiveDate,
     fxIsSuggestion,
     otherChargeLines,
+    otherChargesLoaded,
     setOtherChargeLines,
     resetForm,
   } = containerFormDialogFormState;
-  const containerFormDialogCreation = useContainerFormDialogCreation(
-    { setFormData, currency, formData, fxRateSource, fxRate, otherChargeLines, toast, resetForm },
-    editingContainer,
-    suppliers,
-    onClose
-  );
-  const { activeSuppliers, filteredSupplierList, selectedSupplier, brokerMismatch, createMutation } =
-    containerFormDialogCreation;
+  const { activeSuppliers, selectedSupplier, brokerMismatch } = supplierSelection(suppliers, formData);
   const updateMutation = useMutation({
     mutationFn: async ({ id, data }: { id: number; data: FormData }) => {
       const freightAmt = parseFloat(data.freight || "0");
@@ -184,24 +177,19 @@ export function useContainerFormDialogState({
   });
 
   const handleSubmit = () => {
-    if (createMutation.isPending || updateMutation.isPending) return;
+    if (!editingContainer || updateMutation.isPending) return;
     const freightAmt = parseFloat(formData.freight || "0");
     if (freightAmt > 0 && formData.freightPaidBy === "own" && !formData.freightOwnAccountId) {
       toast({ title: "Select the account that paid the freight.", variant: "destructive" });
       return;
     }
-    if (editingContainer)
-      wrapAdminAction(() => updateMutation.mutate({ id: editingContainer.id, data: formData }), "Update Container");
-    else createMutation.mutate(formData);
+    wrapAdminAction(() => updateMutation.mutate({ id: editingContainer.id, data: formData }), "Update Container");
   };
   return {
     AdminDialog,
     activeSuppliers,
     brokerMismatch,
-    createMutation,
     currency,
-    editingContainer,
-    filteredSupplierList,
     formData,
     fxEffectiveDate,
     fxIsSuggestion,
@@ -212,6 +200,7 @@ export function useContainerFormDialogState({
     onClose,
     open,
     otherChargeLines,
+    otherChargesLoaded,
     resetForm,
     selectedSupplier,
     setCurrency,
@@ -233,4 +222,15 @@ function ownFreightAccountId(freightAmt: number, freightPaidBy: "supplier" | "ow
   return freightAmt > 0 && freightPaidBy === "own" && data.freightOwnAccountId
     ? parseInt(data.freightOwnAccountId)
     : null;
+}
+
+function supplierSelection(suppliers: ContainerFormDialogProps["suppliers"], formData: FormData) {
+  const activeSuppliers = suppliers?.filter((s) => s.isActive) ?? [];
+  const selectedSupplier = activeSuppliers.find((s) => String(s.id) === formData.supplierId) ?? null;
+  // The commission recipient must not restrict which goods supplier can be selected.
+  const brokerMismatch =
+    !!selectedSupplier?.parentId &&
+    !!formData.commissionSupplierId &&
+    selectedSupplier.parentId !== parseInt(formData.commissionSupplierId);
+  return { activeSuppliers, selectedSupplier, brokerMismatch };
 }

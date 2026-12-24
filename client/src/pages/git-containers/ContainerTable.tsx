@@ -97,15 +97,8 @@ export function ContainerTable({
                     const canEditRow = canEditTrackedContainer(c, sessionCompanyId, readOnly);
                     // Use the same server-enriched date as the header filter.
                     const maxOffDate = c.maxOffloadDate;
-                    const renderInlineDateCell = () => colVis.borderDate && (
-                        <TableCell className="h-10">
-                          {canEditRow ? (
-                            <InlineDateCell id={c.id} field="borderDate" value={c.borderDate} />
-                          ) : (
-                            fmtDate(c.borderDate)
-                          )}
-                        </TableCell>
-                      );
+                    const resolveBorderDate = () =>
+                      colVis.borderDate && <BorderDateCell container={c} canEdit={canEditRow} />;
                     const resolveColVisSupplierRender = () => colVis.supplier && renderSupplierCell(c);
                     const resolveColVisShopName = () => colVis.shopName && renderShopCell(c, canEditRow);
                     return (
@@ -137,7 +130,7 @@ export function ContainerTable({
                         <ContainerCostCells c={c} colVis={colVis} />
                         {colVis.truckNo && <ContainerTruckNoCell canEditRow={canEditRow} c={c} />}
                         {colVis.location && <ContainerTrackingLocationCell c={c} canEditRow={canEditRow} />}
-                        {renderInlineDateCell()}
+                        {resolveBorderDate()}
                         {colVis.maxOffload && (
                           <TableCell className="h-10 font-medium">{renderOffloadDeadline(maxOffDate, c)}</TableCell>
                         )}
@@ -187,5 +180,23 @@ export function ContainerTable({
         </div>
       </div>
     </div>
+  );
+}
+
+function BorderDateCell({
+  container,
+  canEdit,
+}: {
+  container: ContainerTableProps["containers"][number];
+  canEdit: boolean;
+}) {
+  return (
+    <TableCell className="h-10">
+      {canEdit ? (
+        <InlineDateCell id={container.id} field="borderDate" value={container.borderDate} />
+      ) : (
+        fmtDate(container.borderDate)
+      )}
+    </TableCell>
   );
 }

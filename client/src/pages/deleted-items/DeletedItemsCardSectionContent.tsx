@@ -86,11 +86,7 @@ export function DeletedItemsCardSectionContent({
                   onClick={() => setDetailItem(item)}
                 >
                   <TableCell onClick={(e) => e.stopPropagation()}>
-                    <Checkbox
-                      checked={selectedItems.has(itemKey(item))}
-                      onCheckedChange={() => toggleItem(item)}
-                      data-testid={`checkbox-item-${item.type}-${item.id}`}
-                    />
+                    <SelectItemBox {...{ item, itemKey, selectedItems, toggleItem }} kind="item" />
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
@@ -185,11 +181,7 @@ export function DeletedItemsCardSectionContent({
               <div className="flex items-start justify-between gap-2 mb-2">
                 <div className="flex items-center gap-2">
                   <StopRowActivation>
-                    <Checkbox
-                      checked={selectedItems.has(itemKey(item))}
-                      onCheckedChange={() => toggleItem(item)}
-                      data-testid={`checkbox-card-${item.type}-${item.id}`}
-                    />
+                    <SelectItemBox {...{ item, itemKey, selectedItems, toggleItem }} kind="card" />
                   </StopRowActivation>
                   <IconComponent className="h-4 w-4 text-muted-foreground" />
                   <Badge variant="outline">{typeLabels[item.type] || item.type}</Badge>
@@ -236,5 +228,28 @@ export function DeletedItemsCardSectionContent({
         })}
       </div>
     </>
+  );
+}
+
+type CardProps = Parameters<typeof DeletedItemsCardSectionContent>[0];
+type Item = CardProps["items"][number];
+
+function SelectItemBox({
+  item,
+  itemKey,
+  kind,
+  selectedItems,
+  toggleItem,
+}: Pick<CardProps, "itemKey" | "selectedItems" | "toggleItem"> & {
+  item: Item;
+  kind: "item" | "card";
+}) {
+  return (
+    <Checkbox
+      checked={selectedItems.has(itemKey(item))}
+      onCheckedChange={() => toggleItem(item)}
+      aria-label={`Select ${item.name}`}
+      data-testid={`checkbox-${kind}-${item.type}-${item.id}`}
+    />
   );
 }

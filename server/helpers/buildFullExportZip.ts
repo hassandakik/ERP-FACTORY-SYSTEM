@@ -123,6 +123,8 @@ async function streamFullExportZipUnsafe(
     });
     arc.once("error", reject);
   });
+  // When building fails first, nobody awaits this any more; the build error is the one reported.
+  complete.catch(() => undefined);
 
   arc.pipe(destination);
 

@@ -131,36 +131,24 @@ export function SpReportsTabsSection({
                 scopeKey="sp-export"
               >
                 <div className="flex min-w-0 flex-wrap items-end gap-2">
-                  <div>
-                    <label className="text-xs text-muted-foreground">{uiLabel("from")}</label>
-                    <Input
-                      type="date"
-                      value={exportFrom}
-                      onChange={(e) => setExportFrom(e.target.value)}
-                      className="mt-1 w-36"
-                      data-testid="input-sp-export-from"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs text-muted-foreground">{uiLabel("to")}</label>
-                    <Input
-                      type="date"
-                      value={exportTo}
-                      onChange={(e) => setExportTo(e.target.value)}
-                      className="mt-1 w-36"
-                      data-testid="input-sp-export-to"
-                    />
-                  </div>
+                  <ExportDate side="from" value={exportFrom} onChange={setExportFrom} />
+                  <ExportDate side="to" value={exportTo} onChange={setExportTo} />
                 </div>
               </BrowseRangeNavigation>
               <div className="min-w-40">
-                <label className="text-xs text-muted-foreground">Location (optional)</label>
+                <label htmlFor="sp-export-location" className="text-xs text-muted-foreground">
+                  Location (optional)
+                </label>
                 <Select
                   value={exportLocationId}
                   onValueChange={setExportLocationId}
                   data-testid="select-sp-export-location"
                 >
-                  <SelectTrigger className="mt-1" data-testid="select-sp-export-location-trigger">
+                  <SelectTrigger
+                    id="sp-export-location"
+                    className="mt-1"
+                    data-testid="select-sp-export-location-trigger"
+                  >
                     <SelectValue placeholder="All locations" />
                   </SelectTrigger>
                   <SelectContent>
@@ -226,5 +214,24 @@ export function SpReportsTabsSection({
         </Card>
       </TabsContent>
     </Tabs>
+  );
+}
+
+function ExportDate(props: { side: "from" | "to"; value: string; onChange: (value: string) => void }) {
+  const id = `sp-export-${props.side}`;
+  return (
+    <div>
+      <label htmlFor={id} className="text-xs text-muted-foreground">
+        {uiLabel(props.side)}
+      </label>
+      <Input
+        id={id}
+        type="date"
+        value={props.value}
+        onChange={(e) => props.onChange(e.target.value)}
+        className="mt-1 w-36"
+        data-testid={`input-${id}`}
+      />
+    </div>
   );
 }

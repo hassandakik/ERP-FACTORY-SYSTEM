@@ -1,16 +1,8 @@
 import { erpEndpoints } from "@/lib/api/erpEndpoints";
-import { routeBaleLabelJobs } from "@/lib/baleLabelPrinterRouting";
 import { requiresColorLabelPrinting } from "@/lib/labelPrintBranding";
 import { getErrorDetails } from "@shared/errorUtils";
-import {
-  type LabelData,
-  type A4DesignColor,
-  generateA5LabelsHtml,
-  generateCombinedLabelsHtml,
-  generateStickerLabelsHtml,
-  prefetchBannersForPrint,
-} from "@/lib/labelHtml";
-import { getPaperFormat } from "@/components/LabelPrintSettings";
+import { type A4DesignColor, type LabelData, prefetchBannersForPrint } from "@/lib/labelHtml";
+import { printLabelSheets } from "@/lib/labelPrintWindows";
 import { isZebraMode, printRawZpl } from "@/lib/zebraPrint";
 import { buildZplBatch } from "@/lib/zplBuilder";
 import type { FactoryBaleProduct } from "@shared/schema";
@@ -42,35 +34,15 @@ type AutoAssignment = {
 
 export const openBrowserPrint = (
   labels: LabelData[],
-  designColor: A4DesignColor | undefined,
   preOpenedWindowsRef: React.MutableRefObject<{ a4: Window | null; sticker: Window | null } | null>,
-  toast?: ToastFn
+  toast: ToastFn
 ) => {
   // Kick off banner prefetch now (user has clicked Print) so high-res images
   // are ready by the time the print window tries to render them.
   prefetchBannersForPrint();
-  const paperFormat = getPaperFormat();
-  // All received bales need their full-size label as well as the sticker.
-  const labelsForA4 = labels;
-
   const preOpened = preOpenedWindowsRef.current;
   preOpenedWindowsRef.current = null;
-
-  routeBaleLabelJobs(
-    labelsForA4.length
-      ? [
-          {
-            format: paperFormat,
-            render: () =>
-              paperFormat === "A5"
-                ? generateA5LabelsHtml(labelsForA4, designColor)
-                : generateCombinedLabelsHtml(labelsForA4, designColor),
-          },
-          { format: "sticker", render: () => generateStickerLabelsHtml(labels, designColor) },
-        ]
-      : [],
-    { preOpened, toast }
-  );
+  printLabelSheets(labels, undefined, { preOpened, toast });
 };
 
 export const printLabels = async (
@@ -169,7 +141,7 @@ async function sendPreparedLabels(
         preOpenedWindowsRef.current = null;
       }
     } catch {
-      openBrowserPrint(labels, undefined, preOpenedWindowsRef, toast);
+      openBrowserPrint(labels, preOpenedWindowsRef, toast);
     }
   } else {
     if (isZebraMode()) {
@@ -178,6 +150,6 @@ async function sendPreparedLabels(
         description: "Zebra RAW is monochrome; use a color printer to retain the logo panel and priority markings.",
       });
     }
-    openBrowserPrint(labels, undefined, preOpenedWindowsRef, toast);
+    openBrowserPrint(labels, preOpenedWindowsRef, toast);
   }
 }

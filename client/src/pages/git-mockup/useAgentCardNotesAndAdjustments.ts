@@ -2,6 +2,7 @@
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useCallback, useMemo } from "react";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { sendAgentCardToWhatsApp } from "./agentCardWaSend";
@@ -62,7 +63,7 @@ export function useAgentCardNotesAndAdjustments(
 
   // ── Adjustments ──────────────────────────────────────────────────────────
   const adjQKey = [`/api/git/agent-adjustments/${companyId}/${encodeURIComponent(agent.agentName)}`];
-  const { data: adjData } = useQuery<AdjEntry[]>({ queryKey: adjQKey, initialData: [], staleTime: 120_000 });
+  const { data: adjData } = useQuery<AdjEntry[]>({ queryKey: adjQKey, staleTime: 120_000 });
   const adjustments: AdjEntry[] = useMemo(() => adjData ?? [], [adjData]);
   const createAdjMutation = useMutation({
     mutationFn: (body: { description: string; amount: number; type: "debit" | "credit" }) =>
@@ -162,6 +163,7 @@ function useAgentNote(
   companyId: number,
   agent: AgentDutySummary
 ) {
+  const { toast } = useToast();
   const noteQKey = [`/api/git/agent-note/${companyId}/${encodeURIComponent(agent.agentName)}`];
   const { data: noteData } = useQuery<{ note: string }>({ queryKey: noteQKey, staleTime: 120_000 });
   const note = noteData?.note ?? "";
@@ -169,6 +171,7 @@ function useAgentNote(
     mutationFn: (newNote: string) =>
       apiRequest("PUT", `/api/git/agent-note/${companyId}/${encodeURIComponent(agent.agentName)}`, { note: newNote }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: noteQKey }),
+    onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
   });
   const saveNote = () => {
     noteMutation.mutate(draftNote.trim());

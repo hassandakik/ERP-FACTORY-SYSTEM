@@ -35,6 +35,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../../lib/validateRequest";
+import { orderAnswer } from "../bookingInfo";
 
 // source=dispatch-reconciliation is still read so the handler can answer its
 // USE_ATOMIC_DISPATCH_RECONCILIATION refusal.
@@ -230,7 +231,7 @@ export function registerOrderBaleDeleteRoute(app: Express) {
           return { ...updatedOrder, bales: updatedBales, lines: updatedLines, charges: updatedCharges };
         });
 
-        res.json(updatedPayload);
+        res.json(orderAnswer(req.session, updatedPayload));
       } catch (error: unknown) {
         if (error instanceof DispatchReconciliationRefusal) {
           return res.status(error.statusCode).json({ message: error.message });

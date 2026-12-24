@@ -1,5 +1,6 @@
 // Extracted from ./AICommandCenter.tsx to keep that module under the source-size cap.
 import type { ClientErrorLike } from "@/lib/clientError";
+import { apiGet } from "@/lib/api/request";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -93,6 +94,11 @@ export function StepRow({ step }: { step: PlanStep }) {
   );
 }
 
+const TASKS = "/api/ai-agent/tasks";
+
+/** The list and every opened task share the key's first part. */
+const refreshTasks = () => void queryClient.invalidateQueries({ queryKey: [TASKS] });
+
 export function useAICommandCenterState() {
   const { toast } = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -104,11 +110,12 @@ export function useAICommandCenterState() {
 
   // ── Queries ─────────────────────────────────────────────────────────────
   const tasksQuery = useQuery<AgentTask[]>({
-    queryKey: ["/api/ai-agent/tasks"],
+    queryKey: [TASKS],
   });
 
   const taskDetailQuery = useQuery<AgentTaskDetail>({
-    queryKey: ["/api/ai-agent/tasks", activeTaskId],
+    queryKey: [TASKS, activeTaskId],
+    queryFn: () => apiGet(`${TASKS}/${activeTaskId}`),
     enabled: !!activeTaskId,
     refetchInterval: (q) => {
       if (typeof document !== "undefined" && document.visibilityState === "hidden") return false;
@@ -127,7 +134,7 @@ export function useAICommandCenterState() {
   // ── Mutations ────────────────────────────────────────────────────────────
   const createTask = useMutation({
     mutationFn: async (data: { instruction: string }) => {
-      const res = await apiRequest("POST", "/api/ai-agent/tasks", data);
+      const res = await apiRequest("POST", TASKS, data);
       return (await res.json()) as { id: number; plan?: { steps?: unknown[] } };
     },
     onSuccess: (task) => {
@@ -135,7 +142,7 @@ export function useAICommandCenterState() {
       setInstruction("");
       setUploadedFile(null);
       setTab("task");
-      void queryClient.invalidateQueries({ queryKey: ["/api/ai-agent/tasks"] });
+      refreshTasks();
       toast({ title: "Task created", description: `Plan ready — ${task.plan?.steps?.length ?? 0} step(s) generated` });
     },
     onError: (e: ClientErrorLike) =>
@@ -144,26 +151,19 @@ export function useAICommandCenterState() {
 
   const runTask = useMutation({
     mutationFn: (taskId: number) => apiRequest("POST", `/api/ai-agent/tasks/${taskId}/run`, {}),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/ai-agent/tasks", activeTaskId] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/ai-agent/tasks"] });
-    },
+    onSuccess: refreshTasks,
     onError: (e: ClientErrorLike) => toast({ title: "Run failed", description: e.message, variant: "destructive" }),
   });
 
   const cancelTask = useMutation({
     mutationFn: (taskId: number) => apiRequest("DELETE", `/api/ai-agent/tasks/${taskId}`),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/ai-agent/tasks", activeTaskId] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/ai-agent/tasks"] });
-    },
+    onSuccess: refreshTasks,
   });
 
   const approveAction = useMutation({
     mutationFn: (approvalId: number) => apiRequest("POST", `/api/ai-agent/approvals/${approvalId}/approve`, {}),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/ai-agent/tasks", activeTaskId] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/ai-agent/tasks"] });
+      refreshTasks();
       toast({ title: "Approved", description: "Action approved and continuing task" });
     },
     onError: (e: ClientErrorLike) =>
@@ -173,8 +173,7 @@ export function useAICommandCenterState() {
   const rejectAction = useMutation({
     mutationFn: (approvalId: number) => apiRequest("POST", `/api/ai-agent/approvals/${approvalId}/reject`, {}),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/ai-agent/tasks", activeTaskId] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/ai-agent/tasks"] });
+      refreshTasks();
       toast({ title: "Rejected", description: "Action rejected. Task cancelled." });
     },
   });

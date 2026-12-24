@@ -62,7 +62,7 @@ export default function MonetaryFxAccounting() {
               className="w-full"
               onClick={() => {
                 void rates.refetch();
-                void valuation.refetch();
+                if (account) void valuation.refetch();
                 void realized.refetch();
               }}
             >

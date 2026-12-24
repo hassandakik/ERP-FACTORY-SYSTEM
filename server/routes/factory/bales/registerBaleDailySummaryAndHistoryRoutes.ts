@@ -9,6 +9,7 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { resultRows } from "../../../lib/queryResult";
 import { toMoney } from "../../../lib/money";
+import { sqlArray } from "../../../lib/sqlArray";
 import { sql } from "drizzle-orm";
 
 export function registerBaleDailySummaryAndHistoryRoutes(app: Express) {
@@ -240,7 +241,7 @@ function categoryFilter(categoryIds2: number[]) {
   return categoryIds2.length === 1
     ? sql`AND fbp.category_id = ${categoryIds2[0]}`
     : categoryIds2.length > 1
-      ? sql`AND fbp.category_id = ANY(${categoryIds2}::int[])`
+      ? sql`AND fbp.category_id = ANY(${sqlArray(categoryIds2)})`
       : sql``;
 }
 

@@ -54,7 +54,6 @@ export function useProductionRawStockData() {
   const [editBatch, setEditBatch] = useState<EditableMixBatch | null>(null);
 
   const [adjustingRow, setAdjustingRow] = useState<RawStockRow | null>(null);
-  const [adjIsNewMaterial, setAdjIsNewMaterial] = useState(false);
   const [deductingRow, setDeductingRow] = useState<RawStockRow | null>(null);
   const [addToBatchSource, setAddToBatchSource] = useState<AddToBatchSource | null>(null);
   const [mixBatchDate, setMixBatchDate] = useState(getAppDate);
@@ -228,8 +227,6 @@ export function useProductionRawStockData() {
     setEditBatch,
     adjustingRow,
     setAdjustingRow,
-    adjIsNewMaterial,
-    setAdjIsNewMaterial,
     deductingRow,
     setDeductingRow,
     addToBatchSource,

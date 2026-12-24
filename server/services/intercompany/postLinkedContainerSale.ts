@@ -74,9 +74,12 @@ async function existingSaleTx(tx: DbTransaction, trade: Trade, input: LinkedSale
   return sale;
 }
 
+const saleFingerprint = (input: LinkedSaleInput) =>
+  auditDigest({ ...input, commissionAccountId: input.commissionAccountId ?? null, reason: input.reason?.trim() ?? "" });
+
 async function postSaleTx(tx: DbTransaction, trade: Trade, input: LinkedSaleInput, actor: EditIdentity) {
   await tx.execute(sql`SELECT pg_advisory_xact_lock(${IMPORT_LOCK},${trade.sourceCompanyId})`);
-  const fingerprint = auditDigest({ ...input, reason: input.reason?.trim() ?? "" });
+  const fingerprint = saleFingerprint(input);
   const previous = await existingSaleTx(tx, trade, input, fingerprint);
   if (previous) return previous;
   const { data, basis, proof } = await verifyLinkedSaleReceiptTx(tx, trade, input);

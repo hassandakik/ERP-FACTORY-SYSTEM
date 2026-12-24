@@ -24,6 +24,7 @@ import {
 } from "../shared/orderChargeLedger";
 import { validateRequest, validatedInput } from "../../../../lib/validateRequest";
 import { addChargeInput, relinkChargeVouchersInput } from "./orderChargesRoutesSchemas";
+import { orderAnswer } from "../bookingInfo";
 
 /**
  * Phase 22 (C): every charge route runs in one transaction — the order row is
@@ -186,7 +187,7 @@ export function registerOrderChargeCreateRoutes(app: Express) {
           .select()
           .from(customerOrderCharges)
           .where(eq(customerOrderCharges.orderId, orderId));
-        res.json({ ...updatedOrder, charges: updatedCharges, warning: result.chargeWarning });
+        res.json(orderAnswer(req.session, { ...updatedOrder, charges: updatedCharges, warning: result.chargeWarning }));
       } catch (error: unknown) {
         chargeErrorResponse(res, error, "Error adding charge to order:");
       }

@@ -6,16 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { ArrowLeft, Plus, Upload, FileSpreadsheet, Trash2, Check, Loader2, Pencil } from "lucide-react";
 import { ExportButton } from "@/components/export/ReportExportMenu";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { DeleteSpreadsheetDialog } from "./DeleteSpreadsheetDialog";
 import { useSpreadsheetEditorState } from "./useSpreadsheetEditorState";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { TOOLBAR_ITEMS } from "./SpreadsheetEditorConstants";
@@ -94,7 +85,8 @@ export default function SpreadsheetEditor() {
   } = useSpreadsheetEditorState();
 
   if (openSheetId !== null) {
-    const renderLoadingState = () => sheetError && !openedSheet ? (
+    const renderLoadingState = () =>
+      sheetError && !openedSheet ? (
         <ErrorState onAction={() => void refetchSheet()} actionLabel="Try again" className="h-full" />
       ) : sheetLoading || !openedSheet ? (
         <LoadingState title="Loading spreadsheet…" className="h-full" />
@@ -129,6 +121,7 @@ export default function SpreadsheetEditor() {
           {editingName ? (
             <Input
               ref={nameInputRef}
+              aria-label="Name"
               value={tempName}
               onChange={(e) => setTempName(e.target.value)}
               onBlur={confirmRename}
@@ -178,6 +171,7 @@ export default function SpreadsheetEditor() {
         ref={fileInputRef}
         type="file"
         accept=".xlsx,.xls,.csv"
+        aria-label="Upload .xlsx"
         className="hidden"
         onChange={voidAsync(handleUpload)}
         data-testid="input-upload-xlsx"
@@ -267,26 +261,11 @@ export default function SpreadsheetEditor() {
         </div>
       )}
 
-      <AlertDialog open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete spreadsheet?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will permanently delete the spreadsheet and all its data. This cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel data-testid="button-cancel-delete">Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => deleteTarget !== null && deleteMutation.mutate(deleteTarget)}
-              className="bg-destructive text-destructive-foreground"
-              data-testid="button-confirm-delete"
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DeleteSpreadsheetDialog
+        open={deleteTarget !== null}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => deleteTarget !== null && deleteMutation.mutate(deleteTarget)}
+      />
     </div>
   );
 }

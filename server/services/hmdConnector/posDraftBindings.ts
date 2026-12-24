@@ -388,6 +388,8 @@ function draftUpdateBinding(review: string) {
       const tx = transaction(context);
       const effect = await updateEffect(context, actor, companyId, request, true);
       if (!same(effect, plan.effect)) throw new Error("HMD approved POS draft plan changed");
+      // The approved digest covers the draft's old items too: one may be taken off by this edit.
+      const previous = await getDraftPosSaleByIdTx(tx, request.draftId);
       await updateDraftPosSaleTx(
         tx,
         request.draftId,
@@ -395,12 +397,8 @@ function draftUpdateBinding(review: string) {
         request.items
       );
       await assertDraftMatches(tx, companyId, request.draftId, actor.employeeId, request);
-      const after = await impactDigests(
-        tx,
-        companyId,
-        request.locationId,
-        request.items.map((item) => item.stockItemId)
-      );
+      const touched = [...(previous?.items ?? []), ...request.items].map((item) => item.stockItemId);
+      const after = await impactDigests(tx, companyId, request.locationId, touched);
       if (after.stockDigest !== effect.stockDigest || after.ledgerDigest !== effect.ledgerDigest) {
         throw new Error("HMD POS draft changed stock or ledger state");
       }

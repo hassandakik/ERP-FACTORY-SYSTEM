@@ -170,29 +170,7 @@ export function CreateMixBatchDialog(props: CreateMixBatchDialogProps) {
           )}
 
           {/* New batch: name + date */}
-          {mode === "new" && (
-            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Batch Name (optional)</Label>
-                <Input
-                  value={batchName}
-                  onChange={(e) => setBatchName(e.target.value)}
-                  placeholder="e.g. Cyprus + Spain Mix"
-                  data-testid="input-batch-name"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Batch Date</Label>
-                <Input
-                  type="date"
-                  aria-label="Batch Date"
-                  value={batchDate}
-                  onChange={(e) => setBatchDate(e.target.value)}
-                  data-testid="input-batch-date"
-                />
-              </div>
-            </div>
-          )}
+          {mode === "new" && <BatchIdentityFields {...{ batchName, setBatchName, batchDate, setBatchDate }} />}
 
           {/* Top-up: operation date */}
           {mode === "topup" && (
@@ -287,5 +265,37 @@ function BatchDialogHeader({ mode }: { mode: DialogMode }) {
           : "Combine supplier raw stock and/or existing batches into a new batch."}
       </DialogDescription>
     </DialogHeader>
+  );
+}
+
+function BatchIdentityFields({
+  batchName,
+  setBatchName,
+  batchDate,
+  setBatchDate,
+}: Pick<ReturnType<typeof useCreateMixBatchDialogState>, "batchName" | "setBatchName" | "batchDate" | "setBatchDate">) {
+  return (
+    <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
+      <div className="space-y-2">
+        <Label htmlFor="batch-name">Batch Name (optional)</Label>
+        <Input
+          value={batchName}
+          onChange={(e) => setBatchName(e.target.value)}
+          placeholder="e.g. Cyprus + Spain Mix"
+          id="batch-name"
+          data-testid="input-batch-name"
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="batch-date">Batch Date</Label>
+        <Input
+          type="date"
+          value={batchDate}
+          onChange={(e) => setBatchDate(e.target.value)}
+          id="batch-date"
+          data-testid="input-batch-date"
+        />
+      </div>
+    </div>
   );
 }

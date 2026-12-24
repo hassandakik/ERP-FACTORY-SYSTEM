@@ -9,7 +9,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { EmptyState } from "@/components/ui/page-state";
+import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { useLocationMonthlySummaryState } from "./useLocationMonthlySummaryState";
@@ -23,8 +23,7 @@ export function LocationMonthlySummaryTransactionsDialog({
   detailMonthName,
   detailYear,
   data,
-  detailLoading,
-  detailData,
+  detailQuery,
   mobileCardsSecondary,
   formatAmount,
 }: {
@@ -34,8 +33,7 @@ export function LocationMonthlySummaryTransactionsDialog({
   detailMonthName: string;
   detailYear: number;
   data: ReturnType<typeof useLocationMonthlySummaryState>["data"];
-  detailLoading: boolean;
-  detailData: ReturnType<typeof useLocationMonthlySummaryState>["detailData"];
+  detailQuery: ReturnType<typeof useLocationMonthlySummaryState>["detailQuery"];
   mobileCardsSecondary: ReturnType<typeof useLocationMonthlySummaryState>["mobileCardsSecondary"];
   formatAmount: ReturnType<typeof useLocationMonthlySummaryState>["formatAmount"];
 }) {
@@ -60,23 +58,22 @@ export function LocationMonthlySummaryTransactionsDialog({
         </DialogHeader>
 
         <div className="flex-1 overflow-auto min-h-0 border rounded-md">
-          {detailLoading ? (
+          {detailQuery.isLoading ? (
             <div className="space-y-2 p-4">
               {[1, 2, 3].map((i) => (
                 <Skeleton key={i} className="h-8 w-full" />
               ))}
             </div>
+          ) : detailQuery.isError ? (
+            <ErrorState onAction={() => void detailQuery.refetch()} actionLabel="Try again" className="m-4" />
           ) : (
             (() => {
-              const rows =
-                detailDirection === "in" ? (detailData?.inTransactions ?? []) : (detailData?.outTransactions ?? []);
+              const rows = detailQuery.data?.[`${detailDirection}Transactions`] ?? [];
 
               const typeBadgeClass = (type: string) => {
                 if (type === "Sale") return "bg-destructive-soft text-destructive-soft-foreground";
-                if (type.startsWith("Transfer In"))
-                  return "bg-success-soft text-success-soft-foreground";
-                if (type.startsWith("Transfer Out"))
-                  return "bg-warning-soft text-warning-soft-foreground";
+                if (type.startsWith("Transfer In")) return "bg-success-soft text-success-soft-foreground";
+                if (type.startsWith("Transfer Out")) return "bg-warning-soft text-warning-soft-foreground";
                 if (type.startsWith("Adjustment"))
                   return "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300";
                 if (type === "Credit Note")
@@ -117,10 +114,10 @@ export function LocationMonthlySummaryTransactionsDialog({
                         <td className="px-3 py-2 text-muted-foreground">{tx.date}</td>
                         <td className="px-3 py-2 font-mono text-xs text-muted-foreground">{tx.reference}</td>
                         <td className="text-end px-3 py-2 tabular-nums font-medium">
-                          {formatNumber((tx.qty || 0), { maximumFractionDigits: 2 })}
+                          {formatNumber(tx.qty || 0, { maximumFractionDigits: 2 })}
                         </td>
                         <td className="text-end px-3 py-2 tabular-nums text-muted-foreground">
-                          {formatNumber((tx.rate || 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          {formatNumber(tx.rate || 0, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </td>
                         <td className="text-end px-3 py-2 tabular-nums">{formatAmount(tx.value || 0)}</td>
                       </tr>

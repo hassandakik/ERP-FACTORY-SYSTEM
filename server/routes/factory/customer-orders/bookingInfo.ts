@@ -13,3 +13,21 @@ export function canViewBookingInfo(session: { currentRole?: string | null; role?
 export function isValidBookingInfo(value: unknown): value is string {
   return typeof value === "string" && value.length <= BOOKING_INFO_MAX_LENGTH;
 }
+
+/** Sent, but not text of an allowed length. */
+export const isRefusedBookingInfo = (value: unknown) => value !== undefined && !isValidBookingInfo(value);
+
+const PRIVATE_FIELDS = ["bookingInfo", "agentName"];
+/** Where an answer carries whole orders besides itself. */
+const NESTED_ORDERS = ["order", "nextLoading"];
+
+/** An answer that carries a whole order, with its private fields blanked for everyone who may not see them. */
+export function orderAnswer<T>(session: Parameters<typeof canViewBookingInfo>[0], body: T): T {
+  if (!body || typeof body !== "object" || canViewBookingInfo(session)) return body;
+  const hidden: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(body)) {
+    if (PRIVATE_FIELDS.includes(key)) hidden[key] = null;
+    if (NESTED_ORDERS.includes(key)) hidden[key] = orderAnswer(session, value);
+  }
+  return { ...body, ...hidden };
+}

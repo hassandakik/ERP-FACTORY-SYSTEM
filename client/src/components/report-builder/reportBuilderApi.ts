@@ -23,6 +23,7 @@ export interface TemplateSummary {
 }
 export interface VersionSummary {
   id: string;
+  templateId: string;
   versionNo: number;
   state: string;
 }

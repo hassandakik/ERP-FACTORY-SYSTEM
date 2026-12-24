@@ -8,6 +8,8 @@ import { StockEntryHistoryEditableDateCell } from "./EditableDateCell";
 
 interface DetailedHistoryTableProps {
   isLoading: boolean;
+  /** Shown instead of the rows when the list could not be loaded. */
+  failed: React.ReactNode;
   allBales: BaleDetail[];
   workers: StockEntryWorker[];
   editingDateKey: string | null;
@@ -19,6 +21,7 @@ interface DetailedHistoryTableProps {
 
 export function DetailedHistoryTable({
   isLoading,
+  failed,
   allBales,
   workers,
   editingDateKey,
@@ -31,6 +34,7 @@ export function DetailedHistoryTable({
     <DataTable
       wrapperClassName="rounded-xl"
       loading={isLoading}
+      error={failed}
       emptyMessage="No bales found for the selected filters."
       rows={allBales}
       rowKey={(bale) => bale.id}
@@ -97,14 +101,7 @@ export function DetailedHistoryTable({
           id: "status",
           header: "Status",
           className: "py-1.5",
-          cell: (bale) => (
-            <StatusBadge
-              status={bale.status}
-              label={bale.status}
-              showIcon={false}
-              className="px-1.5 py-0.5 text-[11px]"
-            />
-          ),
+          cell: baleStatusBadge,
         },
         {
           id: "finalized",
@@ -115,4 +112,8 @@ export function DetailedHistoryTable({
       ]}
     />
   );
+}
+
+function baleStatusBadge({ status }: BaleDetail) {
+  return <StatusBadge status={status} label={status} showIcon={false} className="px-1.5 py-0.5 text-[11px]" />;
 }

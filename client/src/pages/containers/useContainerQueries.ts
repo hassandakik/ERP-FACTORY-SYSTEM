@@ -1,10 +1,9 @@
-import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useQuery } from "@tanstack/react-query";
 import type { Container, Supplier } from "@shared/schema";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useErpCostFields } from "@/hooks/useErpCostFields";
 import { areErpExportCostsHidden } from "@shared/erpPageGrantInput";
-import type { SoldContainer, SpContainerWithLines } from "./types";
+import type { SpContainerWithLines } from "./types";
 import { API } from "@/lib/api/endpoints";
 
 interface SelectedCompany {
@@ -12,22 +11,10 @@ interface SelectedCompany {
   companyType?: string;
 }
 
-export function useContainerQueries(
-  selectedCompany: SelectedCompany | null | undefined,
-  isSupplierPartner: boolean,
-  isFactory: boolean
-) {
+export function useContainerQueries(selectedCompany: SelectedCompany | null | undefined, isSupplierPartner: boolean) {
   const costFields = useErpCostFields();
   const hideContainerCosts = !costFields || costFields.includes("container_costs");
   const canExportCosts = !!costFields && !areErpExportCostsHidden(costFields, "container_costs");
-
-  const { data: currentUser } = useQuery<{ role?: string; currentRole?: string | null }>({
-    queryKey: [API.auth.me.path],
-  });
-  const _allowedRoles = ["Admin", "Owner", "Developer"];
-  const isPrivilegedRole =
-    _allowedRoles.includes(currentUser?.currentRole ?? "") || _allowedRoles.includes(currentUser?.role ?? "");
-  const isDeveloper = hasRolePermission(currentUser?.role, "system.developer");
 
   const {
     data: rawContainers,
@@ -53,11 +40,6 @@ export function useContainerQueries(
   const allContainers = (rawContainers ?? [])
     .slice()
     .sort((a, b) => new Date(b.importDate).getTime() - new Date(a.importDate).getTime());
-
-  const { data: soldContainers = [], isLoading: isSoldLoading } = useQuery<SoldContainer[]>({
-    queryKey: ["/api/containers/sold", selectedCompany?.id],
-    enabled: !!selectedCompany?.id && !isSupplierPartner,
-  });
 
   const spContainersQuery = useQuery<SpContainerWithLines[]>({
     queryKey: companyQueryKey("/api/sp/containers", selectedCompany?.id),
@@ -89,34 +71,17 @@ export function useContainerQueries(
     enabled: !!selectedCompany?.id,
   });
 
-  const { data: freightStatusMap = {} } = useQuery<
-    Record<number, { totalFreight: number; totalPaid: number; status: string }>
-  >({
-    queryKey: ["/api/factory/containers/freight-status"],
-    queryFn: async () => {
-      const res = await fetch("/api/factory/containers/freight-status");
-      if (!res.ok) return {};
-      return res.json();
-    },
-    enabled: !!selectedCompany?.id && isFactory,
-  });
-
   return {
     allContainers,
-    soldContainers,
     spContainersQuery,
     suppliers,
-    freightStatusMap,
     isLoading,
     containersError,
     containersFetching,
     hasLoadedContainers: rawContainers !== undefined,
     hasLoadedSuppliers,
     refetchContainers,
-    isSoldLoading,
     hideContainerCosts,
     canExportCosts,
-    isDeveloper,
-    isPrivilegedRole,
   };
 }

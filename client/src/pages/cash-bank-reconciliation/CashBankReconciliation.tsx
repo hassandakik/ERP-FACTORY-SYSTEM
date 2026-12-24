@@ -266,8 +266,8 @@ export default function CashBankReconciliation() {
                     },
                   ]}
                 />
-                <Label>Matching note (optional)</Label>
-                <Input value={reason} onChange={(e) => setReason(e.target.value)} />
+                <Label htmlFor="match-note">Matching note (optional)</Label>
+                <Input id="match-note" value={reason} onChange={(e) => setReason(e.target.value)} />
                 <Button
                   className="w-full"
                   disabled={!matchesValid || matchMutation.isPending}

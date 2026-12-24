@@ -1,12 +1,13 @@
 // Extracted from ./RetailErpPosWorkspace.tsx
 import { memo, useMemo } from "react";
+import { ErrorState } from "@/components/ui/page-state";
 import { RetailPhotoGallery } from "@/pages/retail/RetailProductImage";
 import { money, retailItemBrandCategory, type CartLine, type RetailPosItem } from "./retailPosTypes";
 import { retailUnitsRemaining } from "./useRetailCartState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
 
-export const RetailPosItemRows = memo(function RetailPosItemRows({
+const RetailPosItemRows = memo(function RetailPosItemRows({
   items,
   cart,
   onPick,
@@ -72,3 +73,32 @@ export const RetailPosItemRows = memo(function RetailPosItemRows({
     </>
   );
 });
+
+/** What the item picker lists: a prompt, a load failure, or the variants that can be sold here. */
+export function RetailPickerResults({
+  items,
+  cart,
+  onPick,
+  loading,
+  hasLocation,
+  onRetry,
+}: {
+  items: RetailPosItem[];
+  cart: CartLine[];
+  onPick: (item: RetailPosItem) => void;
+  loading: boolean;
+  hasLocation: boolean;
+  onRetry?: () => void;
+}) {
+  const { t } = useModuleTranslation(posCatalog);
+  const message = !hasLocation
+    ? t("pos.retailErpPosWorkspace.selectASellingLocationToLoad")
+    : loading
+      ? t("pos.retailErpPosWorkspace.loadingVariants")
+      : items.some((item) => item.quantity > 0)
+        ? null
+        : t("pos.retailErpPosWorkspace.noMatchingRetailVariants");
+  if (hasLocation && onRetry) return <ErrorState onAction={onRetry} actionLabel="Try again" />;
+  if (message) return <div className="p-5 text-sm text-muted-foreground">{message}</div>;
+  return <RetailPosItemRows items={items} cart={cart} onPick={onPick} />;
+}

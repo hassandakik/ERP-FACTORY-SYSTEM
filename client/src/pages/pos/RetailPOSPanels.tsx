@@ -1,15 +1,9 @@
-import { Printer, Repeat, RotateCcw } from "lucide-react";
 import { ExportButton } from "@/components/export/ReportExportMenu";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/page-state";
-import { RetailItemImage } from "./RetailScanFeedback";
 import { money, type RetailSale } from "./retailPosTypes";
 import type { RetailReceiptPaperWidth } from "./retailReceipt";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
-export { RetailCartLineRow } from "./RetailCartLineRow";
 
 /** Summary of the sale just completed, with its tenders and a reprint button. */
 export function RetailLastSaleSummary({
@@ -83,74 +77,6 @@ export function RetailLastSaleSummary({
   );
 }
 
-/** Recent sales at the location, with per-unit returns, exchange and cancellation. */
-export function RetailRecentSalesCard({
-  sales,
-  isLoading,
-  returnPending,
-  cancelPending,
-  onPrint,
-  onReturnOne,
-  onExchange,
-  onCancel,
-}: {
-  sales: RetailSale[];
-  isLoading: boolean;
-  returnPending: boolean;
-  cancelPending: boolean;
-  onPrint: (sale: RetailSale) => void;
-  onReturnOne: (sale: RetailSale, item: RetailSale["items"][number]) => void;
-  onExchange: (sale: RetailSale) => void;
-  onCancel: (sale: RetailSale) => void;
-}) {
-  const { t, tNode } = useModuleTranslation(posCatalog);
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-lg">{t("pos.retailPOSPanels.recentRetailSalesReturns")}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {sales.map((sale) => (
-          <div key={sale.id} className="rounded-lg border p-3">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <strong>{tNode("pos.retailPOSPanels.sale", { id: sale.id })}</strong>
-                <span className="ms-2 text-xs text-muted-foreground">{new Date(sale.createdAt).toLocaleString()}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="font-semibold">{money(sale.totalAmount)}</span>
-                <span className="rounded-full bg-muted px-2 py-0.5 text-xs">{sale.status}</span>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="h-7 w-7"
-                  aria-label={t("pos.retailPOSPanels.printReceipt")}
-                  onClick={() => onPrint(sale)}
-                >
-                  <Printer className="h-3.5 w-3.5" />
-                </Button>
-              </div>
-            </div>
-            <SoldItems sale={sale} returnPending={returnPending} onReturnOne={onReturnOne} />
-            {sale.status === "completed" && (
-              <div className="mt-3 flex flex-wrap justify-end gap-2">
-                <Button size="sm" variant="outline" onClick={() => onExchange(sale)}>
-                  <Repeat className="me-1 h-3.5 w-3.5" /> {t("pos.retailPOSPanels.exchange")}
-                </Button>
-                <Button size="sm" variant="ghost" disabled={cancelPending} onClick={() => onCancel(sale)}>
-                  {t("pos.retailPOSPanels.cancelReverseSale")}
-                </Button>
-              </div>
-            )}
-          </div>
-        ))}
-        {!isLoading && !sales.length && <EmptyState title={t("pos.retailPOSPanels.noRetailSalesAtThisLocation")} />}
-      </CardContent>
-    </Card>
-  );
-}
-
 function SaleItemOrigin({ item }: { item: RetailSale["items"][number] }) {
   const origin = item.sackOrigin;
   if (!origin) return null;
@@ -171,49 +97,6 @@ function LastSaleItemList({ sale }: { sale: RetailSale }) {
           <SaleItemOrigin item={item} />
         </div>
       ))}
-    </div>
-  );
-}
-
-function SoldItems({
-  sale,
-  returnPending,
-  onReturnOne,
-}: {
-  sale: RetailSale;
-  returnPending: boolean;
-  onReturnOne: (sale: RetailSale, item: RetailSale["items"][number]) => void;
-}) {
-  const { t, tNode } = useModuleTranslation(posCatalog);
-
-  return (
-    <div className="space-y-1.5">
-      {sale.items.map((item) => {
-        const remaining = Math.max(0, item.quantity - item.returnedQuantity);
-        return (
-          <div key={item.id} className="flex items-center gap-2 text-sm">
-            <RetailItemImage item={item} className="h-9 w-9" />
-            <span className="min-w-0 flex-1 truncate" data-no-translate>
-              {item.name} · {item.color} · {item.size} <span className="text-muted-foreground">× {item.quantity}</span>
-              <SaleItemOrigin item={item} />
-            </span>
-            {item.returnedQuantity > 0 && (
-              <span className="text-xs text-muted-foreground">
-                {tNode("pos.retailPOSPanels.returned", { returnedQuantity: item.returnedQuantity })}
-              </span>
-            )}
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={sale.status !== "completed" || remaining < 1 || returnPending}
-              onClick={() => onReturnOne(sale, item)}
-            >
-              <RotateCcw className="me-1 h-3.5 w-3.5" />
-              {t("pos.retailPOSPanels.return1")}
-            </Button>
-          </div>
-        );
-      })}
     </div>
   );
 }

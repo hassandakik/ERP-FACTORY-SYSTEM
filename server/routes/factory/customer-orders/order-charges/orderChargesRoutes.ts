@@ -27,6 +27,7 @@ import {
 } from "./registerOrderChargeCreateRoutes";
 import { validateRequest, validatedInput } from "../../../../lib/validateRequest";
 import { deleteChargeInput, updateChargeInput } from "./orderChargesRoutesSchemas";
+import { orderAnswer } from "../bookingInfo";
 
 async function existingCustomerLedgerAccountId(customerId: number): Promise<number | null> {
   const [customer] = await db
@@ -147,7 +148,7 @@ export function registerOrderChargesRoutes(app: Express) {
           .from(customerOrderCharges)
           .where(eq(customerOrderCharges.orderId, orderId));
 
-        res.json({ ...updatedOrder, charges: updatedCharges });
+        res.json(orderAnswer(req.session, { ...updatedOrder, charges: updatedCharges }));
       } catch (error: unknown) {
         chargeErrorResponse(res, error, "[PATCH charge]");
       }
@@ -225,7 +226,7 @@ export function registerOrderChargesRoutes(app: Express) {
           .from(customerOrderCharges)
           .where(eq(customerOrderCharges.orderId, orderId));
 
-        res.json({ ...updatedOrder, charges: updatedCharges });
+        res.json(orderAnswer(req.session, { ...updatedOrder, charges: updatedCharges }));
       } catch (error: unknown) {
         chargeErrorResponse(res, error, "Error removing charge from order:");
       }

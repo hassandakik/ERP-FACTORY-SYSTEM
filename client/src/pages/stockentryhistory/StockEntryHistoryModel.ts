@@ -40,7 +40,8 @@ export function useStockEntryHistoryModel({
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60_000,
   });
-  const resolveCompanyAccess = () => myAccess?.companyId === selectedCompany?.id && selectedCompany?.id ? myAccess : undefined;
+  const resolveCompanyAccess = () =>
+    myAccess?.companyId === selectedCompany?.id && selectedCompany?.id ? myAccess : undefined;
   const companyAccess = resolveCompanyAccess();
   const canReadWorkerPicker =
     canUseFactorySurface(companyAccess, "factory/stock-entry", ["hide_tab_stockentry_history"]) ||
@@ -167,12 +168,7 @@ export function useStockEntryHistoryModel({
     });
   }
 
-  const { updateDateMutation, bulkAssignMutation } = useStockEntryHistoryMutations({
-    fromActive: isSingleDay,
-    fromDate: fromDate || today,
-    today,
-    setEditingDateKey,
-  });
+  const { updateDateMutation, bulkAssignMutation } = useStockEntryHistoryMutations({ setEditingDateKey });
 
   const dateRange = { fromDate, setFromDate, toDate, setToDate, dateRangeValid };
   return {

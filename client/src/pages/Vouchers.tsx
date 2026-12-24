@@ -52,7 +52,7 @@ export default function Vouchers({ posUser }: VouchersProps = {}) {
               entries={editor.entries.filter((e) => e.accountId > 0 && e.amount)}
               notes={editor.form.watch("notes") || ""}
               total={editor.total}
-              formatAmount={editor.formatAmount}
+              formatAmount={editor.output.formatAmount}
               companyName={m.selectedCompany?.name || ""}
             />
           </div>

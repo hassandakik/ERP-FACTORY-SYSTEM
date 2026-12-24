@@ -11,6 +11,7 @@ import { voidAsync } from "@/lib/voidAsync";
 
 const ICON_BUTTON = { size: "icon", variant: "ghost" } as const;
 
+/** Escape while renaming cancels the rename and leaves the dialog open. */
 export function ManageGradesDialog({
   manageGradesOpen,
   setManageGradesOpen,
@@ -38,9 +39,21 @@ export function ManageGradesDialog({
   setNewGradeName: React.Dispatch<React.SetStateAction<string>>;
   createGradeMutation: UseMutationResult<Response, Error, string, unknown>;
 }) {
+  const rename = (id: number) => {
+    const name = editingGradeName.trim();
+    if (name) updateGradeMutation.mutate({ id, name });
+  };
+  const stopEditing = () => {
+    setEditingGradeId(null);
+    setEditingGradeName("");
+  };
   return (
     <Dialog open={manageGradesOpen} onOpenChange={setManageGradesOpen}>
-      <DialogContent className="max-w-md" data-testid="dialog-manage-grades">
+      <DialogContent
+        className="max-w-md"
+        onEscapeKeyDown={(event) => editingGradeId !== null && event.preventDefault()}
+        data-testid="dialog-manage-grades"
+      >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Tag className="h-4 w-4" /> Manage Grades
@@ -59,23 +72,14 @@ export function ManageGradesDialog({
                     className="flex-1 h-8 text-sm"
                     autoFocus
                     onKeyDown={(event) => {
-                      if (event.key === "Enter" && editingGradeName.trim()) {
-                        updateGradeMutation.mutate({ id: grade.id, name: editingGradeName.trim() });
-                      }
-                      if (event.key === "Escape") {
-                        setEditingGradeId(null);
-                        setEditingGradeName("");
-                      }
+                      if (event.key === "Enter") rename(grade.id);
+                      if (event.key === "Escape") stopEditing();
                     }}
                     data-testid={`input-edit-grade-${grade.id}`}
                   />
                   <Button
                     {...ICON_BUTTON}
-                    onClick={() => {
-                      if (editingGradeName.trim()) {
-                        updateGradeMutation.mutate({ id: grade.id, name: editingGradeName.trim() });
-                      }
-                    }}
+                    onClick={() => rename(grade.id)}
                     disabled={updateGradeMutation.isPending}
                     aria-label="Save"
                     data-testid={`button-save-grade-${grade.id}`}
@@ -84,10 +88,7 @@ export function ManageGradesDialog({
                   </Button>
                   <Button
                     {...ICON_BUTTON}
-                    onClick={() => {
-                      setEditingGradeId(null);
-                      setEditingGradeName("");
-                    }}
+                    onClick={stopEditing}
                     aria-label="Cancel"
                     data-testid={`button-cancel-grade-${grade.id}`}
                   >
