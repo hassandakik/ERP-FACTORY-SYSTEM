@@ -242,8 +242,11 @@ describe("a stock transfer kept as a draft", () => {
         inventory_applied: false,
       });
       const onHand = () =>
-        w.q(`SELECT location_id AS at, trim_scale(quantity)::text AS qty FROM inventory
-             WHERE company_id = ${company_id} AND quantity <> 0 ORDER BY location_id`);
+        w.q(
+          `SELECT location_id AS at, trim_scale(quantity)::text AS qty FROM inventory
+             WHERE company_id = $1 AND quantity <> 0 ORDER BY location_id`,
+          [company_id]
+        );
       const url = `/api/vouchers/${voucher}`;
       const lines = (quantity: number, extra: object = {}) => ({
         destinationLocationId: shop,

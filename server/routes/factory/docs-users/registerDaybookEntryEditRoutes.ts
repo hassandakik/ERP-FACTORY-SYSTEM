@@ -9,7 +9,7 @@ import { requireAuth } from "../../../auth";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { factoryDaybookEntries, factoryDaybookEntryEdits, vouchers } from "@shared/schema";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, getTableColumns } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";
 import {
   editPostedFactoryVoucherTx,
@@ -251,10 +251,15 @@ export function registerDaybookEntryEditRoutes(app: Express) {
   app.get("/api/factory/daybook/:entryId/edits", requireAuth, async (req: Request, res: Response) => {
     try {
       const entryId = Number(req.params.entryId);
+      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      if (!companyId) return res.status(400).json({ message: "No company selected" });
       const edits = await db
-        .select()
+        .select(getTableColumns(factoryDaybookEntryEdits))
         .from(factoryDaybookEntryEdits)
-        .where(eq(factoryDaybookEntryEdits.daybookEntryId, entryId))
+        .innerJoin(factoryDaybookEntries, eq(factoryDaybookEntries.id, factoryDaybookEntryEdits.daybookEntryId))
+        .where(
+          and(eq(factoryDaybookEntryEdits.daybookEntryId, entryId), eq(factoryDaybookEntries.companyId, companyId))
+        )
         .orderBy(desc(factoryDaybookEntryEdits.editedAt));
       res.json(edits);
     } catch (error: unknown) {

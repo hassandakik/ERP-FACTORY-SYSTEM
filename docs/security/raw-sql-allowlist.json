@@ -15002,6 +15002,314 @@
         }
       ],
       "reason": "False positive: this `.query()` is the HTTP client's URL-parameter method (GET requests of the supplier partner migration), not a database query."
+    },
+    {
+      "id": "d5e395793aa0507004c7",
+      "path": "tests/erp-item-lists-tracking-and-notices.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "group",
+          "source": "id of the stock group this test inserted.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "138f104d57860d79e815",
+      "path": "tests/erp-item-lists-tracking-and-notices.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "grade",
+          "source": "id of the item grade this test inserted.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        },
+        {
+          "expression": "category",
+          "source": "id of the item category this test inserted.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "413f8fc17475e8f78890",
+      "path": "tests/erp-item-lists-tracking-and-notices.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "header(chosen)",
+          "source": "encoded JSON of the literal filter object two lines above.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "53556741ba27aa0b83b7",
+      "path": "tests/erp-item-lists-tracking-and-notices.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "header(picked)",
+          "source": "encoded JSON of the literal filter object one line above.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "7f82ab1f9a40438e1c6f",
+      "path": "tests/erp-item-lists-tracking-and-notices.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "request",
+          "source": "id of the notification this test inserted.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "170af71c995988606b7b",
+      "path": "tests/factory-daybook-corrections-and-freight.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "read",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "columns",
+          "source": "columns parameter of read(); a literal column list at every caller in this file.",
+          "validation": "Written out in the test; the row id is bound as $1."
+        },
+        {
+          "expression": "table",
+          "source": "table parameter of read(); a literal table name at every caller in this file.",
+          "validation": "Written out in the test; no name comes from data."
+        }
+      ],
+      "reason": "Reads one fixture row back to check what a route stored. Test file run only by vitest against the disposable test database, inside a transaction that is rolled back."
+    },
+    {
+      "id": "34546df00dd7c5d6eaef",
+      "path": "tests/factory-mix-edits-daily-plans-and-shop-catalog.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "w.locationId",
+          "source": "id of the test world's own location.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "011c6be63fa9e669cc12",
+      "path": "tests/factory-raw-stock-costs-and-deductions.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "read",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "columns",
+          "source": "columns parameter of read(); a literal column list at every caller in this file.",
+          "validation": "Written out in the test; the row id is bound as $1."
+        },
+        {
+          "expression": "table",
+          "source": "table parameter of read(); a literal table name at every caller in this file.",
+          "validation": "Written out in the test; no name comes from data."
+        }
+      ],
+      "reason": "Reads one fixture row back to check what a route stored. Test file run only by vitest against the disposable test database, inside a transaction that is rolled back."
+    },
+    {
+      "id": "68761dc2edad1bc34d42",
+      "path": "tests/factory-shipping-rows-bale-lists-and-lookups.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "ref(\"3\")",
+          "source": "bale reference built by the test from its own tag and a literal digit.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "997705c02e807c21bb7e",
+      "path": "tests/retail-shop-history-shifts-and-stock-changes.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "s.customer",
+          "source": "id of the customer this test inserted.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        },
+        {
+          "expression": "w.locationId",
+          "source": "id of the test world's own location.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "9eb84f8d72e4640876d1",
+      "path": "tests/retail-shop-history-shifts-and-stock-changes.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "conditions",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "headers({ conditions: { [field]: { operator, value, end } } })",
+          "source": "encoded JSON of literal field, operator and value arguments at the callers below.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "0d94c1ef170e647dc5d3",
+      "path": "tests/retail-shop-history-shifts-and-stock-changes.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "chosen",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "headers({ filters: { customer: { mode, values } } })",
+          "source": "encoded JSON of literal mode and value arguments at the callers below.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "c8057d3ef8b41ccf1077",
+      "path": "tests/retail-shop-history-shifts-and-stock-changes.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "headers({ sort: { field: \"customer\", direction: \"desc\" } })",
+          "source": "encoded JSON of a literal sort object.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "d54a03e144e57b65c014",
+      "path": "tests/retail-shop-history-shifts-and-stock-changes.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "w.locationId",
+          "source": "id of the test world's own location.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "9142309216beedf740e5",
+      "path": "tests/stock-item-lists-and-facets.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "\"a\".repeat(501)",
+          "source": "a literal letter repeated, to exceed the length limit.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "ec2865bccf0524b19e84",
+      "path": "tests/stock-item-lists-and-facets.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "\"a\".repeat(101)",
+          "source": "a literal letter repeated, to exceed the length limit.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "58dfc43139e9dbea7267",
+      "path": "tests/stock-item-lists-and-facets.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "\"a\".repeat(101)",
+          "source": "a literal letter repeated, to exceed the length limit.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "711d83f09c999013c863",
+      "path": "tests/voucher-edits-across-companies-and-transfer-drafts.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "first.voucher.voucherNumber",
+          "source": "voucher number returned by the voucher this test created.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
     }
   ]
 }

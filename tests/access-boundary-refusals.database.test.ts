@@ -13,12 +13,8 @@ import { call, expectReplies, MISSING_ID, ok, type Method } from "./helpers/rout
 const today = new Date().toISOString().slice(0, 10);
 const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
 
-const setAccess = (w: FactoryWorld, column: string, value: unknown) =>
-  w.q(`UPDATE user_company_roles SET ${column} = $1 WHERE user_id = $2 AND company_id = $3`, [
-    value,
-    w.userId,
-    w.companyId,
-  ]);
+const setAccess = (w: FactoryWorld, statement: string, value: unknown) =>
+  w.q(statement, [value, w.userId, w.companyId]);
 
 async function expectCode(w: FactoryWorld, method: Method, url: string, body: object, status: number, code: string) {
   const res = await call(w, method, url, body);
@@ -58,7 +54,11 @@ describe("a POS user's till", () => {
         expect(accepted.status).toBe(400);
         expect(String(accepted.body.code)).not.toMatch(/^POS_(LOCATION|CASH)/);
 
-        await setAccess(w, "pos_view_only", true);
+        await setAccess(
+          w,
+          "UPDATE user_company_roles SET pos_view_only = $1 WHERE user_id = $2 AND company_id = $3",
+          true
+        );
         await post({ locationId: w.locationId }, 403, "POS_VIEW_ONLY_WRITE_DENIED");
         expect(await w.q(`SELECT id FROM vouchers WHERE company_id = $1`, [w.companyId])).toEqual([]);
       },
@@ -90,7 +90,11 @@ describe("a POS user's till", () => {
 
         await w.setRole("POS");
         await put(recent, {}, 403, "POS_SALE_EDIT_DISABLED");
-        await setAccess(w, "daybook_edit_days", 3);
+        await setAccess(
+          w,
+          "UPDATE user_company_roles SET daybook_edit_days = $1 WHERE user_id = $2 AND company_id = $3",
+          3
+        );
         await put(await sale({ voucher_date: daysAgo(10) }), {}, 403, "POS_SALE_EDIT_OUTSIDE_WINDOW");
         await put(await sale({ optional: true }), {}, 403, "POS_SALE_OPTIONAL");
         await put(await sale({ location_id: null }), {}, 404, "POS_SALE_NOT_FOUND");

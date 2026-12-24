@@ -115,6 +115,14 @@ describe("editing a daybook entry", () => {
         ["put", `${DAYBOOK}/${bonus}`, reason, 409, "Reverse the payment instead"],
         ["put", `${DAYBOOK}/-${old}`, reason, 409, /closed/i],
       ]);
+      const theirs = await row(w, "factory_daybook_entries", {
+        company_id: elsewhere,
+        tx_date: "2026-05-10",
+        tx_type: "MANUAL",
+        description: "Theirs",
+      });
+      await w.q("INSERT INTO factory_daybook_entry_edits (daybook_entry_id, reason) VALUES ($1, 'private')", [theirs]);
+      expect(await ok(w, "get", `${DAYBOOK}/${theirs}/edits`)).toEqual([]);
       const clerk = await w.agentFor("Normal User");
       expect((await call({ agent: clerk }, "put", `${DAYBOOK}/${bonus}`, reason)).status).toBe(403);
       expect(await read(w, "vouchers", "voucher_date::text AS date", old)).toEqual({ date: "2025-03-01" });
