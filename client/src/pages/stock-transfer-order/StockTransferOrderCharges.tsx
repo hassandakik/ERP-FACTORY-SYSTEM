@@ -26,8 +26,14 @@ function useChargeAccounts(companyId: number | undefined, expanded: boolean) {
   const available =
     accounts.isError || accounts.isFetching ? [] : (accounts.data ?? []).filter((row) => row.active !== false);
   const options = available.map((account) => ({ value: String(account.id), name: account.name }));
-  const inventory = available.filter((account) => account.code === "INVENTORY");
-  const inventoryOptions = options.filter((option) => inventory.some((row) => String(row.id) === option.value));
+  const stock = available.filter(
+    (account) =>
+      account.code === "STOCK_IN_HAND" ||
+      (account.name.trim().toLowerCase() === "stock in hand" &&
+        !["SP-STOCK", "RETAIL-INVENTORY"].includes(account.code))
+  );
+  const inventory = stock.length ? stock : available.filter((account) => account.code === "INVENTORY");
+  const inventoryOptions = inventory.map((row) => ({ value: String(row.id), name: "Stock in Hand" }));
   const payableOptions = options.filter((option) =>
     available.some((row) => String(row.id) === option.value && payableTypes.test(row.accountType.trim()))
   );
