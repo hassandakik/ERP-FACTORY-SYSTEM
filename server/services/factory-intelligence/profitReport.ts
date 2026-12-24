@@ -1,8 +1,11 @@
 /** Live Factory Profit uses the material inside finished bales. */
-import type { IntelligenceReport, ReportKpi, ReportRow } from "@shared/factoryIntelligence/report";
+import { sql } from "drizzle-orm";
+import { db } from "../../db";
+import { resultRows } from "../../lib/queryResult";
+import type { IntelligenceReport, ReportKpi, ReportRow, ReportTable } from "@shared/factoryIntelligence/report";
 import { dec, minus, ratio } from "./decimal";
 import { loadProfitModel } from "./profitModel";
-import { cell, kpi, profitTone, report } from "./reportBuilder";
+import { cell, col, kpi, profitTone, report } from "./reportBuilder";
 import { previousContext, type ReportContext } from "./reportContext";
 import { materialTable, breakdownTable, supplierFacts } from "./profitTables";
 
@@ -43,6 +46,40 @@ function profitKpis(totals: Totals, previous: Totals | null): ReportKpi[] {
       tone: profitTone(current.rate),
     }),
   ];
+}
+
+async function withFinalizedContainers(context: ReportContext, table: ReportTable): Promise<ReportTable> {
+  // Count independently of bale production dates and bale scans.
+  const groups = resultRows<{ destination: string; containers: number }>(
+    await db.execute(sql`
+      SELECT COALESCE(NULLIF(BTRIM(destination), ''), 'No destination') AS destination,
+             COUNT(DISTINCT UPPER(BTRIM(container_number)))::int AS containers
+        FROM customer_orders
+       WHERE company_id = ${context.companyId} AND deleted_at IS NULL
+         AND status IN ('FINALIZED', 'DISPATCHED', 'SOLD', 'INVOICED', 'COMPLETED')
+         AND NULLIF(BTRIM(container_number), '') IS NOT NULL
+         AND (finalized_at AT TIME ZONE 'UTC' AT TIME ZONE ${context.timezone})::date
+             BETWEEN ${context.from}::date AND ${context.to}::date
+       GROUP BY 1
+    `)
+  );
+  const counts = new Map(groups.map(({ destination, containers }) => [destination, containers]));
+  const rows: ReportRow[] = table.rows.map((row) => {
+    const name = String(row.label);
+    const containers = counts.get(name) ?? 0;
+    counts.delete(name);
+    return { ...row, containers };
+  });
+  for (const [label, containers] of counts) {
+    rows.push({ label, key: null, containers, bales: 0, kg: 0, value: 0, material: 0, cost: 0,
+      profit: 0, margin: null, profit_kg: null, unpriced: 0 });
+  }
+  const columns = [...table.columns];
+  columns.splice(1, 0, col("containers", "Finalized containers", "count"));
+  return {
+    ...table, columns, rows,
+    note: "Containers are counted by finalization date. Bales and amounts use production dates. " + (table.note ?? ""),
+  };
 }
 
 export async function liveProfitReport(context: ReportContext): Promise<IntelligenceReport> {
@@ -87,7 +124,7 @@ export async function liveProfitReport(context: ReportContext): Promise<Intellig
         facts: suppliers,
         note: "Estimated: each batch's output is divided by the KG its suppliers put in.",
       }),
-      table("destination", "By destination", "Destination"),
+      await withFinalizedContainers(context, table("destination", "By destination", "Destination")),
       table("department", "By department", "Department"),
     ],
   });
