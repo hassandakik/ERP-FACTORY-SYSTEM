@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { db, type RawQueryRow } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { employees } from "@shared/schema";
@@ -127,7 +127,7 @@ export function registerFactoryEmployeePayrollPreviewRoutes(app: Express) {
 
       res.json({ preview });
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 

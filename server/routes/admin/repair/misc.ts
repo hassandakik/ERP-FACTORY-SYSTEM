@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import {
   emptyBody,
   emptyQuery,
@@ -180,7 +180,7 @@ export function registerAdminRepairMiscRoutes(app: Express) {
         res.json(updated);
       } catch (error: unknown) {
         logger.error("Finalize voucher error:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -202,7 +202,7 @@ export function registerAdminRepairMiscRoutes(app: Express) {
       res.json(summary);
     } catch (error: unknown) {
       logger.error("Seed error:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

@@ -6,7 +6,7 @@
  * reportsRoutes.ts as a sub-registrar; behaviour is unchanged.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { and, eq } from "drizzle-orm";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
@@ -94,7 +94,7 @@ export function registerReportsClosingStockRoutes(app: Express) {
         },
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

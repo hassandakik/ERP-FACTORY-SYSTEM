@@ -1,9 +1,10 @@
+import { utcToday } from "../../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { ledgerAccounts, spStockMovements, voucherEntries } from "@shared/schema";
 import { requireAuth, requireRole } from "../../../auth";
 import { db } from "../../../db";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import {
   privilegedMutationRateLimit,
@@ -120,7 +121,7 @@ async function buildState(conn: typeof db | DatabaseTransaction, companyId: numb
       "The standard Golden Coast Phase 3 opening voucher already exists; use its Phase 4 FIFO bridge instead of applying an existing-position carry-forward."
     );
   }
-  if (new Date().toISOString().slice(0, 10) < GOLDEN_COAST_CUTOVER_DATE) {
+  if (utcToday() < GOLDEN_COAST_CUTOVER_DATE) {
     blockers.push(`Existing-position carry-forward cannot be applied before ${GOLDEN_COAST_CUTOVER_DATE}.`);
   }
 
@@ -171,7 +172,7 @@ async function handleStatus(req: Request, res: Response): Promise<void> {
       return;
     }
     logger.error("Golden Coast existing-position carry-forward status failed", { error });
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 
@@ -259,7 +260,7 @@ async function handleApply(req: Request, res: Response): Promise<void> {
       durationMs: Date.now() - startedAt,
       error,
     });
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 

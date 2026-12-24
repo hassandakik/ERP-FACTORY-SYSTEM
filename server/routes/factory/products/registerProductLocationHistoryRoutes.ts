@@ -1,7 +1,7 @@
 // Extracted from ./productHistoryRoutes.ts
 import type { Express, Request, Response } from "express";
 import { parseId, parseOptionalId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -67,7 +67,7 @@ export function registerProductLocationHistoryRoutes(app: Express) {
         });
       } catch (error: unknown) {
         logger.error("Error fetching monthly bale details:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -128,7 +128,7 @@ export function registerProductLocationHistoryRoutes(app: Express) {
         });
       } catch (error: unknown) {
         logger.error("Error fetching all bale details:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

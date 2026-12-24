@@ -1,6 +1,6 @@
 // Extracted from ./batches.ts
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { db, type DbTransaction } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { parseId } from "../../../lib/parseId";
@@ -148,7 +148,7 @@ export function registerDispatchBatchCreateAndDetailRoutes(app: Express) {
       });
       res.json(buildDispatchBatchDetail());
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 }

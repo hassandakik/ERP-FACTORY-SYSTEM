@@ -2,7 +2,7 @@
 import { randomUUID } from "crypto";
 import type { NextFunction, Request, Response } from "express";
 import { pool } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { recoverStaleLocationStockDeliveries } from "../../services/location-stock-whats-app-delivery/locationStockWhatsAppDelivery";
 
@@ -88,7 +88,7 @@ export async function loadRetryDelivery(req: Request, res: Response, next: NextF
     next();
   } catch (error: unknown) {
     logger.error("[LocationStockDelivery] Retry lookup failed", { error });
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 

@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -157,7 +157,7 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
       res.send(buffer);
     } catch (error: unknown) {
       logger.error("Error serving document:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -206,7 +206,7 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
         res.json({ fileUrl, originalName: req.file.originalname, fileType: req.file.mimetype });
       } catch (error: unknown) {
         logger.error("Error uploading shipping invoice:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -244,7 +244,7 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
         res.json({ ok: true });
       } catch (error: unknown) {
         logger.error("Error deleting shipping invoice:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -284,7 +284,7 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
       res.send(buffer);
     } catch (error: unknown) {
       logger.error("Error serving shipping invoice:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

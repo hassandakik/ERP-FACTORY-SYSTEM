@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { eq, and, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "../../db";
@@ -116,7 +116,7 @@ export function registerPayrollBonusRoutes(app: Express) {
       return res.json({ locations: await loadBonusLocationOptions(userId) });
     } catch (error: unknown) {
       logger.error("[/api/payroll/bonus-locations]", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -158,7 +158,7 @@ export function registerPayrollBonusRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("[/api/payroll/sales-summary]", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -256,7 +256,7 @@ export function registerPayrollBonusRoutes(app: Express) {
           employee: updatedBonusEmployee || employee,
         });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

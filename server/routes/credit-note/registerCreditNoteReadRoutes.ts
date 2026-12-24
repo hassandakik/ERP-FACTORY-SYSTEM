@@ -1,7 +1,7 @@
 // Extracted from ./creditNoteRoutes.ts to keep that module under the source-size cap.
 import type { Express } from "express";
 import { loadVoucherNoteItems } from "../../services/inventory/loadVoucherNoteItems";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { toInventoryDecimal } from "../../lib/inventoryMath";
 import { db } from "../../db";
@@ -109,7 +109,7 @@ export function registerCreditNoteReadRoutes(app: Express) {
       }
     } catch (error: unknown) {
       logger.error("Get credit note error:", { error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

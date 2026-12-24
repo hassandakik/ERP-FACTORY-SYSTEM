@@ -1,5 +1,5 @@
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { pool } from "../../db";
 import { logger } from "../../lib/logger";
 import { fetchAllCompanies } from "../../services/export-data";
@@ -25,7 +25,7 @@ function registerExportStatusRoutes(
       const companies = await fetchAllCompanies();
       res.json(companies);
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -51,7 +51,7 @@ function registerExportStatusRoutes(
         res.json({ cleared: count, ids: r.rows.map((x) => x.id) });
       } catch (e: unknown) {
         logger.error("[ExportRun] Manual dismiss failed:", { error: getErrorMessage(e) });
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -168,7 +168,7 @@ function registerExportStatusRoutes(
         issues,
       });
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
   return {};

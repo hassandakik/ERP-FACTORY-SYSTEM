@@ -1,3 +1,4 @@
+import { utcToday } from "../../lib/dateUtils";
 import { planReverseDetailed, inventoryBalance } from "./containerOffloadReversalPlan";
 
 import { requirePresent } from "../../lib/requirePresent";
@@ -33,7 +34,7 @@ import {
 } from "@shared/schema";
 
 async function planOffloadDetailed(context: unknown, companyId: number, request: OffloadRequest, lock = false) {
-  if (request.businessDate !== new Date().toISOString().slice(0, 10) || request.currency !== "USD") {
+  if (request.businessDate !== utcToday() || request.currency !== "USD") {
     return { status: "blocked" as const, code: "invalid_period" as const };
   }
   const tx = asTransaction(context);

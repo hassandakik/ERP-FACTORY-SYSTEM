@@ -8,7 +8,7 @@ import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financi
  */
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../../lib/parseId";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { getClientDate } from "../../../../lib/dateUtils";
 import { buildSafeFilename, contentDisposition } from "../../../../lib/contentDisposition";
@@ -85,7 +85,7 @@ export function registerSupplierBrokerStatementRoutes(app: Express) {
       });
     } catch (err: unknown) {
       logger.error("Broker statement error:", { error: err });
-      return res.status(500).json({ message: getErrorMessage(err) });
+      return sendHttpError(res, err);
     }
   });
 
@@ -265,7 +265,7 @@ export function registerSupplierBrokerStatementRoutes(app: Express) {
       }
     } catch (err: unknown) {
       logger.error("Broker statement export error:", { error: err });
-      if (!res.headersSent) res.status(500).json({ message: getErrorMessage(err) });
+      if (!res.headersSent) sendHttpError(res, err);
     }
   });
 }

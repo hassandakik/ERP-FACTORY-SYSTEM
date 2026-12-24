@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { storage } from "../../../storage";
@@ -15,7 +15,10 @@ import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../
 import { sqlArray } from "../../../lib/sqlArray";
 import { vouchers, voucherEntries, locations } from "@shared/schema";
 import { eq, and, or, inArray, sql, isNull, isNotNull } from "drizzle-orm";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
+import {
+  retireVouchersTx,
+  sessionRetirementActor,
+} from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { writeAuditEvent } from "../../../services/audit";
 import { companyClosedThrough, isDateInClosedPeriod } from "../../../services/accounting/scheduledPostingScope";
 
@@ -90,7 +93,7 @@ export function registerOrphanedRecordRoutes(app: Express) {
         unbalancedVouchers,
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -187,7 +190,7 @@ export function registerOrphanedRecordRoutes(app: Express) {
         res.json({ success: true, updated: outcome.updated, newLocationName: newLocation.name });
       } catch (error: unknown) {
         logger.error("Error reassigning orphaned vouchers:", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -269,7 +272,7 @@ export function registerOrphanedRecordRoutes(app: Express) {
         res.json({ success: true, deleted: orphanedIds.length });
       } catch (error: unknown) {
         logger.error("Error deleting orphaned vouchers:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

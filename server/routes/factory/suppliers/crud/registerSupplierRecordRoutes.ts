@@ -1,7 +1,7 @@
 // Extracted from ./suppliers.ts
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../../lib/parseId";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { z } from "zod";
 import {
   emptyBody,
@@ -74,7 +74,7 @@ export function registerSupplierRecordRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Error fetching factory suppliers:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -149,7 +149,7 @@ export function registerSupplierRecordRoutes(app: Express) {
         res.json(updated);
       } catch (error: unknown) {
         logger.error("Error deleting factory supplier:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -173,7 +173,7 @@ export function registerSupplierRecordRoutes(app: Express) {
         res.json(updated);
       } catch (error: unknown) {
         logger.error("Error reactivating factory supplier:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

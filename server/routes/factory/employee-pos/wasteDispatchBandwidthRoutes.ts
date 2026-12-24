@@ -3,7 +3,7 @@ import type { Express, Request } from "express";
 import { sql } from "drizzle-orm";
 import { requireAuth } from "../../../auth";
 import { db } from "../../../db";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { resultRows } from "../../../lib/queryResult";
 import {
@@ -164,7 +164,7 @@ export function registerWasteDispatchBandwidthRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Error fetching optimized waste dispatch summary", { error: getErrorMessage(error) });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -193,7 +193,7 @@ export function registerWasteDispatchBandwidthRoutes(app: Express) {
       res.json({ bales: rows.map(mapWasteBale) });
     } catch (error: unknown) {
       logger.error("Error fetching waste dispatch group bales", { error: getErrorMessage(error) });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -221,7 +221,7 @@ export function registerWasteDispatchBandwidthRoutes(app: Express) {
       res.json({ bale: mapWasteBale(rows[0]) });
     } catch (error: unknown) {
       logger.error("Error scanning waste dispatch bale", { error: getErrorMessage(error) });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -243,7 +243,7 @@ export function registerWasteDispatchBandwidthRoutes(app: Express) {
       res.json({ bales: rows.map(mapWasteBale) });
     } catch (error: unknown) {
       logger.error("Error selecting all waste dispatch bales", { error: getErrorMessage(error) });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

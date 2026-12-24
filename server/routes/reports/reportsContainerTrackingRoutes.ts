@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { storage } from "../../storage";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
@@ -131,11 +131,10 @@ export function registerReportsContainerTrackingRoutes(app: Express) {
               )
             );
 
-          const resolveAgentAccountOpeningBalance = () => agentAccount.openingBalanceSide === "Cr" ? "Cr" : "Dr";
-          const balance = signedOpeningBalance(
-            agentAccount.openingBalance,
-            resolveAgentAccountOpeningBalance()
-          ).plus(debitMinusCredit(entries));
+          const resolveAgentAccountOpeningBalance = () => (agentAccount.openingBalanceSide === "Cr" ? "Cr" : "Dr");
+          const balance = signedOpeningBalance(agentAccount.openingBalance, resolveAgentAccountOpeningBalance()).plus(
+            debitMinusCredit(entries)
+          );
           const resolvePlusMoneyAgentBalances = () => plusMoney(agentBalances[agent] || 0, balance);
           agentBalances[agent] = resolvePlusMoneyAgentBalances();
         }
@@ -221,7 +220,7 @@ export function registerReportsContainerTrackingRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Dashboard container tracking error:", { error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

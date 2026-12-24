@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import { requireAuth } from "../../auth";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { validateRequest } from "../../lib/validateRequest";
 import { archiveCompanyLocation } from "../../services/locations/locationArchive";
 import { deleteLocationInput } from "./locationWriteSchemas";
@@ -22,7 +22,7 @@ export function registerLocationDeleteRoutes(app: Express) {
       });
     } catch (error: unknown) {
       if (answerLocationRefusal(res, error)) return;
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

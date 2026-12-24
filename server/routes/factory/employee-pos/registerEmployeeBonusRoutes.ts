@@ -1,5 +1,5 @@
 // Extracted from ./employeeAdvancesBonusRoutes.ts: a stage of employeeAdvancesBonusRoutes.
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import type { Request, Response, Express } from "express";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -126,7 +126,7 @@ export function registerEmployeeBonusRoutes({ app }: { app: Express }) {
         });
         res.status(201).json(bonusResult.rows[0]);
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -180,7 +180,7 @@ export function registerEmployeeBonusRoutes({ app }: { app: Express }) {
         });
         res.json({ message: "Bonus deleted and reversed" });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -262,7 +262,7 @@ export function registerEmployeeBonusRoutes({ app }: { app: Express }) {
         )
       );
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 }

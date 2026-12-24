@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { eq, and, desc, isNull, gte, lt } from "drizzle-orm";
 import { db } from "../../db";
 import { storage } from "../../storage";
@@ -53,7 +53,7 @@ export function registerLocationVoucherRoutes(app: Express) {
 
       res.json(todayVouchers);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

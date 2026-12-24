@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import {
   divideInventoryValues,
@@ -280,7 +280,7 @@ export function registerAdminRebuildInventoryRoutes(app: Express) {
       } catch (error: unknown) {
         if (sendInventoryCutoverRefusal(res, error)) return;
         logger.error("Rebuild inventory error:", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

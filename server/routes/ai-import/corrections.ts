@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
@@ -37,7 +37,7 @@ export function registerAiImportCorrectionRoutes(app: Express) {
 
       res.json(rows);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -66,7 +66,7 @@ export function registerAiImportCorrectionRoutes(app: Express) {
         await db.delete(aiCorrectionMemory).where(eq(aiCorrectionMemory.id, corrId));
         res.json({ success: true });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

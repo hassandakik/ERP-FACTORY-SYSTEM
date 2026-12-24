@@ -4,8 +4,9 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { getClientDate } from "../../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -62,7 +63,7 @@ export function registerShippingContainerRowRoutes(app: Express) {
         res.json(rows);
       } catch (error: unknown) {
         logger.error("Error fetching available invoices:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -101,7 +102,7 @@ export function registerShippingContainerRowRoutes(app: Express) {
               orders.map((o) => ({
                 companyId,
                 customerOrderId: o.id,
-                orderDate: o.orderDate || new Date().toISOString().slice(0, 10),
+                orderDate: o.orderDate || getClientDate(req),
               }))
             )
             .onConflictDoNothing();
@@ -109,7 +110,7 @@ export function registerShippingContainerRowRoutes(app: Express) {
 
         res.json({ created: orders.length });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

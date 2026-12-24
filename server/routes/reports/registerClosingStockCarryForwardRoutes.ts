@@ -1,6 +1,6 @@
 // Extracted from ./reportsClosingStockRoutes.ts
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "../../db";
@@ -113,7 +113,7 @@ export function registerClosingStockCarryForwardRoutes(app: Express) {
       } catch (error: unknown) {
         if (sendInventoryCutoverRefusal(res, error)) return;
         logger.error("Error carrying forward closing stock:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

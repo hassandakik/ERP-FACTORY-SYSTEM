@@ -1,4 +1,4 @@
-import { getErrorMessage } from "../lib/httpHandlers";
+import { sendHttpError } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
 /**
  * GET /api/reports/net-position-monthly-excel
@@ -44,7 +44,7 @@ export function registerNetPositionMonthlyExcelRoute(app: Express) {
       if ((error as { name: "CompanyAccessError" })?.name === "CompanyAccessError") {
         return sendCompanyAccessError(res, error);
       }
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

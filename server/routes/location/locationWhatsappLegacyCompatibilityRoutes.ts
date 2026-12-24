@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { requireAuth } from "../../auth";
 import { requireExportAccess } from "../../lib/permissionMiddleware";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { validateRequest } from "../../lib/validateRequest";
 import { updateLegacyLocationWhatsAppGroup } from "../../services/locations/locationWhatsAppLegacyService";
@@ -44,7 +44,7 @@ export function registerLocationWhatsappLegacyCompatibilityRoutes(app: Express) 
       } catch (error: unknown) {
         if (answerLocationRefusal(res, error)) return;
         logger.error("[location-whatsapp-legacy] Error", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

@@ -1,6 +1,6 @@
 // Extracted from ./accountTransactionRoutes.ts
 import type { Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { toMoney } from "../../lib/money";
 import { eq } from "drizzle-orm";
 import { db, pool } from "../../db";
@@ -36,16 +36,16 @@ export const readAgentBankTransactions = async (req: Request, res: Response) => 
 
     return await sendAgentStatementHistory(req, res, companyId, "bank", bankAccountId, async () => {
       const transactions = await storage.getVoucherEntriesByBankAccount(
-      bankAccountId,
-      rawStart,
-      effectiveEndDate,
-      companyId
-    );
+        bankAccountId,
+        rawStart,
+        effectiveEndDate,
+        companyId
+      );
 
-    let preNetBalance = 0;
-    if (rawStart) {
-      const bfResult = await pool.query(
-        `SELECT COALESCE(SUM(ve.debit_amount::numeric - ve.credit_amount::numeric), 0) AS net
+      let preNetBalance = 0;
+      if (rawStart) {
+        const bfResult = await pool.query(
+          `SELECT COALESCE(SUM(ve.debit_amount::numeric - ve.credit_amount::numeric), 0) AS net
            FROM voucher_entries ve
            JOIN vouchers v ON ve.voucher_id = v.id
            WHERE ve.bank_account_id = $1
@@ -53,22 +53,21 @@ export const readAgentBankTransactions = async (req: Request, res: Response) => 
              AND v.deleted_at IS NULL
              AND v.company_id = $2
              AND COALESCE(v.effective_date::date, v.voucher_date::date) < $3::date`,
-        [bankAccountId, companyId, rawStart]
-      );
-      preNetBalance = toMoney(bfResult.rows[0]?.net).toNumber();
-    }
+          [bankAccountId, companyId, rawStart]
+        );
+        preNetBalance = toMoney(bfResult.rows[0]?.net).toNumber();
+      }
 
-    return       statementResponse(transactions, {
+      return statementResponse(transactions, {
         preNetBalance,
         asOfDate,
         startDate: rawStart ?? null,
         endDate: effectiveEndDate,
-      })
-    ;
-  });
-    } catch (error: unknown) {
+      });
+    });
+  } catch (error: unknown) {
     if (sendAgentStatementHistoryError(res, error)) return;
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 };
 
@@ -97,16 +96,16 @@ export const readAgentAssetTransactions = async (req: Request, res: Response) =>
 
     return await sendAgentStatementHistory(req, res, companyId, "fixed-asset", fixedAssetId, async () => {
       const transactions = await storage.getVoucherEntriesByFixedAsset(
-      fixedAssetId,
-      rawStart,
-      effectiveEndDate,
-      companyId
-    );
+        fixedAssetId,
+        rawStart,
+        effectiveEndDate,
+        companyId
+      );
 
-    let preNetBalance = 0;
-    if (rawStart) {
-      const bfResult = await pool.query(
-        `SELECT COALESCE(SUM(ve.debit_amount::numeric - ve.credit_amount::numeric), 0) AS net
+      let preNetBalance = 0;
+      if (rawStart) {
+        const bfResult = await pool.query(
+          `SELECT COALESCE(SUM(ve.debit_amount::numeric - ve.credit_amount::numeric), 0) AS net
            FROM voucher_entries ve
            JOIN vouchers v ON ve.voucher_id = v.id
            WHERE ve.fixed_asset_id = $1
@@ -114,22 +113,21 @@ export const readAgentAssetTransactions = async (req: Request, res: Response) =>
              AND v.deleted_at IS NULL
              AND v.company_id = $2
              AND COALESCE(v.effective_date::date, v.voucher_date::date) < $3::date`,
-        [fixedAssetId, companyId, rawStart]
-      );
-      preNetBalance = toMoney(bfResult.rows[0]?.net).toNumber();
-    }
+          [fixedAssetId, companyId, rawStart]
+        );
+        preNetBalance = toMoney(bfResult.rows[0]?.net).toNumber();
+      }
 
-    return       statementResponse(transactions, {
+      return statementResponse(transactions, {
         preNetBalance,
         asOfDate,
         startDate: rawStart ?? null,
         endDate: effectiveEndDate,
-      })
-    ;
-  });
-    } catch (error: unknown) {
+      });
+    });
+  } catch (error: unknown) {
     if (sendAgentStatementHistoryError(res, error)) return;
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 };
 
@@ -159,10 +157,10 @@ export const readAgentEmployeeTransactions = async (req: Request, res: Response)
     return await sendAgentStatementHistory(req, res, companyId, "employee", employeeId, async () => {
       const transactions = await storage.getVoucherEntriesByEmployee(employeeId, companyId, rawStart, effectiveEndDate);
 
-    let preNetBalance = 0;
-    if (rawStart) {
-      const bfResult = await pool.query(
-        `SELECT COALESCE(SUM(ve.debit_amount::numeric - ve.credit_amount::numeric), 0) AS net
+      let preNetBalance = 0;
+      if (rawStart) {
+        const bfResult = await pool.query(
+          `SELECT COALESCE(SUM(ve.debit_amount::numeric - ve.credit_amount::numeric), 0) AS net
            FROM voucher_entries ve
            JOIN vouchers v ON ve.voucher_id = v.id
            WHERE ve.employee_id = $1
@@ -170,21 +168,20 @@ export const readAgentEmployeeTransactions = async (req: Request, res: Response)
              AND v.deleted_at IS NULL
              AND v.company_id = $2
              AND COALESCE(v.effective_date::date, v.voucher_date::date) < $3::date`,
-        [employeeId, companyId, rawStart]
-      );
-      preNetBalance = toMoney(bfResult.rows[0]?.net).toNumber();
-    }
+          [employeeId, companyId, rawStart]
+        );
+        preNetBalance = toMoney(bfResult.rows[0]?.net).toNumber();
+      }
 
-    return       statementResponse(transactions, {
+      return statementResponse(transactions, {
         preNetBalance,
         asOfDate,
         startDate: rawStart ?? null,
         endDate: effectiveEndDate,
-      })
-    ;
-  });
-    } catch (error: unknown) {
+      });
+    });
+  } catch (error: unknown) {
     if (sendAgentStatementHistoryError(res, error)) return;
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 };

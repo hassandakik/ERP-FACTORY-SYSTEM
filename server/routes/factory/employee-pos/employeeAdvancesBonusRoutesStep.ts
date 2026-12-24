@@ -1,5 +1,6 @@
 // Extracted from ./employeeAdvancesBonusRoutes.ts: a stage of employeeAdvancesBonusRoutes.
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getClientDate } from "../../../lib/dateUtils";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import type { Request, Response, Express } from "express";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -55,8 +56,8 @@ function optionalId(value: unknown): number | null {
   return Number.isInteger(id) && id > 0 ? id : null;
 }
 
-function repaymentDateOrToday(value: unknown): string {
-  return typeof value === "string" && value ? value : new Date().toISOString().slice(0, 10);
+function repaymentDateOrToday(req: Request, value: unknown): string {
+  return typeof value === "string" && value ? value : getClientDate(req);
 }
 
 export function employeeAdvancesBonusRoutesStep({ app }: { app: Express }) {
@@ -83,7 +84,7 @@ export function employeeAdvancesBonusRoutesStep({ app }: { app: Express }) {
       `);
       res.json(result.rows);
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -114,7 +115,7 @@ export function employeeAdvancesBonusRoutesStep({ app }: { app: Express }) {
         if ("status" in outcome) return res.status(outcome.status).json({ message: outcome.message });
         res.status(201).json(outcome.advance);
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -136,7 +137,7 @@ export function employeeAdvancesBonusRoutesStep({ app }: { app: Express }) {
           companyId,
           advanceId: advId,
           amount: amt,
-          repaymentDate: repaymentDateOrToday(repaymentDate),
+          repaymentDate: repaymentDateOrToday(req, repaymentDate),
           cashAccountId: optionalId(cashAccountId),
           notes: notes || null,
           requestId: factoryRequestSourceId(req),
@@ -146,7 +147,7 @@ export function employeeAdvancesBonusRoutesStep({ app }: { app: Express }) {
         if (typeof outcome !== "string") return res.status(outcome.status).json({ message: outcome.message });
         res.json({ message: "Repayment recorded", remaining: outcome });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -168,7 +169,7 @@ export function employeeAdvancesBonusRoutesStep({ app }: { app: Express }) {
       `);
       res.json(result.rows);
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -188,7 +189,7 @@ export function employeeAdvancesBonusRoutesStep({ app }: { app: Express }) {
         if (!deleted) return res.status(404).json({ message: "Advance not found" });
         res.json({ message: "Advance deleted" });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -216,7 +217,7 @@ export function employeeAdvancesBonusRoutesStep({ app }: { app: Express }) {
       `);
       res.json(result.rows);
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 }

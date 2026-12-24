@@ -15,7 +15,7 @@ git fetch origin main && npm run audit:shared-helpers
 |---|---|---|---|
 | `session-company` | The company a request belongs to | `resolveActiveCompanyId(req)` in `server/routes/helpers/resolveActiveCompanyId.ts` | `factoryCompanyId \|\| currentCompanyId`, in either order |
 | `business-date-client` | Today's date in the browser | `getAppDate()` in `client/src/lib/queryClientGetAppDate.ts` | `new Date().toISOString().slice(0, 10)`, which is the UTC date |
-| `business-date-server` | Today's date on the server | `getClientDate(req)` or `getCompanyBusinessDate(timezone)` in `server/lib/dateUtils.ts` | The same UTC expression |
+| `business-date-server` | Today's date on the server | `getClientDate(req)` for a date a person saves or views, `getCompanyBusinessDate(timezone)` for one the company shares, `utcToday()` for file names, job keys and "as of" defaults, in `server/lib/dateUtils.ts` | The same UTC expression |
 | `money-helper` | Parse, add or round money on the server | `toMoney`, `sumMoney`, `roundCents`, `moneyString` in `server/lib/money.ts` | A local `money()`, `round2()` or `toCents()` |
 | `error-reply` | Answer a failed request | `sendHttpError(res, error)` in `server/lib/httpHandlers.ts` | `res.status(500).json(...)` |
 | `error-responder` | Refuse with a status and message | Throw `HttpError` (`server/lib/httpError.ts`), then `sendHttpError` | A local `sendError()` or `errorResponse()` |

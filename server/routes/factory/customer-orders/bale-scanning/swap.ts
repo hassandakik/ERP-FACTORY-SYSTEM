@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { parseId } from "../../../../lib/parseId";
 import { db } from "../../../../db";
@@ -66,7 +66,7 @@ export function registerOrderBaleSwapRoutes(app: Express) {
       res.json({ ...order, totalBalesInOrder: remainingCount });
     } catch (error: unknown) {
       logger.error("Error fetching bale order info:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -85,7 +85,7 @@ export function registerOrderBaleSwapRoutes(app: Express) {
       if (currentBaleRef.trim().toUpperCase() === replacementBaleRef.trim().toUpperCase()) {
         return res.status(400).json({ message: "Replacement bale must be different from the current bale" });
       }
-      const resolveUserId = () => req.user?.id ? String(req.user.id) : null;
+      const resolveUserId = () => (req.user?.id ? String(req.user.id) : null);
       const userId = resolveUserId();
       const username = req.user?.username || null;
       // 1. Find current bale
@@ -213,7 +213,7 @@ export function registerOrderBaleSwapRoutes(app: Express) {
       const closed = closedPeriodErrorResponse(error);
       if (closed) return res.status(closed.status).json(closed.body);
       logger.error("Error swapping bale:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

@@ -1,10 +1,11 @@
+import { utcToday } from "../../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { spStockMovements } from "@shared/schema";
 import { requireAuth, requireRole } from "../../../auth";
 import { db } from "../../../db";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { resultRows } from "../../../lib/queryResult";
 import {
@@ -118,7 +119,7 @@ async function loadSnapshotState(conn: DbLike, companyId: number) {
   if (!openingVoucherRow) {
     blockers.push(releaseDebtEnglish("Phase 3 cutover voucher has not been posted yet."));
   }
-  if (new Date().toISOString().slice(0, 10) < GOLDEN_COAST_CUTOVER_DATE) {
+  if (utcToday() < GOLDEN_COAST_CUTOVER_DATE) {
     blockers.push(releaseDebtEnglish(`Opening FIFO cutover cannot be posted before ${GOLDEN_COAST_CUTOVER_DATE}.`));
   }
 
@@ -183,7 +184,7 @@ async function handleStatus(req: Request, res: Response): Promise<void> {
       return;
     }
     logger.error("Golden Coast Phase 4 FIFO status failed", { error });
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 
@@ -215,7 +216,7 @@ async function handleCutover(req: Request, res: Response): Promise<void> {
       return;
     }
     logger.error("Golden Coast Phase 4 FIFO cutover failed", { error });
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 

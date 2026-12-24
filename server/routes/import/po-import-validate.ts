@@ -7,7 +7,7 @@ import type { FactoryTripPoReceipt } from "./factoryDispatchPoImportReceipt";
  */
 
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
@@ -133,7 +133,7 @@ export function registerPoImportValidateRoute(app: Express) {
         return res.status(error.status).json({ code: error.code, message: error.message });
       }
       logger.error("PO Import validation error:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

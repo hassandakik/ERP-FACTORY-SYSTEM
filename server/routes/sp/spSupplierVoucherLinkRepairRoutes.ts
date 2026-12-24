@@ -15,7 +15,7 @@ import type { Express, Request, Response } from "express";
 
 import { requireAuth, requireRole } from "../../auth";
 import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import {
   SpSupplierLinkRepairRefusal,
@@ -42,7 +42,7 @@ export function registerSpSupplierVoucherLinkRepairRoutes(app: Express) {
       res.json(await planSpSupplierVoucherLinkRepair(companyId));
     } catch (error: unknown) {
       logger.error("Error previewing the SP supplier voucher link repair:", { error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -75,7 +75,7 @@ export function registerSpSupplierVoucherLinkRepairRoutes(app: Express) {
         const closed = closedPeriodErrorResponse(error);
         if (closed) return res.status(closed.status).json(closed.body);
         logger.error("Error applying the SP supplier voucher link repair:", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

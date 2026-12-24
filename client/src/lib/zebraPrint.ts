@@ -57,7 +57,9 @@ function loadQzTray(): Promise<QzTray> {
   if (!loadingQz) {
     loadingQz = new Promise<QzTray>((resolve, reject) => {
       const script = document.createElement("script");
-      script.src = "https://cdn.jsdelivr.net/npm/qz-tray@2.2.5/qz-tray.min.js";
+      // QZ's pinned, unmodified browser SDK is served by this ERP origin.
+      // Production CSP intentionally permits only same-origin scripts.
+      script.src = "/vendor/qz-tray/2.2.5/qz-tray.js";
       const timer = setTimeout(() => {
         script.remove();
         reject(new Error("QZ Tray library timed out."));
@@ -66,12 +68,15 @@ function loadQzTray(): Promise<QzTray> {
         clearTimeout(timer);
         const qz = (window as WindowWithQz).qz;
         if (qz) resolve(qz);
-        else reject(new Error("QZ Tray library failed to load."));
+        else {
+          script.remove();
+          reject(new Error("HMD printing library could not load. Refresh the ERP and try again."));
+        }
       };
       script.onerror = () => {
         clearTimeout(timer);
         script.remove();
-        reject(new Error("QZ Tray library failed to load."));
+        reject(new Error("HMD printing library could not load. Refresh the ERP and try again."));
       };
       document.head.appendChild(script);
     }).catch((error) => {
@@ -233,9 +238,15 @@ export function printLabelPdf(
       units: "mm",
       size,
       margins: 0,
+      // Treat width/height as the physical stock (including the wide sticker).
+      // In QZ 2.2, landscape additionally swaps the PDF imageable area, which
+      // can rotate or clip custom thermal stock. The PDF is already oriented.
       orientation: "portrait",
       copies: 1,
-      scaleContent: false,
+      // The document already contains a 300-DPI page image. Avoid QZ/PDFBox
+      // rasterizing again at the printer driver DPI, and fit within its page.
+      rasterize: false,
+      scaleContent: true,
       interpolation: "nearest-neighbor",
       colorType: format === "sticker" ? "default" : "color",
       jobName: "Factory " + format + " label",

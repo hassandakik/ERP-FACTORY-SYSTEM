@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { storage } from "../../../storage";
 import { requireAuth, requireNonPOS } from "../../../auth";
@@ -50,7 +50,7 @@ export function registerStockItemLocationPriceRoutes(app: Express) {
       const prices = await storage.getAllLocationPrices(companyId);
       res.json(prices);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -70,7 +70,7 @@ export function registerStockItemLocationPriceRoutes(app: Express) {
       const prices = await storage.getStockItemLocationPrices(stockItemId, companyId);
       res.json(prices);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -87,7 +87,7 @@ export function registerStockItemLocationPriceRoutes(app: Express) {
         if (error instanceof PosPriceWriteError || error instanceof ActiveCompanyPermissionContextError) {
           return res.status(error.status).json({ code: error.code, message: error.message });
         }
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -118,7 +118,7 @@ export function registerStockItemLocationPriceRoutes(app: Express) {
         await storage.deleteLocationPrice(priceId);
         res.json({ message: "Location price deleted successfully" });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

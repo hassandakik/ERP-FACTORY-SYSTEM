@@ -4,6 +4,8 @@
  * catch(unknown) migration), so their contract is pinned down here, along with
  * HttpError, getAuthenticatedUserId, database translation, and sendHttpError.
  */
+import { classifyOfflineResponse } from "../client/src/lib/offline/operationContract";
+import { PostingValidationError } from "../server/services/accounting/postingValidationError";
 import {
   HttpError,
   getErrorMessage,
@@ -145,13 +147,31 @@ describe("sendHttpError", () => {
     expect(res.body).toEqual({ message: "A record with the same unique value already exists." });
   });
 
-  it("maps serialization/deadlock conflicts to retryable 409 responses", () => {
+  it("answers 503 to a deadlock or lock timeout, so the offline queue retries it", () => {
     for (const code of ["40001", "40P01", "55P03"]) {
       const res = fakeRes();
       sendHttpError(res, { code });
-      expect(res.statusCode).toBe(409);
+      expect(res.statusCode).toBe(503);
+      expect(classifyOfflineResponse(res.statusCode)).toBe("retry");
       expect(res.body).toEqual({ message: "The record changed concurrently. Reload and try again." });
     }
+  });
+
+  it("answers a closed period with 409 and its code", () => {
+    const res = fakeRes();
+    const guard = Object.assign(new Error("closed through 2026-01-31, so an entry dated 2026-01-15"), {
+      code: "EPL01",
+    });
+    sendHttpError(res, new Error("Failed query: insert", { cause: guard }));
+    expect(res.statusCode).toBe(409);
+    expect(res.body).toMatchObject({ code: "ACCOUNTING_PERIOD_CLOSED" });
+  });
+
+  it("answers 400 to a voucher the posting engine refuses", () => {
+    const res = fakeRes();
+    sendHttpError(res, new PostingValidationError("UNBALANCED", "Debits and credits differ"));
+    expect(res.statusCode).toBe(400);
+    expect(res.body).toEqual({ message: "Debits and credits differ" });
   });
 
   it("maps unknown errors to 500 with a safe message", () => {

@@ -2,7 +2,7 @@
 import { postFactoryVoucherTx } from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { systemAccountDefinition } from "../../services/accounting/system-accounts/systemAccounts";
 import { moneyString, parseMoneyInput, toMoney } from "../../lib/money";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 import type { Express } from "express";
 import { db, type DbTransaction } from "../../db";
@@ -47,7 +47,7 @@ export function registerContainerListCreateRoutes(app: Express) {
       const containers = await storage.getAllContainers(req.session.currentCompanyId);
       res.json(containers);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -60,7 +60,7 @@ export function registerContainerListCreateRoutes(app: Express) {
       const containers = await storage.getActiveContainers(req.session.currentCompanyId);
       res.json(containers);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -73,7 +73,7 @@ export function registerContainerListCreateRoutes(app: Express) {
       const soldContainers = await storage.getSoldContainers(req.session.currentCompanyId);
       res.json(soldContainers);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -165,7 +165,7 @@ export function registerContainerListCreateRoutes(app: Express) {
             errors: (error as { errors?: unknown }).errors,
           });
         }
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );

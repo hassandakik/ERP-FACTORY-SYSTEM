@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { bulkAssignCategoryInput, bulkDeleteStockItemsInput, bulkRenameInput } from "./stockItemBulkSchemas";
@@ -35,7 +35,7 @@ export function registerStockItemBulkRoutes(app: Express) {
         );
       } catch (error: unknown) {
         if (answerStockItemRefusal(res, error)) return;
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -58,7 +58,7 @@ export function registerStockItemBulkRoutes(app: Express) {
         );
       } catch (error: unknown) {
         if (answerStockItemRefusal(res, error)) return;
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -78,7 +78,7 @@ export function registerStockItemBulkRoutes(app: Express) {
         );
       } catch (error: unknown) {
         if (answerStockItemRefusal(res, error)) return;
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

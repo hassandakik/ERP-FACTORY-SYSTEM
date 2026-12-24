@@ -1,7 +1,7 @@
 // Extracted from ./baleRoutes.ts to keep that module under the source-size cap.
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { storage } from "../../storage";
@@ -131,7 +131,7 @@ export function registerBaleReprintAndSettingsRoutes(app: Express) {
         });
         res.json({ success: true, printedAt: new Date().toISOString(), priorityAllocation });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -151,7 +151,7 @@ export function registerBaleReprintAndSettingsRoutes(app: Express) {
       res.json(await loadCompanySettings(companyId));
     } catch (error: unknown) {
       logger.error("Error fetching company settings:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -209,7 +209,7 @@ function registerCustomerAndLocationReads(app: Express) {
       res.json({ customerId, balance });
     } catch (error: unknown) {
       logger.error("Error fetching customer balance:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -232,7 +232,7 @@ function registerCustomerAndLocationReads(app: Express) {
       res.json(statement);
     } catch (error: unknown) {
       logger.error("Error fetching customer statement:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -268,7 +268,7 @@ function registerLocationReads(app: Express) {
 
       res.json(sanitizedItems);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -294,7 +294,7 @@ function registerLocationReads(app: Express) {
         }))
       );
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

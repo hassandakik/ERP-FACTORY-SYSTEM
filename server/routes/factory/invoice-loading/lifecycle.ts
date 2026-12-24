@@ -6,7 +6,7 @@
  */
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -70,7 +70,7 @@ export function registerInvoiceLoadingLifecycleRoutes(app: Express) {
         res.json({ session: updated, summary });
       } catch (error: unknown) {
         logger.error("complete session error:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -111,7 +111,7 @@ export function registerInvoiceLoadingLifecycleRoutes(app: Express) {
         res.json({ session: updated, summary });
       } catch (error: unknown) {
         logger.error("cancel session error:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

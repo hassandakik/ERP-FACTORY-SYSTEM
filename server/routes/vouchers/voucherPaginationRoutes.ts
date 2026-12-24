@@ -8,7 +8,7 @@ import { getActiveCompanyPermissionContext } from "../../services/security/activ
 import { getPosDaybookLocations, scopePosDaybookVouchers } from "../../services/pos/posDaybookTransferAccess";
 import { hasCostCenterErpPageAccess } from "../../middleware/costCenterErpPageAccess";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { vouchers } from "@shared/schema";
 import { parseMoneyInput } from "../../lib/money";
 import { parseListPagination, wantsListPagination } from "../../lib/listPagination";
@@ -161,7 +161,7 @@ export function registerVoucherPaginationRoutes(app: Express): void {
       };
       return await loadLiveContext();
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 }

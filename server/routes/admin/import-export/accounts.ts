@@ -6,7 +6,7 @@
  */
 import type { Express, Request, RequestHandler, Response } from "express";
 import { z } from "zod";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { db } from "../../../db";
 import { requireAuth, requireNonPOS } from "../../../auth";
@@ -50,7 +50,7 @@ export function registerAgentFreightAccountRoutes(app: Express) {
       const rows = await db.select().from(agentAccounts).where(eq(agentAccounts.companyId, companyId));
       res.json(rows);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   };
   app.get("/api/agent-accounts", requireAuth, (req, res) => readPinnedAgents(req, res));
@@ -73,7 +73,7 @@ export function registerAgentFreightAccountRoutes(app: Express) {
         .returning();
       res.json(row);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   };
   app.post("/api/agent-accounts", requireAuth, requireNonPOS, validateRequest(pinAccountInput), (req, res) =>
@@ -97,7 +97,7 @@ export function registerAgentFreightAccountRoutes(app: Express) {
         .where(and(eq(agentAccounts.companyId, companyId), eq(agentAccounts.accountId, accountId)));
       res.json({ success: true });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   };
   app.delete(
@@ -126,7 +126,7 @@ export function registerAgentFreightAccountRoutes(app: Express) {
         const rows = await db.select().from(freightAccounts).where(eq(freightAccounts.companyId, companyId));
         res.json(rows);
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -153,7 +153,7 @@ export function registerAgentFreightAccountRoutes(app: Express) {
           .returning();
         res.json(row);
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -173,7 +173,7 @@ export function registerAgentFreightAccountRoutes(app: Express) {
           .where(and(eq(freightAccounts.companyId, companyId), eq(freightAccounts.accountId, accountId)));
         res.json({ success: true });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

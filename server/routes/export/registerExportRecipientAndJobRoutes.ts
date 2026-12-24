@@ -1,6 +1,7 @@
 // Extracted from ./exportRoutes.ts to keep that module under the source-size cap.
+import { utcToday } from "../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { pool } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
 import { logger } from "../../lib/logger";
@@ -52,7 +53,7 @@ export function registerExportRecipientRoutes(app: Express) {
       const result = await pool.query(`SELECT id, email, active, created_at FROM export_recipients ORDER BY id`);
       res.json(result.rows);
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -70,7 +71,7 @@ export function registerExportRecipientRoutes(app: Express) {
       if (getErrorMessage(err)?.includes("unique") || getErrorMessage(err)?.includes("duplicate")) {
         return res.status(409).json({ message: "Email already exists" });
       }
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -83,7 +84,7 @@ export function registerExportRecipientRoutes(app: Express) {
         await pool.query(`DELETE FROM export_recipients WHERE id = $1`, [req.params.id]);
         res.json({ success: true });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -113,7 +114,7 @@ export function registerExportRecipientRoutes(app: Express) {
         scheduleTimezone: row.schedule_timezone || "America/New_York",
       });
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
   app.put("/api/export/settings", guard, validateRequest(updateSettingsInput), async (req: Request, res: Response) => {
@@ -159,7 +160,7 @@ export function registerExportRecipientRoutes(app: Express) {
       }
       res.json({ success: true });
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
   return { guard };
@@ -200,7 +201,7 @@ export function registerExportJobRoutes(
     if (!job) return res.status(404).json({ message: "Job not found" });
     if (!job.zipFilePath) return res.status(400).json({ message: "ZIP not ready" });
 
-    const dateLabel = new Date().toISOString().substring(0, 10);
+    const dateLabel = utcToday();
     try {
       await streamTemporaryExportArchive(res, job.zipFilePath, `DailyExport_${dateLabel}.zip`);
     } catch (err: unknown) {

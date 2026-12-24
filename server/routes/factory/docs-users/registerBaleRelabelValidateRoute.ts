@@ -1,6 +1,6 @@
 // Extracted from ./baleRelabelRoutes.ts
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { factoryBales } from "@shared/schema";
@@ -81,7 +81,7 @@ export function registerBaleRelabelValidateRoute(app: Express) {
         const invalidCount = results.length - validCount;
         res.json({ results, validCount, invalidCount });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

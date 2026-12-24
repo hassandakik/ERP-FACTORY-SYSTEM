@@ -3,7 +3,7 @@ import type { Express, Request, Response } from "express";
 import { companyIdFor, positiveInt } from "./container-plan-request";
 import { pool } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { pruneOverAllocatedPlanAllocations, pruneOverAssignedPlanBales } from "./container-plan-bale-prune";
 import { cleanPlanName, loadPlanDetail, lockPlan, writePlannerAudit } from "./container-planner-data";
@@ -73,7 +73,7 @@ export function registerV5ContainerPlanUpdateRoutes(app: Express) {
       } catch (error: unknown) {
         await client.query("ROLLBACK").catch(() => undefined);
         logger.error("[V5] container planner rename error", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       } finally {
         client.release();
       }
@@ -214,7 +214,7 @@ export function registerV5ContainerPlanUpdateRoutes(app: Express) {
       } catch (error: unknown) {
         await client.query("ROLLBACK").catch(() => undefined);
         logger.error("[V5] container planner move error", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       } finally {
         client.release();
       }

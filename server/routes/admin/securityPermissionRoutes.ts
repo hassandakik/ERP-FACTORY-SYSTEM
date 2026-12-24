@@ -1,6 +1,6 @@
 import type { Express, NextFunction, Request, Response } from "express";
 import { z } from "zod";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { db, pool } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
@@ -53,7 +53,7 @@ export function registerSecurityPermissionRoutes(app: Express) {
       const permissions = await loadNamedPermissions(db, req.params.userId, companyId);
       res.json({ userId: req.params.userId, companyId, permissions });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -97,7 +97,7 @@ export function registerSecurityPermissionRoutes(app: Express) {
         if (getErrorMessage(error) === "Invalid permissions")
           return res.status(400).json({ message: "Invalid request" });
         if (getErrorMessage(error) === "User not found") return res.status(404).json({ message: "Not found" });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

@@ -1,6 +1,6 @@
 // Extracted from ./rentalAccrualConfigRoutes.ts
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { getCompanyId } from "./shared";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
@@ -25,7 +25,7 @@ export function registerAutoTransferRuleDeleteRoutes(app: Express, urlPrefix: st
           .where(and(eq(rentalAutoTransferConfigs.id, id), eq(rentalAutoTransferConfigs.companyId, companyId)));
         res.json({ ok: true });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );

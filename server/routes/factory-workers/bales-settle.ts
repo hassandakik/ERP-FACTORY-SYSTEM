@@ -7,7 +7,7 @@
 import type { Database } from "../../db";
 import type { Express, Request, Response, RequestHandler } from "express";
 import { parseId, parseOptionalId } from "../../lib/parseId";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { eq, and, desc, sql } from "drizzle-orm";
 import { factoryBales } from "@shared/schema";
@@ -45,7 +45,7 @@ export function registerFactoryWorkerBaleSettleRoutes(app: Express, requireAuth:
       res.json(bales);
     } catch (error: unknown) {
       logger.error("Error fetching worker bales:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

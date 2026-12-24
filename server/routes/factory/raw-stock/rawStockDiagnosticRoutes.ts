@@ -1,5 +1,5 @@
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { requireAuth, requireRole } from "../../../auth";
 import { getLockedRateDiagnosticsForCompany } from "../../../services/factory/rawStockLockedRate";
@@ -23,7 +23,7 @@ export function registerRawStockDiagnosticRoutes(app: Express) {
         return res.json(rows);
       } catch (error: unknown) {
         logger.error("Error running locked-rate diagnostics:", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );
@@ -40,7 +40,7 @@ export function registerRawStockDiagnosticRoutes(app: Express) {
         return res.json(await getFactoryCostingConsistencyReport(companyId));
       } catch (error: unknown) {
         logger.error("Error running factory costing integrity diagnostics:", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );

@@ -1,5 +1,5 @@
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { pool } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
@@ -39,7 +39,7 @@ export function registerBusinessAlertRoutes(app: Express) {
       const result = await pool.query(query, params);
       res.json(result.rows);
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 
@@ -61,7 +61,7 @@ export function registerBusinessAlertRoutes(app: Express) {
       }
       res.json(summary);
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 
@@ -76,7 +76,7 @@ export function registerBusinessAlertRoutes(app: Express) {
       await runAlertChecks(companyId);
       res.json({ ok: true, message: "Alert checks completed" });
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 
@@ -100,7 +100,7 @@ export function registerBusinessAlertRoutes(app: Express) {
         );
         res.json({ ok: true });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -124,7 +124,7 @@ export function registerBusinessAlertRoutes(app: Express) {
         );
         res.json({ ok: true });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -147,7 +147,7 @@ export function registerBusinessAlertRoutes(app: Express) {
       );
       res.json({ ok: true });
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 }

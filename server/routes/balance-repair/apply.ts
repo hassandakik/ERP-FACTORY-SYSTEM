@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
@@ -187,7 +187,7 @@ export function registerBalanceRepairApplyRoutes(app: Express) {
         const closed = closedPeriodErrorResponse(err);
         if (closed) return res.status(closed.status).json(closed.body);
         logger.error("[BalanceRepair] apply error:", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

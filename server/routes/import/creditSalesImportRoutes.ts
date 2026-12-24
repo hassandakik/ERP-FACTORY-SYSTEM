@@ -7,7 +7,7 @@
  */
 import type { Express } from "express";
 import { requireAuth } from "../../auth";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { createWorkbook, jsonToSheet, writeWorkbook } from "../../excelHelper";
 import { registerCreditSalesImportPreviewRoutes } from "./registerCreditSalesImportPreviewRoutes";
@@ -51,7 +51,7 @@ function registerCreditSalesImportTemplateRoutes(app: Express) {
       res.send(buffer);
     } catch (error: unknown) {
       logger.error("Template generation error:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

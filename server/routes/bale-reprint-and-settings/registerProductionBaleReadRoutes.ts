@@ -1,6 +1,6 @@
 // Extracted from ./productionBaleRoutes.ts to keep that module under the source-size cap.
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { and, asc, desc, eq, inArray, or } from "drizzle-orm";
 import { db } from "../../db";
@@ -41,7 +41,7 @@ export function registerProductionBaleReadRoutes(app: Express) {
       res.json(bales);
     } catch (error: unknown) {
       logger.error("Error fetching production bales:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -67,7 +67,7 @@ export function registerProductionBaleReadRoutes(app: Express) {
       res.json(pending);
     } catch (error: unknown) {
       logger.error("Error fetching pending bales:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -101,7 +101,7 @@ export function registerProductionBaleReadRoutes(app: Express) {
       res.json(results[0]);
     } catch (error: unknown) {
       logger.error("Error looking up bale:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -151,7 +151,7 @@ export function registerProductionBaleReadRoutes(app: Express) {
       res.json(batchesWithBales);
     } catch (error: unknown) {
       logger.error("Error fetching pressing batches:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -189,7 +189,7 @@ export function registerProductionBaleReadRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Error fetching pressing batch:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

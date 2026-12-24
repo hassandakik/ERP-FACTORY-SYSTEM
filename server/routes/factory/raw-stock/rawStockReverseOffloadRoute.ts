@@ -4,7 +4,7 @@ import type { Express } from "express";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { logger } from "../../../lib/logger";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import {
   financialOperationErrorStatus,
   financialOperationRequestPayload,
@@ -54,7 +54,7 @@ export function registerRawStockReverseOffloadRoute(app: Express) {
           return res.status(financialOperationErrorStatus(error)).json({ message: error.message });
         }
         logger.error("Error reversing offload:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

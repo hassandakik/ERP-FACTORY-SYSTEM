@@ -1,7 +1,7 @@
 import { loadRentalDetailPayments } from "../../services/rental/loadRentalDetailPayments";
 // Extracted from ./rentalPaymentsAccrualRoutes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { getCompanyId, monthlyLedgerRowsForRead, type RentalModule } from "./shared";
 import { db, pool } from "../../db";
@@ -207,7 +207,7 @@ export function registerRentalUnitDetailRoutes(
       });
     } catch (e: unknown) {
       logger.error(`${tag} detail:`, { error: e });
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
   return {};

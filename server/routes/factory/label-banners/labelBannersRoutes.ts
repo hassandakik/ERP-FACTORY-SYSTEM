@@ -11,7 +11,7 @@ import type { Express, Request, Response, RequestHandler } from "express";
  *  - No bundled banner images or default image fallbacks are permitted.
  */
 
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { factoryLabelDesignColors as labelDesignColors } from "@shared/schema";
@@ -77,7 +77,7 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
       res.setHeader("Cache-Control", "private, no-store");
       return res.json(await listCompanyLabelColors(companyId));
     } catch (e: unknown) {
-      return res.status(500).json({ message: getErrorMessage(e) });
+      return sendHttpError(res, e);
     }
   });
 
@@ -89,7 +89,7 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
       res.setHeader("Cache-Control", "private, no-store");
       return res.json(colors.map(({ slug, hasCustom, lastModified }) => ({ slot: slug, hasCustom, lastModified })));
     } catch (e: unknown) {
-      return res.status(500).json({ message: getErrorMessage(e) });
+      return sendHttpError(res, e);
     }
   });
 
@@ -152,7 +152,7 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
 
         res.json({ ...row, imageData: undefined, ...rowInfo(row) });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -185,7 +185,7 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
         if (!updated) return res.status(404).json({ message: "Color not found" });
         res.json({ ...updated, imageData: undefined, ...rowInfo(updated) });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -209,7 +209,7 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
         await db.delete(labelDesignColors).where(companyColor(companyId, slug));
         res.json({ ok: true });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -243,7 +243,7 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
         logger.info(`[LabelBanners] "${slug}" updated in DB (${req.file.size} bytes)`);
         res.json({ slot: slug, hasCustom: true, lastModified: imageUpdatedAt.getTime() });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -266,7 +266,7 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
         logger.info(`[LabelBanners] "${slug}" image cleared`);
         res.json({ slot: slug, hasCustom: false, lastModified: null });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );

@@ -2,7 +2,7 @@
 import type { Request, Response } from "express";
 import { and, eq } from "drizzle-orm";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { locations } from "@shared/schema";
 import { sendBufferFast } from "./whatsappFastSendRoutesSendBufferFast";
@@ -51,6 +51,6 @@ export async function sendUploadedPdfFast(req: Request, res: Response): Promise<
     res.json({ success: true, deliveryMode: result.mode, deliveryStatus: "accepted" });
   } catch (error: unknown) {
     logger.error("[WA fast uploaded PDF] failed", { error });
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }

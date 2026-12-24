@@ -1,5 +1,5 @@
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth, requireNonPOS } from "../../auth";
@@ -63,7 +63,7 @@ function registerContainerReportRoutes(app: Express) {
       _setCached(cacheKey, result);
       res.json(result);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -111,7 +111,7 @@ function registerContainerReportRoutes(app: Express) {
         },
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -158,7 +158,7 @@ function registerContainerReportRoutes(app: Express) {
         stockGroup: stockGroup ? { id: stockGroup.id, code: stockGroup.code, name: stockGroup.name } : null,
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

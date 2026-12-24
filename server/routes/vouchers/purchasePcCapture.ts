@@ -6,6 +6,7 @@
  * purchase made on this PC, or an edit the cloud could not replay, is refused.
  * Anywhere else this does nothing.
  */
+import { utcToday } from "../../lib/dateUtils";
 import { randomUUID } from "node:crypto";
 import type { DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpError";
@@ -49,7 +50,7 @@ export async function capturePcPurchaseEditTx(
       actorUsername: edit.actor.username,
       voucherId: edit.voucherId,
       beforeSha256: edit.beforeSha256,
-      editedOn: new Date().toISOString().slice(0, 10),
+      editedOn: utcToday(),
       purchase: {
         voucherDate: edit.body.voucherDate === undefined ? null : String(edit.body.voucherDate).slice(0, 10),
         description: edit.body.description === undefined ? null : String(edit.body.description ?? ""),

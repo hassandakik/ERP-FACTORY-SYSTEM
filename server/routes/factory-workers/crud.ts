@@ -9,7 +9,7 @@ import type { Express, Request, Response, RequestHandler } from "express";
 import { parseId, parseOptionalId } from "../../lib/parseId";
 import { validateRequest } from "../../lib/validateRequest";
 import { createFactoryWorkerInput } from "./factoryWorkerWriteSchemas";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { getClientDate } from "../../lib/dateUtils";
 import { eq, and } from "drizzle-orm";
@@ -68,7 +68,7 @@ export function registerFactoryWorkerCrudRoutes(app: Express, requireAuth: Reque
       });
     } catch (error: unknown) {
       logger.error("Error fetching factory worker:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

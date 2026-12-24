@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { requireAuth, requireRole } from "../../../../auth";
 import { db } from "../../../../db";
 import { logger } from "../../../../lib/logger";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
 
@@ -88,7 +88,7 @@ export function registerFinalizedReturnImportPreview(app: Express): void {
         return res.json(result.rows);
       } catch (error) {
         logger.error("finalized sale return customers lookup failed", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );
@@ -197,10 +197,10 @@ export function registerFinalizedReturnImportPreview(app: Express): void {
             };
           const match = matches[0];
           let problem: string | null = null;
-          const matchesMatchBaleDeletedSold = () => match.baleDeletedAt || !["SOLD", "IN_STOCK"].includes(match.baleStatus);
+          const matchesMatchBaleDeletedSold = () =>
+            match.baleDeletedAt || !["SOLD", "IN_STOCK"].includes(match.baleStatus);
           if (match.dispatchBatchId) problem = "Invoice has an active dispatch batch; use dispatch-trip reversal";
-          else if (matchesMatchBaleDeletedSold())
-            problem = "Bale has an incompatible physical stock status";
+          else if (matchesMatchBaleDeletedSold()) problem = "Bale has an incompatible physical stock status";
           else if (match.currentLocationId !== match.soldLocationId)
             problem = "Bale changed locations since the finalized sale";
           else if (Number(match.balanceCount) !== 1 || Number(match.cleanBalanceCount) !== 1)
@@ -230,7 +230,7 @@ export function registerFinalizedReturnImportPreview(app: Express): void {
         });
       } catch (error) {
         logger.error("finalized sale return reference import preview failed", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );

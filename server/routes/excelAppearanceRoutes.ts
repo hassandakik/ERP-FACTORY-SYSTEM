@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { ZodError } from "zod";
 import { requireAuth, requireRole } from "../auth";
 import { storage } from "../storage";
-import { getErrorMessage } from "../lib/httpHandlers";
+import { sendHttpError } from "../lib/httpHandlers";
 import {
   canManageExcelAppearance,
   loadCompanyExcelAppearance,
@@ -26,7 +26,7 @@ export function registerExcelAppearanceRoutes(app: Express): void {
       res.setHeader("Cache-Control", "private, no-store");
       return res.json({ appearance, companyName: company?.name ?? "" });
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 
@@ -51,7 +51,7 @@ export function registerExcelAppearanceRoutes(app: Express): void {
         if (error instanceof ZodError) {
           return res.status(400).json({ message: "Invalid Excel appearance settings", issues: error.issues });
         }
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );

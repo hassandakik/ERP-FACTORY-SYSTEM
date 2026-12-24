@@ -3,7 +3,7 @@ import type { Request, Response } from "express";
 import { and, eq } from "drizzle-orm";
 import { db } from "../../db";
 import { getClientDate } from "../../lib/dateUtils";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { generateStockPdf } from "../../helpers/generateStockPdf";
 import { companies, locations } from "@shared/schema";
@@ -91,6 +91,6 @@ export async function sendPosStockFast(req: Request, res: Response): Promise<voi
     res.json({ success: true, deliveryMode: result.mode, deliveryStatus: "accepted" });
   } catch (error: unknown) {
     logger.error("[WA fast stock] failed", { error });
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }

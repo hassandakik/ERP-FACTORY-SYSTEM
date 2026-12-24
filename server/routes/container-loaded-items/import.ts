@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response, RequestHandler } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { eq } from "drizzle-orm";
 import { db } from "../../db";
 import { parseId } from "../../lib/parseId";
@@ -91,7 +91,7 @@ export function registerContainerLoadedItemImportRoutes(app: Express, requireAut
           .where(eq(supplierContainerLoadedItems.containerId, containerId));
         res.json({ imported: values.length, items: allItems });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -158,7 +158,7 @@ export function registerContainerLoadedItemImportRoutes(app: Express, requireAut
           items: allItems,
         });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

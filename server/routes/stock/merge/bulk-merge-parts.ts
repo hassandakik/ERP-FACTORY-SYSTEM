@@ -1,6 +1,6 @@
 // Extracted from ./bulk-merge.ts
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { bulkMergeStockItems } from "../../../services/stockItems/stockItemBulkMerge";
@@ -24,7 +24,7 @@ export function registerStockItemBulkMergeRoutes(app: Express) {
         return res.json(merged);
       } catch (error: unknown) {
         if (answerStockItemRefusal(res, error)) return;
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );

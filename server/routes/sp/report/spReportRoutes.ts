@@ -1,5 +1,5 @@
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { sql } from "drizzle-orm";
@@ -50,7 +50,7 @@ export function registerSpReportRoutes(app: Express) {
 
       res.json({ openingBalance: 0, movements, closingBalance: runningBalance });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -118,9 +118,9 @@ export function registerSpReportRoutes(app: Express) {
       let approvedNetProfit: string | null = null;
       // Only a whole calendar-month report may use a developer-approved target.
       // Partial date ranges retain their original source-ledger arithmetic.
-      const resolveFirst = () => typeof startDate === "string" ? startDate : "";
+      const resolveFirst = () => (typeof startDate === "string" ? startDate : "");
       const first = resolveFirst();
-      const resolveLast = () => typeof endDate === "string" ? endDate : "";
+      const resolveLast = () => (typeof endDate === "string" ? endDate : "");
       const last = resolveLast();
       const match = /^(\d{4}-(?:0[1-9]|1[0-2]))-01$/.exec(first);
       if (match) {
@@ -160,7 +160,7 @@ export function registerSpReportRoutes(app: Express) {
         saleCount,
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

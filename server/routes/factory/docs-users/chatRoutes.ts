@@ -6,7 +6,7 @@
  */
 import type { Express, Request, Response } from "express";
 import { requireSessionUserId } from "../../../lib/sessionUser";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { broadcast } from "../../../wsServer";
 import { requireAuth } from "../../../auth";
@@ -60,7 +60,7 @@ export function registerFactoryChatRoutes(app: Express) {
           fileSize: req.file.size,
         });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -82,7 +82,7 @@ export function registerFactoryChatRoutes(app: Express) {
       broadcast({ type: "typing:update", senderId, receiverId, isTyping, until }, { userIds: [receiverId] });
       res.json({ success: true });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -94,7 +94,7 @@ export function registerFactoryChatRoutes(app: Express) {
       const isTyping = !!record && record.receiverId === currentUserId && record.until > Date.now();
       res.json({ isTyping });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -158,7 +158,7 @@ export function registerFactoryChatRoutes(app: Express) {
 
       res.json(usersWithUnread);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -180,7 +180,7 @@ export function registerFactoryChatRoutes(app: Express) {
 
       res.json(messages);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -241,7 +241,7 @@ export function registerFactoryChatRoutes(app: Express) {
         broadcast({ type: "message:read", readerId: currentUserId, senderId }, { userIds: [currentUserId, senderId] });
         res.json({ success: true });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -270,7 +270,7 @@ export function registerFactoryChatRoutes(app: Express) {
         );
         res.json({ success: true });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -284,7 +284,7 @@ export function registerFactoryChatRoutes(app: Express) {
         .where(and(eq(directMessages.receiverId, currentUserId), sql`${directMessages.readAt} IS NULL`));
       res.json({ count: result?.count || 0 });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

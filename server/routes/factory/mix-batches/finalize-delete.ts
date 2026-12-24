@@ -7,7 +7,7 @@
 import { notifyFactoryCommitted } from "../../../lib/factoryLifecycleNotifications";
 import type { Express, Request, Response } from "express";
 import { logAudit } from "../../helpers/auditHelpers";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { parseId } from "../../../lib/parseId";
 import { db } from "../../../db";
@@ -111,7 +111,7 @@ export function registerFactoryMixBatchFinalizeDeleteRoutes(app: Express) {
           return res.status(error.statusCode).json({ code: error.code, message: error.message });
         }
         logger.error("Error finalizing mix batch:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

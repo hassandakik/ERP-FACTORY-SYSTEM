@@ -1,7 +1,7 @@
 // Extracted from ./financialSalesRoutes.ts
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
-import { getErrorMessage, errorStatus } from "../lib/httpHandlers";
+import { getErrorMessage, errorStatus, sendHttpError } from "../lib/httpHandlers";
 import { eq, and, isNull, sql } from "drizzle-orm";
 import { db } from "../db";
 import { loadRetailLocationSales, loadRetailSalesTransactions } from "./stats/retailSalesReportSource";
@@ -132,7 +132,7 @@ export function registerFiscalReopenAndSalesRoutes(app: Express) {
         })
       );
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -194,7 +194,7 @@ export function registerFiscalReopenAndSalesRoutes(app: Express) {
         totalTransactions: salesVouchers.length + retailTransactions.length,
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

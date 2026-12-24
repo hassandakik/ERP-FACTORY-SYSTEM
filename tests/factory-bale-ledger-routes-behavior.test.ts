@@ -1,4 +1,4 @@
-import { beforeEach,describe,expect,it,vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => {
   const executeResults: unknown[] = [];
@@ -37,9 +37,6 @@ vi.mock("../server/db", () => ({ db: harness.db }));
 vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
 vi.mock("../server/inventoryHelper", () => ({ adjustInventory: harness.adjustInventory }));
 vi.mock("../server/routes/factory/helpers/_helpers", () => ({ writeDaybookEntry: harness.writeDaybookEntry }));
-vi.mock("../server/lib/httpHandlers", () => ({
-  getErrorMessage: (error: unknown) => (error as { message?: string } | null)?.message || String(error),
-}));
 vi.mock("../server/lib/logger", () => ({ logger: { error: vi.fn() } }));
 vi.mock("../server/lib/queryResult", () => ({
   resultRows: (value: unknown) => (value as { rows?: unknown[] } | null)?.rows ?? [],
@@ -68,9 +65,9 @@ vi.mock("@shared/schema", () => ({
   factoryBaleWasteDispatches: { id: "waste.id", companyId: "waste.companyId", dispatchNumber: "waste.dispatchNumber" },
 }));
 
-import type { Request,Response } from "express";
+import type { Request, Response } from "express";
 import { registerEmployeeLedgerWasteRoutes } from "../server/routes/factory/employee-pos/employeeLedgerWasteRoutes";
-import { appWithRoutes,routeHandler } from "./helpers/routeCapture";
+import { appWithRoutes, routeHandler } from "./helpers/routeCapture";
 
 /** The JSON a route answered with; the ledger sections are read by name. */
 interface ResponseBody {

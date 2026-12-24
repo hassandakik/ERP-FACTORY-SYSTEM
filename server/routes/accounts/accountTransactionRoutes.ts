@@ -6,7 +6,7 @@
  * accountRoutes.ts as a sub-registrar; behaviour is unchanged.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { toMoney } from "../../lib/money";
 import { consolidatedHadiRentLedgerPredicate } from "../../services/rental/hadiRentExpenseConsolidation";
 import { eq, and, isNull } from "drizzle-orm";
@@ -32,41 +32,41 @@ import {
 
 // Get transactions for a specific ledger account with optional date filtering
 export const readAgentLedgerTransactions = async (req: Request, res: Response) => {
-    try {
-      const ledgerAccountId = parseInt(req.params.id);
+  try {
+    const ledgerAccountId = parseInt(req.params.id);
 
-      if (isNaN(ledgerAccountId)) {
-        return res.status(400).json({ message: "Invalid ledger account ID" });
-      }
+    if (isNaN(ledgerAccountId)) {
+      return res.status(400).json({ message: "Invalid ledger account ID" });
+    }
 
-      // One end-date rule with the balance engine (wave 17 A, statementWindow.ts):
-      // no endDate lists everything posted; future-dated lines are flagged.
-      const { rawStart, effectiveEndDate, asOfDate } = statementWindow(req);
+    // One end-date rule with the balance engine (wave 17 A, statementWindow.ts):
+    // no endDate lists everything posted; future-dated lines are flagged.
+    const { rawStart, effectiveEndDate, asOfDate } = statementWindow(req);
 
-      // 1. Load the ledger account to get its authoritative company scope.
-      //    Using ledgerAccount.companyId (not req.session.currentCompanyId) so the
-      //    correct company is used even when the caller is in factory mode.
-      const [ledgerAccount] = await db
-        .select()
-        .from(ledgerAccounts)
-        .where(and(eq(ledgerAccounts.id, ledgerAccountId), isNull(ledgerAccounts.deletedAt)));
+    // 1. Load the ledger account to get its authoritative company scope.
+    //    Using ledgerAccount.companyId (not req.session.currentCompanyId) so the
+    //    correct company is used even when the caller is in factory mode.
+    const [ledgerAccount] = await db
+      .select()
+      .from(ledgerAccounts)
+      .where(and(eq(ledgerAccounts.id, ledgerAccountId), isNull(ledgerAccounts.deletedAt)));
 
-      if (!ledgerAccount) {
-        return res.status(404).json({ message: "Ledger account not found" });
-      }
-      const companyId: number = ledgerAccount.companyId;
-      const authorizedCompanyId = await authorizeCompanyIdParam(req, companyId);
-      if (authorizedCompanyId === null) {
-        return res.status(403).json({ message: "No access to this account's company" });
-      }
+    if (!ledgerAccount) {
+      return res.status(404).json({ message: "Ledger account not found" });
+    }
+    const companyId: number = ledgerAccount.companyId;
+    const authorizedCompanyId = await authorizeCompanyIdParam(req, companyId);
+    if (authorizedCompanyId === null) {
+      return res.status(403).json({ message: "No access to this account's company" });
+    }
 
-      // 2. A ledger account linked to a customer has no balance of its own: the
-      //    balance engine rolls its lines into the customer it belongs to (the
-      //    lowest customer id linking it), whatever the company type. Return the
-      //    customer's ledger statement, with amounts not yet in the ledger in a
-      //    separate `notInLedger` section (the factory composite used to mix
-      //    finalized orders and the customer_balances cache into the rows).
-      return await sendAgentStatementHistory(req, res, companyId, "ledger", ledgerAccountId, async () => {
+    // 2. A ledger account linked to a customer has no balance of its own: the
+    //    balance engine rolls its lines into the customer it belongs to (the
+    //    lowest customer id linking it), whatever the company type. Return the
+    //    customer's ledger statement, with amounts not yet in the ledger in a
+    //    separate `notInLedger` section (the factory composite used to mix
+    //    finalized orders and the customer_balances cache into the rows).
+    return await sendAgentStatementHistory(req, res, companyId, "ledger", ledgerAccountId, async () => {
       const step1 = await readAgentLedgerTransactionsStep1({
         ledgerAccountId,
         companyId,
@@ -108,19 +108,18 @@ export const readAgentLedgerTransactions = async (req: Request, res: Response) =
         preNetBalance = toMoney(bfResult.rows[0]?.net).toNumber();
       }
 
-      return         statementResponse(transactions, {
-          preNetBalance,
-          asOfDate,
-          startDate: rawStart ?? null,
-          endDate: effectiveEndDate,
-        })
-      ;
+      return statementResponse(transactions, {
+        preNetBalance,
+        asOfDate,
+        startDate: rawStart ?? null,
+        endDate: effectiveEndDate,
+      });
     });
-    } catch (error: unknown) {
-      if (sendAgentStatementHistoryError(res, error)) return;
-      res.status(500).json({ message: getErrorMessage(error) });
-    }
-  };
+  } catch (error: unknown) {
+    if (sendAgentStatementHistoryError(res, error)) return;
+    sendHttpError(res, error);
+  }
+};
 export function registerAccountTransactionRoutes(app: Express) {
   app.get("/api/accounts/ledger/:id/transactions", requireAuth, (req, res) => readAgentLedgerTransactions(req, res));
   app.get(
@@ -175,53 +174,52 @@ export function registerAccountTransactionRoutes(app: Express) {
 
       // The supplier's own lines, as the balance engine attributes them (wave 13).
       return await sendAgentStatementHistory(req, res, filterCompanyId, "supplier", supplierId, async () => {
-      const transactions = await storage.getVoucherEntriesBySupplier(
-        supplierId,
-        filterCompanyId ?? undefined,
-        rawStart,
-        effectiveEndDate,
-        { ownedOnly: true }
-      );
+        const transactions = await storage.getVoucherEntriesBySupplier(
+          supplierId,
+          filterCompanyId ?? undefined,
+          rawStart,
+          effectiveEndDate,
+          { ownedOnly: true }
+        );
 
-      let preNetBalance = 0;
-      if (rawStart) {
-        // Brought-forward balance must be scoped to the same company as the
-        // transactions above — otherwise it silently pulls in every other
-        // company's history for this (globally shared) supplier record.
-        const conditions = [
-          `ve.supplier_id = $1`,
-          // The supplier's own lines, as the balance engine attributes them (wave 13).
-          higherPriorityTargetsAbsent("ve", "supplier_id"),
-          `v.optional = false`,
-          `v.deleted_at IS NULL`,
-          `COALESCE(v.effective_date::date, v.voucher_date::date) < $2::date`,
-        ];
-        const params = [supplierId, rawStart];
-        if (filterCompanyId) {
-          conditions.push("v.company_id = $" + (params.length + 1));
-          params.push(filterCompanyId);
-        }
-        const bfResult = await pool.query(
-          `SELECT COALESCE(SUM(ve.debit_amount::numeric - ve.credit_amount::numeric), 0) AS net
+        let preNetBalance = 0;
+        if (rawStart) {
+          // Brought-forward balance must be scoped to the same company as the
+          // transactions above — otherwise it silently pulls in every other
+          // company's history for this (globally shared) supplier record.
+          const conditions = [
+            `ve.supplier_id = $1`,
+            // The supplier's own lines, as the balance engine attributes them (wave 13).
+            higherPriorityTargetsAbsent("ve", "supplier_id"),
+            `v.optional = false`,
+            `v.deleted_at IS NULL`,
+            `COALESCE(v.effective_date::date, v.voucher_date::date) < $2::date`,
+          ];
+          const params = [supplierId, rawStart];
+          if (filterCompanyId) {
+            conditions.push("v.company_id = $" + (params.length + 1));
+            params.push(filterCompanyId);
+          }
+          const bfResult = await pool.query(
+            `SELECT COALESCE(SUM(ve.debit_amount::numeric - ve.credit_amount::numeric), 0) AS net
            FROM voucher_entries ve
            JOIN vouchers v ON ve.voucher_id = v.id
            WHERE ${conditions.join(" AND ")}`,
-          params
-        );
-        preNetBalance = toMoney(bfResult.rows[0]?.net).toNumber();
-      }
+            params
+          );
+          preNetBalance = toMoney(bfResult.rows[0]?.net).toNumber();
+        }
 
-      return         statementResponse(transactions, {
+        return statementResponse(transactions, {
           preNetBalance,
           asOfDate,
           startDate: rawStart ?? null,
           endDate: effectiveEndDate,
-        })
-      ;
-    });
+        });
+      });
     } catch (error: unknown) {
       if (sendAgentStatementHistoryError(res, error)) return;
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

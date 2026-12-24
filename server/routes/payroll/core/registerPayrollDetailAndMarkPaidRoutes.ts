@@ -3,7 +3,7 @@ import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { payrollMarkPaidInput } from "./payrollCoreSchemas";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { getClientDate } from "../../../lib/dateUtils";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -153,7 +153,7 @@ export function registerPayrollDetailAndMarkPaidRoutes(app: Express) {
 
       res.json({ payroll, attendance: attendanceRows });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

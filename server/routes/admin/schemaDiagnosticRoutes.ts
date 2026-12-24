@@ -9,7 +9,7 @@
  */
 
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { pool } from "../../db";
 import { requireAuth } from "../../auth";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
@@ -170,7 +170,7 @@ export function registerSchemaDiagnosticRoutes(app: Express) {
           : "Apply the pending schema migrations (scripts/db/migrate.mjs); the server does not change the schema.",
       });
     } catch (err: unknown) {
-      return res.status(500).json({ message: getErrorMessage(err) });
+      return sendHttpError(res, err);
     }
   });
 

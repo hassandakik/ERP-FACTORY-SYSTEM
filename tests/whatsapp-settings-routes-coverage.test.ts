@@ -306,8 +306,11 @@ describe("stock and Net Position schedule settings", () => {
         frequency: "weekly",
         sendDayOfWeek: 3,
       });
-      expect((await w.agent.put("/api/whatsapp/stock-settings").send({ sendHour: "noon" })).status).toBe(500);
-      expect((await w.agent.put("/api/whatsapp/np-settings").send({ sendHour: "noon" })).status).toBe(500);
+      for (const path of ["stock-settings", "np-settings"]) {
+        await w.q(`SAVEPOINT bad_hour`);
+        expect((await w.agent.put(`/api/whatsapp/${path}`).send({ sendHour: "noon" })).status).toBe(400);
+        await w.q(`ROLLBACK TO SAVEPOINT bad_hour`);
+      }
     });
   });
 });

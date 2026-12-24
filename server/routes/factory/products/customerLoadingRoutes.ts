@@ -13,7 +13,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { customers } from "@shared/schema";
 import { requireAuth } from "../../../auth";
 import { db } from "../../../db";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { resultRows } from "../../../lib/queryResult";
 
@@ -179,7 +179,7 @@ export function registerCustomerLoadingRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("customer-loading products error", { error });
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 
@@ -276,7 +276,7 @@ export function registerCustomerLoadingRoutes(app: Express) {
       return res.json({ customer, product, history });
     } catch (error: unknown) {
       logger.error("customer-loading history error", { error });
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 }

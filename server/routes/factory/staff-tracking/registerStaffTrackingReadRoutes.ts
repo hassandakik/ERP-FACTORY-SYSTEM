@@ -12,7 +12,7 @@ import { registerProductionBonusCategoryEvidenceRoutes } from "./productionBonus
 import { registerProductionBonusCategoryReviewRoutes } from "./productionBonusCategoryReviewRoutes";
 import { registerProductionBonusCheckoutRoutes } from "./productionBonusCheckoutRoutes";
 import { factoryStaffTrackingMessages } from "../../../i18n/factoryStaffTrackingMessages";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { loadProductionTargetDefaults } from "../../../services/factory/productionTargetDefaults";
 import { canAccessTrackingPage, getFactoryCompanyId, ISO_DATE } from "./factoryStaffTrackingQueries";
 import { loadStaffTrackingPage } from "./loadStaffTrackingPage";
@@ -48,7 +48,7 @@ export function registerStaffTrackingReadRoutes(app: Express) {
         rows: workerRows,
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -78,7 +78,7 @@ export function registerStaffTrackingReadRoutes(app: Express) {
           })),
         });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

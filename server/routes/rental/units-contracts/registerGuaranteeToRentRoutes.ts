@@ -1,6 +1,6 @@
 // Extracted from ./guarantees.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { buildAllocations, ensureMonthlyLedgerRows, findOrCreateLedgerAccount, getCompanyId } from "../shared";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -256,7 +256,7 @@ export function registerGuaranteeToRentRoutes(
 
         res.json({ ok: true, allocations });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );

@@ -1,7 +1,7 @@
 // Extracted from ./daybookEditRoutes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { voucherMutationBlockReason } from "../../../lib/migratedVoucherGuard";
@@ -240,7 +240,7 @@ export function registerDaybookEntryEditRoutes(app: Express) {
       } catch (error: unknown) {
         if (sendVoucherCorrectionRefusal(res, error)) return;
         logger.error("Error editing daybook entry:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -255,7 +255,7 @@ export function registerDaybookEntryEditRoutes(app: Express) {
         .orderBy(desc(factoryDaybookEntryEdits.editedAt));
       res.json(edits);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

@@ -5,7 +5,7 @@ import { randomBytes, randomUUID } from "crypto";
 
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { z } from "zod";
 import { logger } from "../../lib/logger";
@@ -125,7 +125,7 @@ export function registerCoreAuthRoutes(app: Express) {
       await new Promise<void>((resolve, reject) => req.session.save((error) => (error ? reject(error) : resolve())));
       res.json({ ok: true });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

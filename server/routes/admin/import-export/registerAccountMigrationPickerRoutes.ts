@@ -1,6 +1,6 @@
 // Extracted from ./account-migration.ts
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { storage } from "../../../storage";
@@ -24,7 +24,7 @@ export function registerAccountMigrationPickerRoutes(app: Express) {
         const all = await storage.getAllCompanies();
         res.json(all);
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

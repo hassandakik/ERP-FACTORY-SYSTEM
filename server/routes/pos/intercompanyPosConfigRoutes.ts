@@ -3,7 +3,7 @@ import { and, asc, eq, gte, isNull, lte, or, sql } from "drizzle-orm";
 
 import { requireAuth, requireNonPOS, requireRole } from "../../auth";
 import { db } from "../../db";
-import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";
+import { errorStatus, getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { recalculateIntercompanyForDate } from "../helpers/intercompanyHelpers";
 import { ledgerPostingLeafCondition } from "../../services/accounting/postableLedgerAccountPolicy";
 import { intercompanyPosConfigs, ledgerAccounts, vouchers } from "@shared/schema";
@@ -41,7 +41,7 @@ export function registerIntercompanyPosConfigRoutes(app: Express): void {
         .where(eq(intercompanyPosConfigs.sourceCompanyId, companyId));
       res.json(config || null);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -95,7 +95,7 @@ export function registerIntercompanyPosConfigRoutes(app: Express): void {
           .returning();
         return res.status(201).json(created);
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -122,7 +122,7 @@ export function registerIntercompanyPosConfigRoutes(app: Express): void {
         .orderBy(asc(ledgerAccounts.code));
       res.json(accounts);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

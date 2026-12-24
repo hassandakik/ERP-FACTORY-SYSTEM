@@ -1,6 +1,6 @@
 // Extracted from ./verification-summary.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
@@ -146,7 +146,7 @@ export function registerOrderVerificationSummaryRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Error fetching verification summary:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

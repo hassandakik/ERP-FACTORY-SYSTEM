@@ -1,3 +1,4 @@
+import { utcToday } from "../../lib/dateUtils";
 import { pool } from "../../db";
 import { generateStockPdf } from "../../helpers/generateStockPdf";
 import { releaseManagedExportAttachment } from "../../helpers/exportAttachmentSource";
@@ -24,8 +25,8 @@ function safeFilePart(value: string): string {
 }
 
 function normalizeReportDate(value?: string): string {
-  const raw = value || new Date().toISOString().slice(0, 10);
-  return raw.replace(/[^0-9]/g, "").slice(0, 8) || new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  const raw = value || utcToday();
+  return raw.replace(/[^0-9]/g, "").slice(0, 8) || utcToday().replace(/-/g, "");
 }
 
 export async function recordLocationStockDeliveryFailure(

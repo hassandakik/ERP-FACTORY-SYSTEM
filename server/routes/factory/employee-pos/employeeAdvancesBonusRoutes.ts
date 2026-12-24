@@ -1,15 +1,21 @@
 import { getClientDate } from "../../../lib/dateUtils";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 
 import { ledgerAccounts, factoryWorkers } from "@shared/schema";
-import { factorySessionActor, postFactoryVoucherTx } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
+import {
+  factorySessionActor,
+  postFactoryVoucherTx,
+} from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { eq, and, sql } from "drizzle-orm";
 import { findOrCreateLedger } from "../../payroll/core/_helpers";
 import { moneyString, parseMoneyInput, toMoney } from "../../../lib/money";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
+import {
+  retireVouchersTx,
+  sessionRetirementActor,
+} from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { registerEmployeeBonusRoutes } from "./registerEmployeeBonusRoutes";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
@@ -74,7 +80,7 @@ export function registerEmployeeAdvancesBonusRoutes(app: Express) {
       `);
         res.status(201).json(result.rows[0]);
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -164,7 +170,7 @@ export function registerEmployeeAdvancesBonusRoutes(app: Express) {
 
         res.json({ message: "Bonus marked as paid" });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -205,7 +211,7 @@ export function registerEmployeeAdvancesBonusRoutes(app: Express) {
 
         res.json({ message: "Bonus deleted and reversed" });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

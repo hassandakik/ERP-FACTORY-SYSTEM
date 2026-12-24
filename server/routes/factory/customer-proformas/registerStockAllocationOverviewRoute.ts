@@ -1,6 +1,6 @@
 // Extracted from ./stock-allocation.ts
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { sqlArray } from "../../../lib/sqlArray";
 import { resultRows } from "../../../lib/queryResult";
@@ -160,7 +160,7 @@ export function registerStockAllocationOverviewRoute(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Error fetching stock allocation:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

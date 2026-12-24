@@ -1,3 +1,4 @@
+import { utcToday } from "../../lib/dateUtils";
 import { sendFactoryImageInput } from "./factoryImageInput";
 /**
  * factoryReportRoutes: FactoryMixBatchWhatsapp endpoints.
@@ -6,7 +7,7 @@ import { sendFactoryImageInput } from "./factoryImageInput";
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response, RequestHandler } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { pool, type Database } from "../../db";
 import { logAudit } from "../helpers/_helpers";
@@ -51,7 +52,7 @@ export function registerFactoryMixBatchWhatsappRoutes(app: Express, requireAuth:
 
             const base64Data = String(imageBase64).replace(/^data:image\/\w+;base64,/, "");
             const buffer = Buffer.from(base64Data, "base64");
-            const today = date || new Date().toISOString().substring(0, 10);
+            const today = date || utcToday();
             const finalFileName = String(fileName || `Production_${today}.png`).slice(0, 180);
             const prepareCaption = async () => {
               const finalCaption = String(caption || `Production Targets — ${today}`)
@@ -181,7 +182,7 @@ export function registerFactoryMixBatchWhatsappRoutes(app: Express, requireAuth:
 
         const base64Data = String(imageBase64).replace(/^data:image\/\w+;base64,/, "");
         const buffer = Buffer.from(base64Data, "base64");
-        const today = date || new Date().toISOString().substring(0, 10);
+        const today = date || utcToday();
         const finalFileName = String(fileName || `MixBatch_${today}.png`).slice(0, 180);
         const finalCaption = String(caption || `Mix Batch Details — ${today}`)
           .trim()
@@ -285,7 +286,7 @@ export function registerFactoryMixBatchWhatsappRoutes(app: Express, requireAuth:
         reportSuccess();
       } catch (err: unknown) {
         logger.error("[mix-batch-wa] send error:", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

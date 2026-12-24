@@ -5,7 +5,7 @@ import { z } from "zod";
 import { ledgerAccounts } from "@shared/schema";
 import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { logAudit } from "../helpers/_helpers";
 import { canonicalAccountType } from "../../services/accounting/account/accountClassification";
@@ -61,7 +61,7 @@ async function accountingIntegrityHandler(req: Request, res: Response) {
     }
     res.json(report);
   } catch (error: unknown) {
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 
@@ -74,7 +74,7 @@ async function trialBalanceHandler(req: Request, res: Response) {
     if (asOf && !ISO_DATE.test(asOf)) return res.status(400).json({ message: "Invalid date" });
     res.json(await buildTrialBalance(companyId, asOf));
   } catch (error: unknown) {
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 
@@ -97,7 +97,7 @@ export function registerAccountingIntegrityCheckRoutes(app: Express) {
         statuses,
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -143,7 +143,7 @@ export function registerAccountingIntegrityCheckRoutes(app: Express) {
         });
         res.json({ statuses });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -162,7 +162,7 @@ export function registerAccountingIntegrityCheckRoutes(app: Express) {
           unknown: accounts.filter((account) => account.canonicalType === null),
         });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -218,7 +218,7 @@ export function registerAccountingIntegrityCheckRoutes(app: Express) {
         });
         res.json({ normalized: fixable.length, accounts: fixable });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -233,7 +233,7 @@ export function registerAccountingIntegrityCheckRoutes(app: Express) {
       const useFixedHistoricalRates = req.query.fixedRates === "1";
       res.json(await planFactoryFxLegacyRepair(companyId, db, useFixedHistoricalRates));
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

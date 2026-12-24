@@ -7,7 +7,7 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { offlineEdgeText } from "../../i18n/offlineEdgeMessages";
 import type { Express, Response } from "express";
-import { getErrorMessage, getErrorStack } from "../../lib/httpHandlers";
+import { getErrorMessage, getErrorStack, sendHttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
@@ -124,7 +124,7 @@ function sendStockTransferCreateError(
     error: getErrorMessage(error),
     stack: getErrorStack(error),
   });
-  res.status(500).json({ message: getErrorMessage(error) });
+  sendHttpError(res, error);
 }
 
 export function registerStockTransferCreateRoutes(app: Express) {

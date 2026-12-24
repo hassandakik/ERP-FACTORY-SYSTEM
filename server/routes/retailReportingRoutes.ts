@@ -1,3 +1,4 @@
+import { utcToday } from "../lib/dateUtils";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
 import { and, eq } from "drizzle-orm";
@@ -5,7 +6,7 @@ import { companies, locations } from "@shared/schema";
 import { requireAuth, requireNonPOS } from "../auth";
 import { db } from "../db";
 import { requireRetailLocationScope } from "./pos/retailLocationAccess";
-import { getErrorMessage } from "../lib/httpHandlers";
+import { sendHttpError } from "../lib/httpHandlers";
 import { getRetailDashboard, runRetailAudit } from "../services/retail/retail/retailReporting";
 import {
   getRetailStockReport,
@@ -92,7 +93,7 @@ function variantReportFilters(req: Request, companyId: number): RetailVariantRep
 
 function sendCsv(res: Response, name: string, csv: string) {
   res.setHeader("Content-Type", "text/csv; charset=utf-8");
-  res.setHeader("Content-Disposition", `attachment; filename="${name}-${new Date().toISOString().slice(0, 10)}.csv"`);
+  res.setHeader("Content-Disposition", `attachment; filename="${name}-${utcToday()}.csv"`);
   res.send(csv);
 }
 
@@ -165,7 +166,7 @@ async function sendStockReport(req: Request, res: Response) {
     if (req.query.format === "csv") return sendCsv(res, "retail-stock", toCsv(rows, STOCK_REPORT_COLUMNS));
     res.json(rows);
   } catch (error) {
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 
@@ -189,7 +190,7 @@ async function sendVariantSalesReport(req: Request, res: Response) {
     if (req.query.format === "csv") return sendCsv(res, "retail-variant-sales", toCsv(rows, SALES_REPORT_COLUMNS));
     res.json(rows);
   } catch (error) {
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 
@@ -214,7 +215,7 @@ export function registerRetailReportingRoutes(app: Express): void {
 
       res.json(await getRetailDashboard({ companyId, from, to, locationId, slowMovingDays, limit }));
     } catch (error) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -228,7 +229,7 @@ export function registerRetailReportingRoutes(app: Express): void {
       if (!(await reportLocation(req, res, companyId, true))) return;
       res.json(await runRetailAudit(companyId));
     } catch (error) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -240,7 +241,7 @@ export function registerRetailReportingRoutes(app: Express): void {
       const audit = await runRetailAudit(companyId);
       sendRetailReadiness(res, audit);
     } catch (error) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

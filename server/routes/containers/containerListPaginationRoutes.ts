@@ -2,7 +2,7 @@ import type { Express, NextFunction, Request, Response } from "express";
 import { and, asc, desc, eq, ne, sql, or, getTableColumns } from "drizzle-orm";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { containerSales, containers, customers } from "@shared/schema";
 import { parseListPagination, wantsListPagination } from "../../lib/listPagination";
 import { enrichContainerListOffloadingCost } from "../../services/containers/enrichContainerListOffloadingCost";
@@ -53,7 +53,7 @@ export function registerContainerListPaginationRoutes(app: Express): void {
       try {
         await handler(req, res);
       } catch (error: unknown) {
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     };
 

@@ -1,7 +1,7 @@
 // Extracted from ./session-reports.ts
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { buildSafeFilename, contentDisposition } from "../../../lib/contentDisposition";
 import { loadSessionReport } from "../../../services/factory/invoice-loading/loadSessionReport";
 import { requireAuth } from "../../../auth";
@@ -43,7 +43,7 @@ export function registerSessionPdfExport(app: Express) {
 
         res.type("html").send(renderSessionLoadingReportHtml(report));
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth, requireRole, checkPOSLocation } from "../../auth";
@@ -234,7 +234,7 @@ export function registerLocationImportRoutes(app: Express) {
         res.json({ message: importSummary(results), results });
       } catch (error: unknown) {
         if (sendInventoryCutoverRefusal(res, error)) return;
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

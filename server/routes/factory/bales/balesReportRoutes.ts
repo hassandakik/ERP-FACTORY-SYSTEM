@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -87,7 +87,7 @@ function registerProductionSummaryRoute(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Error fetching production summary:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -172,7 +172,7 @@ function registerProductionSummaryRoute(app: Express) {
       res.json(_kpiResult);
     } catch (error: unknown) {
       logger.error("Error fetching factory dashboard KPIs:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

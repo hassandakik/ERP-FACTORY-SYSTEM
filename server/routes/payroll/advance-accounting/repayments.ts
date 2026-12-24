@@ -6,7 +6,7 @@
  */
 import type { Express, Request, Response } from "express";
 import { parseId, parseOptionalId } from "../../../lib/parseId";
-import { errorBody, errorStatus, getErrorMessage, HttpError } from "../../../lib/httpHandlers";
+import { errorBody, errorStatus, HttpError, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
 import { db } from "../../../db";
@@ -16,7 +16,11 @@ import { factoryWorkers, factoryWorkerAdvances, factoryAdvanceRepayments, ledger
 
 import { getFactoryCompanyId, receiptAccountCondition, writeDaybookEntry } from "./_helpers";
 import { parseMoneyInput, toMoney } from "../../../lib/money";
-import { pairLines, postErpVoucherTx, sessionPostingActor } from "../../../services/accounting/erp-voucher-posting/erpVoucherPosting";
+import {
+  pairLines,
+  postErpVoucherTx,
+  sessionPostingActor,
+} from "../../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { z } from "zod";
 import { findOrCreateLedger } from "../_payrollAccountingHelper";
 import {
@@ -77,7 +81,7 @@ export function registerAdvanceRepaymentRoutes(app: Express) {
       res.json(repayments);
     } catch (error: unknown) {
       logger.error("Error fetching advance repayments:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -118,7 +122,7 @@ export function registerAdvanceRepaymentRoutes(app: Express) {
           const requireReceipt = body.requireReceipt || advance.repaymentType !== "manual_repayment";
           if (requireReceipt && !cashAccountId) throw new HttpError(400, "Select the receiving cash or bank account");
           if (cashAccountId) {
-            const resolveRequireReceiptReceiptAccount = () => requireReceipt ? receiptAccountCondition() : undefined;
+            const resolveRequireReceiptReceiptAccount = () => (requireReceipt ? receiptAccountCondition() : undefined);
             const [account] = await tx
               .select({ id: ledgerAccounts.id })
               .from(ledgerAccounts)
@@ -146,10 +150,7 @@ export function registerAdvanceRepaymentRoutes(app: Express) {
             cashAccountId,
             notes: body.notes || null,
           });
-          const [repayment] = await tx
-            .insert(factoryAdvanceRepayments)
-            .values(buildValuesInput())
-            .returning();
+          const [repayment] = await tx.insert(factoryAdvanceRepayments).values(buildValuesInput()).returning();
           const newBalance = balance.minus(amount);
           const [updatedAdvance] = await tx
             .update(factoryWorkerAdvances)

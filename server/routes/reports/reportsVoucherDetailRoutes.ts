@@ -4,7 +4,7 @@ import type { Express } from "express";
 import { and, eq, isNotNull, or, sql } from "drizzle-orm";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import {
   ledgerAccounts,
   poLineItems,
@@ -152,7 +152,7 @@ export function registerReportsVoucherDetailRoutes(app: Express) {
         },
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }
