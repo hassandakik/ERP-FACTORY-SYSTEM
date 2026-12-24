@@ -200,23 +200,25 @@ describe("permissions", () => {
 describe("figures", () => {
   beforeAll(everything);
 
-  it("calculates production profit and reconciles it with the Overview", async () => {
-    const { kpi, body, row } = await read("live-profit");
+  it("calculates profit from material, and the full cost of a grade with labor and expenses", async () => {
+    const { kpi, body } = await read("live-profit");
     // 20 shirts at 100 and 8 trousers at 80; the 2 hats have no price and are reported, not counted as zero.
     expect(kpi("value")).toBe(2640);
-    const labor = Number(row("costs", (line) => line.line === "Direct labor")?.amount);
-    expect(labor).toBeCloseTo((260 / 31) * 2, 2);
-    expect(kpi("operating")).toBeCloseTo(2640 - 1500 - 20 - 200 - labor, 2);
+    expect(kpi("material")).toBe(1500);
+    expect(kpi("profit")).toBe(1140);
+    expect(body.tables.find((table) => table.id === "item")?.total).toMatchObject({ value: 2640, profit: 1140 });
     expect(body.warnings.map((warning) => warning.code)).toContain("missing_prices");
-    const steps = body.tables.find((table) => table.id === "overview")?.rows.map((line) => Number(line.amount)) ?? [];
-    expect(steps[0]).toBe(1140);
-    expect(steps.slice(0, -1).reduce((sum, step) => sum + step, 0)).toBeCloseTo(steps.at(-1) ?? 0, 2);
+    const grades = body.tables.find((table) => table.id === "grade")?.rows ?? [];
+    const labor = (260 / 31) * 2;
+    // Material, recorded waste, electricity and labor.
+    expect(grades.reduce((sum, line) => sum + Number(line.cost), 0)).toBeCloseTo(1500 + 20 + 200 + labor, 1);
   });
 
   it("shows a loss-free empty day without inventing values", async () => {
     const { kpi } = await read("live-profit", "from=2026-01-05&to=2026-01-05");
     expect(kpi("value")).toBe(0);
-    expect(kpi("margin")).toBeNull();
+    expect(kpi("profit")).toBe(0);
+    expect(kpi("profit_kg")).toBeNull();
   });
 
   it("compares output with targets and honours a stored analytical target", async () => {

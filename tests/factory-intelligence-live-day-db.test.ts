@@ -117,7 +117,8 @@ describe("before anything is configured", () => {
   afterAll(() => fx?.cleanup());
 
   it("never calls costs covered while factory expenses are missing", async () => {
-    expect((await read("live-profit", MARCH)).headline?.label).toBe("Estimated profit before factory expenses");
+    const profit = figure(await read("live-profit", MARCH), "profit");
+    expect(profit).toMatchObject({ source: "estimated", note: "Value minus Material." });
     const { body } = await fx.call<OwnerDashboardReport>("owner", "GET", `/owner-dashboard/report?${MARCH}`);
     expect(body.alerts.map((alert) => alert.id)).not.toContain("below_break_even");
   });
@@ -132,14 +133,13 @@ describe("before anything is configured", () => {
         { accountId: fx.electricity, kind: "electricity", behaviour: "variable", variablePercent: 100 },
       ];
     });
-    const report = await read("live-profit", "from=2026-03-10&to=2026-03-10");
+    // Nothing was produced on 10 March, so the day's loss is its share of the electricity.
+    const report = await read("owner-dashboard", "from=2026-03-10&to=2026-03-10");
     expect(report.setup).toBeUndefined();
-    const electricity = report.tables
-      .find((table) => table.id === "costs")
-      ?.rows.find((row) => row.line === "Electricity");
+    const electricity = -Number(figure(report, "profit")?.value);
     // 200 posted on 3 March, over the working days of the 90 days to 10 March (1 day of them is asked for).
-    expect(Number(electricity?.amount)).toBeGreaterThan(200 / 90);
-    expect(Number(electricity?.amount)).toBeLessThan(200 / 60);
+    expect(electricity).toBeGreaterThan(200 / 90);
+    expect(electricity).toBeLessThan(200 / 60);
     await fx.configure(INTELLIGENCE_FEATURE_KEYS);
   });
 
