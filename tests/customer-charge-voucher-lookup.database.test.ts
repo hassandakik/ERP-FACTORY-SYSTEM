@@ -214,7 +214,7 @@ describe("finding a customer charge's voucher", () => {
         { asOf: "2025-07-10", knownAt: cutoff("2025-07-10") },
       ];
       for (const read of reads) {
-        const rows = await customerMemoRows(db, { companyId, ids, ...read });
+        const rows = await customerMemoRows(db, { companyId, kind: "customer", ids, ...read });
         const actual = rows
           .filter((row) => row.source === "factoryInvoice")
           .map((row) => [row.source_id, Number(row.native)])

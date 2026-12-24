@@ -48,7 +48,7 @@ export async function loadHeldChargeSnapshot(
     ? sql`AND ${netPositionVoucherEntryKnown(sql`ve.created_at`, sql`ve.voucher_id`, knownAt)}`
     : sql``;
 
-  const result = await db.execute(sql`
+  const result = await db.execute<HeldChargeRow & Record<string, unknown>>(sql`
     WITH unfinalized_orders AS (
       SELECT id, customer_id, UPPER(BTRIM(COALESCE(container_number, ''))) AS container_number
         FROM customer_orders
@@ -131,7 +131,7 @@ export async function loadHeldChargeSnapshot(
      GROUP BY m.customer_id, m.voucher_id
   `);
 
-  return heldSnapshot(result.rows as unknown as HeldChargeRow[]);
+  return heldSnapshot(result.rows);
 }
 
 interface HeldChargeRow {
