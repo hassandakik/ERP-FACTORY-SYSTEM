@@ -12953,5 +12953,15 @@
     "en": "Loans & Bank Accounts",
     "ar": "القروض والحسابات البنكية",
     "fr": "Prêts et comptes bancaires"
+  },
+  {
+    "en": "Could not save.",
+    "ar": "تعذّر الحفظ.",
+    "fr": "Enregistrement impossible."
+  },
+  {
+    "en": "Upload .xlsx",
+    "ar": "رفع ملف ‎.xlsx",
+    "fr": "Importer un fichier .xlsx"
   }
 ]
