@@ -2,15 +2,13 @@
  * Visible soon after activation, then every five minutes, across the shared top bar.
  * Does not capture clicks, run while hidden, or run during camera scanning.
  */
-import { useEffect, useState, type CSSProperties } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useState } from "react";
 import { useSeasonalMotionRestricted } from "@/hooks/useSeasonalMotionRestricted";
 import "@/styles/palette/christmas.css";
 import "@/styles/christmas-sleigh.css";
 
 const FLIGHT_INTERVAL_MS = 5 * 60 * 1000;
 const FLIGHT_DURATION_MS = 11_000;
-const TOP_BAR_SELECTOR = '[data-slot="app-top-bar"], [data-slot="pos-top-bar"]';
 
 function SleighArtwork() {
   return (
@@ -128,64 +126,13 @@ function SleighArtwork() {
 export function ChristmasSleighFlyover({ enabled }: { enabled: boolean }) {
   const motionRestricted = useSeasonalMotionRestricted();
   const active = enabled && !motionRestricted;
-  const [header, setHeader] = useState<HTMLElement | null>(null);
-  const [headerRect, setHeaderRect] = useState<DOMRect | null>(null);
   const [flying, setFlying] = useState(false);
-
-  // Authenticated shells swap their header on workspace changes.
-  useEffect(() => {
-    if (!active) {
-      setHeader(null);
-      return;
-    }
-    const findHeader = () => {
-      const next =
-        Array.from(document.querySelectorAll<HTMLElement>(TOP_BAR_SELECTOR)).find((candidate) => {
-          const bounds = candidate.getBoundingClientRect();
-          return bounds.width > 120 && bounds.height > 24;
-        }) ?? null;
-      setHeader((previous) => (previous === next ? previous : next));
-    };
-    findHeader();
-    const check = window.setInterval(findHeader, 1500);
-    return () => window.clearInterval(check);
-  }, [active]);
-
-  useEffect(() => {
-    if (!header || !active) {
-      setHeaderRect(null);
-      return;
-    }
-    // Position relative to the viewport so clipped workspace shells cannot hide Santa.
-    const measure = () => {
-      const bounds = header.getBoundingClientRect();
-      setHeaderRect((previous) =>
-        previous &&
-        Math.abs(previous.right - bounds.right) < 0.5 &&
-        Math.abs(previous.top - bounds.top) < 0.5 &&
-        Math.abs(previous.width - bounds.width) < 0.5 &&
-        Math.abs(previous.height - bounds.height) < 0.5
-          ? previous
-          : bounds
-      );
-    };
-    measure();
-    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
-    observer?.observe(header);
-    window.addEventListener("resize", measure, { passive: true });
-    window.addEventListener("scroll", measure, true);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener("resize", measure);
-      window.removeEventListener("scroll", measure, true);
-    };
-  }, [header, active]);
 
   // First flight is visible shortly after activation. Then run every five
   // visible minutes; never accumulate animations while the tab is hidden.
   useEffect(() => {
     setFlying(false);
-    if (!active || !header) return;
+    if (!active) return;
     let remaining = 2500; // show the first flight right after loading the header
     let started = 0;
     let timer: number | undefined;
@@ -244,25 +191,14 @@ export function ChristmasSleighFlyover({ enabled }: { enabled: boolean }) {
       window.removeEventListener("pageshow", visibility);
       window.removeEventListener("christmas:sleigh-preview", preview);
     };
-  }, [active, header]);
+  }, [active]);
 
-  if (!active || !header || !headerRect || !flying) return null;
-
-  return createPortal(
-    <div
-      className="christmas-sleigh-flight"
-      data-testid="christmas-sleigh-flyover"
-      aria-hidden="true"
-      style={
-        {
-          left: `${headerRect.right + 12}px`,
-          top: `${headerRect.top + headerRect.height / 2}px`,
-          "--santa-flight-distance": `${Math.max(headerRect.width, 300) + 400}px`,
-        } as CSSProperties
-      }
-    >
-      <SleighArtwork />
-    </div>,
-    document.body
+  if (!active || !flying) return null;
+  return (
+    <div className="christmas-flight-path" aria-hidden="true">
+      <div className="christmas-sleigh-flight" data-testid="christmas-sleigh-flyover">
+        <SleighArtwork />
+      </div>
+    </div>
   );
 }
