@@ -105,7 +105,7 @@ export function breakdownTable(
   model: ProfitModel,
   spec: { id: string; title: string; first: string; facts: ProductionFact[]; detail?: string; note?: string }
 ): ReportTable {
-  const materialOnly = spec.id === "category" || spec.id === "item";
+  const materialOnly = spec.id === "category" || spec.id === "item" || spec.id === "destination";
   return {
     id: spec.id,
     title: spec.title,
