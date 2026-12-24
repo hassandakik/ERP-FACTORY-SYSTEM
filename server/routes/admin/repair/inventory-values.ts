@@ -18,6 +18,7 @@ import {
 import {} from "@shared/schema";
 import { sql } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 type CorruptedInventoryRow = {
   id: number;
@@ -37,7 +38,7 @@ export function registerAdminInventoryValueRepairRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const detectResult = await db.execute(
@@ -121,7 +122,7 @@ export function registerAdminInventoryValueRepairRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
         // Wave 11: refused after the company's perpetual-inventory cut-over.
         await assertNoInventoryCutoverTx(db, companyId, "repair-inventory-values");

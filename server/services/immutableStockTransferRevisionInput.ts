@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../lib/sha256";
 
 export interface ImmutableRevisionItemInput {
   stockItemId: number;
@@ -86,17 +86,15 @@ export function normalizeImmutableRevisionItems(
 }
 
 export function immutableRevisionPayloadHash(items: NormalizedImmutableRevisionItem[], note: string | null): string {
-  return createHash("sha256")
-    .update(
-      JSON.stringify({
-        note,
-        items: items.map((item) => ({
-          stockItemId: item.stockItemId,
-          sourceLocationId: item.sourceLocationId,
-          originalQuantity: item.originalQuantity.toFixed(3),
-          newQuantity: item.newQuantity.toFixed(3),
-        })),
-      })
-    )
-    .digest("hex");
+  return sha256Hex(
+    JSON.stringify({
+      note,
+      items: items.map((item) => ({
+        stockItemId: item.stockItemId,
+        sourceLocationId: item.sourceLocationId,
+        originalQuantity: item.originalQuantity.toFixed(3),
+        newQuantity: item.newQuantity.toFixed(3),
+      })),
+    })
+  );
 }

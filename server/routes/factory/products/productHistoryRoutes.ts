@@ -20,6 +20,7 @@ import {
   hasCurrentBaleOrder,
 } from "../../../services/factory/baleCurrentOrderState";
 import { registerProductLocationHistoryRoutes } from "./registerProductLocationHistoryRoutes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryProductHistoryRoutes(app: Express) {
   // Shared implementation for the monthly-overview query (year-level view).
@@ -192,7 +193,7 @@ export function registerFactoryProductHistoryRoutes(app: Express) {
     requireAuth,
     async (req: Request, res: Response) => {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const productId = parseId(req.params.productId);
       if (productId === null) return res.status(400).json({ message: "Invalid id" });
       const locationId = parseId(req.params.locationId);
@@ -212,7 +213,7 @@ export function registerFactoryProductHistoryRoutes(app: Express) {
     async (req: Request, res: Response, next: NextFunction) => {
       if (req.params.year === "all-bales") return next();
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const productId = parseId(req.params.productId);
       if (productId === null) return res.status(400).json({ message: "Invalid id" });
       const locationId = parseId(req.params.locationId);

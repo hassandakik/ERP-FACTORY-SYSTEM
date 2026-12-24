@@ -13,6 +13,7 @@ import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../
 import {} from "@shared/schema";
 import { sql } from "drizzle-orm";
 import { resultRows } from "../../../lib/queryResult";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 /** This repair takes no input. */
 const noInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
@@ -26,7 +27,7 @@ export function registerAdminOrphanedBaleRoutes(app: Express) {
     async (_req, res) => {
       try {
         const companyId = _req.session.factoryCompanyId || _req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const result = await db.execute(sql`
         UPDATE factory_bales AS fb
            SET status = 'IN_STOCK', updated_at = NOW()

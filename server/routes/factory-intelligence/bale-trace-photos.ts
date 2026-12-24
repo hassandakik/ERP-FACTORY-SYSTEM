@@ -27,6 +27,7 @@ import { balePhotoUpload } from "./_helpers";
 import { toMoney } from "../../lib/money";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // Multipart with only the file part. The company always comes from the
 // session: a companyId form field is refused, because multer parses the form
@@ -73,7 +74,7 @@ export function registerFactoryBaleTracePhotoRoutes(app: Express, requireAuth: A
   app.get("/api/factory/bales/:id/trace", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const baleId = parseInt(req.params.id);
 
@@ -172,7 +173,7 @@ export function registerFactoryBaleTracePhotoRoutes(app: Express, requireAuth: A
   app.get("/api/factory/bales/:id/photos", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const baleId = parseInt(req.params.id);
 
@@ -230,7 +231,7 @@ export function registerFactoryBaleTracePhotoRoutes(app: Express, requireAuth: A
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const photoId = parseInt(req.params.photoId);
 

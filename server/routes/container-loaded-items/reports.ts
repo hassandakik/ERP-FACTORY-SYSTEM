@@ -18,6 +18,7 @@ import { readVerificationDestinationCodes } from "../../services/container-loade
 import { compareProformaToLoaded } from "./verificationComparison";
 import { registerContainerVerificationExportRoutes } from "./registerContainerVerificationExportRoutes";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerContainerLoadedItemReportRoutes(app: Express, requireAuth: RequestHandler) {
   registerContainerVerificationSummaryRoutes(app, requireAuth);
@@ -31,7 +32,7 @@ function registerContainerVerificationSummaryRoutes(app: Express, requireAuth: R
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const supplierId = parseId(req.params.supplierId);
         if (supplierId === null) return res.status(400).json({ message: "Invalid id" });
         const containerId = parseId(req.params.containerId);

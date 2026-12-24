@@ -34,6 +34,8 @@ import {
 } from "../../../../lib/validateRequest";
 import { voidAsync } from "@shared/voidAsync";
 import { orderAnswer } from "../bookingInfo";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 
 // The pending-invoice page sends { approved: true, notes? }.
 const verifyOrderInput = {
@@ -74,8 +76,8 @@ export function registerOrderVerifyRoutes(app: Express) {
     validateRequest(verifyOrderInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const orderId = validatedInput(req, verifyOrderInput).params.id;
         const { approved, notes } = req.body;
@@ -193,8 +195,8 @@ export function registerOrderVerifyRoutes(app: Express) {
     validateRequest(returnToLoadingInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const orderId = validatedInput(req, returnToLoadingInput).params.id;
         const [order] = await db

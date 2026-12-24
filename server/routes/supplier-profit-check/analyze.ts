@@ -16,6 +16,7 @@ import { buildSupplierProfitRows, type ProfitSourceItem } from "./analysis-core"
 import { getProfitCheckSupplierScope } from "./supplier-scope";
 import { validateRequest } from "../../lib/validateRequest";
 import { analyzeInput, VALID_SOURCE_TYPES } from "./analyzeHelpers";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerSupplierProfitAnalyzeRoutes(app: Express, requireAuth: RequestHandler) {
   app.post(
@@ -25,7 +26,7 @@ export function registerSupplierProfitAnalyzeRoutes(app: Express, requireAuth: R
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const {
           supplierId: rawSupplierId,

@@ -11,13 +11,14 @@ import { db } from "../../db";
 import { ledgerAccounts } from "@shared/schema";
 import { ledgerPostingLeafCondition } from "../../services/accounting/postableLedgerAccountPolicy";
 import { requireAuth } from "../../auth";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerAccountLedgerListRoutes(app: Express) {
   // Lightweight ledger-accounts list (id, code, name) — used by dashboard payable-account selector.
   app.get("/api/accounts/all-ledger", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const accounts = await db
         .select()
         .from(ledgerAccounts)

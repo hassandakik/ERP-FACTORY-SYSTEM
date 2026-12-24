@@ -22,6 +22,7 @@ import { and, eq, exists, inArray, like, or, sql } from "drizzle-orm";
 import { writeAuditEvent } from "../../../services/audit";
 import { sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { companyClosedThrough, isDateInClosedPeriod } from "../../../services/accounting/scheduledPostingScope";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // The handler converts containerNumber with String() and trims it.
 const containerNumberInput = {
@@ -39,7 +40,7 @@ export function registerContainerNumberRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { id } = validatedInput(req, containerNumberInput).params;
         const { containerNumber } = req.body;
         if (!containerNumber || !String(containerNumber).trim()) {

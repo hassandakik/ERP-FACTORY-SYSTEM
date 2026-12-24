@@ -43,6 +43,7 @@ import {
 import * as schema from "./userManagementWriteSchemas";
 import { sendCustomAccessSimulation } from "./customAccessSimulationResponse";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const INELIGIBLE_MESSAGES = {
   system_role: "Admin and Developer accounts always have full access; individual access does not apply.",
@@ -83,7 +84,7 @@ async function describeUserAccess(companyId: number, userId: string, role: strin
 function sessionCompanyId(req: Request, res: Response): number | null {
   const companyId = req.session.currentCompanyId;
   if (!companyId) {
-    res.status(400).json({ message: "No company selected" });
+    sendNoCompanySelected(res);
     return null;
   }
   return companyId;

@@ -1,3 +1,5 @@
+import { sha256Hex } from "../../lib/sha256";
+
 /**
  * Rental payment identities (unified accounting Phase 2).
  *
@@ -6,7 +8,6 @@
  * reusing the request key with different financial details is a conflict.
  * Legacy PG-* groups and voucher suffixes remain unchanged.
  */
-import { createHash } from "node:crypto";
 
 const REQUEST_ID_RE = /^[A-Za-z0-9._:-]{1,128}$/;
 
@@ -25,8 +26,8 @@ export function rentalPaymentGroupIdentity(input: {
     );
   }
   const scope = JSON.stringify([input.companyId, input.module, input.contractId, requestId]);
-  const prefix = `PG2-${createHash("sha256").update(scope).digest("hex").slice(0, 32)}-`;
-  const payloadDigest = createHash("sha256").update(JSON.stringify(input.financialPayload)).digest("hex").slice(0, 20);
+  const prefix = `PG2-${sha256Hex(scope).slice(0, 32)}-`;
+  const payloadDigest = sha256Hex(JSON.stringify(input.financialPayload)).slice(0, 20);
   return { prefix, groupId: prefix + payloadDigest };
 }
 

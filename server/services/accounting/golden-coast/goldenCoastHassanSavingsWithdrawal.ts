@@ -1,10 +1,10 @@
 import { moneyString } from "../../../lib/money";
-import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import type { CentralPostingRequest, PostingActor } from "../centralPostingEngine";
 import { buildGenericVoucherPostingRequest } from "../genericVoucherPosting";
 import { GOLDEN_COAST_CUTOVER_DATE } from "./goldenCoastCutoverFifo";
+import { sha256Hex } from "../../../lib/sha256";
 
 export const GOLDEN_COAST_PHASE9_SOURCE_TYPE = "golden-coast-phase9-hassan-savings-withdrawal";
 export const GOLDEN_COAST_PHASE9_CONFIRMATION = "WITHDRAW HASSAN SAVINGS";
@@ -208,21 +208,18 @@ export function goldenCoastPhase9WithdrawalDigest(input: {
   withdrawal: GoldenCoastPhase9WithdrawalInput;
   hassanSavingsAccountId: number;
 }): string {
-  return createHash("sha256")
-    .update(
-      JSON.stringify({
-        companyId: input.withdrawal.companyId,
-        withdrawalDate: input.withdrawal.withdrawalDate,
-        amountUsd: moneyString(positiveMoney(input.withdrawal.amountUsd, "amountUsd")),
-        clientRequestId: input.withdrawal.clientRequestId,
-        paymentAccount: input.withdrawal.paymentAccount,
-        reference: input.withdrawal.reference,
-        reason: input.withdrawal.reason,
-        hassanSavingsAccountId: positiveId(input.hassanSavingsAccountId, "hassanSavingsAccountId"),
-      })
-    )
-    .digest("hex")
-    .slice(0, 32);
+  return sha256Hex(
+    JSON.stringify({
+      companyId: input.withdrawal.companyId,
+      withdrawalDate: input.withdrawal.withdrawalDate,
+      amountUsd: moneyString(positiveMoney(input.withdrawal.amountUsd, "amountUsd")),
+      clientRequestId: input.withdrawal.clientRequestId,
+      paymentAccount: input.withdrawal.paymentAccount,
+      reference: input.withdrawal.reference,
+      reason: input.withdrawal.reason,
+      hassanSavingsAccountId: positiveId(input.hassanSavingsAccountId, "hassanSavingsAccountId"),
+    })
+  ).slice(0, 32);
 }
 
 export function goldenCoastPhase9IdempotencyKey(companyId: number, requestId: string): string {

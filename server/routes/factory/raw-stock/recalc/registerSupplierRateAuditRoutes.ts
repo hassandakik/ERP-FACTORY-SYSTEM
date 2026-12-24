@@ -14,6 +14,7 @@ import { eq, and } from "drizzle-orm";
 import { pool } from "../../../../db";
 import { ADMIN_ROLES } from "./_helpers";
 import { parseMoneyInput, toMoney } from "../../../../lib/money";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export function registerSupplierRateAuditRoutes(app: Express) {
   // Read audit log for past supplier-rate/recompute events
@@ -27,7 +28,7 @@ export function registerSupplierRateAuditRoutes(app: Express) {
     requireRole(...ADMIN_ROLES),
     async (req: Request, res: Response) => {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       try {
         // DISTINCT ON keeps the most-recent recompute event per supplier
@@ -90,7 +91,7 @@ export function registerSupplierRateAuditRoutes(app: Express) {
     validateRequest(supplierRateRestoreInput),
     async (req: Request, res: Response) => {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const { restorations } = req.body;
       if (!Array.isArray(restorations) || restorations.length === 0) {

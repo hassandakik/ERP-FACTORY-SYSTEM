@@ -12,6 +12,7 @@ import { ledgerAccounts, vouchers, voucherEntries, employees } from "@shared/sch
 import { eq, and, sql, isNull } from "drizzle-orm";
 import { sumMoney, toMoney } from "../../lib/money";
 import { findImportCycleIssues } from "./findImportCycleIssues";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerImportCycleDiagnosticRoutes(app: Express) {
   // Import Cycle Diagnostics - analyze and explain what's causing imbalance
@@ -19,7 +20,7 @@ export function registerImportCycleDiagnosticRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const importCycleIssuesResult = await findImportCycleIssues(companyId);

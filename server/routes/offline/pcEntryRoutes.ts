@@ -20,7 +20,6 @@
  *   Admin/Developer of the active company: closes an open flag with a note.
  */
 import express, { type Express, type Request, type Response } from "express";
-import { createHash } from "node:crypto";
 import { z } from "zod";
 import { requireAuth } from "../../auth";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
@@ -34,6 +33,7 @@ import {
 import { OFFLINE_INVALID, actorOf, guard, refusal } from "./browserSyncRoutes";
 import { pcSyncEnabled } from "./pcSyncRoutes";
 import { PHASE9_ATTACHMENT_MAX_BYTES } from "../../edge/attachmentEnvelope.mjs";
+import { sha256Hex } from "../../lib/sha256";
 
 const REVIEWER_ROLES = new Set(["Admin", "Developer"]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -115,7 +115,7 @@ export function registerPcEntryRoutes(app: Express): void {
         !SHA256.test(sha256) ||
         bytes.length < 1 ||
         bytes.length > PHASE9_ATTACHMENT_MAX_BYTES ||
-        createHash("sha256").update(bytes).digest("hex") !== sha256
+        sha256Hex(bytes) !== sha256
       ) {
         return res.status(422).json({ code: "OFFLINE_PC_SYNC_FILE_INVALID" });
       }

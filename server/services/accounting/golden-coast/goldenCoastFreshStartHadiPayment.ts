@@ -1,10 +1,10 @@
 import { moneyString } from "../../../lib/money";
-import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import type { CentralPostingRequest, PostingActor } from "../centralPostingEngine";
 import { buildGenericVoucherPostingRequest } from "../genericVoucherPosting";
 import { GOLDEN_COAST_CUTOVER_DATE } from "./goldenCoastCutoverFifo";
+import { sha256Hex } from "../../../lib/sha256";
 
 export const GOLDEN_COAST_FRESH_START_HADI_PAYMENT_SOURCE_TYPE = "golden-coast-fresh-start-hadi-payment";
 const MONEY_SCALE = 2;
@@ -179,10 +179,7 @@ export function goldenCoastFreshStartHadiPaymentDigest(input: {
   payment: GoldenCoastFreshStartHadiPaymentInput;
   accounts: GoldenCoastFreshStartHadiPaymentAccounts;
 }): string {
-  return createHash("sha256")
-    .update(JSON.stringify({ payment: input.payment, accounts: input.accounts }))
-    .digest("hex")
-    .slice(0, 32);
+  return sha256Hex(JSON.stringify({ payment: input.payment, accounts: input.accounts })).slice(0, 32);
 }
 
 export function goldenCoastFreshStartHadiPaymentIdempotencyKey(

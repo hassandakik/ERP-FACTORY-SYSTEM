@@ -21,6 +21,7 @@ import {
   loadActiveProductionWorkerLinks,
   unlinkProductionWorkerLink,
 } from "../../services/factory/production-worker-links/productionWorkerLinks";
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -45,8 +46,8 @@ const unlinkInput = {
   }),
 } satisfies RequestSchemas;
 
-function getFactoryCompanyId(req: Request): number | undefined {
-  return req.session.factoryCompanyId || req.session.currentCompanyId;
+function getFactoryCompanyId(req: Request): number | null {
+  return resolveActiveCompanyId(req);
 }
 
 const requireProductionTargetsAccess = requireFactoryTabAccess(

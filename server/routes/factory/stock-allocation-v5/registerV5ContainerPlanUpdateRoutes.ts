@@ -15,6 +15,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const numberOrString = z.union([z.number(), z.string()]);
 const planIdParams = z.strictObject({ planId: stringParam });
@@ -47,7 +48,7 @@ export function registerV5ContainerPlanUpdateRoutes(app: Express) {
       try {
         const companyId = companyIdFor(req);
         const planId = positiveInt(validatedInput(req, renamePlanInput).params.planId);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!planId) return res.status(400).json({ message: "Invalid plan id" });
         const name = cleanPlanName(req.body?.name);
         if (!name) return res.status(400).json({ message: "Plan name is required" });
@@ -94,7 +95,7 @@ export function registerV5ContainerPlanUpdateRoutes(app: Express) {
         const quantity = positiveInt(req.body?.quantity);
         const articleCode = typeof req.body?.articleCode === "string" ? req.body.articleCode.trim() : "";
 
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const checkPlan = async () => {
           if (!planId || !fromContainerId || !toContainerId || !quantity || !articleCode) {
             return res

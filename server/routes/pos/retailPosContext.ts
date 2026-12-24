@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import { and, eq } from "drizzle-orm";
 import { companies, locations } from "@shared/schema";
 import { db } from "../../db";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 function currentCompanyId(req: Request): number | null {
   const companyId = Number(req.session.currentCompanyId);
@@ -17,7 +18,7 @@ export function currentUserId(req: Request): string {
 export async function requireRetailCompany(req: Request, res: Response): Promise<number | null> {
   const companyId = currentCompanyId(req);
   if (!companyId) {
-    res.status(400).json({ message: "No company selected" });
+    sendNoCompanySelected(res);
     return null;
   }
 

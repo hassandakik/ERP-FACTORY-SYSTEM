@@ -1,5 +1,4 @@
 /** All offload effects share one transaction. No supplier posting. */
-import { createHash } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { companies, retailStockOperations } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
@@ -11,6 +10,7 @@ import { lockSackReceiptNamespaceTx } from "./retail-sack-custody/retailSackRece
 import { type RetailJournalActor } from "./retail-sack-custody/retailLedgerPosting";
 import { offloadOneTx } from "./offloadOneSackTx";
 import { sackBulkOffloadSchema, sackOffloadSchema, bulkResultSchema, type Selection } from "./sackOffloadContracts";
+import { sha256Hex } from "../../lib/sha256";
 export { sackBulkOffloadSchema, sackOffloadSchema, sackOffloadResultSchema } from "./sackOffloadContracts";
 export const sackOffloadEnabled = () => process.env.RETAIL_SACK_OFFLOAD_ENABLED === "true";
 export { readOffloadSource } from "./retail-sack-custody/retailSackOffloadSource";
@@ -116,9 +116,7 @@ export async function offloadSubmittedSacks(companyId: number, raw: unknown, act
   if (new Set(sacks.map((s) => s.sackId)).size !== sacks.length) throw Error("Duplicate sack selection");
   if (sacks.reduce((n, s) => n + (s.mode === "partial" ? s.lines.length : 0), 0) > 50000)
     throw Error("Too many partial item rows; split the bulk offload");
-  const fingerprint = createHash("sha256")
-    .update(JSON.stringify({ companyId, toLocationId: input.toLocationId, sacks }))
-    .digest("hex");
+  const fingerprint = sha256Hex(JSON.stringify({ companyId, toLocationId: input.toLocationId, sacks }));
   const idempotencyKey = `sack-offload-bulk:${input.idempotencyKey}`;
   return db.transaction(async (tx) => {
     const scope = { tx, companyId, actor, idempotencyKey, fingerprint, toLocationId: input.toLocationId };

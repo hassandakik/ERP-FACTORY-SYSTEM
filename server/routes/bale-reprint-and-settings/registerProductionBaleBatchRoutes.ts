@@ -10,6 +10,7 @@ import { MoneyDecimal, parseMoneyInput, toMoney } from "../../lib/money";
 import { baleProducts, baleSequences, mixBatches, pressingBatches, productionBales } from "@shared/schema";
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const idValue = z.union([z.number(), z.string()]);
 
@@ -30,7 +31,7 @@ export function registerProductionBaleBatchRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const bale = await storage.getProductionBaleByBarcode(req.params.barcode, companyId);
@@ -55,7 +56,7 @@ export function registerProductionBaleBatchRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const { mixBatchId, productId, locationId, quantity, weightPerBale, mode } = req.body;

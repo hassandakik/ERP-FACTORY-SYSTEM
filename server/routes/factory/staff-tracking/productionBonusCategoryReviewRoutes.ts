@@ -16,12 +16,13 @@ import {
 import { decideInput, parseRequest } from "./productionBonusCategoryReviewRoutesHelpers";
 import { apiError } from "@shared/i18n/serverMessages";
 import { defined } from "@shared/defined";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 const guard = requireFactoryTabAccess("factory/stock-entry", "hide_tab_stockentry_production_targets");
 const canReview = (req: Request): boolean =>
   ["Admin", "Owner"].includes(String(req.session.currentRole || req.user?.role || ""));
 const companyIdFor = (req: Request): number | null => {
-  const id = Number(req.session.factoryCompanyId || req.session.currentCompanyId);
+  const id = Number(resolveActiveCompanyId(req));
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 };
 function fail(status: number, message: string): never {

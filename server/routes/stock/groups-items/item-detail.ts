@@ -10,6 +10,7 @@ import { sendHttpError } from "../../../lib/httpHandlers";
 import { storage } from "../../../storage";
 import { requireAuth } from "../../../auth";
 import {} from "drizzle-orm";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerStockItemDetailRoutes(app: Express) {
   app.get("/api/stock-items/:id", requireAuth, async (req, res) => {
@@ -20,7 +21,7 @@ export function registerStockItemDetailRoutes(app: Express) {
       }
 
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const stockItem = await storage.getStockItemById(stockItemId);

@@ -11,6 +11,7 @@ import { toMoney } from "../../lib/money";
 import type { ValidatedStockTransferItem } from "./stockTransferImportTypes";
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const idValue = z.union([z.number(), z.string()]);
 
@@ -43,7 +44,7 @@ export function registerStockTransferMultiSourceValidateRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { destinationLocationId, items } = req.body;
 

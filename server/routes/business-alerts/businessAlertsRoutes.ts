@@ -7,6 +7,7 @@ import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { runAlertChecks } from "./businessAlertsRoutesHelpers";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 export { runAlertChecks } from "./businessAlertsRoutesHelpers";
 
 const runChecksInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
@@ -24,7 +25,7 @@ export function registerBusinessAlertRoutes(app: Express) {
     try {
       const role = req.session.currentRole ?? "";
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       if (!["Admin", "Developer", "Owner", "Manager"].includes(role)) {
         return res.status(403).json({ message: "Access denied" });
       }
@@ -47,7 +48,7 @@ export function registerBusinessAlertRoutes(app: Express) {
   app.get("/api/business-alerts/summary", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const result = await pool.query(
         `SELECT severity, COUNT(*) AS count
          FROM business_alerts
@@ -72,7 +73,7 @@ export function registerBusinessAlertRoutes(app: Express) {
         return res.status(403).json({ message: "Access denied" });
       }
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       await runAlertChecks(companyId);
       res.json({ ok: true, message: "Alert checks completed" });
     } catch (e: unknown) {
@@ -89,7 +90,7 @@ export function registerBusinessAlertRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const userId = getSessionUserId(req);
         const id = parseInt(req.params.id);
         await pool.query(
@@ -114,7 +115,7 @@ export function registerBusinessAlertRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const id = parseInt(req.params.id);
         await pool.query(
           `UPDATE business_alerts
@@ -137,7 +138,7 @@ export function registerBusinessAlertRoutes(app: Express) {
         return res.status(403).json({ message: "Access denied" });
       }
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const id = parseInt(req.params.id);
       await pool.query(
         `UPDATE business_alerts

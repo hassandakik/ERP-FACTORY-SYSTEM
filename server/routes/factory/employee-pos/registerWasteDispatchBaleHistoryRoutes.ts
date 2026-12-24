@@ -16,6 +16,7 @@ import {
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { resultRows } from "../../../lib/queryResult";
 import { toMoney } from "../../../lib/money";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 function groupBalesByDispatch(linkedBales: Array<Record<string, unknown>>): Map<number, unknown[]> {
   const balesByDispatch = new Map<number, unknown[]>();
@@ -35,7 +36,7 @@ export function registerWasteDispatchBaleHistoryRoutes(app: Express) {
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const search = (req.query.search as string) || "";
 
@@ -140,7 +141,7 @@ export function registerWasteDispatchBaleHistoryRoutes(app: Express) {
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const dispatches = await db
           .select()

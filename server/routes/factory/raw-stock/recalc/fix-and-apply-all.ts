@@ -29,6 +29,7 @@ import {
 import { pool } from "../../../../db";
 
 import { ADMIN_ROLES, ApplyAllSafeTokenPayload, captureRecalcSnapshot } from "./_helpers";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export function registerRawStockRecalcApplyAllRoutes(app: Express) {
   // ──────────────────────────────────────────────────────────────────────────
@@ -48,7 +49,7 @@ export function registerRawStockRecalcApplyAllRoutes(app: Express) {
     validateRequest(recalcFixSourceMismatchesInput),
     async (req: Request, res: Response) => {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       // DEFECT 13 FIX: Supplier-priced source rows must be corrected through Historical
       // Replay (timeline-based rates), not this endpoint (container rate). Route 410.
       return res.status(410).json({
@@ -71,7 +72,7 @@ export function registerRawStockRecalcApplyAllRoutes(app: Express) {
     validateRequest(recalcApplyAllSafeInput),
     async (req: Request, res: Response) => {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const { confirm, confirmationToken, includeHistoricalContainers, includeCompletedBatches } = req.body;
       const wantsHistorical = includeHistoricalContainers === true;

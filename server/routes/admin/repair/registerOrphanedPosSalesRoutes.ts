@@ -16,6 +16,7 @@ import {
   sessionRetirementActor,
 } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { plusMoney } from "../../../lib/money";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const deleteOrphanedPosSalesInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
@@ -25,7 +26,7 @@ export function registerOrphanedPosSalesRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       // Find all vouchers with locationId pointing to deleted or non-existent locations
@@ -107,7 +108,7 @@ export function registerOrphanedPosSalesRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
         // Wave 11: hard-deleting sales (and their COGS journals) would move the
         // ledger's Inventory with no stock movement: refused after the cut-over.

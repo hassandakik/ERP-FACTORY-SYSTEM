@@ -17,6 +17,7 @@ import {
 } from "@shared/schema";
 import { and, desc, eq, isNull, sql, count } from "drizzle-orm";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export const ZERO = new MoneyDecimal(0);
 
@@ -24,7 +25,7 @@ export function registerRawStockAdjustmentReadRoutes(app: Express) {
   app.get("/api/factory/raw-stock/adjustments", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const scope = and(
         eq(factoryRawMaterialAdjustments.companyId, companyId),
         isNull(factoryRawMaterialAdjustments.deletedAt)
@@ -72,7 +73,7 @@ export function registerRawStockAdjustmentReadRoutes(app: Express) {
   app.get("/api/factory/raw-stock/history/:supplierId", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const supplierId = parseId(req.params.supplierId);
       if (supplierId === null) return res.status(400).json({ message: "Invalid id" });
       if (!supplierId) return res.status(400).json({ message: "supplierId required" });

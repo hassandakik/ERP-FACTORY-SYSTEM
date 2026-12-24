@@ -1,7 +1,6 @@
 import { approvedRate } from "./purchaseExtensions";
 import { verifyForeignPosting } from "./foreignPosting";
 import { sameEffect } from "./effectRevision";
-import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { and, eq, sql } from "drizzle-orm";
 import { connectorTransaction } from "./connectorTransaction";
@@ -21,6 +20,7 @@ import { readConnectorVoucher } from "../accounting/connectorAccountingReadServi
 import { writeAuditEvent } from "../audit/auditService";
 import { customers } from "@shared/schema";
 import { authorizeAccounting } from "./accountingReadBindings";
+import { sha256Hex } from "../../lib/sha256";
 
 export type ConnectorActor = { employeeId: string };
 export type TargetKind = "ledger" | "bank" | "customer" | "supplier";
@@ -83,7 +83,7 @@ export function asTransaction(context: unknown): DbTransaction {
 }
 
 export function revision(value: unknown): string {
-  return `hmd-${createHash("sha256").update(JSON.stringify(value)).digest("hex")}`;
+  return `hmd-${sha256Hex(JSON.stringify(value))}`;
 }
 
 export { sameEffect } from "./effectRevision";

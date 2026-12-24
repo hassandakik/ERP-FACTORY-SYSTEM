@@ -22,6 +22,7 @@ import { updateActiveJournal } from "./updateActiveJournal";
 import { isRetailReversibleVoucher } from "../../services/retail/retailVoucherDeletionPolicy";
 import { deleteRetailSystemVoucherTx } from "../../services/retail/retail-voucher-deletion/retailVoucherDeletion";
 import { sessionRetirementActor } from "../../services/accounting/voucher-retirement/voucherRetirement";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // Phase 22 (B), D8: the counterpart rescale lives in intercompanyCounterpartRescale.ts.
 export {
@@ -37,7 +38,7 @@ async function deleteActiveJournal(req: Request, res: Response, next: NextFuncti
     return;
   }
   if (!companyId) {
-    res.status(400).json({ message: "No company selected" });
+    sendNoCompanySelected(res);
     return;
   }
 

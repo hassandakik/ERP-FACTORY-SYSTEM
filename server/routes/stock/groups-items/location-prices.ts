@@ -21,6 +21,7 @@ import {
   validateRequest,
   type RequestSchemas,
 } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // saveLocationPrice checks the ids and the price and answers POS_PRICE_INPUT_INVALID.
 const saveLocationPriceInput = {
@@ -45,7 +46,7 @@ export function registerStockItemLocationPriceRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       const prices = await storage.getAllLocationPrices(companyId);
       res.json(prices);
@@ -64,7 +65,7 @@ export function registerStockItemLocationPriceRoutes(app: Express) {
 
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const prices = await storage.getStockItemLocationPrices(stockItemId, companyId);
@@ -106,7 +107,7 @@ export function registerStockItemLocationPriceRoutes(app: Express) {
         }
 
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         // Reached by id alone: the price must be on one of this company's stock items.
         const [owned] = await db
           .select({ id: stockItemLocationPrices.id })

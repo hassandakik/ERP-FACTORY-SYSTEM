@@ -32,6 +32,7 @@ import {
 import { prepareOrderInvoiceTx } from "./prepareOrderInvoiceTx";
 import { completeOrderFinalizationTx } from "./completeOrderFinalizationTx";
 import { orderAnswer } from "../bookingInfo";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 // The pending-invoice page sends { txDate }; the invoice create page sends no body.
 const finalizeOrderInput = {
@@ -48,7 +49,7 @@ export function registerOrderFinalizeRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const orderId = validatedInput(req, finalizeOrderInput).params.id;
 
@@ -127,7 +128,7 @@ export function registerOrderFinalizeRoutes(app: Express) {
   app.get("/api/factory/customer-orders/:id/finalize-preview", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const orderId = parseId(req.params.id);
 

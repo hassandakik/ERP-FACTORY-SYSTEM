@@ -26,6 +26,11 @@ const EXAMPLES = {
   "money-helper": ["const money = (value: unknown) => new Decimal(String(value));", "const money = z.string();"],
   "error-reply": ["res.status(500).json({ message });", "sendHttpError(res, error);"],
   "error-responder": ["export function sendError(res: Response, error: unknown) {", "sendError(res, error);"],
+  "no-company-reply": [
+    'if (!companyId) return res.status(400).json({ message: "No company selected" });',
+    "if (!companyId) return sendNoCompanySelected(res);",
+  ],
+  sha256: ['const hash = createHash("sha256").update(text, "utf8").digest("hex");', "const hash = sha256Hex(text);"],
   "route-id": ["function positiveId(value: unknown): number | null {", "const id = positiveId(req.params.id);"],
   "list-pagination": ["function parsePagination(req: Request): {", "const page = parseListPagination(req.query);"],
   "escape-html": ["const escapeHtml = (value: string) => value;", 'import { escapeHtml } from "@shared/escapeHtml";'],

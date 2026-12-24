@@ -15,6 +15,7 @@ import { eq, and, sql } from "drizzle-orm";
 import { factoryWorkers } from "@shared/schema";
 
 import { getFactoryCompanyId } from "./_helpers";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const deleteWorkerInput = { params: idParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
@@ -27,7 +28,7 @@ export function registerWorkerDeleteRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getFactoryCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const id = parseId(req.params.id);
         if (id === null) return res.status(400).json({ message: "Invalid id" });
         if (isNaN(id)) return res.status(400).json({ message: "Invalid worker ID" });

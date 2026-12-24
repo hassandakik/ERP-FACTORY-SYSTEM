@@ -11,6 +11,8 @@ import type { ScannedArticleTotalsPatch } from "./incrementalTotals";
 import { customerOrderBales, customerOrders, factoryBales } from "@shared/schema";
 import { and, eq, or, sql } from "drizzle-orm";
 import { isFactorySessionLocation } from "../../../helpers/companyOwnership";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 
 export type PickResult =
   | {
@@ -133,7 +135,7 @@ function buildScannerName(req: Request): string | null {
 }
 
 function getCompanyId(req: Request) {
-  return req.session.factoryCompanyId || req.session.currentCompanyId;
+  return resolveActiveCompanyId(req);
 }
 
 function canBypassProforma(req: Request) {
@@ -146,7 +148,7 @@ function isInvalidLocation(parsedLocationId: number) {
 
 async function readBaleScanInput(req: Request, res: Response) {
   const companyId = getCompanyId(req);
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   const orderId = parseId(req.params.id);
   if (orderId === null) return { done: true as const, value: res.status(400).json({ message: "Invalid id" }) };

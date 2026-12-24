@@ -15,6 +15,7 @@ import { lineAmount, MoneyDecimal, toMoney } from "../../../lib/money";
 
 import { validateRequest } from "../../../lib/validateRequest";
 import { baleImportInput } from "./balesImportRoutesSchemas";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerBaleImportBatchRoutes(app: Express) {
   app.post(
@@ -25,7 +26,7 @@ export function registerBaleImportBatchRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { bales, fileName } = req.body;
         if (!Array.isArray(bales) || bales.length === 0) {
@@ -162,7 +163,7 @@ export function registerBaleImportBatchRoutes(app: Express) {
   app.get("/api/factory/bale-import-batches", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const scope = eq(factoryBaleImportBatches.companyId, companyId);
       return await sendBoundedList(req, res, {
@@ -186,7 +187,7 @@ export function registerBaleImportBatchRoutes(app: Express) {
   app.get("/api/factory/bale-import-batches/:id/bales", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const batchId = parseId(req.params.id);
 

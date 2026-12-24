@@ -24,6 +24,7 @@ import {
   validateMixLifecycleUsageRequest,
 } from "../../../services/factory/mixLifecycle";
 import { getSessionUserId } from "../../../lib/requestContext";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryMixBatchConsumeRoutes(app: Express) {
   app.post(
@@ -33,7 +34,7 @@ export function registerFactoryMixBatchConsumeRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { entries, operatorUser, usedDate } = validateMixLifecycleUsageRequest(req.body);
 
@@ -247,7 +248,7 @@ export function registerFactoryMixBatchConsumeRoutes(app: Express) {
   app.get("/api/factory/suppliers/:id/mix-batch-history", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const supplierId = parseId(req.params.id);
       if (supplierId === null) return res.status(400).json({ message: "Invalid id" });

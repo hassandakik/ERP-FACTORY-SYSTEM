@@ -11,6 +11,7 @@ import { mixBatches, pressingBatches, productionBales } from "@shared/schema";
 import { registerProductionBaleCreateRoutes } from "./registerProductionBaleCreateRoutes";
 import { validateRequest } from "../../lib/validateRequest";
 import { finalizeInput, statusInput } from "./registerProductionBaleRoutesSchemas";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerProductionBaleFinalizeRoutes(app: Express) {
   app.post(
@@ -21,7 +22,7 @@ export function registerProductionBaleFinalizeRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { pressingBatchId, scannedBaleIds, locationId, mixBatchId } = req.body;
         if (!locationId) return res.status(400).json({ message: "Location is required" });
@@ -154,7 +155,7 @@ export function registerProductionBaleFinalizeRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const id = parseInt(req.params.id, 10);

@@ -9,6 +9,7 @@ import { eq, and, sql } from "drizzle-orm";
 import { generateInvoicePdf } from "../../helpers/generateInvoicePdf";
 import { getErpExportVisibility } from "../../helpers/exportVisibility";
 import { tempPdfStore } from "./posHelpers";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerPosPrintRoutes(app: Express): void {
   // ── Serve temporarily stored PDFs (used by WhatsApp sendFileByUrl) ──────────
@@ -31,7 +32,7 @@ export function registerPosPrintRoutes(app: Express): void {
   app.get("/api/pos/invoice/:voucherId/pdf", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const voucherId = parseInt(req.params.voucherId);
       if (isNaN(voucherId)) return res.status(400).json({ message: "Invalid voucherId" });

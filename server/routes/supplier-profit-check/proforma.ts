@@ -24,6 +24,7 @@ import {
   type ConsolidatedLine,
 } from "./proformaHelpers";
 import { requireNonPOS } from "../../auth";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 async function resolveAndConsolidateItems(
   client: PoolClient,
@@ -199,7 +200,7 @@ export function registerSupplierProfitProformaRoutes(app: Express, requireAuth: 
     validateRequest(saveProformaInput),
     async (req: Request, res: Response) => {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const { supplierId: rawSupplierId, reference, notes, items } = req.body;
       const supplierId = Number(rawSupplierId);
       const hasSupplierIdItemsRequired = () =>
@@ -249,7 +250,7 @@ export function registerSupplierProfitProformaRoutes(app: Express, requireAuth: 
     validateRequest(updateProformaItemsInput),
     async (req: Request, res: Response) => {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const proformaId = Number(req.params.id);
       if (!Number.isInteger(proformaId) || proformaId <= 0) {
         return res.status(400).json({ message: "Invalid proforma ID" });

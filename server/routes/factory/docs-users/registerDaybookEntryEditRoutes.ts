@@ -17,6 +17,7 @@ import {
 } from "../../../services/factory/factoryVoucherCorrection";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { voucherFxRate } from "./daybookEditPolicy";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // entryId may be negative (a voucher-backed synthetic row); the handler parses it.
 // The handler checks the reason itself; amounts go through String().
@@ -40,7 +41,7 @@ function editAccess(req: Request, res: Response) {
   if (isNaN(rawEntryId)) return void res.status(400).json({ message: "Invalid entry ID" });
   const session = req.session;
   const companyId = session.factoryCompanyId || session.currentCompanyId;
-  if (!companyId) return void res.status(400).json({ message: "No company selected" });
+  if (!companyId) return void sendNoCompanySelected(res);
   const userId = session.userId ?? null;
   const { reason } = req.body;
 
@@ -259,7 +260,7 @@ async function sendEntryEdits(req: Request, res: Response) {
   try {
     const entryId = Number(req.params.entryId);
     const companyId = resolveActiveCompanyId(req);
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
     const edits = await db
       .select(getTableColumns(factoryDaybookEntryEdits))
       .from(factoryDaybookEntryEdits)

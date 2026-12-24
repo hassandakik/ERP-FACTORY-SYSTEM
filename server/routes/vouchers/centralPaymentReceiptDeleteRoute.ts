@@ -25,6 +25,7 @@ import { phase9PaymentFollowUpCaptureActive } from "../../edge/paymentOutbox";
 import { getSessionUserId } from "../../lib/requestContext";
 import { removeRetiredDaybookPayment } from "./centralPaymentReceiptRetiredDaybook";
 import { countSalesItems } from "../../services/vouchers/countSalesItems";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 class LegacyPaymentReceiptDeleteRequired extends Error {}
 
@@ -39,7 +40,7 @@ async function deleteActivePaymentReceipt(req: Request, res: Response, next: Nex
     return;
   }
   if (!companyId) {
-    res.status(400).json({ message: "No company selected" });
+    sendNoCompanySelected(res);
     return;
   }
 

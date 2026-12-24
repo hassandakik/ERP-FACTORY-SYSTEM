@@ -14,6 +14,7 @@ import { getCompanyId } from "./_helpers";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import * as schemas from "./shippingContainerRouteSchemas";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerScheduledContainerRoutes(app: Express) {
   // Company-scoped scheduled container CRUD
@@ -22,7 +23,7 @@ export function registerScheduledContainerRoutes(app: Express) {
   app.get(SCHEDULED_KEY, requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const rows = await db
         .select()
         .from(factoryScheduledContainers)
@@ -41,7 +42,7 @@ export function registerScheduledContainerRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const parsed = insertFactoryScheduledContainerSchema.safeParse({ ...req.body, companyId });
         if (!parsed.success)
           return res.status(400).json({ message: parsed.error.issues[0]?.message || "Invalid data" });
@@ -60,7 +61,7 @@ export function registerScheduledContainerRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { id } = validatedInput(req, schemas.updateScheduledContainerInput).params;
         const { date, shippingCompany, scheduledContainers, note, details, isArchived } = req.body;
         const updates: Record<string, unknown> = {};
@@ -130,7 +131,7 @@ export function registerScheduledContainerRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { id } = validatedInput(req, schemas.deleteShippingScheduleRowInput).params;
         await db
           .delete(factoryScheduledContainers)

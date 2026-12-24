@@ -22,6 +22,7 @@ import {
   filterCompaniesByCodes,
   registerSalesComparisonRoute,
 } from "./salesComparisonRows";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 function parseIdList(value: unknown): number[] {
   if (typeof value !== "string" || !value.trim()) return [];
@@ -103,7 +104,7 @@ export function registerSalesReportBandwidthRoutes(app: Express): void {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!hasExactSummaryScope(req))
           return res.status(400).json({ message: "Exact startDate and endDate are required" });
         const access = await requireErpFinancialReportAccess(req, res, "sales");
@@ -137,7 +138,7 @@ export function registerSalesReportBandwidthRoutes(app: Express): void {
   app.get("/api/sales-report/summary", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const access = await requireErpFinancialReportAccess(req, res, "sales");
       if (!access) return;
       const params = readSummaryParams(req);

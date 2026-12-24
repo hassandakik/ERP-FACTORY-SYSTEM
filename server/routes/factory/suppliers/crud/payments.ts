@@ -40,12 +40,13 @@ import {
   sessionRetirementActor,
 } from "../../../../services/accounting/voucher-retirement/voucherRetirement";
 import { createSupplierPaymentInput, deleteSupplierPaymentInput } from "./paymentsHelpers";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export function registerFactorySupplierPaymentRoutes(app: Express) {
   app.get("/api/factory/supplier-payments", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const supplierId = req.query.supplierId ? parseOptionalId(req.query.supplierId) : null;
 
       // Also fetch all sub-accounts of the supplier to include their payments
@@ -82,7 +83,7 @@ export function registerFactorySupplierPaymentRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const parsed = insertFactorySupplierPaymentSchema.parse({ ...req.body, companyId });
 
@@ -211,7 +212,7 @@ export function registerFactorySupplierPaymentRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const id = parseId(req.params.id);
         if (id === null) return res.status(400).json({ message: "Invalid id" });
         const [payment] = await db

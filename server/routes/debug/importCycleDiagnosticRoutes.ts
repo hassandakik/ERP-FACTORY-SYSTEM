@@ -5,6 +5,7 @@ import { logger } from "../../lib/logger";
 import { privilegedConcurrencyLimit, privilegedReadRateLimit } from "../../middleware/privilegedEndpointSecurity";
 import { buildImportCycleDiagnostics } from "./importCycleDiagnosticAnalysis";
 import { collectImportCycleBalanceSnapshot } from "./importCycleDiagnosticFoundation";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const importCycleDiagnosticConcurrency = privilegedConcurrencyLimit({
   scope: "import-cycle-diagnostic",
@@ -22,7 +23,7 @@ export function registerImportCycleDiagnosticRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const snapshot = await collectImportCycleBalanceSnapshot(companyId);

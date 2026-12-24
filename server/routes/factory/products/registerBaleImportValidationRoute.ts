@@ -11,6 +11,7 @@ import { factoryBaleProducts } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { emptyBody, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { factoryProductSpreadsheetUpload } from "./factoryProductSpreadsheetUpload";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const validateBaleImportInput = { body: emptyBody } satisfies RequestSchemas;
 
@@ -23,7 +24,7 @@ export function registerBaleImportValidationRoute(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 

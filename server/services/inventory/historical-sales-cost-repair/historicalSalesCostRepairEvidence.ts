@@ -27,6 +27,7 @@ import {
   loadValuationCheckpoint,
   loadValuationOverrides,
 } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairLoaders";
+import { sha256Hex } from "../../../lib/sha256";
 export {
   buildPriorCanonicalCostMemoryRateHints,
   canonicalMovementNumericId,
@@ -174,7 +175,7 @@ export function historicalSalesCompanyEvidenceHash(input: {
       mergeAt: iso(merge.merge_at),
     })),
   };
-  return createHash("sha256").update(JSON.stringify(payload)).digest("hex");
+  return sha256Hex(JSON.stringify(payload));
 }
 
 /**

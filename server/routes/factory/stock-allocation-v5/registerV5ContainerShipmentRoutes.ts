@@ -15,6 +15,7 @@ import {
 import { buildSummary, loadPlanHeader, loadShipmentRows, toShipmentState } from "./loadShipmentRows";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { shipmentStatusInput, updateShipmentInput } from "./registerV5ContainerPlanShipmentRoutesSchemas";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerV5ContainerShipmentRoutes(app: Express) {
   // Carrier, booking, vessel, destination, ETD/ETA.
@@ -29,7 +30,7 @@ export function registerV5ContainerShipmentRoutes(app: Express) {
         const { params } = validatedInput(req, updateShipmentInput);
         const planId = positiveInt(params.planId);
         const containerId = positiveInt(params.containerId);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!planId || !containerId) return res.status(400).json({ message: "Invalid plan or container id" });
 
         const hasDate = (key: string) => Object.prototype.hasOwnProperty.call(req.body ?? {}, key);
@@ -122,7 +123,7 @@ export function registerV5ContainerShipmentRoutes(app: Express) {
         const toStatus = req.body?.toStatus;
         const note = typeof req.body?.note === "string" ? req.body.note.trim().slice(0, 500) || null : null;
 
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!planId || !containerId) return res.status(400).json({ message: "Invalid plan or container id" });
         if (!isContainerLifecycleStatus(toStatus)) {
           return res.status(400).json({ message: "Unknown container status" });

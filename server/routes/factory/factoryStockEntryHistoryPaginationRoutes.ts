@@ -13,6 +13,7 @@ import {
   stockEntryHistoryHeaderWhere,
 } from "../../services/factory/stockEntryHistoryHeaderSql";
 import { GROUP_ORDER_SQL, parseGroupConditions, readHistoryRequest } from "./parseGroupConditions";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 function sendNoStore(res: Response, body: unknown) {
   return res.set("Cache-Control", "private, no-store").json(body);
@@ -58,7 +59,7 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
       if (!wantsListPagination(req.query)) return handleLegacyHistory(req, res, next);
       try {
         const companyId = historyCompany(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const history = readHistoryRequest(req);
         const { startDate, endDate, workerIds, workerCategoryIds, productIds, locationIds } = history;

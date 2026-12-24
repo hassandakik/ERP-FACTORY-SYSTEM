@@ -8,6 +8,7 @@ import { requireAuth } from "../../auth";
 import { parseMoneyInput } from "../../lib/money";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const employeeIdParams = z.strictObject({ id: stringParam });
 const looseId = z.union([z.string(), z.number(), z.null()]).optional();
@@ -128,7 +129,7 @@ function registerEmployeeBaleRateRoutes(app: Express) {
   app.put("/api/employees/:id/bale-rates", requireAuth, validateRequest(baleRatesInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const employeeId = parseInt(req.params.id);
       const { rates } = req.body;
       if (!Array.isArray(rates)) return res.status(400).json({ message: "rates must be an array" });
@@ -153,7 +154,7 @@ function registerEmployeeBaleRateRoutes(app: Express) {
   app.get("/api/employees/:id/bale-pct-rates", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const employeeId = parseInt(req.params.id);
       const rates = await storage.getEmployeeBalePctRates(employeeId, companyId);
       return res.json(rates);
@@ -165,7 +166,7 @@ function registerEmployeeBaleRateRoutes(app: Express) {
   app.put("/api/employees/:id/bale-pct-rates", requireAuth, validateRequest(balePctRatesInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const employeeId = parseInt(req.params.id);
       const { rates } = req.body;
       if (!Array.isArray(rates)) return res.status(400).json({ message: "rates must be an array" });
@@ -194,7 +195,7 @@ export function registerEmployeeUpdateRoutes(app: Express) {
   app.patch("/api/employees/:id", requireAuth, validateRequest(updateEmployeeInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const id = parseInt(req.params.id);
       if (isNaN(id)) return res.status(400).json({ message: "Invalid employee ID" });
@@ -231,7 +232,7 @@ export function registerEmployeeUpdateRoutes(app: Express) {
       }
 
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       // Get employee to verify it exists and belongs to current company

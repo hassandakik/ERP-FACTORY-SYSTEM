@@ -14,6 +14,7 @@ import { amount, plus } from "./locationInventoryRoutesAmount";
 import { registerLocationInventoryExcelExportRoute } from "./registerLocationInventoryExcelExportRoute";
 import { hasCurrentBaleOrder } from "../../../services/factory/baleCurrentOrderState";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryLocationInventoryRoutes(app: Express) {
   registerLocationInventoryReadRoutes(app);
@@ -25,7 +26,7 @@ function registerLocationInventoryReadRoutes(app: Express) {
     try {
       const resolveCompany = () => resolveActiveCompanyId(req);
       const companyId = resolveCompany();
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const locationId = parseId(req.params.locationId);
 
@@ -180,7 +181,7 @@ function registerLocationInventoryReadRoutes(app: Express) {
   app.get("/api/factory/location-inventory/:locationId/available", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const locationId = parseId(req.params.locationId);
 

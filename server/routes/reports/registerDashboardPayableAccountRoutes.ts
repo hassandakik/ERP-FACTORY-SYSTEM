@@ -15,6 +15,7 @@ import {
   voucherEntries,
   vouchers,
 } from "@shared/schema";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // The handlers keep their own "Invalid ID" check on the parsed :id.
 const removeDashboardAccountInput = {
@@ -44,7 +45,7 @@ export function registerDashboardPayableAccountRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
         const id = parseInt(req.params.id);
         if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
@@ -70,7 +71,7 @@ export function registerDashboardPayableAccountRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { orderedIds } = req.body as { orderedIds: number[] };
         if (!Array.isArray(orderedIds)) return res.status(400).json({ message: "orderedIds must be an array" });
         await Promise.all(
@@ -94,7 +95,7 @@ export function registerDashboardPayableAccountRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const accounts = await db
@@ -171,7 +172,7 @@ export function registerDashboardPayableAccountRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const data = insertDashboardPayableAccountSchema.parse({
@@ -214,7 +215,7 @@ export function registerDashboardPayableAccountRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
         const accountId = parseInt(req.params.id);
         if (isNaN(accountId)) return res.status(400).json({ message: "Invalid account ID" });

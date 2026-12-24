@@ -16,6 +16,7 @@ import { factoryWasteEntries, factoryWorkers, customerOrders } from "@shared/sch
 import { toMoney } from "../../lib/money";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const optionalId = z.union([z.number(), z.string()]).nullable().optional();
 
@@ -40,7 +41,7 @@ export function registerFactoryDashboardWasteRoutes(app: Express, requireAuth: A
   app.get("/api/factory/dashboard", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const dateStr = (req.query.date as string) || getClientDate(req);
 
@@ -108,7 +109,7 @@ export function registerFactoryDashboardWasteRoutes(app: Express, requireAuth: A
   app.get("/api/factory/waste", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const from = req.query.from as string;
       const to = req.query.to as string;
@@ -142,7 +143,7 @@ export function registerFactoryDashboardWasteRoutes(app: Express, requireAuth: A
     async (req: Request, res: Response) => {
       try {
         const companyId = req.body.companyId || resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { date, mixBatchId, supplierId, containerId, wasteType, kgWaste, reason } = req.body;
 
@@ -189,7 +190,7 @@ export function registerFactoryDashboardWasteRoutes(app: Express, requireAuth: A
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseInt(req.params.id);
         const [deleted] = await db

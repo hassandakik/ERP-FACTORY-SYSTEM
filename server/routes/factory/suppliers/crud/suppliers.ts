@@ -24,6 +24,7 @@ import {
 } from "./suppliersHelpers";
 import { registerSupplierRecordRoutes, supplierActionInput } from "./registerSupplierRecordRoutes";
 import { getSessionUserId } from "../../../../lib/requestContext";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 const setBrokerInput = {
   params: stringIdParams,
@@ -48,7 +49,7 @@ export function registerFactorySupplierCrudRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const id = parseId(req.params.id);
         if (id === null) return res.status(400).json({ message: "Invalid id" });
         const { isBroker } = req.body;
@@ -99,7 +100,7 @@ export function registerFactorySupplierCrudRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const id = parseId(req.params.id);
         if (id === null) return res.status(400).json({ message: "Invalid id" });
 

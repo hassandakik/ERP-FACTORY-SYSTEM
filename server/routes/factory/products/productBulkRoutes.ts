@@ -18,6 +18,7 @@ import { parseMoneyInput } from "../../../lib/money";
 import { validateRequest } from "../../../lib/validateRequest";
 import { bulkUpdatePricesInput, mergeProductsInput } from "./factoryProductRouteSchemas";
 import { registerProductBulkEditRoutes } from "./registerProductBulkEditRoutes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryProductBulkRoutes(app: Express) {
   registerProductBulkEditRoutes(app);
@@ -31,7 +32,7 @@ export function registerFactoryProductBulkRoutes(app: Express) {
       try {
         if (!checkFactoryAdmin(req, res)) return;
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { targetId, sourceIds } = req.body;
         if (!targetId || !Array.isArray(sourceIds) || sourceIds.length === 0) {
@@ -110,7 +111,7 @@ export function registerFactoryProductBulkRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { prices } = req.body;
         if (!Array.isArray(prices) || prices.length === 0) {

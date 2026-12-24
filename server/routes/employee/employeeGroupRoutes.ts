@@ -14,6 +14,7 @@ import { employees, insertEmployeeGroupSchema } from "@shared/schema";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { registerEmployeeGroupCrudRoutes, groupBodyFields, deleteGroupInput } from "./registerEmployeeGroupCrudRoutes";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const createWorkerGroupInput = {
   query: emptyQuery,
@@ -32,7 +33,7 @@ export function registerEmployeeGroupRoutes(app: Express) {
   app.get("/api/worker-groups/with-members", requireAuth, async (req, res) => {
     try {
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       const companyId = req.session.currentCompanyId;
       const allGroups = await storage.getAllEmployeeGroups(companyId);
@@ -74,7 +75,7 @@ export function registerEmployeeGroupRoutes(app: Express) {
     async (req, res) => {
       try {
         if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
         const parsed = insertEmployeeGroupSchema.parse({
           ...req.body,
@@ -97,7 +98,7 @@ export function registerEmployeeGroupRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const groupId = parseInt(req.params.id);
         if (isNaN(groupId)) return res.status(400).json({ message: "Invalid group ID" });
         const deleted = await storage.deleteEmployeeGroup(groupId, companyId, "Worker");
@@ -112,7 +113,7 @@ export function registerEmployeeGroupRoutes(app: Express) {
   app.get("/api/worker-groups/:id/members", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const groupId = parseInt(req.params.id);
       if (isNaN(groupId)) return res.status(400).json({ message: "Invalid group ID" });
       const group = await storage.getEmployeeGroupById(groupId, companyId, "Worker");
@@ -134,7 +135,7 @@ export function registerEmployeeGroupRoutes(app: Express) {
     async (req, res) => {
       try {
         if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
         const companyId = req.session.currentCompanyId;
         const groupId = parseInt(req.params.groupId);
@@ -162,7 +163,7 @@ export function registerEmployeeGroupRoutes(app: Express) {
     async (req, res) => {
       try {
         if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
         const companyId = req.session.currentCompanyId;
         const groupId = parseInt(req.params.groupId);

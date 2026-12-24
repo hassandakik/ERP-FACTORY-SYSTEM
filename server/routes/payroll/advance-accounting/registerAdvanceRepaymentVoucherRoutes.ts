@@ -18,6 +18,7 @@ import { toMoney } from "../../../lib/money";
 import { postErpVoucherTx } from "../../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // The handler parses the account with parseInt and answers its own 400s.
 const postRepaymentVouchersInput = {
@@ -41,7 +42,7 @@ export function registerAdvanceRepaymentVoucherRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.body.companyId || getFactoryCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { cashAccountId: rawAcctId, repaymentDate } = req.body;
         const cashAccountId = parseInt(rawAcctId);

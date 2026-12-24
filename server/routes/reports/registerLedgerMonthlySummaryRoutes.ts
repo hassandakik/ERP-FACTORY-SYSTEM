@@ -7,12 +7,13 @@ import { sendHttpError } from "../../lib/httpHandlers";
 import { debitMinusCredit, signedOpeningBalance, sumMoney, toMoney } from "../../lib/money";
 import { ledgerAccounts, voucherEntries, vouchers } from "@shared/schema";
 import { monthlyStatementAccountIds } from "./reportsLedgerRoutesMonthlyStatementAccountIds";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerLedgerMonthlySummaryRoutes(app: Express) {
   app.get("/api/reports/ledger-monthly-summary/:accountId", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const accountId = parseInt(req.params.accountId);
       if (isNaN(accountId)) return res.status(400).json({ message: "Invalid account ID" });

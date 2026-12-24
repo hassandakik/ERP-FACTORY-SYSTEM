@@ -17,6 +17,7 @@ import {
 import { numberLike, decideInput, parseDecision, totals, type BonusDecision } from "./factoryTargetBonusRoutesHelpers";
 import { apiError } from "@shared/i18n/serverMessages";
 import { defined } from "@shared/defined";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 const rateInput = {
   query: emptyQuery,
@@ -32,8 +33,8 @@ const requireProductionTargets = requireFactoryTabAccess(
   "hide_tab_stockentry_production_targets"
 );
 const ADMIN_ROLES = new Set(["Admin", "Owner"]);
-function company(req: Request): number | undefined {
-  return req.session.factoryCompanyId || req.session.currentCompanyId;
+function company(req: Request): number | null {
+  return resolveActiveCompanyId(req);
 }
 function canDecide(req: Request): boolean {
   return ADMIN_ROLES.has(String(req.session.currentRole || req.user?.role || ""));

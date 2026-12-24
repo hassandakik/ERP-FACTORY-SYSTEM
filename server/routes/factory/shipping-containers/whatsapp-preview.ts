@@ -19,6 +19,7 @@ import {
 } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { getCompanyId } from "./_helpers";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerShippingWhatsappPreviewRoutes(app: Express) {
   app.get(
@@ -27,7 +28,7 @@ export function registerShippingWhatsappPreviewRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseInt(req.params.id);
         if (isNaN(id)) return res.status(400).json({ message: "Invalid id" });

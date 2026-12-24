@@ -16,6 +16,7 @@ import { sumMoney, toMoney } from "../../../lib/money";
 import { canonicalStockMovementAdapter } from "./registerBaleLedgerRoute";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // client/src/pages/factory/wastedispatch/useWasteDispatchModel.ts, useWasteDispatchState.ts
 // (also replayed from the legacy offline queue).
@@ -39,7 +40,7 @@ export function registerWasteDispatchSubmitRoute(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { baleIds, dispatchDate, notes } = req.body;
         if (!baleIds || !Array.isArray(baleIds) || baleIds.length === 0) {

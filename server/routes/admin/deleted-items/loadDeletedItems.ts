@@ -22,11 +22,12 @@ import {
 import { eq, and, desc, isNotNull } from "drizzle-orm";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import type { Request, Response } from "express";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export async function loadDeletedItems(req: Request, res: Response) {
   const companyId = req.session.currentCompanyId;
   if (!companyId) {
-    return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+    return { done: true as const, value: sendNoCompanySelected(res) };
   }
 
   // Get deleted locations

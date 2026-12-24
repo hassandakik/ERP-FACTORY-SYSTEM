@@ -14,6 +14,7 @@ import {
   voidDaybookVoucherTx,
   type DaybookVoidContext,
 } from "./daybookVoucherVoid";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // A negative id is a voucher-backed synthetic row; the handler parses it.
 const voidEntryInput = {
@@ -32,7 +33,7 @@ export function registerDaybookEntryVoidRoute(app: Express) {
       try {
         const session = req.session;
         const companyId = session.factoryCompanyId || session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const role = (session.currentRole || session.role || "").toLowerCase();
         if (!isVoucherVoidingRole(role)) {
           return res.status(403).json({ message: "Only Admin or Owner can void vouchers" });

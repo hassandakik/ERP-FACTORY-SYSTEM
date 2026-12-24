@@ -2,6 +2,7 @@
 import type { Request, Response } from "express";
 import { getFactoryCompanyId, hasWriteAccess } from "./factorySheetsAndSacksRoutesHelpers";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 /** The numeric fields of an item update, parsed; an invalid one answers 400. */
 export function itemNumbersStep1(
@@ -61,7 +62,7 @@ export function itemNumbersStep1(
 export async function stockMoveRequestStep1(req: Request, res: Response, piecesMessage: string) {
   const companyId = getFactoryCompanyId(req);
   const id = parseInt(req.params.id);
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
   if (!(await hasWriteAccess(req, companyId))) {
     return { done: true as const, value: res.status(403).json({ message: "Access denied" }) };
   }

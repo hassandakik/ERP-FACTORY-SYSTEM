@@ -6,13 +6,14 @@ import type { Express, Request, Response } from "express";
 import { requireAuth } from "../../../auth";
 
 import { registerNetPositionReportRoute } from "./registerNetPositionReportRoute";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerEmployeeNetPositionRoutes(app: Express) {
   // The Net Position evidence drill-down shares the parent page's Factory
   // permission boundary. It reads vouchers and rate changes but creates none.
   app.get("/api/factory/net-position/fx-activity", requireAuth, async (req: Request, res: Response) => {
     const companyId = resolveActiveCompanyId(req);
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
     res.setHeader("Cache-Control", "private, no-store");
     try {
       return res.json(

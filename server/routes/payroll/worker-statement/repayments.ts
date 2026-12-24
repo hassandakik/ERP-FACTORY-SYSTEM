@@ -25,6 +25,7 @@ import {
   sessionRetirementActor,
 } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { getSessionUserId } from "../../../lib/requestContext";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // The handler reads an optional ?companyId and parses the id itself.
 const deleteRepaymentInput = {
@@ -45,7 +46,7 @@ export function registerWorkerRepaymentDeleteRoutes(app: Express) {
           return res.status(403).json({ message: "Only Admin or Owner can delete repayments" });
         }
         const companyId = req.query.companyId ? parseOptionalId(req.query.companyId) : getFactoryCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const repaymentId = parseId(req.params.id);
         if (repaymentId === null) return res.status(400).json({ message: "Invalid id" });
 

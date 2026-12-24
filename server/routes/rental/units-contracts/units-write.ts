@@ -19,6 +19,7 @@ import { requireCreateOnlyVerifiedCreate } from "../../../services/security/crea
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { createUnitInput, deleteUnitInput, updateUnitInput } from "../rentalWriteRouteSchemas";
 import { getSessionUserId } from "../../../lib/requestContext";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerRentalUnitsWriteRoutes(app: Express, ctx: RentalRoutesContext) {
   const { module, urlPrefix } = ctx;
@@ -31,7 +32,7 @@ export function registerRentalUnitsWriteRoutes(app: Express, ctx: RentalRoutesCo
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const data = insertPropertyUnitSchema.parse({ ...req.body, companyId });
         // Phase 21 (B): the write and its audit commit together.
         const created = await db.transaction(async (tx) => {
@@ -114,7 +115,7 @@ export function registerRentalUnitsWriteRoutes(app: Express, ctx: RentalRoutesCo
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { id } = validatedInput(req, updateUnitInput).params;
         // A location heading is stored on units, not in a separate group table.
         // Rename every matching unit atomically; never modify leases, ledgers, or vouchers.
@@ -243,7 +244,7 @@ export function registerRentalUnitsWriteRoutes(app: Express, ctx: RentalRoutesCo
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { id } = validatedInput(req, deleteUnitInput).params;
         const [active] = await db
           .select()

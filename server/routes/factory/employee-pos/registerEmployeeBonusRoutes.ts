@@ -18,6 +18,7 @@ import {
 import { employeeAdvancesBonusRoutesStep } from "./employeeAdvancesBonusRoutesStep";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const numeric = z.union([z.number(), z.string()]);
 const text = z.string().nullable().optional();
@@ -52,7 +53,7 @@ export function registerEmployeeBonusRoutes({ app }: { app: Express }) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { employeeId, bonusDate, amount, notes } = req.body;
         if (!employeeId || !bonusDate || !amount)
           return res.status(400).json({ message: "employeeId, bonusDate, amount required" });
@@ -139,7 +140,7 @@ export function registerEmployeeBonusRoutes({ app }: { app: Express }) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const bonusResult = await db.execute(
           sql`SELECT * FROM employee_bonuses WHERE id = ${parseInt(req.params.id)} AND company_id = ${companyId}`
         );
@@ -191,7 +192,7 @@ export function registerEmployeeBonusRoutes({ app }: { app: Express }) {
   app.get("/api/factory/worker-bonuses", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId || req.session.factoryCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const { workerId, status } = req.query as { workerId?: string; status?: string };
       const workerFilter = workerId ? sql`AND wb.worker_id = ${parseInt(workerId)}` : sql``;
       const statusFilter = status ? sql`AND wb.status = ${status}` : sql``;

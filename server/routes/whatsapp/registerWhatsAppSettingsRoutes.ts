@@ -20,6 +20,7 @@ import { getClientDate } from "../../lib/dateUtils";
 import { maskGreenApiToken, submittedGreenApiToken } from "../../services/whatsappSettingsStore";
 import { registerWhatsAppRecipientRoutes } from "./registerWhatsAppRecipientRoutes";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // Absent (or null, for the ?? fields) keeps the stored value.
 const saveSettingsInput = {
@@ -199,7 +200,7 @@ export function registerWhatsAppSettingsRoutes(app: Express) {
         const requestedCompanyId = req.body.companyId ? parseInt(req.body.companyId) : null;
         const companyId = isAdmin && requestedCompanyId ? requestedCompanyId : req.session.currentCompanyId;
 
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const companyName = await companyDisplayName(companyId);
 

@@ -1,6 +1,5 @@
 /** Phase 4: all ERP, Factory and Rentals cash/bank statements share this API. */
 import type { Express, Request, Response } from "express";
-import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { z } from "zod";
 import { requireAuth, requireRole } from "../../auth";
@@ -24,6 +23,7 @@ import {
   parseCashBankStatement,
   statementDate,
 } from "../../services/accounting/cashBankStatementParser";
+import { sha256Hex } from "../../lib/sha256";
 const kind = z.enum(["bank", "ledger"]);
 const positiveId = z.coerce.number().int().positive();
 const date = z.string().min(10).max(10);
@@ -160,7 +160,7 @@ export function registerCashBankReconciliationRoutes(app: Express): void {
           calculatedClosing: calculated.toFixed(6),
           suppliedClosing: closing.toFixed(6),
           balanced: calculated.eq(closing),
-          fileFingerprint: createHash("sha256").update(req.file.buffer).digest("hex"),
+          fileFingerprint: sha256Hex(req.file.buffer),
           currency: input.currency.toUpperCase(),
         });
       } catch (e) {

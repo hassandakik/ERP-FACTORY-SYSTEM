@@ -15,6 +15,7 @@ import {
 import { resolveStoredFxRate } from "../../../services/factory/currencyConversion";
 import { getRawMaterialReconciliation } from "../../../services/factory/raw-material-reconciliation/rawMaterialReconciliation";
 import { lineAmount } from "../../../lib/money";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { standingOffloadCharges } from "../../../services/factory/post-offload-charge/standingCharges";
 
 export const ADMIN_ROLES = ["Admin", "Developer"] as const;
@@ -42,7 +43,7 @@ export function registerSupplierFxDiagnosticRoute(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const suppliers = await db
           .select({ id: factorySuppliers.id, name: factorySuppliers.name })

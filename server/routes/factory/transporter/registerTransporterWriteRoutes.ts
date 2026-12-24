@@ -20,6 +20,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const updateTransporterInput = {
   params: idParams,
@@ -69,7 +70,7 @@ export function registerTransporterWriteRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { params, body } = validatedInput(req, updateTransporterInput);
         const { id } = params;
         const { name, phone, notes } = body;
@@ -107,7 +108,7 @@ export function registerTransporterWriteRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { params, body } = validatedInput(req, chargeInput);
         const transporterId = params.id;
         const { amount, txDate, description, expenseAccountId } = body;
@@ -177,7 +178,7 @@ export function registerTransporterWriteRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { params, body } = validatedInput(req, paymentInput);
         const transporterId = params.id;
         const { amount, txDate, description, cashAccountId } = body;

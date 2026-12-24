@@ -16,6 +16,7 @@ import {
   vouchers,
 } from "@shared/schema";
 import { registerDashboardPayableAccountRoutes } from "./registerDashboardPayableAccountRoutes";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // companyId always comes from the session; the handler adds it before the insert parse.
 const addDashboardCashAccountInput = {
@@ -29,7 +30,7 @@ export function registerDashboardCashAccountRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const accounts = await db
@@ -149,7 +150,7 @@ export function registerDashboardCashAccountRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const data = insertDashboardCashAccountSchema.parse({

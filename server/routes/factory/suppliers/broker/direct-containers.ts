@@ -13,6 +13,7 @@ import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { factoryContainers } from "@shared/schema";
 import { eq, and, desc, isNull } from "drizzle-orm";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export function registerSupplierDirectContainerRoutes(app: Express) {
   // ── Direct containers for a broker ────────────────────────────────────────
@@ -21,7 +22,7 @@ export function registerSupplierDirectContainerRoutes(app: Express) {
   app.get("/api/factory/suppliers/:id/direct-containers", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const brokerId = parseId(req.params.id);
       if (brokerId === null) return res.status(400).json({ message: "Invalid id" });
 

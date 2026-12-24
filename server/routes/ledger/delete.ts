@@ -18,6 +18,7 @@ import { eq, and, inArray, isNull } from "drizzle-orm";
 import { isSystemResolvedAccountCode } from "../../services/accounting/system-accounts/systemAccounts";
 import { ledgerParentErrorResponse } from "./write";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // Phase 19 (B), C6: the accounts the system resolves by code are never deleted
 // (the close would lose its retained-earnings account, postings their control
@@ -48,7 +49,7 @@ export function registerLedgerAccountDeleteRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const accountId = parseInt(req.params.id);
@@ -139,7 +140,7 @@ export function registerLedgerAccountDeleteRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { accountIds } = req.body;
         const hasAccountsProvided = () => !accountIds || !Array.isArray(accountIds) || accountIds.length === 0;
         if (hasAccountsProvided()) {

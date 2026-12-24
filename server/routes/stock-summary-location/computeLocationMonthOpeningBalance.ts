@@ -19,6 +19,7 @@ import {
   stockTransferVouchers,
   vouchers,
 } from "@shared/schema";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export async function computeLocationMonthOpeningBalance(req: Request, res: Response) {
   const locationId = parseInt(req.params.locationId);
@@ -28,7 +29,7 @@ export async function computeLocationMonthOpeningBalance(req: Request, res: Resp
   const companyId = req.session.currentCompanyId;
 
   if (!companyId) {
-    return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+    return { done: true as const, value: sendNoCompanySelected(res) };
   }
 
   const stockItem = await storage.getStockItemById(stockItemId);

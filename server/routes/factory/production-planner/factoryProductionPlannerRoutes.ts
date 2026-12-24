@@ -10,6 +10,7 @@ import { sqlArray } from "../../../lib/sqlArray";
 import { resultRows } from "../../../lib/queryResult";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { savePlanInput, deletePlanInput } from "./factoryProductionPlannerRoutesHelpers";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerProductionPlannerRoutes(app: Express) {
   const getCompanyId = (req: import("express").Request): number | null => resolveActiveCompanyId(req);
@@ -18,7 +19,7 @@ export function registerProductionPlannerRoutes(app: Express) {
   app.get("/api/factory/production-planner/:date", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const { date } = req.params;
 
       const plans = await db.execute(sql`
@@ -129,7 +130,7 @@ export function registerProductionPlannerRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { params, body } = validatedInput(req, savePlanInput);
         const { date } = params;
         const { notes, categoryIds, entries } = body;
@@ -174,7 +175,7 @@ export function registerProductionPlannerRoutes(app: Express) {
   app.get("/api/factory/production-planner/:date/copy-previous", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const { date } = req.params;
 
       const prevResult = await db.execute(sql`
@@ -222,7 +223,7 @@ export function registerProductionPlannerRoutes(app: Express) {
   app.get("/api/factory/production-planner/:date/worker-targets", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const { date } = req.params;
 
       const planResult = await db.execute(sql`
@@ -262,7 +263,7 @@ export function registerProductionPlannerRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { date } = validatedInput(req, deletePlanInput).params;
 
         const planResult = await db.execute(sql`

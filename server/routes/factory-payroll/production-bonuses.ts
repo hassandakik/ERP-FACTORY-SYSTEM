@@ -19,6 +19,7 @@ import {
   updateProductionBonusRunStatuses,
 } from "../../services/payroll/productionBonusPayrollService";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 /**
  * Raw projections behind the production-bonus decision flow. `bonuses` and
@@ -76,7 +77,7 @@ export function registerFactoryProductionBonusRoutes(app: Express, requireAuth: 
       const id = parseId(req.params.id);
       if (id === null) return res.status(400).json({ message: "Invalid payroll id" });
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const payrollResult = await db.execute<RawQueryRow<{ id: number }>>(sql`
         SELECT id FROM factory_payrolls WHERE id = ${id} AND company_id = ${companyId} LIMIT 1
@@ -99,7 +100,7 @@ export function registerFactoryProductionBonusRoutes(app: Express, requireAuth: 
         const id = parseId(req.params.id);
         if (id === null) return res.status(400).json({ message: "Invalid payroll id" });
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const decision = String(req.body?.decision ?? "").toUpperCase();
         if (!["APPROVED", "REJECTED"].includes(decision)) {

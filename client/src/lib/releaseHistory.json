@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.45.7",
+    "date": "2026-12-24",
+    "changes": [
+      "Maintenance: the \"No company selected\" reply, the fingerprints used to spot changed data, and the choice of company in 99 more places on Factory pages now each come from one shared place. Nothing you see changes."
+    ]
+  },
+  {
     "version": "3.45.6",
     "date": "2026-12-24",
     "changes": [

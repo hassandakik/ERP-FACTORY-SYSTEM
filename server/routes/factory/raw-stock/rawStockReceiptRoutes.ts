@@ -17,6 +17,7 @@ import type Decimal from "decimal.js";
 import { MoneyDecimal, parseMoneyInput, toMoney } from "../../../lib/money";
 import { ZERO } from "./rawStockReceiptRoutesTypes";
 import { registerRawStockListRoute } from "./registerRawStockListRoute";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerRawStockReceiptRoutes(app: Express) {
   registerRawStockListRoute(app);
@@ -49,7 +50,7 @@ function registerRawStockReceiptCostRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { supplierId, kg, notes, reference, costPerKg, currencyCode, txDate } = req.body;
         if (!supplierId) return res.status(400).json({ message: "supplierId is required" });

@@ -21,6 +21,7 @@ import { MoneyDecimal, parseMoneyInput, toMoney } from "../../../lib/money";
 import { syncContainerCommissionJournalTx } from "../../../services/factory/containerCommissionJournal";
 import { ZERO, registerRawStockAdjustmentReadRoutes } from "./registerRawStockAdjustmentReadRoutes";
 import { registerRawStockAdjustmentDeleteRoute } from "./registerRawStockAdjustmentDeleteRoute";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerRawStockAdjRoutes(app: Express) {
   registerRawStockAdjustmentReadRoutes(app);
@@ -37,7 +38,7 @@ function registerRawStockReceiptEditRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const batchId = parseId(req.body.batchId) ?? -1;
         const supplierId = parseId(req.body.supplierId) ?? -1;
@@ -119,7 +120,7 @@ function registerRawStockReceiptEditRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const rawStockId = parseId(req.params.rawStockId);
 
@@ -179,7 +180,7 @@ function registerRawStockReceiptEditRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const rawStockId = parseId(req.params.rawStockId);
 
@@ -221,7 +222,7 @@ function registerRawStockReceiptEditRoutes(app: Express) {
   app.get("/api/factory/raw-stock/by-container", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const results = await db
         .select({

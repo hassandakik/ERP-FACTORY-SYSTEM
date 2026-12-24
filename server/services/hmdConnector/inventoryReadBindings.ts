@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { connectorTransaction } from "./connectorTransaction";
@@ -19,6 +18,7 @@ import {
   userFeatureOverrides,
   users,
 } from "@shared/schema";
+import { sha256Hex } from "../../lib/sha256";
 
 const SYSTEM_ROLES = new Set(["Admin", "Developer"]);
 const NON_ERP_READ_ROLES = new Set(["POS", "Create Only"]);
@@ -37,7 +37,7 @@ function asTransaction(context: unknown): DbTransaction {
 }
 
 function revision(value: unknown): string {
-  return `hmd-${createHash("sha256").update(JSON.stringify(value)).digest("hex")}`;
+  return `hmd-${sha256Hex(JSON.stringify(value))}`;
 }
 
 function quantity(value: string): string {

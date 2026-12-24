@@ -12,6 +12,7 @@ import { requireAuth, requireNonPOS } from "../../../auth";
 import { insertStockGroupSchema } from "@shared/schema";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const createStockGroupInput = {
   query: emptyQuery,
@@ -28,7 +29,7 @@ export function registerStockGroupRoutes(app: Express) {
   app.get("/api/stock-groups", requireAuth, async (req, res) => {
     try {
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       const groups = await storage.getAllStockGroups(req.session.currentCompanyId);
       res.json(groups);
@@ -45,7 +46,7 @@ export function registerStockGroupRoutes(app: Express) {
     async (req, res) => {
       try {
         if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         // Inject companyId before schema validation

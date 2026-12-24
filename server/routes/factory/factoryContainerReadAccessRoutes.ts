@@ -13,6 +13,7 @@ import {
   containerFreightPayments,
   containers,
 } from "@shared/schema";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 /**
  * These endpoints live below /api/factory for historical reasons but are used by
@@ -49,7 +50,7 @@ export function registerFactoryContainerReadAccessRoutes(app: Express) {
     try {
       const companyId = resolveErpContainerCompanyId(req);
       const containerId = parseId(req.params.containerId);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       if (!containerId) return res.status(400).json({ message: "Invalid container ID" });
       if (!(await canReadErpContainer(containerId, companyId))) {
         return res.status(403).json({ message: "Access denied" });
@@ -89,7 +90,7 @@ export function registerFactoryContainerReadAccessRoutes(app: Express) {
     try {
       const companyId = resolveErpContainerCompanyId(req);
       const containerId = parseId(req.params.containerId);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       if (!containerId) return res.status(400).json({ message: "Invalid container ID" });
       if (!(await canReadErpContainer(containerId, companyId))) {
         return res.status(403).json({ message: "Access denied" });

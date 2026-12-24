@@ -25,6 +25,7 @@ import {
   replaceProformaLinesInput,
 } from "./customerProformaRouteSchemas";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 function hasDuplicateNormalizedArticleCodes(lines: Array<{ articleCode?: unknown }>): boolean {
   const seen = new Set<string>();
@@ -47,7 +48,7 @@ export function registerProformaBulkAndCatalogPricingRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { customerId, name, destination: rawDestination, isActive, lines } = req.body;
         const destination = rawDestination === undefined ? null : normalizeProformaDestination(rawDestination);
@@ -130,7 +131,7 @@ export function registerProformaBulkAndCatalogPricingRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { id } = validatedInput(req, replaceProformaLinesInput).params;
         const [proforma] = await db
@@ -191,7 +192,7 @@ export function registerProformaBulkAndCatalogPricingRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { id } = validatedInput(req, applyCatalogPricesInput).params;
 

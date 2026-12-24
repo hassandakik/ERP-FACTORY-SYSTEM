@@ -14,6 +14,7 @@ import { updateCreditNoteInput } from "./creditNoteRouteSchemas";
 
 import { sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerCreditNoteUpdateRoutes(app: Express) {
   app.patch(
@@ -24,7 +25,7 @@ export function registerCreditNoteUpdateRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const voucherId = parseInt(req.params.id);
         if (isNaN(voucherId)) return res.status(400).json({ message: "Invalid credit note ID" });

@@ -11,6 +11,7 @@ import { toMoney } from "../../lib/money";
 import { registerEmployeeUpdateRoutes } from "./registerEmployeeUpdateRoutes";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // The create handler re-parses with insertEmployeeSchema (its messages stay),
 // so this only fixes the shape and the JSON types it accepts.
@@ -45,7 +46,7 @@ export function registerEmployeeRoutes(app: Express) {
     res.set("Cache-Control", "no-store");
     try {
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       const employees = await storage.getEmployeesWithBalances(req.session.currentCompanyId);
       // Ensure proper camelCase field names for frontend
@@ -72,7 +73,7 @@ export function registerEmployeeRoutes(app: Express) {
     res.set("Cache-Control", "no-store");
     try {
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       const employeeId = parseInt(req.params.id);
       if (isNaN(employeeId)) {
@@ -152,7 +153,7 @@ export function registerEmployeeRoutes(app: Express) {
   app.get("/api/employees/:id/bale-rates", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const employeeId = parseInt(req.params.id);
       const rates = await storage.getEmployeeBaleRates(employeeId, companyId);
       return res.json(rates);

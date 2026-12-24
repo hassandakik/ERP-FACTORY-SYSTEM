@@ -1,5 +1,4 @@
 // Extracted from ./factoryFxLegacyRepair.ts
-import { createHash } from "node:crypto";
 import type Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import { db, type DbTransaction } from "../../../db";
@@ -10,6 +9,7 @@ import {
   storedFactoryFxRateOnOrBefore,
   type FactoryFxRateOnDate,
 } from "../factoryFxRateOnDate";
+import { sha256Hex } from "../../../lib/sha256";
 
 export type Executor = typeof db | DbTransaction;
 
@@ -217,7 +217,7 @@ export function planHashOf(lines: LegacyLinePlan[], useFixedHistoricalRates: boo
   const changes = lines
     .filter((line) => !line.skipReason)
     .map((line) => [line.entryId, line.side, line.rate, line.rateSource, line.transactionAmount, line.baseAmount]);
-  return createHash("sha256").update(JSON.stringify({ useFixedHistoricalRates, changes })).digest("hex");
+  return sha256Hex(JSON.stringify({ useFixedHistoricalRates, changes }));
 }
 
 export interface ApplyFactoryFxRepairOptions {

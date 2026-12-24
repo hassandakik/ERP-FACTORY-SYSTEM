@@ -4,8 +4,8 @@
  * This module never writes inventory. Source prices supplied by the browser
  * are intentionally ignored: the server resolves USD rates independently.
  */
-import { createHash } from "node:crypto";
 import { MoneyDecimal, toMoney } from "../../lib/money";
+import { sha256Hex } from "../../lib/sha256";
 
 export interface MixEditSourceInput {
   supplierId?: number;
@@ -112,5 +112,5 @@ export function sameMixEditSources(oldSources: readonly PersistedMixEditSource[]
 
 /** Optimistic concurrency proof bound to old sources, proposed inputs and live rates. */
 export function mixEditReviewHash(snapshot: unknown): string {
-  return createHash("sha256").update(JSON.stringify(snapshot)).digest("hex");
+  return sha256Hex(JSON.stringify(snapshot));
 }

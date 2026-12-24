@@ -19,6 +19,7 @@ import { requireAuth, requireNonPOS } from "../../../auth";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { optionalNumeric, optionalText } from "../voucherWriteInputSchemas";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 /**
  * The Stock Transfer edit body. The layers on this path
@@ -70,7 +71,7 @@ export function registerVoucherTransferOnlyRoutes(app: Express) {
         }
 
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         // Another company's voucher answers exactly like a missing one, so the
         // reply never reveals whether it exists or what type it is.

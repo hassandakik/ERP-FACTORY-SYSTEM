@@ -11,6 +11,7 @@ import { readExcel, sheetToJson } from "../../../excelHelper";
 import { toMoney } from "../../../lib/money";
 import { parsePoImportSheetRows, type ParsedContainerPreview } from "../../../routes/import/poImportExcelParser";
 import { createContainerImportPlan } from "./containerImportPlan";
+import { sha256Hex } from "../../../lib/sha256";
 
 const positive = z.number().int().positive();
 export const importInputSchema = z.object({
@@ -60,12 +61,7 @@ export const normalizedName = (v: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]/g, "");
 export function generatedPoNumber(prefix: string, physical: string, key: string) {
-  return (
-    prefix +
-    physical.replace(/[^a-zA-Z0-9]/g, "-").slice(0, 42) +
-    "-" +
-    createHash("sha256").update(key).digest("hex").slice(0, 10)
-  );
+  return prefix + physical.replace(/[^a-zA-Z0-9]/g, "-").slice(0, 42) + "-" + sha256Hex(key).slice(0, 10);
 }
 
 export function validateWorkbookSelections(preview: WorkbookPreview, input: IntercompanyImportInput) {
@@ -125,7 +121,7 @@ export async function parseIntercompanyWorkbook(
   assert(parsed.preview.length > 0 && parsed.preview.length <= 100, "A workbook must contain 1–100 containers");
   return {
     fileName: name.slice(0, 255),
-    sha256: createHash("sha256").update(file).digest("hex"),
+    sha256: sha256Hex(file),
     md5: createHash("md5").update(file).digest("hex"),
     rowCount: rows.length,
     containers: parsed.preview,

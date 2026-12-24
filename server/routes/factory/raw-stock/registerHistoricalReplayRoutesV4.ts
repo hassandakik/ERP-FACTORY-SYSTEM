@@ -22,6 +22,7 @@ import {
   restoreExactReplayCosts,
 } from "./restoreExactReplayCosts";
 import { registerHistoricalReplayV4ApplyRoute } from "./registerHistoricalReplayV4ApplyRoute";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 /**
  * Registers exact replay routes before the preserved legacy raw-stock module.
@@ -31,7 +32,7 @@ export function registerHistoricalReplayRoutesV4(app: Express): void {
   // preserved legacy handler registered after this module.
   app.post("/api/factory/raw-stock/recalc/undo", requireAuth, requireRole(...ADMIN_ROLES), async (req, res, next) => {
     const companyId = resolveActiveCompanyId(req);
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
     const undoLogId = Number.parseInt(String(req.body?.undoLogId ?? ""), 10);
     if (!Number.isInteger(undoLogId) || undoLogId <= 0) return next();
 
@@ -149,7 +150,7 @@ export function registerHistoricalReplayRoutesV4(app: Express): void {
     requireRole(...ADMIN_ROLES),
     async (req, res) => {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       try {
         const preview = await previewHistoricalCostReplay(companyId);
         res.json(preview);

@@ -8,6 +8,7 @@ import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
 import { baleProducts, mixBatches, pressingBatches, productionBales } from "@shared/schema";
 import { registerProductionBaleBatchRoutes } from "./registerProductionBaleBatchRoutes";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // Module-level bwip-js cache — loaded once on first barcode request, then reused.
 // This avoids the cold-start latency of re-importing the library on every request.
@@ -28,7 +29,7 @@ export function registerProductionBaleReadRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const filters: { mixBatchId?: number; status?: string; category?: string; grade?: string } = {};
@@ -50,7 +51,7 @@ export function registerProductionBaleReadRoutes(app: Express) {
   app.get("/api/production-bales/pending", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const pending = await db
         .select({
@@ -74,7 +75,7 @@ export function registerProductionBaleReadRoutes(app: Express) {
   app.get("/api/production-bales/lookup/:barcode", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const barcode = req.params.barcode.trim();
 
@@ -108,7 +109,7 @@ export function registerProductionBaleReadRoutes(app: Express) {
   app.get("/api/pressing-batches", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const batches = await db
         .select({
@@ -158,7 +159,7 @@ export function registerProductionBaleReadRoutes(app: Express) {
   app.get("/api/pressing-batches/:id", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const batchId = parseInt(req.params.id, 10);
       if (isNaN(batchId)) return res.status(400).json({ message: "Invalid batch ID" });

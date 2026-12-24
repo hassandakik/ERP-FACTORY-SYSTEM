@@ -18,6 +18,7 @@ import { registerProductionBaleReadRoutes } from "./registerProductionBaleReadRo
 import { registerProductionBaleFinalizeRoutes } from "./registerProductionBaleFinalizeRoutes";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const bulkStatusInput = {
   query: emptyQuery,
@@ -49,7 +50,7 @@ function registerProductionBaleCreateRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const { ids, status } = req.body;
@@ -93,7 +94,7 @@ function registerProductionBaleCreateRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         if (!req.file) {

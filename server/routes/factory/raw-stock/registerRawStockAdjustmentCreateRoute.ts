@@ -16,6 +16,7 @@ import { moneyString, parseMoneyInput, toMoney } from "../../../lib/money";
 import { postFactoryVoucherTx } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { factoryDocumentRate, FactoryFxRateRequiredError } from "../../../services/factory/factoryDocumentFxRate";
 import { ZERO } from "./registerRawStockAdjustmentReadRoutes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerRawStockAdjustmentCreateRoute(app: Express) {
   // POST create a new adjustment (ADD or REMOVE), or create a new standalone manual material
@@ -26,7 +27,7 @@ export function registerRawStockAdjustmentCreateRoute(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { type, kg, costPerKg, currencyCode, supplierId, materialLabel, notes, reference, date, createVoucher } =
           req.body;
         if (!type || !["ADD", "REMOVE"].includes(type))

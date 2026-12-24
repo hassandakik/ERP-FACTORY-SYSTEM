@@ -26,6 +26,7 @@ import {
 } from "../../../lib/validateRequest";
 import { registerV5ProformaWithLoadingRoute, numberOrString } from "./registerV5ProformaWithLoadingRoute";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const addContainersInput = {
   params: z.strictObject({ proformaId: stringParam }),
@@ -48,7 +49,7 @@ export function registerV5ProformaCreateRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const proformaId = parseInt(validatedInput(req, addContainersInput).params.proformaId);
         if (!proformaId || isNaN(proformaId)) return res.status(400).json({ message: "Invalid proformaId" });

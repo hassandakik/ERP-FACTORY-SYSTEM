@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { retailStockOperations } from "@shared/schema";
@@ -20,6 +19,7 @@ import {
 } from "../readFactorySackTripReconciliation";
 import { reverseSackReceiptTx, sackReversalEnabled } from "../reverse-external-pending-sack/reverseExternalPendingSack";
 import { readTripReceipts, assertReceiptMembership } from "./readTripReceipts";
+import { sha256Hex } from "../../../lib/sha256";
 
 const positive = z.number().int().positive();
 const source = z.object({
@@ -41,7 +41,7 @@ export const reverseFactorySackTripSchema = z.strictObject({
   confirmFactoryReversal: z.literal(true),
 });
 const correctionType = "sack_trip_correction";
-const digest = (v: unknown) => createHash("sha256").update(JSON.stringify(v)).digest("hex");
+const digest = (v: unknown) => sha256Hex(JSON.stringify(v));
 async function requireFinance(tx: DbTransaction, identity: z.infer<typeof source>, companyId: number) {
   const request = await requireAuthorizedSackPairTx(tx, identity);
   if (

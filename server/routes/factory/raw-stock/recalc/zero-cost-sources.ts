@@ -26,6 +26,7 @@ import {
 } from "../../../../services/factory/repairToken";
 import { ADMIN_ROLES, ZeroCostSourceTokenPayload } from "./_helpers";
 import { parseMoneyInput } from "../../../../lib/money";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export function registerRawStockZeroCostSourceRoutes(app: Express) {
   // Read-only scan for mix-batch-source rows recorded with cost 0 despite real
@@ -40,7 +41,7 @@ export function registerRawStockZeroCostSourceRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const rows = await getZeroCostMixBatchSourcesPreview(companyId);
         res.json(rows);
       } catch (err: unknown) {
@@ -65,7 +66,7 @@ export function registerRawStockZeroCostSourceRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { sourceIds, manualRates, confirm, confirmationToken } = req.body;
         if (!Array.isArray(sourceIds) || sourceIds.length === 0) {
           return res.status(400).json({ message: "sourceIds must be a non-empty array" });

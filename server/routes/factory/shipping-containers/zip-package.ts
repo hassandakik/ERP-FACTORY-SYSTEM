@@ -24,13 +24,14 @@ import path from "path";
 import fs from "fs";
 
 import { fetchInternalBuffer, getCompanyId } from "./_helpers";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerShippingZipPackageRoutes(app: Express) {
   // ── GET download ZIP package ──────────────────────────────────────────────────
   app.get("/api/factory/shipping-container-rows/:id/zip-package", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const id = parseInt(req.params.id);
       if (isNaN(id)) return res.status(400).json({ message: "Invalid id" });

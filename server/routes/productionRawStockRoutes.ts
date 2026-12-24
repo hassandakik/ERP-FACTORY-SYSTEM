@@ -17,6 +17,7 @@ import { parseMoneyInput, toMoney } from "../lib/money";
 import { registerMixBatchRoutes } from "./registerMixBatchRoutes";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../lib/validateRequest";
+import { sendNoCompanySelected } from "../lib/noCompanySelected";
 
 /** parseInt / parseMoneyInput read numbers and numeric strings. */
 const numberOrString = z.union([z.number(), z.string()]);
@@ -42,7 +43,7 @@ export function registerProductionRawStockRoutes(app: Express) {
   app.get("/api/production-raw-stock", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const rawStockRows = await db
         .select({
@@ -87,7 +88,7 @@ export function registerProductionRawStockRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { containerId } = req.body;
         if (!containerId) {
@@ -146,7 +147,7 @@ export function registerProductionRawStockRoutes(app: Express) {
   app.get("/api/production-raw-stock/available-containers", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const offloadedIds = await db
         .select({ containerId: productionRawStock.containerId })
@@ -173,7 +174,7 @@ export function registerProductionRawStockRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const batches = await storage.getAllMixBatches(companyId);
@@ -190,7 +191,7 @@ export function registerProductionRawStockRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const id = parseInt(req.params.id);
@@ -215,7 +216,7 @@ export function registerProductionRawStockRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const mixBatchId = parseInt(req.params.id);

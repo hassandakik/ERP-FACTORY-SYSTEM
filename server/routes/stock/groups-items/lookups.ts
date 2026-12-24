@@ -14,6 +14,7 @@ import { stockItems, stockGroups, stockGrades, stockCategories } from "@shared/s
 import { eq, and, asc, sql, isNull } from "drizzle-orm";
 import { createWorkbook, jsonToSheet, writeWorkbook } from "../../../excelHelper";
 import { requirePageAccess, requirePermission } from "../../../lib/permissionMiddleware";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerStockItemLookupRoutes(app: Express) {
   // Get cost dubai from OTW containers for stock items
@@ -21,7 +22,7 @@ export function registerStockItemLookupRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       const result = await db.execute(sql`
         SELECT DISTINCT ON (pli.stock_item_id)
@@ -51,7 +52,7 @@ export function registerStockItemLookupRoutes(app: Express) {
         if (Object.keys(req.query).some((key) => key !== "q"))
           return res.status(400).json({ message: "Unsupported offline Offload Search scope" });
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
         if (q.length < 2 || q.length > 100 || q.includes("\0"))
           return res.status(400).json({ message: "Offload Search requires 2 to 100 characters" });
@@ -92,7 +93,7 @@ export function registerStockItemLookupRoutes(app: Express) {
   app.get("/api/offload-item-search", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const q = ((req.query.q as string) || "").trim();
       if (!q) return res.json([]);
 
@@ -132,7 +133,7 @@ export function registerStockItemLookupRoutes(app: Express) {
   app.get("/api/stock-items/all-code-aliases", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const aliases = await storage.getAllCompanyCodeAliases(companyId);
       res.json(aliases);
     } catch (error: unknown) {
@@ -146,7 +147,7 @@ function registerStockItemExportRoutes(app: Express) {
   app.get("/api/stock-items/last-sales-export", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const rows = await db.execute(sql`
         WITH ranked AS (
@@ -194,7 +195,7 @@ function registerStockItemGradeCategoryTemplateRoute(app: Express) {
   app.get("/api/stock-items/export-grade-category-template", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const rows = await db
         .select({

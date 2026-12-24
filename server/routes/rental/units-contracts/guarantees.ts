@@ -33,6 +33,7 @@ import {
 } from "../../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { registerGuaranteeToStatementRoutes } from "./registerGuaranteeToStatementRoutes";
 import { registerGuaranteeToRentRoutes } from "./registerGuaranteeToRentRoutes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerRentalGuaranteeRoutes(app: Express, ctx: RentalRoutesContext) {
   const { incomeAccountName, module, shopExpenseAccountName, urlPrefix } = registerGuaranteeToStatementRoutes(app, ctx);
@@ -55,7 +56,7 @@ function registerGuaranteeToCashRoutes(
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const {
           params: { id },
           body: { amount, cashAccountId, paymentDate, notes },
@@ -179,7 +180,7 @@ function registerGuaranteeAsRentUndoRoutes(
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { id } = validatedInput(req, undoGuaranteeAsRentInput).params;
 
         const [contract] = await db

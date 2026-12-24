@@ -17,12 +17,13 @@ import {
   vouchers,
 } from "@shared/schema";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerCreditNoteReadRoutes(app: Express) {
   app.get("/api/credit-notes/:id", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const voucherId = parseInt(req.params.id);
       if (isNaN(voucherId)) return res.status(400).json({ message: "Invalid credit note ID" });

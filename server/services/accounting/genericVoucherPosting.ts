@@ -1,9 +1,9 @@
-import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import type { VoucherEntryInsertFields } from "./account/accountingTypes";
 import { PostingValidationError, type CentralPostingRequest, type PostingActor } from "./centralPostingEngine";
 import { normalizeVoucherEntryAmounts } from "./currencyAmounts";
 import { isRecord } from "@shared/typeGuards";
+import { sha256Hex } from "../../lib/sha256";
 
 const TARGET_FIELDS = [
   "ledgerAccountId",
@@ -132,26 +132,24 @@ function fingerprint(input: {
   voucher: CentralPostingRequest["voucher"];
   entries: VoucherEntryInsertFields[];
 }): string {
-  return createHash("sha256")
-    .update(
-      JSON.stringify({
-        companyId: input.companyId,
-        voucher: input.voucher,
-        entries: input.entries.map((entry) => ({
-          ledgerAccountId: entry.ledgerAccountId ?? null,
-          bankAccountId: entry.bankAccountId ?? null,
-          fixedAssetId: entry.fixedAssetId ?? null,
-          supplierId: entry.supplierId ?? null,
-          employeeId: entry.employeeId ?? null,
-          customerId: entry.customerId ?? null,
-          factorySupplierId: entry.factorySupplierId ?? null,
-          debitAmount: entry.debitAmount,
-          creditAmount: entry.creditAmount,
-          narration: entry.narration ?? null,
-        })),
-      })
-    )
-    .digest("hex");
+  return sha256Hex(
+    JSON.stringify({
+      companyId: input.companyId,
+      voucher: input.voucher,
+      entries: input.entries.map((entry) => ({
+        ledgerAccountId: entry.ledgerAccountId ?? null,
+        bankAccountId: entry.bankAccountId ?? null,
+        fixedAssetId: entry.fixedAssetId ?? null,
+        supplierId: entry.supplierId ?? null,
+        employeeId: entry.employeeId ?? null,
+        customerId: entry.customerId ?? null,
+        factorySupplierId: entry.factorySupplierId ?? null,
+        debitAmount: entry.debitAmount,
+        creditAmount: entry.creditAmount,
+        narration: entry.narration ?? null,
+      })),
+    })
+  );
 }
 
 export function buildGenericVoucherPostingRequest(input: GenericVoucherInput): BuiltGenericVoucherPosting {

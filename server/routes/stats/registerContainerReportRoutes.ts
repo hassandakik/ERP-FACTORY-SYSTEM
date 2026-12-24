@@ -15,6 +15,7 @@ import {
   readLinkedContainerReportRows,
 } from "../../services/stats/readLinkedContainerReportRows";
 import { defined } from "@shared/defined";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 async function memberCompanyIds(user: { id: string } | undefined): Promise<number[]> {
   const memberships = await storage.getUserCompaniesWithRoles(defined(user, "authenticated user").id);
@@ -25,7 +26,7 @@ export function registerContainerReportRoutes(app: Express) {
   app.get("/api/reports/containers", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const { status, supplierId, startDate, endDate, allCompanies, specificCompanyId } = req.query;
       let reportCompanyIds = [companyId];
       if (allCompanies === "true") {

@@ -10,7 +10,6 @@ import {
 
 import { approvedRate, valuedPurchase, nativeOrder, persistMappings, verifyNewCodes } from "./purchaseExtensions";
 import { requirePresent } from "../../lib/requirePresent";
-import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import ExcelJS from "exceljs";
 import { and, eq, inArray, sql } from "drizzle-orm";
@@ -48,6 +47,7 @@ import type {
   ReadyPurchasePlan,
   WorkbookLimits,
 } from "hmd-system-connector/purchasing";
+import { sha256Hex } from "../../lib/sha256";
 
 type ConnectorActor = { employeeId: string };
 
@@ -71,9 +71,7 @@ function stableRevision(value: unknown): string {
     }
     return child;
   };
-  return `hmd-${createHash("sha256")
-    .update(JSON.stringify(stable(value)))
-    .digest("hex")}`;
+  return `hmd-${sha256Hex(JSON.stringify(stable(value)))}`;
 }
 
 async function authorizeImport(

@@ -15,6 +15,7 @@ import {
 import { resolveChatAccess } from "../../chat/chatAccess";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // instruction stays optional: the handler answers its own 400 without it.
 const createTaskInput = {
@@ -41,7 +42,7 @@ export function registerAiAgentTaskRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         const userId = req.session.userId;
-        if (!companyId || !userId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId || !userId) return sendNoCompanySelected(res);
 
         const instruction = String(req.body.instruction || "").trim();
         if (!instruction) return res.status(400).json({ message: "instruction is required" });
@@ -79,7 +80,7 @@ export function registerAiAgentTaskRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const tasks = await db
           .select()
@@ -105,7 +106,7 @@ export function registerAiAgentTaskRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const taskId = parseInt(req.params.id);
         if (isNaN(taskId)) return res.status(400).json({ message: "Invalid task id" });
@@ -140,7 +141,7 @@ export function registerAiAgentTaskRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         const userId = req.session.userId;
-        if (!companyId || !userId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId || !userId) return sendNoCompanySelected(res);
 
         const taskId = parseInt(req.params.id);
         if (isNaN(taskId)) return res.status(400).json({ message: "Invalid task id" });

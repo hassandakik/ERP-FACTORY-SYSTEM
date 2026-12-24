@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { retailStockOperations } from "@shared/schema";
@@ -10,6 +9,7 @@ import { readFactorySackSourceTx } from "../retail-sack-custody/readFactorySackS
 import { reserveFactorySackSourceTx } from "../retail-sack-custody/reserveFactorySackSourceTx";
 import { verifiedRetiredFactorySack } from "../retail-sack-custody/verifiedRetiredFactorySack";
 import type { SackIntakeForConfirmation as Intake } from "./confirmSackIntake";
+import { sha256Hex } from "../../../lib/sha256";
 
 type SupplierBalance = Pick<typeof companyScopedSuppliers.$inferSelect, "openingBalance">;
 const id = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
@@ -68,15 +68,13 @@ async function readFactoryReservation({ tx, companyId, meta, adopt, row }: Intak
       )
     )
     .limit(1);
-  const draftProof = createHash("sha256")
-    .update(
-      JSON.stringify({
-        sourceType: "factory",
-        idempotencyKey: row.idempotencyKey,
-        reservationId: meta.reservationId,
-      })
-    )
-    .digest("hex");
+  const draftProof = sha256Hex(
+    JSON.stringify({
+      sourceType: "factory",
+      idempotencyKey: row.idempotencyKey,
+      reservationId: meta.reservationId,
+    })
+  );
   if (row.metadata.fingerprint !== draftProof)
     throw Error("Original intake request is not bound to this Factory reservation");
   if (!reservation) throw new Error("Factory reservation not found");

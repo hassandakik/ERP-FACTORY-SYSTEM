@@ -22,6 +22,7 @@ import { registerRentalPaymentRoutes, requestActor } from "./registerRentalPayme
 import { registerRentalBulkPaymentRoutes } from "./registerRentalBulkPaymentRoutes";
 import { registerRentalUnitDetailRoutes } from "./registerRentalUnitDetailRoutes";
 import { registerRentalPaymentLogRoutes } from "./registerRentalPaymentLogRoutes";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export const RENTAL_POSTING_PERIOD_CLOSED_MESSAGE =
   "The books are closed through this date, so rent cannot be accrued on it.";
@@ -126,7 +127,7 @@ function registerRentalAccrualPostingRoutes(
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const outcome = await runInCompanyPostingScope(companyId, async () => {
           const asOf = await companyBusinessDate(companyId);
@@ -167,7 +168,7 @@ function registerRentalAccrualPostingRoutes(
   app.get(`${urlPrefix}/payments/scheduled`, requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const rows = await db
         .select({
@@ -218,7 +219,7 @@ function registerRentalAccrualPostingRoutes(
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { asOf, result } = await runInCompanyPostingScope(companyId, async () => {
           const businessDate = await companyBusinessDate(companyId);
           const closedThrough = await companyClosedThrough(companyId);
@@ -250,7 +251,7 @@ function registerRentalAccrualPostingRoutes(
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { groupId } = validatedInput(req, cancelScheduledPaymentGroupInput).params;
 
         // Only cancel rows that are still SCHEDULED

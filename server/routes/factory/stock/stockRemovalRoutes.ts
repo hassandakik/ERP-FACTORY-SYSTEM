@@ -19,6 +19,7 @@ import { factoryBales, users, userCompanyRoles } from "@shared/schema";
 import { eq, and, sql, isNull, asc } from "drizzle-orm";
 import { validateRequest } from "../../../lib/validateRequest";
 import { removeBalesByProductInput, removeBalesInput } from "./stockEntryRoutesSchemas";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryStockRemovalRoutes(app: Express) {
   app.post(
@@ -28,7 +29,7 @@ export function registerFactoryStockRemovalRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { baleIds, supervisorUsername, supervisorPassword, reason } = req.body;
 
@@ -92,7 +93,7 @@ export function registerFactoryStockRemovalRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { productId, locationId, qty, supervisorUsername, supervisorPassword, reason } = req.body;
 

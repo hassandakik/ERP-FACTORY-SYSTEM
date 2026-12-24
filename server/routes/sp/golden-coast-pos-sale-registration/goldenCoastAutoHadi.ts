@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { ledgerAccounts } from "@shared/schema";
@@ -27,6 +26,7 @@ import {
   type PersistedPostingResult,
 } from "./resolveAutomaticHadiCashAccount";
 import { findReplayedAutomaticTransfer } from "./goldenCoastAutoHadiFindReplayedAutomaticTransfer";
+import { sha256Hex } from "../../../lib/sha256";
 export type {
   GoldenCoastAutomaticHadiPostingRole,
   GoldenCoastAutomaticHadiResult,
@@ -127,7 +127,7 @@ async function postPhase15SalesPayableBridge(input: {
   actor?: PostingActor;
 }): Promise<GoldenCoastAutomaticHadiResult["postings"][number]> {
   const freshStartEquity = await resolveFreshStartEquityAccount(input.tx, input.companyId);
-  const saleDigest = createHash("sha256").update(JSON.stringify(input.transfer)).digest("hex").slice(0, 32);
+  const saleDigest = sha256Hex(JSON.stringify(input.transfer)).slice(0, 32);
   const sale = {
     companyId: input.companyId,
     saleDate: input.saleDate,

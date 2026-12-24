@@ -8,7 +8,6 @@
  * locked and only unaccrued rows are taken, so a second run finds nothing; the
  * identity makes a replay of the same batch return the voucher already posted.
  */
-import { createHash } from "node:crypto";
 import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { propertyMonthlyLedger } from "@shared/schema";
 import type { DbTransaction } from "../../../db";
@@ -20,6 +19,7 @@ import {
   postErpVoucherTx,
   type ErpVoucherLine,
 } from "../../../services/accounting/erp-voucher-posting/erpVoucherPosting";
+import { sha256Hex } from "../../../lib/sha256";
 
 /** Who posts an accrual run, and from where (wave 18 A: audited in the posting transaction). */
 export interface RentAccrualPostingOptions {
@@ -146,7 +146,7 @@ export async function postAccrualPassTx(tx: DbTransaction, input: AccrualPassPos
   ) {
     throw new Error("RENTAL_ACCRUAL_ALREADY_POSTED_OR_ROW_CHANGED");
   }
-  const rowsKey = createHash("sha256").update(rowIds.join(",")).digest("hex").slice(0, 24);
+  const rowsKey = sha256Hex(rowIds.join(",")).slice(0, 24);
   const pricing = await accrualVoucherPricing(tx, input, locked);
   const posted = await postErpVoucherTx(tx, {
     companyId: input.companyId,

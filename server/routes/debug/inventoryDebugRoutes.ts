@@ -5,6 +5,7 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { inventory, locations, stockItems } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
 import { toMoney } from "../../lib/money";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerInventoryDebugRoutes(app: Express) {
   app.get(
@@ -15,7 +16,7 @@ export function registerInventoryDebugRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const { stockItemId } = req.params;

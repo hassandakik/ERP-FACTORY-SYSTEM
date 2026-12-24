@@ -21,6 +21,7 @@ import { writeAuditEvent } from "../../services/audit";
 import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
 import { assertUndoInCompany, ORPHAN_RETIREMENT_REASON, UndoOutsideCompanyError } from "./undoScope";
 import { registerPaymentReallocationRoutes } from "./registerPaymentReallocationRoutes";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // The client sends back the `snapshot` that POST /api/admin/repair-balances/apply returned
 // (ApplySnapshot in ./_helpers), so these shapes mirror what apply.ts builds.
@@ -100,7 +101,7 @@ export function registerBalanceRepairUndoRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId: number | undefined = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { snapshot, repairRunId } = (req.body ?? {}) as { snapshot?: unknown; repairRunId?: unknown };
         if (!snapshot || typeof snapshot !== "object") {
           return res.status(409).json({ code: "REPAIR_SNAPSHOT_MISSING", message: "No snapshot provided" });

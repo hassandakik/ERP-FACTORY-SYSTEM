@@ -22,6 +22,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const createTransporterInput = {
   query: emptyQuery,
@@ -39,7 +40,7 @@ export function registerFactoryTransporterRoutes(app: Express) {
   app.get("/api/factory/transporters", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const transporters = await db
         .select()
@@ -84,7 +85,7 @@ export function registerFactoryTransporterRoutes(app: Express) {
   app.get("/api/factory/transporters/:id", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const id = parseId(req.params.id);
       if (id === null) return res.status(400).json({ message: "Invalid id" });
 
@@ -135,7 +136,7 @@ export function registerFactoryTransporterRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { name, phone, notes } = validatedInput(req, createTransporterInput).body;
 
@@ -174,7 +175,7 @@ export function registerFactoryTransporterRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { txId } = validatedInput(req, deleteTransactionInput).params;
 
         const [tx] = await db
@@ -214,7 +215,7 @@ export function registerFactoryTransporterRoutes(app: Express) {
   app.get("/api/factory/transporter-accounts", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const accounts = await db
         .select({ id: ledgerAccounts.id, name: ledgerAccounts.name, accountType: ledgerAccounts.accountType })

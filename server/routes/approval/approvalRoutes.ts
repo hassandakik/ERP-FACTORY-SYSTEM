@@ -10,6 +10,7 @@ import { logAudit } from "../helpers/_helpers";
 import { createApprovalInput, reviewApprovalInput, approvalActionInput } from "./approvalRoutesHelpers";
 import { getSessionUserId } from "../../lib/requestContext";
 import { listMyApprovals, listCompanyApprovals } from "./approvalListHandlers";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerApprovalRoutes(app: Express) {
   // ── List all requests for company (Admin / Developer / Owner only) ──────────
@@ -22,7 +23,7 @@ export function registerApprovalRoutes(app: Express) {
   app.post("/api/approvals", requireAuth, validateRequest(createApprovalInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const userId = getSessionUserId(req);
       const username = req.session.username ?? "Unknown";
       const { actionType, targetTable, targetRecordId, targetIdentifier, payload, oldValue, newValue, amountValue } =
@@ -80,7 +81,7 @@ export function registerApprovalRoutes(app: Express) {
       const userId = getSessionUserId(req);
       const username = req.session.username ?? "Unknown";
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const id = parseInt(req.params.id);
       const [existing] = await db
         .select()
@@ -138,7 +139,7 @@ export function registerApprovalRoutes(app: Express) {
       const userId = getSessionUserId(req);
       const username = req.session.username ?? "Unknown";
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const id = parseInt(req.params.id);
       const [existing] = await db
         .select()
@@ -196,7 +197,7 @@ export function registerApprovalRoutes(app: Express) {
       const userId = getSessionUserId(req);
       const username = req.session.username ?? "Unknown";
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const id = parseInt(req.params.id);
       const [existing] = await db
         .select()
@@ -241,7 +242,7 @@ export function registerApprovalRoutes(app: Express) {
     try {
       const userId = getSessionUserId(req);
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const id = parseInt(req.params.id);
       const [existing] = await db
         .select()

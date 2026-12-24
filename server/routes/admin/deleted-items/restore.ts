@@ -36,6 +36,7 @@ import { syncContainerCommissionJournalTx } from "../../../services/factory/cont
 import { MixLifecycleRefusal } from "../../../services/factory/mixLifecycle";
 import { restoreDeletedVoucher } from "./restoreDeletedVoucher";
 import { restoreDeletedMixBatch } from "./restoreDeletedMixBatch";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const restoreInput = {
   // The handler parses the id itself (parseInt + isNaN).
@@ -61,7 +62,7 @@ export function registerDeletedItemsRestoreRoutes(app: Express) {
 
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         switch (type) {

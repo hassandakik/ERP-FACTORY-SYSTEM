@@ -1,7 +1,7 @@
-import { createHash } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { z } from "zod";
 import { enqueueOrderNotification } from "./onlineOrderNotificationMessage";
+import { sha256Hex } from "../../lib/sha256";
 
 const id = z.number().int().positive().max(2147483647);
 export const checkout = z
@@ -99,7 +99,7 @@ export async function reserveOnlineOrder(
   id.parse(company);
   const o = checkout.parse(input);
   o.items.sort((a, b) => a.variantId - b.variantId);
-  const hash = createHash("sha256").update(JSON.stringify(o)).digest("hex");
+  const hash = sha256Hex(JSON.stringify(o));
   return onlineOrderTransaction(pool, async (client) => {
     await client.query("SELECT pg_advisory_xact_lock($1::int,hashtext($2))", [company, o.phone]);
     if (authorize) await authorize(client, company, o.phone, o.requestId);

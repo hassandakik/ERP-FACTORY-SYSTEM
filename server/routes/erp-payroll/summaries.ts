@@ -12,6 +12,7 @@ import { storage } from "../../storage";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { voucherEntries, vouchers } from "@shared/schema";
 import { MoneyDecimal, sumMoney } from "../../lib/money";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerPayrollSummaryRoutes(app: Express) {
   // Get employees with calculated balances from transactions
@@ -20,7 +21,7 @@ export function registerPayrollSummaryRoutes(app: Express) {
     res.set("Cache-Control", "no-store");
     try {
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const employeesWithBalances = await storage.getEmployeesWithBalances(req.session.currentCompanyId);
@@ -34,7 +35,7 @@ export function registerPayrollSummaryRoutes(app: Express) {
   app.get("/api/payroll/worker-payments-summary", requireAuth, requireNonPOS, async (req, res) => {
     try {
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       // Get all employees of type Worker for current company

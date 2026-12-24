@@ -11,6 +11,7 @@ import { inventoryCutoverRefusal } from "../../../services/accounting/perpetualI
 import { restoreRepointedLinesTx } from "./repointDocumentLines";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // The handler parseInt-s logId and answers its own 400 for a non-number.
 const unmergeInput = {
@@ -32,7 +33,7 @@ export function registerStockUnmergeRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const userId = String(req.user?.id ?? req.session.userId ?? "");
 
         const logId = parseInt(req.params.logId);

@@ -14,6 +14,7 @@ import { ledgerAccounts, vouchers, voucherEntries } from "@shared/schema";
 import { eq, and, or, asc, isNull, isNotNull } from "drizzle-orm";
 import { toMoney } from "../../lib/money";
 import { ledgerPostingLeafCondition } from "../../services/accounting/postableLedgerAccountPolicy";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerLedgerAccountReadRoutes(app: Express) {
   app.get("/api/ledger-accounts", requireAuth, async (req, res) => {
@@ -22,7 +23,7 @@ export function registerLedgerAccountReadRoutes(app: Express) {
       const effectiveCompanyId = companyId ? parseInt(companyId as string) : req.session.currentCompanyId;
 
       if (!effectiveCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       // Picker consumers never need balances, audit timestamps or other account
@@ -96,7 +97,7 @@ export function registerLedgerAccountReadRoutes(app: Express) {
   app.get("/api/ledger-accounts/empty", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const allAccounts = await db
         .select()
@@ -136,7 +137,7 @@ export function registerLedgerAccountReadRoutes(app: Express) {
   app.get("/api/ledger-accounts/:id", requireAuth, async (req, res) => {
     try {
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const accountId = parseInt(req.params.id);

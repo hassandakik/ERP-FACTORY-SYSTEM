@@ -1,9 +1,9 @@
-import { createHash } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 
 import type { DbTransaction } from "../../db";
 import { writeAuditEvent } from "../audit/auditService";
 import { containers } from "@shared/schema";
+import { sha256Hex } from "../../lib/sha256";
 
 export type ContainerTrackingPatch = Partial<{
   eta: string;
@@ -49,7 +49,7 @@ export function containerTrackingRevision(row: TrackingRow): string {
     trackingLink: row.trackingLink,
     blDocs: row.blDocs,
   };
-  return createHash("sha256").update(JSON.stringify(snapshot)).digest("hex");
+  return sha256Hex(JSON.stringify(snapshot));
 }
 
 function validDay(value: string): boolean {

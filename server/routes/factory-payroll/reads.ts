@@ -20,6 +20,7 @@ import {
 } from "../../services/payroll/productionBonusPayrollServiceHelpers";
 
 import { refreshDraftPayrollBonuses } from "../../services/payroll/refreshDraftPayrollBonuses";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const emptyTotals = () => ({
   approved: 0,
@@ -115,7 +116,7 @@ export function registerFactoryPayrollReadRoutes(app: Express, requireAuth: Requ
   app.get("/api/factory/payroll/:id/summary", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const id = parseId(req.params.id);
       if (id === null) return res.status(400).json({ message: "Invalid id" });
 

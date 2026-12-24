@@ -12,6 +12,7 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import {} from "@shared/schema";
 import { sql } from "drizzle-orm";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerV5UnlinkedLoadingOrderRoutes(app: Express) {
   // ── GET /api/factory/v5/unlinked-loading-orders ───────────────────────────
@@ -21,7 +22,7 @@ export function registerV5UnlinkedLoadingOrderRoutes(app: Express) {
   app.get("/api/factory/v5/unlinked-loading-orders", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const raw = await db.execute(
         sql`SELECT

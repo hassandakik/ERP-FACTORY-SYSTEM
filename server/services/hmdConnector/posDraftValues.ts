@@ -1,5 +1,5 @@
-import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
+import { sha256Hex } from "../../lib/sha256";
 
 export function stable(value: unknown): string {
   const normalized = (child: unknown): unknown => {
@@ -13,9 +13,7 @@ export function stable(value: unknown): string {
     }
     return child;
   };
-  return createHash("sha256")
-    .update(JSON.stringify(normalized(value)))
-    .digest("hex");
+  return sha256Hex(JSON.stringify(normalized(value)));
 }
 
 export function quantity(value: string): string {

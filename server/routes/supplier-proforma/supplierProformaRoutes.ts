@@ -10,6 +10,7 @@ import { registerSupplierProformaExportRoutes } from "./registerSupplierProforma
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // Ids stay strings: the handler parses them with parseId and answers its own 400.
 const starProformaInput = {
@@ -36,7 +37,7 @@ function registerSupplierProformaStarRoutes(app: Express, requireAuth: RequestHa
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const supplierId = parseId(req.params.supplierId);
         const proformaId = parseId(req.params.proformaId);
         if (supplierId === null || proformaId === null) return res.status(400).json({ message: "Invalid id" });

@@ -1,7 +1,6 @@
 import { type FxSource, originalFxEntry } from "./originalFxEntry";
 import { hasInvalidPostedAmounts } from "./hasInvalidPostedAmounts";
 // Extracted from ./fxRevaluationCorrection.ts
-import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import type { VoucherEntryInsertFields } from "../account/accountingTypes";
 import {
@@ -13,6 +12,7 @@ import { postedFxRevaluationAdjustmentUsd } from "../shared/fxRevaluationAmount"
 import { FX_REVALUATION_RATE_CONVENTION } from "../fxRevaluationPosting";
 import type { loadFxCorrectionSource } from "./loadFxCorrectionSource";
 import { foreignPerUsd, FxCorrectionError } from "./loadFxCorrectionSource";
+import { sha256Hex } from "../../../lib/sha256";
 
 export type FxCorrectionLine = {
   accountKind: "ledger" | "bank" | "customer";
@@ -137,17 +137,15 @@ export function buildFxCorrectionPreview(
   };
   const previewKey = base.blockers.length
     ? null
-    : createHash("sha256")
-        .update(
-          JSON.stringify({
-            base,
-            originalEntries,
-            accounts: valuation.accounts,
-            rates: valuation.rates,
-            today,
-          })
-        )
-        .digest("hex");
+    : sha256Hex(
+        JSON.stringify({
+          base,
+          originalEntries,
+          accounts: valuation.accounts,
+          rates: valuation.rates,
+          today,
+        })
+      );
   const preview: FxCorrectionPreview = {
     ...base,
     status: previewKey ? "ready" : "blocked",

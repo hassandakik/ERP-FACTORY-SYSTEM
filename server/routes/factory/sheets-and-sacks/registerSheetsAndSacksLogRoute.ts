@@ -5,6 +5,7 @@ import { logger } from "../../../lib/logger";
 import { parseSheetsSacksLogRequest, readSheetsSacksLog } from "../../../services/factory/sheetsSacksLogQuery";
 import { requireAuth } from "../../../auth";
 import { getFactoryCompanyId } from "./factorySheetsAndSacksRoutesHelpers";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerSheetsAndSacksLogRoute(app: Express) {
   // ── GET /api/factory/sheets-sacks/log ─────────────────────────────────────
@@ -12,7 +13,7 @@ export function registerSheetsAndSacksLogRoute(app: Express) {
   app.get("/api/factory/sheets-sacks/log", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getFactoryCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const request = parseSheetsSacksLogRequest(companyId, req.query);
       if (!request) return res.status(400).json({ message: "Invalid column filters" });

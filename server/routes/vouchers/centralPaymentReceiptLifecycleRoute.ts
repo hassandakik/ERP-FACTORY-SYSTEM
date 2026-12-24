@@ -32,6 +32,7 @@ import {
   correctClosedPaymentReceiptTx,
   assertPaymentReceiptEditableTx,
 } from "../../services/vouchers/buildPaymentReceiptEditRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 export { buildLegacyPaymentReceiptEditTarget } from "./buildLegacyPaymentReceiptEditTarget";
 
 /** Only active Payment/Receipt -> active Payment/Receipt edits are served here; the rest stay on the legacy route. */
@@ -58,7 +59,7 @@ async function updateActivePaymentReceipt(req: Request, res: Response, next: Nex
     return;
   }
   if (!companyId) {
-    res.status(400).json({ message: "No company selected" });
+    sendNoCompanySelected(res);
     return;
   }
 

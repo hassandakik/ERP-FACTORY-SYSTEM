@@ -14,6 +14,7 @@ import { registerStockUnmergeRoutes } from "./registerStockUnmergeRoutes";
 
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // MergeHistoryCard sends both ids; the handler keeps its own required check.
 const historicalRestoreInput = {
@@ -29,7 +30,7 @@ export function registerStockMergeLogRoutes(app: Express) {
   app.get("/api/stock-items/merge-logs", requireAuth, requireNonPOS, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const logs = await db
         .select()
         .from(stockItemMergeLogs)
@@ -49,7 +50,7 @@ export function registerStockMergeLogRoutes(app: Express) {
   app.get("/api/stock-items/merge-logs/historical", requireAuth, requireNonPOS, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const rows = await db.execute(sql`
         SELECT
@@ -103,7 +104,7 @@ export function registerStockMergeLogRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { mergedItemId, keptItemId } = req.body;
         if (!mergedItemId || !keptItemId) {

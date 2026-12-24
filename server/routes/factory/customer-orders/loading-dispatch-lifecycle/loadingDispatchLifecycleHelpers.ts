@@ -3,7 +3,6 @@
  * lifecycle routes (loadingDispatchLifecycleRoutes.ts). Split out to keep that
  * route file under the source-size cap.
  */
-import { createHash } from "node:crypto";
 import type { Request, Response } from "express";
 import { factoryActionCapabilities } from "@shared/factoryActionCapabilities";
 import { getFactoryAccessState } from "../../../../lib/factoryAccessControl";
@@ -13,6 +12,7 @@ import { logger } from "../../../../lib/logger";
 import { compareFactoryLoadingDispatch } from "../loading-dispatch-order-reconciliation-data/loadingDispatchComparison";
 import { assessFactoryLoadingDispatchClose } from "./loadingDispatchClosePolicy";
 import type { loadFactoryLoadingDispatchComparisonSnapshot } from "../loadingDispatchComparisonRoutes";
+import { sha256Hex } from "../../../../lib/sha256";
 
 export type Raw = Record<string, unknown>;
 export type RequestScope = {
@@ -92,16 +92,14 @@ export function evaluate(snapshot: Exclude<LoadedSnapshot, { notFoundTrip: true 
   // Fingerprint just this trip's physical scan evidence. An unrelated
   // truck's activity or a removed legacy trip allocation cannot block closure.
   const scannedIds = new Set(snapshot.scans.filter((scan) => scan.dispatchId === id).map((scan) => scan.baleId));
-  const fingerprint = createHash("sha256")
-    .update(
-      JSON.stringify({
-        order: snapshot.order,
-        trip,
-        loaded: snapshot.loaded.filter((bale) => scannedIds.has(bale.baleId)),
-        scans: snapshot.scans.filter((scan) => scan.dispatchId === id),
-      })
-    )
-    .digest("hex");
+  const fingerprint = sha256Hex(
+    JSON.stringify({
+      order: snapshot.order,
+      trip,
+      loaded: snapshot.loaded.filter((bale) => scannedIds.has(bale.baleId)),
+      scans: snapshot.scans.filter((scan) => scan.dispatchId === id),
+    })
+  );
   return {
     dispatchId,
     dispatchNumber: trip.dispatchNumber,

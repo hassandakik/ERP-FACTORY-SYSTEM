@@ -16,11 +16,12 @@ import { toMoney } from "../../../../lib/money";
 import { loadEmployeeLedgerAmounts } from "../../../../services/accounting/employeeLedgerAmounts";
 import { validateRequest } from "../../../../lib/validateRequest";
 import { createEmployeeInput, updateEmployeeInput, deleteEmployeeInput } from "./employeeInput";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 export function registerFactoryEmployeeCrudRoutes(app: Express) {
   app.get("/api/factory/employees", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       res.set("Cache-Control", "no-store");
       const ledgerAmounts = await loadEmployeeLedgerAmounts(companyId);
@@ -55,7 +56,7 @@ export function registerFactoryEmployeeCrudRoutes(app: Express) {
   app.get("/api/factory/employees/:id", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const id = parseInt(req.params.id);
       if (isNaN(id)) return res.status(400).json({ message: "Invalid employee ID" });
@@ -86,7 +87,7 @@ export function registerFactoryEmployeeCrudRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { firstName, lastName, code, department, phone, monthlySalary, joinDate, active } = req.body;
         if (!firstName || !lastName) return res.status(400).json({ message: "First name and last name are required" });
@@ -148,7 +149,7 @@ export function registerFactoryEmployeeCrudRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseInt(req.params.id);
         if (isNaN(id)) return res.status(400).json({ message: "Invalid employee ID" });
@@ -190,7 +191,7 @@ export function registerFactoryEmployeeCrudRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseInt(req.params.id);
         if (isNaN(id)) return res.status(400).json({ message: "Invalid employee ID" });
@@ -217,7 +218,7 @@ function registerEmployeeStatementRoute(app: Express) {
   app.get("/api/factory/employees/:id/statement", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const id = parseInt(req.params.id);
       if (isNaN(id)) return res.status(400).json({ message: "Invalid employee ID" });

@@ -9,6 +9,7 @@ import { parseMoneyInput } from "../../lib/money";
 import { z } from "zod";
 import { emptyQuery, idParams, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
 import { readPosContainerItems } from "../../services/pos/readPosContainerItems";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // The departure-date editor sends exactly { portDepartureDate } (a YYYY-MM-DD string or null).
 const departureDateInput = {
@@ -81,7 +82,7 @@ async function canShowUnassignedContainers(context: PosTrackingContext): Promise
 async function resolvePosTrackingContext(req: Request, res: Response): Promise<PosTrackingContext | null> {
   const companyId = req.session.currentCompanyId;
   if (!companyId) {
-    res.status(400).json({ message: "No company selected" });
+    sendNoCompanySelected(res);
     return null;
   }
 

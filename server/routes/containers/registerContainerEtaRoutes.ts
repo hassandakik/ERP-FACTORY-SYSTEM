@@ -9,6 +9,7 @@ import { parseMoneyInput } from "../../lib/money";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // Each row is checked by containerTrackingImportRowSchema inside the handler,
 // which reports a bad row in `errors` rather than failing the import. A null,
@@ -85,7 +86,7 @@ export function registerContainerEtaRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
         if (isExistingRecordReadOnlyRole(req.session.currentRole ?? req.user?.role)) {
           return res.status(403).json({ message: "This role cannot edit existing containers" });

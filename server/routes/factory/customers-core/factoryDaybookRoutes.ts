@@ -13,6 +13,7 @@ import { factoryDaybookRoutesStep } from "./factoryDaybookRoutesStep";
 import { filterFactoryDaybookRows } from "./factoryDaybookRoutesFilter";
 import { enrichFactoryDaybookBaleStockRows } from "./factoryDaybookRoutesBaleStock";
 import { bonusVoucherExclusions } from "../shared/bonusDaybookVoucherExclusion";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryDaybookRoutes(app: Express) {
   // Live totals for visible Loading Started rows. Small, company-scoped response
@@ -20,7 +21,7 @@ export function registerFactoryDaybookRoutes(app: Express) {
   app.get("/api/factory/daybook/loading-amounts", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const rawOrderIds = req.query.orderIds;
       if (typeof rawOrderIds !== "string" || !/^\d+(,\d+)*$/.test(rawOrderIds)) {

@@ -18,6 +18,7 @@ import {
   savePriceListInput,
 } from "./customerProformaRouteSchemas";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryCustomerPriceListRoutes(app: Express) {
   // Destinations with a proforma or an explicitly saved destination price list.
@@ -28,7 +29,7 @@ export function registerFactoryCustomerPriceListRoutes(app: Express) {
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const customerId = parseInt(req.params.customerId, 10);
         if (!Number.isInteger(customerId) || customerId <= 0) {
           return res.status(400).json({ message: "Invalid customerId" });
@@ -67,7 +68,7 @@ export function registerFactoryCustomerPriceListRoutes(app: Express) {
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const customerId = parseInt(req.params.customerId, 10);
         if (isNaN(customerId)) return res.status(400).json({ message: "Invalid customerId" });
         // Existing customer-wide prices remain available to legacy price-list
@@ -113,7 +114,7 @@ export function registerFactoryCustomerPriceListRoutes(app: Express) {
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const customerId = parseInt(req.params.customerId, 10);
         const proformaId = parseInt(req.params.proformaId, 10);
         if (isNaN(customerId) || isNaN(proformaId)) return res.status(400).json({ message: "Invalid parameters" });
@@ -172,7 +173,7 @@ export function registerFactoryCustomerPriceListRoutes(app: Express) {
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const customerId = parseInt(req.params.customerId, 10);
         if (isNaN(customerId)) return res.status(400).json({ message: "Invalid customerId" });
         const lines: { articleCode: string; pricePerBale: string | number }[] = req.body;
@@ -225,7 +226,7 @@ export function registerFactoryCustomerPriceListRoutes(app: Express) {
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const customerId = parseInt(req.params.customerId, 10);
         if (isNaN(customerId)) return res.status(400).json({ message: "Invalid customerId" });
         const articleCode = req.params.articleCode;

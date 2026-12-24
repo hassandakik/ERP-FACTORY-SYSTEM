@@ -14,6 +14,7 @@ import { requireAuth } from "../../../auth";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { createLoadingInput } from "./customerProformaRouteSchemas";
 import { createLoadingFromProformaAtomically, CreateLoadingFromProformaError } from "./createLoadingAtomic";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryCustomerProformaLoadingRoutes(app: Express) {
   // Create a pending loading from a proforma — auto-adds matching bales from stock.
@@ -27,7 +28,7 @@ export function registerFactoryCustomerProformaLoadingRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const proformaId = validatedInput(req, createLoadingInput).params.id;
 

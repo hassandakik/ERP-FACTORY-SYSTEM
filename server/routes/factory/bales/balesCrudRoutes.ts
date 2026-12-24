@@ -22,6 +22,7 @@ import {
   validateRequest,
   type RequestSchemas,
 } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // The handler parses the id with parseId and keeps its own 400.
 const deleteBaleInput = { params: stringIdParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
@@ -48,7 +49,7 @@ function registerBaleRestoreAndDeleteRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseId(req.params.id);
         if (id === null) return res.status(400).json({ message: "Invalid id" });

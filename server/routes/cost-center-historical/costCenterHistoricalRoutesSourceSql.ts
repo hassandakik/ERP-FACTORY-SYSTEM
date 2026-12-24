@@ -1,5 +1,4 @@
 // Extracted from ./costCenterHistoricalRoutes.ts to keep that module under the source-size cap.
-import { createHash } from "node:crypto";
 import type { Request, Response } from "express";
 import type { PoolClient } from "pg";
 import { z } from "zod";
@@ -11,6 +10,7 @@ import {
 import { sumMoney, toMoney } from "../../lib/money";
 import { reversalPairSql } from "../cost-center-reporting/costCenterReportingRoutes";
 import { PRIVILEGED_ROLES } from "../../lib/privilegedRoles";
+import { sha256Hex } from "../../lib/sha256";
 
 export type SourceKind = "VOUCHER_ENTRY" | "FACTORY_DAYBOOK";
 
@@ -245,5 +245,5 @@ export function digest(rows: Entry[]): string {
     row.accountCode,
     row.sourceModule,
   ]);
-  return createHash("sha256").update(JSON.stringify(tuples)).digest("hex");
+  return sha256Hex(JSON.stringify(tuples));
 }

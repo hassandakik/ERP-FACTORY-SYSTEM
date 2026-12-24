@@ -1,5 +1,4 @@
 import { utcToday } from "../../lib/dateUtils";
-import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 
@@ -28,6 +27,7 @@ import {
   type BalanceEffect,
   type StockAdjustRequest,
 } from "./inventoryMutationSupport";
+import { sha256Hex } from "../../lib/sha256";
 
 export async function planStockAdjustDetailed(
   context: unknown,
@@ -49,7 +49,7 @@ export async function planStockAdjustDetailed(
   );
   if (canonical.status === "blocked") return canonical;
   const sourceRevision = revision({ companyId, request, canonical });
-  const operationId = `hmd-${createHash("sha256").update(sourceRevision).digest("hex").slice(0, 32)}`;
+  const operationId = `hmd-${sha256Hex(sourceRevision).slice(0, 32)}`;
   const voucherKey = inventoryMovementVoucherNumber({ companyId, sourceType: "quick-adjust", sourceId: operationId });
   const journals = canonical.journal
     ? [

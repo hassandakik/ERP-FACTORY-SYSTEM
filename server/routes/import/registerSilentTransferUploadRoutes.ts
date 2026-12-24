@@ -14,6 +14,7 @@ import { ownLocationIds } from "../helpers/companyOwnership";
 import { readExcel, sheetToJson, createWorkbook, jsonToSheet, writeWorkbook } from "../../excelHelper";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const silentTransferParseInput = {
   query: emptyQuery,
@@ -54,7 +55,7 @@ export function registerSilentTransferUploadRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 
         const { sourceLocationId, destinationLocationId } = req.body;

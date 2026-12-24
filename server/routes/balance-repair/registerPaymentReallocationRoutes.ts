@@ -10,6 +10,7 @@ import { propertyMonthlyLedger, propertyContracts, propertyPayments } from "../.
 import { eq, and, sql } from "drizzle-orm";
 import { parseNum } from "./_helpers";
 import { HADI_UNLINK_CONTRACT_IDS } from "../../services/rental/hadiRentalUnlinkPolicy";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // The handler's parseInt check stays, so the contract id is kept as a string.
 // client/src/pages/properties/property-rental/components/useLedgerViewState.tsx posts {}.
@@ -34,7 +35,7 @@ export function registerPaymentReallocationRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId: number | undefined = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const contractId = parseInt(req.params.contractId, 10);
         if (isNaN(contractId)) return res.status(400).json({ message: "Invalid contractId" });
 

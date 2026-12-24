@@ -19,6 +19,7 @@ import { isPropertiesInternalSourceReference, sharedRentalDisplayTab } from "./i
 import { toMoney } from "../../../lib/money";
 import { listRentalUnits } from "./listRentalUnits";
 import { loadRentalPaymentTotals } from "./loadRentalPaymentTotals";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerRentalUnitsReadRoutes(app: Express, ctx: RentalRoutesContext) {
   const { module, urlPrefix, tag } = ctx;
@@ -27,7 +28,7 @@ export function registerRentalUnitsReadRoutes(app: Express, ctx: RentalRoutesCon
     try {
       if (module === "PROPERTIES" && req.query.history === "ended") {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         res.setHeader("Cache-Control", "private, no-store");
         return res.json(await listFormerTenants(companyId));
       }

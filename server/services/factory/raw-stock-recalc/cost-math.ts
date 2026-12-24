@@ -1,5 +1,4 @@
 import Decimal from "decimal.js";
-import crypto from "crypto";
 import {
   factoryContainers,
   factoryRawStock,
@@ -8,6 +7,7 @@ import {
   factoryContainerOtherCharges,
 } from "@shared/schema";
 import { computeContainerLandedCost } from "../costing-engine/containerLandedCost";
+import { sha256Hex } from "../../../lib/sha256";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Precision helpers
@@ -147,7 +147,7 @@ export function computeRecalcFingerprint(inputs: RecalcFingerprintInputs): strin
     expectedCostPerKgUsd: next.costPerKgUsd,
     expectedFxUnresolved: next.fxUnresolved,
   };
-  return crypto.createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
+  return sha256Hex(JSON.stringify(canonical));
 }
 
 /** Loads all inputs needed to fingerprint one container. Returns null if the

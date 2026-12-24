@@ -13,6 +13,7 @@ import { requireAuth, requireNonPOS } from "../../../auth";
 import { requireFactoryPageAccess } from "../../../lib/factoryAccessControl";
 import { agentAccounts, freightAccounts } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // The handlers keep their own "accountId, accountType, and accountName are required" check.
 // The Agent Ledger page sends its numeric account id; the snapshot page sends a string.
@@ -46,7 +47,7 @@ export function registerAgentFreightAccountRoutes(app: Express) {
   const readPinnedAgents = async (req: Request, res: Response) => {
     try {
       const companyId = agentCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const rows = await db.select().from(agentAccounts).where(eq(agentAccounts.companyId, companyId));
       res.json(rows);
     } catch (error: unknown) {
@@ -59,7 +60,7 @@ export function registerAgentFreightAccountRoutes(app: Express) {
   const addPinnedAgent = async (req: Request, res: Response) => {
     try {
       const companyId = agentCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const { accountId, accountType, accountName } = req.body;
       if (!accountId || !accountType || !accountName)
         return res.status(400).json({ message: "accountId, accountType, and accountName are required" });
@@ -90,7 +91,7 @@ export function registerAgentFreightAccountRoutes(app: Express) {
   const removePinnedAgent = async (req: Request, res: Response) => {
     try {
       const companyId = agentCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const accountId = decodeURIComponent(req.params.accountId);
       await db
         .delete(agentAccounts)
@@ -122,7 +123,7 @@ export function registerAgentFreightAccountRoutes(app: Express) {
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = req.session.currentCompanyId || req.session.factoryCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const rows = await db.select().from(freightAccounts).where(eq(freightAccounts.companyId, companyId));
         res.json(rows);
       } catch (error: unknown) {
@@ -139,7 +140,7 @@ export function registerAgentFreightAccountRoutes(app: Express) {
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = req.session.currentCompanyId || req.session.factoryCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { accountId, accountType, accountName } = req.body;
         if (!accountId || !accountType || !accountName)
           return res.status(400).json({ message: "accountId, accountType, and accountName are required" });
@@ -166,7 +167,7 @@ export function registerAgentFreightAccountRoutes(app: Express) {
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = req.session.currentCompanyId || req.session.factoryCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const accountId = decodeURIComponent(req.params.accountId);
         await db
           .delete(freightAccounts)

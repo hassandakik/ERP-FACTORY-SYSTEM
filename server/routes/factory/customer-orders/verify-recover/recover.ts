@@ -23,6 +23,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 // The handler String()s each reference and keeps its non-empty check.
 const recoverBalesInput = {
@@ -58,7 +59,7 @@ export function registerOrderRecoverBalesRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!requireRecoveryRole(req, res)) return;
 
         const orderId = validatedInput(req, recoverBalesInput).params.id;
@@ -94,7 +95,7 @@ export function registerOrderRecoverBalesRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!requireRecoveryRole(req, res)) return;
 
         const orderId = validatedInput(req, autoRecoverBalesInput).params.id;

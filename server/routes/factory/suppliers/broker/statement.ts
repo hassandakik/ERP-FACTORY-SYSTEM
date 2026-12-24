@@ -23,6 +23,7 @@ import {
   loadFactorySupplierLedgerViews,
 } from "../balance/factorySupplierLedger";
 import { MoneyDecimal, toMoney, type MoneyInput } from "../../../../lib/money";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 /** A statement amount as a number for a worksheet cell. */
 const cell = (value: MoneyInput) => toMoney(value).toNumber();
@@ -64,7 +65,7 @@ export function registerSupplierBrokerStatementRoutes(app: Express) {
   app.get("/api/factory/suppliers/:id/broker-statement", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const brokerId = parseId(req.params.id);
       if (brokerId === null) return res.status(400).json({ message: "Invalid id" });
       const includeOtw = req.query.includeOtw === "true";
@@ -93,7 +94,7 @@ export function registerSupplierBrokerStatementRoutes(app: Express) {
   app.get("/api/factory/suppliers/:id/broker-statement/export", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const brokerId = parseId(req.params.id);
       if (brokerId === null) return res.status(400).json({ message: "Invalid id" });
       const includeOtw = req.query.includeOtw === "true";

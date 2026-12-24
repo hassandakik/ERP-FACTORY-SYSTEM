@@ -13,9 +13,10 @@ import {
   saveAttendanceBatch,
   type AttendanceBatchRecord,
 } from "./factoryAttendanceDailyBatch";
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 
-export function getFactoryCompanyId(req: import("express").Request): number | undefined {
-  return req.session.factoryCompanyId || req.session.currentCompanyId;
+export function getFactoryCompanyId(req: import("express").Request): number | null {
+  return resolveActiveCompanyId(req);
 }
 
 function attendanceChangeAudit(req: Request) {

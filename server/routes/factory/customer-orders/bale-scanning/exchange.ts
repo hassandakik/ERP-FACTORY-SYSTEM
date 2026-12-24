@@ -36,6 +36,7 @@ import {
 } from "../../../../lib/validateRequest";
 import { orderAnswer } from "../bookingInfo";
 import { readOrder } from "../../../../services/factory/customer-orders/readOrder";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 // The handler keeps its "orderBaleId and newBaleReference are required" check.
 const exchangeInput = {
@@ -56,7 +57,7 @@ export function registerOrderBaleExchangeRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const orderId = validatedInput(req, exchangeInput).params.id;
         const { orderBaleId, newBaleReference } = req.body;
@@ -205,7 +206,7 @@ export function registerOrderBaleExchangeRoutes(app: Express) {
   app.get("/api/factory/customer-orders/:id/bale-removals", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const orderId = parseId(req.params.id);
       if (orderId === null) return res.status(400).json({ message: "Invalid id" });
       const [order] = await db

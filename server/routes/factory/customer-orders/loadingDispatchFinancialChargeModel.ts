@@ -2,9 +2,9 @@
  * Phase 3: preview-only trip-charge arithmetic and input constraints.
  * No invoice, payable, stock, voucher, or customer balance postings.
  */
-import { createHash } from "node:crypto";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, sumMoney } from "../../../lib/money";
+import { sha256Hex } from "../../../lib/sha256";
 
 export type TripChargeKind = "BILLABLE" | "INTERNAL" | "DISCOUNT";
 export type ErpChargeType = "freight" | "surcharge" | "fumigation" | "documentCharges" | null;
@@ -127,7 +127,7 @@ export function tripChargeFingerprint(charges: readonly TripChargeRow[]): string
       c.lockedAt ?? null,
     ])
     .sort((a, b) => Number(a[0]) - Number(b[0]));
-  return createHash("sha256").update(JSON.stringify(normalized)).digest("hex");
+  return sha256Hex(JSON.stringify(normalized));
 }
 
 function exact(value: string): Decimal {

@@ -26,6 +26,7 @@ import {
   planAdvanceRecoveriesTx,
 } from "../../../../services/factory/employeeAdvancePosting";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 const numeric = z.union([z.number(), z.string()]);
 const text = z.string().nullable().optional();
@@ -65,7 +66,7 @@ export function registerFactoryEmployeeBulkPayrollRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { deposits, date, notes, effectiveDate } = req.body;
         if (!deposits || !Array.isArray(deposits) || deposits.length === 0) {

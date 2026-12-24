@@ -1,9 +1,9 @@
 // Extracted from ./historicalCurrencyRepairCenter.ts
-import crypto from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { pool } from "../../../db";
 import { normalizeOpeningBalanceCurrency } from "../openingBalanceCurrency";
 import { normalizeVoucherEntryAmounts } from "../currencyAmounts";
+import { sha256Hex } from "../../../lib/sha256";
 
 export type HistoricalRepairKind =
   "voucherEntry" | "ledger" | "bank" | "customer" | "supplier" | "employee" | "fixedAsset";
@@ -125,7 +125,7 @@ export const OPENING_CONFIG: Record<Exclude<HistoricalRepairKind, "voucherEntry"
 };
 
 export function stableFingerprint(value: unknown): string {
-  return crypto.createHash("sha256").update(JSON.stringify(value)).digest("hex");
+  return sha256Hex(JSON.stringify(value));
 }
 
 export function versionTag(row: Record<string, unknown>): string {

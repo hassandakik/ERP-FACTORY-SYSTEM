@@ -22,6 +22,7 @@ import { readBaleReimportWorkbook } from "./readBaleReimportWorkbook";
 import { prepareBaleReimportBatchTx } from "./prepareBaleReimportBatchTx";
 import { createReimportedBalesTx } from "./createReimportedBalesTx";
 import { factoryStockGroupCode } from "./factoryStockGroupCode";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerBaleReimportRoute(app: Express) {
   // Wave 18 C (owner decision): a spreadsheet creates stock value with no
@@ -40,7 +41,7 @@ export function registerBaleReimportRoute(app: Express) {
 
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const baleReimportWorkbook = await readBaleReimportWorkbook(res, req.file.buffer);
         if (baleReimportWorkbook.done) return baleReimportWorkbook.value;

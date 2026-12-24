@@ -17,6 +17,7 @@ import { parseId } from "../../lib/parseId";
 import { logger } from "../../lib/logger";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // The accounts screen saves the rule it loaded (the full row, or the
 // defaults with id: null) after editing it, so the row's own fields come back.
@@ -46,7 +47,7 @@ export function registerAccountWhatsappRoutes(app: Express) {
       const accountId = parseId(req.params.accountId);
       if (accountId === null) return res.status(400).json({ message: "Invalid id" });
       const companyId = req.session?.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const accountType = normalizeWhatsAppStatementAccountType(req.query.accountType);
       if (!accountType) return res.status(400).json({ message: "Unsupported account type" });
@@ -82,7 +83,7 @@ export function registerAccountWhatsappRoutes(app: Express) {
         const accountId = parseId(req.params.accountId);
         if (accountId === null) return res.status(400).json({ message: "Invalid id" });
         const companyId = req.session?.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const accountType = normalizeWhatsAppStatementAccountType(req.body.accountType);
         if (!accountType) return res.status(400).json({ message: "Unsupported account type" });

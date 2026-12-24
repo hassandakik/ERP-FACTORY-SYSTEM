@@ -10,6 +10,7 @@ import { storage } from "../../../storage";
 import { requireAuth } from "../../../auth";
 import {} from "@shared/schema";
 import {} from "drizzle-orm";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerStockItemHistoryRoutes(app: Express) {
   // Get stock item transactions (transfers and adjustments)
@@ -21,7 +22,7 @@ export function registerStockItemHistoryRoutes(app: Express) {
       }
 
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       // Verify stock item exists and belongs to current company
@@ -59,7 +60,7 @@ export function registerStockItemHistoryRoutes(app: Express) {
       }
 
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       // Verify stock item exists and belongs to current company
@@ -103,7 +104,7 @@ export function registerStockItemHistoryRoutes(app: Express) {
       }
 
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       // Verify stock item exists and belongs to current company

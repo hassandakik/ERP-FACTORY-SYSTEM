@@ -28,6 +28,7 @@ import {
 import { validateRequest, validatedInput } from "../../../../lib/validateRequest";
 import { deleteChargeInput, updateChargeInput } from "./orderChargesRoutesSchemas";
 import { orderAnswer } from "../bookingInfo";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 async function existingCustomerLedgerAccountId(customerId: number): Promise<number | null> {
   const [customer] = await db
@@ -49,7 +50,7 @@ export function registerOrderChargesRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { id: orderId, chargeId } = validatedInput(req, updateChargeInput).params;
 
@@ -162,7 +163,7 @@ export function registerOrderChargesRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { id: orderId, chargeId } = validatedInput(req, deleteChargeInput).params;
 

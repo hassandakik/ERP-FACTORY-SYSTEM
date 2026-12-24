@@ -16,6 +16,7 @@ import {
   sessionRetirementActor,
 } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { registerLocationSummaryReadRoutes } from "./registerLocationSummaryReadRoutes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const cleanupOrphanedChargesInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
@@ -33,7 +34,7 @@ export function registerLocationSummaryRoutes(app: Express) {
         // Wave 16 (A): the current company's live CHARGE vouchers only (it read
         // every company's), retired rather than hard-deleted.
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const chargeVouchers = await db
           .select()
           .from(vouchers)

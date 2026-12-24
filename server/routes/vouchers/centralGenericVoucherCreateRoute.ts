@@ -12,6 +12,7 @@ import { supportsCentralGenericVoucher } from "../../services/accounting/generic
 import { stockVoucherTypeRefusal } from "../../services/accounting/stockVoucherTypes";
 import { triggerIntercompanyNotifications } from "../intercompany-notification/intercompanyNotificationRoutes";
 import { getCurrentExchangeRate } from "../helpers/_helpers";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 function postingStatus(error: PostingValidationError): number {
   return error.code === "POSTING_IDEMPOTENCY_CORRUPT" ? 409 : 400;
@@ -26,7 +27,7 @@ async function createCentralGenericVoucher(req: Request, res: Response, next: Ne
 
   try {
     if (!companyId) {
-      res.status(400).json({ message: "No company selected" });
+      sendNoCompanySelected(res);
       return;
     }
 

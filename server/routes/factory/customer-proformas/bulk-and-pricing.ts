@@ -18,6 +18,7 @@ import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { applyAgreedPricesInput, applyProductionPricesInput } from "./customerProformaRouteSchemas";
 import { registerProformaBulkAndCatalogPricingRoutes } from "./registerProformaBulkAndCatalogPricingRoutes";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryCustomerProformaBulkPricingRoutes(app: Express) {
   registerProformaBulkAndCatalogPricingRoutes(app);
@@ -31,7 +32,7 @@ export function registerFactoryCustomerProformaBulkPricingRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { id } = validatedInput(req, applyAgreedPricesInput).params;
 
@@ -116,7 +117,7 @@ export function registerFactoryCustomerProformaBulkPricingRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { id } = validatedInput(req, applyProductionPricesInput).params;
 

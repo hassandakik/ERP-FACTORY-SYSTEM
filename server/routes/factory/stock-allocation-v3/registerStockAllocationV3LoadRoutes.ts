@@ -8,6 +8,7 @@ import { factoryV3Loads } from "@shared/schema";
 import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { createLoadInput, v3LoadActionInput, getCompanyId, getUserInfo } from "./stockAllocationV3RouteInputs";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 export { v3LoadActionInput, getCompanyId, getUserInfo } from "./stockAllocationV3RouteInputs";
 
 export function registerStockAllocationV3LoadRoutes(app: Express) {
@@ -18,7 +19,7 @@ export function registerStockAllocationV3LoadRoutes(app: Express) {
   app.get("/api/factory/v3/stock-overview", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const result = await db.execute(sql`
         WITH
@@ -90,7 +91,7 @@ export function registerStockAllocationV3LoadRoutes(app: Express) {
   app.get("/api/factory/v3/loads", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const statusFilter = req.query.status as string | undefined;
 
@@ -138,7 +139,7 @@ export function registerStockAllocationV3LoadRoutes(app: Express) {
   app.get("/api/factory/v3/loads/:id", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const id = parseId(req.params.id);
       if (id === null) return res.status(400).json({ message: "Invalid id" });
 
@@ -217,7 +218,7 @@ export function registerStockAllocationV3LoadRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { proformaId, loadName, expectedLoadDate, notes } = req.body;
         if (!proformaId || !loadName || !expectedLoadDate)
           return res.status(400).json({ message: "proformaId, loadName, and expectedLoadDate are required" });
@@ -254,7 +255,7 @@ export function registerStockAllocationV3LoadRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const id = parseId(req.params.id);
         if (id === null) return res.status(400).json({ message: "Invalid id" });
 

@@ -11,6 +11,7 @@ import { authorizeFactoryPageAccess, sendFactoryAccessDenied } from "../../../li
 import { mergeActiveMatrixOrder } from "./monthly-production-order";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // client/src/pages/factory/monthly-production-matrix/useFactoryMonthlyProductionMatrixState.tsx sends { productIds }.
 // The handler answers a missing or malformed list with its own message.
@@ -34,7 +35,7 @@ const getSavedOrder = (extra: unknown): number[] => {
 export function registerFactoryMonthlyProductionMatrixRoutes(app: Express) {
   app.get("/api/factory/monthly-production-matrix", requireAuth, async (req: Request, res: Response) => {
     const companyId = companyFor(req);
-    if (!validCompany(companyId)) return res.status(400).json({ message: "No company selected" });
+    if (!validCompany(companyId)) return sendNoCompanySelected(res);
     const access = await authorizeFactoryPageAccess(req, "factory/monthly-production-matrix");
     if (!access.allowed) return sendFactoryAccessDenied(res, access);
     try {
@@ -93,7 +94,7 @@ export function registerFactoryMonthlyProductionMatrixRoutes(app: Express) {
     validateRequest(matrixOrderInput),
     async (req: Request, res: Response) => {
       const companyId = companyFor(req);
-      if (!validCompany(companyId)) return res.status(400).json({ message: "No company selected" });
+      if (!validCompany(companyId)) return sendNoCompanySelected(res);
       const access = await authorizeFactoryPageAccess(req, "factory/monthly-production-matrix");
       if (!access.allowed) return sendFactoryAccessDenied(res, access);
       const ids: unknown = req.body?.productIds;

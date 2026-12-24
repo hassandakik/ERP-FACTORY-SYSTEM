@@ -25,6 +25,7 @@ import {
 } from "@shared/schema";
 import { eq, and, sql, isNull } from "drizzle-orm";
 import { getMonthlyData, getStockSummary, getExpenseBreakdown } from "../../services/stats/dashboardStatsService";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function enhanceSalesReportItem<
   T extends {
@@ -82,7 +83,7 @@ export function registerStatsMonthlyDataRoutes(app: Express) {
   app.get("/api/stats/monthly-data", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       res.json(await getMonthlyData(companyId));
     } catch (error: unknown) {
       sendHttpError(res, error);
@@ -92,7 +93,7 @@ export function registerStatsMonthlyDataRoutes(app: Express) {
   app.get("/api/stats/stock-summary", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       res.json(await getStockSummary(companyId));
     } catch (error: unknown) {
       sendHttpError(res, error);
@@ -102,7 +103,7 @@ export function registerStatsMonthlyDataRoutes(app: Express) {
   app.get("/api/stats/expense-breakdown", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       // Optional period (wave 17 A), inclusive, YYYY-MM-DD.
       const range: { startDate?: string; endDate?: string } = {};
       for (const key of ["startDate", "endDate"] as const) {
@@ -133,7 +134,7 @@ function registerSalesReport(app: Express) {
   app.get("/api/sales-report", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const access = await requireErpFinancialReportAccess(req, res, "sales");
       if (!access) return;

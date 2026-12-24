@@ -1,13 +1,13 @@
 import { pinnedDbClient } from "../../lib/pinnedDbClient";
-import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { canonical, type Actor, type Json } from "hmd-system-connector/security";
 import type { PoolClient, QueryResultRow } from "pg";
 import { connectorTransaction } from "./connectorTransaction";
 import { writeAuditEvent } from "../audit/auditService";
+import { sha256Hex } from "../../lib/sha256";
 
 export function digest(value: unknown) {
-  return createHash("sha256").update(JSON.stringify(value)).digest("hex");
+  return sha256Hex(JSON.stringify(value));
 }
 export function exact(value: string, scale = 2) {
   const d = new Decimal(value);

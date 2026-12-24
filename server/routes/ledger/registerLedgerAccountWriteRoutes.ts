@@ -14,6 +14,7 @@ import { registerLedgerAccountUpdateRoutes } from "./registerLedgerAccountUpdate
 import { createLedgerAccountTx, LedgerAccountCreateRefusal } from "./ledgerAccountCreate";
 import { capturePcLedgerAccountCreateTx } from "./ledgerAccountPcCapture";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerLedgerAccountWriteRoutes(app: Express) {
   app.post(
@@ -25,7 +26,7 @@ export function registerLedgerAccountWriteRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
         const parsed = insertLedgerAccountSchema.parse(req.body);
         if (parsed.companyId !== companyId) {
@@ -70,7 +71,7 @@ export function registerLedgerAccountWriteRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
         const { accountIds, parentId } = req.body ?? {};
         if (!Array.isArray(accountIds) || accountIds.length === 0) {

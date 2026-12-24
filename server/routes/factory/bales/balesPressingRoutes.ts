@@ -25,6 +25,8 @@ import {
   QUANTITY_MESSAGE,
   parseBaleQuantity,
 } from "./registerBaleBatchCreationRoutes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 export function registerBalesPressingRoutes(app: Express) {
   registerFactoryMixBatchRoutes(app);
@@ -36,8 +38,8 @@ export function registerBalesPressingRoutes(app: Express) {
     validateRequest(createAndPrintInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { productId, weightPerBale } = req.body;
         const quantity = parseBaleQuantity(req.body.quantity);
@@ -134,8 +136,8 @@ export function registerBalesPressingRoutes(app: Express) {
 
   app.get("/api/factory/pressing-batches", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const batches = await db
         .select({
@@ -201,8 +203,8 @@ export function registerBalesPressingRoutes(app: Express) {
 
   app.get("/api/factory/pressing-batches/:id", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const id = parseId(req.params.id);
 

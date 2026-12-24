@@ -62,12 +62,13 @@ import {
 } from "@shared/schema";
 import { eq, inArray } from "drizzle-orm";
 import type { CompanyScopedTable } from "../../../types/companyScopedTable";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryCompanyExportRoutes(app: Express) {
   app.get("/api/factory/export-company-data", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       // CompanyScopedTable constrains the argument to a table that actually
       // carries a companyId column, so a table without one is a compile error

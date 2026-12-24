@@ -27,6 +27,7 @@ import {
   validateRequest,
   type RequestSchemas,
 } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // The handlers still re-parse with insertCustomerSchema; these schemas only
 // add unknown-field rejection. companyId comes from the session on create.
@@ -55,7 +56,7 @@ export function registerFactoryCustomerCrudRoutes(app: Express) {
   app.get("/api/factory/customers", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const scope = and(eq(customers.companyId, companyId), sql`${customers.deletedAt} IS NULL`);
       // Balances are worked out for the rows being sent only.
@@ -117,7 +118,7 @@ export function registerFactoryCustomerCrudRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const customer = await customerService.create(companyId, req.body, getCustomerAuditActor(req));
         res.status(201).json(customer);
@@ -138,7 +139,7 @@ export function registerFactoryCustomerCrudRoutes(app: Express) {
         if (isNaN(customerId)) return res.status(400).json({ message: "Invalid customer ID" });
 
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         // Another company's customer answers exactly like a missing one.
         const [existing] = await db
@@ -190,7 +191,7 @@ export function registerFactoryCustomerCrudRoutes(app: Express) {
         if (isNaN(customerId)) return res.status(400).json({ message: "Invalid customer ID" });
 
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         // Another company's customer answers exactly like a missing one.
         const [existing] = await db
@@ -223,7 +224,7 @@ export function registerFactoryCustomerCrudRoutes(app: Express) {
         const customerId = parseInt(req.params.id);
         if (isNaN(customerId)) return res.status(400).json({ message: "Invalid customer ID" });
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         // Another company's customer answers exactly like a missing one.
         const [existing] = await db
@@ -250,7 +251,7 @@ export function registerFactoryCustomerCrudRoutes(app: Express) {
   app.get("/api/factory/customers/deleted", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const deletedScope = and(eq(customers.companyId, companyId), sql`${customers.deletedAt} IS NOT NULL`);
       return await sendBoundedList(req, res, {

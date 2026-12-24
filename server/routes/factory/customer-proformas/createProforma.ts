@@ -17,6 +17,7 @@ import { syncProformaReservations } from "../stock-allocation-v2/_stockReservati
 import { normalizeProformaDestination } from "./destination";
 import { customerBelongsToCompany } from "./_helpers";
 import { createProformaInput } from "./customerProformaRouteSchemas";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryCustomerProformaCreateRoute(app: Express) {
   app.post(
@@ -26,7 +27,7 @@ export function registerFactoryCustomerProformaCreateRoute(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const parsed = insertCustomerProformaSchema.parse({ ...req.body, companyId });
         if (req.body.destination !== undefined) {

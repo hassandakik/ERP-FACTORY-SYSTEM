@@ -20,6 +20,7 @@ import {
   validateRequest,
   type RequestSchemas,
 } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const deleteWasteDispatchInput = {
   params: stringIdParams,
@@ -47,7 +48,7 @@ function registerWasteDispatchRoutes(app: Express) {
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const dispatchId = parseInt(req.params.id);
         if (isNaN(dispatchId)) return res.status(400).json({ message: "Invalid dispatch id" });

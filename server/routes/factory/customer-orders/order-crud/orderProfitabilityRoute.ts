@@ -14,12 +14,13 @@ import { logger } from "../../../../lib/logger";
 import { parseId } from "../../../../lib/parseId";
 import { toMoney } from "../../../../lib/money";
 import { getExportPriceVisibility } from "../../../../helpers/exportVisibility";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export function registerOrderProfitabilityRoute(app: Express): void {
   app.get("/api/factory/customer-orders/:id/profitability", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const id = parseId(req.params.id);
       if (id === null) return res.status(400).json({ message: "Invalid id" });

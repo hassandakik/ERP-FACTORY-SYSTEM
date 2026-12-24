@@ -40,14 +40,16 @@ import {
   withCatalogueDetails,
   type ProformaRow,
 } from "./proformaReadModel";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
   // Authoritative capacity read contract. Keep the summary list compact; screens
   // that need live progress fetch this one snapshot instead of re-deriving it.
   app.get("/api/factory/customer-proformas/:id/capacity", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
       const proformaId = parseId(req.params.id);
       if (proformaId === null) return res.status(400).json({ message: "Invalid id" });
       const currentOrderId = parseOptionalId(req.query.currentOrderId);
@@ -95,8 +97,8 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
   /* Single proforma by ID — used by EditProformaV5Drawer and lazy detail readers. */
   app.get("/api/factory/customer-proformas/:id", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
       const id = parseId(req.params.id);
       if (id === null) return res.status(400).json({ message: "Invalid id" });
       const reportAccess = await requireFactoryReportReadAccess(req, res, companyId, { comparisonKind: "proforma" });
@@ -161,8 +163,8 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
     validateRequest(updateProformaInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { params, body } = validatedInput(req, updateProformaInput);
         const { id } = params;
@@ -215,8 +217,8 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
     validateRequest(deleteProformaInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { id } = validatedInput(req, deleteProformaInput).params;
 

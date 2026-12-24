@@ -21,6 +21,7 @@ import { snapshotNativePayrollRows } from "../../services/payroll/nativePayrollR
 import { ZambiaVoucherRateError } from "../../services/accounting/zambia/zambiaVoucherRatePolicy";
 import { payrollItemRows, payrollDeductionOf } from "../../services/payroll/payrollRunItems";
 import { registerPayrollRunUpdateRoutes } from "./registerPayrollRunUpdateRoutes";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 type PayrollRunRow = typeof erpPayrollRuns.$inferSelect;
 
@@ -64,7 +65,7 @@ export function registerPayrollRunRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { date, notes, items } = req.body;
         if (!date || !Array.isArray(items) || items.length === 0)
           return res.status(400).json({ message: "date and items are required" });
@@ -98,7 +99,7 @@ export function registerPayrollRunRoutes(app: Express) {
       const paramCompanyId = req.query.companyId ? parseInt(req.query.companyId as string) : null;
       const sessionCompanyId = req.session.currentCompanyId;
       const companyId = paramCompanyId || sessionCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       // Validate that the requesting user has access to this company
       if (paramCompanyId && paramCompanyId !== sessionCompanyId) {

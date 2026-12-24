@@ -11,12 +11,13 @@ import {
   type PageRow,
   type ProformaDetail,
 } from "./factoryStockAllocationV5PaginationRoutesTypes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 /** Company, filters and paging of one paginated stock-allocation request. */
 export function stockAllocationV5RequestStep1(req: Request, res: Response) {
   const session = req.session;
   const companyId = session.factoryCompanyId || session.currentCompanyId;
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   const productFilter = queryText(req.query.productFilter);
   const customerFilter = queryText(req.query.customerFilter);

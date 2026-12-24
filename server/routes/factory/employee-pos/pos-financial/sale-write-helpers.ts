@@ -8,6 +8,7 @@ import { FactoryPosSaleRefusalError } from "../../../../services/accounting/fact
 import { updateFactoryPosSale } from "../../../../services/factory/factoryPosSale/factoryPosSaleUpdate";
 import { updateFactoryPosSaleInput } from "./saleInputSchemas";
 import { sendSaleError } from "./sendSaleError";
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 
 export function registerPosSaleUpdateRoute(app: Express) {
   // PUT /api/factory/pos/sales/:id — edit an existing factory POS sale
@@ -18,7 +19,7 @@ export function registerPosSaleUpdateRoute(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const sale = await updateFactoryPosSale({
-          companyId: req.session.factoryCompanyId || req.session.currentCompanyId,
+          companyId: resolveActiveCompanyId(req) ?? undefined,
           saleId: parseInt(req.params.id),
           body: req.body,
           session: req.session,

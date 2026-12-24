@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { mayManageOnlineOrders } from "../../services/retail/onlineOrderStaffInbox";
 import { fulfillOnlineOrderTx } from "../../services/retail/onlineOrderFulfillment";
@@ -38,6 +37,7 @@ import {
 import { aggregateRetailCartItems } from "../../services/retail/retailStockMath";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { saleInput } from "./registerRetailCartRoutes";
+import { sha256Hex } from "../../lib/sha256";
 
 export function registerRetailSaleCreateRoutes(app: Express) {
   app.post("/api/pos/retail/sales", requireAuth, validateRequest(saleInput), async (req, res) => {
@@ -198,12 +198,7 @@ export function registerRetailSaleCreateRoutes(app: Express) {
       };
       const result = await db.transaction((tx) =>
         body.onlineOrderId
-          ? fulfillOnlineOrderTx(
-              tx,
-              body.onlineOrderId,
-              createHash("sha256").update(JSON.stringify(body)).digest("hex"),
-              input
-            )
+          ? fulfillOnlineOrderTx(tx, body.onlineOrderId, sha256Hex(JSON.stringify(body)), input)
           : createRetailSaleInTx(tx, input)
       );
 

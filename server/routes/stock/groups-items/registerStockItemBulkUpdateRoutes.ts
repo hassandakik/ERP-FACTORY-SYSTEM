@@ -18,6 +18,7 @@ import {
   upsertLocationPriceTx,
 } from "../../../services/inventory/stockItemEditCapture";
 import { getSessionUserId } from "../../../lib/requestContext";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerStockItemBulkUpdateRoutes(app: Express) {
   // Bulk update selling prices by barcode (global or location-specific)
@@ -29,7 +30,7 @@ export function registerStockItemBulkUpdateRoutes(app: Express) {
     async (req, res) => {
       try {
         if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const { prices } = req.body;
@@ -148,7 +149,7 @@ export function registerStockItemBulkUpdateRoutes(app: Express) {
     async (req, res) => {
       try {
         if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const { openingBalances } = req.body;
@@ -241,7 +242,7 @@ export function registerStockItemBulkUpdateRoutes(app: Express) {
     async (req, res) => {
       try {
         if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         // Find all stock items with UOM = "bale" for current company (case-insensitive)

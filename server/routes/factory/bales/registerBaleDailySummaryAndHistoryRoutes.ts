@@ -11,6 +11,7 @@ import { resultRows } from "../../../lib/queryResult";
 import { toMoney } from "../../../lib/money";
 import { sqlArray } from "../../../lib/sqlArray";
 import { sql } from "drizzle-orm";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerBaleDailySummaryAndHistoryRoutes(app: Express) {
   // Lightweight daily summary — counts and weights by category for a single date.
@@ -18,7 +19,7 @@ export function registerBaleDailySummaryAndHistoryRoutes(app: Express) {
   app.get("/api/factory/bales/daily-summary", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const { date } = req.query as Record<string, string>;
       if (!date) return res.status(400).json({ message: "date is required (YYYY-MM-DD)" });
 
@@ -44,7 +45,7 @@ export function registerBaleDailySummaryAndHistoryRoutes(app: Express) {
   app.get("/api/factory/bales/stock-entry-history", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const userRole = resolveCurrentRole(req);
       const isPrivileged = ["Admin", "Owner", "Manager", "Developer"].includes(userRole);

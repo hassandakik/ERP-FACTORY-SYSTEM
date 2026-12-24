@@ -14,6 +14,7 @@ import { getPartyBalances } from "../../services/accounting/balances/ledgerBalan
 import { vouchers } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { eq, and, or, desc, sql, isNull, inArray } from "drizzle-orm";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerAccountPayableRoutes(app: Express) {
   // Get payable accounts (creditors - suppliers with a Cr balance), from the one
@@ -23,7 +24,7 @@ export function registerAccountPayableRoutes(app: Express) {
   app.get("/api/accounts/payables", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const { parties } = await getPartyBalances(db, { companyId, kind: "supplier" });
       const ids = parties.map((party) => party.id).filter((id): id is number => id !== null);
@@ -70,7 +71,7 @@ export function registerAccountPayableRoutes(app: Express) {
   app.get("/api/vouchers/search", requireAuth, async (req, res) => {
     try {
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       const q = ((req.query.q as string) || "").trim();
       if (!q) return res.json([]);

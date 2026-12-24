@@ -24,6 +24,7 @@ import { buildLoadingSummary, getCompanyId } from "./_helpers";
 import { isFactorySessionLocation } from "../../helpers/companyOwnership";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // parseId() still checks the id. locationId goes through
 // isFactorySessionLocation (Number) and parseInt.
@@ -45,7 +46,7 @@ export function registerInvoiceLoadingSessionRoutes(app: Express) {
   app.get("/api/factory/invoices/:invoiceId/loading-summary", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const invoiceId = parseId(req.params.invoiceId);
 
@@ -74,7 +75,7 @@ export function registerInvoiceLoadingSessionRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const invoiceId = parseId(req.params.invoiceId);
 

@@ -19,6 +19,7 @@ import { registerChatbotTransactionSearchRoutes } from "./registerChatbotTransac
 import { forwardStockTransfer } from "./forwardStockTransfer";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const numberish = z.union([z.number(), z.string()]);
 
@@ -60,7 +61,7 @@ export function registerChatbotTransactionRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         const userId = req.session.userId;
-        if (!companyId || !userId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId || !userId) return sendNoCompanySelected(res);
 
         const denied = await requireAIActionPermission(req, "write");
         if (denied) return res.status(denied.code).json({ message: denied.message });

@@ -13,6 +13,7 @@ import { hasZeroOpeningBalance, posCustomerAccessText } from "@shared/posCustome
 import { eq, and } from "drizzle-orm";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // The handler still parses the body with insertCustomerSchema (companyId comes
 // from the session), so every customer field stays optional here and keeps its
@@ -37,7 +38,7 @@ export function registerPosCustomerRoutes(app: Express): void {
   app.get("/api/pos/customers", requireAuth, requirePosCustomerPermission, async (req, res) => {
     try {
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       // The one balance engine's customer closing, as /api/customers/stats and
@@ -60,7 +61,7 @@ export function registerPosCustomerRoutes(app: Express): void {
       try {
         const access = await getActiveCompanyPermissionContext(req);
         if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         if (hasRolePermission(access.role, "pos.terminal") && !hasZeroOpeningBalance(req.body?.openingBalance)) {
@@ -152,7 +153,7 @@ export function registerPosCustomerRoutes(app: Express): void {
   app.get("/api/pos/customers/:id/transactions", requireAuth, requirePosCustomerPermission, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const customerId = parseInt(req.params.id);
       if (isNaN(customerId)) return res.status(400).json({ message: "Invalid customer ID" });

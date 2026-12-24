@@ -12,6 +12,7 @@ import { factoryWorkers, employees } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { registerWorkersAttendanceReportRoute } from "./registerWorkersAttendanceReportRoute";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerEmployeeAttendanceRoutes(app: Express) {
   registerPayrollBreakdownRoute(app);
@@ -23,7 +24,7 @@ function registerPayrollBreakdownRoute(app: Express) {
   app.get("/api/factory/net-position/payroll-breakdown", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       res.setHeader("Cache-Control", "private, no-store");
       const scope = await resolveFactoryNetPositionAsOf(Number(companyId), req.query.asOf);
@@ -58,7 +59,7 @@ function registerMonthlySalarySummaryRoute(app: Express) {
   app.get("/api/factory/monthly-salary-summary", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const dateParam =
         typeof req.query.date === "string" && req.query.date.match(/^\d{4}-\d{2}-\d{2}$/) ? req.query.date : null;

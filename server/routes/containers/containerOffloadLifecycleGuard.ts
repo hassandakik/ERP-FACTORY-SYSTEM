@@ -5,6 +5,7 @@ import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { collectContainerOffloadParentAgentIds } from "../../services/containers/containerOffloadLifecyclePolicy";
 import { validateContainerOffloadRequest } from "./validateContainerOffloadRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 function uniquePositiveIds(values: unknown[]): number[] {
   return [...new Set(values.map(Number).filter((value) => Number.isInteger(value) && value > 0))].sort(
@@ -15,7 +16,7 @@ async function guardContainerOffload(req: Request, res: Response, next: NextFunc
   const companyId = Number(req.session?.currentCompanyId);
   const hasCompanySelected = () => !Number.isInteger(companyId) || companyId <= 0;
   if (hasCompanySelected()) {
-    res.status(400).json({ message: "No company selected" });
+    sendNoCompanySelected(res);
     return;
   }
   const containerId = Number(req.params.id);

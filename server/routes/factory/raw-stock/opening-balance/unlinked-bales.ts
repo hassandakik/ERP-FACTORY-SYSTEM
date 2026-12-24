@@ -13,13 +13,14 @@ import { requireAuth } from "../../../../auth";
 import { factoryBales } from "@shared/schema";
 import { eq, and, desc, sql, count } from "drizzle-orm";
 import { sendBoundedList } from "../../../../lib/sqlListPage";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export function registerRawStockUnlinkedBaleRoutes(app: Express) {
   // Get all bales with no mix batch link (unlinked / not yet sourced from raw stock)
   app.get("/api/factory/bales/unlinked", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const scope = and(
         eq(factoryBales.companyId, companyId),

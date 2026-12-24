@@ -14,6 +14,7 @@ import { requireAuth } from "../../../auth";
 import { sql } from "drizzle-orm";
 import { resultRows } from "../../../lib/queryResult";
 import { loadV5StockAllocation } from "./loadV5StockAllocation";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerV5StockAllocationRoutes(app: Express) {
   registerV5StockAllocationRoute(app);
@@ -69,7 +70,7 @@ function registerV5StockAllocationSummaryRoute(app: Express) {
   app.get("/api/factory/v5/stock-allocation/summary", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const [inStockRaw, inLoadingRaw, expectedRaw] = await Promise.all([
         db.execute(

@@ -22,6 +22,7 @@ import type Decimal from "decimal.js";
 import { registerStockEntryRoute } from "./registerStockEntryRoute";
 import { validateRequest } from "../../../lib/validateRequest";
 import { baleImportInput } from "./stockEntryRoutesSchemas";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryStockEntryRoutes(app: Express) {
   registerStockEntryRoute(app);
@@ -40,7 +41,7 @@ function registerBaleStockImportRoute(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { erpLocationId, bales } = req.body;
         if (!erpLocationId) return res.status(400).json({ message: "Location is required" });

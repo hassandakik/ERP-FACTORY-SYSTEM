@@ -35,6 +35,7 @@ import {
   publicStockTransferCreateHeader,
 } from "../../services/inventory/stock-transfer-charges/chargedTransferCreation";
 import { readAuthorizedStockTransferCharges } from "./stockTransferChargeRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export async function resolvePosTransferRecipientLocationId(req: Request): Promise<number | null> {
   const context = await getActiveCompanyPermissionContext(req);
@@ -97,7 +98,7 @@ export async function executeStockTransferCreate(
   if (startsNewTransfer(voucherId, sourceLocationId, items)) {
     const checkCompany = async () => {
       if (!companyId) {
-        return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+        return { done: true as const, value: sendNoCompanySelected(res) };
       }
 
       if (!destinationLocationId) {

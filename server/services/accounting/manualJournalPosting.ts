@@ -1,8 +1,9 @@
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import Decimal from "decimal.js";
 import type { VoucherEntryInsertFields } from "./account/accountingTypes";
 import { PostingValidationError, type CentralPostingRequest, type PostingActor } from "./centralPostingEngine";
 import { normalizeVoucherEntryAmounts } from "./currencyAmounts";
+import { sha256Hex } from "../../lib/sha256";
 
 const ACCOUNT_TARGET_BY_TYPE = {
   ledger: "ledgerAccountId",
@@ -117,19 +118,17 @@ function postingFingerprint(input: {
     narration: entry.narration ?? null,
   }));
 
-  return createHash("sha256")
-    .update(
-      JSON.stringify({
-        companyId: input.companyId,
-        voucherDate: input.voucherDate,
-        notes: input.notes,
-        currency: input.currency,
-        exchangeRate: input.exchangeRate,
-        effectiveDate: input.effectiveDate,
-        entries: canonicalEntries,
-      })
-    )
-    .digest("hex");
+  return sha256Hex(
+    JSON.stringify({
+      companyId: input.companyId,
+      voucherDate: input.voucherDate,
+      notes: input.notes,
+      currency: input.currency,
+      exchangeRate: input.exchangeRate,
+      effectiveDate: input.effectiveDate,
+      entries: canonicalEntries,
+    })
+  );
 }
 
 export function buildManualJournalPostingRequest(input: BuildManualJournalPostingInput): BuiltManualJournalPosting {

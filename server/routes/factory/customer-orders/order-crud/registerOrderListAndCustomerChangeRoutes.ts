@@ -26,6 +26,7 @@ import {
 } from "../../../../lib/validateRequest";
 import { getSessionUserId } from "../../../../lib/requestContext";
 import { loadTripColumns } from "../../../../services/factory/customer-orders/order-crud/loadTripColumns";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 // The handler's parseId keeps its own "Valid order and customer IDs required" check.
 const changeCustomerInput = {
@@ -56,7 +57,7 @@ export function registerOrderListAndCustomerChangeRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!canReassignLoading(req)) {
           return res.status(403).json({ message: "Only Admin, Owner or Developer can reassign loadings" });
         }
@@ -137,7 +138,7 @@ export function registerOrderListAndCustomerChangeRoutes(app: Express) {
   app.get("/api/factory/customer-orders", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const conditions = [eq(customerOrders.companyId, companyId), isNull(customerOrders.deletedAt)];
       const queryCustomerId = parseOptionalId(req.query.customerId);

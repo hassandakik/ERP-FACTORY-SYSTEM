@@ -20,10 +20,12 @@ The check, the guide, and a module map that is tested against the real folders.
 | Done | Small helpers: `isRecord`, route ids, paging, old aliases | 1 `isRecord` left on purpose | Page sizes and the wider input the permission guards accept are unchanged. `chatRedaction.ts` skips dates and is pinned by the HMD connector audit, so it stays. |
 | Done | Summary cards, print windows | 15 cards and 7 windows left on purpose | The cards left are thin wrappers around `StatCard`, a list panel and a row of small counters. The windows left print labels and receipts, which keep their own layout. |
 | Done | Number display: plain, fixed-decimal, quantity, kg and US dollar amounts | 40 copies removed | `lib/format` has `formatFixed`, `formatQuantity` and `formatKg`; `lib/moneyDisplay` has `formatUsdOrZero`. |
+| Done | "No company selected" replies | 127 in 72 files | `sendNoCompanySelected(res)`, with the same reply. Those left are in files that must be formatted first. |
+| Done | Content fingerprints | 34 in 30 files | `sha256Hex(value)`. Stored fingerprints are unchanged. Those left are in files that must be formatted first. |
 | 4 | Dates, and numbers that show blanks or signs their own way | 78 in 68 files | Low to medium. Dates: some screens ignore the user's date format on purpose. Numbers: many hide zeros. Then retire `lib/formatNumber`. |
 | 5 | Error replies | 372 in 230 files | Medium. The identical replies are done. Those left add their own text or code, which some screens read, or sit in files that must be split first. |
 | 6 | Server dates | 9 in 8 files | Low. The rest are done. Two of these files are pinned by the HMD connector audit and stay; the others must be split first. Still open for the owner: some automatic vouchers are dated by the UTC day. |
-| 7 | Company selection | 204 in 149 files | High. Files whose routes are all under `/api/factory` or `/api/properties` are done: there the shared version picks the same company. On other routes it ignores the pinned Factory company, which changes whose data is shown, so each needs a company-isolation test and the owner's decision. |
+| 7 | Company selection | 105 in 76 files | The places only Factory or Properties addresses can reach are done: there the shared version picks the same company. 28 more are safe but sit in files that must be formatted first. High risk for the rest: they serve ERP addresses, or both, or put the ERP company first on a Factory address, so the shared version would change whose data is shown. Each needs a company-isolation test and the owner's decision. |
 | 8 | Money | 61 copies | High. The 16 copies that gave exactly the same result as `moneyString` are done, with a test that compares them. The rest throw on bad input, keep 4 or 6 decimals, or round negative half cents the other way: changing one can move a cent, so each needs the owner's decision. Two of them are pinned by the HMD connector audit. |
 
 ## Phase 3: build the shared version, then convert
@@ -32,12 +34,10 @@ These have no agreed shared version yet. Each gets one, then a rule.
 
 | Item | Found | Shared version to build |
 |---|---|---|
-| "No company selected" replies | 1,314 in 694 server files | `requireActiveCompanyId(req)`: returns the company or throws the standard error |
 | Save actions in the browser | 789 `useMutation` calls in 415 files | One hook for save, success or error message, and list refresh |
 | List refresh after a save | 1,475 `invalidateQueries` calls in 470 files | Named refresh groups, such as "stock changed" |
 | Search, filter and page state | 112 files hold their own search state | Extend `usePaginatedFilterState` (11 files use it) |
 | Database locks | 279 mentions in 226 files | One lock helper with named keys. High risk: old and new keys must match. |
-| Content fingerprints | 166 `createHash` calls in 152 files | One `sha256` helper. Stored fingerprints must not change. |
 | Required-text and id checks in services | About 20 `requiredText` and 45 `positiveId` copies | One validation module that takes the error to throw |
 | PDF documents | 22 files start their own PDF | One base with header, footer, fonts and table |
 | Server Excel files | 47 files build their own workbook | One styled workbook builder |

@@ -22,6 +22,7 @@ import { sendWhatsAppFileByUploadPos } from "../services/whatsappService";
 import { format, startOfMonth, endOfMonth } from "date-fns";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../lib/validateRequest";
+import { sendNoCompanySelected } from "../lib/noCompanySelected";
 
 // The accounts screen saves the rule it loaded (the full row, or the
 // defaults with id: null) after editing it, so the row's own fields come back.
@@ -57,7 +58,7 @@ function resolveRuleTarget(req: Request, res: Response): { accountId: number; co
   }
   const companyId = req.session?.currentCompanyId;
   if (!companyId) {
-    res.status(400).json({ message: "No company selected" });
+    sendNoCompanySelected(res);
     return null;
   }
   if (isNaN(accountId)) {

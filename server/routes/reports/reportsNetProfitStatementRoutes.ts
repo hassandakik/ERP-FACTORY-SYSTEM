@@ -25,6 +25,7 @@ import { readErpInventoryCostBasis } from "../stats/erpInventoryCostBasis";
 import { readJnahPendingSupplierOpening } from "../stats/jnahPendingSupplierOpening";
 import { getCompanyBusinessDate } from "../../lib/dateUtils";
 import { getInventoryCutover } from "../../services/accounting/perpetualInventory/cutover";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 type BreakdownAccount = { id: number; code: string | null; name: string };
 
@@ -145,7 +146,7 @@ function drillDownHandler(
       // another tab changes the shared ERP currentCompanyId.
       const companyId = getCompanyId(context, req);
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       const startDate = queryDate(req.query.startDate);
       const endDate = queryDate(req.query.endDate);

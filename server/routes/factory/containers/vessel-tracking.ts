@@ -8,6 +8,7 @@ import { getVesselTracking, listVesselPositionHistory } from "../../../services/
 import { getAisHealth } from "../../../services/ais/aisHealth";
 import { estimateAisEta } from "../../../services/ais/aisEtaEstimator";
 import { resolveAisDestinationCoordinates } from "../../../services/ais/aisDestinationResolver";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 function companyIdFor(req: Request): number | null {
   return resolveActiveCompanyId(req);
@@ -62,7 +63,7 @@ function calculatedEta(
 export function registerFactoryContainerVesselTrackingRoutes(app: Express) {
   app.get("/api/factory/containers/:id/vessel-tracking", requireAuth, async (req: Request, res: Response) => {
     const companyId = companyIdFor(req);
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
     const containerId = validId(req.params.id);
     if (!containerId) return res.status(400).json({ message: "Invalid container id" });
     const container = await visibleContainer(containerId, companyId);
@@ -110,7 +111,7 @@ export function registerFactoryContainerVesselTrackingRoutes(app: Express) {
   });
   app.get("/api/factory/containers/:id/ais-position", requireAuth, async (req: Request, res: Response) => {
     const companyId = companyIdFor(req);
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
     const containerId = validId(req.params.id);
     if (!containerId) return res.status(400).json({ message: "Invalid container id" });
     const container = await visibleContainer(containerId, companyId);
@@ -133,7 +134,7 @@ export function registerFactoryContainerVesselTrackingRoutes(app: Express) {
   });
   app.get("/api/factory/containers/:id/vessel-history", requireAuth, async (req: Request, res: Response) => {
     const companyId = companyIdFor(req);
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
     const containerId = validId(req.params.id);
     if (!containerId) return res.status(400).json({ message: "Invalid container id" });
     if (!(await visibleContainer(containerId, companyId)))

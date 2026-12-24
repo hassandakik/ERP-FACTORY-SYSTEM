@@ -6,6 +6,7 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { insertEmployeeGroupSchema } from "@shared/schema";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // The handlers parse ids with parseInt and re-check the create body with
 // insertEmployeeGroupSchema, so these schemas only fix the shape.
@@ -51,7 +52,7 @@ export function registerEmployeeGroupCrudRoutes(app: Express) {
   app.get("/api/employee-groups", requireAuth, async (req, res) => {
     try {
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       const groups = await storage.getAllEmployeeGroups(req.session.currentCompanyId);
       res.json(groups);
@@ -64,7 +65,7 @@ export function registerEmployeeGroupCrudRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       const groupId = parseInt(req.params.id);
       if (isNaN(groupId)) return res.status(400).json({ message: "Invalid group ID" });
@@ -84,7 +85,7 @@ export function registerEmployeeGroupCrudRoutes(app: Express) {
     async (req, res) => {
       try {
         if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
         const parsed = insertEmployeeGroupSchema.parse({
           ...req.body,
@@ -106,7 +107,7 @@ export function registerEmployeeGroupCrudRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const groupId = parseInt(req.params.id);
         if (isNaN(groupId)) return res.status(400).json({ message: "Invalid group ID" });
         const { name, description, active, groupType } = req.body;
@@ -127,7 +128,7 @@ export function registerEmployeeGroupCrudRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const groupId = parseInt(req.params.id);
         if (isNaN(groupId)) return res.status(400).json({ message: "Invalid group ID" });
         const deleted = await storage.deleteEmployeeGroup(groupId, companyId);
@@ -142,7 +143,7 @@ export function registerEmployeeGroupCrudRoutes(app: Express) {
   app.get("/api/employee-groups/:id/members", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const groupId = parseInt(req.params.id);
       if (isNaN(groupId)) return res.status(400).json({ message: "Invalid group ID" });
       const group = await storage.getEmployeeGroupById(groupId, companyId);
@@ -164,7 +165,7 @@ export function registerEmployeeGroupCrudRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const groupId = parseInt(req.params.groupId);
         if (isNaN(groupId)) return res.status(400).json({ message: "Invalid group ID" });
         const employeeId = parseInt(req.params.employeeId);
@@ -189,7 +190,7 @@ export function registerEmployeeGroupCrudRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const groupId = parseInt(req.params.groupId);
         if (isNaN(groupId)) return res.status(400).json({ message: "Invalid group ID" });
         const employeeId = parseInt(req.params.employeeId);
@@ -208,7 +209,7 @@ export function registerEmployeeGroupCrudRoutes(app: Express) {
   app.get("/api/worker-groups", requireAuth, async (req, res) => {
     try {
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       const allGroups = await storage.getAllEmployeeGroups(req.session.currentCompanyId);
       const workerGroups = allGroups.filter((group) => group.groupType === "Worker");

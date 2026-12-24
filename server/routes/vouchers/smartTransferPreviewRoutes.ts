@@ -13,6 +13,7 @@ import {
 } from "../../services/smart-transfer-feedback/smartTransferFeedback";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const smartTransferPreviewSchema = z.object({
   destinationLocationId: z.coerce.number().int().positive(),
@@ -93,7 +94,7 @@ export function registerSmartTransferPreviewRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         const userId = req.session.userId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!userId) return res.status(401).json(apiError("AUTH_REQUIRED"));
 
         const parsed = smartTransferPreviewSchema.parse(req.body);
@@ -173,7 +174,7 @@ export function registerSmartTransferPreviewRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         const userId = req.session.userId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!userId) return res.status(401).json(apiError("AUTH_REQUIRED"));
         const parsed = importFeedbackSchema.parse(req.body);
         const result = await recordSmartTransferImportFeedback({
@@ -202,7 +203,7 @@ export function registerSmartTransferPreviewRoutes(app: Express) {
   app.get("/api/stock-transfers/smart-feedback/summary", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const days = z.coerce.number().int().min(7).max(365).optional().default(90).parse(req.query.days);
       const summary = await getSmartTransferFeedbackSummary(companyId, days);
       res.set("Cache-Control", "no-store");
@@ -225,7 +226,7 @@ export function registerSmartTransferPreviewRoutes(app: Express) {
         const companyId = req.session.currentCompanyId;
         const userId = req.session.userId;
         const role = req.session.currentRole;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!userId) return res.status(401).json(apiError("AUTH_REQUIRED"));
         if (!isPrivilegedRole(role || "")) {
           return res.status(403).json({ message: "Only admins can reset the smart transfer feedback baseline" });
