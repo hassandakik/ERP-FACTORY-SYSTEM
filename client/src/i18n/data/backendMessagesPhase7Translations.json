@@ -1185,9 +1185,9 @@
     "fr": "L’URL du dépôt GitHub n’est pas configurée. Définissez-la dans Paramètres du chatbot → Intégration GitHub."
   },
   {
-    "en": "Only admins can change AI provider",
-    "ar": "يمكن للمسؤولين فقط تغيير مزود الذكاء الاصطناعي",
-    "fr": "Seuls les administrateurs peuvent changer de fournisseur d’IA"
+    "en": "Only a Developer can change the AI provider",
+    "ar": "يمكن للمطوّر فقط تغيير مزود الذكاء الاصطناعي",
+    "fr": "Seul un développeur peut changer de fournisseur d’IA"
   },
   {
     "en": "Invalid provider. Must be gemini, chatgpt, or grok",

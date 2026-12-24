@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { webcrypto } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { isAllowedQzMessage, listPrinters, printLabelPdf, printLabelPdfs, setPrintMode, validateDualPrinters, preloadQzTray, warmDualPrinterConnection, setAssignedPrinter } from "./zebraPrint";
+import { isAllowedQzMessage, listPrinters, printLabelPdf, printLabelPdfs, printLabelRequests, setPrintMode, validateDualPrinters, preloadQzTray, warmDualPrinterConnection, setAssignedPrinter } from "./zebraPrint";
+import { encodeNativeStickerPage, NATIVE_STICKER_DOTS } from "./nativeStickerZpl";
 import { setLabelBannerCompanyScope } from "./labelBannerCompanyState";
 
 /** Just enough IndexedDB to hold the one workstation credential. */
@@ -95,12 +96,22 @@ describe("QZ SHA256-to-RSA signature flow", () => {
     expect(qz.configs.create).toHaveBeenNthCalledWith(
       1,
       "HP",
-      expect.objectContaining({ size: { width: 210, height: 297 }, scaleContent: true, rasterize: false, orientation: "portrait" })
+      expect.objectContaining({
+        size: { width: 210, height: 297 },
+        scaleContent: true,
+        rasterize: false,
+        orientation: "portrait",
+      })
     );
     expect(qz.configs.create).toHaveBeenNthCalledWith(
       2,
       "Zebra",
-      expect.objectContaining({ size: { width: 76.2, height: 50.038 }, scaleContent: true, rasterize: false, orientation: "portrait" })
+      expect.objectContaining({
+        size: { width: 76.2, height: 50.038 },
+        scaleContent: true,
+        rasterize: false,
+        orientation: "portrait",
+      })
     );
     expect(qz.print).toHaveBeenCalledTimes(2);
     expect(signed.length).toBeGreaterThanOrEqual(3);
@@ -127,31 +138,45 @@ describe("QZ SHA256-to-RSA signature flow", () => {
   it("overlaps signed paper and sticker submissions without losing either authorization", async () => {
     const { qz, signed } = fakeQz();
     Object.assign(window, { qz });
-    const originalPrint = qz.print.getMockImplementation()!;
+    const originalPrint = qz.print.getMockImplementation();
+    if (!originalPrint) throw new Error("expected the fake QZ print implementation");
     let releasePaper!: () => void;
-    qz.print.mockImplementationOnce(async (config, data) => {
-      await new Promise<void>(resolve => { releasePaper = resolve; });
-      await originalPrint(config, data);
-    }).mockImplementationOnce(async (config, data) => {
-      await originalPrint(config, data);
-      throw new Error("sticker failed after submission");
-    });
+    qz.print
+      .mockImplementationOnce(async (config, data) => {
+        await new Promise<void>((resolve) => {
+          releasePaper = resolve;
+        });
+        await originalPrint(config, data);
+      })
+      .mockImplementationOnce(async (config, data) => {
+        await originalPrint(config, data);
+        throw new Error("sticker failed after submission");
+      });
     let finished = false;
     const running = printLabelPdfs([
       { printer: "HP", format: "A4", pdf: "JVBERi0=" },
       { printer: "Zebra", format: "sticker", pdf: "JVBERi0y" },
-    ]).then(result => { finished = true; return result; });
+    ]).then((result) => {
+      finished = true;
+      return result;
+    });
     await vi.waitFor(() => expect(qz.print).toHaveBeenCalledTimes(2));
     await vi.waitFor(() => expect(signed).toHaveLength(1));
     expect(finished).toBe(false);
     releasePaper();
     const result = await running;
-    expect(result.map(item => item.status)).toEqual(["fulfilled", "rejected"]);
+    expect(result.map((item) => item.status)).toEqual(["fulfilled", "rejected"]);
     expect(signed).toHaveLength(2);
     for (const { digest, signature } of signed)
-      expect(await webcrypto.subtle.verify("RSASSA-PKCS1-v1_5", verifyKey, Buffer.from(signature, "base64"), Buffer.from(digest))).toBe(true);
+      expect(
+        await webcrypto.subtle.verify(
+          "RSASSA-PKCS1-v1_5",
+          verifyKey,
+          Buffer.from(signature, "base64"),
+          Buffer.from(digest)
+        )
+      ).toBe(true);
   });
-
 });
 
 describe("QZ label printing refusals", () => {
@@ -220,11 +245,11 @@ describe("same-origin QZ library loading", () => {
       expect(requested[0].isConnected).toBe(false);
       await expect(printing.listPrinters()).resolves.toEqual(["HP", "Zebra"]);
       expect(requested).toHaveLength(2);
-      expect(requested.every(script => script.getAttribute("src") === "/vendor/qz-tray/2.2.5/qz-tray.js")).toBe(true);
+      expect(requested.every((script) => script.getAttribute("src") === "/vendor/qz-tray/2.2.5/qz-tray.js")).toBe(true);
       expect(qz.websocket.connect).toHaveBeenCalledTimes(1);
     } finally {
       spy.mockRestore();
-      requested.forEach(script => script.remove());
+      requested.forEach((script) => script.remove());
     }
   });
 });
@@ -235,7 +260,10 @@ describe("early signed QZ discovery", () => {
     setAssignedPrinter("paper", "HP");
     setAssignedPrinter("sticker", "Zebra");
   });
-  afterEach(() => { setLabelBannerCompanyScope(null, 2, false); setPrintMode("BROWSER"); });
+  afterEach(() => {
+    setLabelBannerCompanyScope(null, 2, false);
+    setPrintMode("BROWSER");
+  });
   it("preloads only the SDK, then shares the explicit print-intent discovery", async () => {
     const { qz, signed } = fakeQz();
     Object.assign(window, { qz });
@@ -243,9 +271,12 @@ describe("early signed QZ discovery", () => {
     expect(qz.websocket.connect).not.toHaveBeenCalled();
     expect(qz.printers.find).not.toHaveBeenCalled();
     let release!: () => void;
-    const find = qz.printers.find.getMockImplementation()!;
+    const find = qz.printers.find.getMockImplementation();
+    if (!find) throw new Error("expected the fake QZ printer discovery");
     qz.printers.find.mockImplementationOnce(async () => {
-      await new Promise<void>(resolve => { release = resolve; });
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
       return find();
     });
     warmDualPrinterConnection();
@@ -280,5 +311,37 @@ describe("early signed QZ discovery", () => {
     warmDualPrinterConnection();
     await Promise.resolve();
     expect(qz.websocket.connect).not.toHaveBeenCalled();
+  });
+});
+
+describe("mixed signed PDF and native thermal jobs", () => {
+  const raw = () => encodeNativeStickerPage(new Uint8ClampedArray(NATIVE_STICKER_DOTS.width * NATIVE_STICKER_DOTS.height * 4).fill(255), NATIVE_STICKER_DOTS.width, NATIVE_STICKER_DOTS.height);
+  it("signs exactly the assigned paper PDF and native sticker, never arbitrary raw", async () => {
+    const { qz, signed } = fakeQz();
+    Object.assign(window, { qz });
+    setAssignedPrinter("paper", "HP"); setAssignedPrinter("sticker", "Zebra");
+    const zpl = raw();
+    const result = await printLabelRequests([
+      { printer: "HP", format: "A4", pdf: "JVBERi0=" },
+      { printer: "Zebra", format: "sticker", nativeZpl: zpl },
+    ]);
+    expect(result.map(r => r.status)).toEqual(["fulfilled", "fulfilled"]);
+    expect(qz.print).toHaveBeenCalledTimes(2);
+    expect(signed).toHaveLength(2);
+    expect(qz.print.mock.calls[1][1]).toEqual([{ type: "raw", format: "command", flavor: "plain", data: zpl }]);
+    const bad = await printLabelRequests([{ printer: "HP", format: "sticker", nativeZpl: zpl }]);
+    expect(bad[0].status).toBe("rejected");
+    const arbitrary = await printLabelRequests([{ printer: "Zebra", format: "sticker", nativeZpl: zpl + "^XA^JUS^XZ" }]);
+    expect(arbitrary[0].status).toBe("rejected");
+    expect(qz.print).toHaveBeenCalledTimes(2);
+  });
+  it("rejects modified raw command text and file destinations even with a native job grant", () => {
+    const zpl = raw(), job = { printer: "Zebra", data: zpl, kind: "native-sticker" as const };
+    const message = (printer: unknown, data: string) => JSON.stringify({ call: "print", timestamp: Date.now(),
+      params: { printer, data: [{ type: "raw", format: "command", flavor: "plain", data }] } });
+    expect(isAllowedQzMessage(message({ name: "Zebra" }, zpl), job)).toBe(true);
+    expect(isAllowedQzMessage(message({ name: "HP" }, zpl), job)).toBe(false);
+    expect(isAllowedQzMessage(message({ name: "Zebra", file: "/tmp/out" }, zpl), job)).toBe(false);
+    expect(isAllowedQzMessage(message({ name: "Zebra" }, zpl + "^XA^XZ"), job)).toBe(false);
   });
 });

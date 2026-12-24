@@ -1,5 +1,5 @@
 import { productionOtwTarget } from "../historical-receipt/propertiesProductionCutoverApproval";
-import { assertLockedFreightRevision } from "./lockedFreightRevision";
+import { assertInitialFreightRevision, assertLockedFreightRevision } from "./lockedFreightRevision";
 import { db } from "../../../db";
 import {
   withCommittedHistoricalLifecycleTx,
@@ -57,12 +57,17 @@ async function historicalEditScope(
   // A disposable rehearsal authorizes the same verified company pair that the
   // committed lifecycle grant sets, so paired article and freight evidence
   // (stored in both companies) is checked under the same database scope.
-  const freightOnly = hasCommittedHistoricalLifecycleAuthority(tx, trade.id, "locked-freight");
+  const initialFreight = hasCommittedHistoricalLifecycleAuthority(tx, trade.id, "initial-freight");
+  const lockedFreight = hasCommittedHistoricalLifecycleAuthority(tx, trade.id, "locked-freight");
+  const freightOnly = lockedFreight || initialFreight;
   if (
     freightOnly &&
-    (!input.charges || input.freightPayerChange || input.lines.some((l) => l.replacementStockItemId !== undefined))
+    (!input.charges ||
+      (lockedFreight && input.freightPayerChange) ||
+      (initialFreight && input.freightPayerChange?.creditor.payer !== "parent") ||
+      input.lines.some((l) => l.replacementStockItemId !== undefined))
   )
-    rejectEdit("Locked freight cannot replace articles or reassign a creditor");
+    rejectEdit("Freight-only correction cannot replace articles or change unrelated fields");
   if (!freightOnly && !hasCommittedHistoricalLifecycleAuthority(tx, trade.id, "goods-adjustment"))
     await tx.execute(
       sql`SELECT set_config('app.authorized_company_ids',${[trade.sourceCompanyId, trade.destinationCompanyId].sort((a, b) => a - b).join(",")},true)`
@@ -87,13 +92,14 @@ async function prepareRevision(
     delta = goods.minus(cents(data.source[0].po.itemsTotal ?? "0"));
   const prepared = await prepareHistoricalEditCostTx(tx, data, input, goods.toFixed(2), trade.id);
   if (freightOnly) {
-    assertLockedFreightRevision(
-      prepared?.plan,
-      changed,
-      !!prepared?.payerChanged,
-      input.postingDate,
-      await companyBusinessDate(trade.destinationCompanyId, tx)
-    );
+    const destinationDay = await companyBusinessDate(trade.destinationCompanyId, tx);
+    if (hasCommittedHistoricalLifecycleAuthority(tx, trade.id, "initial-freight")) {
+      assertInitialFreightRevision(prepared, changed, input.postingDate, destinationDay);
+      if (input.postingDate !== (await companyBusinessDate(trade.sourceCompanyId, tx)))
+        rejectEdit("Initial freight must be posted on both companies' current business day");
+    } else {
+      assertLockedFreightRevision(prepared?.plan, changed, !!prepared?.payerChanged, input.postingDate, destinationDay);
+    }
     await tx.execute(sql`SELECT public.erp_assert_management_date_open(${trade.destinationCompanyId},${input.postingDate}::date),
       public.erp_assert_management_date_open(${trade.sourceCompanyId},${input.postingDate}::date)`);
   }
@@ -104,7 +110,7 @@ async function prepareRevision(
   return { data, next, articleCorrections, updates, delta, prepared };
 }
 
-/** Production accepts only a validated locked freight revision here. */
+/** Production accepts only a validated locked freight or initial carrier freight revision. */
 export async function rehearseHistoricalLinkedTradeEditTx(
   tx: DbTransaction,
   input: HistoricalLineAdjustmentInput,
@@ -193,7 +199,8 @@ export async function editCommittedHistoricalLinkedTrade(
   identity: EditIdentity
 ) {
   const trade = await assertTradeAccess(input.tradeId, identity);
-  const operation = productionOtwTarget() ? "locked-freight" : "goods-adjustment";
+  const initialFreight = input.freightPayerChange?.creditor.payer === "parent" && !!input.charges;
+  const operation = initialFreight ? "initial-freight" : productionOtwTarget() ? "locked-freight" : "goods-adjustment";
   return withTradeScope(identity, [trade.sourceCompanyId, trade.destinationCompanyId], () =>
     db.transaction((tx) =>
       withCommittedHistoricalLifecycleTx(tx, trade, identity, operation, async () => {
@@ -211,7 +218,9 @@ export async function editCommittedHistoricalLinkedTrade(
           input.postingDate ??
           previous?.postingDate ??
           (await companyBusinessDate(
-            operation === "locked-freight" ? trade.destinationCompanyId : trade.sourceCompanyId,
+            operation === "locked-freight" || operation === "initial-freight"
+              ? trade.destinationCompanyId
+              : trade.sourceCompanyId,
             tx
           ));
         return rehearseHistoricalLinkedTradeEditTx(tx, { ...input, postingDate }, identity, trade);

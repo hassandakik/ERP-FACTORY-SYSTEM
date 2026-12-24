@@ -10,6 +10,7 @@ const status = {
   providerName: "Gemini",
   selectedProvider: "gemini",
   isAdminOrOwner: true,
+  canChangeProvider: true,
 };
 const GITHUB = "/api/chatbot/github-settings";
 
@@ -68,6 +69,15 @@ describe("chatbot settings", () => {
     await page.user.click(await screen.findByRole("option", { name }));
     expect(await screen.findByText(`Switched to ${name}.`)).toBeInTheDocument();
     expect(page.sent("PATCH", "/api/chatbot/provider")).toEqual([{ provider }]);
+  });
+
+  it("shows a tenant admin the provider without letting them change it", async () => {
+    const page = open({
+      api: (api) => api.get("/api/chatbot/status", { ...status, canChangeProvider: false }),
+    });
+    expect(await screen.findByText(/Only a Developer can change it/)).toBeInTheDocument();
+    expect(screen.getByLabelText("AI Provider")).toBeDisabled();
+    expect(page.writes()).toEqual([]);
   });
 
   it("reports a provider that was not changed", async () => {

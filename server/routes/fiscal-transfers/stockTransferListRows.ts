@@ -31,6 +31,8 @@ export async function listStockTransferVouchers(companyId: number, startDate: st
   return db
     .select({
       transferId: stockTransferVouchers.id,
+      chargeVoucherId: stockTransferVouchers.chargeVoucherId,
+      landedAmount: vouchers.totalAmount,
       voucherId: vouchers.id,
       voucherNumber: vouchers.voucherNumber,
       voucherDate: vouchers.voucherDate,
@@ -149,7 +151,11 @@ export function transferListRow(context: TransferListContext, r: TransferVoucher
     destinationLocationId: r.destinationLocationId,
     destinationLocationName: locationMap.get(r.destinationLocationId) ?? "Unknown",
     itemCount: myItems.length,
-    totalAmount: isPosUserList ? 0 : Number(moneyString(totalAmount)),
+    totalAmount: isPosUserList
+      ? 0
+      : r.chargeVoucherId === r.voucherId
+        ? Number(r.landedAmount)
+        : Number(moneyString(totalAmount)),
     stockItemNames,
     createdAt: r.createdAt,
   };

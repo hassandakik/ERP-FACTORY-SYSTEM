@@ -29,6 +29,8 @@ export const PERMISSION_DENIAL_CODES: ReadonlySet<string> = new Set([
   "COMPANY_ACCESS_DENIED",
   "TENANT_ACCESS_DENIED",
   "ROLE_NOT_ALLOWED",
+  // The manifest's session-role check answers before any record lookup.
+  "ROLE_FORBIDDEN",
   "POS_VIEW_ONLY_WRITE_DENIED",
   "VIEW_ONLY_WRITE_DENIED",
   "ERP_TESTER_SETTINGS_DENIED",

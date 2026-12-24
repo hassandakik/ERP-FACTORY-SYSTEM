@@ -46,6 +46,16 @@ export interface MySession {
   lastMessageTime: string;
 }
 
+/** GET /api/chatbot/status. Only a Developer may switch the global AI provider (canChangeProvider). */
+interface ChatbotStatus {
+  enabled: boolean;
+  hasApiKey: boolean;
+  providerName: string;
+  selectedProvider: string;
+  isAdminOrOwner: boolean;
+  canChangeProvider?: boolean;
+}
+
 export function useChatbotSettingsState() {
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("users");
@@ -91,13 +101,7 @@ export function useChatbotSettingsState() {
     queryKey: ["/api/users/chatbot-status"],
   });
 
-  const { data: chatStatus } = useQuery<{
-    enabled: boolean;
-    hasApiKey: boolean;
-    providerName: string;
-    selectedProvider: string;
-    isAdminOrOwner: boolean;
-  }>({
+  const { data: chatStatus } = useQuery<ChatbotStatus>({
     queryKey: ["/api/chatbot/status"],
   });
 

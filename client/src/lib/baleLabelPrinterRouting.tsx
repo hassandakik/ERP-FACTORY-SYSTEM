@@ -6,11 +6,12 @@ import { writeBaleLabelPair, writeBaleLabelWindow } from "./baleLabelPrintWindow
 import {
   getAssignedPrinter,
   isDualPrinterMode,
-  printLabelPdfs,
+  printLabelRequests,
   validateDualPrinters,
 } from "./zebraPrint";
 
 import { createOrderedLabelPrintQueue } from "./baleLabelPrintQueue";
+import { getHybridA4Printer, getNativeStickerPrinter } from "./baleLabelFastPrintSettings";
 import {
   directLabelFailure, prepareDirectLabelJobs, submitPreparedLabelJobs,
   type DirectDeps, type LabelPrintJob, type PreparedLabelBatch,
@@ -148,10 +149,14 @@ export function routeBaleLabelJobs(jobs: LabelPrintJob[], options: PrintOptions 
   // changing destinations if settings are edited while the job is queued.
   const paperPrinter = getAssignedPrinter("paper"),
     stickerPrinter = getAssignedPrinter("sticker");
+  const nativeSticker = Boolean(stickerPrinter && getNativeStickerPrinter() === stickerPrinter);
+  const hybridA4 = Boolean(paperPrinter && getHybridA4Printer() === paperPrinter);
   const assertDirectCurrent = () => {
     assertCurrent();
     if (!isDualPrinterMode() || paperPrinter !== getAssignedPrinter("paper") ||
-        stickerPrinter !== getAssignedPrinter("sticker"))
+        stickerPrinter !== getAssignedPrinter("sticker") ||
+        nativeSticker !== Boolean(stickerPrinter && getNativeStickerPrinter() === stickerPrinter) ||
+        hybridA4 !== Boolean(paperPrinter && getHybridA4Printer() === paperPrinter))
       throw new Error("Print workstation settings changed. Use the manual print fallback.");
   };
   let branding: Promise<void> | undefined;
@@ -160,14 +165,23 @@ export function routeBaleLabelJobs(jobs: LabelPrintJob[], options: PrintOptions 
     printer: (job) => (job.format === "sticker" ? stickerPrinter : paperPrinter),
     validate: printers => validateDualPrinters(printers, true),
     build: async (job) => {
-      const [, { buildBaleLabelPdf }] = await Promise.all([
+      const [, { buildBaleLabelPdf, buildNativeStickerZpl }] = await Promise.all([
         branding ??= ensureLabelDesignSlotsForPrint(),
         import("./baleLabelPdf"),
       ]);
       assertDirectCurrent();
-      return buildBaleLabelPdf(job.render(), job.format, assertDirectCurrent);
+      const html = job.render();
+      if (job.format === "sticker" && nativeSticker) {
+        // Conversion failure occurs before any physical submission, so the
+        // same verified PDF is safe; no native job is ever blindly retried.
+        const nativeZpl = await buildNativeStickerZpl(html, assertDirectCurrent);
+        if (nativeZpl) return { nativeZpl };
+      }
+      return hybridA4 && job.format === "A4"
+        ? buildBaleLabelPdf(html, job.format, assertDirectCurrent, { hybridA4: true })
+        : buildBaleLabelPdf(html, job.format, assertDirectCurrent);
     },
-    submitAll: printLabelPdfs,
+    submitAll: printLabelRequests,
   };
   const prepare = () => prepareDirectLabelJobs(jobs, deps);
   const finish = async (prepared: PromiseSettledResult<PreparedLabelBatch>) => {
