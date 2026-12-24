@@ -175,7 +175,7 @@ describe("the scope", () => {
     const page = openPage();
     expect(await screen.findByText("Consolidated ledger — provisional USD")).toBeInTheDocument();
     const asked = () => page.api.callsTo("GET", `${ROOT}/report`).map(({ query }) => query.get("companyIds"));
-    expect(asked()).toEqual(["1,2"]);
+    expect(asked()).toEqual(["all"]);
     expect(screen.getByText("• Historical rates are missing")).toBeInTheDocument();
     expect(screen.getByText("Unmatched intercompany balances").parentElement).toHaveTextContent("2.08");
     await page.user.click(screen.getByRole("checkbox", { name: /^North/ }));
