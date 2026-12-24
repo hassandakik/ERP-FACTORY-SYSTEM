@@ -17,7 +17,7 @@ export function InventoryValueCards({ inventory, metrics }: InventoryValueCardsP
         <StatCard
           compact
           className="inventory-stat-card"
-          icon={<AlertTriangle className="h-4 w-4 text-amber-400" />}
+          icon={AlertTriangle}
           title="Lost Bales"
           value={formatCount(inventory.activeInventoryData.reduce((sum, product) => sum + (product.lostCount ?? 0), 0))}
           hint="Included in total bales and values; not available for loading"
@@ -27,7 +27,7 @@ export function InventoryValueCards({ inventory, metrics }: InventoryValueCardsP
       <StatCard
         compact
         className="inventory-stat-card inventory-kpi-categories"
-        icon={<Layers className="h-4 w-4 text-purple-400" />}
+        icon={Layers}
         title="Categories"
         value={String(inventory.categoryGroups.length)}
         hint={`${inventory.activeInventoryData.length} products total`}
@@ -37,7 +37,7 @@ export function InventoryValueCards({ inventory, metrics }: InventoryValueCardsP
         <StatCard
           compact
           className="inventory-stat-card inventory-kpi-cost"
-          icon={<DollarSign className="h-4 w-4 text-amber-400" />}
+          icon={DollarSign}
           title="Cost Value"
           value={inventory.formatAmount(metrics.statsCostValue)}
           hint="production price basis"
@@ -48,7 +48,7 @@ export function InventoryValueCards({ inventory, metrics }: InventoryValueCardsP
         <StatCard
           compact
           className="inventory-stat-card inventory-kpi-selling"
-          icon={<TrendingUp className="h-4 w-4 text-green-400" />}
+          icon={TrendingUp}
           title="Sell Value"
           value={inventory.formatAmount(metrics.statsSellValue)}
           hint="at current selling price"
