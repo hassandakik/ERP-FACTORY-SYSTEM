@@ -30,6 +30,21 @@ function sendPage(res: Response, items: unknown[], total: number, page: number, 
   });
 }
 
+/** Containers not yet sold that the company owns or shares through an active intercompany trade. */
+function openContainersCondition(companyId: number, hasTradeTable: boolean) {
+  const ownOrLinked = hasTradeTable
+    ? or(
+        eq(containers.companyId, companyId),
+        sql`EXISTS (SELECT 1 FROM intercompany_trades trade WHERE trade.physical_container_id = "containers"."id" AND trade.source_company_id = "containers"."company_id" AND trade.destination_company_id = ${companyId} AND trade.state = 'active')`
+      )
+    : eq(containers.companyId, companyId);
+  return and(
+    ownOrLinked,
+    ne(containers.status, "SOLD"),
+    hasTradeTable ? sql`NOT (${linkedDestinationSaleExists(companyId)})` : undefined
+  );
+}
+
 export function registerContainerListPaginationRoutes(app: Express): void {
   const guard =
     (handler: (req: Request, res: Response) => Promise<Response | void>) =>
@@ -51,17 +66,7 @@ export function registerContainerListPaginationRoutes(app: Express): void {
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const { page, limit, offset } = parseListPagination(req.query, PAGE_SIZES);
       const hasTradeTable = await hasIntercompanyTradesTable();
-      const ownOrLinked = hasTradeTable
-        ? or(
-            eq(containers.companyId, companyId),
-            sql`EXISTS (SELECT 1 FROM intercompany_trades trade WHERE trade.physical_container_id = "containers"."id" AND trade.source_company_id = "containers"."company_id" AND trade.destination_company_id = ${companyId} AND trade.state = 'active')`
-          )
-        : eq(containers.companyId, companyId);
-      const condition = and(
-        ownOrLinked,
-        ne(containers.status, "SOLD"),
-        hasTradeTable ? sql`NOT (${linkedDestinationSaleExists(companyId)})` : undefined
-      );
+      const condition = openContainersCondition(companyId, hasTradeTable);
       const [countRows, items] = await Promise.all([
         db
           .select({ total: sql<number>`count(*)::int` })

@@ -1,6 +1,6 @@
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { StockReportColumnControls, useStockReportColumnMenus } from "@/pages/stock-ledger/stockReportColumnMenus";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { OffloadDialog } from "@/components/OffloadDialog";
 import { ContainerDetailDialog1 } from "./ContainerDetailDialog1";
 import { ContainerDetailPriceImportDialog } from "./ContainerDetailPriceImportDialog";
@@ -130,7 +130,7 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
       <ContainerDetailFreightDialog model={model} isPropertiesContainer={m.isPropertiesContainer} />
 
       <ContainerDetailDialog1 model={model} />
-      <ConfirmDialog
+      <DeleteConfirmDialog
         open={!!m.pendingDelete}
         onOpenChange={(open) => {
           if (!open) m.setPendingDelete(null);
@@ -139,10 +139,6 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
           m.pendingDelete?.();
           m.setPendingDelete(null);
         }}
-        title="ARE YOU SURE YOU WANT TO DELETE THIS?"
-        description="This action cannot be undone."
-        confirmText="Delete"
-        tone="destructive"
       />
 
       <ContainerDetailPriceImportDialog model={model} />

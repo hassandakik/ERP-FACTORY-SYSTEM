@@ -1,5 +1,5 @@
 import { SearchField } from "@/components/ui/search-field";
-import { CheckCircle2, Loader2, Send } from "lucide-react";
+import { Loader2, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -10,10 +10,11 @@ import {
   DialogFooter,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { AccountDialogsProps } from "./accountTypes";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EditAccountDialog } from "./EditAccountDialog";
+import { formatChatId, WhatsAppChatChoices } from "./WhatsAppChatChoices";
 import { AccountDialogsContent } from "./AccountDialogsContent";
 
 export function AccountDialogs({
@@ -57,44 +58,9 @@ export function AccountDialogs({
   const manualChatId = /^\+[1-9][0-9]{6,14}$/.test(phoneDigits) ? `${phoneDigits.slice(1)}@c.us` : null;
   const selectedChatId = waRuleDraft.whatsappChatId;
   const selectedChat = filteredWaChats.find((chat) => chat.id === selectedChatId);
-  const formatChatId = (id: string) => (id.endsWith("@c.us") ? `+${id.slice(0, -5)}` : id);
-  const renderCheckCircle2 = () =>
-    waChatsLoading ? (
-      <div className="p-4 text-center text-sm text-muted-foreground">Loading chats...</div>
-    ) : waChatsError && filteredWaChats.length === 0 ? (
-      <div className="p-4 text-center text-sm text-destructive">
-        Unable to load WhatsApp contacts. Refresh contacts or enter a full international phone number.
-      </div>
-    ) : filteredWaChats.length === 0 ? (
-      <div className="p-4 text-center text-sm text-muted-foreground">
-        {waChatSearch.trim()
-          ? "No matching chats. Try another name or enter a full international phone number."
-          : "No chats returned. Refresh contacts or enter a full international phone number."}
-      </div>
-    ) : (
-      filteredWaChats.map((chat) => (
-        <button
-          type="button"
-          key={chat.id}
-          className={`w-full text-start px-3 py-2 text-sm hover:bg-muted transition-colors flex items-center justify-between ${
-            waRuleDraft.whatsappChatId === chat.id ? "bg-primary/10" : ""
-          }`}
-          onClick={() => setWaRuleDraft({ ...waRuleDraft, whatsappChatId: chat.id })}
-        >
-          <span className="min-w-0 break-words">
-            <span className="block">{chat.contactName || chat.name}</span>
-            {chat.contactName && chat.contactName !== chat.name && chat.name !== chat.id && (
-              <span className="block text-xs text-muted-foreground">{chat.name}</span>
-            )}
-            <span className="block text-xs text-muted-foreground">{formatChatId(chat.id)}</span>
-          </span>
-          {waRuleDraft.whatsappChatId === chat.id && <CheckCircle2 className="w-4 h-4 text-primary" />}
-        </button>
-      ))
-    );
   return (
     <>
-      <ConfirmDialog
+      <DeleteConfirmDialog
         open={!!pendingDelete}
         onOpenChange={(open) => !open && setPendingDelete(null)}
         onConfirm={() => {
@@ -105,8 +71,6 @@ export function AccountDialogs({
         }}
         title="Delete Account"
         description="Are you sure you want to delete this account? This action cannot be undone."
-        confirmText="Delete"
-        tone="destructive"
       />
 
       <Dialog open={waRuleDialogOpen} onOpenChange={setWaRuleDialogOpen}>
@@ -164,7 +128,11 @@ export function AccountDialogs({
                   </Button>
                 </div>
               )}
-              <div className="border rounded-md max-h-48 overflow-y-auto mt-2">{renderCheckCircle2()}</div>
+              <div className="border rounded-md max-h-48 overflow-y-auto mt-2">
+                <WhatsAppChatChoices
+                  {...{ filteredWaChats, waChatSearch, waChatsLoading, waChatsError, waRuleDraft, setWaRuleDraft }}
+                />
+              </div>
               {manualChatId && !filteredWaChats.some((chat) => chat.id === manualChatId) && (
                 <Button
                   type="button"
