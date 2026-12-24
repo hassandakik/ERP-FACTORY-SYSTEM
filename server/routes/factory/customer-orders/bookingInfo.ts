@@ -1,3 +1,6 @@
+import { customerOrders } from "@shared/schema";
+import { eq } from "drizzle-orm";
+import { db } from "../../../db";
 /**
  * Booking Info is a private customer-order field: only Admin, Owner and
  * Developer see it in order listings, and it is free text of bounded length.
@@ -27,4 +30,10 @@ export function orderAnswer<T>(session: Parameters<typeof canViewBookingInfo>[0]
     if (NESTED_ORDERS.includes(key)) hidden[key] = orderAnswer(session, value);
   }
   return { ...body, ...hidden };
+}
+
+/** An order as saved now, for an answer to this session. */
+export async function readOrderAnswer(session: Parameters<typeof canViewBookingInfo>[0], orderId: number) {
+  const [order] = await db.select().from(customerOrders).where(eq(customerOrders.id, orderId));
+  return orderAnswer(session, order);
 }

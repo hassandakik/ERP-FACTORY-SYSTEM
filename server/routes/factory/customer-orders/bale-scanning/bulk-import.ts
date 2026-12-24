@@ -26,7 +26,7 @@ import { validateRequest } from "../../../../lib/validateRequest";
 import { bulkImportInput } from "./bulkImportSchemas";
 import { balesNotOnOrderTx } from "./orderBaleMembershipTx";
 import { loadBlockedRows } from "../../../../services/factory/customer-orders/bale-scanning/loadBlockedRows";
-import { orderAnswer } from "../bookingInfo";
+import { readOrderAnswer } from "../bookingInfo";
 
 export function registerOrderBaleBulkImportRoutes(app: Express) {
   app.post(
@@ -285,16 +285,9 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
         }
 
         const updatedBales = await db.select().from(customerOrderBales).where(eq(customerOrderBales.orderId, orderId));
-        const [updatedOrder] = await db.select().from(customerOrders).where(eq(customerOrders.id, orderId));
+        const updatedOrder = await readOrderAnswer(req.session, orderId);
 
-        res.json(
-          orderAnswer(req.session, {
-            added: bulkImportCounters.totalAdded,
-            notFound,
-            order: updatedOrder,
-            bales: updatedBales,
-          })
-        );
+        res.json({ added: bulkImportCounters.totalAdded, notFound, order: updatedOrder, bales: updatedBales });
       } catch (error: unknown) {
         logger.error("Error bulk importing bales:", { error });
         res.status(500).json({ message: getErrorMessage(error) });

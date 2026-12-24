@@ -33,7 +33,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../../lib/validateRequest";
-import { orderAnswer } from "../bookingInfo";
+import { readOrderAnswer } from "../bookingInfo";
 
 // The handler keeps its "orderBaleId and newBaleReference are required" check.
 const exchangeInput = {
@@ -183,21 +183,14 @@ export function registerOrderBaleExchangeRoutes(app: Express) {
           await recalculateOrderTotals(tx, orderId);
         });
 
-        const [updatedOrder] = await db.select().from(customerOrders).where(eq(customerOrders.id, orderId));
+        const updatedOrder = await readOrderAnswer(req.session, orderId);
         const updatedBales = await db.select().from(customerOrderBales).where(eq(customerOrderBales.orderId, orderId));
         const updatedLines = await db.select().from(customerOrderLines).where(eq(customerOrderLines.orderId, orderId));
         const updatedCharges = await db
           .select()
           .from(customerOrderCharges)
           .where(eq(customerOrderCharges.orderId, orderId));
-        res.json(
-          orderAnswer(req.session, {
-            ...updatedOrder,
-            bales: updatedBales,
-            lines: updatedLines,
-            charges: updatedCharges,
-          })
-        );
+        res.json({ ...updatedOrder, bales: updatedBales, lines: updatedLines, charges: updatedCharges });
       } catch (error: unknown) {
         logger.error("Exchange bale error:", { error });
         res.status(500).json({ message: getErrorMessage(error) });
