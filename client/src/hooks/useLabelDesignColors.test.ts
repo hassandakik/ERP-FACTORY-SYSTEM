@@ -13,10 +13,8 @@ const fixture = vi.hoisted(() => ({
   loading: false,
   refetch: vi.fn(),
   setBannerTimestamps: vi.fn(),
-  warm: vi.fn(),
 }));
 
-vi.mock("@/lib/baleLabelWarmup", () => ({ warmFactoryLabelPrinting: fixture.warm }));
 vi.mock("@/contexts/CompanyContext", () => ({
   useOptionalCompany: () => fixture.company,
 }));
@@ -31,6 +29,7 @@ vi.mock("@/lib/labelHtml", () => ({
   setBannerTimestamps: fixture.setBannerTimestamps,
 }));
 
+import * as baleLabelWarmup from "@/lib/baleLabelWarmup";
 import { setLabelBannerCompanyScope } from "@/lib/labelBannerCompanyState";
 import { useLabelDesignColors } from "./useLabelDesignColors";
 
@@ -143,6 +142,7 @@ describe("useLabelDesignColors", () => {
   });
 
   it("prepares label printing only for the settled company of a screen that is still open", async () => {
+    const warm = vi.spyOn(baleLabelWarmup, "warmFactoryLabelPrinting").mockReturnValue(undefined);
     const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
     fixture.company = { selectedCompany: { id: 7 } };
     try {
@@ -153,21 +153,22 @@ describe("useLabelDesignColors", () => {
       setLabelBannerCompanyScope(7, 3, false);
       renderHook(() => useLabelDesignColors(true)).unmount();
       await settle();
-      expect(fixture.warm).not.toHaveBeenCalled();
+      expect(warm).not.toHaveBeenCalled();
 
       renderHook(() => useLabelDesignColors(true));
-      await vi.waitFor(() => expect(fixture.warm).toHaveBeenCalledTimes(1));
+      await vi.waitFor(() => expect(warm).toHaveBeenCalledTimes(1));
 
       // Preparing is optional: a failure must not reach the screen.
-      fixture.warm.mockImplementationOnce(() => {
+      warm.mockImplementationOnce(() => {
         throw new Error("no printer");
       });
       const { result } = renderHook(() => useLabelDesignColors(true));
-      await vi.waitFor(() => expect(fixture.warm).toHaveBeenCalledTimes(2));
+      await vi.waitFor(() => expect(warm).toHaveBeenCalledTimes(2));
       await settle();
       expect(result.current.colors).toHaveLength(1);
     } finally {
       setLabelBannerCompanyScope(null, 4, false);
+      warm.mockRestore();
     }
   });
 
