@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { FakeResponse } from "../fakeApi";
 import { respond } from "../pageHarness";
 import { fill } from "../pageControls";
-import { CASH, RENT, openVouchers, pickAccount, setAmount, setType } from "./voucherJournalPage";
+import { CASH, RENT, openVouchers, pickAccount, setAmount, setType, total } from "./voucherJournalPage";
 
 async function kwachaJournal(rate: (asOf: string | null) => { rate: string } | FakeResponse) {
   const page = openVouchers("journal", {
@@ -34,6 +34,23 @@ describe("a Kwacha journal", () => {
     expect(screen.getByText("Approved rate for voucher date (locked)")).toBeInTheDocument();
     fill("input-journal-date", "2026-11-05");
     await waitFor(() => expect(rate()?.querySelector("input")).toHaveValue("26.5"));
+  });
+
+  it("is sent with the Kwacha amounts as typed, converted by no one but the server", async () => {
+    const page = await kwachaJournal(() => ({ rate: "27" }));
+    expect(await screen.findByText("Balanced")).toBeInTheDocument();
+    expect(total("Total Debit")).toBe("K100.00");
+    expect(screen.getByRole("textbox", { name: "Amount, line 1" })).toHaveValue("100");
+    await page.user.click(screen.getByTestId("button-save-journal-voucher"));
+    await waitFor(() => expect(page.sent("POST", "/api/vouchers/journal")).toHaveLength(1));
+    expect(page.sent("POST", "/api/vouchers/journal")[0]).toMatchObject({
+      currency: "ZMW",
+      exchangeRate: "27",
+      entries: [
+        { type: "CR", amount: "100" },
+        { type: "DR", amount: "100" },
+      ],
+    });
   });
 
   it("is not sent while the date has no approved rate", async () => {

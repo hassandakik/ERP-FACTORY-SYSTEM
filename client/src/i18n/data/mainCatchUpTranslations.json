@@ -12973,5 +12973,25 @@
     "en": "Manually add or remove stock.",
     "ar": "إضافة المخزون أو إزالته يدويًا.",
     "fr": "Ajouter ou retirer du stock manuellement."
+  },
+  {
+    "en": "The exchange rate could not be loaded. Type it to convert this charge to USD.",
+    "ar": "تعذر تحميل سعر الصرف. اكتبه لتحويل هذه الرسوم إلى الدولار.",
+    "fr": "Le taux de change n'a pas pu être chargé. Saisissez-le pour convertir ces frais en USD."
+  },
+  {
+    "en": "Freight exchange rate",
+    "ar": "سعر صرف الشحن",
+    "fr": "Taux de change du fret"
+  },
+  {
+    "en": "Other charges exchange rate",
+    "ar": "سعر صرف الرسوم الأخرى",
+    "fr": "Taux de change des autres frais"
+  },
+  {
+    "en": "Extra charge exchange rate",
+    "ar": "سعر صرف الرسوم الإضافية",
+    "fr": "Taux de change des frais supplémentaires"
   }
 ]

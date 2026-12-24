@@ -60,6 +60,7 @@ export function PaymentReceiptTab({
   onAccountSearchChange,
   effectiveDate,
   onEffectiveDateChange,
+  money,
 }: PaymentReceiptTabProps) {
   const m = usePaymentReceiptTabModel({
     form,
@@ -96,6 +97,7 @@ export function PaymentReceiptTab({
     fxSupplierEurBasis,
     fxSupplierBalanceLoading,
     effectiveDate,
+    money,
   });
 
   return (

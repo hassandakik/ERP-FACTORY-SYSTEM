@@ -77,4 +77,29 @@ describe("computeOffloadCosting exact amounts", () => {
     );
     expect(result).toMatchObject({ ok: false, httpStatus: 400 });
   });
+
+  it("never prices a charge in a third currency at the container's rate", async () => {
+    const euro = { currencyCode: "EUR", fxRate: 1.1 };
+    const pounds = await computeOffloadCosting(ctx({ ...euro, freightVal: 100, reqFreightCurrencyCode: "GBP" }));
+    expect(pounds).toMatchObject({
+      ok: false,
+      httpStatus: 400,
+      body: { message: "Freight FX rate must be a positive number" },
+    });
+    const other = await computeOffloadCosting(
+      ctx({ ...euro, otherChargesVal: 50, reqOtherChargesCurrencyCode: "GBP" })
+    );
+    expect(other).toMatchObject({ ok: false, httpStatus: 400 });
+    // In the container's own currency the container's rate is the right one, and dollars need none.
+    const own = await computeOffloadCosting(
+      ctx({
+        ...euro,
+        freightVal: 100,
+        reqFreightCurrencyCode: "EUR",
+        otherChargesVal: 50,
+        reqOtherChargesCurrencyCode: "USD",
+      })
+    );
+    expect(own).toMatchObject({ ok: true, freightUsd: 110, ocUsd: 50 });
+  });
 });

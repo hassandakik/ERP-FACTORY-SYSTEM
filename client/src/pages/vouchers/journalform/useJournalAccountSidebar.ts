@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { parseDateLocal } from "@/components/vouchers/PrintTemplate";
 import type { CombinedAccount } from "@/components/AccountAutocomplete";
 import type { JournalFormData, JournalVoucherEntry } from "./types";
+import { typedAmount, typedEntries } from "../voucherMoney";
 import { emptyJournal, useJournalFormState } from "./useJournalFormState";
 import { rememberHydratedVoucherVersion } from "@/lib/voucherEditVersion";
 
@@ -24,6 +25,7 @@ export function useJournalAccountSidebar({
   setActiveJournalRowState,
   setJournalEffectiveDate,
   setLiveAccountSearch,
+  setTransactionRate,
   sidebarAccounts,
   suppliers,
   suppliersFetched,
@@ -46,6 +48,7 @@ export function useJournalAccountSidebar({
   | "setActiveJournalRowState"
   | "setJournalEffectiveDate"
   | "setLiveAccountSearch"
+  | "setTransactionRate"
   | "sidebarAccounts"
   | "suppliers"
   | "suppliersFetched"
@@ -161,13 +164,9 @@ export function useJournalAccountSidebar({
   };
 
   useEffect(() => {
-    const entries =
-      voucherToEdit?.currency === "ZMW"
-        ? voucherToEdit?.entries?.filter(
-            (entry) => !(entry.transactionCurrency === "USD" && entry.narration === "Base currency rounding difference")
-          )
-        : voucherToEdit?.entries;
-    if (!voucherToEdit || voucherToEdit.voucherType !== "Journal" || !entries?.length) return;
+    if (!voucherToEdit || voucherToEdit.voucherType !== "Journal") return;
+    const entries = typedEntries(voucherToEdit, voucherToEdit.entries ?? []);
+    if (!entries.length) return;
     if (hydratedVoucherIdRef.current === voucherToEdit.id) return;
     if (!ledgerAccountsFetched || !bankAccountsFetched) return;
     if (entries.some((entry) => entry.factorySupplierId) && factorySuppliersList.length === 0) return;
@@ -212,14 +211,14 @@ export function useJournalAccountSidebar({
     };
     const formEntries: JournalFormData["entries"] = entries.map((entry: JournalVoucherEntry) => {
       const { accountType, accountId, accountName } = resolveAccount(entry);
-      const usesLockedZmw = voucherToEdit.currency === "ZMW";
-      const { debit, credit } = readJournalAmounts(usesLockedZmw, entry);
+      const debit = typedAmount(entry, "debit", voucherToEdit);
+      const isDebit = parseFloat(debit) > 0;
       return {
-        type: debit > 0 ? "DR" : "CR",
+        type: isDebit ? "DR" : "CR",
         accountType,
         accountId,
         accountName,
-        amount: String(debit > 0 ? debit : credit),
+        amount: String(parseFloat(isDebit ? debit : typedAmount(entry, "credit", voucherToEdit)) || 0),
         narration: entry.narration || "",
       };
     });
@@ -232,6 +231,8 @@ export function useJournalAccountSidebar({
     });
     journalForm.reset(buildResetInput());
     setJournalEffectiveDate(voucherToEdit.effectiveDate || "");
+    const savedRate = Number(voucherToEdit.exchangeRate);
+    if (savedRate > 0) setTransactionRate(savedRate);
     hydratedVoucherIdRef.current = voucherToEdit.id;
     rememberHydratedVoucherVersion(voucherToEdit);
   }, [
@@ -251,6 +252,7 @@ export function useJournalAccountSidebar({
     journalForm,
     hydratedVoucherIdRef,
     setJournalEffectiveDate,
+    setTransactionRate,
   ]);
   return {
     createAccountContext,
@@ -272,12 +274,6 @@ export function useJournalAccountSidebar({
     showAccountSidebar,
     showCreateAccountModal,
   };
-}
-
-function readJournalAmounts(usesLockedZmw: boolean, entry: JournalVoucherEntry) {
-  const debit = parseFloat(String((usesLockedZmw ? entry.transactionDebitAmount : entry.debitAmount) || "0"));
-  const credit = parseFloat(String((usesLockedZmw ? entry.transactionCreditAmount : entry.creditAmount) || "0"));
-  return { debit, credit };
 }
 
 type EntryAccountType = "bank" | "ledger" | "supplier" | "factorySupplier" | "employee" | "fixedAsset" | "customer";

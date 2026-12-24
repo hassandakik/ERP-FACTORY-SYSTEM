@@ -1,3 +1,4 @@
+import { walletMoney, type VoucherMoney } from "@/pages/vouchers/voucherMoney";
 import {
   invalidDraftRate,
   missingPaymentInput,
@@ -12,6 +13,12 @@ import { ArrowUpCircle, ArrowDownCircle } from "lucide-react";
 import { Account } from "@/components/AccountSidebar";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import type { PaymentReceiptTabProps } from "./PaymentReceiptTab";
+
+/** A typed amount in USD for the account list, blank while there is no rate to convert it. */
+function usdText(money: VoucherMoney, amount: string): string {
+  const usd = money.toUsd(parseFloat(amount));
+  return Number.isFinite(usd) ? String(usd) : "";
+}
 
 export function usePaymentReceiptTabModel({
   form,
@@ -48,6 +55,7 @@ export function usePaymentReceiptTabModel({
   fxSupplierEurBasis,
   fxSupplierBalanceLoading,
   effectiveDate,
+  money: voucherCurrencyMoney,
 }: {
   form: PaymentReceiptTabProps["form"];
   entries: PaymentReceiptTabProps["entries"];
@@ -83,6 +91,7 @@ export function usePaymentReceiptTabModel({
   fxSupplierEurBasis: Exclude<PaymentReceiptTabProps["fxSupplierEurBasis"], undefined>;
   fxSupplierBalanceLoading: Exclude<PaymentReceiptTabProps["fxSupplierBalanceLoading"], undefined>;
   effectiveDate: PaymentReceiptTabProps["effectiveDate"];
+  money: PaymentReceiptTabProps["money"];
 }) {
   const { formatAmount } = useCurrencyContext();
 
@@ -117,6 +126,10 @@ export function usePaymentReceiptTabModel({
   const isPayment = activeTab === "payment";
   const isFxPayment = isPayment && !!fxWallet && !isEditMode;
   const directEurPayment = isFxPayment && fxPayoutCurrency === "EUR";
+  // An FX wallet payment is typed in its payout currency, any other voucher in the currency it posts in.
+  const money = isFxPayment ? walletMoney(fxPayoutCurrency) : voucherCurrencyMoney;
+  // Account balances are in USD, so the voucher is compared with them in USD.
+  const usdTotal = money.toUsd(total);
   const fxOptionalDraft = directEurPayment && form.watch("optional");
   // A USD FX draft needs a durable negotiated rate. EUR supplier drafts can use
   // the wallet's native currency and are finalized through the atomic FX path.
@@ -186,31 +199,31 @@ export function usePaymentReceiptTabModel({
     );
   }
   // Same conditions as before the shared action bar; only where they are evaluated moved.
-  const resolveSaveDisabled = () => missingPaymentInput(paymentAccountId, total, fxWalletsLoading, isFxPayment, fxUnsupportedEntries) ||
+  const resolveSaveDisabled = () =>
+    missingPaymentInput(paymentAccountId, total, fxWalletsLoading, isFxPayment, fxUnsupportedEntries) ||
     invalidDraftRate(fxOptionalDraft, fxWallet) ||
     (isFxPayment && !fxOptionalDraft && unavailableWallet());
-  const saveDisabled =
-    resolveSaveDisabled();
-  // An FX wallet payment pays out in the payout currency, so its total says which one.
-  const totalLabel = total > 0 ? (isFxPayment ? `${fxPayoutCurrency} ${total.toFixed(2)}` : formatAmount(total)) : "—";
+  const saveDisabled = resolveSaveDisabled();
+  const totalLabel = total > 0 ? money.format(total) : "—";
   // Projected balance after save.
   // Payment edit: undo the original deduction, apply the new one.
   // Receipt edit: undo the original addition, apply the new one.
-  const resolveProjected = () => isPayment
-    ? isEditMode
-      ? accountBalance + originalTotal - total
-      : accountBalance - total
-    : isEditMode
-      ? accountBalance - originalTotal + total
-      : accountBalance + total;
+  const resolveProjected = () =>
+    isPayment
+      ? isEditMode
+        ? accountBalance + originalTotal - usdTotal
+        : accountBalance - usdTotal
+      : isEditMode
+        ? accountBalance - originalTotal + usdTotal
+        : accountBalance + usdTotal;
   const projected = resolveProjected();
 
   // How much of the source account this voucher consumes, purely as a visual cue.
   // Capped at 100% so a voucher larger than the balance simply fills the bar.
   const meterPct = (() => {
-    if (total <= 0) return 0;
-    const capacity = Math.max(Math.abs(accountBalance), total);
-    return capacity > 0 ? Math.min(100, (total / capacity) * 100) : 0;
+    if (!(usdTotal > 0)) return 0;
+    const capacity = Math.max(Math.abs(accountBalance), usdTotal);
+    return Math.min(100, (usdTotal / capacity) * 100);
   })();
 
   // When the Pay From / Receive Into field is active, restrict the sidebar and autocomplete to
@@ -236,11 +249,11 @@ export function usePaymentReceiptTabModel({
     selectedAccountType,
     highlightedIndex: sidebarHighlightedIndex,
     onHighlightedIndexChange: setSidebarHighlightedIndex,
-    entries,
+    entries: entries.map((entry) => ({ ...entry, amount: usdText(money, entry.amount) })),
     mode: activeTab,
     paymentAccountId,
     paymentAccountType,
-    voucherTotal: total,
+    voucherTotal: usdTotal,
     onCreateAccount: isFactoryCompany ? undefined : onCreateAccount,
     isFactoryCompany,
     onAutoCreateAccount,
@@ -250,6 +263,7 @@ export function usePaymentReceiptTabModel({
 
   return {
     formatAmount,
+    money,
     notesOpen,
     setNotesOpen,
     sheetOpen,

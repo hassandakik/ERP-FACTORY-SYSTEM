@@ -171,17 +171,52 @@ describe("Charges entered while offloading", () => {
     });
   });
 
-  it("says when an extra charge's currency has no rate and leaves the rate to the server", async () => {
+  it("asks for a rate that cannot be loaded and does not offload without it", async () => {
     const opened = await pick(DOLLAR, (api) => api.get(RATE, respond(404, { message: "No rate" })));
     const { page, dialog } = opened;
     await page.user.click(dialog.getByRole("button", { name: "Add" }));
     await page.user.type(dialog.getByPlaceholderText("Amount"), "10");
     await choose(page, currencies(dialog)[2], "AUD");
-    expect(await dialog.findByText("Exchange rate unavailable — will use container FX rate")).toBeInTheDocument();
-    const { additionalCharges } = (await confirm(opened)) as OffloadPayload;
-    expect(additionalCharges).toEqual([
-      { description: "Additional Charge", amount: "10", currencyCode: "AUD", ledgerAccountId: null, supplierId: null },
+    const button = dialog.getByRole("button", { name: "Confirm Offload" });
+    const extraRate = await dialog.findByRole("textbox", { name: "Extra charge exchange rate" });
+    expect(button).toBeDisabled();
+    await page.user.type(extraRate, "0.65");
+    await page.user.type(money(dialog)[0], "100");
+    await choose(page, currencies(dialog)[0], "GBP");
+    await page.user.type(await dialog.findByRole("textbox", { name: "Freight exchange rate" }), "1.3");
+    await page.user.type(money(dialog)[1], "50");
+    await choose(page, currencies(dialog)[1], "EUR");
+    const otherRate = await dialog.findByRole("textbox", { name: "Other charges exchange rate" });
+    expect(button).toBeDisabled();
+    await page.user.type(otherRate, "1.1");
+    const sent = (await confirm(opened)) as OffloadPayload;
+    expect(sent).toMatchObject({ freightFxRate: "1.3", otherChargesFxRate: "1.1" });
+    expect(sent.additionalCharges).toEqual([
+      {
+        description: "Additional Charge",
+        amount: "10",
+        currencyCode: "AUD",
+        fxRateToUsd: "0.65",
+        ledgerAccountId: null,
+        supplierId: null,
+      },
     ]);
+  }, 20_000);
+
+  it("falls back to the container's own rate only for a charge in the container's currency", async () => {
+    const { page, dialog } = await pick(EURO, (api) => api.get(RATE, respond(404, { message: "No rate" })));
+    await page.user.type(money(dialog)[0], "100");
+    await choose(page, currencies(dialog)[0], "EUR");
+    expect(await dialog.findByText(/^1 EUR = 1.1 USD — freight/)).toBeInTheDocument();
+    await choose(page, currencies(dialog)[0], "GBP");
+    expect(await dialog.findByRole("textbox", { name: "Freight exchange rate" })).toHaveValue("");
+  });
+
+  it("does not price a container's charge in a third currency at the container's rate", async () => {
+    const { dialog } = await pick({ ...EURO, freight: "500", freightCurrencyCode: "GBP" }, (api) =>
+      api.get(RATE, { rate: "1.3" })
+    );
+    expect(await dialog.findByText(/^1 GBP = 1.3 USD — freight/)).toBeInTheDocument();
   });
 });
 

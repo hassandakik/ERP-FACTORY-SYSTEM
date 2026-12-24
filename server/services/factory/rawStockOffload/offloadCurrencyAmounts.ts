@@ -77,6 +77,17 @@ async function commissionRate(
 
   return { ok: true as const, resolvedCommFxRate };
 }
+/** The rate a charge posts at: its own, or the container's when it is in the container's currency. */
+export function ownChargeRate(
+  given: unknown,
+  currency: string,
+  container: Pick<OffloadCostingContext, "currencyCode" | "fxRate">,
+  amount: number
+) {
+  if (given) return given;
+  const foreign = currency !== "USD" && currency.toUpperCase() !== container.currencyCode.toUpperCase();
+  return foreign && amount > 0 ? null : container.fxRate;
+}
 export function chargeAmount(currency: string, rate: unknown, amount: number, label: string) {
   const fx = parseMoneyInput(rate);
   if (currency !== "USD" && amount > 0 && (!fx || fx.lte(0))) {

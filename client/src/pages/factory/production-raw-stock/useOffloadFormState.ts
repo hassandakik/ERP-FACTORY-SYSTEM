@@ -10,6 +10,7 @@
 
 import { useEffect } from "react";
 import { factoryApiRequest } from "@/lib/factoryApi";
+import { useChargeRate } from "./useChargeRate";
 import type { OffloadContainer, OffloadSupplierOption } from "./offloadDialogTypes";
 import { useOffloadFormFields } from "./useOffloadFormFields";
 
@@ -35,6 +36,7 @@ export function useOffloadFormState(
     setFreightCurrencyCode,
     setFreightFxRate,
     setFreightFxRateLoading,
+    setFreightFxRateManual,
     freightFromContainer,
     setFreightFromContainer,
     setOtherCharges,
@@ -43,6 +45,7 @@ export function useOffloadFormState(
     setOtherChargesCurrencyCode,
     setOtherChargesFxRate,
     setOtherChargesFxRateLoading,
+    setOtherChargesFxRateManual,
     otherChargesFromContainer,
     setOtherChargesFromContainer,
     setCommissionFromContainer,
@@ -69,47 +72,24 @@ export function useOffloadFormState(
     estimatedAvgCostKg,
   } = offloadFormFields;
 
-  // Auto-fetch the live USD exchange rate whenever the freight currency is changed
-  // away from USD (and isn't already pinned to the container's own fx rate). Without
-  // this, entering e.g. a EUR freight amount with fxRate left at "1" would post it to
-  // the ledger as if it were already USD, silently overstating (or understating) the
-  // landed cost — mirrors the same auto-fetch on FactoryContainerCreate.tsx.
-  useEffect(() => {
-    if (freightFromContainer) return;
-    if (freightCurrencyCode === "USD") {
-      setFreightFxRate("1");
-      return;
-    }
-    setFreightFxRateLoading(true);
-    factoryApiRequest("GET", `/api/factory/fx-rates/latest/${freightCurrencyCode}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.rate) setFreightFxRate(String(data.rate));
-      })
-      .catch(() => {
-        // No latest rate available: the user enters the freight FX rate manually.
-      })
-      .finally(() => setFreightFxRateLoading(false));
-  }, [freightCurrencyCode, freightFromContainer, setFreightFxRate, setFreightFxRateLoading]);
-
-  // Same auto-fetch for Other Charges currency.
-  useEffect(() => {
-    if (otherChargesFromContainer) return;
-    if (otherChargesCurrencyCode === "USD") {
-      setOtherChargesFxRate("1");
-      return;
-    }
-    setOtherChargesFxRateLoading(true);
-    factoryApiRequest("GET", `/api/factory/fx-rates/latest/${otherChargesCurrencyCode}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.rate) setOtherChargesFxRate(String(data.rate));
-      })
-      .catch(() => {
-        // No latest rate available: the user enters the other-charges FX rate manually.
-      })
-      .finally(() => setOtherChargesFxRateLoading(false));
-  }, [otherChargesCurrencyCode, otherChargesFromContainer, setOtherChargesFxRate, setOtherChargesFxRateLoading]);
+  useChargeRate({
+    currency: freightCurrencyCode,
+    containerCurrency: currencyCode,
+    containerRate: fxRateToUsd,
+    fromContainer: freightFromContainer,
+    setRate: setFreightFxRate,
+    setLoading: setFreightFxRateLoading,
+    setManual: setFreightFxRateManual,
+  });
+  useChargeRate({
+    currency: otherChargesCurrencyCode,
+    containerCurrency: currencyCode,
+    containerRate: fxRateToUsd,
+    fromContainer: otherChargesFromContainer,
+    setRate: setOtherChargesFxRate,
+    setLoading: setOtherChargesFxRateLoading,
+    setManual: setOtherChargesFxRateManual,
+  });
 
   // Auto-fetch commission FX when commission currency differs from both USD and the
   // container currency.  A EUR commission on an AUD container must use EUR/USD (1.18),
@@ -194,25 +174,18 @@ export function useOffloadFormState(
     const freightVal = parseFloat(container.freight || "0");
     setFreight(freightVal > 0 ? String(freightVal) : "");
     setFreightFromContainer(freightVal > 0);
-    const ocVal = otherChargesAmount(container, ccy, setFreightCurrencyCode, setFreightFxRate, setFreightAccountId);
+    const ocVal = otherChargesAmount(container, ccy, setFreightCurrencyCode, setFreightAccountId);
     setOtherCharges(ocVal > 0 ? String(ocVal) : "");
     setOtherChargesFromContainer(ocVal > 0);
-    const commAmt = resolveCommissionAmount(
-      container,
-      ccy,
-      setOtherChargesCurrencyCode,
-      setOtherChargesFxRate,
-      setOtherChargesAccountId
-    );
+    const commAmt = resolveCommissionAmount(container, ccy, setOtherChargesCurrencyCode, setOtherChargesAccountId);
     if (commAmt > 0) {
       setCommissionType("FIXED");
       setCommissionRate(String(commAmt));
       setCommissionFromContainer(true);
       const commCcy = (container.commissionCurrencyCode || ccy).toUpperCase();
       setContainerCommissionCcy(commCcy);
-      const resolveBroker = () => container.commissionSupplierId
-        ? factorySuppliers.find((s) => s.id === container.commissionSupplierId)
-        : null;
+      const resolveBroker = () =>
+        container.commissionSupplierId ? factorySuppliers.find((s) => s.id === container.commissionSupplierId) : null;
       const broker = resolveBroker();
       setCommissionPersonName(broker?.name || "Commission");
       setCommissionFxRate(initialCommissionFxRate(container, commCcy, ccy));
@@ -235,7 +208,9 @@ export function useOffloadFormState(
     setOtherCharges,
     setOtherChargesAccountId,
     setFreightCurrencyCode,
+    setFreightFxRate,
     setOtherChargesCurrencyCode,
+    setOtherChargesFxRate,
     setDutyAmount,
     setDutyAccountId,
     setDutyPending,
@@ -262,12 +237,10 @@ function otherChargesAmount(
   container: OffloadContainer,
   ccy: string,
   setFreightCurrencyCode: React.Dispatch<React.SetStateAction<string>>,
-  setFreightFxRate: React.Dispatch<React.SetStateAction<string>>,
   setFreightAccountId: React.Dispatch<React.SetStateAction<string>>
 ) {
   const effectiveFreightCcy = container.freightCurrencyCode || ccy;
   setFreightCurrencyCode(effectiveFreightCcy);
-  setFreightFxRate(effectiveFreightCcy === "USD" ? "1" : container.fxRateToUsd || "1");
   // Priority: explicit freight supplier → own account → nothing.
   // DO NOT fall back to container.freightAccountId (that is the DR expense
   // account, not the credit destination) and do not auto-assign the material
@@ -285,12 +258,10 @@ function resolveCommissionAmount(
   container: OffloadContainer,
   ccy: string,
   setOtherChargesCurrencyCode: React.Dispatch<React.SetStateAction<string>>,
-  setOtherChargesFxRate: React.Dispatch<React.SetStateAction<string>>,
   setOtherChargesAccountId: React.Dispatch<React.SetStateAction<string>>
 ) {
   const effectiveOcCcy = container.otherChargesCurrencyCode || ccy;
   setOtherChargesCurrencyCode(effectiveOcCcy);
-  setOtherChargesFxRate(effectiveOcCcy === "USD" ? "1" : container.fxRateToUsd || "1");
   if (container.otherChargesSupplierId) setOtherChargesAccountId(`SUP:${container.otherChargesSupplierId}`);
   else if (container.otherChargesAccountId) setOtherChargesAccountId(String(container.otherChargesAccountId));
 

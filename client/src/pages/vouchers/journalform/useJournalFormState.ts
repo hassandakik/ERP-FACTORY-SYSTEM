@@ -8,6 +8,7 @@ import type { CombinedAccount } from "@/components/AccountAutocomplete";
 import { useFormDraft } from "@/hooks/useFormDraft";
 import type { JournalFormData, JournalFormProps } from "./types";
 import { journalFormSchema } from "./utils";
+import { draftWithCurrency, voucherMoney } from "../voucherMoney";
 import { useJournalFormSetup } from "./useJournalFormSetup";
 
 export function isOfflineQueued(error: unknown): boolean {
@@ -50,7 +51,6 @@ export function useJournalFormState(props: JournalFormProps) {
     setLocation,
     formatAmount,
     preferredCurrency,
-    convertToUSD,
     transactionRate,
     setTransactionRate,
     journalEffectiveDate,
@@ -187,6 +187,7 @@ export function useJournalFormState(props: JournalFormProps) {
         : null
       : datedZmwRate;
   const postingRate = selectedCurrency === "ZMW" ? lockedJournalRate : transactionRate;
+  const money = voucherMoney(selectedCurrency, postingRate);
   const totalDebit = journalEntries.reduce(
     (sum, entry) => sum + (entry.type === "DR" ? parseFloat(entry.amount) || 0 : 0),
     0
@@ -212,10 +213,12 @@ export function useJournalFormState(props: JournalFormProps) {
   // must not re-render every row just to feed the draft autosave.
   useEffect(() => {
     if (voucherIdToEdit) return;
-    scheduleJournalSave(journalForm.getValues());
-    const subscription = journalForm.watch(() => scheduleJournalSave(journalForm.getValues()));
+    scheduleJournalSave(draftWithCurrency(journalForm.getValues(), selectedCurrency));
+    const subscription = journalForm.watch(() =>
+      scheduleJournalSave(draftWithCurrency(journalForm.getValues(), selectedCurrency))
+    );
     return () => subscription.unsubscribe();
-  }, [journalForm, scheduleJournalSave, voucherIdToEdit]);
+  }, [journalForm, scheduleJournalSave, voucherIdToEdit, selectedCurrency]);
 
   const [activeJournalRow, setActiveJournalRowState] = useState<number | null>(null);
   return {
@@ -225,7 +228,6 @@ export function useJournalFormState(props: JournalFormProps) {
     appendJournal,
     bankAccounts,
     bankAccountsFetched,
-    convertToUSD,
     customers,
     customersFetched,
     discardJournalDraft,
@@ -246,6 +248,7 @@ export function useJournalFormState(props: JournalFormProps) {
     ledgerAccountsFetched,
     modeApiRequest,
     modePrefix,
+    money,
     postingRate,
     removeJournal,
     selectedCompany,

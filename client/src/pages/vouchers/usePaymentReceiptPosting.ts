@@ -150,7 +150,14 @@ export function usePaymentReceiptPosting(input: PaymentReceiptPostingInput): Pic
     output: {
       printRef: input.printRef,
       print: handlePrint,
-      exportVoucher: (detailed) => void exportVoucherHelper({ formData: form.getValues(), activeTab, toast, detailed }),
+      exportVoucher: (detailed) =>
+        void exportVoucherHelper({
+          formData: form.getValues(),
+          activeTab,
+          toast,
+          detailed,
+          currency: isWalletPayment ? wallet.fxPayoutCurrency : f.postingCurrency,
+        }),
     },
   };
 }

@@ -160,4 +160,21 @@ describe("journal lines", () => {
       { "DR/CR": "CR", Account: CASH.name, Amount: "12.50" },
     ]);
   });
+
+  it("keeps an amount typed on a phone card in the voucher's currency and shows the balance it leads to", async () => {
+    openVouchers("journal", {
+      currency: { base: "USD", display: "CFA", rate: 600, selected: "CFA" },
+      api: (api) =>
+        api.get("/api/accounts/voucher-sidebar", [{ id: CASH.id, type: "ledger", name: CASH.name, balance: 100 }]),
+    });
+    const card = within(await screen.findByTestId("journal-entry-card-0"));
+    fireEvent.focus(card.getByTestId("input-journal-account-mobile-0"));
+    fill("input-journal-account-mobile-0", "cash");
+    fireEvent.mouseDown(await card.findByRole("button", { name: /Cash in Hand/ }));
+    fill("input-journal-amount-mobile-0", "30000");
+    fireEvent.blur(screen.getByTestId("input-journal-amount-mobile-0"));
+    expect(screen.getByTestId("input-journal-amount-mobile-0")).toHaveValue("30000");
+    // 100 USD + 30,000 CFA at 600 = 150 USD, shown in CFA.
+    await waitFor(() => expect(card.getByText(/CFA 90,000/)).toBeInTheDocument());
+  });
 });

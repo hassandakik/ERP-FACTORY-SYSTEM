@@ -103,6 +103,24 @@ describe("a saved payment or receipt", () => {
     expect(screen.getByTestId("input-amount-0")).toHaveValue("100");
     expect(screen.queryByTestId("input-account-1")).toBeNull();
   });
+
+  it("in CFA shows the typed amount, worked out from the rate on lines that kept only dollars", async () => {
+    const cfa = { transactionCurrency: "CFA" };
+    open(
+      saved(
+        "Payment",
+        [
+          line({ ledgerAccountId: CASH.id }, "0", "105", { ...cfa, transactionCreditAmount: "63000" }),
+          line({ ledgerAccountId: RENT.id }, "100", "0", { ...cfa, transactionDebitAmount: "60000" }),
+          line({ bankAccountId: BANK.id }, "5", "0"),
+        ],
+        { currency: "CFA", exchangeRate: "600" }
+      )
+    );
+    await waitFor(() => expect(screen.getByTestId("input-amount-0")).toHaveValue("60000"));
+    expect(screen.getByTestId("input-amount-1")).toHaveValue("3000");
+    expect(screen.getByTestId("text-total-amount")).toHaveTextContent("CFA 63,000");
+  });
 });
 
 describe("a saved journal", () => {
@@ -152,5 +170,41 @@ describe("a saved journal", () => {
     expect(screen.getByRole("textbox", { name: "Amount, line 1" })).toHaveValue("100");
     expect(screen.getByRole("textbox", { name: "Amount, line 2" })).toHaveValue("100");
     expect(screen.queryByTestId("input-journal-account-2")).toBeNull();
+  });
+
+  it("in CFA is saved again with the amounts it was typed with", async () => {
+    const cfa = { transactionCurrency: "CFA" };
+    const page = openJournal("journal", {
+      edit: 88,
+      company: { companyType: "factory" },
+      api: (api) => {
+        accounts(api);
+        api.get("/api/ledger-accounts", [CASH, RENT]);
+        api.patch("/api/vouchers/:id/journal", { id: 88 });
+        api.get(
+          "/api/vouchers/:id",
+          saved(
+            "Journal",
+            [
+              line({ ledgerAccountId: RENT.id }, "100", "0", { ...cfa, transactionDebitAmount: "60000" }),
+              line({ ledgerAccountId: CASH.id }, "0", "100", { ...cfa, transactionCreditAmount: "60000" }),
+            ],
+            { currency: "CFA", exchangeRate: "600" }
+          )
+        );
+      },
+    });
+    await waitFor(() => expect(screen.getByTestId("input-journal-account-1")).toHaveValue(CASH.name));
+    expect(screen.getByRole("textbox", { name: "Amount, line 2" })).toHaveValue("60000");
+    await page.user.click(screen.getByTestId("button-save-journal-voucher"));
+    await waitFor(() => expect(page.sent("PATCH", "/api/vouchers/88/journal")).toHaveLength(1));
+    expect(page.sent("PATCH", "/api/vouchers/88/journal")[0]).toMatchObject({
+      currency: "CFA",
+      exchangeRate: "600",
+      entries: [
+        { type: "DR", amount: "60000" },
+        { type: "CR", amount: "60000" },
+      ],
+    });
   });
 });

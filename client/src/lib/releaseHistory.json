@@ -1,5 +1,15 @@
 [
   {
+    "version": "3.42.2",
+    "date": "2026-12-24",
+    "changes": [
+      "Payments, receipts and journals typed in Kwacha or CFA are now saved at the amount you type. Before, the amount was divided by the exchange rate twice, so it was saved far too small.",
+      "Voucher totals, prints and exports show the amounts in the voucher's own currency, and editing a saved CFA voucher keeps its CFA amounts.",
+      "An unsaved voucher draft typed in another currency asks for its amounts again instead of reusing the numbers.",
+      "Offloading a container no longer uses a wrong exchange rate for freight, other or extra charges. If a rate cannot be loaded, you type it before you can save."
+    ]
+  },
+  {
     "version": "3.42.1",
     "date": "2026-12-24",
     "changes": [

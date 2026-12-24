@@ -1,3 +1,4 @@
+import { draftInCurrency } from "../voucherMoney";
 import { type KeyboardEvent } from "react";
 import type { JournalFormData, JournalFormProps } from "./types";
 import { emptyJournal, useJournalFormState } from "./useJournalFormState";
@@ -12,7 +13,6 @@ export function useJournalFormModel(props: JournalFormProps) {
     appendJournal,
     bankAccounts,
     bankAccountsFetched,
-    convertToUSD,
     customers,
     customersFetched,
     discardJournalDraft,
@@ -32,6 +32,7 @@ export function useJournalFormModel(props: JournalFormProps) {
     ledgerAccountsFetched,
     modeApiRequest,
     modePrefix,
+    money,
     postingRate,
     removeJournal,
     selectedCompany,
@@ -90,6 +91,7 @@ export function useJournalFormModel(props: JournalFormProps) {
     setActiveJournalRowState,
     setJournalEffectiveDate,
     setLiveAccountSearch,
+    setTransactionRate,
     sidebarAccounts,
     suppliers,
     suppliersFetched,
@@ -99,11 +101,11 @@ export function useJournalFormModel(props: JournalFormProps) {
     useJournalFormSubmit({
       appMode,
       discardJournalDraft,
-      formatAmount,
       journalEffectiveDate,
       journalForm,
       modeApiRequest,
       modePrefix,
+      money,
       postingRate,
       selectedCompany,
       selectedCurrency,
@@ -123,6 +125,7 @@ export function useJournalFormModel(props: JournalFormProps) {
       journalDraft,
       journalFields,
       journalForm,
+      money,
       setActiveJournalRowState,
       setCreateAccountContext,
       setJournalAccountSearchTermState,
@@ -136,7 +139,7 @@ export function useJournalFormModel(props: JournalFormProps) {
     selectedCompany,
     modeApiRequest,
     selectedCurrency,
-    convertToUSD,
+    money,
     formatAmount,
     transactionRate: selectedCurrency === "ZMW" ? postingRate : transactionRate,
     setTransactionRate,
@@ -192,6 +195,7 @@ function useJournalFormRowActions({
   journalDraft,
   journalFields,
   journalForm,
+  money,
   setActiveJournalRowState,
   setCreateAccountContext,
   setJournalAccountSearchTermState,
@@ -206,6 +210,7 @@ function useJournalFormRowActions({
   | "journalDraft"
   | "journalFields"
   | "journalForm"
+  | "money"
   | "setActiveJournalRowState"
   | "setCreateAccountContext"
   | "setJournalAccountSearchTermState"
@@ -286,7 +291,7 @@ function useJournalFormRowActions({
   const restoreJournalDraft = () => {
     const data = journalDraft?.data;
     if (typeof data === "object" && data !== null) {
-      const draft = data as Partial<JournalFormData> & { voucherDate?: string | Date };
+      const draft = draftInCurrency(data as Partial<JournalFormData> & { voucherDate?: string | Date }, money.currency);
       const rawDate = draft.voucherDate;
       const voucherDate = rawDate instanceof Date ? rawDate : rawDate ? new Date(rawDate) : new Date();
       journalForm.reset({ ...emptyJournal(), ...draft, voucherDate });

@@ -183,12 +183,16 @@ describe("currency changes", () => {
     expect(result.current.fields.freightFxRate).toBe("1");
   });
 
-  it("leaves the rate untouched when the rate lookup fails", async () => {
+  it("leaves the rate empty, to be typed, when the rate lookup fails", async () => {
     fx.rates = {};
     const { result } = setup();
     act(() => result.current.setFreightCurrencyCode("GBP"));
     await waitFor(() => expect(result.current.fields.freightFxRateLoading).toBe(false));
-    expect(result.current.fields.freightFxRate).toBe("1");
+    expect(result.current.fields).toMatchObject({ freightFxRate: "", freightFxRateManual: true });
+    act(() => result.current.setFreightFxRate("1.3"));
+    expect(result.current.fields).toMatchObject({ freightFxRate: "1.3", freightFxRateManual: true });
+    act(() => result.current.setFreightCurrencyCode("USD"));
+    expect(result.current.fields).toMatchObject({ freightFxRate: "1", freightFxRateManual: false });
   });
 });
 
@@ -216,7 +220,7 @@ describe("additional charges", () => {
     fx.rates = {};
     act(() => result.current.handleUpdateAdditionalCharge(id, "currencyCode", "CHF"));
     await waitFor(() => expect(result.current.fields.additionalCharges[0].fxRateLoading).toBe(false));
-    expect(result.current.fields.additionalCharges[0].fxRate).toBe("");
+    expect(result.current.fields.additionalCharges[0]).toMatchObject({ fxRate: "", fxRateManual: true });
 
     act(() => result.current.handleRemoveAdditionalCharge(id));
     expect(result.current.fields.additionalCharges).toEqual([]);
@@ -304,14 +308,14 @@ describe("commission FX defaults and failed lookups", () => {
     expect(result.current.fields.commissionFxEffectiveDate).toBeNull();
   });
 
-  it("keeps the other-charges and commission rates untouched when their lookups fail", async () => {
+  it("leaves the other-charges and commission rates empty when their lookups fail", async () => {
     fx.rates = {};
     const { result } = setup();
 
     act(() => result.current.setOtherChargesCurrencyCode("GBP"));
     await waitFor(() => expect(fx.calls).toContain("/api/factory/fx-rates/latest/GBP"));
     await waitFor(() => expect(result.current.fields.otherChargesFxRateLoading).toBe(false));
-    expect(result.current.fields.otherChargesFxRate).toBe("1");
+    expect(result.current.fields).toMatchObject({ otherChargesFxRate: "", otherChargesFxRateManual: true });
 
     act(() => result.current.handleContainerSelect("1"));
     await waitFor(() => expect(fx.calls).toContain("/api/factory/fx-rates/latest/EUR"));

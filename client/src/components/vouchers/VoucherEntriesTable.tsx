@@ -15,13 +15,12 @@ export type { VoucherEntry } from "./VoucherEntriesTableTypes";
 export function VoucherEntriesTable(props: VoucherEntriesTableProps) {
   const {
     activeRow,
-    amountCurrencyOverride,
+    money,
     entries,
     fields,
     filteredSidebarAccounts,
     form,
     formatAmount,
-    formatEntryAmount,
     handleAccountKeyDown,
     handleAddRow,
     handleAmountBlur,
@@ -57,11 +56,10 @@ export function VoucherEntriesTable(props: VoucherEntriesTableProps) {
       {/* Scrolls sideways below ~22rem rather than squeezing the inputs to a few characters. */}
       <VoucherEntriesTableSection
         activeRow={activeRow}
-        amountCurrencyOverride={amountCurrencyOverride}
+        money={money}
         entries={entries}
         fields={fields}
         form={form}
-        formatEntryAmount={formatEntryAmount}
         handleAccountKeyDown={handleAccountKeyDown}
         handleAddRow={handleAddRow}
         handleAmountBlur={handleAmountBlur}
@@ -84,7 +82,7 @@ export function VoucherEntriesTable(props: VoucherEntriesTableProps) {
             entry={entries[index]}
             index={index}
             canRemove={fields.length > 1}
-            formatAmount={formatAmount}
+            formatAmount={money.format}
             onOpen={openMobileEdit}
             onRemove={remove}
           />
@@ -104,7 +102,7 @@ export function VoucherEntriesTable(props: VoucherEntriesTableProps) {
           <span className="text-xs text-muted-foreground">
             {fields.length} {fields.length === 1 ? "entry" : "entries"}
           </span>
-          <span className="text-base font-semibold font-mono">{formatAmount(total)}</span>
+          <span className="text-base font-semibold font-mono">{money.format(total)}</span>
         </div>
       </div>
 

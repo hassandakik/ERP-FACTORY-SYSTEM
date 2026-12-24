@@ -8,7 +8,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { formatNumber } from "@/lib/formatNumber";
 import { Button } from "@/components/ui/button";
 import { Plus, Info, Lock, ChevronsUpDown, Check } from "lucide-react";
-import { buildOffloadPayload } from "./offloadFormCalculations";
+import { buildOffloadPayload, chargeRateMissing } from "./offloadFormCalculations";
 import { useOffloadFormState } from "./useOffloadFormState";
 import { OffloadChargeFields } from "./OffloadChargeFields";
 import type { OffloadDialogProps } from "./offloadDialogTypes";
@@ -41,7 +41,9 @@ export function OffloadDialog({
     setOtherCharges,
     setOtherChargesAccountId,
     setFreightCurrencyCode,
+    setFreightFxRate,
     setOtherChargesCurrencyCode,
+    setOtherChargesFxRate,
     setDutyAmount,
     setDutyPending,
     handleContainerSelect,
@@ -76,23 +78,27 @@ export function OffloadDialog({
         {fields.containerCommissionCcy}.
       </div>
     );
-  const renderButton = () => <Button
-    onClick={() => wrapAdminAction(handleSubmit, "Offload Container")}
-    disabled={
-      offloadMutation.isPending ||
-      !fields.selectedContainerId ||
-      // Only block while the commission FX rate is actively fetching.
-      // If the fetch completed but returned no rate, the server will
-      // validate and return an actionable error — do not silently lock
-      // the button with no user-visible explanation.
-      (fields.commissionFromContainer &&
-        fields.containerCommissionCcy !== "USD" &&
-        fields.containerCommissionCcy !== fields.currencyCode &&
-        fields.commissionFxRateLoading)
-    }
-  >
-    {offloadMutation.isPending ? "Offloading..." : "Confirm Offload"}
-  </Button>;
+  const renderButton = () => (
+    <Button
+      onClick={() => wrapAdminAction(handleSubmit, "Offload Container")}
+      disabled={
+        offloadMutation.isPending ||
+        !fields.selectedContainerId ||
+        // The charge names its missing rate and has a box to type it in.
+        (!isSubsequentReceipt && chargeRateMissing(fields)) ||
+        // Only block while the commission FX rate is actively fetching.
+        // If the fetch completed but returned no rate, the server will
+        // validate and return an actionable error — do not silently lock
+        // the button with no user-visible explanation.
+        (fields.commissionFromContainer &&
+          fields.containerCommissionCcy !== "USD" &&
+          fields.containerCommissionCcy !== fields.currencyCode &&
+          fields.commissionFxRateLoading)
+      }
+    >
+      {offloadMutation.isPending ? "Offloading..." : "Confirm Offload"}
+    </Button>
+  );
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
@@ -250,9 +256,11 @@ export function OffloadDialog({
               setFreight={setFreight}
               setFreightAccountId={setFreightAccountId}
               setFreightCurrencyCode={setFreightCurrencyCode}
+              setFreightFxRate={setFreightFxRate}
               setOtherCharges={setOtherCharges}
               setOtherChargesAccountId={setOtherChargesAccountId}
               setOtherChargesCurrencyCode={setOtherChargesCurrencyCode}
+              setOtherChargesFxRate={setOtherChargesFxRate}
               setDutyAmount={setDutyAmount}
               setDutyPending={setDutyPending}
               handleAddAdditionalCharge={handleAddAdditionalCharge}

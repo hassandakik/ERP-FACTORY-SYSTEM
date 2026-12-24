@@ -7,6 +7,7 @@ import type { PaymentReceiptTabProps } from "@/components/vouchers/PaymentReceip
 import type { Currency } from "@/contexts/CurrencyContextValueProvider";
 import type { WhatsAppPromptState } from "@/lib/whatsapp-prompt";
 import type { VoucherFormData } from "./voucherTypes";
+import type { VoucherMoney } from "./voucherMoney";
 import type { PaymentReceiptForm } from "./usePaymentReceiptForm";
 
 type TabProps = PaymentReceiptTabProps;
@@ -17,11 +18,12 @@ export interface PaymentReceiptEditor {
   fieldArray: PaymentReceiptForm["fieldArray"];
   entries: PaymentReceiptForm["entries"];
   total: number;
+  /** How the typed amounts and their total read, and what they come to in USD. */
+  money: VoucherMoney;
   originalTotal: number;
   /** The voucher id the credit-note tab edits (follows the deep link). */
   editVoucherId: number | null;
   voucherNumber: string | undefined;
-  formatAmount: (amount: string | number) => string;
   accounts: {
     all: CombinedAccount[];
     payFrom: CombinedAccount[];

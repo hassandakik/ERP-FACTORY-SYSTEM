@@ -5,6 +5,7 @@ import { ArrowRightLeft } from "lucide-react";
 import "@/pages/vouchers/pos-stock-transfer.css";
 import "@/pages/vouchers/voucher-premium.css";
 import type { VouchersProps, VoucherTab } from "./vouchersPageSupport";
+import { walletMoney } from "@/pages/vouchers/voucherMoney";
 import { PrintTemplate } from "@/components/vouchers/PrintTemplate";
 import { VoucherMobileTabs } from "@/pages/vouchers/VoucherTabNav";
 
@@ -52,7 +53,9 @@ export default function Vouchers({ posUser }: VouchersProps = {}) {
               entries={editor.entries.filter((e) => e.accountId > 0 && e.amount)}
               notes={editor.form.watch("notes") || ""}
               total={editor.total}
-              formatAmount={editor.formatAmount}
+              formatAmount={
+                editor.fx.fxWallet ? walletMoney(editor.fx.fxPayoutCurrency ?? "USD").format : editor.money.format
+              }
               companyName={m.selectedCompany?.name || ""}
             />
           </div>

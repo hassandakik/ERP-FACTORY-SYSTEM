@@ -22,11 +22,11 @@ import { API } from "@/lib/api/endpoints";
 export function useJournalFormSubmit({
   appMode,
   discardJournalDraft,
-  formatAmount,
   journalEffectiveDate,
   journalForm,
   modeApiRequest,
   modePrefix,
+  money,
   postingRate,
   selectedCompany,
   selectedCurrency,
@@ -40,11 +40,11 @@ export function useJournalFormSubmit({
   Awaited<ReturnType<typeof useJournalFormState>>,
   | "appMode"
   | "discardJournalDraft"
-  | "formatAmount"
   | "journalEffectiveDate"
   | "journalForm"
   | "modeApiRequest"
   | "modePrefix"
+  | "money"
   | "postingRate"
   | "selectedCompany"
   | "selectedCurrency"
@@ -162,6 +162,7 @@ export function useJournalFormSubmit({
   const handleExportJournalVoucher = async (detailed: boolean) => {
     const { utils, writeFile } = await import("@/lib/excelHelper");
     const formData = journalForm.getValues();
+    const currencyCell = money.currency === "USD" ? {} : { Currency: money.currency };
     const voucherDate = formData.voucherDate
       ? format(formData.voucherDate, "yyyy-MM-dd")
       : format(new Date(), "yyyy-MM-dd");
@@ -183,6 +184,7 @@ export function useJournalFormSubmit({
           Account: entry.accountName || "",
           "Account Type": entry.accountType || "",
           Amount: parseFloat(entry.amount).toFixed(2),
+          ...currencyCell,
           Notes: formData.notes || "",
           Optional: formData.optional ? "Yes" : "No",
         }))
@@ -206,6 +208,7 @@ export function useJournalFormSubmit({
         Date: voucherDate,
         "Total Debit": totalDr.toFixed(2),
         "Total Credit": totalCr.toFixed(2),
+        ...currencyCell,
         "Number of Entries": validEntries.length,
         Notes: formData.notes || "",
         Optional: formData.optional ? "Yes" : "No",
@@ -235,7 +238,7 @@ export function useJournalFormSubmit({
     if (Math.abs(totalDebit - totalCredit) > 0.01) {
       toast({
         title: "Validation Error",
-        description: `Debits (${formatAmount(totalDebit)}) must equal Credits (${formatAmount(totalCredit)})`,
+        description: `Debits (${money.format(totalDebit)}) must equal Credits (${money.format(totalCredit)})`,
         variant: "destructive",
       });
       return;
