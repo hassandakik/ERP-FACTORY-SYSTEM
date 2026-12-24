@@ -52,9 +52,10 @@ async function repaired(w: FactoryWorld, work: () => Promise<unknown>) {
   const query = vi.spyOn(w.client, "query");
   try {
     await work();
-    return query.mock.calls.some((call) =>
-      (call as unknown as [unknown, unknown[]?])[1]?.includes(`phase3-payroll-daybook:${w.companyId}`)
-    );
+    return query.mock.calls.some((call) => {
+      const [, values]: readonly unknown[] = call;
+      return Array.isArray(values) && values.includes(`phase3-payroll-daybook:${w.companyId}`);
+    });
   } finally {
     query.mockRestore();
   }
