@@ -20,6 +20,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import * as schema from "@shared/schema";
 import { db, pool } from "../server/db";
 import { CREATE_ONLY_VERIFIED_CREATE_SIGNATURES } from "../shared/createOnlyRolePolicy";
+import { isPrintSettingsAuthorization } from "../shared/printSettingsAuthorization";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 
 const CREATE_ONLY_PREFIX = "corolehttp";
@@ -161,7 +162,11 @@ describe("Create Only enforcement over HTTP", () => {
         leaks.push(`${route.method} ${route.path} -> transport error ${String(error)}`);
         continue;
       }
-      if (response.status !== 403 || response.body?.code !== "BUSINESS_ACTION_NOT_VERIFIED") {
+      // Checking an approver's password saves nothing, so its own Factory company rule refuses it instead.
+      const code = isPrintSettingsAuthorization(route.method, route.path)
+        ? "ACTIVE_COMPANY_ROLE_REQUIRED"
+        : "BUSINESS_ACTION_NOT_VERIFIED";
+      if (response.status !== 403 || response.body?.code !== code) {
         leaks.push(
           `${route.method} ${route.path} -> ${response.status} ${JSON.stringify(response.body)?.slice(0, 120)}`
         );
