@@ -3,11 +3,13 @@ import { clockMinuteFor, formatMinute } from "@shared/factoryIntelligence/calend
 import type { ReportKpi } from "@shared/factoryIntelligence/report";
 import { dec, minus, times } from "./decimal";
 import { type BreakEvenModel, dayForecast } from "./breakEvenModel";
+import { expensesConfigured } from "./expenseSetup";
 import { kpi, profitTone, textKpi } from "./reportBuilder";
 import type { ReportContext } from "./reportContext";
 
-function reachText(context: ReportContext, point: BreakEvenModel): string {
+export function reachText(context: ReportContext, point: BreakEvenModel): string {
   const { result, model } = point;
+  if (!expensesConfigured(context.config)) return "Not known yet";
   if (result.achievable === false) return "Cannot be reached";
   if (result.remainingKg === null) return "Not enough data";
   if (result.remainingKg.isZero()) return "Already reached";
@@ -61,14 +63,27 @@ export function breakEvenKpis(context: ReportContext, point: BreakEvenModel): Re
   const forecast = today ? dayForecast(context, kg).endOfDayKg : null;
   const above = times(minus(kg, result.breakEvenKg), result.contributionPerKg);
   const estimated = "estimated" as const;
+  const complete = expensesConfigured(context.config);
   return [
-    kpi("achievement", "Break-even achievement", result.achievementPercent, {
-      kind: "percent",
-      source: estimated,
-      note: "Actual KG ÷ break-even KG.",
-      tone: result.achievementPercent === null ? undefined : result.achievementPercent.gte(100) ? "good" : "warn",
-      table: "history",
-    }),
+    kpi(
+      "achievement",
+      complete ? "Break-even achievement" : "Break-even achievement (labor only)",
+      result.achievementPercent,
+      {
+        kind: "percent",
+        source: estimated,
+        note: complete
+          ? "Actual KG ÷ break-even KG."
+          : "Actual KG ÷ break-even KG. No factory expense is counted yet, so the real break-even is higher.",
+        tone:
+          result.achievementPercent === null || !complete
+            ? undefined
+            : result.achievementPercent.gte(100)
+              ? "good"
+              : "warn",
+        table: "history",
+      }
+    ),
     kpi("break_even_kg", "Break-even KG", result.breakEvenKg, {
       kind: "kg",
       source: estimated,
@@ -107,7 +122,7 @@ export function breakEvenKpis(context: ReportContext, point: BreakEvenModel): Re
       kind: "money",
       source: estimated,
       note: "KG above break-even × contribution. Negative while below it.",
-      tone: profitTone(above),
+      tone: complete ? profitTone(above) : undefined,
     }),
     kpi("forecast", "End-of-day surplus or shortfall", minus(forecast, result.breakEvenKg), {
       kind: "kg",

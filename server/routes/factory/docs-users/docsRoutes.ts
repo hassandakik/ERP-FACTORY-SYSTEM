@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
@@ -64,7 +65,7 @@ export function registerFactoryDocsRoutes(app: Express) {
         }
 
         const ADMIN_ROLES = [...PRIVILEGED_ROLE_LIST]; // Admin / Owner / Developer
-        const companyId = req.session?.factoryCompanyId || req.session?.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
 
         let hasAdminRole = false;
         if (companyId) {
@@ -115,7 +116,7 @@ export function registerFactoryDocsRoutes(app: Express) {
   // Only the document's owner company can download a container-doc file.
   app.get("/api/factory/uploads/:folder/:filename", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(403).json({ message: "Access denied" });
 
       const folder = String(req.params.folder);

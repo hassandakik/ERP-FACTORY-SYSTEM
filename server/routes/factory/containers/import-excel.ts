@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { getClientDate } from "../../../lib/dateUtils";
@@ -129,7 +130,7 @@ export function registerFactoryContainerImportRoutes(app: Express) {
     validateRequest(importContainersInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const { rows } = req.body;
         const hasRowsImport = () => !Array.isArray(rows) || rows.length === 0;

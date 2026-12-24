@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { db, type DbTransaction } from "../../../db";
@@ -11,7 +12,7 @@ import { toMoney } from "../../../lib/money";
 import { getFxAgentWalletSnapshot, loadFxAgentWallets } from "../../../services/factory/fxAgentWalletDb";
 import { PRIVILEGED_ROLE_LIST } from "../../../lib/privilegedRoles";
 
-const company = (req: Request) => Number(req.session.factoryCompanyId || req.session.currentCompanyId || 0);
+const company = (req: Request) => Number(resolveActiveCompanyId(req) || 0);
 const validId = (id: number) => Number.isSafeInteger(id) && id > 0;
 
 async function reversalSchemaReady(): Promise<boolean> {
@@ -111,7 +112,8 @@ export function registerFactoryFxAgentReversalRoutes(app: Express) {
           `);
           if (existing.rows.length) {
             const row = existing.rows[0];
-            const hasRequestKeyWasUsed = () => row.kind !== "EUR_TO_USD_REVERSAL" ||
+            const hasRequestKeyWasUsed = () =>
+              row.kind !== "EUR_TO_USD_REVERSAL" ||
               Number(row.walletId) !== walletId ||
               Number(row.conversionId) !== conversionId ||
               String(row.narration || "").trim() !== reason;

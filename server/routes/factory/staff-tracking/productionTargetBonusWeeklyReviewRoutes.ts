@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { parseDecision, type WeeklyDecision } from "./weeklyBonusReviewDecision";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
@@ -33,7 +34,7 @@ const guard = requireFactoryTabAccess("factory/stock-entry", "hide_tab_stockentr
 const allowed = (req: Request): boolean =>
   ["Admin", "Owner"].includes(String(req.session.currentRole || req.user?.role || ""));
 const companyFor = (req: Request): number | null => {
-  const id = Number(req.session.factoryCompanyId || req.session.currentCompanyId);
+  const id = Number(resolveActiveCompanyId(req));
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 };
 function fail(status: number, message: string): never {

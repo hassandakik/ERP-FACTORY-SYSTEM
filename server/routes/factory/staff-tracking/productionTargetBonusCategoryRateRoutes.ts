@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { saveCategoryRateInput } from "./saveCategoryRateInput";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
@@ -26,7 +27,7 @@ import {
 } from "../../../lib/completeHistorySnapshot";
 import { withHistoryReadSnapshot } from "../../../lib/withHistoryReadSnapshot";
 const guard = requireFactoryTabAccess("factory/stock-entry", "hide_tab_stockentry_production_targets");
-const companyFor = (req: Request) => Number(req.session.factoryCompanyId || req.session.currentCompanyId) || null;
+const companyFor = (req: Request) => Number(resolveActiveCompanyId(req)) || null;
 const allowed = (req: Request) => ["Admin", "Owner"].includes(String(req.session.currentRole || req.user?.role || ""));
 
 type StoredCategoryRate = ProductionBonusCategoryRateVersion & {

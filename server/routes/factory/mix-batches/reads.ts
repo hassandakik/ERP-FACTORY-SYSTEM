@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { HistoricalMixAuditReport } from "../../../services/factory/historical-mix-batch-reconciliation/historicalMixBatchEvidenceHelpers";
 import type { Phase4SourceProvenanceReport } from "../../../services/factory/mix-provenance-audit/mixProvenanceAuditHelpers";
 import { loadMixBatchCosts } from "../../../services/factory/mix-batches/loadMixBatchCosts";
@@ -39,7 +40,7 @@ import { getMixMonitorStatus } from "../../../services/factory/mix-integrity-mon
 export function registerFactoryMixBatchReadRoutes(app: Express) {
   app.get("/api/factory/mix-batches", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const reportAccess = await requireFactoryReportReadAccess(req, res, companyId, { wholeCompany: true });
       if (!reportAccess) return;
@@ -221,7 +222,7 @@ export function registerFactoryMixBatchReadRoutes(app: Express) {
   // One joined query avoids a per-batch request and never reprices inventory.
   app.get("/api/factory/mix-batches/cost-sources", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const reportAccess = await requireFactoryReportReadAccess(req, res, companyId, { wholeCompany: true });
       if (!reportAccess) return;
@@ -239,7 +240,7 @@ export function registerFactoryMixBatchReadRoutes(app: Express) {
 
   app.get("/api/factory/mix-batches/:id", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const reportAccess = await requireFactoryReportReadAccess(req, res, companyId, { wholeCompany: true });
       if (!reportAccess) return;

@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import type { Express, RequestHandler } from "express";
 import { pool } from "../../db";
 import { requireAuth } from "../../auth";
@@ -5,7 +6,7 @@ import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 
 function requestCompanyId(req: import("express").Request): number | null {
-  const raw = req.session?.factoryCompanyId || req.session?.currentCompanyId;
+  const raw = resolveActiveCompanyId(req);
   const parsed = Number(raw);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 }

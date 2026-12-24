@@ -1,4 +1,5 @@
 // Extracted from ./registerPostOffloadChargeUpdateRoute.ts
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { parseId } from "../../../lib/parseId";
 import { parseMoneyInput } from "../../../lib/money";
 import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
@@ -27,7 +28,7 @@ export function registerPostOffloadChargeMaintenanceRoutes(app: Express) {
     validateRequest(undoPostOffloadChargeInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const { id: containerId, chargeId } = validatedInput(req, undoPostOffloadChargeInput).params;
 
@@ -101,7 +102,7 @@ export function registerPostOffloadChargeMaintenanceRoutes(app: Express) {
     validateRequest(legacyRebuildPostOffloadChargeInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const { id: containerId, chargeId } = validatedInput(req, legacyRebuildPostOffloadChargeInput).params;
 
@@ -155,7 +156,7 @@ export function registerPostOffloadChargeMaintenanceRoutes(app: Express) {
 
   app.get("/api/factory/containers/:id/duty-audit-log", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const containerId = parseId(req.params.id);

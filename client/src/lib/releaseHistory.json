@@ -1,9 +1,28 @@
 [
   {
-    "version": "3.43.2",
+    "version": "3.44.2",
     "date": "2026-12-24",
     "changes": [
       "Editing, suspending, revising or deleting a stock transfer that takes one item from several locations now records every movement in the stock journal, so the transfer can be posted again."
+    ]
+  },
+  {
+    "version": "3.44.1",
+    "date": "2026-12-24",
+    "changes": [
+      "Accounting services now share one rule for writing money amounts to the cent. Amounts are unchanged.",
+      "Factory and Properties pages now share one rule for which company a request belongs to. What you see is unchanged."
+    ]
+  },
+  {
+    "version": "3.44.0",
+    "date": "2026-12-24",
+    "changes": [
+      "Factory Intelligence pages open with one clear figure, a short explanation and progress to the goal, with fewer large cards, ranked bars and tables in tabs.",
+      "Factory output is compared with your target or a typical day. Pressing hall targets are compared with pressed KG only.",
+      "Today is compared with the last working day at the same time, and pay and expenses count only up to now.",
+      "Profit and break-even say when factory expenses are missing, and owners can choose the expense accounts in one step.",
+      "Smart Production Planning covers all companies you can open until you choose some, and breakdowns nobody records are no longer shown as empty charts."
     ]
   },
   {

@@ -1,6 +1,8 @@
 import { createPdfExportDocument } from "./exportFile";
 import { prepareBaleLabelAssets } from "./baleLabelPrintWindow";
 import { LABEL_PRINT_MM, type PixelPrintFormat } from "./zebraPrint";
+import { cacheLabelArtwork, getCachedLabelArtwork } from "./baleLabelArtwork";
+import { buildOpaquePngLabelPdf } from "./baleLabelRasterPdf";
 
 const RASTER_DPI = 300;
 const CSS_DPI = 96;
@@ -10,6 +12,13 @@ const XHTML = "http://www.w3.org/1999/xhtml";
  * authenticated barcode or logo. An unreadable image aborts to manual print. */
 function embeddedImage(image: HTMLImageElement): string {
   if (!image.naturalWidth || !image.naturalHeight) throw new Error("A label image is missing.");
+  const source = image.currentSrc || image.src;
+  // Prepared logos and generated barcodes are already self-contained, lossless
+  // (or the original uploaded JPEG); don't encode their pixels a second time.
+  if (/^data:image\/(?:png|jpe?g);base64,/i.test(source)) return source;
+  const isLogo = image.classList.contains("brand-artwork");
+  const cached = isLogo ? getCachedLabelArtwork(source, "embed") : undefined;
+  if (cached) return cached;
   const canvas = document.createElement("canvas");
   canvas.width = image.naturalWidth;
   canvas.height = image.naturalHeight;
@@ -17,7 +26,9 @@ function embeddedImage(image: HTMLImageElement): string {
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Cannot render label image.");
     ctx.drawImage(image, 0, 0);
-    return canvas.toDataURL("image/png");
+    const png = canvas.toDataURL("image/png");
+    if (isLogo) cacheLabelArtwork(source, "embed", png);
+    return png;
   } finally {
     canvas.width = 0;
     canvas.height = 0;
@@ -48,9 +59,16 @@ export async function rasterizeBaleLabelPage(page: HTMLElement, width: number, h
   wrapper.appendChild(clone);
   const originals = Array.from(page.querySelectorAll<HTMLImageElement>("img"));
   const images = Array.from(clone.querySelectorAll<HTMLImageElement>("img"));
+  const embedded = new Map<string, string>();
   for (const [i, image] of originals.entries()) {
     images[i].removeAttribute("srcset");
-    images[i].setAttribute("src", embeddedImage(image));
+    const source = image.currentSrc || image.src;
+    let data = embedded.get(source);
+    if (!data) {
+      data = embeddedImage(image);
+      embedded.set(source, data);
+    }
+    images[i].setAttribute("src", data);
   }
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + pixelWidth + '" height="' + pixelHeight +
     '" viewBox="0 0 ' + rect.width + ' ' + rect.height + '"><foreignObject x="0" y="0" width="' +
@@ -137,19 +155,49 @@ export async function buildBaleLabelPdf(html: string, format: PixelPrintFormat, 
     assertCurrent();
     const pages = Array.from(doc.querySelectorAll<HTMLElement>(".print-page"));
     if (!pages.length) throw new Error("No labels to print.");
-    const orientation = width > height ? "landscape" : "portrait";
-    const pdf = await createPdfExportDocument({ orientation, unit: "mm", format: [width, height], compress: true });
-    for (const [index, page] of pages.entries()) {
+    const pngs: Uint8Array[] = [];
+    for (const page of pages) {
       assertCurrent();
       const canvas = await rasterizeBaleLabelPage(page, width, height);
+      const opaque = document.createElement("canvas");
+      opaque.width = canvas.width; opaque.height = canvas.height;
       try {
         assertCurrent();
-        if (index) pdf.addPage([width, height], orientation);
-        if (Math.abs(pdf.internal.pageSize.getWidth() - width) > 0.05 ||
-            Math.abs(pdf.internal.pageSize.getHeight() - height) > 0.05)
-          throw new Error("Invalid PDF paper size; use browser print fallback.");
-        pdf.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0, width, height, undefined, "FAST");
-      } finally { canvas.width = 0; canvas.height = 0; }
+        // Keep the verified raster unchanged. Copy its already opaque pixels
+        // onto an RGB canvas solely for native PNG encoding (no resampling).
+        const output = opaque.getContext("2d", { alpha: false });
+        if (!output) throw new Error("Label encoding canvas is unavailable.");
+        output.drawImage(canvas, 0, 0);
+        canvas.width = 0; canvas.height = 0;
+        // Native async lossless PNG encoding lets the other format render while
+        // this page encodes. Pass bytes directly, avoiding a base64 round trip.
+        const blob = await new Promise<Blob>((resolve, reject) => {
+          const timer = setTimeout(() => reject(new Error("Label page encoding timed out.")), 20000);
+          opaque.toBlob(value => {
+            clearTimeout(timer);
+            if (value) resolve(value);
+            else reject(new Error("Could not encode label page."));
+          }, "image/png");
+        });
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        assertCurrent();
+        pngs.push(bytes);
+      } finally { canvas.width = 0; canvas.height = 0; opaque.width = 0; opaque.height = 0; }
+    }
+    assertCurrent();
+    const fastPdf = buildOpaquePngLabelPdf(pngs, width, height);
+    if (fastPdf) return fastPdf;
+    // Other browsers may encode RGBA or interlaced PNG. Preserve the known
+    // lossless jsPDF path for these rather than changing image quality.
+    const orientation = width > height ? "landscape" : "portrait";
+    const pdf = await createPdfExportDocument({ orientation, unit: "mm", format: [width, height], compress: true });
+    for (const [index, bytes] of pngs.entries()) {
+      assertCurrent();
+      if (index) pdf.addPage([width, height], orientation);
+      if (Math.abs(pdf.internal.pageSize.getWidth() - width) > 0.05 ||
+          Math.abs(pdf.internal.pageSize.getHeight() - height) > 0.05)
+        throw new Error("Invalid PDF paper size; use browser print fallback.");
+      pdf.addImage(bytes, "PNG", 0, 0, width, height, undefined, "FAST");
     }
     assertCurrent();
     const uri = pdf.output("datauristring");

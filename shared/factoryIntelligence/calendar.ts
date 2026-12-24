@@ -89,6 +89,38 @@ export function previousPeriod(from: string, to: string): { from: string; to: st
   return { from: addDays(from, -(daysBetween(from, to) + 1)), to: addDays(from, -1) };
 }
 
+const sameDayNextTo = (day: string, year: number) => {
+  const moved = `${year}${day.slice(4)}`;
+  return day.endsWith("-02-29") ? `${year}-02-28` : moved;
+};
+
+function lastWorkday(day: string, schedule: Schedule) {
+  for (let back = 1; back <= 14; back += 1)
+    if (isWorkday(addDays(day, -back), schedule)) return { from: addDays(day, -back), to: addDays(day, -back) };
+  return previousPeriod(day, day);
+}
+
+/** The same days of the month before; a whole month is compared with a whole month. */
+function monthBefore(from: string, to: string) {
+  const end = addDays(from, -1);
+  const start = monthStart(end);
+  const same = addDays(start, daysBetween(from, to));
+  return { from: start, to: to === monthEnd(to) || same > end ? end : same };
+}
+
+/**
+ * The earlier period a reader would compare with: the last working day for one day, the same weekdays of
+ * the week before, the same days of the month or year before, otherwise the same number of days before.
+ */
+export function comparisonPeriod(from: string, to: string, schedule: Schedule): { from: string; to: string } {
+  if (from === to) return lastWorkday(from, schedule);
+  if (daysBetween(from, to) < 7) return { from: addDays(from, -7), to: addDays(to, -7) };
+  if (from === monthStart(from) && monthOf(from) === monthOf(to)) return monthBefore(from, to);
+  if (from.endsWith("-01-01") && yearOf(from) === yearOf(to))
+    return { from: `${yearOf(from) - 1}-01-01`, to: sameDayNextTo(to, yearOf(to) - 1) };
+  return previousPeriod(from, to);
+}
+
 /** Productive minutes in a full day. */
 export function scheduledMinutes(schedule: Schedule): number {
   return schedule.endMinute - schedule.startMinute - schedule.breakMinutes;

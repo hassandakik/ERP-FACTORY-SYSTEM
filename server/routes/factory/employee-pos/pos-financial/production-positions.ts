@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import { utcToday } from "../../../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
@@ -24,7 +25,7 @@ import { writeRuleVersion } from "./production-positions-parts";
 
 const actor = (req: import("express").Request) =>
   String(req.session?.userId ?? req.session?.username ?? "unknown").slice(0, 100);
-const companyIdFor = (req: import("express").Request) => req.session?.factoryCompanyId || req.session?.currentCompanyId;
+const companyIdFor = (req: import("express").Request) => resolveActiveCompanyId(req);
 
 // Fields shared by create and update, without defaults: zod 4's .partial()
 // still applies .default() values, so an update built from a defaulted schema

@@ -1,4 +1,5 @@
 // Extracted from ./productImportRoutes.ts to keep that module under the source-size cap.
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { errorStatus, getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -21,7 +22,7 @@ export function registerBaleImportValidationRoute(app: Express) {
     validateRequest(validateBaleImportInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });

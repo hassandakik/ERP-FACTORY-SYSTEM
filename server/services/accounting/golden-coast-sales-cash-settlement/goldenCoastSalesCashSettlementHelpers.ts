@@ -1,4 +1,5 @@
 // Extracted from ./goldenCoastSalesCashSettlement.ts
+import { moneyString } from "../../../lib/money";
 import Decimal from "decimal.js";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import {
@@ -70,10 +71,6 @@ function decimal(value: unknown, field: string): Decimal {
   }
 }
 
-export function money(value: Decimal): string {
-  return value.toDecimalPlaces(MONEY_SCALE, Decimal.ROUND_HALF_UP).toFixed(MONEY_SCALE);
-}
-
 export function positiveMoney(value: unknown, field: string): Decimal {
   const parsed = decimal(value, field);
   if (!parsed.greaterThan(0)) {
@@ -119,18 +116,18 @@ export function planGoldenCoastPhase10Settlement(input: {
   const payable = new Decimal(gcSalesCashSettleablePayable(gcSalesCashPayableBalance(balance.toFixed())));
   if (amount.greaterThan(payable)) {
     throw new GoldenCoastPhase10SettlementError(
-      `Payment ${money(amount)} exceeds the current GC Sales Cash payable ${money(payable)}`,
+      `Payment ${moneyString(amount)} exceeds the current GC Sales Cash payable ${moneyString(payable)}`,
       "GC_PHASE10_SETTLEMENT_EXCEEDS_BALANCE"
     );
   }
   const fee = nonNegativeMoney(input.settlement.transferFeeUsd, "transferFeeUsd");
   return {
     ...input.settlement,
-    gcSalesCashDebitBalanceBeforeUsd: money(balance),
+    gcSalesCashDebitBalanceBeforeUsd: moneyString(balance),
     // Only the settlement moves the ledger; the fee funds Shared Charges.
-    gcSalesCashDebitBalanceAfterUsd: money(balance.plus(amount)),
-    gcSalesCashPayableBeforeUsd: money(payable),
+    gcSalesCashDebitBalanceAfterUsd: moneyString(balance.plus(amount)),
+    gcSalesCashPayableBeforeUsd: moneyString(payable),
     gcSalesCashPayableAfterUsd: gcSalesCashPayableAfterPayment(payable.toFixed(), amount.toFixed()),
-    cashOutflowUsd: money(amount.plus(fee)),
+    cashOutflowUsd: moneyString(amount.plus(fee)),
   };
 }

@@ -1,17 +1,23 @@
 /**
- * Targets for a period. The pressing hall's own hourly targets always win for the factory total; extra
- * analytical targets live in their own table and never change the pressing or worker targets.
+ * Targets for a period. Analytical targets live in their own table and never change the pressing or worker
+ * targets; without any, a typical day of the factory's own history is what a day is measured against.
  */
 import type Decimal from "decimal.js";
 import { and, desc, eq, isNull, lte, or, gte } from "drizzle-orm";
 import { factoryIntelligenceTargets } from "@shared/schema";
-import { eachDay, elapsedMinutes, isWorkday, scheduledMinutes } from "@shared/factoryIntelligence/calendar";
+import {
+  addDays,
+  eachDay,
+  elapsedMinutes,
+  isWorkday,
+  scheduledMinutes,
+  weekdayOf,
+} from "@shared/factoryIntelligence/calendar";
 import type { IntelligenceConfig } from "@shared/factoryIntelligence/config";
 import { db } from "../../db";
-import { pressingWeeklyScheduleForDay } from "../../routes/factory/pressing-report/pressingDailySchedule";
-import { mergePressingHourlyTargets } from "../../routes/factory/pressing-report/pressingHourlyTargetRules";
+import { loadDailyKg } from "./productionFacts";
 import { type Amount, dec, known, sumKnown, ZERO } from "./decimal";
-import { loadFactoryClock, type ReportContext } from "./reportContext";
+import { type ReportContext } from "./reportContext";
 
 export type StoredTarget = typeof factoryIntelligenceTargets.$inferSelect;
 type Schedule = IntelligenceConfig["schedule"];
@@ -87,65 +93,98 @@ export function storedTarget(
   return { kg, bales };
 }
 
+export type TargetSource = "analytical" | "assumption" | "typical" | "none";
 export interface FactoryTarget {
   kg: Target;
   byDay: Map<string, Target>;
-  /** Hour → KG for a single day, when the pressing hall has hourly targets. */
+  /** Hour → KG of a single day: its target spread evenly over the working hours. */
   hours: Record<string, number>;
-  source: "pressing" | "analytical" | "assumption" | "none";
+  source: TargetSource;
 }
 
-function pressingDay(hours: Record<string, number>, day: string, context: ReportContext): Target {
-  let full: Decimal = ZERO;
-  let due: Decimal = ZERO;
-  for (const [hour, kg] of Object.entries(hours)) {
-    full = full.plus(kg);
-    if (day < context.today) due = due.plus(kg);
-    else if (day === context.today) {
-      const minutes = Math.min(Math.max(context.minuteNow - Number(hour) * 60, 0), 60);
-      due = due.plus(dec(kg).times(minutes).div(60));
-    }
+export type TargetStatus = "On target" | "Near target" | "Below target" | "No target";
+
+export function targetStatus(achievement: Amount, config: ReportContext["config"]["targets"]): TargetStatus {
+  if (achievement === null) return "No target";
+  if (achievement.gte(config.onTargetPercent)) return "On target";
+  return achievement.gte(config.nearTargetPercent) ? "Near target" : "Below target";
+}
+
+const TONES = { "On target": "good", "Near target": "warn", "Below target": "bad", "No target": undefined } as const;
+export const statusTone = (status: TargetStatus) => TONES[status];
+
+const middle = (values: number[]): number => {
+  const sorted = [...values].sort((a, b) => a - b);
+  const half = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2;
+};
+
+/**
+ * What the factory usually makes on each weekday: the middle of the recent days, so one very good or very
+ * bad day does not move it. A weekday without history uses the middle of all of them.
+ */
+export async function loadTypicalDay(context: ReportContext): Promise<(day: string) => Amount> {
+  const { companyId, config } = context;
+  const end = addDays(context.from > context.today ? context.today : context.from, -1);
+  const daily = await loadDailyKg(companyId, addDays(end, 1 - config.targets.historyDays), end);
+  const rows = daily.filter((row) => isWorkday(row.day, config.schedule));
+  if (rows.length === 0) return () => null;
+  const usual = middle(rows.map((row) => Number(row.kg)));
+  const weekdays = new Map<number, number[]>();
+  for (const { day, kg } of rows) weekdays.set(weekdayOf(day), [...(weekdays.get(weekdayOf(day)) ?? []), Number(kg)]);
+  return (day) => {
+    const same = weekdays.get(weekdayOf(day)) ?? [];
+    return dec(same.length >= 2 ? middle(same) : usual);
+  };
+}
+
+/** The day's KG by clock hour, in proportion to the working minutes in each hour. */
+export function spreadOverHours(kg: Amount, schedule: Schedule): Record<string, number> {
+  if (kg === null) return {};
+  const { startMinute, endMinute } = schedule;
+  const hours: Record<string, number> = {};
+  for (let hour = Math.floor(startMinute / 60); hour * 60 < endMinute; hour += 1) {
+    const minutes = Math.min(endMinute, (hour + 1) * 60) - Math.max(startMinute, hour * 60);
+    hours[String(hour)] = kg
+      .times(minutes)
+      .div(endMinute - startMinute)
+      .toDecimalPlaces(3)
+      .toNumber();
   }
-  return { full, due };
+  return hours;
 }
 
+/**
+ * The whole factory's target: a target saved for it, then the daily KG of the settings, then a typical
+ * day. The pressing hall's hourly targets cover only the presses and are compared on their own.
+ */
 export async function loadFactoryTarget(
   context: ReportContext,
   stored: readonly StoredTarget[]
 ): Promise<FactoryTarget> {
-  const { extra } = await loadFactoryClock(context.companyId);
-  const overrides = (extra.pressingHourlyTargetsByDateKg ?? {}) as Record<string, unknown>;
-  const { schedule } = context.config;
+  const { schedule, targets: settings } = context.config;
   const byDay = new Map<string, Target>();
-  const sources = new Set<FactoryTarget["source"]>();
-  let hours: Record<string, number> = {};
+  const sources = new Set<TargetSource>();
+  let typical: Awaited<ReturnType<typeof loadTypicalDay>> | undefined;
   for (const day of eachDay(context.from, context.to)) {
-    const recurring = pressingWeeklyScheduleForDay(
-      extra.pressingHourlyWeeklySchedulesKg,
-      extra.pressingHourlyDailySchedulesKg,
-      day
-    );
-    hours = mergePressingHourlyTargets(recurring.hours, overrides[day]);
-    if (Object.keys(hours).length > 0) {
-      byDay.set(day, pressingDay(hours, day, context));
-      sources.add("pressing");
-      continue;
-    }
     if (!isWorkday(day, schedule)) continue;
     const own = storedTarget({ ...context, from: day, to: day }, stored, "factory", "").kg;
     if (own.full !== null) {
       byDay.set(day, own);
       sources.add("analytical");
-    } else if (context.config.targets.dailyKg !== null) {
-      byDay.set(day, addTo(NO_TARGET, dec(context.config.targets.dailyKg), dayShare(day, context)));
-      sources.add("assumption");
+      continue;
     }
+    typical ??= await loadTypicalDay(context);
+    const usual = settings.dailyKg === null ? typical(day) : dec(settings.dailyKg);
+    if (usual === null) continue;
+    byDay.set(day, addTo(NO_TARGET, usual, dayShare(day, context)));
+    sources.add(settings.dailyKg === null ? "typical" : "assumption");
   }
   const targets = [...byDay.values()];
   return {
     kg: { full: sumKnown(targets.map((target) => target.full)), due: sumKnown(targets.map((target) => target.due)) },
     byDay,
-    hours,
-    source: (["pressing", "analytical", "assumption"] as const).find((source) => sources.has(source)) ?? "none",
+    hours: context.from === context.to ? spreadOverHours(byDay.get(context.from)?.full ?? null, schedule) : {},
+    source: (["analytical", "assumption", "typical"] as const).find((source) => sources.has(source)) ?? "none",
   };
 }

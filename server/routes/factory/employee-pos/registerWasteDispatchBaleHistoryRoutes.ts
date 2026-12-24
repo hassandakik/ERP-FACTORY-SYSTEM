@@ -1,4 +1,5 @@
 // Extracted from ./registerBaleLedgerDetailsRoute.ts
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { searchAny } from "@shared/searchNormalization";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -33,7 +34,7 @@ export function registerWasteDispatchBaleHistoryRoutes(app: Express) {
     requireAuth,
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const search = (req.query.search as string) || "";
@@ -138,7 +139,7 @@ export function registerWasteDispatchBaleHistoryRoutes(app: Express) {
     requireAuth,
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const dispatches = await db

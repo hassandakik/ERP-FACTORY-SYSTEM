@@ -1,4 +1,5 @@
 // Extracted from ./rawStockContainerRoutes.ts to keep that module under the source-size cap.
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { parseMoneyInput } from "../../../lib/money";
 import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -181,7 +182,7 @@ function getUserId(req: Request) {
 }
 
 function getCompanyId(req: Request) {
-  return req.session.factoryCompanyId || req.session.currentCompanyId;
+  return resolveActiveCompanyId(req);
 }
 
 function getVoucherCompanyId(acctRow: { companyId: number }, companyId: number | undefined) {

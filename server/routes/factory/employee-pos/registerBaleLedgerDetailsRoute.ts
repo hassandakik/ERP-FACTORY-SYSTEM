@@ -1,4 +1,5 @@
 // Extracted from ./employeeLedgerWasteRoutes.ts to keep that module under the source-size cap.
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import type { Express, Request, Response } from "express";
@@ -16,7 +17,7 @@ export function registerBaleLedgerDetailsRoute(app: Express) {
   // Keeps the main /api/factory/bale-ledger response small by not returning baleDetails there.
   app.get("/api/factory/bale-ledger/details", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const section = String(req.query.section || "");

@@ -1,9 +1,9 @@
+import { moneyString } from "./lib/money";
 import Decimal from "decimal.js";
 import {
   Phase1AccountingValidationError,
   positive,
   nonNegative,
-  money,
   calculateSaleEconomics,
   type MoneyInput,
 } from "./partnerAccountingHelpers";
@@ -53,7 +53,7 @@ function accountFields(account: PostingAccount): Pick<Phase1VoucherEntry, "ledge
 function debit(account: PostingAccount, amount: Decimal, narration: string): Phase1VoucherEntry {
   return {
     ...accountFields(account),
-    debitAmount: money(amount),
+    debitAmount: moneyString(amount),
     creditAmount: "0.00",
     narration,
   };
@@ -63,7 +63,7 @@ function credit(account: PostingAccount, amount: Decimal, narration: string): Ph
   return {
     ...accountFields(account),
     debitAmount: "0.00",
-    creditAmount: money(amount),
+    creditAmount: moneyString(amount),
     narration,
   };
 }
@@ -99,7 +99,7 @@ export function assertBalancedPhase1Voucher(voucher: Phase1VoucherDraft): Phase1
 
   if (!debits.eq(credits)) {
     throw new Phase1AccountingValidationError(
-      `Voucher is not balanced: debits ${money(debits)} do not equal credits ${money(credits)}`
+      `Voucher is not balanced: debits ${moneyString(debits)} do not equal credits ${moneyString(credits)}`
     );
   }
 
@@ -121,7 +121,7 @@ export function buildPartnerCashContributionVoucher(input: {
 
   return finalizeVoucher({
     voucherType: "Receipt",
-    totalAmount: money(amount),
+    totalAmount: moneyString(amount),
     description,
     entries: [debit(input.cashAccount, amount, description), credit(input.partnerCapitalAccount, amount, description)],
   });
@@ -140,7 +140,7 @@ export function buildInventoryInTransitContributionVoucher(input: {
 
   return finalizeVoucher({
     voucherType: "Journal",
-    totalAmount: money(amount),
+    totalAmount: moneyString(amount),
     description,
     entries: [
       debit(input.stockOtwAccount, amount, description),
@@ -162,7 +162,7 @@ export function buildContainerCostPaymentVoucher(input: {
 
   return finalizeVoucher({
     voucherType: "Payment",
-    totalAmount: money(amount),
+    totalAmount: moneyString(amount),
     description,
     entries: [debit(input.stockOtwAccount, amount, description), credit(input.paymentAccount, amount, description)],
   });
@@ -181,7 +181,7 @@ export function buildContainerOffloadVoucher(input: {
 
   return finalizeVoucher({
     voucherType: "Journal",
-    totalAmount: money(amount),
+    totalAmount: moneyString(amount),
     locationId: input.locationId,
     description,
     entries: [debit(input.inventoryAccount, amount, description), credit(input.stockOtwAccount, amount, description)],
@@ -198,7 +198,7 @@ export function buildSavingsTransferVoucher(input: {
 
   return finalizeVoucher({
     voucherType: "Contra",
-    totalAmount: money(amount),
+    totalAmount: moneyString(amount),
     description,
     entries: [
       debit(input.savingsAccount, amount, description),
@@ -218,7 +218,7 @@ export function buildOwnerWithdrawalVoucher(input: {
 
   return finalizeVoucher({
     voucherType: "Payment",
-    totalAmount: money(amount),
+    totalAmount: moneyString(amount),
     description,
     entries: [
       debit(input.ownerDrawingsAccount, amount, description),

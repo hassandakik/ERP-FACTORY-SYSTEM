@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { intelligenceFeature, type IntelligenceFeatureKey } from "@shared/factoryIntelligence/features";
-import type { IntelligenceReport } from "@shared/factoryIntelligence/report";
+import type { IntelligenceReport, ReportWarning } from "@shared/factoryIntelligence/report";
 import { PageHeader } from "@/components/PageHeader";
 import { PageShell } from "@/components/ui/page-shell";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
@@ -27,6 +27,8 @@ export interface FeatureView<Report extends IntelligenceReport = IntelligenceRep
 export interface FeatureParts<Report extends IntelligenceReport> {
   /** Shown between the notices and the figures. */
   controls?: ReactNode;
+  /** Shown after the figures: inputs that try something out. */
+  tools?: ReactNode;
   /** Shown after the report: entry forms used now and then. */
   forms?: ReactNode;
   /** Replaces the report on screen and in exports, for example with simulated figures. */
@@ -127,6 +129,7 @@ export function IntelligencePage<Report extends IntelligenceReport>({
           key={resets}
           report={shown}
           parts={parts ?? {}}
+          onReload={onReload}
           state={{ preferences, save, choice, drill, setDrill, customizing, setCustomizing, request }}
         />
       )}
@@ -156,17 +159,20 @@ function PageExport({
   return <ExportMenu report={report} kpis={kpis} tables={exported} />;
 }
 
+const isCritical = ({ severity }: ReportWarning) => severity === "critical";
+
 type LoadedProps = {
   report: IntelligenceReport;
   parts: Omit<FeatureParts<IntelligenceReport>, "shown">;
+  onReload: () => void;
   state: LoadedState;
 };
 
-function Loaded({ report, parts, state }: LoadedProps) {
+function Loaded({ report, parts, onReload, state }: LoadedProps) {
   const { preferences, save, choice, drill, setDrill, customizing, setCustomizing, request } = state;
   return (
     <>
-      <ReportWarnings warnings={report.warnings} />
+      <ReportWarnings warnings={report.warnings.filter(isCritical)} />
       {parts.controls}
       <ReportBody
         report={report}
@@ -175,6 +181,14 @@ function Loaded({ report, parts, state }: LoadedProps) {
         onDrill={setDrill}
         choice={choice}
         rowActions={parts.rowActions}
+        onReload={onReload}
+        tools={parts.tools}
+      />
+      <ReportWarnings
+        warnings={report.warnings.filter(
+          // The expense card above says it already.
+          (warning) => !isCritical(warning) && !(report.setup && warning.code === "missing_costs")
+        )}
       />
       {parts.forms}
       <DrillSheet drill={drill} report={report} params={request} choice={choice} onChange={setDrill} />

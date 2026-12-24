@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { productLookup } from "./inventoryProductLookup";
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
@@ -22,7 +23,7 @@ export function registerFactoryLocationInventoryRoutes(app: Express) {
 function registerLocationInventoryReadRoutes(app: Express) {
   app.get("/api/factory/location-inventory/:locationId", requireAuth, async (req: Request, res: Response) => {
     try {
-      const resolveCompany = () => req.session.factoryCompanyId || req.session.currentCompanyId;
+      const resolveCompany = () => resolveActiveCompanyId(req);
       const companyId = resolveCompany();
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
@@ -178,7 +179,7 @@ function registerLocationInventoryReadRoutes(app: Express) {
   // Returns inventory with pending proforma reservations subtracted
   app.get("/api/factory/location-inventory/:locationId/available", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const locationId = parseId(req.params.locationId);

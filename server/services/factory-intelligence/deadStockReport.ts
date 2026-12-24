@@ -14,7 +14,8 @@ import { db } from "../../db";
 import { resultRows } from "../../lib/queryResult";
 import { BALE_DAY, BALE_ELIGIBLE, NO_CODE } from "./baleSql";
 import { dec, known, sumKnown, ZERO } from "./decimal";
-import { cell, col, kpi, report } from "./reportBuilder";
+import { deadStockHeadline } from "./headlines";
+import { cell, col, kpi, rankChart, report } from "./reportBuilder";
 import { type ReportContext, warn } from "./reportContext";
 import { stockCte } from "./stockSql";
 
@@ -264,7 +265,16 @@ export async function deadStockReport(context: ReportContext): Promise<Intellige
     ],
     rows: classes,
   };
+  const dead = items.filter(isDead);
   return report(context, "dead-stock", {
+    headline: deadStockHeadline(
+      {
+        items: dead.length,
+        bales: dead.reduce((sum, item) => sum + Number(item.row.bales), 0),
+        atRisk: items.filter((item) => item.verdict.classification === "At Risk").length,
+      },
+      context.config.deadStock.demandDays
+    ),
     kpis: deadStockKpis(context, items),
     charts: [
       {
@@ -276,6 +286,13 @@ export async function deadStockReport(context: ReportContext): Promise<Intellige
         series: [{ key: "kg", label: "KG" }],
         rows: classes,
       },
+      rankChart(
+        "dead",
+        "Largest dead stock items",
+        "bales",
+        "bales",
+        dead.map(({ row }) => ({ key: row.item, label: row.name, bales: Number(row.bales) }))
+      ),
     ],
     tables: [itemsTable(context, items, moneyColumns), classTable],
   });

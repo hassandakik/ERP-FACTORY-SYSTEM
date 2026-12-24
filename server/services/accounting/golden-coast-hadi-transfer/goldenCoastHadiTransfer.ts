@@ -1,3 +1,4 @@
+import { moneyString } from "../../../lib/money";
 import Decimal from "decimal.js";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import type { PostingActor } from "../centralPostingEngine";
@@ -6,7 +7,6 @@ import { gcSalesCashPayableBalance } from "../golden-coast/goldenCoastSalesCashP
 import {
   GoldenCoastPhase7TransferError,
   balanceMoney,
-  money,
   positiveId,
   positiveMoney,
   type GoldenCoastPhase7Balances,
@@ -69,30 +69,30 @@ export function planGoldenCoastPhase7Transfer(input: {
   if (input.transfer.operation === "collect_via_hadi") {
     return {
       ...input.transfer,
-      gcSalesCashDebitBalanceBeforeUsd: money(balance),
-      gcSalesCashDebitBalanceAfterUsd: money(balance.minus(amount)),
-      gcSalesCashPayableBeforeUsd: money(payable),
-      gcSalesCashPayableAfterUsd: money(payable.plus(amount)),
-      outstandingHadiCollectionsBeforeUsd: money(outstanding),
-      outstandingHadiCollectionsAfterUsd: money(outstanding.plus(amount)),
+      gcSalesCashDebitBalanceBeforeUsd: moneyString(balance),
+      gcSalesCashDebitBalanceAfterUsd: moneyString(balance.minus(amount)),
+      gcSalesCashPayableBeforeUsd: moneyString(payable),
+      gcSalesCashPayableAfterUsd: moneyString(payable.plus(amount)),
+      outstandingHadiCollectionsBeforeUsd: moneyString(outstanding),
+      outstandingHadiCollectionsAfterUsd: moneyString(outstanding.plus(amount)),
     };
   }
 
   if (amount.greaterThan(outstanding)) {
     throw new GoldenCoastPhase7TransferError(
-      `Remittance ${money(amount)} exceeds unremitted Phase 7 HADI collections ${money(outstanding)}`,
+      `Remittance ${moneyString(amount)} exceeds unremitted Phase 7 HADI collections ${moneyString(outstanding)}`,
       "GC_PHASE7_REMITTANCE_EXCEEDS_COLLECTIONS"
     );
   }
 
   return {
     ...input.transfer,
-    gcSalesCashDebitBalanceBeforeUsd: money(balance),
-    gcSalesCashDebitBalanceAfterUsd: money(balance),
-    gcSalesCashPayableBeforeUsd: money(payable),
-    gcSalesCashPayableAfterUsd: money(payable),
-    outstandingHadiCollectionsBeforeUsd: money(outstanding),
-    outstandingHadiCollectionsAfterUsd: money(outstanding.minus(amount)),
+    gcSalesCashDebitBalanceBeforeUsd: moneyString(balance),
+    gcSalesCashDebitBalanceAfterUsd: moneyString(balance),
+    gcSalesCashPayableBeforeUsd: moneyString(payable),
+    gcSalesCashPayableAfterUsd: moneyString(payable),
+    outstandingHadiCollectionsBeforeUsd: moneyString(outstanding),
+    outstandingHadiCollectionsAfterUsd: moneyString(outstanding.minus(amount)),
   };
 }
 
@@ -127,7 +127,7 @@ export function buildGoldenCoastPhase7TransferPostings(input: {
     );
   }
 
-  const amountUsd = money(positiveMoney(plan.amountUsd, "amountUsd"));
+  const amountUsd = moneyString(positiveMoney(plan.amountUsd, "amountUsd"));
   const suffix = plan.operation === "collect_via_hadi" ? "COLLECT" : "REMIT";
   const gcVoucherNumber = `GC-P7-C${plan.companyId}-${plan.clientRequestId}-${suffix}`;
   const hadiVoucherNumber = `GC-P7-C${plan.companyId}-${plan.clientRequestId}-${suffix}-HADI`;

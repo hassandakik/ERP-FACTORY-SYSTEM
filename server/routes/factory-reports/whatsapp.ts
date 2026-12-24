@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import { utcToday } from "../../lib/dateUtils";
 import { sendFactoryImageInput } from "./factoryImageInput";
 /**
@@ -32,7 +33,7 @@ export function registerFactoryMixBatchWhatsappRoutes(app: Express, requireAuth:
         // Production Targets uses the POS WhatsApp instance configured for Worker Matrix.
         if (recipient === "production") {
           const sendCompanyMessage = async () => {
-            const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+            const companyId = resolveActiveCompanyId(req);
             if (!companyId) return res.status(400).json({ message: "No company selected" });
 
             const [settings] = await db
@@ -125,7 +126,7 @@ export function registerFactoryMixBatchWhatsappRoutes(app: Express, requireAuth:
         let groupChatId = defaultGroupChatId;
         const prepareAttendance = async () => {
           if (isAttendance) {
-            const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+            const companyId = resolveActiveCompanyId(req);
             if (!companyId) return { value: res.status(400).json({ message: "No company selected" }) };
 
             const [settings] = await db
@@ -250,7 +251,7 @@ export function registerFactoryMixBatchWhatsappRoutes(app: Express, requireAuth:
         // Non-fatal: audit write must not block the WhatsApp confirmation response
         const sendConfiguredMessage = async () => {
           try {
-            const waCompanyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+            const waCompanyId = resolveActiveCompanyId(req);
             if (waCompanyId) {
               await logAudit({
                 userId: getSessionUserId(req),

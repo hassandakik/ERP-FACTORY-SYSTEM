@@ -1,4 +1,5 @@
 /** Company-scoped monthly bale-production matrix and shared row order. */
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sql, eq } from "drizzle-orm";
 import { requireAuth } from "../../../auth";
@@ -20,7 +21,7 @@ const matrixOrderInput = {
 
 type DbRow = Record<string, unknown>;
 const number = (value: unknown) => Number(value ?? 0);
-const companyFor = (req: Request) => Number(req.session.factoryCompanyId || req.session.currentCompanyId);
+const companyFor = (req: Request) => Number(resolveActiveCompanyId(req));
 const validCompany = (id: number) => Number.isSafeInteger(id) && id > 0;
 const getSavedOrder = (extra: unknown): number[] => {
   const raw =

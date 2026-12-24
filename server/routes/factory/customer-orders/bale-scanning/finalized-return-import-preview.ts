@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { requireAuth, requireRole } from "../../../../auth";
@@ -76,7 +77,7 @@ export function registerFinalizedReturnImportPreview(app: Express): void {
     requireRole("Admin", "Developer"),
     async (req: Request, res: Response) => {
       try {
-        const cid = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const cid = resolveActiveCompanyId(req);
         if (!cid) return res.status(400).json({ message: "Select a Factory company" });
         const result = await db.execute(sql`
           SELECT c.id, c.legal_name AS "legalName"
@@ -99,7 +100,7 @@ export function registerFinalizedReturnImportPreview(app: Express): void {
     validateRequest(importPreviewInput),
     async (req: Request, res: Response) => {
       try {
-        const cid = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const cid = resolveActiveCompanyId(req);
         const raw: unknown = req.body?.references;
         if (!cid) return res.status(400).json({ message: "Select a Factory company" });
         const customerId = req.body?.customerId;

@@ -7,6 +7,7 @@
  * loading lifecycle and makes pending/in-progress/verified invoices visible
  * before the separate truck-scanning session starts.
  */
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { parseStrictId } from "../../../lib/parseId";
 import type { Express, Request, Response } from "express";
 import { and, eq, sql } from "drizzle-orm";
@@ -53,7 +54,7 @@ async function findScopedCustomer(companyId: number, customerId: number) {
 export function registerCustomerLoadingRoutes(app: Express) {
   app.get("/api/factory/customer-loading/products", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const customerId = parseStrictId(req.query.customerId);
@@ -185,7 +186,7 @@ export function registerCustomerLoadingRoutes(app: Express) {
 
   app.get("/api/factory/customer-loading/history", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const customerId = parseStrictId(req.query.customerId);

@@ -1,7 +1,8 @@
 // Extracted from ./groupConsolidationService.ts
+import { moneyString } from "../../../lib/money";
 import Decimal from "decimal.js";
 import type { loadConsolidationMemberBalances } from "./loadConsolidationMemberBalances";
-import { decimal, money } from "./loadConsolidationMemberBalances";
+import { decimal } from "./loadConsolidationMemberBalances";
 
 export interface ConsolidationElimination {
   pairCompanyIds: number[];
@@ -62,7 +63,7 @@ function eliminationLine(
     debitAccountId: credit.accountId,
     creditCompanyId: debit.companyId,
     creditAccountId: debit.accountId,
-    amountUsd: money(amount),
+    amountUsd: moneyString(amount),
     narrative: `Consolidation-only: Dr intercompany payable ${credit.companyId}/${pair.exactPairKey ? (credit.accountKind ?? "ledger") + "/" : ""}${credit.accountId}, Cr intercompany receivable ${debit.companyId}/${pair.exactPairKey ? (debit.accountKind ?? "ledger") + "/" : ""}${debit.accountId}`,
     kind: "intercompany_balance",
     posted: false,
@@ -121,8 +122,8 @@ function applyRetainedEntries(rows: MemberBalances["rows"], retained: Consolidat
       r.accountKind === "ledger" || r.accountKind === "supplier"
         ? (delta.get(accountKey(r.companyId, r.accountId, r.accountKind)) ?? decimal(0))
         : decimal(0);
-    r.eliminationUsd = money(change);
-    r.adjustedUsd = money(decimal(r.bookedUsd).plus(change));
+    r.eliminationUsd = moneyString(change);
+    r.adjustedUsd = moneyString(decimal(r.bookedUsd).plus(change));
   }
 }
 
@@ -183,11 +184,11 @@ export function buildConsolidationEliminations({
       companyNames: pair.companyNames,
       ...(pair.exactPairKey ? { exactPairKey: pair.exactPairKey, exactPairKind: pair.exactPairKind } : {}),
       status: pair.status,
-      receivables: money(decimal(pair.receivables)),
-      payables: money(decimal(pair.payables)),
-      matchedUsd: money(matched),
-      differenceUsd: money(decimal(pair.difference)),
-      appliedUsd: money(applied),
+      receivables: moneyString(decimal(pair.receivables)),
+      payables: moneyString(decimal(pair.payables)),
+      matchedUsd: moneyString(matched),
+      differenceUsd: moneyString(decimal(pair.difference)),
+      appliedUsd: moneyString(applied),
       reason,
     });
     if (reason && matched.gt(0)) blocked++;

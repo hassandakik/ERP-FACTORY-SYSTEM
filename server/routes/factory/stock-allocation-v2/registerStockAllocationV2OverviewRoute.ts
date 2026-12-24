@@ -1,4 +1,5 @@
 // Extracted from ./factoryStockAllocationV2Routes.ts
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -92,7 +93,7 @@ export function registerStockAllocationV2OverviewRoute(app: Express) {
   // Phase 5: frontend renders these values directly — no availability math on client.
   app.get("/api/factory/v2/stock-allocation", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       // Bootstrap / reconcile: sync all active proformas so the reservations table is current.

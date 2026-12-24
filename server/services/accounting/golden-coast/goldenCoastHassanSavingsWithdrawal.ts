@@ -1,3 +1,4 @@
+import { moneyString } from "../../../lib/money";
 import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
@@ -69,10 +70,6 @@ function decimal(value: unknown, field: string): Decimal {
   } catch {
     throw new GoldenCoastPhase9WithdrawalError(`${field} must be a finite number`);
   }
-}
-
-function money(value: Decimal): string {
-  return value.toDecimalPlaces(MONEY_SCALE, Decimal.ROUND_HALF_UP).toFixed(MONEY_SCALE);
 }
 
 function positiveMoney(value: unknown, field: string): Decimal {
@@ -173,7 +170,7 @@ export function parseGoldenCoastPhase9WithdrawalInput(input: {
   return {
     companyId,
     withdrawalDate: withdrawalDate(raw.withdrawalDate),
-    amountUsd: money(positiveMoney(raw.amountUsd, "amountUsd")),
+    amountUsd: moneyString(positiveMoney(raw.amountUsd, "amountUsd")),
     clientRequestId: clientRequestId(raw.clientRequestId),
     paymentAccount: cashAccount(raw.paymentAccount),
     reference: optionalText(raw.reference, "reference", 200),
@@ -196,14 +193,14 @@ export function planGoldenCoastPhase9Withdrawal(input: {
   }
   if (amount.greaterThan(balance)) {
     throw new GoldenCoastPhase9WithdrawalError(
-      `Withdrawal ${money(amount)} exceeds the available Hassan Savings balance ${money(balance)}`,
+      `Withdrawal ${moneyString(amount)} exceeds the available Hassan Savings balance ${moneyString(balance)}`,
       "GC_PHASE9_WITHDRAWAL_EXCEEDS_SAVINGS"
     );
   }
   return {
     ...input.withdrawal,
-    savingsBalanceBeforeUsd: money(balance),
-    savingsBalanceAfterUsd: money(balance.minus(amount)),
+    savingsBalanceBeforeUsd: moneyString(balance),
+    savingsBalanceAfterUsd: moneyString(balance.minus(amount)),
   };
 }
 
@@ -216,7 +213,7 @@ export function goldenCoastPhase9WithdrawalDigest(input: {
       JSON.stringify({
         companyId: input.withdrawal.companyId,
         withdrawalDate: input.withdrawal.withdrawalDate,
-        amountUsd: money(positiveMoney(input.withdrawal.amountUsd, "amountUsd")),
+        amountUsd: moneyString(positiveMoney(input.withdrawal.amountUsd, "amountUsd")),
         clientRequestId: input.withdrawal.clientRequestId,
         paymentAccount: input.withdrawal.paymentAccount,
         reference: input.withdrawal.reference,

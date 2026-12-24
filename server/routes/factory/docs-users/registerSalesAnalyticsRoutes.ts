@@ -1,4 +1,5 @@
 // Extracted from ./analyticsRoutes.ts to keep that module under the source-size cap.
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
@@ -13,7 +14,7 @@ export function registerSalesAnalyticsRoutes(app: Express) {
   // endpoints intentionally follow currentCompanyId, which may point at a
   // different company when another browser tab switches ERP context.
   app.get("/api/factory/analytics/accounts", requireAuth, async (req: Request, res: Response) => {
-    const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+    const companyId = resolveActiveCompanyId(req);
     if (!companyId) return res.status(400).json({ message: "No company selected" });
 
     return serveAccountListForCompany(req, res, companyId);
@@ -22,7 +23,7 @@ export function registerSalesAnalyticsRoutes(app: Express) {
   // ── Factory Analytics: Sales by Customer ─────────────────────────────────
   app.get("/api/factory/analytics/sales-by-customer", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const { startDate, endDate } = req.query as Record<string, string>;
@@ -53,7 +54,7 @@ export function registerSalesAnalyticsRoutes(app: Express) {
   // ── Factory Analytics: POS Sales Summary (by customer + grand total) ─────
   app.get("/api/factory/analytics/pos-summary", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const { startDate, endDate } = req.query as Record<string, string>;
@@ -102,7 +103,7 @@ export function registerSalesAnalyticsRoutes(app: Express) {
   // ── Factory Analytics: Container Sales Report (loaded containers by customer) ──
   app.get("/api/factory/analytics/container-sales-report", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const { startDate, endDate, customerId, paymentStatus } = req.query as Record<string, string>;
