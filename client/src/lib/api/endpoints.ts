@@ -16,6 +16,7 @@
  * `npm run audit:client-api-urls` counts the `/api/` strings still written
  * outside client/src/lib/api; that count may only fall.
  */
+import { PRINT_SETTINGS_AUTHORIZATION_PATH } from "@shared/printSettingsAuthorization";
 import type { ApiListRow, AuthMe, FactoryMyAccess, Serialized } from "@shared/apiTypes";
 import type { Company, Location } from "@shared/schema";
 
@@ -299,6 +300,7 @@ export const API = {
     summary: resource("/api/sales-report/summary"),
   },
   factory: {
+    printSettingsAuthorize: endpoint<{ authorized: boolean }>()(PRINT_SETTINGS_AUTHORIZATION_PATH),
     staffTracking: resource("/api/factory/staff-tracking"),
     staffTrackingBulk: resource("/api/factory/staff-tracking/bulk"),
     dailyBaleScans: resource("/api/factory/daily-bale-scans"),

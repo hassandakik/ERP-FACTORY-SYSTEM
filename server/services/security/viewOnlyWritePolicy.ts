@@ -5,6 +5,7 @@
  * operations are exempt; their handlers still enforce recipient ownership.
  */
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { isPrintSettingsAuthorization } from "@shared/printSettingsAuthorization";
 import { isPersonalNotificationWrite } from "@shared/personalNotificationWritePolicy";
 
 const AUTH_LIFECYCLE_WRITES = new Set([
@@ -42,6 +43,7 @@ export function isViewOnlyWriteBlocked(role: string | null | undefined, methodIn
   if (AUTH_LIFECYCLE_WRITES.has(`${method} ${path}`)) return false;
   if (PASSIVE_LIFECYCLE_WRITES.has(`${method} ${path}`)) return false;
   if (isPassiveScreenControlResponse(method, path)) return false;
+  if (isPrintSettingsAuthorization(method, path)) return false;
   if (isPersonalNotificationWrite(method, path)) return false;
   return true;
 }
