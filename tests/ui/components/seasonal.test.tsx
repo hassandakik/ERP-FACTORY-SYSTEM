@@ -149,7 +149,9 @@ describe("Sleigh", () => {
     await wait(2400);
     expect(sleigh()).not.toBeInTheDocument();
     await wait(200);
-    expect(sleigh()).toHaveStyle({ left: "912px", top: "40px" });
+    // It flies in its own lane of the shared scene, not pinned to the top bar.
+    expect(sleigh()).toBeInTheDocument();
+    expect(sleigh()?.parentElement).toHaveClass("christmas-flight-path");
     await wait(11_000);
     expect(sleigh()).not.toBeInTheDocument();
     await wait(60_000);
@@ -163,7 +165,7 @@ describe("Sleigh", () => {
     expect(sleigh()).toBeInTheDocument();
   });
 
-  it("can be previewed, is cut short by hiding the tab, and stays away without a top bar or when off", async () => {
+  it("can be previewed, is cut short by hiding the tab, stays away when off, and needs no top bar", async () => {
     const view = render(<ChristmasSleighFlyover enabled />);
     const preview = () => act(() => void window.dispatchEvent(new Event("christmas:sleigh-preview")));
     preview();
@@ -181,8 +183,8 @@ describe("Sleigh", () => {
     expect(sleigh()).not.toBeInTheDocument();
     bar.remove();
     view.rerender(<ChristmasSleighFlyover enabled />);
-    await wait(5000);
-    expect(sleigh()).not.toBeInTheDocument();
+    await wait(2600);
+    expect(sleigh()).toBeInTheDocument();
   });
 });
 
@@ -200,15 +202,17 @@ describe("Countdown, surprise gift and corner", () => {
     expect(daysUntilChristmas(from)).toBe(days);
   });
 
-  it("shows the countdown in the top bar and moves on at midnight", async () => {
+  it("shows the countdown in the shared scene and moves on at midnight", async () => {
     vi.setSystemTime(new Date(2026, 11, 23, 23, 59, 30));
     render(extras({ countdown: true }));
-    expect(bar).toHaveTextContent("2 days to Christmas");
+    const countdown = () => screen.getByTestId("christmas-countdown");
+    expect(countdown()).toHaveTextContent("2 days to Christmas");
+    expect(bar).not.toContainElement(countdown());
     await wait(60_000);
-    expect(bar).toHaveTextContent("1 day to Christmas");
+    expect(countdown()).toHaveTextContent("1 day to Christmas");
     vi.setSystemTime(new Date(2026, 11, 25));
     setHidden(false);
-    expect(bar).toHaveTextContent("Merry Christmas!");
+    expect(countdown()).toHaveTextContent("Merry Christmas!");
   });
 
   it("offers a gift that opens into a short greeting", async () => {
