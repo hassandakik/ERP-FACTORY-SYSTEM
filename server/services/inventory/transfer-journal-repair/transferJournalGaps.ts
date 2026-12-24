@@ -1,5 +1,5 @@
 /**
- * The stock transfers of company 1 whose journal lost a movement before 3.44.6.
+ * The stock transfers of company 1 whose journal lost a movement before 3.44.7.
  *
  * A movement's key named the item but not the source, so the second source of
  * one item was not recorded. Stock itself moved. Each entry is the whole

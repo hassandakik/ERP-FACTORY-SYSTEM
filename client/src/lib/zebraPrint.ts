@@ -287,6 +287,7 @@ type EarlyDiscovery = {
   completedAt: number;
 };
 let earlyDiscovery: EarlyDiscovery | undefined;
+const statusOf = (entry: EarlyDiscovery): EarlyDiscovery["status"] => entry.status;
 const EARLY_FAILURE_WINDOW_MS = 15_000;
 const printerKey = (names: string[]) => JSON.stringify([...names].sort());
 function assignedDualPrinters(): string[] {
@@ -380,9 +381,9 @@ export async function validateDualPrinters(names: string[], useRecentDiscovery =
   ) {
     try {
       await warm.promise;
-    } catch (error) {
-      if (earlyDiscovery === warm) earlyDiscovery = undefined;
-      throw error;
+    } finally {
+      // Read the status after the await: discovery settles it meanwhile.
+      if (earlyDiscovery === warm && statusOf(warm) !== "ready") earlyDiscovery = undefined;
     }
     return;
   }

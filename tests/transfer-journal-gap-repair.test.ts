@@ -1,5 +1,5 @@
 /**
- * Transfers edited before 3.44.6 lost the journal movement of an item's second
+ * Transfers edited before 3.44.7 lost the journal movement of an item's second
  * source. The repair adds exactly that movement, in its place in time, and
  * changes no stock.
  */

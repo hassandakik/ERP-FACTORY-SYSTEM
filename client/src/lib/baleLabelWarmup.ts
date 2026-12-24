@@ -1,7 +1,11 @@
 import { labelBannerCompanyScope } from "./labelBannerCompanyState";
 import { isDualPrinterMode, preloadQzTray, warmDualPrinterConnection } from "./zebraPrint";
 import { getCachedLabelArtwork, trimBaleLabelArtwork } from "./baleLabelArtwork";
-import { currentVersionedLabelBanners, isCurrentVersionedLabelBanner, prefetchVersionedLabelBanner } from "./labelHtmlHelpers";
+import {
+  currentVersionedLabelBanners,
+  isCurrentVersionedLabelBanner,
+  prefetchVersionedLabelBanner,
+} from "./labelHtmlHelpers";
 import { warmBaleBarcodeImages } from "./baleLabelBarcodeAssets";
 
 type Scope = ReturnType<typeof labelBannerCompanyScope>;
@@ -22,9 +26,7 @@ export function preloadLabelPrintEngine(): void {
   void import("./baleLabelPdf").catch(() => undefined);
 }
 
-async function prepareLogoVariant(
-  source: string, monochrome: boolean, valid: () => boolean
-): Promise<void> {
+async function prepareLogoVariant(source: string, monochrome: boolean, valid: () => boolean): Promise<void> {
   const mode = monochrome ? "trim-mono" : "trim-color";
   if (!valid() || getCachedLabelArtwork(source, mode) !== undefined) return;
   const container = document.createElement("section");
@@ -35,15 +37,22 @@ async function prepareLogoVariant(
   try {
     await new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error("Artwork warm-up timed out.")), 8000);
-      image.onload = () => { clearTimeout(timer); resolve(); };
-      image.onerror = () => { clearTimeout(timer); reject(new Error("Artwork warm-up failed.")); };
+      image.onload = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      image.onerror = () => {
+        clearTimeout(timer);
+        reject(new Error("Artwork warm-up failed."));
+      };
       image.src = source;
     });
     if (valid()) trimBaleLabelArtwork(document, container);
   } catch {
     // Never cancel a real print just because speculative artwork failed.
   } finally {
-    image.onload = null; image.onerror = null;
+    image.onload = null;
+    image.onerror = null;
   }
 }
 async function warmVersion(scope: Scope, { slug, timestamp }: BannerVersion): Promise<void> {
@@ -57,15 +66,22 @@ async function warmVersion(scope: Scope, { slug, timestamp }: BannerVersion): Pr
   await prepareLogoVariant(source, true, valid);
 }
 function pumpArtwork(run: NonNullable<typeof artworkRun>): void {
-  if (!canWarm(run.scope)) { run.queue.length = 0; run.queued.clear(); return; }
+  if (!canWarm(run.scope)) {
+    run.queue.length = 0;
+    run.queued.clear();
+    return;
+  }
   while (run.active < MAX_ARTWORK_ACTIVE && run.queue.length) {
-    const task = run.queue.shift()!;
+    const task = run.queue.shift();
+    if (!task) break;
     run.active++;
-    void warmVersion(run.scope, task.version).catch(() => undefined).then(() => {
-      run.active--;
-      run.queued.delete(task.key);
-      pumpArtwork(run);
-    });
+    void warmVersion(run.scope, task.version)
+      .catch(() => undefined)
+      .then(() => {
+        run.active--;
+        run.queued.delete(task.key);
+        pumpArtwork(run);
+      });
   }
 }
 
@@ -96,5 +112,5 @@ export function warmLabelPrintIntent(labels: readonly { referenceNumber: string 
   if (!canWarm(scope)) return;
   preloadLabelPrintEngine();
   warmDualPrinterConnection();
-  if (labels.length) void warmBaleBarcodeImages(labels.map(label => label.referenceNumber)).catch(() => undefined);
+  if (labels.length) void warmBaleBarcodeImages(labels.map((label) => label.referenceNumber)).catch(() => undefined);
 }

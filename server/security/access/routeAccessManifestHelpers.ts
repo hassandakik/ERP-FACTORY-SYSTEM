@@ -60,6 +60,12 @@ export interface EffectiveRouteAccess {
   companyScope: CompanyScope;
   crossCompany: ReadonlySet<CrossCompanyScope>;
   companyRoles: ReadonlyArray<RoleRule & { reason: CompanyRoleReason }>;
+  /**
+   * Session roles the route's own requireRole admits (roles.session.allow), or
+   * null when any registration the request can reach declares none. With
+   * several registrations it is their union, so nobody one of them admits is refused.
+   */
+  sessionRoleAllow: readonly string[] | null;
   permissions: ReadonlyArray<{ key: string; type: PermissionType; bypassRoles: readonly string[] }>;
   policies: readonly AccessPolicyName[];
   /** Values of a `:companyId` URL parameter, when the matched route declares one. */
@@ -148,7 +154,14 @@ export function mergeRules(
     companyScope,
     crossCompany,
     companyRoles,
+    sessionRoleAllow: mergeSessionRoleAllow(rules),
     permissions,
     policies: ACCESS_POLICY_NAMES.filter((name) => policySet.has(name)),
   };
+}
+
+function mergeSessionRoleAllow(rules: readonly RouteAccessRule[]): readonly string[] | null {
+  const allows = rules.map((rule) => (rule.roles === "any" ? undefined : rule.roles.session?.allow));
+  if (allows.some((allow) => !allow)) return null;
+  return [...new Set(allows.flatMap((allow) => allow ?? []))];
 }
