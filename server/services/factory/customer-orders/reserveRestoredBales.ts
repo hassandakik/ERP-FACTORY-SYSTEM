@@ -1,8 +1,8 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { customerOrderBales, customerOrders, factoryBales } from "@shared/schema";
-import type { DbTransaction } from "../../../../db";
-import { HttpError } from "../../../../lib/httpError";
-import { findBaleOnAnotherOrder } from "../baleOnAnotherOrder";
+import type { DbTransaction } from "../../../db";
+import { HttpError } from "../../../lib/httpError";
+import { findBaleOnAnotherOrder } from "./baleOnAnotherOrder";
 
 /** Take a restored loading's bales back, unless another order took one of them while this one was cancelled. */
 export async function reserveRestoredBalesTx(tx: DbTransaction, orderId: number): Promise<void> {

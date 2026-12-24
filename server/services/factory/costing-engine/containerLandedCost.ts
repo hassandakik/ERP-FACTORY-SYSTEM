@@ -131,12 +131,7 @@ export function computeContainerLandedCost(
     local: additionalInContainerCcy,
     usd: additionalUsd,
     unresolved: additionalFxUnresolved,
-  } = sumCharges(
-    additionalCharges.filter((charge) => !charge.deletedAt),
-    containerCcy,
-    dFxRate,
-    "additionalCharge.amount"
-  );
+  } = sumCharges(additionalCharges, containerCcy, dFxRate, "additionalCharge.amount");
   const totalCost = basePayable
     .plus(freightInContainerCcy)
     .plus(ocInContainerCcy)

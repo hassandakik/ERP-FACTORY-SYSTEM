@@ -36,7 +36,7 @@ export function sumCharges(rows: ChargeMoneyFields[], containerCcy: string, dFxR
   let local = new Decimal(0),
     usd = new Decimal(0),
     unresolved = false;
-  for (const row of rows) {
+  for (const row of rows.filter((charge) => !charge.deletedAt)) {
     const amount = factoryCostDecimal(row.amount || "0", label);
     const currency = row.currencyCode || containerCcy;
     const rate = chargeRate(currency, amount, row, containerCcy, dFxRate);

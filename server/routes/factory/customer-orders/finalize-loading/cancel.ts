@@ -8,7 +8,7 @@ import type { Express, Request, Response } from "express";
 import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { getClientDate } from "../../../../lib/dateUtils";
-import { reserveRestoredBalesTx } from "./reserveRestoredBales";
+import { reserveRestoredBalesTx } from "../../../../services/factory/customer-orders/reserveRestoredBales";
 import { db, type DbTransaction } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { writeDaybookEntry, recalculateOrderTotals } from "../../helpers/_helpers";

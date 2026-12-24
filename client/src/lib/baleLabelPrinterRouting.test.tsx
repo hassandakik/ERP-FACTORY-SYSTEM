@@ -10,7 +10,7 @@ function harness() {
   const send = vi.fn(async (request: LabelPdfPrintRequest) => { request.beforeSend?.(); calls.push("send:" + request.format); });
   const deps = {
     validate: vi.fn(async () => { calls.push("validate"); }),
-    build: vi.fn(async (job: LabelPrintJob) => { calls.push("build:" + job.format); return job.format; }),
+    build: vi.fn(async (job: LabelPrintJob) => { calls.push("build:" + job.format); return String(job.format); }),
     submitAll: vi.fn(async (requests: LabelPdfPrintRequest[]) => Promise.allSettled(requests.map(send))),
     assertCurrent: vi.fn(),
     printer: (job: LabelPrintJob) => job.format === "sticker" ? "Zebra" : "HP",

@@ -2,7 +2,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { customerOrders, factoryBales } from "@shared/schema";
 import { resultRows } from "../../../lib/queryResult";
-import { findBaleOnAnotherOrder } from "../customer-orders/baleOnAnotherOrder";
+import { findBaleOnAnotherOrder } from "../../../services/factory/customer-orders/baleOnAnotherOrder";
 import { recalculateOrderTotals } from "../helpers/_helpers";
 import { getProformaCapacitySnapshot } from "../customer-orders/proforma-capacity/proformaCapacity";
 import { acquireProformaCapacityTransactionLock } from "../customer-orders/proformaCapacityConcurrency";
