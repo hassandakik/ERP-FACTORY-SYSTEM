@@ -54,8 +54,9 @@ export function useReport<Report extends IntelligenceReport>(
     queryKey,
     enabled: enabled && !!companyId,
     staleTime: 20_000,
-    refetchInterval: refreshSeconds > 0 ? visibleTabInterval(refreshSeconds * 1000) : false,
-    refetchIntervalInBackground: false,
+    refetchInterval:
+      feature === "expected-actual" ? 60_000 : refreshSeconds > 0 ? visibleTabInterval(refreshSeconds * 1000) : false,
+    refetchIntervalInBackground: feature === "expected-actual",
     refetchOnWindowFocus: false,
     retry: false,
     placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[1] === companyId ? previous : undefined),

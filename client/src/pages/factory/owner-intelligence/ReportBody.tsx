@@ -162,7 +162,7 @@ function TableArea({ report, tables, section, choice, rowActions, onDrill }: Tab
           />
         </CollapsibleSection>
       ))}
-      {!!report.notRecorded?.length && (
+      {report.feature !== "expected-actual" && !!report.notRecorded?.length && (
         <p className="text-sm text-muted-foreground" data-testid="not-recorded">
           {t("factory.ownerIntelligence.notShownBecauseNothingIsRecorded", { names: report.notRecorded.join(", ") })}
         </p>
