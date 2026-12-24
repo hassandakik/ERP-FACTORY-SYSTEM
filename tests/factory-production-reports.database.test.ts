@@ -2,6 +2,7 @@
 import type { Response as AgentResponse } from "superagent";
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import { rowInserter } from "./helpers/insertRow";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 
 const MISSING = 2_147_481_900;
@@ -17,14 +18,8 @@ const otherCompany = (w: FactoryWorld) =>
   w.one(`INSERT INTO companies (code, name, company_type) VALUES ($1::varchar, $1::text, 'factory') RETURNING id`, [
     `${w.tag}O`,
   ]);
-const product = (w: FactoryWorld, code: string, name: string, extra: Record<string, unknown> = {}) => {
-  const cols = Object.keys(extra);
-  return w.one(
-    `INSERT INTO factory_bale_products (company_id, code, article_code, name${cols.map((c) => `, ${c}`).join("")})
-     VALUES ($1, $2, $2, $3${cols.map((_, i) => `, $${i + 4}`).join("")}) RETURNING id`,
-    [w.companyId, code, name, ...Object.values(extra)]
-  );
-};
+const product = (w: FactoryWorld, code: string, name: string, extra: Record<string, unknown> = {}) =>
+  rowInserter(w.one)("factory_bale_products", { company_id: w.companyId, code, article_code: code, name, ...extra });
 
 describe("the production plan", () => {
   const url = (date: string) => `/api/factory/production-planner/${date}`;

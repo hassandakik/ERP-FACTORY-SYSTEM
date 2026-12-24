@@ -8,6 +8,7 @@ import type { PoolClient } from "pg";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { trackOneFactoryContainerById } from "../server/services/factory-container-tracking/capacity-api";
 import { getFactoryTrackingProgress } from "../server/services/factory-container-tracking/progress-quota";
+import { rowInserter } from "./helpers/insertRow";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 
 type Reply = { status?: number; body: unknown };
@@ -37,12 +38,8 @@ async function container(client: PoolClient, number: string, extra: Record<strin
     [tag]
   );
   const values = { company_id: company.rows[0].id, container_number: number, status: "PENDING", ...extra };
-  const names = Object.keys(values);
-  const inserted = await client.query(
-    `INSERT INTO factory_containers(${names.join(",")}) VALUES(${names.map((_, i) => `$${i + 1}`).join(",")}) RETURNING id`,
-    Object.values(values)
-  );
-  return Number(inserted.rows[0].id);
+  const one = async (text: string, params?: unknown[]) => Number((await client.query(text, params)).rows[0].id);
+  return rowInserter(one)("factory_containers", values);
 }
 
 const row = async (client: PoolClient, id: number) =>

@@ -1,5 +1,6 @@
 /** Bale spreadsheets (check, templates, renames), scanning a bale, moving a bale to another product, and a product's page. */
 import { describe, expect, it } from "vitest";
+import { rowInserter } from "./helpers/insertRow";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { loadingWithBales } from "./helpers/dispatchFlowFixture";
 import { workbookFile, type SheetCell } from "./helpers/workbookFile";
@@ -11,14 +12,15 @@ const product = (w: FactoryWorld, code: string, name: string, weight = "30", pri
      VALUES ($1, $2, $2, $3, $4, $5) RETURNING id`,
     [w.companyId, code, name, weight, price]
   );
-const bale = (w: FactoryWorld, ref: string, fields: Record<string, unknown> = {}) => {
-  const cols = Object.keys(fields);
-  return w.one(
-    `INSERT INTO factory_bales (company_id, bale_code, reference_number, weight_kg, total_cost${cols.map((c) => `, ${c}`).join("")})
-     VALUES ($1, $2, $2, 25, 4${cols.map((_, i) => `, $${i + 3}`).join("")}) RETURNING id`,
-    [w.companyId, ref, ...Object.values(fields)]
-  );
-};
+const bale = (w: FactoryWorld, ref: string, fields: Record<string, unknown> = {}) =>
+  rowInserter(w.one)("factory_bales", {
+    company_id: w.companyId,
+    bale_code: ref,
+    reference_number: ref,
+    weight_kg: 25,
+    total_cost: 4,
+    ...fields,
+  });
 const upload = async (w: FactoryWorld, url: string, rows: SheetCell[][]) =>
   w.agent.post(url).attach("file", await workbookFile(rows), "bales.xlsx");
 

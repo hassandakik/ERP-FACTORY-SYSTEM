@@ -2,6 +2,7 @@
 import Decimal from "decimal.js";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { rowInserter } from "./helpers/insertRow";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { db } from "../server/db";
 import { vouchers } from "../shared/schema";
@@ -122,8 +123,7 @@ describe("stock items", () => {
   it("are listed by words, group, grade, category, state and column values", () =>
     withFactoryWorld(async (w) => {
       await w.q(`UPDATE companies SET company_type = 'erp' WHERE id = $1`, [w.companyId]);
-      const named = (table: string) =>
-        w.one(`INSERT INTO ${table} (company_id, name) VALUES ($1, 'Fine') RETURNING id`, [w.companyId]);
+      const named = (table: string) => rowInserter(w.one)(table, { company_id: w.companyId, name: "Fine" });
       const [group, grade, category] = [
         await w.one(`INSERT INTO stock_groups (company_id, name, code) VALUES ($1, 'Shoes', $2) RETURNING id`, [
           w.companyId,
