@@ -1,5 +1,18 @@
 [
   {
+    "version": "3.41.3",
+    "date": "2026-12-24",
+    "changes": [
+      "A supplier's opening balance in their favour now shows on the correct side of the factory statement.",
+      "Customers in credit no longer appear as owing on POS statements.",
+      "The Supplier Partner till refreshes its stock after each sale, and the Retail item picker says when items could not be loaded.",
+      "Spreadsheets keep edits made while a save is running, and say when a save or export failed.",
+      "Chat, stock entry history, monthly location summary and import cycle checks say when data could not be loaded instead of showing an empty page.",
+      "The item \"Last 1 Month\" and \"Last 6 Months\" periods start on the right date.",
+      "Added automatic checks for POS, Retail, chat, spreadsheets, suppliers and vouchers."
+    ]
+  },
+  {
     "version": "3.41.2",
     "date": "2026-12-24",
     "changes": [
