@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.45.5",
+    "date": "2026-12-24",
+    "changes": [
+      "Fixed the build after removing the standalone Break-even Calculator and Labor Cost per KG pages; retained the Price Simulator’s existing break-even metric."
+    ]
+  },
+  {
     "version": "3.45.4",
     "date": "2026-12-24",
     "changes": [

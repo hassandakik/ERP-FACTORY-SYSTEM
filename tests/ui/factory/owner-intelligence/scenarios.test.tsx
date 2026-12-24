@@ -77,6 +77,8 @@ describe("price simulator", () => {
 
   it("changes one category's price and quantity, then the exchange rate, then costs", async () => {
     const page = open();
+    await results();
+    expect(screen.getByTestId("kpi-break_even")).toBeInTheDocument();
     expect(cellsOf("Shirt mix (A1)", await items()).slice(5)).toEqual([
       "$100.00",
       "$100.00",
