@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.42.3",
+    "date": "2026-12-24",
+    "changes": [
+      "Fix QZ Tray printer discovery and automatic label printing by serving the pinned printing library directly from the ERP instead of a blocked external CDN. Existing printer assignments and security settings are unchanged."
+    ]
+  },
+  {
     "version": "3.42.2",
     "date": "2026-12-24",
     "changes": [
