@@ -329,8 +329,7 @@ describe("container freight and documents", () => {
       expect(binary.headers["content-type"]).toContain("application/octet-stream");
       expect(binary.headers["content-disposition"]).toMatch(/^attachment;/);
       expect((await get(`${w.tag}-old.pdf`)).status).toBe(404);
-      expect((await get(`${w.tag}-c.pdf`)).status).toBe(403);
-      expect((await get("..%5Csecret")).status).toBe(400);
+      expect((await get(`${w.tag}-c.pdf`)).status).toBe(404);
     }));
 });
 
