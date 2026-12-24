@@ -70,6 +70,10 @@ export async function runAxe(
       runOnly: { type: "tag", values: [...AXE_WCAG_TAGS] },
       rules: ruleConfig(options),
       resultTypes: ["violations"],
+      // jsdom cannot post messages into a frame, so axe would throw on any
+      // page with an iframe (such as the branded label preview). The frame's
+      // own document is covered by the real-browser scan.
+      iframes: false,
     })
   );
   queue = run.catch(() => undefined);
