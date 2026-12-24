@@ -10,7 +10,7 @@ import { parseStrictId } from "../../lib/parseId";
 import type { Express } from "express";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { pool } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { supplierProfitReconciliationReportBody } from "./supplierProfitReconciliationRoutesReport";
 import { requirePageAccess, requirePermission } from "../../lib/permissionMiddleware";
@@ -231,7 +231,7 @@ export function registerSupplierProfitReconciliationRoutes(app: Express) {
       } catch (error) {
         await client.query("ROLLBACK").catch(() => undefined);
         logger.error("Supplier profit reconciliation failed", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       } finally {
         client.release();
       }

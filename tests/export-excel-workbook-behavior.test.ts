@@ -12,9 +12,6 @@ vi.mock("../server/db", () => ({
   pool: { query: harness.poolQuery },
 }));
 vi.mock("../server/lib/logger", () => ({ logger: { warn: harness.loggerWarn } }));
-vi.mock("../server/lib/httpHandlers", () => ({
-  getErrorMessage: (error: unknown) => (error instanceof Error ? error.message : String(error)),
-}));
 vi.mock("../server/lib/bufferCompatibility", () => ({
   toArrayBuffer: (bytes: Uint8Array) => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
 }));

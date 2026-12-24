@@ -1,6 +1,6 @@
 // Extracted from ./triggerIntercompanyNotificationsHelpers.ts
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
 import {
@@ -71,7 +71,7 @@ export function registerIntercompanyLinkListCreateRoutes(app: Express) {
 
       res.json(enriched);
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -97,7 +97,7 @@ export function registerIntercompanyLinkListCreateRoutes(app: Express) {
 
         res.json(rows);
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -114,7 +114,7 @@ export function registerIntercompanyLinkListCreateRoutes(app: Express) {
         .where(and(eq(userCompanyRoles.companyId, companyId), ne(userCompanyRoles.role, "Developer")));
       res.json(rows.map((r) => r.userId));
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -175,7 +175,7 @@ export function registerIntercompanyLinkListCreateRoutes(app: Express) {
 
         res.json(link);
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

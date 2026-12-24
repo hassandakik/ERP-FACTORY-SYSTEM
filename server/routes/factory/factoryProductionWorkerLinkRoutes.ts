@@ -3,7 +3,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
 import { factoryStaffTrackingMessages } from "../../i18n/factoryStaffTrackingMessages";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { requireFactoryTabAccess } from "../../lib/factoryAccessControl";
 import { resultRows } from "../../lib/queryResult";
 import { z } from "zod";
@@ -117,7 +117,7 @@ export function registerFactoryProductionWorkerLinkRoutes(app: Express): void {
 
         res.json({ asOf, links: await loadActiveProductionWorkerLinks(companyId, asOf) });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -187,7 +187,7 @@ export function registerFactoryProductionWorkerLinkRoutes(app: Express): void {
           links: await loadActiveProductionWorkerLinks(companyId, effectiveFrom),
         });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -229,7 +229,7 @@ export function registerFactoryProductionWorkerLinkRoutes(app: Express): void {
         if (error instanceof ProductionTargetSplitError) {
           return res.status(400).json({ message: error.message });
         }
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

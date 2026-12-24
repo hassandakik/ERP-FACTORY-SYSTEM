@@ -23,7 +23,7 @@
 import type { Express } from "express";
 
 import { requireAuth } from "../../auth";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { LEGACY_COMPANY_REVISION } from "../../security/companyMutationScope";
 import { storage } from "../../storage";
 import { loadMyErpPages } from "../admin/registerUserManagementRoutes";
@@ -69,7 +69,7 @@ export function registerBootstrapRoutes(app: Express): void {
         erpPages,
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

@@ -4,7 +4,7 @@ import { eq, sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { factoryStaffTrackingMessages } from "../../../i18n/factoryStaffTrackingMessages";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { factoryWorkers } from "@shared/schema";
 import { numberOrNull } from "./factoryStaffTrackingValueHelpers";
 import { z } from "zod";
@@ -68,11 +68,10 @@ export function registerStaffTrackingTargetDefaultsRoute(app: Express) {
         for (const raw of records) {
           const workerId = Number(raw?.workerId);
           const resolveRawCategory = () => String(raw?.category ?? "");
-          const category = resolveRawCategory()
-            .trim()
-            .slice(0, 150);
+          const category = resolveRawCategory().trim().slice(0, 150);
           const targetBales = numberOrNull(raw?.targetBales);
-          const matchesIntegerWorkerIdIds = () => !Number.isInteger(workerId) || workerId <= 0 || !workerIds.has(workerId);
+          const matchesIntegerWorkerIdIds = () =>
+            !Number.isInteger(workerId) || workerId <= 0 || !workerIds.has(workerId);
           if (matchesIntegerWorkerIdIds()) {
             return res.status(400).json({ message: factoryStaffTrackingMessages.personOutsideFactory });
           }
@@ -82,7 +81,8 @@ export function registerStaffTrackingTargetDefaultsRoute(app: Express) {
           if (seen.has(workerId)) {
             return res.status(400).json({ message: factoryStaffTrackingMessages.duplicatePersonInBatch });
           }
-          const matchesTargetBales = () => raw?.targetBales !== null &&
+          const matchesTargetBales = () =>
+            raw?.targetBales !== null &&
             raw?.targetBales !== undefined &&
             raw?.targetBales !== "" &&
             targetBales === null;
@@ -115,7 +115,7 @@ export function registerStaffTrackingTargetDefaultsRoute(app: Express) {
 
         res.json({ success: true, saved: normalized.length, effectiveFrom });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

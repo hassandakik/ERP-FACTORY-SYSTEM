@@ -6,7 +6,7 @@
  */
 import type { Database } from "../../db";
 import type { Express, Request, Response, RequestHandler } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { eq, and, gte, lte } from "drizzle-orm";
 import { factoryWorkers, containerFreight, containerFreightPayments, customerOrders } from "@shared/schema";
@@ -86,7 +86,7 @@ export function registerFactoryCashflowRoutes(app: Express, requireAuth: Request
       });
     } catch (error: unknown) {
       logger.error("Error fetching cash flow forecast:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

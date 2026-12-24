@@ -4,7 +4,7 @@ import Decimal from "decimal.js";
 import { db } from "../../../db";
 import { closedPeriodErrorResponse } from "../../../lib/closedPeriodError";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { PostingValidationError } from "../../../services/accounting/centralPostingEngine";
 import {
@@ -84,6 +84,6 @@ export async function handleReadiness(req: Request, res: Response): Promise<void
   } catch (error: unknown) {
     logger.error("Golden Coast equity sales-cash readiness failed", { error });
     if (respondKnownError(res, error)) return;
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }

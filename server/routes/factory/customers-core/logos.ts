@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, NextFunction, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { customers, customerLogos } from "@shared/schema";
@@ -85,7 +85,7 @@ export function registerFactoryCustomerLogoRoutes(app: Express) {
         .orderBy(asc(customerLogos.createdAt));
       res.json(logos);
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 
@@ -128,7 +128,7 @@ export function registerFactoryCustomerLogoRoutes(app: Express) {
           .returning();
         res.status(201).json(logo);
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -157,7 +157,7 @@ export function registerFactoryCustomerLogoRoutes(app: Express) {
           .returning();
         res.json(updated);
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -184,7 +184,7 @@ export function registerFactoryCustomerLogoRoutes(app: Express) {
           .returning();
         res.json(updated);
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -206,7 +206,7 @@ export function registerFactoryCustomerLogoRoutes(app: Express) {
       res.setHeader("Cache-Control", "private, max-age=86400");
       res.sendFile(filePath);
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 

@@ -1,6 +1,6 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { type Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
@@ -46,7 +46,7 @@ export function registerPosCustomerRoutes(app: Express): void {
 
       res.json(customersWithBalances);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -173,7 +173,7 @@ export function registerPosCustomerRoutes(app: Express): void {
 
       res.json(transactions);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

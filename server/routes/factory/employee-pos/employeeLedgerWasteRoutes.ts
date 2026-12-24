@@ -1,4 +1,4 @@
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import type { Express } from "express";
 import { db } from "../../../db";
@@ -144,7 +144,7 @@ function registerWasteDispatchRoutes(app: Express) {
         res.json({ message: "Waste dispatch deleted and bales restored to stock", restoredBales: bales.length });
       } catch (error: unknown) {
         logger.error("[Waste Dispatch DELETE]", { error: getErrorMessage(error) });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

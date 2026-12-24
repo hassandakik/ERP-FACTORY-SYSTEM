@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { companyStockValue } from "../../services/inventory/stock-valuation/stockValuation";
 import { storage } from "../../storage";
@@ -273,7 +273,7 @@ export function registerImportCycleBalanceRoutes(app: Express) {
       _setCached(_cacheKey, _result);
       res.json(_result);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

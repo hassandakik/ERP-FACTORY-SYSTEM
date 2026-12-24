@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { getClientDate } from "../../../lib/dateUtils";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
@@ -168,17 +168,11 @@ export function registerFactoryContainerImportRoutes(app: Express) {
             // otherwise. It used to fetch an external rate and mark it confirmed.
             let fxRate: number;
             try {
-              const resolveManualRateRateConfirmed = () => manualRate !== null ? { rate: manualRate, confirmed: true } : undefined;
+              const resolveManualRateRateConfirmed = () =>
+                manualRate !== null ? { rate: manualRate, confirmed: true } : undefined;
               fxRate = toMoney(
-                (
-                  await factoryDocumentRate(
-                    db,
-                    companyId,
-                    currencyCode,
-                    importDate,
-                    resolveManualRateRateConfirmed()
-                  )
-                ).rate
+                (await factoryDocumentRate(db, companyId, currencyCode, importDate, resolveManualRateRateConfirmed()))
+                  .rate
               ).toNumber();
             } catch (fxErr: unknown) {
               errors.push(`Row ${rowNum} (${row.containerNumber}): ${getErrorMessage(fxErr)}`);
@@ -271,7 +265,7 @@ export function registerFactoryContainerImportRoutes(app: Express) {
         });
       } catch (error: unknown) {
         logger.error("Error importing containers from Excel:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

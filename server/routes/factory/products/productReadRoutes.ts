@@ -10,7 +10,7 @@ import { requireFactoryReportReadAccess } from "../../../services/security/facto
  */
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -58,7 +58,7 @@ export function registerFactoryProductReadRoutes(app: Express) {
       res.json(results.map((row) => maskCatalogPrices(row, reportAccess.visibility)));
     } catch (error: unknown) {
       logger.error("Error fetching factory bale products:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -112,7 +112,7 @@ export function registerFactoryProductReadRoutes(app: Express) {
       res.json({ articleCode: candidateCode });
     } catch (error: unknown) {
       logger.error("Error generating article code:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -126,7 +126,7 @@ export function registerFactoryProductReadRoutes(app: Express) {
 
       res.json(rows.rows);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -150,7 +150,7 @@ export function registerFactoryProductReadRoutes(app: Express) {
       res.json(maskCatalogPrices(product, reportAccess.visibility));
     } catch (error: unknown) {
       logger.error("Error fetching factory bale product:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

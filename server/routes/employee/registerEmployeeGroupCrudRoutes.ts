@@ -1,6 +1,6 @@
 // Extracted from ./employeeGroupRoutes.ts
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { storage } from "../../storage";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { insertEmployeeGroupSchema } from "@shared/schema";
@@ -56,7 +56,7 @@ export function registerEmployeeGroupCrudRoutes(app: Express) {
       const groups = await storage.getAllEmployeeGroups(req.session.currentCompanyId);
       res.json(groups);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -72,7 +72,7 @@ export function registerEmployeeGroupCrudRoutes(app: Express) {
       if (!group) return res.status(404).json({ message: "Employee group not found" });
       res.json(group);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -152,7 +152,7 @@ export function registerEmployeeGroupCrudRoutes(app: Express) {
       const members = await storage.getEmployeeGroupMembers(groupId, companyId);
       res.json(members);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -214,7 +214,7 @@ export function registerEmployeeGroupCrudRoutes(app: Express) {
       const workerGroups = allGroups.filter((group) => group.groupType === "Worker");
       res.json(workerGroups);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

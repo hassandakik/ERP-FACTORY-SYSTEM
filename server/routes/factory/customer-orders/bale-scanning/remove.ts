@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { parseId } from "../../../../lib/parseId";
 import { db } from "../../../../db";
@@ -162,7 +162,7 @@ function registerBaleReturnToStockRoutes(app: Express) {
         const closed = closedPeriodErrorResponse(error);
         if (closed) return res.status(closed.status).json(closed.body);
         logger.error("Error returning bale to stock:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

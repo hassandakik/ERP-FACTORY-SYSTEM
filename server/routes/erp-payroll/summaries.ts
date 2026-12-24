@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { eq, and, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { storage } from "../../storage";
@@ -26,7 +26,7 @@ export function registerPayrollSummaryRoutes(app: Express) {
       const employeesWithBalances = await storage.getEmployeesWithBalances(req.session.currentCompanyId);
       res.json(employeesWithBalances);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -92,7 +92,7 @@ export function registerPayrollSummaryRoutes(app: Express) {
         grandTotal: grandTotal.toFixed(2),
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

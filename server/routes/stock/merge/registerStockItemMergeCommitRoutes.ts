@@ -1,6 +1,6 @@
 // Extracted from ./merge.ts
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { addInventoryValues, inventoryMoney } from "../../../lib/inventoryMath";
 import { mergeInventoryItemRowsTx } from "../../../services/inventory/inventory-balance-writes/inventoryBalanceWrites";
@@ -206,7 +206,7 @@ export function registerStockItemMergeCommitRoutes(app: Express) {
 
         return res.json({ success: true, keptItemId: keptId, mergedItemId: duplicateId });
       } catch (error: unknown) {
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );

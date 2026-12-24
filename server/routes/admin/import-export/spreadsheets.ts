@@ -6,7 +6,7 @@
  */
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { storage } from "../../../storage";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { insertLiveSpreadsheetSchema } from "@shared/schema";
@@ -61,7 +61,7 @@ export function registerSpreadsheetRoutes(app: Express) {
       const list = await storage.listSpreadsheets(companyId);
       res.json(list);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -74,7 +74,7 @@ export function registerSpreadsheetRoutes(app: Express) {
       if (!sheet) return res.status(404).json({ message: "Spreadsheet not found" });
       res.json(sheet);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -92,7 +92,7 @@ export function registerSpreadsheetRoutes(app: Express) {
         const sheet = await storage.createSpreadsheet(companyId, name || "Untitled Spreadsheet", data ?? [], username);
         res.status(201).json(sheet);
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -115,7 +115,7 @@ export function registerSpreadsheetRoutes(app: Express) {
         if (!sheet) return res.status(404).json({ message: "Spreadsheet not found" });
         res.json(sheet);
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -133,7 +133,7 @@ export function registerSpreadsheetRoutes(app: Express) {
         await storage.deleteSpreadsheet(id, companyId);
         res.json({ message: "Spreadsheet deleted" });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -148,7 +148,7 @@ export function registerSpreadsheetRoutes(app: Express) {
       const sheets = await storage.getLiveSpreadsheets(companyId, !isAdmin);
       res.json(sheets);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -215,7 +215,7 @@ export function registerSpreadsheetRoutes(app: Express) {
         await storage.deleteLiveSpreadsheet(id, companyId);
         res.json({ message: "Deleted" });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

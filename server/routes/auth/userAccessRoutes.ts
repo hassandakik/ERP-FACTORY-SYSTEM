@@ -3,7 +3,7 @@ import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 
 import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { z } from "zod";
 import { userCompanyRoles, userLocationCashAccounts, userLocations, userPreferences } from "@shared/schema";
@@ -47,7 +47,7 @@ export function registerUserAccessRoutes(app: Express) {
           .where(and(eq(userLocations.userId, userId), eq(userLocations.companyId, parseInt(companyId))))
       );
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -82,7 +82,7 @@ export function registerUserAccessRoutes(app: Express) {
             .where(and(eq(userLocations.userId, userId), eq(userLocations.companyId, companyIdNum)))
         );
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -107,7 +107,7 @@ export function registerUserAccessRoutes(app: Express) {
         .where(and(eq(userLocationCashAccounts.userId, userId), eq(userLocationCashAccounts.companyId, companyId)));
       res.json(mappings);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -162,7 +162,7 @@ export function registerUserAccessRoutes(app: Express) {
         .returning();
       res.json(updated[0]);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

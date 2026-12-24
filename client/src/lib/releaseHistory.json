@@ -1,5 +1,15 @@
 [
   {
+    "version": "3.42.3",
+    "date": "2026-12-24",
+    "changes": [
+      "Failed Factory requests now give a clear reason: a duplicate or a closed accounting period is named as such, instead of a generic server error.",
+      "Offline work is retried by itself when the database was only busy.",
+      "Failed requests in the rest of the system now give a clear reason too: a duplicate or a closed accounting period is named as such, instead of a generic server error.",
+      "Employee advance repayments, own-account freight payments, shipping container rows, AI stock transfers and the Factory daybook now use your local date for today, so late-evening or early-morning work no longer lands on the wrong day."
+    ]
+  },
+  {
     "version": "3.42.2",
     "date": "2026-12-24",
     "changes": [

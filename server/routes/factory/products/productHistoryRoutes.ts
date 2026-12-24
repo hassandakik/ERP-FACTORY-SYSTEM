@@ -6,7 +6,7 @@
  */
 import type { Express, NextFunction, Request, Response } from "express";
 import { parseId, parseOptionalId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -181,7 +181,7 @@ export function registerFactoryProductHistoryRoutes(app: Express) {
       res.json({ product, location, year, monthlyData, grandTotal });
     } catch (error: unknown) {
       logger.error("Error fetching bale product history:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   }
 

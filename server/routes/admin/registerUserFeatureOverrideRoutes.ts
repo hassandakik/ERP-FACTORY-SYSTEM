@@ -18,7 +18,7 @@ import type { Express, Request, Response } from "express";
 import { assignedType } from "../../services/security/customUserTypes";
 import { storage } from "../../storage";
 import { requireAuth, requireRole } from "../../auth";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { validateRequest } from "../../lib/validateRequest";
 import { buildPermissionMap, canAccess } from "../../lib/permissionHelpers";
 import { logAudit } from "../helpers/_helpers";
@@ -227,7 +227,7 @@ async function getUserAccess(req: Request, res: Response) {
     const self = req.params.userId === (req.user?.id ?? req.session.userId);
     res.json({ ...(await describeUserAccess(companyId, req.params.userId, role)), self });
   } catch (error: unknown) {
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 
@@ -237,7 +237,7 @@ async function putUserAccess(req: Request, res: Response) {
     if (input === null) return;
     await sendOutcome(res, input, await saveOverrides(input));
   } catch (error: unknown) {
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 

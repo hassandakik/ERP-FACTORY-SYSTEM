@@ -15,7 +15,7 @@ import { z } from "zod";
 
 import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { logAudit } from "../helpers/_helpers";
 import {
@@ -84,7 +84,7 @@ export function registerAccountingIntegrityRoutes(app: Express) {
         if (error instanceof FactoryFxRepairPlanChangedError) {
           return res.status(409).json({ message: error.message, code: error.code });
         }
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -106,7 +106,7 @@ export function registerAccountingIntegrityRoutes(app: Express) {
         }
         res.json(await planOpeningInventoryJournal(companyId, effectiveFrom));
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -125,7 +125,7 @@ export function registerAccountingIntegrityRoutes(app: Express) {
         const result = await db.transaction((tx) => syncFactoryStockJournalTx(tx, companyId));
         res.json(result);
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -141,7 +141,7 @@ export function registerAccountingIntegrityRoutes(app: Express) {
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         res.json(await reconcilePerpetualInventory(db, companyId));
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -158,7 +158,7 @@ export function registerAccountingIntegrityRoutes(app: Express) {
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         res.json(await listUnpostedFactoryInvoices(db, companyId));
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -203,7 +203,7 @@ export function registerAccountingIntegrityRoutes(app: Express) {
             .status(error.code === "INVALID_DATE" ? 400 : 409)
             .json({ message: error.message, code: error.code });
         }
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

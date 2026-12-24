@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { stockGroups } from "@shared/schema";
 import { db } from "../../db";
 import { getClientDate } from "../../lib/dateUtils";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireExportAccess, requireSensitiveAccess } from "../../lib/permissionMiddleware";
 import { deliverLocationStockWhatsApp } from "../../services/location-stock-whats-app-delivery/locationStockWhatsAppDelivery";
@@ -186,7 +186,7 @@ export function registerLocationReportRoutes(app: Express) {
         });
       } catch (error: unknown) {
         logger.error("[LocationStockWhatsApp] Error", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

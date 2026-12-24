@@ -6,7 +6,7 @@
  */
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../../lib/parseId";
-import { errorStatus, getErrorMessage } from "../../../../lib/httpHandlers";
+import { errorStatus, getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import { z } from "zod";
 import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
 import { logger } from "../../../../lib/logger";
@@ -74,7 +74,7 @@ export function registerFactorySupplierCrudRoutes(app: Express) {
         res.json(updated);
       } catch (error: unknown) {
         logger.error("Error setting broker flag:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

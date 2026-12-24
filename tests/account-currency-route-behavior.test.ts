@@ -53,10 +53,6 @@ vi.mock("../server/services/accounting/cashLedgerAccountSummaryService", () => (
 vi.mock("../server/services/accounting/balances/ledgerBalanceEngine", () => ({
   getPartyBalance: harness.getPartyBalance,
 }));
-vi.mock("../server/lib/httpHandlers", () => ({
-  getErrorMessage: (error: unknown) => (error instanceof Error ? error.message : String(error)),
-  errorStatus: () => 500,
-}));
 vi.mock("../server/db", () => ({
   db: {
     select: vi.fn(() => {

@@ -1,6 +1,6 @@
 // Extracted from ./factorySheetsRoutes.ts to keep that module under the source-size cap.
 import { parseId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import type { Express } from "express";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -51,7 +51,7 @@ export function registerFactorySheetsRoutes(app: Express) {
         .orderBy(asc(factorySheets.orderIndex), asc(factorySheets.id));
       res.json(sheets);
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -83,7 +83,7 @@ export function registerFactorySheetsRoutes(app: Express) {
 
       res.status(201).json(created);
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -134,7 +134,7 @@ export function registerFactorySheetsRoutes(app: Express) {
 
       res.json(updated);
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -195,7 +195,7 @@ export function registerFactorySheetsRoutes(app: Express) {
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       res.send(buf);
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 }

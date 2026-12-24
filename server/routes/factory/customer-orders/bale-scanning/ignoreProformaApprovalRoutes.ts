@@ -1,7 +1,7 @@
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
 import { requireAuth } from "../../../../auth";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { parseId } from "../../../../lib/parseId";
 import {
   emptyQuery,
@@ -47,7 +47,7 @@ export function registerIgnoreProformaApprovalRoutes(app: Express) {
       res.setHeader("Cache-Control", "no-store");
       return res.json(state);
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
   app.post(
@@ -71,7 +71,7 @@ export function registerIgnoreProformaApprovalRoutes(app: Express) {
         if (status === "not_pending") return res.status(409).json({ message: "This request is no longer pending" });
         return res.json({ status });
       } catch (error: unknown) {
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );

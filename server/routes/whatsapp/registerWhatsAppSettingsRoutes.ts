@@ -2,7 +2,7 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request } from "express";
 import { z } from "zod";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { requireAuth, requireRole } from "../../auth";
 import { pool } from "../../db";
 import { requireExportAccess } from "../../lib/permissionMiddleware";
@@ -113,7 +113,7 @@ export function registerWhatsAppSettingsRoutes(app: Express) {
         hasCredentials: !!(s.instance_id && s.api_token),
       });
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -151,7 +151,7 @@ export function registerWhatsAppSettingsRoutes(app: Express) {
 
         res.json({ message: "Saved" });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -172,7 +172,7 @@ export function registerWhatsAppSettingsRoutes(app: Express) {
       const state = await getStrictGreenMainInstanceState(s.instanceId, s.apiToken);
       res.json({ state });
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -238,7 +238,7 @@ export function registerWhatsAppSettingsRoutes(app: Express) {
           error: err,
         });
         logger.error("[WhatsApp] send-net-position error:", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

@@ -3,7 +3,7 @@ import type { Request, Response } from "express";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { spContainerLines, spContainers } from "@shared/schema";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { postBalancedVoucherTx } from "../../services/accounting/centralPostingEngine";
 import {
@@ -119,6 +119,6 @@ export async function handleCreateContainer(req: Request, res: Response): Promis
   } catch (error) {
     if (respondKnownError(res, error)) return;
     logger.error("Golden Coast Phase 8 container funding failed", { companyId, error });
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }

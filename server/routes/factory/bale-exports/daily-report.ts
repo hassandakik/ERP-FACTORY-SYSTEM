@@ -6,7 +6,7 @@ import { buildUniversalExcelWorkbook, type UniversalExcelColumn } from "@shared/
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import {
   addInventoryValues,
@@ -56,7 +56,7 @@ export function registerFactoryDailyReportRoutes(app: Express) {
       res.json({ date: allTime ? "all" : date, allTime, usages, totalKgUsed: inventoryQuantity(totalKgUsed) });
     } catch (error: unknown) {
       logger.error("Error fetching daily report:", { error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -121,7 +121,7 @@ export function registerFactoryDailyReportRoutes(app: Express) {
           ...(showCost ? { costPerKg: toInventoryDecimal(usage.costPerKg).toNumber() } : {}),
           notes: usage.notes || "",
         }));
-        const resolveCostCostPerKg = () => showCost ? { costPerKg: null } : {};
+        const resolveCostCostPerKg = () => (showCost ? { costPerKg: null } : {});
         const { workbook } = buildUniversalExcelWorkbook({
           schemaVersion: 1,
           mode: "report",
@@ -138,7 +138,7 @@ export function registerFactoryDailyReportRoutes(app: Express) {
                 batchName: "",
                 operatorUser: "",
                 kgUsed: totalKgUsed.toNumber(),
-                ...(resolveCostCostPerKg()),
+                ...resolveCostCostPerKg(),
                 notes: "",
               },
             },
@@ -204,7 +204,7 @@ export function registerFactoryDailyReportRoutes(app: Express) {
       return res.status(400).json({ message: "Invalid format. Use excel or pdf." });
     } catch (error: unknown) {
       logger.error("Error exporting production report:", { error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

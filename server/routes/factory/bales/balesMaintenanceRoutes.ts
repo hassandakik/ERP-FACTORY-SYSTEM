@@ -7,7 +7,7 @@
  */
 import type { Express, Request, Response } from "express";
 import { logAudit } from "../../helpers/auditHelpers";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { parseId } from "../../../lib/parseId";
 import { db } from "../../../db";
@@ -80,7 +80,7 @@ export function registerBalesMaintenanceRoutes(app: Express) {
         res.json({ success: true });
       } catch (error: unknown) {
         logger.error("Error updating bale product name:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

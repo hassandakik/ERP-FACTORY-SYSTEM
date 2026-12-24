@@ -6,7 +6,7 @@ import { stockTemplatePrice } from "../../../services/security/customFinancialPr
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { storage } from "../../../storage";
 import { requireAuth, requireNonPOS } from "../../../auth";
@@ -35,7 +35,7 @@ export function registerStockItemLookupRoutes(app: Express) {
       `);
       res.json(result.rows);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -84,7 +84,7 @@ export function registerStockItemLookupRoutes(app: Express) {
           rows: result.rows,
         });
       } catch (error: unknown) {
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );
@@ -120,7 +120,7 @@ export function registerStockItemLookupRoutes(app: Express) {
       `);
       res.json(result.rows);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -136,7 +136,7 @@ export function registerStockItemLookupRoutes(app: Express) {
       const aliases = await storage.getAllCompanyCodeAliases(companyId);
       res.json(aliases);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }
@@ -180,7 +180,7 @@ function registerStockItemExportRoutes(app: Express) {
 
       res.json(rows.rows);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -248,7 +248,7 @@ function registerStockItemGradeCategoryTemplateRoute(app: Express) {
       res.setHeader("Content-Disposition", 'attachment; filename="grade-category-template.xlsx"');
       res.send(buffer);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

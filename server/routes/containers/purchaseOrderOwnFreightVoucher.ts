@@ -5,6 +5,7 @@
  * or updated so the freight cost never touches the supplier's balance; when
  * freight switches back to the supplier, that voucher is retired.
  */
+import { getClientDate } from "../../lib/dateUtils";
 import type { Request } from "express";
 import type Decimal from "decimal.js";
 import { and, eq } from "drizzle-orm";
@@ -89,7 +90,7 @@ export async function syncPurchaseOrderOwnFreightVoucherTx(
       // Create new freight payment voucher — through the engine with the
       // PO's posting identity; the FREIGHT-{container}-{po} number is read
       // back by number above, so it is kept.
-      const today = new Date().toISOString().split("T")[0];
+      const today = getClientDate(req);
       await postFactoryVoucherTx(tx, {
         companyId: existingPO.companyId,
         voucherNumber: freightVoucherNum,

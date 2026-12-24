@@ -1,7 +1,7 @@
-import type { Express,RequestHandler } from "express";
+import type { Express, RequestHandler } from "express";
 import { pool } from "../../db";
 import { requireAuth } from "../../auth";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 
 function requestCompanyId(req: import("express").Request): number | null {
@@ -260,7 +260,7 @@ export function registerBandwidthPhase3FactoryReads(app: Express): void {
       return next();
     } catch (error: unknown) {
       logger.error("Error fetching bandwidth-optimized bale ledger", { error });
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   }) as RequestHandler);
 }

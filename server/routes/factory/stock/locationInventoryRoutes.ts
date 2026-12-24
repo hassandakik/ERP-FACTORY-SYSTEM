@@ -1,7 +1,7 @@
 import { productLookup } from "./inventoryProductLookup";
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -171,7 +171,7 @@ function registerLocationInventoryReadRoutes(app: Express) {
       res.json(result);
     } catch (error: unknown) {
       logger.error("Error fetching factory location inventory:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -281,7 +281,7 @@ function registerLocationInventoryReadRoutes(app: Express) {
       res.json(result);
     } catch (error: unknown) {
       logger.error("Error fetching available factory location inventory:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

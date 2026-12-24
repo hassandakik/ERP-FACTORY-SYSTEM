@@ -1,6 +1,6 @@
 // Extracted from ./registerBaleLedgerDetailsRoute.ts
 import { searchAny } from "@shared/searchNormalization";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import type { Express } from "express";
 import { db } from "../../../db";
@@ -128,7 +128,7 @@ export function registerWasteDispatchBaleHistoryRoutes(app: Express) {
         res.json({ bales: filtered, categories: wasteCategories });
       } catch (error: unknown) {
         logger.error("Error fetching waste bales:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -174,7 +174,7 @@ export function registerWasteDispatchBaleHistoryRoutes(app: Express) {
         );
       } catch (error: unknown) {
         logger.error("Error fetching waste dispatch history:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

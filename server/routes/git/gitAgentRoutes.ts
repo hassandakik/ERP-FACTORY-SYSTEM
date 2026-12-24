@@ -5,7 +5,7 @@
  * Express resolves first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
 import { z } from "zod";
@@ -58,7 +58,7 @@ export function registerGitAgentRoutes(app: Express) {
       );
       res.json({ designations: result.rows.map((r) => ({ containerId: r.container_id })) });
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -100,7 +100,7 @@ export function registerGitAgentRoutes(app: Express) {
         }
         res.json({ ok: true, count: containerIds.length });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -200,7 +200,7 @@ export function registerGitAgentRoutes(app: Express) {
           replaced: { from: oldC.container_number, to: newC.container_number },
         });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

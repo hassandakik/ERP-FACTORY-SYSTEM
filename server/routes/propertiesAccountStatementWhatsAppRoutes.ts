@@ -8,7 +8,7 @@ import { z } from "zod";
 import { requireAuth, requireRole } from "../auth";
 import { db, pool } from "../db";
 import { companies, ledgerAccounts } from "@shared/schema";
-import { getErrorMessage } from "../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../lib/httpHandlers";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 import { fetchGreenApiChats, getPosWaSettings, normaliseChatId } from "../services/whatsappService";
 import {
@@ -110,7 +110,7 @@ export function registerPropertiesAccountStatementWhatsAppRoutes(app: Express): 
           : DEFAULT_PROPERTIES_WA_SCHEDULE
       );
     } catch (error) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -236,7 +236,7 @@ export function registerPropertiesAccountStatementWhatsAppRoutes(app: Express): 
         });
       res.json({ success: true, deliveryStatus: "accepted" });
     } catch (error) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -253,7 +253,7 @@ export function registerPropertiesAccountStatementWhatsAppRoutes(app: Express): 
       );
       res.json(history.rows);
     } catch (error) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

@@ -3,7 +3,7 @@ import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { SP_PERMISSIONS } from "./spAccessControl";
 import { requireSpCompany } from "./spHelpers";
 import { resultRows } from "../../lib/queryResult";
@@ -30,7 +30,7 @@ export function registerSpPermissionRoutes(app: Express): void {
       `);
       res.json({ permissions: SP_PERMISSIONS, grants: resultRows(result) ?? [] });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -70,7 +70,7 @@ export function registerSpPermissionRoutes(app: Express): void {
       `);
         res.json({ companyId, userId, permission, enabled });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -88,7 +88,7 @@ export function registerSpPermissionRoutes(app: Express): void {
       `);
       res.json(resultRows(result) ?? []);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

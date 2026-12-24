@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { pool } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { z } from "zod";
@@ -39,7 +39,7 @@ export function registerFactoryWeeklyReportWhatsappRoutes(app: Express) {
           hasCredentials: !!(s?.instance_id && s?.api_token),
         });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -57,7 +57,7 @@ export function registerFactoryWeeklyReportWhatsappRoutes(app: Express) {
         );
         res.json({ success: true });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -93,7 +93,7 @@ export function registerFactoryWeeklyReportWhatsappRoutes(app: Express) {
           return res.status(500).json({ message: result.error || "Failed to send WhatsApp message" });
         res.json({ success: true });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );

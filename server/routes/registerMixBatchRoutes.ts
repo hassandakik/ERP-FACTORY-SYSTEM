@@ -1,6 +1,6 @@
 // Extracted from ./productionRawStockRoutes.ts
 import type { Express } from "express";
-import { getErrorMessage } from "../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
 import { db } from "../db";
 import { storage } from "../storage";
@@ -53,7 +53,7 @@ export function registerMixBatchRoutes(app: Express) {
       res.json(batch);
     } catch (error: unknown) {
       logger.error("Error fetching mix batch:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { parseId } from "../../../lib/parseId";
 import { getClientDate } from "../../../lib/dateUtils";
@@ -195,7 +195,7 @@ export function registerBalesPressingRoutes(app: Express) {
       res.json(enriched);
     } catch (error: unknown) {
       logger.error("Error fetching pressing batches:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -224,7 +224,7 @@ export function registerBalesPressingRoutes(app: Express) {
       res.json({ ...batch, bales });
     } catch (error: unknown) {
       logger.error("Error fetching pressing batch:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

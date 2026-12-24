@@ -6,7 +6,7 @@ import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financi
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { buildSafeFilename, contentDisposition } from "../../../lib/contentDisposition";
 import { getClientDate } from "../../../lib/dateUtils";
@@ -96,7 +96,7 @@ export function registerFactoryCustomerStatementExcelRoutes(app: Express) {
       res.end(xlsBuffer);
     } catch (error: unknown) {
       logger.error("Error exporting customer statement Excel:", { error: error });
-      if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
+      if (!res.headersSent) sendHttpError(res, error);
     }
   });
 }

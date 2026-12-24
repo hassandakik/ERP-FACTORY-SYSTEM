@@ -6,7 +6,7 @@ import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
 import { toMoney } from "../../lib/money";
@@ -62,7 +62,7 @@ export function registerAccountPayableRoutes(app: Express) {
 
       res.json(payableAccounts);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -112,7 +112,7 @@ export function registerAccountPayableRoutes(app: Express) {
 
       res.json(results);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

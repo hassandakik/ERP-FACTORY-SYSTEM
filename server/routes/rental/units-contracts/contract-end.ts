@@ -6,7 +6,7 @@
  */
 import type { RentalRoutesContext } from "./_helpers";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { getCompanyId, findOrCreateLedgerAccount } from "../shared";
 import { db, type DbTransaction } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -177,7 +177,7 @@ export function registerRentalContractEndRoutes(app: Express, ctx: RentalRoutesC
         if (!ended) return res.status(409).json({ message: "Contract is already ended" });
         res.json({ ok: true });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );

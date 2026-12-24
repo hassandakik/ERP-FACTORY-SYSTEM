@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db, type DbTransaction } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -90,7 +90,7 @@ export function registerFactoryContainerDeleteRoutes(app: Express) {
         res.json({ deleted: ownedIds.length, ids: ownedIds });
       } catch (error: unknown) {
         logger.error("Error bulk-deleting factory containers:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -114,7 +114,7 @@ export function registerFactoryContainerDeleteRoutes(app: Express) {
         res.json({ id: updatedId, message: "Container deleted" });
       } catch (error: unknown) {
         logger.error("Error deleting factory container:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

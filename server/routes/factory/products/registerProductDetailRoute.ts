@@ -3,7 +3,7 @@ import { requireFactoryReportReadAccess } from "../../../services/security/facto
 // Extracted from ./productReadRoutes.ts
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -173,7 +173,7 @@ export function registerProductDetailRoute(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Error fetching bale product detail:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

@@ -2,7 +2,7 @@
 import type { Express, Request, Response } from "express";
 import { lineAmount, parseMoneyInput, toMoney } from "../../../lib/money";
 import { logAudit } from "../../helpers/auditHelpers";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { parseId } from "../../../lib/parseId";
 import { db, type DbTransaction } from "../../../db";
@@ -77,7 +77,7 @@ export function registerBaleWorkerAndWeightRoutes(app: Express) {
         res.json(updated);
       } catch (error: unknown) {
         logger.error("Error assigning worker to bale:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -138,7 +138,7 @@ export function registerBaleWorkerAndWeightRoutes(app: Express) {
         res.json({ updated: updatedIds.length, workerId: numericWorkerId });
       } catch (error: unknown) {
         logger.error("Error bulk-assigning worker:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -179,7 +179,7 @@ export function registerBaleWorkerAndWeightRoutes(app: Express) {
         });
       } catch (error: unknown) {
         logger.error("Error correcting bale weight:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

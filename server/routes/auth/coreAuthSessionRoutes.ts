@@ -3,7 +3,7 @@ import type { Express, Request, Response } from "express";
 
 import { requireAuth, requireLogin, sessionCompanyUser } from "../../auth";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { requireSessionUserId } from "../../lib/sessionUser";
 import { emptyBody, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { z } from "zod";
@@ -153,7 +153,7 @@ export function registerCoreAuthSessionRoutes(app: Express) {
         res.json({ ok: true });
       } catch (error: unknown) {
         logger.error("Error changing password:", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

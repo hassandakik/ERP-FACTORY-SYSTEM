@@ -4,8 +4,9 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { utcToday } from "../../lib/dateUtils";
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { requireAuth } from "../../auth";
 import { buildMovementDrill } from "./buildMovementDrill";
 
@@ -37,7 +38,7 @@ function resolveDrillDates({
   const monthStart = `${year}-${String(month).padStart(2, "0")}-01`;
   const lastDay = new Date(year, month, 0).getDate();
   const monthEnd = `${year}-${String(month).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = utcToday();
 
   const mStart = typeof startDate === "string" && startDate > monthStart ? startDate : monthStart;
   const mEnd = typeof endDate === "string" && endDate < monthEnd ? endDate : monthEnd;
@@ -107,7 +108,7 @@ export function registerInventoryMovementReportRoutes(app: Express) {
 
       res.json(buildMovementDrill(openingBalance, mStart, monthMovements));
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

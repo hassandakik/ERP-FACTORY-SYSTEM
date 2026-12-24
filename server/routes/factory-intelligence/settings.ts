@@ -6,7 +6,7 @@
  */
 import type { Express, Request, Response } from "express";
 import type { AppDb, AuthMiddleware } from "../shared/routeBoundaryTypes";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { cache } from "../../lib/simpleCache";
 import { eq, sql } from "drizzle-orm";
@@ -92,7 +92,7 @@ export function registerFactorySettingsRoutes(app: Express, requireAuth: AuthMid
       res.json({ ...result, ...(await loadIntelligenceFlags(companyId)) });
     } catch (error: unknown) {
       logger.error("Error fetching factory settings:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -155,7 +155,7 @@ export function registerFactorySettingsRoutes(app: Express, requireAuth: AuthMid
         res.json({ ...result, ...resultExtra, ...(await loadIntelligenceFlags(companyId)) });
       } catch (error: unknown) {
         logger.error("Error updating factory settings:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db, pool } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -102,7 +102,7 @@ export function registerFactoryCustomerProformaBulkPricingRoutes(app: Express) {
         res.json({ ...result.rows[0], destination });
       } catch (error: unknown) {
         logger.error("Error applying destination agreed prices:", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -168,7 +168,7 @@ export function registerFactoryCustomerProformaBulkPricingRoutes(app: Express) {
         }
       } catch (error: unknown) {
         logger.error("Error applying production prices:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

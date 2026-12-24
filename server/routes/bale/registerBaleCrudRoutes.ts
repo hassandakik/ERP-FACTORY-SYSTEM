@@ -1,6 +1,6 @@
 // Extracted from ./baleRoutes.ts to keep that module under the source-size cap.
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
@@ -44,7 +44,7 @@ export function registerBaleCrudRoutes(app: Express) {
       res.json(bales);
     } catch (error: unknown) {
       logger.error("Error fetching bales:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -71,7 +71,7 @@ export function registerBaleCrudRoutes(app: Express) {
       res.json(bale);
     } catch (error: unknown) {
       logger.error("Error fetching bale:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -92,7 +92,7 @@ export function registerBaleCrudRoutes(app: Express) {
       res.json(bale);
     } catch (error: unknown) {
       logger.error("Error fetching bale by barcode:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -172,7 +172,7 @@ export function registerBaleCrudRoutes(app: Express) {
       res.json({ success: true });
     } catch (error: unknown) {
       logger.error("Error deleting bale:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -218,7 +218,7 @@ export function registerBaleCrudRoutes(app: Express) {
         res.json({ preview });
       } catch (error: unknown) {
         logger.error("Error in price-import preview:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -247,7 +247,7 @@ export function registerBaleCrudRoutes(app: Express) {
       res.json({ success: true, updated });
     } catch (error: unknown) {
       logger.error("Error in price-import apply:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

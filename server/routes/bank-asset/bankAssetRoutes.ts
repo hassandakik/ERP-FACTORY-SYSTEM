@@ -1,7 +1,7 @@
 import { RequestRefusal } from "../../lib/requestRefusal";
 import type { Request as HttpRequest } from "express";
 import type { Express } from "express";
-import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";
+import { errorStatus, getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { emptyBody, emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { createHash } from "crypto";
@@ -213,5 +213,5 @@ function sendImportError(res: import("express").Response, error: unknown) {
     return res.status(error.status).json({ code: error.code, message: error.message });
   }
   logger.error("PO Import parse error:", { error: error });
-  res.status(500).json({ message: getErrorMessage(error) });
+  sendHttpError(res, error);
 }

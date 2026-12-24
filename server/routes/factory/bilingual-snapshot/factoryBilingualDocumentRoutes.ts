@@ -13,7 +13,7 @@ import { requireAuth } from "../../../auth";
 import { db } from "../../../db";
 import { getExportPriceVisibility } from "../../../helpers/exportVisibility";
 import { buildSafeFilename, contentDisposition } from "../../../lib/contentDisposition";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { writeAuditEvent } from "../../../services/audit/auditService";
 import {
@@ -178,7 +178,7 @@ export function registerFactoryBilingualDocumentRoutes(app: Express): void {
         await auditExport(req, companyId, orderId, format, language);
       } catch (error) {
         logger.error("Factory bilingual invoice export failed", { error });
-        if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
+        if (!res.headersSent) sendHttpError(res, error);
       }
     };
 
@@ -195,7 +195,7 @@ export function registerFactoryBilingualDocumentRoutes(app: Express): void {
       await auditExport(req, companyId, orderId, "loading-xlsx", String(req.query.lang));
     } catch (error) {
       logger.error("Factory bilingual loading export failed", { error });
-      if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
+      if (!res.headersSent) sendHttpError(res, error);
     }
   };
 

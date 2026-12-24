@@ -1,3 +1,4 @@
+import { utcToday } from "../../lib/dateUtils";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 
 import { issueOutcome, receiptOutcome } from "../../inventoryHelperReceiptOutcome";
@@ -90,7 +91,7 @@ export async function planTransferReverse(
   request: TransferReverseRequest,
   lock = false
 ) {
-  if (request.businessDate !== new Date().toISOString().slice(0, 10)) {
+  if (request.businessDate !== utcToday()) {
     return { status: "blocked" as const, code: "invalid_period" as const };
   }
   const tx = asTransaction(context);

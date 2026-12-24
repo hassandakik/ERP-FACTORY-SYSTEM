@@ -2,7 +2,7 @@ import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { requireAuth } from "../../../auth";
 import { db, type RawQueryRow } from "../../../db";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { sqlArray } from "../../../lib/sqlArray";
 import { checkFactoryAdmin } from "../helpers/_helpers";
@@ -49,7 +49,7 @@ export function registerProductionPositionPlannerRoutes(app: Express) {
       res.json(await buildPlannerResponse(companyId, date));
     } catch (error: unknown) {
       logger.error("[ProductionPositionPlanner] GET error", { error: getErrorMessage(error) });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -189,7 +189,7 @@ export function registerProductionPositionPlannerRoutes(app: Express) {
         });
       } catch (error: unknown) {
         logger.error("[ProductionPositionPlanner] copy previous error", { error: getErrorMessage(error) });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

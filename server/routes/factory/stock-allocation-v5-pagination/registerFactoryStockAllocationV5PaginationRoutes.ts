@@ -2,7 +2,7 @@
 import { wantsListPagination } from "../../../lib/listPagination";
 import { normalizeSearchText } from "@shared/searchNormalization";
 import type { Express, NextFunction, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { requireAuth } from "../../../auth";
 import { pool } from "../../../db";
 import { ACTIVE_ORDER_STATUSES } from "./factoryStockAllocationV5PaginationRoutesTypes";
@@ -288,7 +288,7 @@ export function registerFactoryStockAllocationV5PaginationRoutes(app: Express): 
       const aggregateResult = await pool.query(aggregateQuery, values);
       return await steps.sendStockAllocationV5Page(res, aggregateResult.rows[0] ?? {}, step1);
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 }

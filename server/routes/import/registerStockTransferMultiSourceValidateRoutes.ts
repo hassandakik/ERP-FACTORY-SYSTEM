@@ -1,6 +1,6 @@
 // Extracted from ./stockTransferImportRoutes.ts to keep that module under the source-size cap.
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { and, eq } from "drizzle-orm";
 import { db } from "../../db";
@@ -156,7 +156,7 @@ export function registerStockTransferMultiSourceValidateRoutes(app: Express) {
         });
       } catch (error: unknown) {
         logger.error("Stock Transfer Validate error:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

@@ -1,4 +1,5 @@
 // Extracted from ./stockTransferOrderWhatsAppBatchExecution.ts
+import { utcToday } from "../../lib/dateUtils";
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { db, type DbTransaction } from "../../db";
@@ -54,7 +55,7 @@ export async function captureLanReviewIfNeeded(
     actorUserId: reviewer,
     actorUsername: reviewer,
     requestId: randomUUID(),
-    businessDate: new Date().toISOString().slice(0, 10),
+    businessDate: utcToday(),
     revision: await phase9RevisionRefTx(tx, revisionId),
     decision,
     reason: decision === "reject" ? "Declined via WhatsApp batch " + batchKey : null,

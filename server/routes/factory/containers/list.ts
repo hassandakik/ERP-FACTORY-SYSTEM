@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -139,7 +139,7 @@ export function registerFactoryContainerListRoutes(app: Express) {
       res.json(results);
     } catch (error: unknown) {
       logger.error("Error fetching factory containers:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -186,7 +186,7 @@ export function registerFactoryContainerListRoutes(app: Express) {
       res.json(rows.map((account) => ({ ...account, isPostingLeaf: eligibleIds.has(account.id) })));
     } catch (error: unknown) {
       logger.error("Error fetching Factory container account options:", { error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -233,7 +233,7 @@ export function registerFactoryContainerListRoutes(app: Express) {
       if (!row) return res.status(404).json({ message: "Container not found" });
       res.json(row);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

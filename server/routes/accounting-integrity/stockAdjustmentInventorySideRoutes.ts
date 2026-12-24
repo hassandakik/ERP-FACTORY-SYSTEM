@@ -11,7 +11,7 @@ import { z } from "zod";
 
 import { requireAuth, requireRole } from "../../auth";
 import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { logger } from "../../lib/logger";
 import {
@@ -37,7 +37,7 @@ export function registerStockAdjustmentInventorySideRoutes(app: Express) {
       res.json(await planStockAdjustmentInventorySide(companyId));
     } catch (error: unknown) {
       logger.error("Error previewing the stock adjustment Inventory side:", { error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -71,7 +71,7 @@ export function registerStockAdjustmentInventorySideRoutes(app: Express) {
         const closed = closedPeriodErrorResponse(error);
         if (closed) return res.status(closed.status).json(closed.body);
         logger.error("Error applying the stock adjustment Inventory side:", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

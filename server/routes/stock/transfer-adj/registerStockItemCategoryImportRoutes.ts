@@ -1,6 +1,6 @@
 // Extracted from ./imports.ts
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
@@ -81,7 +81,7 @@ export function registerStockItemCategoryImportRoutes(app: Express) {
 
         res.json({ updated, notFound, categoryNotFound, notFoundCodes, categoryNotFoundNames });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -237,7 +237,7 @@ export function registerStockItemCategoryImportRoutes(app: Express) {
           ...summary,
         });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

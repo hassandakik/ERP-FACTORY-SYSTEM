@@ -4,7 +4,7 @@ import { registerMachineAttendanceRoutes } from "./machineAttendanceRoutes";
 import { registerAttendanceDeviceManagement } from "./attendanceDeviceManagementRoutes";
 import type { Database } from "../../db";
 import { parseId } from "../../lib/parseId";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import type { Express, Request, Response, RequestHandler } from "express";
 import { eq, and, inArray, gte, lte } from "drizzle-orm";
 import PDFDocument from "pdfkit";
@@ -46,7 +46,7 @@ export function registerFactoryAttendanceRoutes(app: Express, requireAuth: Reque
 
       res.json(records);
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -95,7 +95,7 @@ export function registerFactoryAttendanceRoutes(app: Express, requireAuth: Reque
 
       res.json({ workers, attendance });
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -240,7 +240,7 @@ export function registerFactoryAttendanceRoutes(app: Express, requireAuth: Reque
 
       doc.end();
     } catch (err: unknown) {
-      if (!res.headersSent) res.status(500).json({ message: getErrorMessage(err) });
+      if (!res.headersSent) sendHttpError(res, err);
     }
   });
 }

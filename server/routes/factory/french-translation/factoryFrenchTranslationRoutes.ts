@@ -5,7 +5,7 @@ import { sql } from "drizzle-orm";
 import { requireAuth } from "../../../auth";
 import { db } from "../../../db";
 import { contentDisposition } from "../../../lib/contentDisposition";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { z } from "zod";
 import {
   emptyBody,
@@ -71,7 +71,7 @@ export function registerFactoryFrenchTranslationRoutes(app: Express) {
       `);
       return res.json(result.rows);
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 
@@ -95,7 +95,7 @@ export function registerFactoryFrenchTranslationRoutes(app: Express) {
         if (!result.rows[0]) return res.status(404).json({ message: "Product not found" });
         return res.json(result.rows[0]);
       } catch (error: unknown) {
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );
@@ -119,7 +119,7 @@ export function registerFactoryFrenchTranslationRoutes(app: Express) {
         if (!result.rows[0]) return res.status(404).json({ message: "Category not found" });
         return res.json(result.rows[0]);
       } catch (error: unknown) {
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );
@@ -156,7 +156,7 @@ export function registerFactoryFrenchTranslationRoutes(app: Express) {
       res.setHeader("Content-Disposition", contentDisposition("factory-french-translations.xlsx"));
       return res.send(Buffer.from(buffer));
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 
@@ -229,7 +229,7 @@ export function registerFactoryFrenchTranslationRoutes(app: Express) {
           blocked: preview.some((row) => row.status !== "ready"),
         });
       } catch (error: unknown) {
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );
@@ -273,7 +273,7 @@ export function registerFactoryFrenchTranslationRoutes(app: Express) {
         });
         return res.json({ success: true, updatedProducts, updatedCategories });
       } catch (error: unknown) {
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );

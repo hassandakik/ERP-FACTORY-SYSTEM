@@ -8,7 +8,7 @@ import { factoryOperationalLocationPolicy } from "../../../services/factory/oper
 import type { Express, Request, Response } from "express";
 import { operationalLocationAllowed, BEIRUT_PORT_ONLY_MESSAGE } from "@shared/factoryOperationalLocation";
 import { parseId, parseOptionalId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -62,7 +62,7 @@ export function registerInvoiceLoadingSessionRoutes(app: Express) {
       res.json(summary);
     } catch (error: unknown) {
       logger.error("loading-summary error:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -165,7 +165,7 @@ export function registerInvoiceLoadingSessionRoutes(app: Express) {
         res.status(201).json({ session, summary });
       } catch (error: unknown) {
         logger.error("create loading session error:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

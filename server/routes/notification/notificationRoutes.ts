@@ -1,5 +1,5 @@
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
 import {
@@ -156,7 +156,7 @@ export function registerNotificationRoutes(app: Express) {
           }
         }
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -206,7 +206,7 @@ export function registerNotificationRoutes(app: Express) {
           );
         res.json({ ok: true });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -230,7 +230,7 @@ export function registerNotificationRoutes(app: Express) {
           .where(and(...conds));
         res.json({ ok: true });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

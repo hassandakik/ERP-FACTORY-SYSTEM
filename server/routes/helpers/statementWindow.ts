@@ -16,7 +16,7 @@
  *     response carries `businessDate` and `futureDatedCount`.
  */
 import type { Request } from "express";
-import { getClientDate } from "../../lib/dateUtils";
+import { getClientDate, utcToday } from "../../lib/dateUtils";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -40,7 +40,7 @@ export function statementWindow(req: Request): StatementWindow {
 
 /** The server's business date (UTC today), never the browser's. */
 export function serverBusinessDate(): string {
-  return new Date().toISOString().slice(0, 10);
+  return utcToday();
 }
 
 function dateKey(value: unknown): string {

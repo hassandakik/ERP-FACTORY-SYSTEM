@@ -16,6 +16,7 @@
  * exact change of inventory.total_value. A row that leaves the location short
  * holds no value (owner decision 1).
  */
+import { utcToday } from "../../lib/dateUtils";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { randomUUID } from "node:crypto";
 
@@ -125,7 +126,7 @@ export async function applyPostedLocationImport(params: {
       companyId: params.companyId,
       sourceType: params.plan.kind === "opening" ? "opening-import" : "count-import",
       sourceId: operationId,
-      date: new Date().toISOString().slice(0, 10),
+      date: utcToday(),
       reference: `Location ${params.locationId}`,
       lines,
       offsetAccountCode: params.plan.kind === "opening" ? "OPENING_BALANCE_EQUITY" : "INVENTORY_ADJUSTMENT",

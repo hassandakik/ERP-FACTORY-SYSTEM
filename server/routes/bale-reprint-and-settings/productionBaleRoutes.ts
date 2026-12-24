@@ -6,7 +6,7 @@
  * sub-registrar; behaviour is unchanged.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { storage } from "../../storage";
@@ -79,7 +79,7 @@ function registerProductionBaleCreateRoutes(app: Express) {
         res.json({ updated: updated.length });
       } catch (error: unknown) {
         logger.error("Error bulk updating bale status:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

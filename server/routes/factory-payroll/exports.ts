@@ -5,7 +5,7 @@ import { toArrayBuffer } from "../../lib/bufferCompatibility";
 import type { Express, Request, Response, RequestHandler } from "express";
 import { validateRequest } from "../../lib/validateRequest";
 import { factoryPayrollExportInput } from "./factoryPayrollWriteSchemas";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { eq, and, gte, lte } from "drizzle-orm";
 import path from "path";
@@ -245,7 +245,7 @@ export function registerFactoryPayrollExportRoutes(app: Express, requireAuth: Re
         res.end(xlsBuffer);
       } catch (error: unknown) {
         logger.error("Error exporting payroll Excel", { error });
-        if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
+        if (!res.headersSent) sendHttpError(res, error);
       }
     }
   );

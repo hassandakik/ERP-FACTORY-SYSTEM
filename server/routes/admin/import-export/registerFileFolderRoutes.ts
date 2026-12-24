@@ -1,6 +1,6 @@
 // Extracted from ./files.ts
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { sendBoundedList } from "../../../lib/sqlListPage";
 import { requireAuth, requireNonPOS } from "../../../auth";
@@ -37,7 +37,7 @@ export function registerFileFolderRoutes(app: Express) {
         .orderBy(asc(fileFolders.name));
       res.json(folders);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -56,7 +56,7 @@ export function registerFileFolderRoutes(app: Express) {
         const [folder] = await db.insert(fileFolders).values({ companyId, name: name.trim() }).returning();
         res.json(folder);
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -81,7 +81,7 @@ export function registerFileFolderRoutes(app: Express) {
         if (!updated) return res.status(404).json({ message: "Folder not found" });
         res.json(updated);
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -113,7 +113,7 @@ export function registerFileFolderRoutes(app: Express) {
         if (!deleted) return res.status(404).json({ message: "Folder not found" });
         res.json({ message: "Folder deleted" });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -148,7 +148,7 @@ export function registerFileFolderRoutes(app: Express) {
         count: async () => (await db.select({ n: count() }).from(storedFiles).where(scope))[0]?.n ?? 0,
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }
