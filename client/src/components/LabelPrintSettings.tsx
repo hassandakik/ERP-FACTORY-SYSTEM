@@ -2,10 +2,10 @@ import { getErrorDetails } from "@shared/errorUtils";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Settings, Printer, TestTube } from "lucide-react";
+import { Printer, TestTube } from "lucide-react";
 import {
   getPrintMode,
   setPrintMode,
@@ -17,6 +17,7 @@ import {
 } from "@/lib/zebraPrint";
 import { buildZplTestLabel } from "@/lib/zplBuilder";
 import { voidAsync } from "@/lib/voidAsync";
+import { PrintSettingsAccess } from "./PrintSettingsAccess";
 import { WorkstationPrinterSettings } from "./WorkstationPrinterSettings";
 
 export type PaperFormat = "A4" | "A5";
@@ -34,7 +35,10 @@ export function setPaperFormatSetting(format: PaperFormat) {
 }
 
 export function LabelPrintSettings() {
-  const [open, setOpen] = useState(false);
+  return <PrintSettingsAccess>{(close) => <LabelPrintSettingsDialog close={close} />}</PrintSettingsAccess>;
+}
+
+function LabelPrintSettingsDialog({ close }: { close: () => void }) {
   const [mode, setMode] = useState<PrintMode>(getPrintMode());
   const [printer, setPrinter] = useState(getPrinterName());
   const [paperFormat, setPaperFormat] = useState<PaperFormat>(getPaperFormat());
@@ -47,12 +51,14 @@ export function LabelPrintSettings() {
     setMode(getPrintMode());
     setPrinter(getPrinterName());
     setPaperFormat(getPaperFormat());
-  }, [open]);
+  }, []);
 
   const handleModeChange = (newMode: string) => {
     const m = newMode as PrintMode;
     setMode(m);
     setPrintMode(m);
+    if (m === "QZ_DUAL") void import("@/lib/baleLabelWarmup")
+      .then(({ warmFactoryLabelPrinting }) => warmFactoryLabelPrinting()).catch(() => undefined);
   };
 
   const handlePrinterChange = (name: string) => {
@@ -89,13 +95,12 @@ export function LabelPrintSettings() {
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="outline" size="sm" data-testid="button-label-print-settings">
-          <Settings className="w-4 h-4 me-1" />
-          Print Settings
-        </Button>
-      </DialogTrigger>
+    <Dialog
+      open
+      onOpenChange={(next) => {
+        if (!next) close();
+      }}
+    >
       <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Label Print Settings</DialogTitle>

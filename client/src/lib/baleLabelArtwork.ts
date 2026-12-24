@@ -99,9 +99,9 @@ export function monochromeBaleLogo(pixels: ImageData): void {
  * artwork. Older wide A4 banners may contain a small centered circular logo.
  * Never rewrite the upload or process a barcode; an untrimmable image is kept.
  */
-export function trimBaleLabelArtwork(doc: Document): void {
+export function trimBaleLabelArtwork(doc: Document, root: ParentNode = doc): void {
   const cache = new Map<string, string>();
-  for (const img of Array.from(doc.querySelectorAll<HTMLImageElement>("img.brand-artwork"))) {
+  for (const img of Array.from(root.querySelectorAll<HTMLImageElement>("img.brand-artwork"))) {
     if (!img.complete || !img.naturalWidth || !img.naturalHeight || img.dataset.trimmed) continue;
     img.dataset.trimmed = "true";
     const source = img.src;

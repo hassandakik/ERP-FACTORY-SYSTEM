@@ -35,7 +35,7 @@ function useSelectedFactoryLocation(companyId: number | undefined) {
 }
 
 export function useFactoryLocationInventoryViewState() {
-  const { colors } = useLabelDesignColors();
+  const { colors } = useLabelDesignColors(true);
   const { selectedCompany } = useCompany();
   const { locations, locationsLoading, selectedLocation, setSelectedLocation } = useSelectedFactoryLocation(
     selectedCompany?.id

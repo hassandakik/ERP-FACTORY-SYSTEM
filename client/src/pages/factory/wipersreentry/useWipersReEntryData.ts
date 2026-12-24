@@ -22,7 +22,7 @@ export function useWipersReEntryData() {
   const { selectedCompany } = useCompany();
   const [, navigate] = useLocation();
   const { toast } = useToast();
-  const { colors } = useLabelDesignColors();
+  const { colors } = useLabelDesignColors(true);
   const appMode = useAppMode();
   const modeApiRequest = getApiRequest(appMode);
   const { data: myAccess } = useQuery<FactoryMyAccess>({
