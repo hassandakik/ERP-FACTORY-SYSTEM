@@ -7,6 +7,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { ProductionBonusWeeklyMethodPanel } from "@/pages/factory/productiontargets/ProductionBonusWeeklyMethodPanel";
+import type { FakeHandler } from "../../fakeApi";
 import { renderPage, respond, type RenderedPage, type RenderPageOptions } from "../../pageHarness";
 import { choose, FACTORY_AXE } from "../invoices/factoryTestKit";
 
@@ -23,7 +24,7 @@ const settings = (extra: object = {}) => ({
   ...extra,
 });
 
-function mount(reply: unknown = settings(), options: Partial<RenderPageOptions> = {}): RenderedPage {
+function mount(reply: FakeHandler = settings(), options: Partial<RenderPageOptions> = {}): RenderedPage {
   return renderPage(<ProductionBonusWeeklyMethodPanel initialDate="2026-11-18" />, {
     appMode: "factory",
     axe: FACTORY_AXE,

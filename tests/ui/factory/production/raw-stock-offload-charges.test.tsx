@@ -178,14 +178,10 @@ describe("Charges entered while offloading", () => {
     await page.user.type(dialog.getByPlaceholderText("Amount"), "10");
     await choose(page, currencies(dialog)[2], "AUD");
     expect(await dialog.findByText("Exchange rate unavailable — will use container FX rate")).toBeInTheDocument();
-    const [charge] = ((await confirm(opened)) as OffloadPayload).additionalCharges;
-    expect(charge).toEqual({
-      description: "Additional Charge",
-      amount: "10",
-      currencyCode: "AUD",
-      ledgerAccountId: null,
-      supplierId: null,
-    });
+    const { additionalCharges } = (await confirm(opened)) as OffloadPayload;
+    expect(additionalCharges).toEqual([
+      { description: "Additional Charge", amount: "10", currencyCode: "AUD", ledgerAccountId: null, supplierId: null },
+    ]);
   });
 });
 

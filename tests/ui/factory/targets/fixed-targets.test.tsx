@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { clearAllToasts } from "@/hooks/use-toast";
 import { ProductionTargetDefaultsDialog } from "@/pages/factory/productiontargets/ProductionTargetDefaultsDialog";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
+import type { FakeHandler } from "../../fakeApi";
 import { FACTORY_AXE } from "../invoices/factoryTestKit";
 import { DAY, worker } from "./productionTargetsPage";
 
@@ -32,7 +33,7 @@ const saved = {
   ],
 };
 
-function mount(api: RenderPageOptions["api"], reply: unknown = saved) {
+function mount(api: RenderPageOptions["api"], reply: FakeHandler = saved) {
   const onOpenChange = vi.fn();
   const page = renderPage(
     <ProductionTargetDefaultsDialog open onOpenChange={onOpenChange} rows={rows} effectiveFrom={DAY} />,
