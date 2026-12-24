@@ -1,3 +1,4 @@
+import { revisedImportedPurchaseAmountSql } from "../../services/intercompany/importedPurchaseDaybook";
 import {
   historicalPurchaseDaybookAmountSql,
   historicalOriginalPurchaseDaybookAmountSql,
@@ -21,11 +22,14 @@ export function daybookBaseCtes(
   includeHistoricalPurchases = false,
   preferOriginalHistoricalPurchase = false
 ): string {
-  const amount = includeHistoricalPurchases
+  const historicalAmount = includeHistoricalPurchases
     ? preferOriginalHistoricalPurchase
       ? historicalOriginalPurchaseDaybookAmountSql
       : historicalPurchaseDaybookAmountSql
     : "v.total_amount";
+  const amount = includeHistoricalPurchases
+    ? `COALESCE((${revisedImportedPurchaseAmountSql}), (${historicalAmount}))`
+    : historicalAmount;
   const voucherWhere = voucherConditions.map((condition) =>
     condition.startsWith("v.total_amount::numeric ") ? condition.replace("v.total_amount", `(${amount})`) : condition
   );
