@@ -120,6 +120,20 @@ describe("Weekly bonus method editor", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
+  it("asks for an amount when a week moves from per extra bale to a flat fee", async () => {
+    const page = mount(settings({ effective: perBale }), { api: (api) => api.post(METHOD, { ok: true }) });
+    const dialog = await edit(page);
+    await choose(page, dialog.getByRole("combobox", { name: "Bonus calculation method" }), "Weekly flat bonus (new)");
+    const save = dialog.getByRole("button", { name: "Save week setting" });
+    expect(dialog.getByLabelText("Weekly flat bonus USD")).toHaveValue("0.00");
+    expect(save).toBeDisabled();
+    await page.user.clear(dialog.getByLabelText("Weekly flat bonus USD"));
+    await page.user.type(dialog.getByLabelText("Weekly flat bonus USD"), "12");
+    await page.user.click(save);
+    await waitFor(() => expect(page.sent("POST", METHOD)).toHaveLength(1));
+    expect(page.sent("POST", METHOD)[0]).toMatchObject({ method: "weekly_flat", flatBonusUsd: "12" });
+  });
+
   it("sends no fee when the method goes back to per extra bale", async () => {
     const page = mount(settings(), { api: (api) => api.post(METHOD, { ok: true }) });
     const dialog = await edit(page);
