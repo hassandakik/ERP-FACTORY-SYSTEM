@@ -67,22 +67,17 @@ function sendDownloadRefusal(error: unknown, res: Response, next: NextFunction) 
   return next(error);
 }
 
+/** The refusal is JSON: without clearing them it would go out under the document's own type and name. */
+function refuseMissingFile(res: Response) {
+  res.removeHeader("Content-Type");
+  res.removeHeader("Content-Disposition");
+  return res.status(404).json({ message: "Not found" });
+}
+
 /**
  * Serves container documents through the Program 3 protected-asset boundary.
  * Other legacy upload folders are delegated to the existing route.
  */
-/** Sends the file on disk, else the copy kept in the database. A refusal goes out before the file headers: it is JSON. */
-function sendStoredDocument(res: Response, diskPath: string, asset: ContainerDocumentAsset, fileName: string) {
-  const cached = fs.existsSync(diskPath);
-  if (!cached && !asset.fileData) return res.status(404).json({ message: "Not found" });
-  res.setHeader("Content-Type", asset.mimeType || "application/octet-stream");
-  res.setHeader("Content-Disposition", attachmentContentDisposition(fileName));
-  res.setHeader("X-Content-Type-Options", "nosniff");
-  res.setHeader("Cache-Control", "private, no-store");
-  if (cached) return res.sendFile(diskPath);
-  return res.send(Buffer.from(asset.fileData ?? "", "base64"));
-}
-
 export function createContainerDocumentDownloadHandler(db: Pick<Database, "select">) {
   return async (req: Request, res: Response, next: NextFunction) => {
     const folder = String(req.params.folder ?? "");
@@ -126,12 +121,22 @@ export function createContainerDocumentDownloadHandler(db: Pick<Database, "selec
     try {
       const decision = await authorizeContainerDocumentDownload(lookup, actorFromRequest(req), storageKey);
       const asset = decision.asset as ContainerDocumentAsset;
+      const safeFileName = decision.safeFileName ?? "download";
+      const mimeType = asset.mimeType || "application/octet-stream";
       const uploadsDir = path.resolve(process.cwd(), "uploads");
       // This is the traversal guard: a stored key must resolve inside uploads/.
       // nosemgrep: javascript.express.security.audit.express-path-join-resolve-traversal.express-path-join-resolve-traversal, javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
       const diskPath = path.resolve(path.join(uploadsDir, defined(asset.storageKey, "container document storage key")));
       if (!diskPath.startsWith(uploadsDir + path.sep)) return res.status(404).json({ message: "Not found" });
-      return sendStoredDocument(res, diskPath, asset, decision.safeFileName ?? "download");
+
+      res.setHeader("Content-Type", mimeType);
+      res.setHeader("Content-Disposition", attachmentContentDisposition(safeFileName));
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("Cache-Control", "private, no-store");
+
+      if (fs.existsSync(diskPath)) return res.sendFile(diskPath);
+      if (!asset.fileData) return refuseMissingFile(res);
+      return res.send(Buffer.from(asset.fileData, "base64"));
     } catch (error) {
       return sendDownloadRefusal(error, res, next);
     }
