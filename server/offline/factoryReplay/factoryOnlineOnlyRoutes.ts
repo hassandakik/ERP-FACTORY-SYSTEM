@@ -36,6 +36,11 @@ export const FACTORY_ONLINE_ONLY_ROUTES: readonly FactoryOnlineOnlyRoute[] = Obj
   online("POST", "/api/factory/accounts/:accountId/send-statement-whatsapp", WHY.R7),
   online("PUT", "/api/factory/accounts/:accountId/whatsapp-rule", WHY.R7),
   online("POST", "/api/factory/admin-verify", WHY.R8),
+  online(
+    "POST",
+    "/api/factory/print-settings-authorize",
+    "Privileged workstation approval requires live credentials; never replay."
+  ),
   online("POST", "/api/factory/admin/fix-other-charges-currency", WHY.R8),
   online("POST", "/api/factory/admin/repair-truncated-user-attribution", WHY.R2),
   online("POST", "/api/factory/alerts/:id/read", WHY.R8),
