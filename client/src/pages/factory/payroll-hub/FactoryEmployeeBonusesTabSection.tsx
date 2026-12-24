@@ -1,3 +1,4 @@
+import { formatFixed } from "@/lib/format";
 import { useCompany } from "@/contexts/CompanyContext";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
@@ -16,7 +17,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ExportButton } from "@/components/export/ReportExportMenu";
-import { fmt, bonusName, bonusDate, useFactoryEmployeeBonusesTabState } from "./useFactoryEmployeeBonusesTabState";
+import { bonusName, bonusDate, useFactoryEmployeeBonusesTabState } from "./useFactoryEmployeeBonusesTabState";
 import { SearchField } from "@/components/ui/search-field";
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { FactoryEmployeeBonusesTabSectionContent } from "./FactoryEmployeeBonusesTabSectionContent";
@@ -201,7 +202,7 @@ export function FactoryEmployeeBonusesTabSection(
               Total bonuses (period and employee filters)
             </span>
             <strong className="text-lg font-bold tabular-nums text-success-soft-foreground">
-              {fmt(props.totalBonuses)}
+              {formatFixed(props.totalBonuses)}
             </strong>
           </div>
         )}

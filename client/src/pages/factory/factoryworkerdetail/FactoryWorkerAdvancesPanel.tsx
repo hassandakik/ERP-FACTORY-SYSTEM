@@ -1,3 +1,4 @@
+import { formatUsdOrZero } from "@/lib/moneyDisplay";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,6 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 
-import { fmt } from "./utils";
 import {
   useFactoryWorkerAdvancesPanelState,
   type FactoryWorkerDetailModelProps,
@@ -136,7 +136,7 @@ export function FactoryWorkerAdvancesPanel(props: FactoryWorkerDetailModelProps)
                     <DialogHeader>
                       <DialogTitle>Record Repayment</DialogTitle>
                       <DialogDescription>
-                        Advance of {fmt(adv.amount)} | Remaining: {fmt(adv.remainingBalance)}
+                        Advance of {formatUsdOrZero(adv.amount)} | Remaining: {formatUsdOrZero(adv.remainingBalance)}
                       </DialogDescription>
                     </DialogHeader>
                     <FactoryWorkerRepaymentFields
@@ -206,7 +206,9 @@ export function FactoryWorkerAdvancesPanel(props: FactoryWorkerDetailModelProps)
                                 <span className="text-muted-foreground whitespace-nowrap">
                                   {formatDate(a.advanceDate)}
                                 </span>
-                                <span className="font-mono text-end whitespace-nowrap">{fmt(a.remainingBalance)}</span>
+                                <span className="font-mono text-end whitespace-nowrap">
+                                  {formatUsdOrZero(a.remainingBalance)}
+                                </span>
                                 <input
                                   type="date"
                                   value={repayDate}
@@ -221,7 +223,9 @@ export function FactoryWorkerAdvancesPanel(props: FactoryWorkerDetailModelProps)
                         </div>
                         <div className="flex items-center justify-between px-3 py-2 bg-muted/50 border-t text-sm font-semibold">
                           <span>Total</span>
-                          <span className="font-mono text-blue-700 dark:text-blue-400">{fmt(totalToClear)}</span>
+                          <span className="font-mono text-blue-700 dark:text-blue-400">
+                            {formatUsdOrZero(totalToClear)}
+                          </span>
                         </div>
                       </div>
                       <div className="space-y-2">
@@ -268,7 +272,7 @@ export function FactoryWorkerAdvancesPanel(props: FactoryWorkerDetailModelProps)
                             <Loader2 className="h-4 w-4 me-1 animate-spin" /> Processing...
                           </>
                         ) : (
-                          `Repay All ${fmt(totalToClear)}`
+                          `Repay All ${formatUsdOrZero(totalToClear)}`
                         )}
                       </Button>
                     </DialogFooter>

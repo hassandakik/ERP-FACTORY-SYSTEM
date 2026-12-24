@@ -4,12 +4,12 @@
  * (which re-renders the page on every character) does not re-render every
  * loaded bale; a 40ft container holds several hundred.
  */
+import { formatNumber } from "@/lib/format";
 import { memo, useMemo } from "react";
 import { Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
-import { formatNumber } from "../shared/customerLoadingFormat";
 import type { BaleGroup } from "./loadedBales";
 import type { FactoryContainerLoadingScanModel } from "./useFactoryContainerLoadingScanModel";
 
@@ -85,7 +85,7 @@ export const BaleGroupCard = memo(function BaleGroupCard({
           </span>
           <span className="h-4 w-px bg-border" />
           <span className="font-mono">
-            {formatNumber(group.totalWeight, 2)} {tr("kgUnit")}
+            {formatNumber(group.totalWeight)} {tr("kgUnit")}
           </span>
         </div>
       </button>
@@ -138,7 +138,7 @@ function LoadedBaleRow({
         )}
       </TableCell>
       <TableCell className="py-2.5 text-end font-mono text-sm text-muted-foreground">
-        {formatNumber(parseFloat(bale.weight || "0"), 2)} {tr("kgUnit")}
+        {formatNumber(parseFloat(bale.weight || "0"))} {tr("kgUnit")}
       </TableCell>
       <TableCell className="w-[44px] py-2.5">
         {canChange && (

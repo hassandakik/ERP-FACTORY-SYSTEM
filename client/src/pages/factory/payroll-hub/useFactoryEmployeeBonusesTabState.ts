@@ -11,7 +11,6 @@ import { useToast } from "@/hooks/use-toast";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
 import { toIsoLocalDate } from "@/lib/format/dates";
-import { formatNumber } from "@/lib/format/numbers";
 import { API } from "@/lib/api/endpoints";
 interface Employee {
   id: number;
@@ -35,11 +34,6 @@ interface BonusRecord {
   first_name?: string | null;
   last_name?: string | null;
   employee_code?: string | null;
-}
-
-export function fmt(val: string | number | null | undefined) {
-  const n = parseFloat(String(val || 0));
-  return isNaN(n) ? "0.00" : formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 const today = () => toIsoLocalDate(new Date());

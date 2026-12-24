@@ -1,3 +1,4 @@
+import { formatFixed } from "@/lib/format";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { Upload, Loader2, ChevronUp, ChevronDown } from "lucide-react";
@@ -10,7 +11,6 @@ import { useToast } from "@/hooks/use-toast";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { POImportSuccessSummary } from "./POImportSuccessSummary";
 import { POImportDraftFields } from "./POImportDraftFields";
-import { formatNumber } from "@/lib/format/numbers";
 import { PoPreviewHeading } from "./PoPreviewHeading";
 
 export function POImportDraftCard({
@@ -51,8 +51,6 @@ export function POImportDraftCard({
   const requiresCurrencyConfirmation = selectedCompany?.displayCurrency?.toUpperCase() === "ZMW";
   const [currency, setCurrency] = useState(draft.currency);
   const [currencyConfirmed, setCurrencyConfirmed] = useState(false);
-  const fmt = (n: number | string) =>
-    formatNumber(parseFloat(String(n)), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   const [supplierId, setSupplierId] = useState<number | null>(draft.supplierId);
   const [poNumber, setPoNumber] = useState(draft.poNumber);
@@ -108,18 +106,18 @@ export function POImportDraftCard({
     <div className="border-t px-3 py-2">
       <div className="flex items-center justify-between text-xs text-muted-foreground mb-0.5">
         <span>Items Total</span>
-        <span>{fmt(itemsTotal)}</span>
+        <span>{formatFixed(itemsTotal)}</span>
       </div>
       {chargesTotal !== 0 && (
         <div className="flex items-center justify-between text-xs text-muted-foreground mb-0.5">
           <span>Charges</span>
-          <span>{fmt(chargesTotal)}</span>
+          <span>{formatFixed(chargesTotal)}</span>
         </div>
       )}
       <div className="flex items-center justify-between text-sm font-semibold mt-1 mb-2">
         <span>Grand Total</span>
         <span>
-          {currency} {fmt(grandTotal)}
+          {currency} {formatFixed(grandTotal)}
         </span>
       </div>
       {unresolvedCount > 0 && (
@@ -164,7 +162,7 @@ export function POImportDraftCard({
       {result ? (
         <POImportSuccessSummary
           result={result}
-          fmt={fmt}
+          fmt={formatFixed}
           setLocation={setLocation}
           downloadVerification={downloadVerification}
         />
@@ -205,8 +203,8 @@ export function POImportDraftCard({
                         {line.stockItemName || line.rawName}
                       </span>
                       <span className="text-xs text-end">{parseFloat(line.qty).toLocaleString()}</span>
-                      <span className="text-xs text-end">{fmt(line.rate)}</span>
-                      <span className="text-xs text-end font-medium">{fmt(line.lineTotal)}</span>
+                      <span className="text-xs text-end">{formatFixed(line.rate)}</span>
+                      <span className="text-xs text-end font-medium">{formatFixed(line.lineTotal)}</span>
                     </div>
                   ) : (
                     <div>
@@ -214,7 +212,7 @@ export function POImportDraftCard({
                         <span className="text-xs text-warning-soft-foreground truncate">
                           {line.rawName} {line.rawCode ? `(${line.rawCode})` : ""}
                         </span>
-                        <span className="text-xs text-end shrink-0">{fmt(line.lineTotal)}</span>
+                        <span className="text-xs text-end shrink-0">{formatFixed(line.lineTotal)}</span>
                       </div>
                       <Select value="" onValueChange={(v) => resolveItem(i, Number(v))}>
                         <SelectTrigger className="h-6 text-[11px]" aria-label="Item" data-testid={`select-item-${i}`}>
@@ -243,7 +241,7 @@ export function POImportDraftCard({
             >
               <span>Charges &amp; Deductions</span>
               <div className="flex items-center gap-1">
-                <span className="text-foreground font-medium">{fmt(chargesTotal)}</span>
+                <span className="text-foreground font-medium">{formatFixed(chargesTotal)}</span>
                 {showCharges ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
               </div>
             </button>

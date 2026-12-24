@@ -1,10 +1,7 @@
+import { formatFixed } from "@/lib/format";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useFactoryFinalizedSaleReturnsState } from "./useFactoryFinalizedSaleReturnsState";
-import { formatNumber } from "@/lib/format/numbers";
-
-const fmt = (value: string | number) =>
-  formatNumber(Number(value || 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function renderInvoiceSearch(model: ReturnType<typeof useFactoryFinalizedSaleReturnsState>) {
   return (
@@ -37,7 +34,7 @@ export function renderInvoiceSearch(model: ReturnType<typeof useFactoryFinalized
               {invoice.customerName || model.copy.customer}
             </span>
             <span className="shrink-0">
-              {invoice.quantity} {model.copy.bales} · {fmt(invoice.grandTotal)}
+              {invoice.quantity} {model.copy.bales} · {formatFixed(invoice.grandTotal)}
             </span>
           </button>
         ))}

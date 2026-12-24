@@ -70,6 +70,16 @@ export function formatUsd(
   return formatMoneyDisplay(amount, { currency: "USD", minimumFractionDigits, maximumFractionDigits });
 }
 
+/** formatUsd for totals and form fields, where a blank or invalid amount reads "$0.00" instead of "—". */
+export function formatUsdOrZero(amount: number | string | null | undefined, fractionDigits = 2): string {
+  return formatMoneyDisplay(amount, {
+    currency: "USD",
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+    placeholder: formatUsd(0, fractionDigits),
+  });
+}
+
 // Keep original USD text spacing and zero-decimal CFA presentation. ZMW
 // always uses two decimal places (ngwee): K250.00.
 export function formatNativeMoney(amount: number | string | null | undefined, currency: string): string {

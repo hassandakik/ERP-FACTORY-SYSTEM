@@ -68,12 +68,6 @@ export function fmtRate(n: number | null | undefined) {
   return formatUsd(n, 3, 4);
 }
 
-export function fmtKg(n: number | null | undefined) {
-  if (n == null || isNaN(n)) return "0 kg";
-  const r = Math.round(n * 10) / 10;
-  return `${formatNumber(r, { minimumFractionDigits: 0, maximumFractionDigits: 1 })} kg`;
-}
-
 export function fmtSalary(n: number): string {
   return formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }

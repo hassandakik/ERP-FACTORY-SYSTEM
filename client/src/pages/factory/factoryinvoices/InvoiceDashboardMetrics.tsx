@@ -1,12 +1,11 @@
+import { formatQuantity } from "@/lib/format";
 import { BadgeCheck, Boxes, FileCheck2, FileText, Wallet } from "lucide-react";
 import type { ReactNode } from "react";
 import type { CustomerOrder } from "./types";
 import { cn } from "@/lib/utils";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { formatProjectedUsd } from "@/lib/usdReportProjection";
-import { formatNumber } from "@/lib/format/numbers";
 
-const fmtNum = (value: number) => formatNumber(value, { maximumFractionDigits: 1 });
 const num = (value: string | number | null | undefined) => {
   const n = Number(value ?? 0);
   return Number.isFinite(n) ? n : 0;
@@ -75,7 +74,7 @@ const sumOrderValues = (orders: CustomerOrder[]) => orders.reduce((sum, order) =
 function caption(orders: CustomerOrder[]) {
   const bales = orders.reduce((total, order) => total + num(order.totalQtyBales), 0);
   const kg = orders.reduce((total, order) => total + num(order.totalWeightKg), 0);
-  return fmtNum(bales) + " bales · " + fmtNum(kg) + " kg";
+  return formatQuantity(bales, 1) + " bales · " + formatQuantity(kg, 1) + " kg";
 }
 
 /** All dashboard amounts are derived from the same invoice rows already in view. */
@@ -98,7 +97,7 @@ export function InvoiceDashboardMetrics({
     <section className="grid grid-cols-2 gap-2.5 lg:grid-cols-3 2xl:grid-cols-5" aria-label="Invoice summary metrics">
       <Card
         label="Total orders"
-        value={fmtNum(orders.length)}
+        value={formatQuantity(orders.length, 1)}
         caption={caption(orders)}
         totalValue={displayValue(orders)}
         icon={<FileText className="h-5 w-5" />}
@@ -106,7 +105,7 @@ export function InvoiceDashboardMetrics({
       />
       <Card
         label="Verified"
-        value={fmtNum(verified.length)}
+        value={formatQuantity(verified.length, 1)}
         caption={caption(verified)}
         totalValue={displayValue(verified)}
         icon={<BadgeCheck className="h-5 w-5" />}
@@ -114,7 +113,7 @@ export function InvoiceDashboardMetrics({
       />
       <Card
         label="Loading"
-        value={fmtNum(loading.length)}
+        value={formatQuantity(loading.length, 1)}
         caption={caption(loading)}
         totalValue={displayValue(loading)}
         icon={<Boxes className="h-5 w-5" />}
@@ -122,7 +121,7 @@ export function InvoiceDashboardMetrics({
       />
       <Card
         label="Finalized"
-        value={fmtNum(finalized.length)}
+        value={formatQuantity(finalized.length, 1)}
         caption={caption(finalized)}
         totalValue={displayValue(finalized)}
         icon={<FileCheck2 className="h-5 w-5" />}

@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { NumericInput } from "@/components/ui/numeric-input";
-import { StatCard } from "./components/StatCard";
+import { StatCard } from "@/components/StatCard";
 import { fmt } from "./utils";
 import type { useSupplierProfitCheckModel } from "./useSupplierProfitCheckModel";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
@@ -173,35 +173,35 @@ export function ProfitSummary({ model }: { model: ProfitModel }) {
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
       <StatCard
+        compact
         icon={Hash}
-        iconBg="bg-blue-500/10 text-blue-500"
-        label="Items"
+        tone="info"
+        title="Items"
         value={String(summary.selectedCount)}
-        sub={`of ${summary.totalItems}`}
+        hint={`of ${summary.totalItems}`}
       />
       <StatCard
+        compact
         icon={ShoppingCart}
-        iconBg="bg-indigo-500/10 text-indigo-500"
-        label="Total Qty"
+        tone="primary"
+        title="Total Qty"
         value={summary.totalQty.toLocaleString()}
       />
       <StatCard
+        compact
         icon={CircleDollarSign}
-        iconBg="bg-warning-soft text-warning-soft-foreground"
-        label="Total Landing Cost"
+        tone="warning"
+        title="Total Landing Cost"
         value={formatDisplayUsd(summary.totalLandingCost, 2)}
       />
       <StatCard
+        compact
         icon={TrendingUp}
-        iconBg={
-          summary.totalCostProfit >= 0
-            ? "bg-success-soft text-success-soft-foreground"
-            : "bg-destructive-soft text-destructive-soft-foreground"
-        }
-        label="Cost Profit"
+        tone={summary.totalCostProfit >= 0 ? "success" : "destructive"}
+        title="Cost Profit"
         value={`${summary.totalCostProfit < 0 ? "-" : ""}${formatDisplayUsd(Math.abs(summary.totalCostProfit), 2)}`}
-        sub={summary.costProfitPct != null ? `${fmt(Math.abs(summary.costProfitPct), 1)}%` : undefined}
-        valueColor={summary.totalCostProfit >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}
+        hint={summary.costProfitPct != null ? `${fmt(Math.abs(summary.costProfitPct), 1)}%` : undefined}
+        valueTone={summary.totalCostProfit >= 0 ? "success" : "destructive"}
       />
       <div className="rounded-xl border bg-card px-4 py-3">
         <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide mb-1.5">Issues</div>

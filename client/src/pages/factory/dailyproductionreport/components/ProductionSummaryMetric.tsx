@@ -1,3 +1,4 @@
+import { formatKg } from "@/lib/format";
 import {
   createContext,
   useContext,
@@ -10,7 +11,7 @@ import {
 } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { ReportData, ProductionValuationMode } from "../types";
-import { fmtKg, fmtMoney } from "../utils";
+import { fmtMoney } from "../utils";
 import { formatMoneyDisplay } from "@/lib/moneyDisplay";
 
 type Formula = { label: string; formula: string; details: string[]; result: string };
@@ -178,10 +179,10 @@ export function getProductionSummaryFormulas(
       label: "Weight Cost",
       formula: "Total production weight × historical cumulative batch rate",
       details: [
-        `Production weight: ${fmtKg(baleKg)} + ${fmtKg(wasteKg)} = ${fmtKg(producedKg)}`,
+        `Production weight: ${formatKg(baleKg)} + ${formatKg(wasteKg)} = ${formatKg(producedKg)}`,
         "Cumulative rate = total historical original batch cost ÷ total historical original batch weight through the report end date.",
         `Cumulative rate: ${rateLabel}`,
-        `${fmtKg(producedKg)} × ${rateLabel} ≈ ${money(weightCost)}`,
+        `${formatKg(producedKg)} × ${rateLabel} ≈ ${money(weightCost)}`,
         "Includes wipers and garbage. Uses the full rate before rounding the result to cents.",
       ],
       result: money(weightCost),
@@ -223,11 +224,11 @@ function productionWeightFormulas(
       label: "Productions",
       formula: "Regular bale weight + Wipers & Garbage weight",
       details: [
-        `Regular bales: ${fmtKg(baleKg)}`,
-        `Wipers & Garbage: ${fmtKg(wasteKg)}`,
-        `${fmtKg(baleKg)} + ${fmtKg(wasteKg)} = ${fmtKg(producedKg)}`,
+        `Regular bales: ${formatKg(baleKg)}`,
+        `Wipers & Garbage: ${formatKg(wasteKg)}`,
+        `${formatKg(baleKg)} + ${formatKg(wasteKg)} = ${formatKg(producedKg)}`,
       ],
-      result: fmtKg(producedKg),
+      result: formatKg(producedKg),
     },
     batches: {
       label: "Original Batches",
@@ -235,16 +236,16 @@ function productionWeightFormulas(
       details: [
         `Original batches: ${data?.rawMaterial.totalBatches ?? 0}`,
         ...(data?.rawMaterial.batches ?? []).map(
-          (batch) => `${batch.batchCode}: ${fmtKg(Number(batch.totalWeightKg))}`
+          (batch) => `${batch.batchCode}: ${formatKg(Number(batch.totalWeightKg))}`
         ),
       ],
-      result: fmtKg(originalKg),
+      result: formatKg(originalKg),
     },
     total: {
       label: "Total",
       formula: "Productions − Original Batches",
-      details: [`${fmtKg(producedKg)} − ${fmtKg(originalKg)} = ${fmtKg(producedKg - originalKg)}`],
-      result: fmtKg(producedKg - originalKg),
+      details: [`${formatKg(producedKg)} − ${formatKg(originalKg)} = ${formatKg(producedKg - originalKg)}`],
+      result: formatKg(producedKg - originalKg),
     },
   };
 }

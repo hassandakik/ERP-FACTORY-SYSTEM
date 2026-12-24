@@ -8,9 +8,8 @@ import type { DebugData } from "./OpeningStockDetailHelpers";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatNumber } from "./OpeningStockDetailHelpers";
 import { useOpeningStockDetailState } from "./useOpeningStockDetailState";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, formatFixed } from "@/lib/format";
 
 const INVENTORY_COLUMNS: StockReportColumn<DebugData["inventoryRecords"][number]>[] = [
   { id: "id", label: "ID", kind: "number", value: (r) => r.id },
@@ -113,8 +112,8 @@ export function OpeningStockDetailDialogContent({
                           <span className="text-destructive font-semibold">DELETED</span>
                         )}
                       </TableCell>
-                      <TableCell className="text-end font-mono">{formatNumber(rec.quantity, 0)}</TableCell>
-                      <TableCell className="text-end font-mono">{formatNumber(rec.averageRate)}</TableCell>
+                      <TableCell className="text-end font-mono">{formatFixed(rec.quantity, 0)}</TableCell>
+                      <TableCell className="text-end font-mono">{formatFixed(rec.averageRate)}</TableCell>
                       <TableCell className="text-end font-mono">{formatAmount(rec.totalValue)}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">{formatDateTime(rec.lastUpdated)}</TableCell>
                     </TableRow>
@@ -136,14 +135,14 @@ export function OpeningStockDetailDialogContent({
             <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere gap-4 text-center">
               <div>
                 <div className="text-2xl font-bold font-mono text-success-soft-foreground">
-                  {formatNumber(debugData.totals.activeQuantity)}
+                  {formatFixed(debugData.totals.activeQuantity)}
                 </div>
                 <div className="text-sm text-muted-foreground">Quantity</div>
               </div>
               <div>
                 <div className="text-2xl font-bold font-mono text-success-soft-foreground">
                   {debugData.totals.activeQuantity > 0
-                    ? formatNumber(debugData.totals.activeValue / debugData.totals.activeQuantity)
+                    ? formatFixed(debugData.totals.activeValue / debugData.totals.activeQuantity)
                     : "0.00"}
                 </div>
                 <div className="text-sm text-muted-foreground">Avg Rate</div>
@@ -165,11 +164,11 @@ export function OpeningStockDetailDialogContent({
               </h3>
               <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere gap-4 text-center text-muted-foreground">
                 <div>
-                  <div className="text-xl font-mono">{formatNumber(debugData.totals.totalQuantity)}</div>
+                  <div className="text-xl font-mono">{formatFixed(debugData.totals.totalQuantity)}</div>
                   <div className="text-sm">Quantity</div>
                 </div>
                 <div>
-                  <div className="text-xl font-mono">{formatNumber(debugData.totals.calculatedRate)}</div>
+                  <div className="text-xl font-mono">{formatFixed(debugData.totals.calculatedRate)}</div>
                   <div className="text-sm">Avg Rate</div>
                 </div>
                 <div>

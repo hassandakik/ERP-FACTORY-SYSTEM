@@ -1,4 +1,5 @@
 // Extracted from ./FactorySuppliersDirectoryView.tsx
+import { formatKg } from "@/lib/format";
 import { Calendar, Package, Weight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { type SuppliersModel } from "./FactorySuppliersDirectoryMetric";
@@ -63,7 +64,7 @@ export function FactorySuppliersDirectoryIdentity({
           {kgNumber > 0 && (
             <span className="flex items-center gap-1">
               <Weight className="h-3.5 w-3.5" aria-hidden="true" />
-              {model.formatKg(supplier.totalKg)}
+              {formatKg(supplier.totalKg, 0)}
             </span>
           )}
           <span className="flex items-center gap-1">

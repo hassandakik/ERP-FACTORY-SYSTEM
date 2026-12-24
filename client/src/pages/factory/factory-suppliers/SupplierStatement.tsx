@@ -39,7 +39,6 @@ export interface SupplierStatementProps {
   ) => void;
   formatNum: (val: string) => string;
   formatDate: (val: string) => string;
-  formatKg: (val: string) => string;
   today: string;
   fxConversionOpen: boolean;
   setFxConversionOpen: (val: boolean) => void;
@@ -89,7 +88,6 @@ export function SupplierStatement({
   openFxConversionDialog,
   formatNum,
   formatDate,
-  formatKg,
   today,
   setFxConversionOpen,
   setFxConversionForm,
@@ -168,7 +166,6 @@ export function SupplierStatement({
         isBrokerStatement={isBrokerStatement}
         activeContainerCount={activeContainerCount}
         statementData={statementData}
-        formatKg={formatKg}
         sv={sv}
       />
 
@@ -189,7 +186,6 @@ export function SupplierStatement({
             collapsedStmtSections={collapsedStmtSections}
             toggleStmtSection={toggleStmtSection}
             today={today}
-            formatKg={formatKg}
             formatNum={formatNum}
             setFxSourceType={setFxSourceType}
             setFxConversionForm={setFxConversionForm}

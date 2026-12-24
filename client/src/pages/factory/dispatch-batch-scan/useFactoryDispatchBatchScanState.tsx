@@ -1,4 +1,5 @@
 // Extracted from ./FactoryDispatchBatchScan.tsx to keep that module under the source-size cap.
+import { formatNumber } from "@/lib/format";
 import { visibleTabInterval } from "@/lib/queryPolicies";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -12,13 +13,6 @@ import { isKnownOffline } from "@/lib/offline/connectivityState";
 import { queueFactoryBrowserScan, assertFactoryScansConfirmed } from "@/lib/offline/factoryBrowserScanCapture";
 import { ScanLine } from "lucide-react";
 import type { BatchDetail, AuditScan } from "./useFactoryDispatchBatchScanStateTypes";
-import { formatNumber } from "@/lib/format/numbers";
-
-export function fmt(n: number | string, decimals = 2) {
-  const v = typeof n === "string" ? parseFloat(n) : n;
-  if (isNaN(v)) return "0";
-  return formatNumber(v, { maximumFractionDigits: decimals });
-}
 
 const NO_SCANS: AuditScan[] = [];
 
@@ -126,7 +120,7 @@ export function useFactoryDispatchBatchScanState() {
       } else {
         flashFeedback(
           "success",
-          `✓ ${data.bale?.referenceNumber} — ${data.bale?.articleCode} — ${fmt(data.bale?.weightKg)} kg`
+          `✓ ${data.bale?.referenceNumber} — ${data.bale?.articleCode} — ${formatNumber(data.bale?.weightKg)} kg`
         );
       }
       setTimeout(() => scanRef.current?.focus(), 40);

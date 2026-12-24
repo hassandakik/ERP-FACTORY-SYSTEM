@@ -18,8 +18,9 @@ The check, the guide, and a module map that is tested against the real folders.
 |---|---|---|---|
 | Done | Browser dates, `escapeHtml` | 1 date left on purpose | Fixed yesterday's date showing just after midnight. The POS draft matcher in `usePosDrafts.ts` compares UTC on both sides, so it stays. |
 | Done | Small helpers: `isRecord`, route ids, paging, old aliases | 1 `isRecord` left on purpose | Page sizes and the wider input the permission guards accept are unchanged. `chatRedaction.ts` skips dates and is pinned by the HMD connector audit, so it stays. |
-| 3 | Summary cards, print windows | 38 in 35 files | Low. Check each screen. Label and barcode printing keeps its own layout. |
-| 4 | Number and date display | 118 in 99 files | Low to medium. Move `formatKg` and `formatQuantity` into `lib/format`, then retire `lib/formatNumber`. |
+| Done | Summary cards, print windows | 15 cards and 7 windows left on purpose | The cards left are thin wrappers around `StatCard`, a list panel and a row of small counters. The windows left print labels and receipts, which keep their own layout. |
+| Done | Number display: plain, fixed-decimal, quantity, kg and US dollar amounts | 40 copies removed | `lib/format` has `formatFixed`, `formatQuantity` and `formatKg`; `lib/moneyDisplay` has `formatUsdOrZero`. |
+| 4 | Dates, and numbers that show blanks or signs their own way | 78 in 68 files | Low to medium. Dates: some screens ignore the user's date format on purpose. Numbers: many hide zeros. Then retire `lib/formatNumber`. |
 | 5 | Error replies | 1,564 in 820 files | Medium. The browser reads some codes and messages. One route folder per PR. |
 | 6 | Server dates | 106 in 94 files | Medium. Decide per use: the user's date, the company's date, or a plain UTC stamp. |
 | 7 | Company selection | 541 in 336 files | High. The shared version also looks at the URL. One route group per PR, with company-isolation tests. |

@@ -1,3 +1,5 @@
+export { formatKg, formatQuantity } from "@/lib/format/numbers";
+
 import { getCurrencyDisplayMetadata, type SupportedAccountingCurrency } from "@shared/currencyCatalog";
 import { formatCount as formatCountInLanguage, formatNumber as formatNumberInLanguage } from "@/lib/format/numbers";
 
@@ -79,25 +81,6 @@ export function formatCurrencyWithLabel(num: number | string, currency: Currency
  */
 export function formatPercent(num: number): string {
   return `${formatNumber(num, 2)}%`;
-}
-
-/**
- * Quantity or weight with thousands separators and up to `maxDecimals` decimals.
- * Pass `minDecimals` when a report needs to keep its fixed scale. Plain decimal
- * strings already at the requested scale keep their exact digits.
- */
-export function formatQuantity(value: number | string | null | undefined, maxDecimals = 3, minDecimals = 0): string {
-  if (typeof value !== "string") return formatNumber(value, maxDecimals, minDecimals);
-  const text = value.trim();
-  const exact = /^-?\d+(?:\.(\d+))?$/.exec(text);
-  const numeric =
-    exact && (exact[1]?.length ?? 0) <= maxDecimals ? (exact[0] as Intl.StringNumericLiteral) : Number.parseFloat(text);
-  return formatNumber(numeric, maxDecimals, minDecimals);
-}
-
-/** A weight with its unit: `formatKg(12.34, 1)` → "12.3 kg"; blank or zero → "0 kg". */
-export function formatKg(value: number | string | null | undefined, maxDecimals = 1, minDecimals = 0): string {
-  return `${formatQuantity(value, maxDecimals, minDecimals)} kg`;
 }
 
 /** A whole count (bales, pieces) rounded to an integer: `formatCount(1234.6)` → "1,235". */

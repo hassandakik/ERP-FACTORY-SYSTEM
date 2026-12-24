@@ -1,4 +1,4 @@
-import { formatNumber as formatNumberInLanguage } from "@/lib/format/numbers";
+import { formatFixed } from "@/lib/format";
 // Extracted from ./OpeningStockDetail.tsx
 
 interface StockItemData {
@@ -65,11 +65,7 @@ export interface DebugData {
   };
 }
 
-export function formatNumber(value: number, decimals: number = 2): string {
-  return formatNumberInLanguage(value, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-}
-
 export function formatQty(value: number, uom: string = "BL"): string {
   if (value === 0) return "";
-  return `${formatNumber(value)} ${uom}`;
+  return `${formatFixed(value)} ${uom}`;
 }
