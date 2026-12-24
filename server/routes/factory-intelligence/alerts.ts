@@ -43,7 +43,7 @@ const generateAlertsInput = { query: emptyQuery, body: alertWriteBody } satisfie
 export function registerFactoryAlertRoutes(app: Express, requireAuth: AuthMiddleware, db: AppDb) {
   app.get("/api/factory/alerts", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const results = await db

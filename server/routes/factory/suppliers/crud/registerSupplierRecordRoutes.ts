@@ -1,4 +1,5 @@
 // Extracted from ./suppliers.ts
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../../lib/parseId";
 import { sendHttpError } from "../../../../lib/httpHandlers";
@@ -57,7 +58,7 @@ const supplierOpeningInput = {
 export function registerSupplierRecordRoutes(app: Express) {
   app.get("/api/factory/suppliers", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const scope = eq(factorySuppliers.companyId, companyId);
@@ -84,7 +85,7 @@ export function registerSupplierRecordRoutes(app: Express) {
     validateRequest(createSupplierInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const supplier = await db.transaction((tx) =>
@@ -104,7 +105,7 @@ export function registerSupplierRecordRoutes(app: Express) {
     validateRequest(updateSupplierInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const id = parseId(req.params.id);
@@ -133,7 +134,7 @@ export function registerSupplierRecordRoutes(app: Express) {
     validateRequest(supplierActionInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const id = parseId(req.params.id);
@@ -160,7 +161,7 @@ export function registerSupplierRecordRoutes(app: Express) {
     validateRequest(supplierActionInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const id = parseId(req.params.id);
         if (id === null) return res.status(400).json({ message: "Invalid id" });
@@ -185,7 +186,7 @@ export function registerSupplierRecordRoutes(app: Express) {
     validateRequest(supplierOpeningInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const id = parseId(req.params.id);

@@ -1,4 +1,5 @@
 // Extracted from ./employeeAdvancesBonusRoutes.ts: a stage of employeeAdvancesBonusRoutes.
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import type { Request, Response, Express } from "express";
 import { db } from "../../../db";
@@ -50,7 +51,7 @@ export function registerEmployeeBonusRoutes({ app }: { app: Express }) {
     validateRequest(createEmployeeBonusInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const { employeeId, bonusDate, amount, notes } = req.body;
         if (!employeeId || !bonusDate || !amount)
@@ -137,7 +138,7 @@ export function registerEmployeeBonusRoutes({ app }: { app: Express }) {
     validateRequest(deleteEmployeeBonusInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const bonusResult = await db.execute(
           sql`SELECT * FROM employee_bonuses WHERE id = ${parseInt(req.params.id)} AND company_id = ${companyId}`

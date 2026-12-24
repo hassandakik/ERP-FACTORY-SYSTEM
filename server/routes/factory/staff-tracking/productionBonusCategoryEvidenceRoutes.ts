@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { requireAuth } from "../../../auth";
@@ -28,7 +29,7 @@ const categoryTargetsInput = {
 const guard = requireFactoryTabAccess("factory/stock-entry", "hide_tab_stockentry_production_targets");
 const authorized = (req: Request) =>
   ["Admin", "Owner"].includes(String(req.session.currentRole || req.user?.role || ""));
-const companyFor = (req: Request) => Number(req.session.factoryCompanyId || req.session.currentCompanyId) || null;
+const companyFor = (req: Request) => Number(resolveActiveCompanyId(req)) || null;
 
 function safeError(res: Response, error: unknown) {
   const status =
@@ -102,7 +103,8 @@ export function registerProductionBonusCategoryEvidenceRoutes(app: Express): voi
       const date = req.body?.date;
       const workerId = Number(req.body?.workerId);
       const raw = req.body?.allocations;
-      const hasConfirmOneWorkerDay = () => !isBonusCategoryDate(date) ||
+      const hasConfirmOneWorkerDay = () =>
+        !isBonusCategoryDate(date) ||
         !isProductionWorkday(date) ||
         !Number.isSafeInteger(workerId) ||
         workerId <= 0 ||
@@ -149,7 +151,8 @@ export function registerProductionBonusCategoryEvidenceRoutes(app: Express): voi
           ) as Array<{ id: number | string; target: string }>;
           if (existing.length) {
             const existingAllocation = evidence.allocations.filter((a) => a.workerId === workerId);
-            const resolveSame = () => Number(existing[0].target) === worker.dailyTargetBales &&
+            const resolveSame = () =>
+              Number(existing[0].target) === worker.dailyTargetBales &&
               existingAllocation.length === allocations.length &&
               allocations.every((a) =>
                 existingAllocation.some(
@@ -159,8 +162,7 @@ export function registerProductionBonusCategoryEvidenceRoutes(app: Express): voi
                     old.creditedBales === worker.categories.find((c) => c.categoryKey === a.categoryKey)?.creditedBales
                 )
               );
-            const same =
-              resolveSame();
+            const same = resolveSame();
             if (!same) fail(409, "Worker/day category targets already saved; historical snapshots are immutable");
             return { replayed: true, allocationSetId: Number(existing[0].id) };
           }

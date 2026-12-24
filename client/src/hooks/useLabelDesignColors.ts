@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -54,7 +55,7 @@ function rowToOption(r: LabelDesignColorRow, companyId?: number): DesignColorOpt
   };
 }
 
-export function useLabelDesignColors() {
+export function useLabelDesignColors(warmPrinting = false) {
   const selectedCompany = useOptionalCompany()?.selectedCompany;
   const query = useQuery<DesignColorOption[]>({
     queryKey: companyQueryKey("/api/factory/label-design-colors", selectedCompany?.id),
@@ -85,6 +86,20 @@ export function useLabelDesignColors() {
     staleTime: 30_000,
     refetchOnMount: true,
   });
+
+  useEffect(() => {
+    if (!warmPrinting || !selectedCompany?.id) return;
+    const scope = labelBannerCompanyScope();
+    if (scope.transitioning || scope.companyId !== selectedCompany.id) return;
+    let active = true;
+    void import("@/lib/baleLabelWarmup").then(({ warmFactoryLabelPrinting }) => {
+      if (!active || scope !== labelBannerCompanyScope()) return;
+      // The helper checks QZ_DUAL and current versioned assets again. Browser
+      // mode and unrelated screens don't incur QZ SDK/network warm-up.
+      warmFactoryLabelPrinting();
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, [warmPrinting, selectedCompany?.id, query.data]);
 
   return {
     colors: query.data ?? STATIC_FALLBACK,

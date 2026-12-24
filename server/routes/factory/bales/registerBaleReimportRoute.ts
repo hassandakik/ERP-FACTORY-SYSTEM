@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { resolveFactoryStockGroup } from "./resolveFactoryStockGroup";
 // Extracted from ./balesReimportRoutes.ts to keep that module under the source-size cap.
 import { lineAmount, MoneyDecimal } from "../../../lib/money";
@@ -38,7 +39,7 @@ export function registerBaleReimportRoute(app: Express) {
       if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const baleReimportWorkbook = await readBaleReimportWorkbook(res, req.file.buffer);

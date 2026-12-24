@@ -1,4 +1,5 @@
 // Extracted from ./groupConsolidationService.ts
+import { moneyString } from "../../../lib/money";
 import Decimal from "decimal.js";
 import { db } from "../../../db";
 import { storage } from "../../../storage";
@@ -43,8 +44,6 @@ export interface ConsolidatedCompany {
 type Company = Awaited<ReturnType<typeof storage.getAllCompanies>>[number];
 
 export const decimal = (v: Decimal.Value) => new Decimal(v);
-
-export const money = (v: Decimal) => v.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2);
 
 function classify(kind: BalanceRowKind, type: string | null, code: string | null, signed: Decimal): FinancialClass {
   if (kind === "missingAccount" || kind === "unassigned") return "unknown";
@@ -157,10 +156,10 @@ export async function loadConsolidationMemberBalances(input: {
           accountType: record.accountType,
           financialClass: classify(record.kind, record.accountType, record.code, signed),
           openingSideAssumed: record.openingSideAssumed,
-          bookedUsd: money(signed),
-          periodMovementUsd: money(pnlByKey.get(`${record.kind}:${record.id ?? "-"}`) ?? decimal(0)),
+          bookedUsd: moneyString(signed),
+          periodMovementUsd: moneyString(pnlByKey.get(`${record.kind}:${record.id ?? "-"}`) ?? decimal(0)),
           eliminationUsd: "0.00",
-          adjustedUsd: money(signed),
+          adjustedUsd: moneyString(signed),
         });
       }
     }

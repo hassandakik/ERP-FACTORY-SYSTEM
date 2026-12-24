@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
@@ -59,7 +60,7 @@ export function registerSupplierBulkFxSettlementRoutes(app: Express) {
       try {
         // A retried settlement replays its committed answer before the split
         // is recomputed from balances the original request already reduced.
-        const sessionCompanyId = Number(req.session.factoryCompanyId || req.session.currentCompanyId);
+        const sessionCompanyId = Number(resolveActiveCompanyId(req));
         const operationInput =
           sessionCompanyId > 0 && req.body?.dryRun !== true
             ? optionalFinancialOperationInput(req, sessionCompanyId, BULK_FX_OPERATION)

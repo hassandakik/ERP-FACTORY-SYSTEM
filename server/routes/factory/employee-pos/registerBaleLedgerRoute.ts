@@ -1,4 +1,5 @@
 // Extracted from ./employeeLedgerWasteRoutes.ts to keep that module under the source-size cap.
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import type { Express } from "express";
@@ -38,7 +39,7 @@ export function registerBaleLedgerRoute(app: Express) {
     requireAuth,
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         // Load all relevant data

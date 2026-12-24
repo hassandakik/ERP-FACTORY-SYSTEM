@@ -1,3 +1,4 @@
+import { warmLabelPrintIntent } from "@/lib/baleLabelWarmup";
 import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { requiresColorLabelPrinting } from "@/lib/labelPrintBranding";
 import { getErrorDetails } from "@shared/errorUtils";
@@ -58,6 +59,9 @@ export const printLabels = async (
   defaultLogo?: LabelData["defaultLogo"]
 ) => {
   try {
+    // The references are now server-issued; prepare their exact images while
+    // the authoritative priority/audit request is still in flight.
+    warmLabelPrintIntent(bales);
     const printPayload = {
       bales: bales.map((bale) => {
         const cartItem = cart.find((c) => c.productId === bale.productId);

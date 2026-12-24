@@ -45,6 +45,7 @@
  * - Vouchers whose backfill lines are not all USD are skipped (NON_USD_VOUCHER)
  *   and left for a reviewed manual entry.
  */
+import { moneyString } from "../../../lib/money";
 import { createHash } from "node:crypto";
 
 import { sql } from "drizzle-orm";
@@ -59,7 +60,6 @@ import {
   deriveBackfillReversalPlanBody,
   BACKFILL_REVERSAL_MESSAGES,
   ZERO,
-  money,
   type BackfillReversalOptions,
   type BackfillReversalPlan,
 } from "./deriveBackfillReversalPlanBody";
@@ -145,7 +145,7 @@ export function applyStockAdjustmentBackfillReversal(
             voucherNumber: voucher.reversalVoucherNumber,
             voucherType: "Journal",
             voucherDate: plan.voucherDate,
-            totalAmount: money(total),
+            totalAmount: moneyString(total),
             description: narration,
             currency: "USD",
             sourceModule: "ERP",

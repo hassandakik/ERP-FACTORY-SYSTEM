@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import { wantsListPagination } from "../../lib/listPagination";
 import { normalizeSearchText } from "@shared/searchNormalization";
 import type { Express, NextFunction, Request, Response } from "express";
@@ -271,7 +272,7 @@ function handleLegacyHistory(req: Request, res: Response, next: NextFunction) {
 }
 
 function historyCompany(req: Request) {
-  return req.session.factoryCompanyId || req.session.currentCompanyId;
+  return resolveActiveCompanyId(req);
 }
 function useProductionDates(req: Request, search: string) {
   return !search || req.query.scopeDate === "1";

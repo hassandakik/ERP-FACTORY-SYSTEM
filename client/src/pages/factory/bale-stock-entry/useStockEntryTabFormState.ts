@@ -74,7 +74,7 @@ export function useStockEntryTabFormState() {
   const modeApiRequest = getApiRequest(appMode);
   const { selectedCompany } = useCompany();
   // Loading the designs also tells the label printer which banner images were uploaded.
-  useLabelDesignColors();
+  useLabelDesignColors(true);
 
   const { data: baleProducts } = useQuery<FactoryBaleProduct[]>({
     queryKey: ["/api/factory/bale-products?profile=picker"],

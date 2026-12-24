@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
@@ -6,11 +7,20 @@ import { requireFactoryTabAccess } from "../../../lib/factoryAccessControl";
 import { logger } from "../../../lib/logger";
 import { resultRows } from "../../../lib/queryResult";
 import { z } from "zod";
-import { emptyQuery, idParams, validateRequest, validatedInput, type RequestSchemas } from "../../../lib/validateRequest";
+import {
+  emptyQuery,
+  idParams,
+  validateRequest,
+  validatedInput,
+  type RequestSchemas,
+} from "../../../lib/validateRequest";
 import { errorStatus, getErrorMessage, translateDatabaseError } from "../../../lib/httpHandlers";
 import { isRealBonusDate, TargetBonusPaymentPolicyError } from "../../../services/factory/targetBonusPaymentPolicy";
 import { parseWeeklyBonusPaymentCommand } from "../../../services/factory/weeklyBonusPaymentPolicy";
-import { postWeeklyBonusPayments, reverseWeeklyBonusPayment } from "../../../services/factory/weeklyBonusPaymentService";
+import {
+  postWeeklyBonusPayments,
+  reverseWeeklyBonusPayment,
+} from "../../../services/factory/weeklyBonusPaymentService";
 import { apiError } from "@shared/i18n/serverMessages";
 
 // parseWeeklyBonusPaymentCommand and the reverse handler keep their own checks
@@ -46,7 +56,7 @@ const guard = requireFactoryTabAccess("factory/stock-entry", "hide_tab_stockentr
 const authorized = (req: Request) =>
   ["Admin", "Owner"].includes(String(req.session.currentRole || req.user?.role || ""));
 const companyFor = (req: Request): number | null => {
-  const companyId = Number(req.session.factoryCompanyId || req.session.currentCompanyId);
+  const companyId = Number(resolveActiveCompanyId(req));
   return Number.isSafeInteger(companyId) && companyId > 0 ? companyId : null;
 };
 const actor = (req: Request) => ({

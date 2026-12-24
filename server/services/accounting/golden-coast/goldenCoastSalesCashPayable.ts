@@ -18,12 +18,11 @@
 // This module is pure and database-free so the convention can be unit tested
 // and reused by posting services, routes and reports without duplication.
 
+import { moneyString } from "../../../lib/money";
 import Decimal from "decimal.js";
 
 /** GC Sales Cash is credit-normal; this constant documents that for callers. */
 export const GC_SALES_CASH_NORMAL_SIDE = "Cr" as const;
-
-const MONEY_SCALE = 2;
 
 export class GoldenCoastSalesCashBalanceError extends Error {
   constructor(message: string) {
@@ -48,17 +47,13 @@ function parse(value: unknown, field: string): Decimal {
   return parsed;
 }
 
-function money(value: Decimal): string {
-  return value.toDecimalPlaces(MONEY_SCALE, Decimal.ROUND_HALF_UP).toFixed(MONEY_SCALE);
-}
-
 /**
  * Converts the signed ledger figure (debits minus credits) into the
  * credit-normal payable balance. A positive result means Golden Coast still
  * owes that much; a negative result means the account has been overpaid.
  */
 export function gcSalesCashPayableBalance(signedDebitMinusCreditUsd: string | number): string {
-  return money(parse(signedDebitMinusCreditUsd, "signedDebitMinusCreditUsd").negated());
+  return moneyString(parse(signedDebitMinusCreditUsd, "signedDebitMinusCreditUsd").negated());
 }
 
 /**
@@ -66,7 +61,7 @@ export function gcSalesCashPayableBalance(signedDebitMinusCreditUsd: string | nu
  * zero so an already-overpaid account never invites a further payment.
  */
 export function gcSalesCashSettleablePayable(payableBalanceUsd: string | number): string {
-  return money(Decimal.max(parse(payableBalanceUsd, "payableBalanceUsd"), 0));
+  return moneyString(Decimal.max(parse(payableBalanceUsd, "payableBalanceUsd"), 0));
 }
 
 /** Convenience: signed ledger figure straight to the settleable payable. */
@@ -81,7 +76,7 @@ export function gcSalesCashPayableAfterPayment(
 ): string {
   const payable = parse(payableBalanceUsd, "payableBalanceUsd");
   const payment = parse(paymentUsd, "paymentUsd");
-  return money(payable.minus(payment));
+  return moneyString(payable.minus(payment));
 }
 
 /**
@@ -93,7 +88,7 @@ export function gcSalesCashConservativePayable(input: {
   datedPayableUsd: string | number;
   allPostedPayableUsd: string | number;
 }): string {
-  return money(
+  return moneyString(
     Decimal.min(
       parse(input.datedPayableUsd, "datedPayableUsd"),
       parse(input.allPostedPayableUsd, "allPostedPayableUsd")

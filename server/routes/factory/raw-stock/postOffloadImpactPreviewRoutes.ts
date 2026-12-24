@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express } from "express";
 import { requireAuth } from "../../../auth";
 import { getClientDate } from "../../../lib/dateUtils";
@@ -13,7 +14,7 @@ export function registerPostOffloadImpactPreviewRoutes(app: Express): void {
     requireAuth,
     validateRequest(previewPostOffloadChargesInput),
     async (req: import("express").Request, res: import("express").Response) => {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       const userId = String(req.session.userId || req.user?.id || "");
       const containerId = validatedInput(req, previewPostOffloadChargesInput).params.id;
 

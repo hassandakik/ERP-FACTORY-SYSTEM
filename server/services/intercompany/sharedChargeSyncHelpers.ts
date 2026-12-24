@@ -102,6 +102,7 @@ export async function sharedInvoiceDetail(invoiceId: number, identity: EditIdent
         invoiceId: invoice.id,
         externalInvoiceKey: invoice.externalInvoiceKey,
         chargeType: invoice.chargeType,
+        creditorAccountId: invoice.creditorAccountId,
         faceAmount: invoice.faceAmount,
         evidenceReference: invoice.evidenceReference,
         version: invoice.version,

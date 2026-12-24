@@ -1,4 +1,5 @@
 // Extracted from ./goldenCoastEquitySalesCashSettlement.ts
+import { moneyString } from "../../../lib/money";
 import Decimal from "decimal.js";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import { gcSalesCashPayableAfterPayment } from "../golden-coast/goldenCoastSalesCashPayable";
@@ -56,10 +57,6 @@ function decimal(value: unknown, field: string): Decimal {
   }
 }
 
-export function money(value: Decimal): string {
-  return value.toDecimalPlaces(MONEY_SCALE, Decimal.ROUND_HALF_UP).toFixed(MONEY_SCALE);
-}
-
 export function positiveMoney(value: unknown, field: string): Decimal {
   const parsed = decimal(value, field);
   if (!parsed.greaterThan(0)) {
@@ -102,7 +99,7 @@ export function planGoldenCoastEquitySalesCashSettlement(input: {
 
   if (amount.greaterThan(payable)) {
     throw new GoldenCoastEquitySalesCashError(
-      `Settlement ${money(amount)} exceeds the current GC Sales Cash payable ${money(Decimal.max(payable, 0))}`,
+      `Settlement ${moneyString(amount)} exceeds the current GC Sales Cash payable ${moneyString(Decimal.max(payable, 0))}`,
       "GC_EQUITY_SALES_CASH_EXCEEDS_PAYABLE"
     );
   }
@@ -114,17 +111,17 @@ export function planGoldenCoastEquitySalesCashSettlement(input: {
   }
   if (amount.greaterThan(equity)) {
     throw new GoldenCoastEquitySalesCashError(
-      `Settlement ${money(amount)} exceeds the available Hassan Dakik Equity balance ${money(equity)}`,
+      `Settlement ${moneyString(amount)} exceeds the available Hassan Dakik Equity balance ${moneyString(equity)}`,
       "GC_EQUITY_SALES_CASH_EXCEEDS_EQUITY"
     );
   }
 
   return {
     ...input.settlement,
-    gcSalesCashPayableBeforeUsd: money(payable),
+    gcSalesCashPayableBeforeUsd: moneyString(payable),
     gcSalesCashPayableAfterUsd: gcSalesCashPayableAfterPayment(payable.toFixed(), amount.toFixed()),
-    hassanEquityBeforeUsd: money(equity),
-    hassanEquityAfterUsd: money(equity.minus(amount)),
-    freshStartEquityCreditUsd: money(amount.times(2)),
+    hassanEquityBeforeUsd: moneyString(equity),
+    hassanEquityAfterUsd: moneyString(equity.minus(amount)),
+    freshStartEquityCreditUsd: moneyString(amount.times(2)),
   };
 }

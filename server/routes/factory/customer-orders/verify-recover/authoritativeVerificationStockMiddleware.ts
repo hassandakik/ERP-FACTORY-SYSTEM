@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, NextFunction, Request, Response } from "express";
 import rateLimit from "express-rate-limit";
 import { sql } from "drizzle-orm";
@@ -23,7 +24,7 @@ async function authoritativeVerificationStockMiddleware(req: Request, res: Respo
   if (req.method !== "GET") return next();
 
   try {
-    const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+    const companyId = resolveActiveCompanyId(req);
     if (!companyId) return next();
 
     const orderId = parseId(req.params.id);

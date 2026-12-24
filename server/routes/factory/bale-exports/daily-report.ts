@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { buildUniversalExcelWorkbook, type UniversalExcelColumn } from "@shared/universal-excel/engine";
 /**
  * factoryBaleExportRoutes: FactoryDailyReport endpoints.
@@ -25,7 +26,7 @@ import fs from "fs";
 export function registerFactoryDailyReportRoutes(app: Express) {
   app.get("/api/factory/daily-report", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const date = req.query.date as string | undefined;
@@ -62,7 +63,7 @@ export function registerFactoryDailyReportRoutes(app: Express) {
 
   app.get("/api/factory/daily-report/export", requireAuth, async (req: Request, res: Response) => {
     try {
-      const resolveCompanyId = () => req.session.factoryCompanyId || req.session.currentCompanyId;
+      const resolveCompanyId = () => resolveActiveCompanyId(req);
       const companyId = resolveCompanyId();
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const dateParam = req.query.date as string | undefined;

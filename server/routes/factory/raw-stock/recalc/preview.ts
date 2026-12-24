@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import {
   logApplyFailure,
   hasStaleFingerprint,
@@ -50,7 +51,7 @@ export function registerRawStockRecalcPreviewRoutes(app: Express) {
     requireRole(...ADMIN_ROLES),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const rows = await getRawStockRecalcPreview(companyId);
         res.json(rows);
@@ -72,7 +73,7 @@ export function registerRawStockRecalcPreviewRoutes(app: Express) {
     validateRequest(mixBatchesPreviewInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const { containerIds, includeCompletedBatches } = req.body;
         if (!Array.isArray(containerIds) || containerIds.length === 0) {

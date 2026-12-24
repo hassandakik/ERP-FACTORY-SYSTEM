@@ -18,6 +18,18 @@ export interface RegisteredRoute {
   handlers: RouteHandle[];
 }
 
+/**
+ * Express always gives a handler the request's URL, and the active company
+ * depends on it. A request double without one gets the path of its route.
+ */
+function withRouteUrl(handle: RouteHandle, path: unknown): RouteHandle {
+  if (typeof path !== "string") return handle;
+  return (req, res, next) => {
+    if (!req.originalUrl && !req.path) req.originalUrl = path;
+    return handle(req, res, next);
+  };
+}
+
 /** Every route mounted on `app`, in registration order (one entry per method). */
 export function registeredRoutes(app: Express): RegisteredRoute[] {
   const routes: RegisteredRoute[] = [];
@@ -31,7 +43,12 @@ export function registeredRoutes(app: Express): RegisteredRoute[] {
       chain.push(routeLayer.handle);
       byMethod.set(method, chain);
     }
-    for (const [method, handlers] of byMethod) routes.push({ method, path: route.path, handlers });
+    for (const [method, chain] of byMethod) {
+      const handlers = chain.map((handle, index) =>
+        index === chain.length - 1 ? withRouteUrl(handle, route.path) : handle
+      );
+      routes.push({ method, path: route.path, handlers });
+    }
   }
   return routes;
 }

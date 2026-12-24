@@ -44,6 +44,14 @@ export function useLinkedTradesEditorContentState({
   const [invoiceKey, setInvoiceKey] = useState("");
   const [invoiceEvidence, setInvoiceEvidence] = useState("");
   const [chargeType, setChargeType] = useState("freight");
+  const [freightCreditor, setFreightCreditor] = useState("default");
+  const creditorAccounts = useQuery<
+    Array<{ id: number; code: string; name: string; accountType: string; active: boolean }>
+  >({
+    queryKey: companyQueryKey(API.ledgerAccounts.picker.path, companyId),
+    queryFn: () => json(API.ledgerAccounts.picker.path),
+    enabled: companyId > 0 && isProperties && ["Owner", "Developer"].includes(selectedCompany?.role ?? ""),
+  });
   const [face, setFace] = useState("");
   const [chosen, setChosen] = useState<number[]>([]);
   const [proposal, setProposal] = useState<AllocationPreview | null>(null);
@@ -57,6 +65,7 @@ export function useLinkedTradesEditorContentState({
   const [grantScope, setGrantScope] = useState<"invoice" | "relationship">("invoice");
   useEffect(() => {
     setSelected(null);
+    setFreightCreditor("default");
     setRows([]);
     setChosen([]);
     setProposal(null);
@@ -164,6 +173,9 @@ export function useLinkedTradesEditorContentState({
         sourceCompanyId: companyId,
         invoiceKey: invoiceKey.trim(),
         chargeType,
+        ...(chargeType === "freight" && freightCreditor !== "default"
+          ? { creditorAccountId: Number(freightCreditor) }
+          : {}),
         faceAmount: face,
         evidenceReference: invoiceEvidence.trim(),
         postingDate: chargeDate,
@@ -179,6 +191,13 @@ export function useLinkedTradesEditorContentState({
       setProposal(null);
       toast({ title: "Shared invoice confirmed", description: "Every affected linked PO was updated atomically." });
       invalidateLinkedTradeLists(companyId);
+      void queryClient.invalidateQueries({
+        predicate: (query) =>
+          typeof query.queryKey[0] === "string" &&
+          /^\/api\/(containers|purchase-orders|ledger-accounts|suppliers|daybook|vouchers)(\/|\?|$)/.test(
+            query.queryKey[0]
+          ),
+      });
     },
     onError: (e: Error) => toast({ title: "Confirmation refused", description: e.message, variant: "destructive" }),
   });
@@ -222,8 +241,8 @@ export function useLinkedTradesEditorContentState({
     onSuccess: () => toast({ title: "Shared Charge Editor permission granted" }),
     onError: (e: Error) => toast({ title: "Permission not granted", description: e.message, variant: "destructive" }),
   });
-  const trades = list.data?.trades ?? [];
-  const editTrades = physicalContainerId ? activeScopedTrades : trades;
+  const trades = physicalContainerId ? activeScopedTrades : (list.data?.trades ?? []);
+  const editTrades = trades;
   const proposedTotal = proposal ? proposal.allocations.reduce((s, a) => s + toCents(manual[a.tradeId] || "0"), 0) : 0;
   const reallocatedTotal = invoice.data
     ? invoice.data.allocations.reduce((s, a) => s + toCents(newAmounts[a.tradeId] ?? a.amount), 0)
@@ -234,6 +253,9 @@ export function useLinkedTradesEditorContentState({
     chargeType,
     chosen,
     confirmMutation,
+    creditorAccounts,
+    freightCreditor,
+    setFreightCreditor,
     copy,
     detail,
     editMutation,

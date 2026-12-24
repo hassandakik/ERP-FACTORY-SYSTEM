@@ -2,6 +2,7 @@
  * The reviewed re-cost of unsold bales and open mixes (accounting audit wave
  * 11): preview → Owner confirm → apply. See services/factory/baleRecost.ts.
  */
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 
 import { requireAuth, requireRole } from "../../../auth";
@@ -28,7 +29,7 @@ const recostApplyInput = {
   }),
 } satisfies RequestSchemas;
 
-const companyOf = (req: Request) => req.session.factoryCompanyId || req.session.currentCompanyId;
+const companyOf = (req: Request) => resolveActiveCompanyId(req);
 
 export function registerBaleRecostRoutes(app: Express) {
   // Screening-only historical cost audit. Does not reprice sold bales or
@@ -56,7 +57,8 @@ export function registerBaleRecostRoutes(app: Express) {
             : typeof req.query.orderId === "string"
               ? Number(req.query.orderId)
               : NaN;
-        const hasLimitMustBe250 = () => !Number.isSafeInteger(limit) ||
+        const hasLimitMustBe250 = () =>
+          !Number.isSafeInteger(limit) ||
           !Number.isSafeInteger(offset) ||
           limit < 1 ||
           limit > 250 ||

@@ -1,4 +1,5 @@
 // Extracted from ./partnerAccounting.ts
+import { moneyString } from "./lib/money";
 import Decimal from "decimal.js";
 
 export type MoneyInput = string | number;
@@ -56,10 +57,6 @@ export function nonNegative(value: MoneyInput, fieldName: string): Decimal {
   return result;
 }
 
-export function money(value: Decimal): string {
-  return value.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2);
-}
-
 export function buildContainerReservePlan(input: {
   reserveUsd: MoneyInput;
   expectedDutyUsd: MoneyInput;
@@ -72,16 +69,16 @@ export function buildContainerReservePlan(input: {
 
   if (expectedTotal.gt(reserve)) {
     throw new Phase1AccountingValidationError(
-      `Container reserve is short by ${money(expectedTotal.minus(reserve))}; increase the reserve before allocating the remainder to savings`
+      `Container reserve is short by ${moneyString(expectedTotal.minus(reserve))}; increase the reserve before allocating the remainder to savings`
     );
   }
 
   return {
-    reserveUsd: money(reserve),
-    expectedDutyUsd: money(duty),
-    expectedTransportUsd: money(transport),
-    expectedTotalUsd: money(expectedTotal),
-    reserveHeadroomUsd: money(reserve.minus(expectedTotal)),
+    reserveUsd: moneyString(reserve),
+    expectedDutyUsd: moneyString(duty),
+    expectedTransportUsd: moneyString(transport),
+    expectedTotalUsd: moneyString(expectedTotal),
+    reserveHeadroomUsd: moneyString(reserve.minus(expectedTotal)),
   };
 }
 
@@ -97,15 +94,15 @@ export function buildFundingAllocationPlan(input: {
 
   if (savings.lt(0)) {
     throw new Phase1AccountingValidationError(
-      `Funding allocation exceeds the available balance by ${money(savings.abs())}`
+      `Funding allocation exceeds the available balance by ${moneyString(savings.abs())}`
     );
   }
 
   return {
-    fundingBalanceUsd: money(funding),
-    inventoryInTransitUsd: money(stockOtw),
-    containerReserveUsd: money(reserve),
-    savingsAvailableUsd: money(savings),
+    fundingBalanceUsd: moneyString(funding),
+    inventoryInTransitUsd: moneyString(stockOtw),
+    containerReserveUsd: moneyString(reserve),
+    savingsAvailableUsd: moneyString(savings),
   };
 }
 
@@ -122,8 +119,8 @@ export function calculateSaleEconomics(input: {
 
   return {
     quantity: quantity.toString(),
-    revenueUsd: money(revenue),
-    cogsUsd: money(cogs),
-    grossProfitUsd: money(revenue.minus(cogs)),
+    revenueUsd: moneyString(revenue),
+    cogsUsd: moneyString(cogs),
+    grossProfitUsd: moneyString(revenue.minus(cogs)),
   };
 }

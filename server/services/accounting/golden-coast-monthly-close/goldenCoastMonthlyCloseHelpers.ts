@@ -1,4 +1,5 @@
 // Extracted from ./goldenCoastMonthlyClose.ts
+import { moneyString } from "../../../lib/money";
 import Decimal from "decimal.js";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 
@@ -44,10 +45,6 @@ function decimal(value: unknown, field: string): Decimal {
   }
 }
 
-export function money(value: Decimal): string {
-  return value.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2);
-}
-
 function signedMoney(value: unknown, field: string): Decimal {
   const parsed = decimal(value, field);
   if (parsed.decimalPlaces() > 2) throw new GoldenCoastPhase11CloseError(`${field} supports at most 2 decimal places`);
@@ -90,12 +87,12 @@ export function planGoldenCoastPhase11MonthlyClose(input: {
     ...input.close,
     periodStart,
     periodEnd,
-    totalRevenueUsd: money(revenue),
-    totalCogsUsd: money(cogs),
-    totalSharedChargesUsd: money(shared),
-    manualAdjustmentUsd: money(manualAdjustment),
-    netProfitLossUsd: money(net),
-    freshStartShareUsd: money(fresh),
-    hassanShareUsd: money(hassan),
+    totalRevenueUsd: moneyString(revenue),
+    totalCogsUsd: moneyString(cogs),
+    totalSharedChargesUsd: moneyString(shared),
+    manualAdjustmentUsd: moneyString(manualAdjustment),
+    netProfitLossUsd: moneyString(net),
+    freshStartShareUsd: moneyString(fresh),
+    hassanShareUsd: moneyString(hassan),
   };
 }

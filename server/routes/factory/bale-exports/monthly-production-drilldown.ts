@@ -1,6 +1,7 @@
 /** Read-only worker and bale drill-downs for the Monthly Production Matrix.
  * All three levels use the same company/product/month/status predicate.
  */
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { requireAuth } from "../../../auth";
@@ -17,7 +18,7 @@ import { type Period, productionSource } from "./productionSource";
 
 type Row = Record<string, unknown>;
 const number = (value: unknown) => Number(value ?? 0);
-const companyFor = (req: Request) => Number(req.session.factoryCompanyId || req.session.currentCompanyId);
+const companyFor = (req: Request) => Number(resolveActiveCompanyId(req));
 
 function parsePeriod(req: Request): Period | null {
   const rawProduct = req.query.productId;

@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../../lib/parseId";
 import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
@@ -45,7 +46,7 @@ const deleteCategoryInput = {
 export function registerFactorySupplierCategoryRoutes(app: Express) {
   app.get("/api/factory/supplier-categories", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const cats = await db
         .select()
@@ -64,7 +65,7 @@ export function registerFactorySupplierCategoryRoutes(app: Express) {
     validateRequest(createCategoryInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const parsed = insertFactorySupplierCategorySchema.parse({ ...req.body, companyId });
         const [created] = await db.insert(factorySupplierCategories).values(parsed).returning();
@@ -81,7 +82,7 @@ export function registerFactorySupplierCategoryRoutes(app: Express) {
     validateRequest(updateCategoryInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const id = parseId(req.params.id);
         if (id === null) return res.status(400).json({ message: "Invalid id" });
@@ -109,7 +110,7 @@ export function registerFactorySupplierCategoryRoutes(app: Express) {
     validateRequest(deleteCategoryInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const id = parseId(req.params.id);
         if (id === null) return res.status(400).json({ message: "Invalid id" });
