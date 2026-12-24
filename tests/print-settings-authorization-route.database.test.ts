@@ -15,6 +15,14 @@ async function employeeWith(w: FactoryWorld, role: string, pages: string[]) {
     `SELECT user_id AS id FROM user_company_roles WHERE company_id = $1 AND role = $2 ORDER BY id DESC LIMIT 1`,
     [w.companyId, role]
   );
+  await w.q(
+    `INSERT INTO role_feature_permissions (company_id, role, feature_key, enabled) VALUES ($1, $2, 'mod_factory', true)`,
+    [w.companyId, role]
+  );
+  await w.q(
+    `INSERT INTO factory_user_profiles (company_id, user_id, display_name, has_factory_access) VALUES ($1, $2, 'Clerk', true)`,
+    [w.companyId, rows[0].id]
+  );
   for (const page of pages)
     await w.q(`INSERT INTO factory_user_page_access (user_id, company_id, page_key) VALUES ($1, $2, $3)`, [
       rows[0].id,
@@ -78,7 +86,7 @@ describe("live print settings authorization route", () => {
 
   it("refuses an employee who may not open any label page", () =>
     withFactoryWorld(async (w) => {
-      const employee = await employeeWith(w, "Normal User", []);
+      const employee = await employeeWith(w, "Normal User", ["factory/accounts"]);
       expect((await submit(employee, await approver(w, "Admin"))).status).toBe(403);
     }));
 
