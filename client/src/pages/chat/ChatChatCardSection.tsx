@@ -6,8 +6,22 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useChatState } from "./ChatUseChatState";
-import { EmptyState } from "@/components/ui/page-state";
+import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { voidAsync } from "@/lib/voidAsync";
+
+function EmptyThread({ load }: { load: ReturnType<typeof useChatState>["messagesLoad"] }) {
+  if (load.loading) {
+    return (
+      <div className="space-y-3">
+        {[1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-10 w-3/4" />
+        ))}
+      </div>
+    );
+  }
+  if (load.failed) return <ErrorState onAction={load.retry} actionLabel="Try again" />;
+  return <EmptyState title="No messages yet. Say hello!" className="py-8" />;
+}
 
 export function ChatCardSection({
   fileInputRef,
@@ -25,7 +39,7 @@ export function ChatCardSection({
   messageText,
   messages,
   messagesEndRef,
-  messagesLoading,
+  messagesLoad,
   pendingFile,
   removePendingFile,
   selectedUser,
@@ -48,45 +62,45 @@ export function ChatCardSection({
   | "messageText"
   | "messages"
   | "messagesEndRef"
-  | "messagesLoading"
+  | "messagesLoad"
   | "pendingFile"
   | "removePendingFile"
   | "selectedUser"
   | "selectedUserId"
   | "setClearConfirmOpen"
 >) {
-  const renderAvatarFallback = () => <div className="p-3 border-b flex items-center gap-3">
-            <div className="relative shrink-0">
-              <Avatar className="h-8 w-8">
-                <AvatarFallback className="text-xs">
-                  {selectedUser ? getInitials(selectedUser.username) : "?"}
-                </AvatarFallback>
-              </Avatar>
-              {selectedUser?.isOnline && (
-                <span className="absolute bottom-0 end-0 h-2.5 w-2.5 rounded-full bg-green-500 border-2 border-background" />
-              )}
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="font-semibold text-sm leading-tight">{selectedUser?.username}</p>
-              {selectedUser && (
-                <p
-                  className={`text-xs leading-tight ${isTyping ? "text-muted-foreground italic" : selectedUser.isOnline ? "text-success-soft-foreground" : "text-muted-foreground"}`}
-                >
-                  {isTyping ? "typing..." : formatLastSeen(selectedUser)}
-                </p>
-              )}
-            </div>
-            <Button
-              size="icon"
-              variant="ghost"
-              onClick={() => setClearConfirmOpen(true)}
-              disabled={messages.length === 0}
-              data-testid="button-clear-messages"
-              title="Clear conversation"
-            >
-              <Trash2 className="h-4 w-4 text-muted-foreground" />
-            </Button>
-          </div>;
+  const renderAvatarFallback = () => (
+    <div className="p-3 border-b flex items-center gap-3">
+      <div className="relative shrink-0">
+        <Avatar className="h-8 w-8">
+          <AvatarFallback className="text-xs">{selectedUser ? getInitials(selectedUser.username) : "?"}</AvatarFallback>
+        </Avatar>
+        {selectedUser?.isOnline && (
+          <span className="absolute bottom-0 end-0 h-2.5 w-2.5 rounded-full bg-green-500 border-2 border-background" />
+        )}
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="font-semibold text-sm leading-tight">{selectedUser?.username}</p>
+        {selectedUser && (
+          <p
+            className={`text-xs leading-tight ${isTyping ? "text-muted-foreground italic" : selectedUser.isOnline ? "text-success-soft-foreground" : "text-muted-foreground"}`}
+          >
+            {isTyping ? "typing..." : formatLastSeen(selectedUser)}
+          </p>
+        )}
+      </div>
+      <Button
+        size="icon"
+        variant="ghost"
+        onClick={() => setClearConfirmOpen(true)}
+        disabled={messages.length === 0}
+        data-testid="button-clear-messages"
+        title="Clear conversation"
+      >
+        <Trash2 className="h-4 w-4 text-muted-foreground" />
+      </Button>
+    </div>
+  );
   return (
     <Card className="flex-1 flex flex-col max-md:min-h-0 max-md:w-full max-md:min-w-0 max-md:overflow-hidden">
       {!selectedUserId ? (
@@ -103,46 +117,41 @@ export function ChatCardSection({
           {renderAvatarFallback()}
           {/* Messages area */}
           <div className="flex-1 overflow-y-auto p-4 space-y-3">
-            {messagesLoading ? (
-              <div className="space-y-3">
-                {[1, 2, 3].map((i) => (
-                  <Skeleton key={i} className="h-10 w-3/4" />
-                ))}
-              </div>
-            ) : messages.length === 0 ? (
-              <EmptyState title="No messages yet. Say hello!" className="py-8" />
+            {messages.length === 0 ? (
+              <EmptyThread load={messagesLoad} />
             ) : (
               messages.map((msg) => {
                 const isMine = msg.senderId !== selectedUserId;
                 const isImage = msg.fileType?.startsWith("image/");
-                const renderAttachment = (fileUrl: NonNullable<typeof msg.fileUrl>) => isImage ? (
-                            <a href={fileUrl} target="_blank" rel="noopener noreferrer">
-                              <img
-                                src={fileUrl}
-                                alt={msg.fileName ?? "image"}
-                                className="max-w-full rounded-md max-h-64 object-contain"
-                                data-testid={`msg-image-${msg.id}`}
-                              />
-                            </a>
-                          ) : (
-                            <a
-                              href={fileUrl}
-                              download={msg.fileName ?? "file"}
-                              className={`flex items-center gap-2 rounded-md px-2 py-1.5 text-sm ${isMine ? "bg-primary-foreground/10 hover:bg-primary-foreground/20" : "bg-background/60 hover:bg-background/80"} transition-colors`}
-                              data-testid={`msg-file-${msg.id}`}
-                            >
-                              <FileText className="h-4 w-4 shrink-0" />
-                              <span className="truncate max-w-[180px]">{msg.fileName ?? "File"}</span>
-                              {msg.fileSize && (
-                                <span
-                                  className={`text-xs shrink-0 ${isMine ? "text-primary-foreground/60" : "text-muted-foreground"}`}
-                                >
-                                  {formatFileSize(msg.fileSize)}
-                                </span>
-                              )}
-                              <Download className="h-3 w-3 shrink-0" />
-                            </a>
-                          );
+                const renderAttachment = (fileUrl: NonNullable<typeof msg.fileUrl>) =>
+                  isImage ? (
+                    <a href={fileUrl} target="_blank" rel="noopener noreferrer">
+                      <img
+                        src={fileUrl}
+                        alt={msg.fileName ?? "image"}
+                        className="max-w-full rounded-md max-h-64 object-contain"
+                        data-testid={`msg-image-${msg.id}`}
+                      />
+                    </a>
+                  ) : (
+                    <a
+                      href={fileUrl}
+                      download={msg.fileName ?? "file"}
+                      className={`flex items-center gap-2 rounded-md px-2 py-1.5 text-sm ${isMine ? "bg-primary-foreground/10 hover:bg-primary-foreground/20" : "bg-background/60 hover:bg-background/80"} transition-colors`}
+                      data-testid={`msg-file-${msg.id}`}
+                    >
+                      <FileText className="h-4 w-4 shrink-0" />
+                      <span className="truncate max-w-[180px]">{msg.fileName ?? "File"}</span>
+                      {msg.fileSize && (
+                        <span
+                          className={`text-xs shrink-0 ${isMine ? "text-primary-foreground/60" : "text-muted-foreground"}`}
+                        >
+                          {formatFileSize(msg.fileSize)}
+                        </span>
+                      )}
+                      <Download className="h-3 w-3 shrink-0" />
+                    </a>
+                  );
                 return (
                   <div
                     key={msg.id}
@@ -154,11 +163,7 @@ export function ChatCardSection({
                         isMine ? "bg-primary text-primary-foreground" : "bg-muted"
                       }`}
                     >
-                      {msg.fileUrl && (
-                        <div className="mb-1">
-                          {renderAttachment(msg.fileUrl)}
-                        </div>
-                      )}
+                      {msg.fileUrl && <div className="mb-1">{renderAttachment(msg.fileUrl)}</div>}
                       {msg.message && <p className="text-sm whitespace-pre-wrap wrap-break-word">{msg.message}</p>}
                       <div className={`flex items-center gap-1 mt-1 ${isMine ? "justify-end" : "justify-start"}`}>
                         <span className={`text-xs ${isMine ? "text-primary-foreground/70" : "text-muted-foreground"}`}>
@@ -229,6 +234,7 @@ export function ChatCardSection({
                 type="file"
                 className="hidden"
                 onChange={handleFileSelect}
+                aria-label="Attach file"
                 data-testid="input-file-upload"
               />
               <Button

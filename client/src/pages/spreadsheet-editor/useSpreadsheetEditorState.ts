@@ -7,6 +7,14 @@ import { defaultBlankSheets, fortuneToXlsx } from "./SpreadsheetEditorFortuneToX
 import { useSpreadsheetEditorData } from "./useSpreadsheetEditorData";
 import { useSpreadsheetEditorNavigation } from "./useSpreadsheetEditorNavigation";
 
+const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+async function nativeWorkbookBytes(sheets: FortuneSheet[]): Promise<ArrayBuffer> {
+  const xlsxModule = await import("xlsx-js-style");
+  const XLSX = xlsxModule.default ?? xlsxModule;
+  return XLSX.write(fortuneToXlsx(sheets, XLSX), { type: "array", bookType: "xlsx" });
+}
+
 export function useSpreadsheetEditorState() {
   const {
     sheetError,
@@ -30,7 +38,7 @@ export function useSpreadsheetEditorState() {
     openedSheet,
     rawXlsxRef,
     saveStatus,
-    saveTimerRef,
+    saveUnsavedChanges,
     seqRef,
     seqTimerRef,
     setDeleteTarget,
@@ -52,13 +60,12 @@ export function useSpreadsheetEditorState() {
     hasInteractedRef,
     openSheetId,
     saveStatus,
-    saveTimerRef,
+    saveUnsavedChanges,
     seqRef,
     seqTimerRef,
     setOpenSheetId,
     setSheetName,
     toast,
-    updateMutation,
     workbookRef,
   });
   const { confirmRename, handleDownload, initialData, startRename } = useSpreadsheetEditorRenameAndDownload({
@@ -151,25 +158,16 @@ function useSpreadsheetEditorRenameAndDownload({
             ? d
             : [];
 
-    if (rawXlsxRef.current) {
-      // Excel mode: sync Fortune Sheet edits back into the original workbook,
-      // preserving advanced features (tables, condFmt, data validation, named ranges)
-      try {
-        const buf = await syncFortuneToXlsx(rawXlsxRef.current, currentSheets);
-        const blob = new Blob([buf], {
-          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        });
-        downloadBlob(blob, `${sheetName}.xlsx`);
-      } catch {
-        toast({ title: "Export failed", variant: "destructive" });
-      }
-    } else {
-      // Native mode: existing xlsx-js-style export path (unchanged)
-      if (!currentSheets.length) return;
-      const xlsxModule = await import("xlsx-js-style");
-      const XLSX = xlsxModule.default ?? xlsxModule;
-      const wb = fortuneToXlsx(currentSheets, XLSX);
-      XLSX.writeFile(wb, `${sheetName}.xlsx`);
+    if (!rawXlsxRef.current && !currentSheets.length) return;
+    try {
+      // Excel mode: sync Fortune Sheet edits back into the original workbook, preserving
+      // advanced features (tables, condFmt, data validation, named ranges).
+      const bytes = rawXlsxRef.current
+        ? await syncFortuneToXlsx(rawXlsxRef.current, currentSheets)
+        : await nativeWorkbookBytes(currentSheets);
+      downloadBlob(new Blob([bytes], { type: XLSX_MIME }), `${sheetName}.xlsx`);
+    } catch {
+      toast({ title: "Export failed", variant: "destructive" });
     }
   };
 

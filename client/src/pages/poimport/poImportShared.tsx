@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 import type { Supplier } from "@shared/schema";
 
 export interface SupplierComboboxProps {
+  /** For the field's own `<Label htmlFor>`. */
+  id?: string;
   value: string;
   onValueChange: (value: string) => void;
   suppliers: Supplier[];
@@ -106,6 +108,7 @@ export type POImportPayload = POImportPreview & {
 };
 
 export function SupplierCombobox({
+  id,
   value,
   onValueChange,
   suppliers,
@@ -115,12 +118,17 @@ export function SupplierCombobox({
   hasError = false,
 }: SupplierComboboxProps) {
   const [open, setOpen] = useState(false);
-  const selectedSupplier = suppliers.find((supplier) => supplier.id.toString() === value);
+  const buttonText = () => {
+    if (isLoading) return "Loading suppliers...";
+    if (hasError) return "Unable to load suppliers";
+    return suppliers.find((supplier) => supplier.id.toString() === value)?.legalName ?? placeholder;
+  };
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
+          id={id}
           variant="outline"
           role="combobox"
           aria-expanded={open}
@@ -128,17 +136,11 @@ export function SupplierCombobox({
           data-testid={testId}
           disabled={isLoading || hasError}
         >
-          {isLoading
-            ? "Loading suppliers..."
-            : hasError
-              ? "Unable to load suppliers"
-              : selectedSupplier
-                ? selectedSupplier.legalName
-                : placeholder}
+          {buttonText()}
           <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-full p-0" align="start">
+      <PopoverContent className="w-full p-0" align="start" aria-label={placeholder}>
         <Command>
           <CommandInput placeholder="Search suppliers..." />
           <CommandList>

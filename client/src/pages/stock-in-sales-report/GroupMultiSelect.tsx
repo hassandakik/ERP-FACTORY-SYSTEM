@@ -26,30 +26,29 @@ export function GroupMultiSelect({
           <ChevronDown className="h-4 w-4 opacity-60" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-72 p-2" align="start">
+      <PopoverContent className="w-72 p-2" align="start" aria-label="All stock groups">
         <div className="max-h-72 space-y-1 overflow-y-auto">
-          <button
-            type="button"
-            className="flex w-full items-center gap-2 rounded-sm px-2 py-2 text-start text-sm hover:bg-muted"
-            onClick={() => onChange([])}
-          >
-            <Checkbox checked={selectedIds.length === 0} className="pointer-events-none" />
+          <label className="flex w-full items-center gap-2 rounded-sm px-2 py-2 text-start text-sm hover:bg-muted">
+            <Checkbox checked={selectedIds.length === 0} onCheckedChange={() => onChange([])} />
             <span className="font-medium">All stock groups</span>
-          </button>
+          </label>
           <div className="border-t" />
           {groups.map((group) => {
             const id = String(group.id);
             const checked = selectedIds.includes(id);
             return (
-              <button
-                type="button"
+              <label
                 key={group.id}
                 className="flex w-full items-center gap-2 rounded-sm px-2 py-2 text-start text-sm hover:bg-muted"
-                onClick={() => onChange(checked ? selectedIds.filter((value) => value !== id) : [...selectedIds, id])}
               >
-                <Checkbox checked={checked} className="pointer-events-none" />
+                <Checkbox
+                  checked={checked}
+                  onCheckedChange={() =>
+                    onChange(checked ? selectedIds.filter((value) => value !== id) : [...selectedIds, id])
+                  }
+                />
                 <span>{group.name}</span>
-              </button>
+              </label>
             );
           })}
         </div>

@@ -6,7 +6,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "../components/EmptyState";
 import { useBaleProductsView1State, type Model } from "./useBaleProductsView1State";
 import { BaleProductsView1Section } from "./BaleProductsView1Section";
-import { BaleProductsGroupedTable } from "./BaleProductsGroupedTable";
 import { BaleProductsFlatTable } from "./BaleProductsFlatTable";
 
 export function BaleProductsView1(props: { model: Model; showColors: boolean }) {
@@ -19,15 +18,12 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
     categories,
     categoryMap,
     colorUpdateMutation,
-    condensedView,
     designColors,
     distinctWeights,
-    expandedGroups,
     filterCategoryId,
     filterSource,
     sources,
     filterWeight,
-    groupedProducts,
     hiddenProducts,
     hiddenTotalCount,
     hiddenHeaders,
@@ -53,35 +49,16 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
     showHidden,
     showNoColor,
     showZeroPrice,
-    toggleGroup,
     toggleSelectAll,
     toggleSelectId,
   } = useBaleProductsView1State(props);
-  const renderBaleProductsGroupedTable = () => isLoading ? (
+  const renderBaleProductsGroupedTable = () =>
+    isLoading ? (
       <div className="space-y-2">
         <Skeleton className="h-12 w-full" />
         <Skeleton className="h-12 w-full" />
         <Skeleton className="h-12 w-full" />
       </div>
-    ) : condensedView ? (
-      groupedProducts.length > 0 ? (
-        <BaleProductsGroupedTable
-          hideAvgRate={hideAvgRate}
-          hideSellingPriceBP={hideSellingPriceBP}
-          mhd={mhd}
-          groupedProducts={groupedProducts}
-          toggleGroup={toggleGroup}
-          selectedIds={selectedIds}
-          toggleSelectAll={toggleSelectAll}
-          expandedGroups={expandedGroups}
-          categoryMap={categoryMap}
-          toggleSelectId={toggleSelectId}
-          canEditProducts={canEditProducts}
-          setEditingProduct={setEditingProduct}
-        />
-      ) : (
-        <EmptyState onCreateClick={openCreateDialog} />
-      )
     ) : activeProducts && activeProducts.length > 0 ? (
       <BaleProductsFlatTable
         activeProducts={activeProducts}
@@ -195,6 +172,7 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
                       <Checkbox
                         checked={selectedIds.has(product.id)}
                         onCheckedChange={() => toggleSelectId(product.id)}
+                        aria-label={product.name}
                         data-testid={`checkbox-hidden-product-${product.id}`}
                       />
                     </TableCell>
@@ -258,7 +236,9 @@ function renderSelectAll(
         <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
           <span className="flex items-center gap-1">{hiddenHeaders.render("source", "desktop")}</span>
         </TableHead>
-        <TableHead className="w-[100px]"></TableHead>
+        <TableHead className="w-[100px]">
+          <span className="sr-only">Actions</span>
+        </TableHead>
       </TableRow>
     </TableHeader>
   );

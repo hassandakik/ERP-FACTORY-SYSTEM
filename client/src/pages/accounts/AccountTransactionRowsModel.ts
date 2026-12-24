@@ -1,5 +1,5 @@
 // Extracted from ./AccountTransactionRows.tsx
-import type { Account, Transaction } from "./accountTypes";
+import type { Transaction } from "./accountTypes";
 import type { ReactNode } from "react";
 
 export const HISTORICAL_REFERENCE_TYPE = "Historical PO Reference";
@@ -27,7 +27,6 @@ export interface AccountTransactionRowsProps {
   appMode: string;
   openingBalance: number;
   closingBalance: number;
-  selectedAccount: Account;
   formatDisplayDate: (date: Date | string) => string;
   showCustomerDestination?: boolean;
   destinationFilter?: string;

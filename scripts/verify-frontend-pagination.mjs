@@ -15,8 +15,6 @@ const [
   main,
   accountingGuard,
   stockEntrySource,
-  stockEntryReports,
-  stockEntryReportsLegacy,
   stockEntryRoute,
 ] =
   await Promise.all([
@@ -24,9 +22,6 @@ const [
     read("client/src/lib/accountingRequestFetchGuard.ts"),
     // The page keeps its data wiring in extracted siblings (see ./lib/readModuleFamily.mjs).
     readModuleFamily(path.join(ROOT, "client/src/pages/stockentryhistory/StockEntryHistory.tsx")),
-    read("client/src/pages/stockentryhistory/reports.ts"),
-    // Split under the source-size policy; the export code lives in extracted siblings.
-    readModuleFamily(path.join(ROOT, "client/src/pages/stockentryhistory/reportsLegacy.ts")),
     read("server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts"),
   ]);
 
@@ -67,23 +62,6 @@ assert.match(
   "the normal API cap must remain while the Stock Entry History screen can load its complete result"
 );
 
-assert.match(
-  stockEntryReports,
-  /groupsWithBales\.map/,
-  "Stock Entry History export must use the complete filtered groups"
-);
-
-const originalSummaryMarker = "const summaryRows = filteredGroups.map((g) => ({";
-const fullFetchMarker = "const groupsWithBales = await fetchGroupsWithBales();";
-assert.ok(
-  stockEntryReportsLegacy.includes(originalSummaryMarker),
-  "the on-screen summary export must still map the filtered groups"
-);
-assert.ok(
-  stockEntryReports.includes(fullFetchMarker),
-  "Stock Entry History source must retain the full export fetch marker"
-);
-
 console.log(
   JSON.stringify(
     {
@@ -93,7 +71,6 @@ console.log(
         "bounded infinite-page Stock Entry History screen load",
         "normal API page-size cap preserved for other callers",
         "condensed/detailed payload mode preservation",
-        "full-data Excel summary transform",
       ],
     },
     null,

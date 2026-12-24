@@ -268,8 +268,8 @@ export async function getFinancialRatios(
     ratios: {
       grossProfitMargin: percentOf(grossProfit, totalSales),
       netProfitMargin: percentOf(netProfit, totalIncome),
-      currentRatio: totalLiabilities.isPositive() ? totalAssets.div(totalLiabilities).toNumber() : 0,
-      debtToEquity: totalEquity.isPositive() ? totalLiabilities.div(totalEquity).toNumber() : 0,
+      currentRatio: totalLiabilities.gt(0) ? totalAssets.div(totalLiabilities).toNumber() : 0,
+      debtToEquity: totalEquity.gt(0) ? totalLiabilities.div(totalEquity).toNumber() : 0,
     },
     underlying: {
       totalIncome: totalIncome.toNumber(),

@@ -6,8 +6,8 @@ import { normalizeSearchText } from "@shared/searchNormalization";
  * derivation, the ledger/bank/WhatsApp mutations, the two edit forms and the
  * voucher navigation map. Views render this model and nothing else.
  */
-import { useMemo, useEffect } from "react";
-import { insertBankAccountSchema, updateLedgerAccountSchema } from "@shared/schema";
+import { useMemo } from "react";
+import { updateLedgerAccountSchema } from "@shared/schema";
 import { Account } from "../accounts/accountTypes";
 import { readNotInLedger } from "./NotInLedgerSection";
 import { buildAccountStatementTabUrl, openAccountVoucherTab } from "./accountStatementNavigation";
@@ -92,25 +92,6 @@ export function useAccountsLegacyModel() {
     void openAccountVoucherTab(st.d.modePrefix, v);
   };
 
-  // Populate bank form fields whenever a bank account is selected for editing.
-  useEffect(() => {
-    if (st.d.bankToEdit) {
-      const openingBalanceSide = insertBankAccountSchema.shape.openingBalanceSide.safeParse(
-        st.d.bankToEdit.openingBalanceSide ?? "Dr"
-      );
-      st.d.bankForm.reset({
-        code: st.d.bankToEdit.code ?? "",
-        name: st.d.bankToEdit.name ?? "",
-        bankName: st.d.bankToEdit.bankName ?? "",
-        accountNumber: st.d.bankToEdit.accountNumber ?? "",
-        routingCode: st.d.bankToEdit.routingCode ?? "",
-        openingBalance: st.d.bankToEdit.openingBalance ?? "0",
-        openingBalanceSide: openingBalanceSide.success ? openingBalanceSide.data : "Dr",
-      });
-    } else {
-      st.d.bankForm.reset();
-    }
-  }, [st.d.bankForm, st.d.bankToEdit]);
   const alterAccountType = st.d.editForm.watch("accountType") as string | undefined;
 
   /** Opens the alter/edit dialog pre-filled from an account table row. */
@@ -198,21 +179,6 @@ export function useAccountsLegacyModel() {
     setFindQuery: st.d.setFindQuery,
     debouncedFindQuery: st.d.debouncedFindQuery,
     // dialogs / forms
-    accountToEdit: st.d.accountToEdit,
-    setAccountToEdit: st.d.setAccountToEdit,
-    supplierToEdit: st.d.supplierToEdit,
-    setSupplierToEdit: st.d.setSupplierToEdit,
-    customerToEdit: st.d.customerToEdit,
-    setCustomerToEdit: st.d.setCustomerToEdit,
-    employeeToEdit: st.d.employeeToEdit,
-    setEmployeeToEdit: st.d.setEmployeeToEdit,
-    bankToEdit: st.d.bankToEdit,
-    setBankToEdit: st.d.setBankToEdit,
-    bankForm: st.d.bankForm,
-    onBankSubmit: st.onBankSubmit,
-    handleDeleteBankAccount: st.handleDeleteBankAccount,
-    pendingDelete: st.d.pendingDelete,
-    setPendingDelete: st.d.setPendingDelete,
     editForm: st.d.editForm,
     alterAccountType,
     alterSelectedAccount: st.d.alterSelectedAccount,
@@ -245,13 +211,9 @@ export function useAccountsLegacyModel() {
     bulkDeleteMutation: st.d.bulkDeleteMutation,
     deleteLedgerMutation: st.d.deleteLedgerMutation,
     updateLedgerMutation: st.d.updateLedgerMutation,
-    updateBankMutation: st.d.updateBankMutation,
-    deleteBankMutation: st.d.deleteBankMutation,
-    createBankMutation: st.d.createBankMutation,
     saveWaRuleMutation: st.saveWaRuleMutation,
     sendWaStatementMutation: st.sendWaStatementMutation,
     canChangeExistingRecords: st.d.recordChanges.allowed,
-    canCreateBankAccount: st.d.canCreateBankAccount,
   };
 }
 

@@ -69,7 +69,7 @@ describe("containers OTW PDF generator", () => {
     expect(result.buffer.subarray(0, 4).toString()).toBe("%PDF");
     expect(result.buffer.length).toBeGreaterThan(1500);
     expect(harness.poolQuery).toHaveBeenCalledTimes(1);
-    expect(String(harness.poolQuery.mock.calls[0][0])).toContain("WHERE c.status NOT IN");
+    expect(String(harness.poolQuery.mock.calls[0][0])).toContain("WHERE UPPER(c.status) NOT IN");
   });
 
   it("renders an empty report without failing", async () => {

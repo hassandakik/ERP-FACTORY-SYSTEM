@@ -193,7 +193,11 @@ describe("price simulator", () => {
       report: reportOf("price-simulator", { baseline: { ...baseline, ...changes }, destinations: ["Beira", "Durban"] }),
       api: (api) => serveScenarios(api, "price-simulator", rows),
     });
-  const items = () => screen.findByTestId("table-items");
+  const items = async () => {
+    fireEvent.click(await screen.findByTestId("tab-items"));
+    return screen.findByTestId("table-items");
+  };
+  const results = () => screen.findByTestId("table-results");
 
   it("changes one category's price and quantity, then the exchange rate, then costs", async () => {
     const page = open();
@@ -230,13 +234,13 @@ describe("price simulator", () => {
 
   it("does not invent a cost when raw material has none", async () => {
     open({ materialCost: null });
-    await items();
+    await results();
     expect(screen.getByTestId("kpi-profit")).toHaveTextContent("Not enough data");
   });
 
   it("asks for the chosen price list, and only once its destination is chosen", async () => {
     const page = open();
-    await items();
+    await results();
     await choose(page, "Price basis", "Selling price");
     await waitFor(() => expect(asked(page, "price-simulator/report").at(-1)).toMatchObject({ basis: "selling" }));
     await choose(page, "Price basis", "Destination price list");
@@ -262,7 +266,7 @@ describe("price simulator", () => {
       expensePercent: 0,
     };
     const page = open({}, [{ id: 5, name: "Old plan", payload }]);
-    await items();
+    await results();
     await choose(page, "Compare scenarios", "Old plan");
     await page.user.keyboard("{Escape}");
     expect(cellsOf("Old plan", screen.getByTestId("table-results"))[1]).toBe("$1,800.00");

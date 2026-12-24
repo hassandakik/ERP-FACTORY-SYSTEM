@@ -1,8 +1,7 @@
 // Extracted from ./CashBankReconciliation.tsx to keep that module under the source-size cap.
+import { LabelledInput } from "@/components/ui/labelled-input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useCashBankReconciliationState } from "./useCashBankReconciliationState";
 
 export function CashBankReconciliationCardSection({
@@ -30,70 +29,64 @@ export function CashBankReconciliationCardSection({
           Date, Debit, Credit. Date format YYYY-MM-DD or DD/MM/YYYY. Maximum 5,000 lines.
         </p>
         <div className="grid gap-3 sm:grid-cols-3">
-          <div>
-            <Label>Currency</Label>
-            <Input
-              maxLength={3}
-              value={form.currency}
-              onChange={(e) => {
-                setForm((x) => ({ ...x, currency: e.target.value.toUpperCase() }));
-                setPreview(null);
-              }}
-            />
-          </div>
-          <div>
-            <Label>Period start</Label>
-            <Input
-              type="date"
-              value={form.periodStart}
-              onChange={(e) => {
-                setForm((x) => ({ ...x, periodStart: e.target.value }));
-                setPreview(null);
-              }}
-            />
-          </div>
-          <div>
-            <Label>Period end</Label>
-            <Input
-              type="date"
-              value={form.periodEnd}
-              onChange={(e) => {
-                setForm((x) => ({ ...x, periodEnd: e.target.value }));
-                setPreview(null);
-              }}
-            />
-          </div>
-          <div>
-            <Label>Statement opening balance</Label>
-            <Input
-              value={form.openingBalance}
-              onChange={(e) => {
-                setForm((x) => ({ ...x, openingBalance: e.target.value }));
-                setPreview(null);
-              }}
-            />
-          </div>
-          <div>
-            <Label>Statement closing balance</Label>
-            <Input
-              value={form.closingBalance}
-              onChange={(e) => {
-                setForm((x) => ({ ...x, closingBalance: e.target.value }));
-                setPreview(null);
-              }}
-            />
-          </div>
-          <div>
-            <Label>Statement file</Label>
-            <Input
-              type="file"
-              accept=".csv,.xlsx"
-              onChange={(e) => {
-                setFile(e.target.files?.[0] ?? null);
-                setPreview(null);
-              }}
-            />
-          </div>
+          <LabelledInput
+            wrapperClassName=""
+            label="Currency"
+            maxLength={3}
+            value={form.currency}
+            onChange={(e) => {
+              setForm((x) => ({ ...x, currency: e.target.value.toUpperCase() }));
+              setPreview(null);
+            }}
+          />
+          <LabelledInput
+            wrapperClassName=""
+            label="Period start"
+            type="date"
+            value={form.periodStart}
+            onChange={(e) => {
+              setForm((x) => ({ ...x, periodStart: e.target.value }));
+              setPreview(null);
+            }}
+          />
+          <LabelledInput
+            wrapperClassName=""
+            label="Period end"
+            type="date"
+            value={form.periodEnd}
+            onChange={(e) => {
+              setForm((x) => ({ ...x, periodEnd: e.target.value }));
+              setPreview(null);
+            }}
+          />
+          <LabelledInput
+            wrapperClassName=""
+            label="Statement opening balance"
+            value={form.openingBalance}
+            onChange={(e) => {
+              setForm((x) => ({ ...x, openingBalance: e.target.value }));
+              setPreview(null);
+            }}
+          />
+          <LabelledInput
+            wrapperClassName=""
+            label="Statement closing balance"
+            value={form.closingBalance}
+            onChange={(e) => {
+              setForm((x) => ({ ...x, closingBalance: e.target.value }));
+              setPreview(null);
+            }}
+          />
+          <LabelledInput
+            wrapperClassName=""
+            label="Statement file"
+            type="file"
+            accept=".csv,.xlsx"
+            onChange={(e) => {
+              setFile(e.target.files?.[0] ?? null);
+              setPreview(null);
+            }}
+          />
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" disabled={busy || !file} onClick={() => previewMutation.mutate()}>

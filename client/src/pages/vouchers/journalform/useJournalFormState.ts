@@ -1,13 +1,14 @@
 // Extracted from ./useJournalFormModel.tsx to keep that module under the source-size cap.
+import { journalAccountOptions } from "./journalAccountOptions";
 import { useEffect, useMemo, useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
 import { format } from "date-fns";
 import { useZmwVoucherRate } from "@/hooks/useZmwVoucherRate";
-import type { CombinedAccount } from "@/components/AccountAutocomplete";
 import { useFormDraft } from "@/hooks/useFormDraft";
 import type { JournalFormData, JournalFormProps } from "./types";
 import { journalFormSchema } from "./utils";
+import { draftData, draftWithCurrency, voucherMoney } from "../voucherMoney";
 import { useJournalFormSetup } from "./useJournalFormSetup";
 
 export function isOfflineQueued(error: unknown): boolean {
@@ -50,7 +51,6 @@ export function useJournalFormState(props: JournalFormProps) {
     setLocation,
     formatAmount,
     preferredCurrency,
-    convertToUSD,
     transactionRate,
     setTransactionRate,
     journalEffectiveDate,
@@ -87,82 +87,31 @@ export function useJournalFormState(props: JournalFormProps) {
     if (voucherIdToEdit) setAccountPickersNeeded(true);
   }, [voucherIdToEdit, setAccountPickersNeeded]);
 
-  const allAccounts = useMemo<CombinedAccount[]>(() => {
-    const accounts: CombinedAccount[] = [
-      ...ledgerAccounts.map((account) => ({
-        type: "ledger" as const,
-        id: account.id,
-        name: account.name,
-        code: account.code,
-      })),
-      ...bankAccounts.map((account) => ({
-        type: "bank" as const,
-        id: account.id,
-        name: account.bankName,
-        code: account.accountNumber,
-      })),
-      ...suppliers.map((supplier) => ({
-        type: "supplier" as const,
-        id: supplier.id,
-        name: supplier.legalName,
-        code: supplier.code,
-      })),
-      ...supplierSearchResults
-        .filter((supplier) => !suppliers.find((existing) => existing.id === supplier.id))
-        .map((supplier) => ({
-          type: "supplier" as const,
-          id: supplier.id,
-          name: supplier.legalName,
-          code: supplier.code,
-        })),
-      ...employees.map((employee) => ({
-        type: "employee" as const,
-        id: employee.id,
-        name: `${employee.firstName} ${employee.lastName}`,
-        code: employee.code,
-        openingBalance: employee.openingBalance,
-      })),
-      ...fixedAssets.map((asset) => ({
-        type: "fixedAsset" as const,
-        id: asset.id,
-        name: asset.name,
-        code: asset.code,
-        openingBalance: asset.openingBalance,
-      })),
-      ...customers.map((customer) => ({
-        type: "customer" as const,
-        id: customer.id,
-        name: customer.legalName,
-        code: customer.code,
-        openingBalance: customer.openingBalance,
-      })),
-      ...customerSearchResults
-        .filter((customer) => !customers.find((existing) => existing.id === customer.id))
-        .map((customer) => ({
-          type: "customer" as const,
-          id: customer.id,
-          name: customer.legalName,
-          code: customer.code,
-        })),
-      ...factorySuppliersList.map((supplier) => ({
-        type: "factorySupplier" as const,
-        id: supplier.id,
-        name: supplier.name,
-        code: String(supplier.id),
-      })),
-    ];
-    return accounts.sort((left, right) => (left.name || "").localeCompare(right.name || ""));
-  }, [
-    ledgerAccounts,
-    bankAccounts,
-    suppliers,
-    supplierSearchResults,
-    employees,
-    fixedAssets,
-    customers,
-    customerSearchResults,
-    factorySuppliersList,
-  ]);
+  const allAccounts = useMemo(
+    () =>
+      journalAccountOptions({
+        ledgerAccounts,
+        bankAccounts,
+        suppliers,
+        supplierSearchResults,
+        employees,
+        fixedAssets,
+        customers,
+        customerSearchResults,
+        factorySuppliersList,
+      }),
+    [
+      ledgerAccounts,
+      bankAccounts,
+      suppliers,
+      supplierSearchResults,
+      employees,
+      fixedAssets,
+      customers,
+      customerSearchResults,
+      factorySuppliersList,
+    ]
+  );
 
   const journalForm = useForm<JournalFormData>({
     resolver: zodResolver(journalFormSchema),
@@ -187,6 +136,7 @@ export function useJournalFormState(props: JournalFormProps) {
         : null
       : datedZmwRate;
   const postingRate = selectedCurrency === "ZMW" ? lockedJournalRate : transactionRate;
+  const money = voucherMoney(selectedCurrency, postingRate);
   const totalDebit = journalEntries.reduce(
     (sum, entry) => sum + (entry.type === "DR" ? parseFloat(entry.amount) || 0 : 0),
     0
@@ -212,10 +162,12 @@ export function useJournalFormState(props: JournalFormProps) {
   // must not re-render every row just to feed the draft autosave.
   useEffect(() => {
     if (voucherIdToEdit) return;
-    scheduleJournalSave(journalForm.getValues());
-    const subscription = journalForm.watch(() => scheduleJournalSave(journalForm.getValues()));
+    scheduleJournalSave(draftWithCurrency(journalForm.getValues(), selectedCurrency));
+    const subscription = journalForm.watch(() =>
+      scheduleJournalSave(draftWithCurrency(journalForm.getValues(), selectedCurrency))
+    );
     return () => subscription.unsubscribe();
-  }, [journalForm, scheduleJournalSave, voucherIdToEdit]);
+  }, [journalForm, scheduleJournalSave, voucherIdToEdit, selectedCurrency]);
 
   const [activeJournalRow, setActiveJournalRowState] = useState<number | null>(null);
   return {
@@ -225,7 +177,6 @@ export function useJournalFormState(props: JournalFormProps) {
     appendJournal,
     bankAccounts,
     bankAccountsFetched,
-    convertToUSD,
     customers,
     customersFetched,
     discardJournalDraft,
@@ -236,7 +187,7 @@ export function useJournalFormState(props: JournalFormProps) {
     hasJournalDraft,
     hydratedVoucherIdRef,
     isPOS,
-    journalDraft,
+    journalDraft: draftData(journalDraft?.data, selectedCurrency),
     journalDraftAge,
     journalEffectiveDate,
     journalEntries,
@@ -246,6 +197,7 @@ export function useJournalFormState(props: JournalFormProps) {
     ledgerAccountsFetched,
     modeApiRequest,
     modePrefix,
+    money,
     postingRate,
     removeJournal,
     selectedCompany,

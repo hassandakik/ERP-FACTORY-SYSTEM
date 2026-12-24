@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, type RefObject } from "react";
+import { useCallback, useEffect, useRef, type RefObject } from "react";
 import { Minus, Percent, Plus, ScanLine, ShoppingCart, Trash2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ import { retailUnitsRemaining } from "./useRetailCartState";
 import type { RetailPricedLinePreview } from "./retailTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
-import { RetailPosItemRows } from "./RetailPosItemRows";
+import { RetailPickerResults } from "./RetailPosItemRows";
 
 interface RetailErpPosSaleGridProps {
   cart: CartLine[];
@@ -176,6 +176,8 @@ interface RetailErpPosItemPickerProps {
   scanInputRef: RefObject<HTMLInputElement | null>;
   loading: boolean;
   hasLocation: boolean;
+  /** Set when the items could not be loaded. */
+  onRetry?: () => void;
   lastScan: ScanOutcome | null;
 }
 
@@ -192,11 +194,11 @@ export function RetailErpPosItemPicker({
   scanInputRef,
   loading,
   hasLocation,
+  onRetry,
   lastScan,
 }: RetailErpPosItemPickerProps) {
   const { t } = useModuleTranslation(posCatalog);
 
-  const availableCount = useMemo(() => items.filter((item) => item.quantity > 0).length, [items]);
   // Typing in the search box re-renders the picker per keystroke; the rows only
   // change with the result list or the cart, so they receive a stable pick callback.
   const onPickRef = useRef(onPick);
@@ -243,22 +245,14 @@ export function RetailErpPosItemPicker({
         </form>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" aria-live="polite">
-        {!hasLocation ? (
-          <div className="p-5 text-sm text-muted-foreground">
-            {t("pos.retailErpPosWorkspace.selectASellingLocationToLoad")}
-          </div>
-        ) : loading ? (
-          <div className="p-5 text-sm text-muted-foreground">{t("pos.retailErpPosWorkspace.loadingVariants")}</div>
-        ) : (
-          <>
-            <RetailPosItemRows items={items} cart={cart} onPick={pick} />
-            {!availableCount && (
-              <div className="p-5 text-sm text-muted-foreground">
-                {t("pos.retailErpPosWorkspace.noMatchingRetailVariants")}
-              </div>
-            )}
-          </>
-        )}
+        <RetailPickerResults
+          items={items}
+          cart={cart}
+          onPick={pick}
+          loading={loading}
+          hasLocation={hasLocation}
+          onRetry={onRetry}
+        />
       </div>
       {lastScan && (
         <div className="max-h-52 overflow-y-auto border-t p-2">

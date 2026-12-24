@@ -1,5 +1,5 @@
 // Extracted from ./useFactoryContainerLoadingScanModel.ts to keep that module under the source-size cap.
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import type { ProformaCapacitySnapshot } from "@/lib/proformaCapacity";
@@ -153,23 +153,15 @@ export function useFactoryContainerLoadingScanData() {
     staleTime: 30_000,
   });
 
-  // When resuming: restore customer/location and show last scanned popup
-  useEffect(() => {
-    if (isResuming && orderDetail && !selectedCustomerId) {
-      setSelectedCustomerId(String(orderDetail.customerId));
-      setSelectedLocationId(String(orderDetail.locationId || ""));
-      setLoadingNote(orderDetail.containerNotes || "");
-      setTimeout(() => scannerRef.current?.focus(), 200);
-    }
-  }, [
+  useRestoreResumedOrder({
     isResuming,
     orderDetail,
-    selectedCustomerId,
+    orderId,
     setSelectedCustomerId,
     setSelectedLocationId,
     setLoadingNote,
     scannerRef,
-  ]);
+  });
   return {
     activeProformas,
     baleRemovals,
@@ -255,4 +247,38 @@ export function useFactoryContainerLoadingScanData() {
     tr,
     viewMode,
   };
+}
+
+/**
+ * When resuming: fill the setup card from the order, once per order, so the scans
+ * use the order's own location even when another customer was being set up.
+ */
+function useRestoreResumedOrder({
+  isResuming,
+  orderDetail,
+  orderId,
+  setSelectedCustomerId,
+  setSelectedLocationId,
+  setLoadingNote,
+  scannerRef,
+}: Pick<
+  ReturnType<typeof useFactoryContainerLoadingScanUiState>,
+  | "isResuming"
+  | "orderDetail"
+  | "orderId"
+  | "setSelectedCustomerId"
+  | "setSelectedLocationId"
+  | "setLoadingNote"
+  | "scannerRef"
+>) {
+  const restoredOrderId = useRef<number | null>(null);
+  useEffect(() => {
+    if (!orderId) restoredOrderId.current = null;
+    if (!isResuming || !orderDetail || restoredOrderId.current === orderId) return;
+    restoredOrderId.current = orderId;
+    setSelectedCustomerId(String(orderDetail.customerId));
+    setSelectedLocationId(String(orderDetail.locationId || ""));
+    setLoadingNote(orderDetail.containerNotes || "");
+    setTimeout(() => scannerRef.current?.focus(), 200);
+  }, [isResuming, orderDetail, orderId, setSelectedCustomerId, setSelectedLocationId, setLoadingNote, scannerRef]);
 }

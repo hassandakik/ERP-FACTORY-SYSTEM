@@ -13,7 +13,7 @@ export function useAccountMigrationState() {
   const [destCompanyId, setDestCompanyId] = useState<string>("");
   const [selectedAccountIds, setSelectedAccountIds] = useState<number[]>([]);
   const [preview, setPreview] = useState<PreviewResult | null>(null);
-  const [freightHandoverMode,setFreightHandoverMode]=useState(false);
+  const [freightHandoverMode, setFreightHandoverMode] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [undoTarget, setUndoTarget] = useState<PendingMigration | null>(null);
 
@@ -80,11 +80,7 @@ export function useAccountMigrationState() {
       }
       // Keep only well-formed rows: a malformed payload must not crash the page.
       const data: unknown = await res.json();
-      return Array.isArray(data)
-        ? (data.filter(
-            (row) => row && typeof row === "object" && Array.isArray((row as PendingMigration).accounts)
-          ) as PendingMigration[])
-        : [];
+      return Array.isArray(data) ? data.filter(isPendingMigration) : [];
     },
     staleTime: 0,
   });
@@ -99,11 +95,11 @@ export function useAccountMigrationState() {
         accountIds: selectedAccountIds,
         srcCompanyId: parseInt(srcCompanyId),
         destCompanyId: parseInt(destCompanyId),
-        ...(freightHandoverMode?{mode:"properties-freight-handover"}:{}),
+        ...(freightHandoverMode ? { mode: "properties-freight-handover" } : {}),
       });
       return res.json() as Promise<PreviewResult>;
     },
-    onSuccess: (data) => setPreview(data),
+    onSuccess: (data) => matchesSelection(data, srcCompanyId, destCompanyId, selectedAccountIds) && setPreview(data),
     onError: (err: Error) => {
       if ((err as { _handledGlobally?: boolean })?._handledGlobally) return;
       toast({ title: "Preview failed", description: err.message, variant: "destructive" });
@@ -116,7 +112,7 @@ export function useAccountMigrationState() {
         accountIds: selectedAccountIds,
         srcCompanyId: parseInt(srcCompanyId),
         destCompanyId: parseInt(destCompanyId),
-        ...(preview?.freightHandover?{expectedFreightHandoverDigest:preview.freightHandover.digest}:{}),
+        ...(preview?.freightHandover ? { expectedFreightHandoverDigest: preview.freightHandover.digest } : {}),
       });
       return res.json() as Promise<ExecuteResult>;
     },
@@ -131,7 +127,9 @@ export function useAccountMigrationState() {
       const count = data.accounts.length;
       toast({
         title: "Migration complete",
-        description: data.freightHandover?`Freight account carried to Properties. Audit #${data.auditEventId}, ${data.tradeIds?.length??0} linked POs; original statements retained.`:`${count} account${count === 1 ? "" : "s"} moved with ${data.totalEntries} entries.`,
+        description: data.freightHandover
+          ? `Freight account carried to Properties. Audit #${data.auditEventId}, ${data.tradeIds?.length ?? 0} linked POs; original statements retained.`
+          : `${count} account${count === 1 ? "" : "s"} moved with ${data.totalEntries} entries.`,
       });
     },
     onError: (err: Error) => {
@@ -175,7 +173,8 @@ export function useAccountMigrationState() {
   const canPreview =
     !!srcCompanyId && !!destCompanyId && selectedAccountIds.length > 0 && srcCompanyId !== destCompanyId;
   return {
-    freightHandoverMode,setFreightHandoverMode,
+    freightHandoverMode,
+    setFreightHandoverMode,
     canPreview,
     companies,
     companiesError,
@@ -209,3 +208,17 @@ export function useAccountMigrationState() {
     undoTarget,
   };
 }
+
+/** A preview that arrives after the choice was changed describes something else, and must not be the one confirmed. */
+function matchesSelection(preview: PreviewResult, srcId: string, destId: string, accountIds: number[]) {
+  const previewed = preview.accounts.map((item) => item.account.id).sort((a, b) => a - b);
+  const chosen = [...accountIds].sort((a, b) => a - b);
+  return (
+    String(preview.srcCompany.id) === srcId &&
+    String(preview.destCompany.id) === destId &&
+    previewed.join() === chosen.join()
+  );
+}
+
+const isPendingMigration = (row: unknown): row is PendingMigration =>
+  !!row && typeof row === "object" && Array.isArray((row as PendingMigration).accounts);

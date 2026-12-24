@@ -35,7 +35,6 @@ export interface StatusBuilderSheet {
   name: string;
   columns: ColumnDef[];
   rows: SheetRow[];
-  lockedColumns: number[];
   dirty: boolean;
   footerMode: "diff" | "total";
 }

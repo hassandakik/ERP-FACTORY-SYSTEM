@@ -7,7 +7,7 @@ describe("factory voucher tab policy", () => {
     (tab) => {
       expect(shouldShowFactoryVoucherTab(tab, [], "hide_tab_vouchers_" + tab)).toBe(false);
       expect(shouldShowFactoryVoucherTab(tab, ["hide_tab_vouchers_payment"], "hide_tab_vouchers_" + tab)).toBe(false);
-    },
+    }
   );
 
   it.each(["payment", "receipt", "journal"])("keeps %s available unless separately hidden", (tab) => {

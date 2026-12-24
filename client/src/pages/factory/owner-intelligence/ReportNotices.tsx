@@ -22,7 +22,7 @@ export function ReportWarnings({ warnings }: { warnings: readonly ReportWarning[
         return (
           <li key={warning.code} className="flex flex-nowrap! items-start gap-2">
             <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", tone)} aria-hidden="true" />
-            <span className="min-w-0">{warning.message}</span>
+            <bdi className="min-w-0">{warning.message}</bdi>
           </li>
         );
       })}
@@ -48,8 +48,12 @@ export function AlertList({ alerts }: { alerts: readonly OwnerAlert[] }) {
           <li key={alert.id} className="flex flex-wrap items-start gap-3 py-2.5 text-sm">
             <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", tone)} aria-hidden="true" />
             <div className="min-w-0 flex-1 basis-56">
-              <p className="font-medium">{alert.title}</p>
-              <p className="text-muted-foreground">{alert.explanation}</p>
+              <p className="font-medium">
+                <bdi>{alert.title}</bdi>
+              </p>
+              <p className="text-muted-foreground">
+                <bdi>{alert.explanation}</bdi>
+              </p>
             </div>
             <Badge variant={badge}>{names[alert.severity]}</Badge>
             <span className="text-xs text-muted-foreground">{cell(alert.date, "date")}</span>

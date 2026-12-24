@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { useForm, type UseFormReturn } from "react-hook-form";
 import { useMutation } from "@tanstack/react-query";
 import type { Employee } from "@shared/schema";
-import { confirmAction } from "@/components/ConfirmHost";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { queryClient } from "@/lib/queryClient";
 import { toIsoLocalDate } from "@/lib/format/dates";
@@ -10,8 +9,7 @@ import { API } from "@/lib/api/endpoints";
 import type { PayrollActionEnv, PayrollMutation } from "./payrollContracts";
 import type { WorkerFormData } from "./payrollSchemas";
 import type { EmployeeDeleteConflict } from "./payrollTypes";
-import { employeeForceDeleteUrl } from "./payrollUtils";
-import { salaryRateFields } from "./useEmployeeRecords";
+import { confirmAndDeleteEmployee, forceDeleteEmployee, salaryRateFields } from "./useEmployeeRecords";
 
 /** Edit-worker form values; the rate is the live rate when the edit opens. */
 export function workerEditDefaults(worker: Employee, exchangeRate: number | string | null | undefined): WorkerFormData {
@@ -108,30 +106,20 @@ export function useWorkerRecords(env: PayrollActionEnv): {
     onError: env.showError("Update failed"),
   });
 
-  const deleteWorker = async (worker: Employee) => {
-    if (!env.canChangeExistingRecords) return;
-    if (await confirmAction({ title: `Delete worker ${worker.firstName} ${worker.lastName}?`, tone: "destructive" })) {
-      env
-        .apiRequest("DELETE", `/api/employees/${worker.id}`, undefined)
-        .then(() => {
-          env.toast({ title: "Deleted", description: "Worker deleted" });
-          void invalidateEmployees();
-        })
-        .catch(env.showError("Delete failed"));
-    }
-  };
+  const deleteWorker = (worker: Employee) =>
+    confirmAndDeleteEmployee(
+      env,
+      worker,
+      { question: `Delete worker ${worker.firstName} ${worker.lastName}?`, done: "Worker deleted" },
+      () => void invalidateEmployees(),
+      setDeleteWorkerConflict
+    );
 
-  const handleForceDeleteWorker = () => {
-    if (!deleteWorkerConflict || !env.canChangeExistingRecords) return;
-    env
-      .apiRequest("DELETE", employeeForceDeleteUrl(deleteWorkerConflict.employee.id), undefined)
-      .then(() => {
-        env.toast({ title: "Deleted", description: "Worker force-deleted" });
-        void invalidateEmployees();
-        setDeleteWorkerConflict(null);
-      })
-      .catch(env.showError("Delete failed"));
-  };
+  const handleForceDeleteWorker = () =>
+    forceDeleteEmployee(env, deleteWorkerConflict, "Worker force-deleted", () => {
+      void invalidateEmployees();
+      setDeleteWorkerConflict(null);
+    });
 
   return {
     openNewWorker: () => setNewWorkerDialogOpen(true),

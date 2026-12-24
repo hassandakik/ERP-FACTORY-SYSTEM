@@ -1,6 +1,12 @@
 /** Labor Cost per KG: earned pay against KG, bales and hours. */
-import { monthOf, weekStart } from "@shared/factoryIntelligence/calendar";
-import type { IntelligenceReport, ReportKpi, ReportRow, ReportTable } from "@shared/factoryIntelligence/report";
+import { addDays, monthOf, weekStart } from "@shared/factoryIntelligence/calendar";
+import type {
+  IntelligenceReport,
+  ReportChart,
+  ReportKpi,
+  ReportRow,
+  ReportTable,
+} from "@shared/factoryIntelligence/report";
 import { type Amount, dec, percentOf, ratio, ZERO } from "./decimal";
 import { EMPTY_LABOR, type LaborFact, type LaborFacts, loadLaborFacts } from "./laborFacts";
 import {
@@ -11,7 +17,9 @@ import {
   totalFact,
 } from "./productionFacts";
 import { cell, col, kpi, report } from "./reportBuilder";
-import { previousContext, type ReportContext, warn } from "./reportContext";
+import { laborHeadline } from "./headlines";
+import { TREND_DAYS } from "./profitReport";
+import { previousContext, type ReportContext, warn, withPeriod } from "./reportContext";
 import { trendRows } from "./profitTables";
 
 type Spec = { id: string; title: string; first: string; detail?: string; note?: string };
@@ -133,7 +141,7 @@ function laborKpis(
   const basis =
     labor.source === "payroll"
       ? "Payroll rows, spread evenly over the days they cover."
-      : "Accrued from attendance at each person's current pay rate; not posted payroll.";
+      : "Accrued from attendance at each person's current pay rate, up to now for today; not posted payroll.";
   const people = dec(total.people);
   const money = (id: string, label: string, value: Amount, note: string, target = "person") =>
     kpi(id, label, value, { kind: "money", source: kind, note, table: target });
@@ -231,19 +239,12 @@ function laborTables(labor: LaborFacts, facts: ProductionFacts): ReportTable[] {
   ];
 }
 
-export async function laborReport(context: ReportContext): Promise<IntelligenceReport> {
-  const before = previousContext(context);
+async function costPerKg(context: ReportContext): Promise<Amount> {
   const [labor, facts] = await Promise.all([loadLaborFacts(context), loadProductionFacts(context)]);
-  // Value is only a comparison here, so its price warnings belong to the profit report.
-  context.warnings.delete("price_history_missing");
-  const total = labor.total[0] ?? EMPTY_LABOR;
-  const made = totalFact(facts);
-  const [previousLabor, previousFacts] = context.allTime
-    ? [null, null]
-    : await Promise.all([loadLaborFacts(before), loadProductionFacts(before)]);
-  const previousTotal = previousLabor?.total[0] ?? null;
-  const previousPerKg = previousFacts ? ratio(previousTotal?.total ?? null, totalFact(previousFacts).kg) : null;
-  const perKg = ratio(total.total, made.kg);
+  return ratio(labor.total[0]?.total ?? null, totalFact(facts).kg);
+}
+
+function noteAssumption(context: ReportContext) {
   const { source, perKg: assumedPerKg } = context.config.labor;
   if (source === "per_kg")
     warn(
@@ -252,25 +253,48 @@ export async function laborReport(context: ReportContext): Promise<IntelligenceR
       `Profit uses the assumed ${assumedPerKg ?? "(not set)"} USD per KG; this page shows the attendance accrual to compare it with.`,
       "info"
     );
+}
+
+/** One day is a single point, so its chart shows the two weeks that lead to it. */
+async function laborTrend(context: ReportContext, labor: LaborFacts, facts: ProductionFacts): Promise<ReportChart> {
+  const single = context.from === context.to;
+  const recent = single ? withPeriod(context, addDays(context.to, 1 - TREND_DAYS), context.to) : context;
+  const [trendLabor, trendFacts] = single
+    ? await Promise.all([loadLaborFacts(recent), loadProductionFacts(recent)])
+    : [labor, facts];
+  const madeOn = byKey(trendFacts.day);
   const days = trendRows(
     context,
-    labor.day.map((day) => laborRow(day, byKey(facts.day).get(day.key) ?? EMPTY_FACT)),
+    // A day off has labor but no output, so it has no cost per KG to draw.
+    trendLabor.day.filter((day) => madeOn.has(day.key)).map((day) => laborRow(day, madeOn.get(day.key) ?? EMPTY_FACT)),
     ["total", "kg"]
   ).map((row) => ({ ...row, cost_kg: cell(ratio(known(row.total), known(row.kg)), "rate") }));
+  return {
+    id: "trend",
+    title: single ? `Labor cost per KG, last ${TREND_DAYS} days` : "Labor cost per KG",
+    type: "line",
+    kind: "rate",
+    labelKey: "label",
+    series: [{ key: "cost_kg", label: "Labor / KG" }],
+    rows: days,
+  };
+}
+
+export async function laborReport(context: ReportContext): Promise<IntelligenceReport> {
+  const before = previousContext(context);
+  const [labor, facts] = await Promise.all([loadLaborFacts(context), loadProductionFacts(context)]);
+  // Value is only a comparison here, so its price warnings belong to the profit report.
+  context.warnings.delete("price_history_missing");
+  const total = labor.total[0] ?? EMPTY_LABOR;
+  const made = totalFact(facts);
+  const previousPerKg = context.allTime ? null : await costPerKg(before);
+  const perKg = ratio(total.total, made.kg);
+  noteAssumption(context);
   return report(context, "labor-cost", {
     previous: context.allTime ? undefined : before,
+    headline: laborHeadline(context, perKg, previousPerKg, context.allTime ? null : before),
     kpis: laborKpis(context, labor, total, made, { perKg, previousPerKg }),
-    charts: [
-      {
-        id: "trend",
-        title: "Labor cost per KG",
-        type: "line",
-        kind: "rate",
-        labelKey: "label",
-        series: [{ key: "cost_kg", label: "Labor / KG" }],
-        rows: days,
-      },
-    ],
+    charts: [await laborTrend(context, labor, facts)],
     tables: laborTables(labor, facts),
   });
 }

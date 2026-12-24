@@ -17,7 +17,6 @@ export function useAccountTransactionRowsState({
   toggleVoucherSelection,
   hideBalances,
   appMode,
-  selectedAccount,
   showCustomerDestination = false,
   destinationFilter = "all",
 }: Pick<
@@ -29,7 +28,6 @@ export function useAccountTransactionRowsState({
   | "toggleVoucherSelection"
   | "hideBalances"
   | "appMode"
-  | "selectedAccount"
   | "showCustomerDestination"
   | "destinationFilter"
 >) {
@@ -57,7 +55,6 @@ export function useAccountTransactionRowsState({
 
     return { totalDebit: debit, totalCredit: credit, selectableRows: selectable };
   }, [summaryVouchersWithBalance, displayedVouchers]);
-  const isSupplier = selectedAccount.type === "supplier";
   const isReferenceRow = (v: AccountStatementRow) =>
     v.voucherType === HISTORICAL_REFERENCE_TYPE || v.voucherType === HISTORICAL_FACTORY_INVOICE_TYPE;
   const allSelectableSelected = useMemo(
@@ -98,7 +95,6 @@ export function useAccountTransactionRowsState({
     totalColumns,
     totalDebit,
     totalCredit,
-    isSupplier,
     isReferenceRow,
     allSelectableSelected,
     virtualRows,

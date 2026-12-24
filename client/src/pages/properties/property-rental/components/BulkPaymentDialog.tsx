@@ -1,3 +1,4 @@
+import { LabelledInput } from "@/components/ui/labelled-input";
 import type { ClientErrorLike } from "@/lib/clientError";
 /**
  * BulkPaymentDialog — extracted sub-component.
@@ -8,9 +9,7 @@ import { useState, useMemo, useRef, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
-import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { CreditCard } from "lucide-react";
@@ -164,8 +163,8 @@ function BulkPaymentDialog({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
           <div>
-            <Label>{apiBase === API.properties.rental.path ? "Received into (Properties account)" : "Account"}</Label>
             <AccountSearchSelect
+              label={apiBase === API.properties.rental.path ? "Received into (Properties account)" : "Account"}
               accounts={cashAccounts}
               value={cashAccountId}
               onChange={setCashAccountId}
@@ -173,24 +172,22 @@ function BulkPaymentDialog({
               testId={`select-${testIdPrefix}-bulk-cash`}
             />
           </div>
-          <div>
-            <Label>Payment Date</Label>
-            <Input
-              type="date"
-              value={paymentDate}
-              onChange={(e) => setPaymentDate(e.target.value)}
-              data-testid={`input-${testIdPrefix}-bulk-date`}
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <Label>Notes (optional)</Label>
-            <Input
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="e.g. May 2026 bulk rent collection"
-              data-testid={`input-${testIdPrefix}-bulk-notes`}
-            />
-          </div>
+          <LabelledInput
+            label="Payment Date"
+            wrapperClassName=""
+            type="date"
+            value={paymentDate}
+            onChange={(e) => setPaymentDate(e.target.value)}
+            data-testid={`input-${testIdPrefix}-bulk-date`}
+          />
+          <LabelledInput
+            label="Notes (optional)"
+            wrapperClassName="sm:col-span-2"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="e.g. May 2026 bulk rent collection"
+            data-testid={`input-${testIdPrefix}-bulk-notes`}
+          />
           {today < paymentDate && (
             <div className="sm:col-span-2 flex items-center gap-3">
               <Switch
@@ -242,6 +239,7 @@ function BulkPaymentDialog({
                     </td>
                     <td className="px-3 py-2 text-end">
                       <NumericInput
+                        aria-label={`Amount to Pay ${u.unitNumber}`}
                         step="0.01"
                         min="0"
                         className="w-28 text-end ms-auto"

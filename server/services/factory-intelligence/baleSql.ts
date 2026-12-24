@@ -70,6 +70,14 @@ function historicalPrice(context: PriceContext): SQL {
     ORDER BY h.recorded_at DESC, h.id DESC LIMIT 1)`;
 }
 
+/** Leaves out the bales of the last day that were recorded after the minute a comparison is made for. */
+function withinCutoff({ cutoffMinute, to, timezone }: ReportContext): SQL {
+  if (cutoffMinute === undefined) return sql``;
+  const recorded = sql`(COALESCE(b.finalized_at, b.pressed_at) AT TIME ZONE 'UTC' AT TIME ZONE ${timezone})`;
+  return sql`AND (${BALE_DAY} < ${to}::date OR ${recorded} IS NULL
+         OR ${recorded} <= ${to}::date + make_interval(mins => ${cutoffMinute}::int))`;
+}
+
 /**
  * CTEs ending in `bale`: one row per produced bale of the period, with a NULL price when none is
  * recorded. `price_missing` never includes the wiper bales the value deliberately leaves out.
@@ -103,7 +111,7 @@ export function baleCte(context: ReportContext, filters: BaleFilters = {}): SQL 
       LEFT JOIN factory_categories cat ON cat.id = p.category_id AND cat.company_id = ${companyId}
       LEFT JOIN price_list pl ON pl.article_code = b.article_code
      WHERE b.company_id = ${companyId} AND ${BALE_ELIGIBLE}
-       AND ${BALE_DAY} BETWEEN ${from}::date AND ${to}::date
+       AND ${BALE_DAY} BETWEEN ${from}::date AND ${to}::date ${withinCutoff(context)}
   ),
   press AS (
     SELECT DISTINCT ON (c.bale_id) c.bale_id, c.machine_id,

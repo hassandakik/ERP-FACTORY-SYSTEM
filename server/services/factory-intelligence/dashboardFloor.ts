@@ -3,14 +3,15 @@ import type Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import { INTELLIGENCE_FEATURES, type IntelligenceFeatureKey } from "@shared/factoryIntelligence/features";
 import type { OwnerAlert, ReportKpi } from "@shared/factoryIntelligence/report";
-import { elapsedMinutes, scheduledMinutes } from "@shared/factoryIntelligence/calendar";
+import { scheduledMinutes } from "@shared/factoryIntelligence/calendar";
 import { db } from "../../db";
 import { firstRow } from "../../lib/queryResult";
 import { dayForecast } from "./breakEvenModel";
 import { type MaterialFacts, startedWorkdays } from "./costFacts";
 import { dec, percentOf, ratio, spoken } from "./decimal";
-import { type TargetSummary } from "./expectedReport";
-import { targetStatus } from "./targetLines";
+import { SOURCE_NOTE, type TargetSummary } from "./expectedReport";
+import { pressingKpis, type PressingPlan } from "./pressingPlan";
+import { statusTone, targetStatus } from "./targetPlan";
 import { type ProductionFact, type ProductionFacts, totalFact } from "./productionFacts";
 import { kpi } from "./reportBuilder";
 import { type ReportContext } from "./reportContext";
@@ -53,19 +54,14 @@ export async function loadFloor(context: ReportContext) {
 
 /** Scheduled hours that have passed in the period, so a day in progress is not averaged over a whole shift. */
 function hoursWorked(context: ReportContext): Decimal {
-  const full = scheduledMinutes(context.config.schedule);
-  const days = startedWorkdays(context);
-  const today = context.to >= context.today && days > 0;
-  return dec(full)
-    .times(today ? days - 1 : days)
-    .plus(today ? elapsedMinutes(context.config.schedule, context.minuteNow) : 0)
-    .div(60);
+  return dec(scheduledMinutes(context.config.schedule)).times(startedWorkdays(context)).div(60);
 }
 
 export interface Floor {
   facts: ProductionFacts;
   material: MaterialFacts;
   target: TargetSummary;
+  pressing: PressingPlan | null;
   rawKg: Decimal;
   floor: Awaited<ReturnType<typeof loadFloor>>;
 }
@@ -105,22 +101,16 @@ function productionKpis(context: ReportContext, data: Floor, previous: Productio
     }),
     kpi("target", "Production target", target.target.kg.full, {
       kind: "kg",
-      source: recorded,
-      note: "Whole period, from the pressing targets when they are set.",
+      source: target.target.source === "typical" ? "estimated" : recorded,
+      note: SOURCE_NOTE[target.target.source],
     }),
     kpi("achievement", "Target achievement", target.achievement, {
       kind: "percent",
       source: "estimated",
       note: "Actual KG ÷ KG due by now.",
-      tone:
-        status === "On target"
-          ? "good"
-          : status === "Near target"
-            ? "warn"
-            : status === "Below target"
-              ? "bad"
-              : undefined,
+      tone: statusTone(status),
     }),
+    ...pressingKpis(context, data.pressing, "/factory/production-report"),
     kpi("hourly", "Average KG per hour", ratio(total.kg, hoursWorked(context)), {
       kind: "kg",
       source: "estimated",
@@ -131,15 +121,20 @@ function productionKpis(context: ReportContext, data: Floor, previous: Productio
       source: "estimated",
       note: "Today at the average pace so far.",
     }),
-    kpi("yield", "Yield", percentOf(total.kg, total.kg.plus(material.wasteKg)), {
-      kind: "percent",
-      source: "estimated",
-      note: "Finished KG ÷ (finished KG + recorded waste).",
-    }),
-    kpi("waste", "Recorded waste", material.wasteKg, {
+    // Without a waste entry the formula always gives 100%, which would only hide that nobody records waste.
+    ...(material.wasteKg.isZero()
+      ? []
+      : [
+          kpi("yield", "Yield", percentOf(total.kg, total.kg.plus(material.wasteKg)), {
+            kind: "percent",
+            source: "estimated",
+            note: "Finished KG ÷ (finished KG + recorded waste).",
+          }),
+        ]),
+    kpi("waste", "Recorded waste", material.wasteKg.isZero() ? null : material.wasteKg, {
       kind: "kg",
       source: recorded,
-      note: "Waste entries of the period.",
+      note: "Waste entries of the period. Yield is shown once waste is recorded.",
     }),
   ];
 }
@@ -187,12 +182,13 @@ function outputAlerts(context: ReportContext, { material, target, facts }: Floor
   const { alerts, targets } = context.config;
   const total = totalFact(facts);
   const found: OwnerAlert[] = [];
+  const usual = target.target.source === "typical";
   if (targetStatus(target.achievement, targets) === "Below target")
     found.push(
       alert(context, {
         id: "below_target",
-        severity: "critical",
-        title: "Production is below target",
+        severity: usual ? "warning" : "critical",
+        title: usual ? "Production is behind a typical day" : "Production is below target",
         explanation: `${spoken(total.kg)} KG made against ${spoken(target.expected)} KG due by now (${spoken(target.achievement, 1)}%).`,
         href: context.switches["expected-actual"] ? routeOf("expected-actual") : "/factory/production-report",
       })

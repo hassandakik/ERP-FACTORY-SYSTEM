@@ -1,3 +1,54 @@
+import { labelBannerCompanyScope } from "./labelBannerCompanyState";
+
+// Bounded in-memory LRU, keyed by the exact immutable image + processing mode.
+// Never persist unversioned network URLs (a replaced customer logo may have
+// the same URL), and discard all cached artwork on a company/scope change.
+const ARTWORK_CACHE_MAX_CHARS = 8 * 1024 * 1024;
+const ARTWORK_CACHE_MAX_ENTRIES = 24;
+let cacheScope: ReturnType<typeof labelBannerCompanyScope> | undefined;
+let cachedChars = 0;
+const artworkCache = new Map<string, string>();
+function artworkKey(source: string, mode: string): string | undefined {
+  const scope = labelBannerCompanyScope();
+  if (scope !== cacheScope) {
+    artworkCache.clear();
+    cachedChars = 0;
+    cacheScope = scope;
+  }
+  if (scope.transitioning || source.length > ARTWORK_CACHE_MAX_CHARS) return;
+  if (source.startsWith("data:image/")) return mode + ":" + source;
+  try {
+    const url = new URL(source, window.location.href);
+    if (url.origin === window.location.origin && /^\/labels\/hmd-[^/]+\.jpg$/.test(url.pathname) &&
+        /^\d+$/.test(url.searchParams.get("t") ?? "") &&
+        url.searchParams.get("c") === String(scope.companyId) && scope.companyId !== null) return mode + ":" + url.href;
+  } catch { /* An unversioned or malformed URL is not cacheable. */ }
+}
+export function getCachedLabelArtwork(source: string, mode: string): string | undefined {
+  const key = artworkKey(source, mode);
+  if (!key || !artworkCache.has(key)) return;
+  const value = artworkCache.get(key)!;
+  artworkCache.delete(key);
+  artworkCache.set(key, value);
+  return value;
+}
+export function cacheLabelArtwork(source: string, mode: string, value: string): void {
+  const key = artworkKey(source, mode);
+  if (!key || key.length + value.length > ARTWORK_CACHE_MAX_CHARS) return;
+  if (artworkCache.has(key)) {
+    cachedChars -= key.length + artworkCache.get(key)!.length;
+    artworkCache.delete(key);
+  }
+  artworkCache.set(key, value);
+  cachedChars += key.length + value.length;
+  while (artworkCache.size > ARTWORK_CACHE_MAX_ENTRIES || cachedChars > ARTWORK_CACHE_MAX_CHARS) {
+    const oldest = artworkCache.keys().next().value;
+    if (oldest === undefined) break;
+    cachedChars -= oldest.length + artworkCache.get(oldest)!.length;
+    artworkCache.delete(oldest);
+  }
+}
+
 /** Convert a logo bitmap to black and white without changing its transparency.
  * Choose the darkest/lightest separation from the actual artwork, so pale
  * and dark banner colors retain their artwork contrast on thermal stock.
@@ -55,11 +106,18 @@ export function trimBaleLabelArtwork(doc: Document): void {
     img.dataset.trimmed = "true";
     const source = img.src;
     const monochrome = Boolean(img.closest(".sticker-page"));
-    if (cache.has(source)) {
-      const cropped = cache.get(source);
-      if (cropped) img.src = cropped;
+    const mode = monochrome ? "trim-mono" : "trim-color";
+    const localKey = mode + ":" + source;
+    const cached = cache.get(localKey) ?? getCachedLabelArtwork(source, mode);
+    if (cached !== undefined) {
+      cache.set(localKey, cached);
+      if (cached) img.src = cached;
       continue;
     }
+    const remember = (value: string) => {
+      cache.set(localKey, value);
+      cacheLabelArtwork(source, mode, value);
+    };
     try {
       const scale = Math.min(1, 2048 / Math.max(img.naturalWidth, img.naturalHeight));
       const width = Math.max(1, Math.round(img.naturalWidth * scale));
@@ -91,10 +149,10 @@ export function trimBaleLabelArtwork(doc: Document): void {
           monochromeBaleLogo(image);
           ctx.putImageData(image, 0, 0);
           const result = canvas.toDataURL("image/png");
-          cache.set(source, result);
+          remember(result);
           img.src = result;
         } else {
-          cache.set(source, "");
+          remember("");
         }
         continue;
       }
@@ -145,11 +203,11 @@ export function trimBaleLabelArtwork(doc: Document): void {
       if (monochrome) monochromeBaleLogo(pixels);
       output.putImageData(pixels, 0, 0);
       const result = cropped.toDataURL("image/png");
-      cache.set(source, result);
+      remember(result);
       img.src = result;
     } catch {
       // Cross-origin/unsupported canvas: use the original unmodified artwork.
-      cache.set(source, "");
+      cache.set(localKey, "");
     }
   }
 }

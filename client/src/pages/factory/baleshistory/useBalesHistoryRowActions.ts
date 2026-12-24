@@ -1,4 +1,3 @@
-import { routeBaleLabelJobs } from "@/lib/baleLabelPrinterRouting";
 import { requiresColorLabelPrinting } from "@/lib/labelPrintBranding";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { needsFactoryBaleBannerPicker, withGermanGoodsBaleBrand } from "@/lib/germanGoodsBaleLabels";
@@ -10,14 +9,8 @@ import { keyStartsWith, queryClient } from "@/lib/queryClient";
 import { isZebraMode, printRawZpl } from "@/lib/zebraPrint";
 import { buildZplBatch } from "@/lib/zplBuilder";
 import { getPaperFormat } from "@/components/LabelPrintSettings";
-import {
-  type A4DesignColor,
-  generateA5LabelsHtml,
-  generateCombinedLabelsHtml,
-  generateStickerLabelsHtml,
-  type LabelData,
-  prefetchBannersForPrint,
-} from "@/lib/labelHtml";
+import { type A4DesignColor, type LabelData, prefetchBannersForPrint } from "@/lib/labelHtml";
+import { printLabelSheets } from "@/lib/labelPrintWindows";
 import type { BaleRow } from "./useBalesHistoryModelTypes";
 import { useBalesHistoryDataModel } from "./useBalesHistoryDataModel";
 import { useBalesHistoryBulkMutations } from "./useBalesHistoryBulkMutations";
@@ -211,7 +204,11 @@ export function useBalesHistoryRowActions({
         openBrowserReprint([label]);
       }
     } else {
-      if (isZebraMode()) toast({ title: "Color labels use browser printing", description: "Zebra RAW is monochrome; use a color printer to retain the logo panel and priority markings." });
+      if (isZebraMode())
+        toast({
+          title: "Color labels use browser printing",
+          description: "Zebra RAW is monochrome; use a color printer to retain the logo panel and priority markings.",
+        });
       openBrowserReprint([label]);
     }
   };
@@ -226,11 +223,7 @@ export function useBalesHistoryRowActions({
       setDesignPickerOpen(true);
       return;
     }
-
-    routeBaleLabelJobs([
-      { format: fmt, render: () => fmt === "A5" ? generateA5LabelsHtml(labels, designColor) : generateCombinedLabelsHtml(labels, designColor) },
-      { format: "sticker", render: () => generateStickerLabelsHtml(labels, designColor) },
-    ], { toast });
+    printLabelSheets(labels, designColor, { toast });
   };
   return {
     bulkUpdateNamesMutation,

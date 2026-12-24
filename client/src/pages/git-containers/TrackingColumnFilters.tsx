@@ -122,11 +122,13 @@ export function TrackingRowsExport({
       title="Containers OTW"
       resource="erp.containers"
       rows={rows}
-      columns={fields.filter((field) => trackingQuickExportFields.includes(field)).map((field) => ({
-        header: trackingColumnLabels[field],
-        type: "text" as const,
-        value: trackingColumnValues[field],
-      }))}
+      columns={fields
+        .filter((field) => trackingQuickExportFields.includes(field))
+        .map((field) => ({
+          header: trackingColumnLabels[field],
+          type: "text" as const,
+          value: trackingColumnValues[field],
+        }))}
       disabled={!ready}
       data-testid="button-export-tracking-header-rows"
     />

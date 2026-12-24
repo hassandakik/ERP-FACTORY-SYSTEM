@@ -21,6 +21,23 @@ function postTypingSignal(receiverId: string, typing: boolean) {
   });
 }
 
+function useConversationMessages(selectedUserId: string | null) {
+  const query = useQuery<DirectMessage[]>({
+    queryKey: ["/api/chat/conversations", selectedUserId],
+    queryFn: async () => {
+      if (!selectedUserId) return [];
+      const res = await fetch(`/api/chat/conversations/${selectedUserId}`, { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to fetch");
+      return res.json();
+    },
+    enabled: !!selectedUserId,
+  });
+  return {
+    messages: query.data ?? [],
+    messagesLoad: { loading: query.isLoading, failed: query.isError, retry: () => void query.refetch() },
+  };
+}
+
 export function useChatConversationData() {
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [messageText, setMessageText] = useState("");
@@ -47,16 +64,7 @@ export function useChatConversationData() {
     queryKey: ["/api/chat/users"],
   });
 
-  const { data: messages = [], isLoading: messagesLoading } = useQuery<DirectMessage[]>({
-    queryKey: ["/api/chat/conversations", selectedUserId],
-    queryFn: async () => {
-      if (!selectedUserId) return [];
-      const res = await fetch(`/api/chat/conversations/${selectedUserId}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch");
-      return res.json();
-    },
-    enabled: !!selectedUserId,
-  });
+  const { messages, messagesLoad } = useConversationMessages(selectedUserId);
 
   const isTyping = typingUserId === selectedUserId;
 
@@ -190,7 +198,7 @@ export function useChatConversationData() {
     usersError,
     refetchUsers,
     messages,
-    messagesLoading,
+    messagesLoad,
     isTyping,
     handleTextChange,
     sendMutation,

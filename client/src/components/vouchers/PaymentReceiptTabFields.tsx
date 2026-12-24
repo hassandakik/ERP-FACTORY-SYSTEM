@@ -160,7 +160,7 @@ export function PaymentReceiptTabFields({
       )}
       {/* ── Entries table ── */}
       <VoucherEntriesTable
-        amountCurrencyOverride={m.directEurPayment ? "EUR" : undefined}
+        money={m.money}
         form={form}
         fieldArray={fieldArray}
         entries={entries}

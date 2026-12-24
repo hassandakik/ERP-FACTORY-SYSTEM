@@ -1,13 +1,10 @@
 import { usePositionStatement } from "@/hooks/use-position-statement";
-import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { historicalLedgerExportColumns } from "@/lib/historicalLedgerExportColumns";
 // Extracted from ./Suppliers.tsx to keep that module under the source-size cap.
 import { searchIncludes } from "@shared/searchNormalization";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useDebounce } from "@/hooks/use-debounce";
-import { queryClient } from "@/lib/queryClient";
 import { ensureCompanyForNavigation } from "@/lib/ensureCompanyForNavigation";
 import { useLocation } from "wouter";
 import {
@@ -17,13 +14,12 @@ import {
   useErpCan as useCan,
   useErpRecordChangeAccess as useExistingRecordChangeAccess,
 } from "@/erp-core";
-import { erpCompanyDataKey, invalidateErpDataFamilies } from "@/erp-core/erpData";
+import { erpCompanyDataKey } from "@/erp-core/erpData";
 import { useToast } from "@/hooks/use-toast";
 import { type Company, useCompany } from "@/contexts/CompanyContext";
 import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
 import { intercompanyTradingSetupText } from "@/i18n/intercompanyTradingSetupTranslations";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
-import { suppliersApi } from "@/api/suppliersApi";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import { useSuppliersFilters } from "./useSuppliersFilters";
 import type { SupplierLedgerRow, SupplierPurchaseOrder, SupplierWithStats } from "./supplierDisplay";
@@ -43,7 +39,6 @@ export function useSuppliersState() {
   const [selectedSupplier, setSelectedSupplier] = useState<SupplierWithStats | null>(null);
   const [dialogTab, setDialogTab] = useState<SupplierDetailTab>("transactions");
   const [destinationFilter, setDestinationFilter] = useState("all");
-  const [supplierToDelete, setSupplierToDelete] = useState<{ id: number; name: string } | null>(null);
 
   useEscapeBack(selectedSupplier ? () => setSelectedSupplier(null) : null, { priority: "layer" });
 
@@ -63,29 +58,9 @@ export function useSuppliersState() {
     setHidePayments,
   } = useSuppliersFilters(selectedCompany?.id, isProperties);
   const debouncedSearch = useDebounce(searchTerm, 300);
-  const mayDeleteSupplier = useCan("erp.suppliers", "delete", {
-    legacyAllowed: !hasRolePermission(selectedCompany?.role, "pos.terminal"),
-  });
   const mayExportSupplier = useCan("erp.suppliers", "export", { legacyAllowed: true, featureKey: "exp_excel" });
   // View Only and Create Only roles cannot change existing suppliers.
   const recordChanges = useExistingRecordChangeAccess();
-
-  const deleteMutation = useMutation({
-    mutationFn: (id: number) => {
-      if (!mayDeleteSupplier.allowed) throw new Error(canDenialMessage(mayDeleteSupplier.reason));
-      return suppliersApi.delete(id);
-    },
-    onSuccess: () => {
-      void invalidateErpDataFamilies(queryClient, [API.suppliers.list.path]);
-      toast({ title: "Supplier deleted" });
-      setSupplierToDelete(null);
-    },
-    onError: (err: ClientErrorLike) => {
-      if (err?._handledGlobally) return;
-      toast({ title: "Delete failed", description: err.message, variant: "destructive" });
-      setSupplierToDelete(null);
-    },
-  });
 
   // Stay in the current workspace when the source company is no longer
   // assigned to this user or the central, serialized switch is refused.
@@ -208,7 +183,6 @@ export function useSuppliersState() {
     companies,
     companyFilter,
     dateFilter,
-    deleteMutation,
     destinationFilter,
     dialogTab,
     formatAmount,
@@ -224,7 +198,6 @@ export function useSuppliersState() {
     isLoading,
     isProperties,
     ledgerLoading,
-    mayDeleteSupplier,
     mayExportSupplier,
     navigate,
     posLoading,
@@ -240,9 +213,7 @@ export function useSuppliersState() {
     setDialogTab,
     setFilter,
     setHidePayments,
-    setSupplierToDelete,
     sortedSuppliers,
-    supplierToDelete,
     suppliers,
     totalBalance,
     totalContainers,

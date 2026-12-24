@@ -58,13 +58,12 @@ export function useSpreadsheetEditorNavigation({
   hasInteractedRef,
   openSheetId,
   saveStatus,
-  saveTimerRef,
+  saveUnsavedChanges,
   seqRef,
   seqTimerRef,
   setOpenSheetId,
   setSheetName,
   toast,
-  updateMutation,
   workbookRef,
 }: Pick<
   Awaited<ReturnType<typeof useSpreadsheetEditorData>>,
@@ -74,13 +73,12 @@ export function useSpreadsheetEditorNavigation({
   | "hasInteractedRef"
   | "openSheetId"
   | "saveStatus"
-  | "saveTimerRef"
+  | "saveUnsavedChanges"
   | "seqRef"
   | "seqTimerRef"
   | "setOpenSheetId"
   | "setSheetName"
   | "toast"
-  | "updateMutation"
   | "workbookRef"
 >) {
   useSpreadsheetKeyboardShortcuts({ openSheetId, containerRef, hasInteractedRef, seqRef, seqTimerRef, workbookRef });
@@ -91,15 +89,7 @@ export function useSpreadsheetEditorNavigation({
   };
 
   const handleBack = () => {
-    if (saveTimerRef.current) {
-      clearTimeout(saveTimerRef.current);
-      if (openSheetId !== null && currentDataRef.current.length > 0 && saveStatus !== "saved") {
-        updateMutation.mutate({
-          id: openSheetId,
-          fields: { data: currentDataRef.current },
-        });
-      }
-    }
+    if (saveStatus === "unsaved") saveUnsavedChanges();
     setOpenSheetId(null);
     currentDataRef.current = [];
   };

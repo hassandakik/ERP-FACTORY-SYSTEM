@@ -16,13 +16,7 @@ import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 export default function StockEntryHistory({ onActiveDateChange }: StockEntryHistoryProps = {}) {
   const seh = useStockEntryHistoryModel({ onActiveDateChange });
 
-  const resolveSehLoadingHistoryPages = () => !seh.isLoading && !(seh.isError && !seh.historyPages) && seh.workerGroups.length === 0 && (
-      <tr>
-        <td colSpan={7} className="px-3 py-8 text-center text-muted-foreground">
-          No stock entry records found for the selected filters.
-        </td>
-      </tr>
-    );
+  const failed = loadFailure(seh);
   return (
     <div className="p-4 space-y-3">
       <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -95,21 +89,7 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
           <MobileCardsTable className="w-full text-sm">
             <CondensedHistoryTableHead />
             <tbody>
-              {seh.isLoading && (
-                <tr>
-                  <td colSpan={7} className="px-3 py-8 text-center text-muted-foreground">
-                    Loading…
-                  </td>
-                </tr>
-              )}
-              {!seh.isLoading && seh.isError && !seh.historyPages && (
-                <tr>
-                  <td colSpan={7} className="px-3 py-8">
-                    <ErrorState onAction={() => void seh.refetch()} actionLabel="Try again" />
-                  </td>
-                </tr>
-              )}
-              {resolveSehLoadingHistoryPages()}
+              <HistoryStateRow seh={seh} failed={failed} />
               {seh.workerGroups.map((workerGroup) => {
                 const workerExpanded = seh.expandedKeys.has(workerGroup.workerKey);
                 const targetInfo = workerGroup.workerId != null ? seh.workerTargets[workerGroup.workerId] : undefined;
@@ -174,6 +154,7 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
       {seh.viewMode === "detailed" && (
         <DetailedHistoryTable
           isLoading={seh.isLoading}
+          failed={failed}
           allBales={seh.allBales}
           workers={seh.workers}
           editingDateKey={seh.editingDateKey}
@@ -214,5 +195,25 @@ function CondensedHistoryTableHead() {
         <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">Total kg</th>
       </tr>
     </thead>
+  );
+}
+
+type HistoryModel = ReturnType<typeof useStockEntryHistoryModel>;
+
+/** Shown instead of the entries when none could be loaded; a failed later page keeps what is on screen. */
+function loadFailure(seh: HistoryModel) {
+  if (!seh.isError || seh.historyPages) return null;
+  return <ErrorState onAction={() => void seh.refetch()} actionLabel="Try again" />;
+}
+
+/** The table's one row while loading, after a failure, or when nothing matches. */
+function HistoryStateRow({ seh, failed }: { seh: HistoryModel; failed: React.ReactNode }) {
+  if (!seh.isLoading && !failed && seh.workerGroups.length > 0) return null;
+  return (
+    <tr>
+      <td colSpan={7} className="px-3 py-8 text-center text-muted-foreground">
+        {seh.isLoading ? "Loading…" : (failed ?? "No stock entry records found for the selected filters.")}
+      </td>
+    </tr>
   );
 }

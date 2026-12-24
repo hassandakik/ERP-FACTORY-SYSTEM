@@ -6,7 +6,8 @@ import { writeBaleLabelPair, writeBaleLabelWindow } from "./baleLabelPrintWindow
 import {
   getAssignedPrinter,
   isDualPrinterMode,
-  printLabelPdf,
+  printLabelPdfs,
+  type LabelPdfPrintRequest,
   validateDualPrinters,
   type PixelPrintFormat,
 } from "./zebraPrint";
@@ -18,48 +19,60 @@ type PrintOptions = { toast?: Toast; preOpened?: PrintWindows | null };
 type DirectDeps = {
   validate: (printers: string[]) => Promise<void>;
   build: (job: LabelPrintJob) => Promise<string>;
-  submit: (job: LabelPrintJob, printer: string, pdf: string, beforeSend: () => void) => Promise<void>;
+  submitAll: (requests: LabelPdfPrintRequest[]) => Promise<PromiseSettledResult<void>[]>;
   assertCurrent: () => void;
   printer: (job: LabelPrintJob) => string;
 };
 export type DirectResult = { sent: LabelPrintJob[]; pending: LabelPrintJob[]; uncertain: boolean; error?: string };
 
-/** Prepare every document first, then submit sequentially. On partial failure,
- * a confirmed submitted job is never included in the browser fallback. */
+/** Validate printers and prepare the two PDFs concurrently. No submission
+ * occurs until all builds succeed; acknowledgements and fallback are per job. */
 export async function executeDirectLabelJobs(jobs: LabelPrintJob[], deps: DirectDeps): Promise<DirectResult> {
   const sent: LabelPrintJob[] = [];
-  let uncertain = false;
+  const started = new Set<LabelPrintJob>();
+  const failure = (error: unknown): DirectResult => ({
+    sent,
+    pending: jobs.filter(job => !sent.includes(job)),
+    uncertain: jobs.some(job => started.has(job) && !sent.includes(job)),
+    error: error instanceof Error ? error.message : "QZ Tray could not print.",
+  });
   try {
     deps.assertCurrent();
-    const assigned = jobs.map((job) => ({ job, printer: deps.printer(job) }));
-    if (assigned.some((item) => !item.printer)) throw new Error("Choose both printers in Print Settings.");
-    const paper = assigned.find((item) => item.job.format !== "sticker");
-    const sticker = assigned.find((item) => item.job.format === "sticker");
-    if (paper && sticker && paper.printer === sticker.printer)
+    const assigned = jobs.map(job => ({ job, printer: deps.printer(job) }));
+    if (assigned.some(item => !item.printer)) throw new Error("Choose both printers in Print Settings.");
+    if (new Set(assigned.map(item => item.printer)).size !== assigned.length)
       throw new Error("Choose different paper and sticker printers.");
-    await deps.validate([...new Set(assigned.map((item) => item.printer))]);
-    const prepared: Array<{ job: LabelPrintJob; printer: string; pdf: string }> = [];
-    for (const item of assigned) {
+
+    // Wait for every preparation to settle (even on error), so a failed
+    // operation can't leave a background renderer running into the next bale.
+    const validation = (async () => deps.validate(assigned.map(item => item.printer)))();
+    const building = Promise.allSettled(assigned.map(async item => {
       deps.assertCurrent();
-      prepared.push({ ...item, pdf: await deps.build(item.job) });
-    }
-    for (const item of prepared) {
-      deps.assertCurrent();
-      await deps.submit(item.job, item.printer, item.pdf, () => {
+      return { ...item, pdf: await deps.build(item.job) };
+    }));
+    const [validated, built] = await Promise.all([Promise.allSettled([validation]), building]);
+    if (validated[0].status === "rejected") throw validated[0].reason;
+    const prepared = built.map(result => {
+      if (result.status === "rejected") throw result.reason;
+      return result.value;
+    });
+    deps.assertCurrent();
+    const results = await deps.submitAll(prepared.map(({ job, printer, pdf }) => ({
+      format: job.format, printer, pdf,
+      beforeSend: () => {
         deps.assertCurrent();
-        uncertain = true;
-      });
-      sent.push(item.job);
-      uncertain = false;
+        started.add(job);
+      },
+    })));
+    let firstError: unknown;
+    for (const [index, result] of results.entries()) {
+      if (result.status === "fulfilled") sent.push(prepared[index].job);
+      else firstError ??= result.reason ?? new Error("QZ Tray could not print.");
     }
-    return { sent, pending: [], uncertain: false };
+    return results.some(result => result.status === "rejected")
+      ? failure(firstError) : { sent, pending: [], uncertain: false };
   } catch (error) {
-    return {
-      sent,
-      pending: jobs.filter((job) => !sent.includes(job)),
-      uncertain,
-      error: error instanceof Error ? error.message : "QZ Tray could not print.",
-    };
+    return failure(error);
   }
 }
 
@@ -165,17 +178,20 @@ export function routeBaleLabelJobs(jobs: LabelPrintJob[], options: PrintOptions 
   const paperPrinter = getAssignedPrinter("paper"),
     stickerPrinter = getAssignedPrinter("sticker");
   const run = async () => {
+    let branding: Promise<void> | undefined;
     const result = await executeDirectLabelJobs(jobs, {
       assertCurrent,
       printer: (job) => (job.format === "sticker" ? stickerPrinter : paperPrinter),
-      validate: validateDualPrinters,
+      validate: printers => validateDualPrinters(printers, true),
       build: async (job) => {
-        await ensureLabelDesignSlotsForPrint();
+        const [, { buildBaleLabelPdf }] = await Promise.all([
+          branding ??= ensureLabelDesignSlotsForPrint(),
+          import("./baleLabelPdf"),
+        ]);
         assertCurrent();
-        const { buildBaleLabelPdf } = await import("./baleLabelPdf");
         return buildBaleLabelPdf(job.render(), job.format, assertCurrent);
       },
-      submit: (job, printer, pdf, beforeSend) => printLabelPdf(printer, job.format, pdf, beforeSend),
+      submitAll: printLabelPdfs,
     });
     try {
       assertCurrent();

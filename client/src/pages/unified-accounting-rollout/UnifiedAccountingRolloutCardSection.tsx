@@ -1,8 +1,7 @@
 // Extracted from ./UnifiedAccountingRollout.tsx to keep that module under the source-size cap.
+import { LabelledInput } from "@/components/ui/labelled-input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useUnifiedAccountingRolloutState } from "./useUnifiedAccountingRolloutState";
 
 export function UnifiedAccountingRolloutCardSection({
@@ -41,22 +40,20 @@ export function UnifiedAccountingRolloutCardSection({
           Approved source revision: {selectedPolicy?.releaseSha ?? "None"}. Last decision:{" "}
           {selectedPolicy?.updatedAt ?? "Not configured"}.
         </p>
-        <div>
-          <Label>Owner's rollout decision and reason (10–1,000 characters)</Label>
-          <Input
-            value={policyReason}
-            onChange={(e) => setPolicyReason(e.target.value)}
-            placeholder="Why this company should enter or leave the metadata pilot"
-          />
-        </div>
-        <div>
-          <Label>Type APPROVE PILOT or RETURN READ ONLY</Label>
-          <Input
-            value={confirmation}
-            onChange={(e) => setConfirmation(e.target.value)}
-            placeholder="Exact confirmation phrase"
-          />
-        </div>
+        <LabelledInput
+          wrapperClassName=""
+          label="Owner's rollout decision and reason (10–1,000 characters)"
+          value={policyReason}
+          onChange={(e) => setPolicyReason(e.target.value)}
+          placeholder="Why this company should enter or leave the metadata pilot"
+        />
+        <LabelledInput
+          wrapperClassName=""
+          label="Type APPROVE PILOT or RETURN READ ONLY"
+          value={confirmation}
+          onChange={(e) => setConfirmation(e.target.value)}
+          placeholder="Exact confirmation phrase"
+        />
         <div className="flex gap-2 flex-wrap">
           <Button
             disabled={

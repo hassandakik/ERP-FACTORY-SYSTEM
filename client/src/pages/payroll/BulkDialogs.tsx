@@ -1,12 +1,11 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
-import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { BulkBonusDialog } from "./BulkBonusDialog";
+import { LabelledInput } from "@/components/ui/labelled-input";
 import type { BulkDialogsProps } from "./BulkDialogsTypes";
 import { BulkDialogsContent } from "./BulkDialogsContent";
 export type { BulkDialogsProps } from "./BulkDialogsTypes";
@@ -57,24 +56,20 @@ export function BulkDialogs({
 
           <div className="space-y-4 flex-1 overflow-hidden flex flex-col">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Deposit Date</Label>
-                <Input
-                  type="date"
-                  value={bulkDepositDate}
-                  onChange={(e) => setBulkDepositDate(e.target.value)}
-                  data-testid="input-bulk-deposit-date"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Notes (optional)</Label>
-                <Input
-                  placeholder="e.g., November 2025 salary"
-                  value={bulkDepositNotes}
-                  onChange={(e) => setBulkDepositNotes(e.target.value)}
-                  data-testid="input-bulk-deposit-notes"
-                />
-              </div>
+              <LabelledInput
+                label="Deposit Date"
+                type="date"
+                value={bulkDepositDate}
+                onChange={(e) => setBulkDepositDate(e.target.value)}
+                data-testid="input-bulk-deposit-date"
+              />
+              <LabelledInput
+                label="Notes (optional)"
+                placeholder="e.g., November 2025 salary"
+                value={bulkDepositNotes}
+                onChange={(e) => setBulkDepositNotes(e.target.value)}
+                data-testid="input-bulk-deposit-notes"
+              />
             </div>
 
             <div className="border rounded-md flex-1 overflow-hidden">
@@ -112,7 +107,9 @@ export function BulkDialogs({
                           <TableCell>
                             <Checkbox
                               checked={bulkDepositSelections[emp.id] || false}
+                              onClick={(event) => event.stopPropagation()}
                               onCheckedChange={() => handleToggleEmployeeDeposit(emp.id)}
+                              aria-label={`Select ${emp.firstName} ${emp.lastName}`}
                               data-testid={`checkbox-deposit-employee-${emp.id}`}
                             />
                           </TableCell>

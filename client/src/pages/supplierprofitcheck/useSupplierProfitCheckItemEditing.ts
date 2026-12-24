@@ -96,9 +96,7 @@ export function useSupplierProfitCheckItemEditing({
         const colCost = headers.findIndex(
           (heading) => heading.includes("cost") || heading.includes("dubai") || heading.includes("po")
         );
-        const colSell = headers.findIndex(
-          (heading) => heading.includes("sell") || heading.includes("price") || heading.includes("avg")
-        );
+        const colSell = findSellColumn(headers, colCost);
         const colQty = headers.findIndex((heading) => heading.includes("qty") || heading.includes("quantity"));
         const codeIndex = colCode >= 0 ? colCode : 0;
         const parsed: ImportedPriceRow[] = [];
@@ -248,6 +246,14 @@ export function useSupplierProfitCheckItemEditing({
     totalBales,
     totalExtraCharges,
   };
+}
+
+/** The selling price: a "sell" or "avg" heading, else a plain "price" that is not the cost ("Dubai Price", "PO Price"). */
+function findSellColumn(headers: string[], colCost: number) {
+  const find = (...words: string[]) =>
+    headers.findIndex((heading, index) => index !== colCost && words.some((word) => heading.includes(word)));
+  const named = find("sell", "avg");
+  return named >= 0 ? named : find("price");
 }
 
 function parseProduct(parsed: ImportedPriceRow[], code: string, costPrice: number, sellPrice: number, qty: number) {

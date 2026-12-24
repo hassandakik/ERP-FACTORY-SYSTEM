@@ -1,5 +1,6 @@
 /** Shared fixtures and mount helpers for the Factory containers screens. */
 import React from "react";
+import { screen } from "@testing-library/react";
 import FactoryContainers from "@/pages/factory/factory-containers/FactoryContainers";
 import { ConfirmHost } from "@/components/ConfirmHost";
 import type { FactoryContainer, FactorySupplier } from "@shared/schema";
@@ -205,4 +206,16 @@ export function openContainers(
       },
     }
   );
+}
+
+/** Opens the supplier group in the All Containers list. */
+export async function expandAtlas(page: RenderedPage) {
+  await page.user.click(await screen.findByRole("button", { name: /All Containers/ }));
+  await page.user.click(await screen.findByTestId("row-supplier-group-Atlas Textiles"));
+}
+
+/** Chooses an option of a select or an account picker, found by its trigger. */
+export async function pick(page: RenderedPage, trigger: HTMLElement, option: string) {
+  await page.user.click(trigger);
+  await page.user.click(await screen.findByRole("option", { name: option }));
 }

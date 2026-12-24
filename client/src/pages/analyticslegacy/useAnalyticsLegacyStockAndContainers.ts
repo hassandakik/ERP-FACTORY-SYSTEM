@@ -2,66 +2,27 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import type {
-  ContainerData,
-  FactoryCustomerOrderAnalytics,
-  FactoryPosSummary,
-  OpeningStockSummaryData,
-  StockMovementData,
-} from "./types";
+import type { ContainerData, FactoryCustomerOrderAnalytics, FactoryPosSummary } from "./types";
 import { useAnalyticsLegacySalesData } from "./useAnalyticsLegacySalesData";
 
 export function useAnalyticsLegacyStockAndContainers({
   activeSection,
   appMode,
-  buildStockMovementUrl,
   containerPeriodFilter,
-  openingStockLocationId,
   periodFilter,
   reportAllCompanies,
   reportContainerStatus,
   selectedCompany,
 }: Pick<
-  Pick<
-    Awaited<ReturnType<typeof useAnalyticsLegacySalesData>>,
-    | "accounts"
-    | "activeSection"
-    | "appMode"
-    | "buildStockMovementUrl"
-    | "containerPeriodFilter"
-    | "expandedNetProfitSections"
-    | "expandedStockGroups"
-    | "openingStockLocationId"
-    | "periodFilter"
-    | "plEndDate"
-    | "plStartDate"
-    | "reportAllCompanies"
-    | "reportContainerStatus"
-    | "selectedCompany"
-    | "setExpandedNetProfitSections"
-    | "setExpandedStockGroups"
-    | "setStockGroupItems"
-    | "stockGroupItems"
-  >,
+  ReturnType<typeof useAnalyticsLegacySalesData>,
   | "activeSection"
   | "appMode"
-  | "buildStockMovementUrl"
   | "containerPeriodFilter"
-  | "openingStockLocationId"
   | "periodFilter"
   | "reportAllCompanies"
   | "reportContainerStatus"
   | "selectedCompany"
 >) {
-  useQuery<StockMovementData>({
-    queryKey: [buildStockMovementUrl(), selectedCompany?.id],
-    queryFn: async ({ queryKey }) => {
-      const response = await apiRequest("GET", queryKey[0] as string);
-      return response.json();
-    },
-    enabled: true,
-  });
-
   // Fetch user's accessible companies for the Container Report company filter
   const { data: userCompanies = [] } = useQuery<{ companyId: number; companyName: string }[]>({
     queryKey: ["/api/user/companies"],
@@ -88,13 +49,17 @@ export function useAnalyticsLegacyStockAndContainers({
     return `/api/reports/containers?${params}`;
   };
 
-  const { data: containerData, isLoading: loadingContainers } = useQuery<ContainerData>({
+  const {
+    data: containerData,
+    isLoading: loadingContainers,
+    refetch: refetchContainers,
+  } = useQuery<ContainerData>({
     queryKey: [buildContainerUrl(), selectedCompany?.id],
     queryFn: async ({ queryKey }) => {
       const response = await apiRequest("GET", queryKey[0] as string);
       return response.json();
     },
-    enabled: !!selectedCompany,
+    enabled: !!selectedCompany && appMode !== "factory" && activeSection === "containers",
   });
 
   // ── Factory Analytics Queries ───────────────────────────────────────────
@@ -169,32 +134,14 @@ export function useAnalyticsLegacyStockAndContainers({
     enabled: !!selectedCompany && appMode === "factory" && activeSection === "sales",
   });
 
-  // Fetch Opening Stock Summary
-  const buildOpeningStockUrl = () => {
-    const params = new URLSearchParams();
-    if (openingStockLocationId && openingStockLocationId !== "all") {
-      params.append("locationId", openingStockLocationId);
-    }
-    return `/api/reports/opening-stock-summary?${params}`;
-  };
-
-  const { data: openingStockData, isLoading: loadingOpeningStock } = useQuery<OpeningStockSummaryData>({
-    queryKey: [buildOpeningStockUrl(), selectedCompany?.id],
-    queryFn: async ({ queryKey }) => {
-      const response = await apiRequest("GET", queryKey[0] as string);
-      return response.json();
-    },
-    enabled: !!selectedCompany,
-  });
-
   // Expense cards are period activity, not as-of closing ledger balances.
   // Their dedicated drill-downs also stay pinned to the Factory company.
   const showingExpensePeriod = ["expenses", "direct-expenses", "indirect-expenses"].includes(activeSection);
   return {
     userCompanies,
-    buildContainerUrl,
     containerData,
     loadingContainers,
+    refetchContainers,
     factoryOrderPage,
     setFactoryOrderPage,
     factoryOrderStatus,
@@ -208,9 +155,6 @@ export function useAnalyticsLegacyStockAndContainers({
     loadingFactoryCustomerOrders,
     factoryPosSummary,
     loadingFactoryPos,
-    buildOpeningStockUrl,
-    loadingOpeningStock,
-    openingStockData,
     showingExpensePeriod,
   };
 }

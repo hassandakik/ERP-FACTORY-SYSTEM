@@ -1,5 +1,3 @@
-import { z } from "zod";
-
 export interface LedgerAccount {
   id: number;
   code: string;
@@ -15,62 +13,12 @@ export interface BankAccount {
   bankName: string;
 }
 
-export interface Supplier {
-  id: number;
-  code: string;
-  legalName: string;
-}
-
 export interface Employee {
   id: number;
   code: string;
   firstName: string;
   lastName: string;
 }
-
-export interface FixedAsset {
-  id: number;
-  assetCode: string;
-  assetName: string;
-}
-
-export const newEntryRowSchema = z.object({
-  accountType: z.enum(["ledger", "bank", "supplier", "employee", "fixedAsset"]),
-  accountId: z.number().min(1, "Please select an account"),
-  accountName: z.string(),
-  debitAmount: z.string().refine((val) => !isNaN(parseFloat(val)) && parseFloat(val) >= 0, {
-    message: "Must be a valid number",
-  }),
-  creditAmount: z.string().refine((val) => !isNaN(parseFloat(val)) && parseFloat(val) >= 0, {
-    message: "Must be a valid number",
-  }),
-  narration: z.string().optional(),
-});
-
-export const createVoucherSchema = z
-  .object({
-    voucherType: z.enum(["Journal", "Payment", "Receipt", "Stock Transfer", "Sales", "Purchase", "Contra"], {
-      error: "Voucher type is required",
-    }),
-    voucherDate: z.string().min(1, "Voucher date is required"),
-    description: z.string().optional(),
-    optional: z.boolean().default(false),
-    entries: z.array(newEntryRowSchema).min(2, "At least 2 entries required"),
-  })
-  .refine(
-    (data) => {
-      const totalDebits = data.entries.reduce((sum, entry) => sum + parseFloat(entry.debitAmount || "0"), 0);
-      const totalCredits = data.entries.reduce((sum, entry) => sum + parseFloat(entry.creditAmount || "0"), 0);
-      return Math.abs(totalDebits - totalCredits) < 0.01;
-    },
-    {
-      message: "Total debits must equal total credits",
-      path: ["entries"],
-    }
-  );
-
-export type CreateVoucherForm = z.infer<typeof createVoucherSchema>;
-export type EditVoucherForm = CreateVoucherForm;
 
 /** A type alias (not an interface) so it is assignable to the export helpers' record rows. */
 export type Voucher = {
@@ -114,26 +62,6 @@ export interface OffloadListItem {
 }
 
 export type DaybookRow = { _type: "voucher"; data: Voucher } | { _type: "offload"; data: OffloadListItem };
-
-export interface VoucherEntry {
-  id: number;
-  voucherId: number;
-  accountType: string;
-  accountId: number;
-  accountCode: string;
-  accountName: string;
-  debitAmount: string;
-  creditAmount: string;
-  narration: string | null;
-  // ── Multi-currency fields (Phase 1) ──────────────────────────────────────
-  transactionCurrency?: string | null;
-  transactionDebitAmount?: string | null;
-  transactionCreditAmount?: string | null;
-  baseDebitAmount?: string | null;
-  baseCreditAmount?: string | null;
-  historicalExchangeRate?: string | null;
-  rateConvention?: string | null;
-}
 
 export interface ViewVoucherEntry {
   id: number;

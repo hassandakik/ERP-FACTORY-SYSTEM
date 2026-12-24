@@ -1,16 +1,9 @@
 import { isDualPrinterMode } from "@/lib/zebraPrint";
-import { NO_LABEL_BRANDING } from "@/lib/labelPrintBranding";
 import { OfflineReviewDraftControls } from "@/components/OfflineReviewDraftControls";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { isKnownOffline } from "@/lib/offline/connectivityState";
-import {
-  ConfirmStockEntryDialog,
-  QuickCreateProductDialog,
-  DesignPickerDialog,
-  AdminAuthDialog,
-} from "./StockEntryDialogs";
+import { ConfirmStockEntryDialog, QuickCreateProductDialog, AdminAuthDialog } from "./StockEntryDialogs";
 import { StockEntrySidebar } from "./StockEntrySidebar";
-import { openBrowserPrint } from "./StockEntryPrinting";
 import type { StockEntryTabProps } from "./useStockEntryTabFormState";
 import { useStockEntryTabState } from "./useStockEntryTabState";
 import { StockEntryTabSection } from "./StockEntryTabSection";
@@ -25,8 +18,6 @@ export function StockEntryTab(props: StockEntryTabProps) {
     assignWorker,
     cart,
     confirmDialogOpen,
-    designColors,
-    designPickerOpen,
     entryDate,
     filteredProducts,
     filteredWorkers,
@@ -36,7 +27,6 @@ export function StockEntryTab(props: StockEntryTabProps) {
     logoPickerOpen,
     onOpenHistory,
     pendingCreateName,
-    pendingPrintLabels,
     preOpenedWindowsRef,
     productionPositionByProduct,
     productionPositions,
@@ -57,13 +47,11 @@ export function StockEntryTab(props: StockEntryTabProps) {
     selectedLogoId,
     setAdminAuthOpen,
     setConfirmDialogOpen,
-    setDesignPickerOpen,
     setEntryDate,
     setLogoOverride,
     setLogoPickerOpen,
     setPendingAdminAuth,
     setPendingCreateName,
-    setPendingPrintLabels,
     setQty,
     setQuickCreateCategoryId,
     setQuickCreateGrade,
@@ -161,10 +149,12 @@ export function StockEntryTab(props: StockEntryTabProps) {
             stockEntryMutation.mutate();
             return;
           }
-          preOpenedWindowsRef.current = isDualPrinterMode() ? null : {
-            a4: window.open("", "_blank"),
-            sticker: window.open("", "_blank"),
-          };
+          preOpenedWindowsRef.current = isDualPrinterMode()
+            ? null
+            : {
+                a4: window.open("", "_blank"),
+                sticker: window.open("", "_blank"),
+              };
           stockEntryMutation.mutate();
         }}
       />
@@ -197,33 +187,6 @@ export function StockEntryTab(props: StockEntryTabProps) {
           setAdminAuthOpen(false);
           setQuickCreateName(pendingCreateName);
           setQuickCreateOpen(true);
-        }}
-      />
-
-      <DesignPickerDialog
-        open={designPickerOpen}
-        onOpenChange={(open) => {
-          if (!open) {
-            setDesignPickerOpen(false);
-            setPendingPrintLabels(null);
-          }
-        }}
-        designColors={designColors}
-        onSelect={(color) => {
-          setDesignPickerOpen(false);
-          if (pendingPrintLabels) {
-            const labels = pendingPrintLabels;
-            setPendingPrintLabels(null);
-            openBrowserPrint(labels, color, preOpenedWindowsRef);
-          }
-        }}
-        onNoDesign={() => {
-          setDesignPickerOpen(false);
-          if (pendingPrintLabels) {
-            const labels = pendingPrintLabels;
-            setPendingPrintLabels(null);
-            openBrowserPrint(labels, NO_LABEL_BRANDING, preOpenedWindowsRef);
-          }
         }}
       />
     </div>

@@ -4,11 +4,11 @@ import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { LabelledInput } from "@/components/ui/labelled-input";
 import type { BulkDialogsProps } from "./BulkDialogsTypes";
 
 export function BulkDialogsContent({
@@ -51,15 +51,13 @@ export function BulkDialogsContent({
 
         <div className="space-y-4 flex-1 overflow-hidden flex flex-col">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="space-y-2">
-              <Label>Withdrawal Date</Label>
-              <Input
-                type="date"
-                value={bulkWithdrawalDate}
-                onChange={(e) => setBulkWithdrawalDate(e.target.value)}
-                data-testid="input-bulk-withdrawal-date"
-              />
-            </div>
+            <LabelledInput
+              label="Withdrawal Date"
+              type="date"
+              value={bulkWithdrawalDate}
+              onChange={(e) => setBulkWithdrawalDate(e.target.value)}
+              data-testid="input-bulk-withdrawal-date"
+            />
             <div className="space-y-2">
               <Label>Account Type</Label>
               <Select
@@ -71,7 +69,7 @@ export function BulkDialogsContent({
                   }
                 }}
               >
-                <SelectTrigger data-testid="select-withdrawal-account-type">
+                <SelectTrigger aria-label="Account Type" data-testid="select-withdrawal-account-type">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -98,15 +96,13 @@ export function BulkDialogsContent({
           </div>
 
           <PayrollCurrencyControl fx={fx} amount={total} input="native" />
-          <div className="space-y-2">
-            <Label>Notes (optional)</Label>
-            <Input
-              placeholder="e.g., November 2025 withdrawal"
-              value={bulkWithdrawalNotes}
-              onChange={(e) => setBulkWithdrawalNotes(e.target.value)}
-              data-testid="input-bulk-withdrawal-notes"
-            />
-          </div>
+          <LabelledInput
+            label="Notes (optional)"
+            placeholder="e.g., November 2025 withdrawal"
+            value={bulkWithdrawalNotes}
+            onChange={(e) => setBulkWithdrawalNotes(e.target.value)}
+            data-testid="input-bulk-withdrawal-notes"
+          />
 
           <div className="border rounded-md flex-1 overflow-hidden">
             <div className="max-h-[400px] overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
@@ -135,6 +131,7 @@ export function BulkDialogsContent({
                           className="text-end font-mono w-32 ms-auto"
                           value={bulkWithdrawalAmounts[emp.id] || ""}
                           onChange={(e) => setBulkWithdrawalAmounts((prev) => ({ ...prev, [emp.id]: e.target.value }))}
+                          aria-label={`Withdrawal amount for ${emp.firstName} ${emp.lastName}`}
                           data-testid={`input-withdrawal-${emp.id}`}
                         />
                       </TableCell>

@@ -8,7 +8,12 @@ function errorStatus(error: unknown): number {
   const message = String((error as { message: unknown })?.message ?? "");
   if (code === "STOCK_TRANSFER_INSUFFICIENT_STOCK" || /insufficient stock/i.test(message)) return 409;
   if (/belong.*different company/i.test(message)) return 403;
-  if (/required|positive|different|missing|deleted|not found|not a stock transfer|inactive/i.test(message)) return 400;
+  if (
+    /required|positive|different|missing|deleted|not found|not a stock transfer|has no items|do not belong|inactive/i.test(
+      message
+    )
+  )
+    return 400;
   return 500;
 }
 

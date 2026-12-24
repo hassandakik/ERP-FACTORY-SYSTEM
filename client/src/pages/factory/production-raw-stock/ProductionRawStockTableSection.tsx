@@ -6,7 +6,6 @@ import type { SetStateAction } from "react";
 
 export function ProductionRawStockTableSection({
   rawStock,
-  setAdjIsNewMaterial,
   setAdjustingRow,
   setAdjustDialogOpen,
   setDeductingRow,
@@ -15,7 +14,6 @@ export function ProductionRawStockTableSection({
   setAddToBatchOpen,
 }: {
   rawStock: RawStockRow[] | undefined;
-  setAdjIsNewMaterial: Dispatch<SetStateAction<boolean>>;
   setAdjustingRow: Dispatch<SetStateAction<RawStockRow | null>>;
   setAdjustDialogOpen: Dispatch<SetStateAction<boolean>>;
   setDeductingRow: Dispatch<SetStateAction<RawStockRow | null>>;
@@ -28,7 +26,6 @@ export function ProductionRawStockTableSection({
       <RawStockTable
         rawStock={rawStock || []}
         onAdjust={(row) => {
-          setAdjIsNewMaterial(false);
           setAdjustingRow(row);
           setAdjustDialogOpen(true);
         }}
@@ -45,11 +42,6 @@ export function ProductionRawStockTableSection({
             remainingKg: row.freeKg || row.remainingKg || "0",
           });
           setAddToBatchOpen(true);
-        }}
-        onNewMaterial={() => {
-          setAdjIsNewMaterial(true);
-          setAdjustingRow(null);
-          setAdjustDialogOpen(true);
         }}
       />
     </section>

@@ -20,15 +20,14 @@ import { type Amount, dec, minus, percentOf, ratio, times, ZERO } from "./decima
 import { EMPTY_FACT, type ProductionFact, type ProductionFacts, totalFact } from "./productionFacts";
 import { cell, col } from "./reportBuilder";
 import { type ReportContext, warn } from "./reportContext";
-import { type FactoryTarget, NO_TARGET, type StoredTarget, storedTarget, type Target } from "./targetPlan";
-
-export type TargetStatus = "On target" | "Near target" | "Below target" | "No target";
-
-export function targetStatus(achievement: Amount, config: ReportContext["config"]["targets"]): TargetStatus {
-  if (achievement === null) return "No target";
-  if (achievement.gte(config.onTargetPercent)) return "On target";
-  return achievement.gte(config.nearTargetPercent) ? "Near target" : "Below target";
-}
+import {
+  type FactoryTarget,
+  NO_TARGET,
+  type StoredTarget,
+  storedTarget,
+  type Target,
+  targetStatus,
+} from "./targetPlan";
 
 export interface Line {
   key: string;
@@ -45,14 +44,15 @@ export interface Line {
 function columns(first: string, selling: boolean) {
   return [
     col("label", first),
+    col("actual_kg", "Actual KG", "kg"),
+    col("achievement", "Achievement %", "percent"),
+    col("status", "Status"),
     col("expected_kg", "Expected KG by now", "kg"),
     col("full_kg", "Full target KG", "kg"),
-    col("actual_kg", "Actual KG", "kg"),
     col("diff_kg", "KG difference", "kg"),
     col("expected_bales", "Expected bales by now", "bales"),
     col("actual_bales", "Actual bales", "bales"),
     col("diff_bales", "Bales difference", "bales"),
-    col("achievement", "Achievement %", "percent"),
     ...(selling
       ? [
           col("expected_value", "Expected value", "money", { optional: true }),
@@ -60,7 +60,6 @@ function columns(first: string, selling: boolean) {
           col("diff_value", "Value difference", "money", { optional: true }),
         ]
       : []),
-    col("status", "Status"),
     col("source", "Target source"),
   ];
 }

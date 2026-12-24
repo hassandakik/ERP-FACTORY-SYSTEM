@@ -1,3 +1,4 @@
+import { lookupReferenceNumber } from "./lookupReferenceNumber";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -36,7 +37,6 @@ export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
     recoveryLocations,
     reconstructionReady,
   } = useBaleRecovery(model);
-
   return (
     <>
       <Dialog
@@ -241,7 +241,7 @@ export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
 }
 
 function useBaleRecovery(model: BarcodeLookupModel) {
-  const referenceNumber = model.referenceResult?.labelPrint?.referenceNumber;
+  const referenceNumber = lookupReferenceNumber(model.referenceResult);
   const legacyMissingRecord = model.referenceResult?.legacyMissingRecord === true;
   const recoverRecordOnly = legacyMissingRecord || model.referenceResult?.baleInfo?.archivedRecord === true;
   const restoreBaleId =

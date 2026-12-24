@@ -36,11 +36,11 @@ function historyExpression(field: RetailStockCountHistoryField, timeZone: string
   if (field === "location")
     return sql`COALESCE(NULLIF(BTRIM(${locations.name}), ''), '#' || ${retailStockCountSessions.locationId}::text)`;
   if (field === "created")
-    return sql`TO_CHAR(${retailStockCountSessions.createdAt} AT TIME ZONE ${timeZone}, 'YYYY-MM-DD')`;
+    return sql`TO_CHAR(${retailStockCountSessions.createdAt} AT TIME ZONE 'UTC' AT TIME ZONE ${timeZone}, 'YYYY-MM-DD')`;
   if (field === "lines") return sql`${retailStockCountSessions.lineCount}`;
   if (field === "counted") return sql`${retailStockCountSessions.countedLineCount}`;
   if (field === "variance") return sql`${retailStockCountSessions.varianceQuantityTotal}`;
-  return sql`CASE WHEN ${retailStockCountSessions.finalizedAt} IS NULL THEN NULL ELSE TO_CHAR(${retailStockCountSessions.finalizedAt} AT TIME ZONE ${timeZone}, 'YYYY-MM-DD') END`;
+  return sql`CASE WHEN ${retailStockCountSessions.finalizedAt} IS NULL THEN NULL ELSE TO_CHAR(${retailStockCountSessions.finalizedAt} AT TIME ZONE 'UTC' AT TIME ZONE ${timeZone}, 'YYYY-MM-DD') END`;
 }
 
 function historyPredicate(
@@ -131,8 +131,8 @@ export async function pageRetailStockCountSessions(input: {
           search ? sql`POSITION(${search} IN LOWER(COALESCE((${expression})::text, '(Blanks)'))) > 0` : undefined
         )
       )
-      .groupBy(expression)
-      .orderBy(asc(expression))
+      .groupBy(sql`1`) // by position, as the time zone parameter makes a repeated expression differ
+      .orderBy(asc(sql`1`))
       .limit(76)
       .offset(input.facetOffset ?? 0);
     return {

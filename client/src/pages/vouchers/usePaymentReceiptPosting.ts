@@ -1,5 +1,6 @@
 // Posting a Payment/Receipt voucher: intercompany pairing, FX-wallet settlement, the save
 // mutation and the submit rules, plus print and export.
+import { voucherMoney, walletMoney } from "./voucherMoney";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { format } from "date-fns";
 import { useReactToPrint } from "react-to-print";
@@ -15,6 +16,22 @@ import { submitPaymentReceipt } from "./paymentReceiptSubmission";
 import type { PaymentReceiptForm } from "./usePaymentReceiptForm";
 import type { PaymentReceiptEditor } from "./paymentReceiptEditorTypes";
 import type { VoucherWorkspaceShell } from "./useVoucherWorkspaceShell";
+
+/** Print and export: a wallet payment in its payout currency, any other voucher in the one it posts in. */
+function paperOutput(
+  f: PaymentReceiptForm,
+  activeTab: string,
+  toast: typeof showToast,
+  isWalletPayment: boolean,
+  payout: "EUR" | "USD"
+): Pick<PaymentReceiptEditor["output"], "formatAmount" | "exportVoucher"> {
+  const money = isWalletPayment ? walletMoney(payout) : voucherMoney(f.postingCurrency, f.postingRate);
+  return {
+    formatAmount: money.format,
+    exportVoucher: (detailed) =>
+      void exportVoucherHelper({ formData: f.form.getValues(), activeTab, toast, detailed, currency: money.currency }),
+  };
+}
 
 export interface PaymentReceiptPostingInput {
   shell: VoucherWorkspaceShell;
@@ -150,7 +167,7 @@ export function usePaymentReceiptPosting(input: PaymentReceiptPostingInput): Pic
     output: {
       printRef: input.printRef,
       print: handlePrint,
-      exportVoucher: (detailed) => void exportVoucherHelper({ formData: form.getValues(), activeTab, toast, detailed }),
+      ...paperOutput(f, activeTab, toast, isWalletPayment, wallet.fxPayoutCurrency),
     },
   };
 }

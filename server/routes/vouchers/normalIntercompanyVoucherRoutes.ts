@@ -134,7 +134,7 @@ function registerPaymentEdit(app: Express) {
               "Edit this receipt in its receiving company online.",
               403
             );
-          return respondToTransportEdit(res, () => editLinkedTransport(access, voucherId, req.body), voucherId);
+          return await respondToTransportEdit(res, () => editLinkedTransport(access, voucherId, req.body), voucherId);
         }
         throw new NormalVoucherMirrorError(
           "IC_VOUCHER_IMMUTABLE",

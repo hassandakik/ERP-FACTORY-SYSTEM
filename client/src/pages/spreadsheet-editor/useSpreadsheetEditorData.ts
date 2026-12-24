@@ -1,6 +1,6 @@
 // Extracted from ./SpreadsheetEditor.tsx to keep that module under the source-size cap.
 import type { ClientErrorLike } from "@/lib/clientError";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import type { Sheet as FortuneSheet } from "@fortune-sheet/core";
 import type { WorkbookInstance } from "@fortune-sheet/react";
@@ -8,6 +8,73 @@ import type { SpreadsheetListItem } from "./spreadsheetEditorModel";
 import { isExcelMode, type SpreadsheetData } from "@/lib/excelSync";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+
+type UpdateFields = { id: number; fields: { name?: string; data?: unknown } };
+
+const sheetKey = (id: number | null) => ["/api/spreadsheets", id];
+
+function clearSaveTimer(timer: MutableRefObject<ReturnType<typeof setTimeout> | null>) {
+  if (timer.current) clearTimeout(timer.current);
+  timer.current = null;
+}
+
+/** Saves the open workbook 1.5 s after the last edit, or at once when it is left. */
+function useSpreadsheetAutosave({
+  openSheetId,
+  updateMutation: { mutate },
+  setSaveStatus,
+  saveTimerRef,
+  currentDataRef,
+  hasInteractedRef,
+  rawXlsxRef,
+}: {
+  openSheetId: number | null;
+  updateMutation: { mutate: (variables: UpdateFields) => void };
+  setSaveStatus: (status: "saved" | "saving" | "unsaved") => void;
+  saveTimerRef: MutableRefObject<ReturnType<typeof setTimeout> | null>;
+  currentDataRef: MutableRefObject<FortuneSheet[]>;
+  hasInteractedRef: MutableRefObject<boolean>;
+  rawXlsxRef: MutableRefObject<string>;
+}) {
+  const save = useCallback(
+    (sheets: FortuneSheet[]) => {
+      clearSaveTimer(saveTimerRef);
+      if (openSheetId === null) return;
+      setSaveStatus("saving");
+      const data: SpreadsheetData = rawXlsxRef.current
+        ? { mode: "excel", rawXlsx: rawXlsxRef.current, sheets }
+        : sheets;
+      // Opening the sheet again reads this copy, so it must hold the latest edits.
+      queryClient.setQueryData(sheetKey(openSheetId), (opened: object | undefined) =>
+        opened ? { ...opened, data } : opened
+      );
+      mutate({ id: openSheetId, fields: { data } });
+    },
+    [openSheetId, mutate, setSaveStatus, saveTimerRef, rawXlsxRef]
+  );
+
+  // The workbook reports its sheets again whenever this callback changes, so it must stay the same between renders.
+  const handleChange = useCallback(
+    (data: FortuneSheet[]) => {
+      // Only save data that results from a real user interaction.
+      // Fortune Sheet fires onChange multiple times during initialization
+      // (at ~50ms AND again at ~200-500ms for formula/dependency computation).
+      // Blocking all saves until the user physically clicks or types ensures
+      // we never overwrite correct uploaded data with Fortune Sheet's init state.
+      if (!hasInteractedRef.current) return;
+      currentDataRef.current = data;
+      setSaveStatus("unsaved");
+      clearSaveTimer(saveTimerRef);
+      saveTimerRef.current = setTimeout(() => save(data), 1500);
+    },
+    [save, setSaveStatus, saveTimerRef, currentDataRef, hasInteractedRef]
+  );
+
+  const saveUnsavedChanges = () => {
+    if (currentDataRef.current.length > 0) save(currentDataRef.current);
+  };
+  return { handleChange, saveUnsavedChanges };
+}
 
 export function useSpreadsheetEditorData() {
   const { toast } = useToast();
@@ -43,7 +110,7 @@ export function useSpreadsheetEditorData() {
     isError: sheetError,
     refetch: refetchSheet,
   } = useQuery({
-    queryKey: ["/api/spreadsheets", openSheetId],
+    queryKey: sheetKey(openSheetId),
     queryFn: async () => {
       const res = await fetch(`/api/spreadsheets/${openSheetId}`, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to load spreadsheet");
@@ -71,17 +138,20 @@ export function useSpreadsheetEditorData() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: async ({ id, fields }: { id: number; fields: { name?: string; data?: unknown } }) => {
+    mutationFn: async ({ id, fields }: UpdateFields) => {
       const res = await apiRequest("PATCH", `/api/spreadsheets/${id}`, fields);
       return res.json();
     },
     onSuccess: () => {
-      setSaveStatus("saved");
+      // An edit made while this save was running is still waiting for its own.
+      if (saveTimerRef.current === null) setSaveStatus("saved");
       void queryClient.invalidateQueries({ queryKey: ["/api/spreadsheets"], exact: true });
     },
     onError: (e: ClientErrorLike) => {
       if (e?._handledGlobally) return;
       setSaveStatus("unsaved");
+      // The status line is hidden on phones and gone once the sheet is left.
+      toast({ title: "Could not save.", variant: "destructive" });
     },
   });
 
@@ -100,36 +170,15 @@ export function useSpreadsheetEditorData() {
     },
   });
 
-  const scheduleSave = useCallback(
-    (sheets: FortuneSheet[]) => {
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = setTimeout(() => {
-        if (openSheetId !== null) {
-          setSaveStatus("saving");
-          const data: SpreadsheetData = rawXlsxRef.current
-            ? { mode: "excel", rawXlsx: rawXlsxRef.current, sheets }
-            : sheets;
-          updateMutation.mutate({ id: openSheetId, fields: { data } });
-        }
-      }, 1500);
-    },
-    [openSheetId, updateMutation]
-  );
-
-  const handleChange = useCallback(
-    (data: FortuneSheet[]) => {
-      // Only save data that results from a real user interaction.
-      // Fortune Sheet fires onChange multiple times during initialization
-      // (at ~50ms AND again at ~200-500ms for formula/dependency computation).
-      // Blocking all saves until the user physically clicks or types ensures
-      // we never overwrite correct uploaded data with Fortune Sheet's init state.
-      if (!hasInteractedRef.current) return;
-      currentDataRef.current = data;
-      setSaveStatus("unsaved");
-      scheduleSave(data);
-    },
-    [scheduleSave]
-  );
+  const { handleChange, saveUnsavedChanges } = useSpreadsheetAutosave({
+    openSheetId,
+    updateMutation,
+    setSaveStatus,
+    saveTimerRef,
+    currentDataRef,
+    hasInteractedRef,
+    rawXlsxRef,
+  });
 
   const markInteracted = useCallback(() => {
     hasInteractedRef.current = true;
@@ -139,7 +188,7 @@ export function useSpreadsheetEditorData() {
     currentDataRef.current = [];
     hasInteractedRef.current = false;
     setSaveStatus("saved");
-    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    clearSaveTimer(saveTimerRef);
   }, [openSheetId]);
 
   // Cache rawXlsx whenever the opened sheet changes (Excel mode vs native mode)
@@ -172,7 +221,7 @@ export function useSpreadsheetEditorData() {
     openedSheet,
     rawXlsxRef,
     saveStatus,
-    saveTimerRef,
+    saveUnsavedChanges,
     seqRef,
     seqTimerRef,
     setDeleteTarget,

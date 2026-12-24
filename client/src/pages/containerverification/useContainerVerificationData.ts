@@ -33,8 +33,8 @@ export function useContainerVerificationData() {
   const isDeveloper = hasRolePermission(currentUser?.role, "system.developer");
 
   const [selectedSupplierId, setSelectedSupplierId] = useState<string>("");
-  const [selectedProformaId, setSelectedProformaId] = useState<string>("");
-  const [verificationResult, setVerificationResult] = useState<VerificationResult | null>(null);
+  const { selectedProformaId, setSelectedProformaId, verificationResult, setVerificationResult } =
+    useProformaComparison();
   const [autoCompareTriggered, setAutoCompareTriggered] = useState(false);
   const [viewMode, setViewMode] = useState<"detailed" | "summary">("detailed");
 
@@ -238,7 +238,7 @@ export function useContainerVerificationData() {
         toast({ title: "Load failed", description: getErrorDetails(err).message, variant: "destructive" });
       }
     },
-    [selectedSupplierId, selectedProformaId, containerId, toast, syncLoadedItemsFromContainer]
+    [selectedSupplierId, selectedProformaId, containerId, toast, syncLoadedItemsFromContainer, setVerificationResult]
   );
   return {
     addItemMutation,
@@ -271,4 +271,15 @@ export function useContainerVerificationData() {
     verificationResult,
     viewMode,
   };
+}
+
+/** A comparison belongs to the proforma it was made with, so choosing another one puts it away. */
+function useProformaComparison() {
+  const [selectedProformaId, setProformaId] = useState<string>("");
+  const [verificationResult, setVerificationResult] = useState<VerificationResult | null>(null);
+  const setSelectedProformaId = useCallback((id: string) => {
+    setProformaId(id);
+    setVerificationResult(null);
+  }, []);
+  return { selectedProformaId, setSelectedProformaId, verificationResult, setVerificationResult };
 }

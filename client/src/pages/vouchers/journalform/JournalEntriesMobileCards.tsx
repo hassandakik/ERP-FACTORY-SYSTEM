@@ -1,4 +1,5 @@
 // Extracted from ./JournalEntriesEditor.tsx to keep that module under the source-size cap.
+import { balanceAfterLine } from "../voucherMoney";
 import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -11,7 +12,7 @@ import { journalAccountInput, useJournalEntriesEditorState } from "./useJournalE
 export function JournalEntriesMobileCards({
   activeJournalRow,
   appendJournal,
-  convertToUSD,
+  money,
   filteredJournalAccounts,
   formatAmount,
   getAccountBalance,
@@ -23,7 +24,6 @@ export function JournalEntriesMobileCards({
   journalForm,
   removeJournal,
   scheduleAccountBlur,
-  selectedCurrency,
   setAccountPickersNeeded,
   setActiveJournalRow,
   setJournalAccountHighlightedIndex,
@@ -35,7 +35,7 @@ export function JournalEntriesMobileCards({
   ReturnType<typeof useJournalEntriesEditorState>,
   | "activeJournalRow"
   | "appendJournal"
-  | "convertToUSD"
+  | "money"
   | "filteredJournalAccounts"
   | "formatAmount"
   | "getAccountBalance"
@@ -47,7 +47,6 @@ export function JournalEntriesMobileCards({
   | "journalForm"
   | "removeJournal"
   | "scheduleAccountBlur"
-  | "selectedCurrency"
   | "setAccountPickersNeeded"
   | "setActiveJournalRow"
   | "setJournalAccountHighlightedIndex"
@@ -61,8 +60,7 @@ export function JournalEntriesMobileCards({
       {journalFields.map((field, index) => {
         const entry = journalEntries[index];
         const currentBalance = entry?.accountId > 0 ? getAccountBalance(entry.accountType, entry.accountId) : 0;
-        const entryAmount = parseFloat(entry?.amount || "0");
-        const projectedBalance = entry?.type === "DR" ? currentBalance + entryAmount : currentBalance - entryAmount;
+        const projectedBalance = balanceAfterLine(currentBalance, entry, money);
         return (
           <div
             key={field.id}
@@ -137,7 +135,7 @@ export function JournalEntriesMobileCards({
                     ))}
                   </div>
                 )}
-                {entry?.accountId > 0 && (
+                {entry?.accountId > 0 && Number.isFinite(projectedBalance) && (
                   <div className="text-xs text-muted-foreground ps-1 mt-0.5">
                     New Bal:{" "}
                     <span
@@ -168,12 +166,6 @@ export function JournalEntriesMobileCards({
                         placeholder="0.00"
                         className="font-mono text-end"
                         data-testid={`input-journal-amount-mobile-${index}`}
-                        onBlur={(event) => {
-                          const value = Number(event.target.value);
-                          if (!isNaN(value) && value > 0 && selectedCurrency !== "USD") {
-                            journalForm.setValue(`entries.${index}.amount`, convertToUSD(value).toFixed(2));
-                          }
-                        }}
                       />
                     </FormControl>
                   </div>
@@ -228,13 +220,13 @@ export function JournalEntriesMobileCards({
         </Button>
         <div className="text-end text-xs space-y-0.5">
           <div className="text-muted-foreground">
-            DR: {formatAmount(totalDebit)} | CR: {formatAmount(totalCredit)}
+            DR: {money.format(totalDebit)} | CR: {money.format(totalCredit)}
           </div>
         </div>
       </div>
       {Math.abs(totalDebit - totalCredit) > 0.01 && (
         <div className="text-center text-sm text-destructive p-2 bg-destructive/10 rounded-md">
-          DR/CR mismatch: {formatAmount(Math.abs(totalDebit - totalCredit))}
+          DR/CR mismatch: {money.format(Math.abs(totalDebit - totalCredit))}
         </div>
       )}
     </div>
