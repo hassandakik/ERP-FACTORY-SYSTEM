@@ -1,12 +1,19 @@
 [
   {
-    "version": "3.44.8",
+    "version": "3.44.9",
     "date": "2026-12-24",
     "changes": [
       "Broker visual statement and linked supplier totals no longer count freight you paid yourself as owed to the supplier. They now match the supplier balance.",
       "Undoing a charge added after a container was received now lowers the raw stock cost again.",
       "Restoring a cancelled loading is refused when one of its bales is already on another order, and the message names the bale.",
       "Charges can be added again to a stock transfer order that went back to draft and had its charges removed."
+    ]
+  },
+  {
+    "version": "3.44.8",
+    "date": "2026-12-24",
+    "changes": [
+      "Historical linked PO cost revisions now display the revised total on the original purchase in Daybook and All Daybook. Their technical journals stay in the underlying ledgers and audit history."
     ]
   },
   {
