@@ -7,6 +7,8 @@ import { getAssignedPrinter, setAssignedPrinter, listPrinters, printLabelPdf, va
 import { clearQzCredential, importQzCredential, readQzCredential } from "@/lib/qzWorkstationCredentials";
 import { generateA5LabelsHtml, generateCombinedLabelsHtml, generateStickerLabelsHtml } from "@/lib/labelHtml";
 import { NO_LABEL_BRANDING } from "@/lib/labelPrintBranding";
+import { setHybridA4Printer, setNativeStickerPrinter } from "@/lib/baleLabelFastPrintSettings";
+import { QzPrinterQualification } from "./QzPrinterQualification";
 import { labelBannerCompanyScope } from "@/lib/labelBannerCompanyState";
 import { voidAsync } from "@/lib/voidAsync";
 
@@ -33,14 +35,20 @@ export function WorkstationPrinterSettings({ paperFormat }: { paperFormat: "A4" 
   });
   const test = (format: PixelPrintFormat, printer: string) => doAction(async () => {
     const scope = labelBannerCompanyScope();
-    const assertCurrent = () => { if (scope.transitioning || labelBannerCompanyScope() !== scope) throw new Error("Company changed."); };
+    const role = format === "sticker" ? "sticker" : "paper";
+    const assertCurrent = () => {
+      if (scope.transitioning || labelBannerCompanyScope() !== scope || getAssignedPrinter(role) !== printer)
+        throw new Error("Company or printer changed.");
+    };
     await validateDualPrinters([printer]);
+    assertCurrent();
     const label = { referenceNumber: "TEST-000001", articleCode: "TEST", productName: "PRINTER TEST — DO NOT USE", pieces: 1, approxWeightKg: "40", priorityColor: "#6A5ACD" };
     const render = format === "sticker" ? generateStickerLabelsHtml : format === "A5" ? generateA5LabelsHtml : generateCombinedLabelsHtml;
     const { buildBaleLabelPdf } = await import("@/lib/baleLabelPdf");
     const pdf = await buildBaleLabelPdf(render([label], NO_LABEL_BRANDING), format, assertCurrent);
     await printLabelPdf(printer, format, pdf, assertCurrent);
-    toast({ title: "Test sent", description: "Verify paper size and barcode on the physical printer." });
+    assertCurrent();
+    toast({ title: "Test sent", description: "Check the physical output, size, text and test barcode." });
   });
   const options = [...new Set([...printers, paper, sticker].filter(Boolean))];
   return (
@@ -60,25 +68,31 @@ export function WorkstationPrinterSettings({ paperFormat }: { paperFormat: "A4" 
           }))}>Save signing credentials</Button>
         </>}
         {credential && <Button size="sm" variant="outline" disabled={busy} onClick={voidAsync(() => doAction(async () => {
-          await clearQzCredential(); setCredential(false); setPrinters([]);
+          await clearQzCredential(); setNativeStickerPrinter(""); setHybridA4Printer(""); setCredential(false); setPrinters([]);
         }))}>Remove signing credentials</Button>}
       </div>
       <Button variant="outline" disabled={busy || !credential} className="w-full" onClick={voidAsync(scan)}>Refresh available printers</Button>
       <div className="space-y-2">
         <Label>{paperFormat} paper printer</Label>
-        <Select value={paper} onValueChange={name => { setPaper(name); setAssignedPrinter("paper", name); }}>
+        <Select value={paper} disabled={busy} onValueChange={name => { setPaper(name); setAssignedPrinter("paper", name); }}>
           <SelectTrigger aria-label="Paper printer" data-testid="select-paper-printer"><SelectValue placeholder="Select paper printer" /></SelectTrigger>
           <SelectContent>{options.map(name => <SelectItem key={name} value={name}>{name}</SelectItem>)}</SelectContent>
         </Select>
         <Button size="sm" variant="outline" disabled={busy || !paper || !credential} onClick={voidAsync(() => test(paperFormat, paper))}>Test paper printer</Button>
+        {paperFormat === "A4" && <QzPrinterQualification key={JSON.stringify(["A4", paper, sticker, credential])}
+          format="A4" printer={paper} other={sticker} credential={credential} busy={busy} setBusy={setBusy} />}
+
       </div>
       <div className="space-y-2">
         <Label>Sticker printer (3 × 1.97 inches)</Label>
-        <Select value={sticker} onValueChange={name => { setSticker(name); setAssignedPrinter("sticker", name); }}>
+        <Select value={sticker} disabled={busy} onValueChange={name => { setSticker(name); setAssignedPrinter("sticker", name); }}>
           <SelectTrigger aria-label="Sticker printer" data-testid="select-sticker-printer"><SelectValue placeholder="Select sticker printer" /></SelectTrigger>
           <SelectContent>{options.map(name => <SelectItem key={name} value={name}>{name}</SelectItem>)}</SelectContent>
         </Select>
         <Button size="sm" variant="outline" disabled={busy || !sticker || !credential} onClick={voidAsync(() => test("sticker", sticker))}>Test sticker printer</Button>
+        <QzPrinterQualification key={JSON.stringify(["sticker", sticker, paper, credential])}
+          format="sticker" printer={sticker} other={paper} credential={credential} busy={busy} setBusy={setBusy} />
+
       </div>
       {!paper || !sticker || paper === sticker || !credential ? <p className="text-xs text-destructive">Automatic paired printing requires two different assigned printers and trusted signing credentials.</p> : <p className="text-xs text-muted-foreground">Assignments saved. Verify both test prints at actual size before production use.</p>}
     </div>

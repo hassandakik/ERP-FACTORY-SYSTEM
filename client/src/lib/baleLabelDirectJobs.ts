@@ -1,15 +1,16 @@
-import type { LabelPdfPrintRequest, PixelPrintFormat } from "./zebraPrint";
+import type { LabelPrintRequest, PixelPrintFormat } from "./zebraPrint";
 
 export type LabelPrintJob = { format: PixelPrintFormat; render: () => string };
+export type LabelPrintPayload = string | { nativeZpl: string };
 export type DirectDeps = {
   validate: (printers: string[]) => Promise<void>;
-  build: (job: LabelPrintJob) => Promise<string>;
-  submitAll: (requests: LabelPdfPrintRequest[]) => Promise<PromiseSettledResult<void>[]>;
+  build: (job: LabelPrintJob) => Promise<LabelPrintPayload>;
+  submitAll: (requests: LabelPrintRequest[]) => Promise<PromiseSettledResult<void>[]>;
   assertCurrent: () => void;
   printer: (job: LabelPrintJob) => string;
 };
 export type DirectResult = { sent: LabelPrintJob[]; pending: LabelPrintJob[]; uncertain: boolean; error?: string };
-export type PreparedLabelBatch = { job: LabelPrintJob; printer: string; pdf: string }[];
+export type PreparedLabelBatch = { job: LabelPrintJob; printer: string; output: LabelPrintPayload }[];
 
 export function directLabelFailure(
   jobs: LabelPrintJob[], error: unknown, sent: LabelPrintJob[] = [], started = new Set<LabelPrintJob>()
@@ -34,7 +35,7 @@ export async function prepareDirectLabelJobs(jobs: LabelPrintJob[], deps: Direct
   const validation = (async () => deps.validate(assigned.map(item => item.printer)))();
   const building = Promise.allSettled(assigned.map(async item => {
     deps.assertCurrent();
-    return { ...item, pdf: await deps.build(item.job) };
+    return { ...item, output: await deps.build(item.job) };
   }));
   const [validated, built] = await Promise.all([Promise.allSettled([validation]), building]);
   if (validated[0].status === "rejected") throw validated[0].reason;
@@ -56,10 +57,13 @@ export async function submitPreparedLabelJobs(
   const started = new Set<LabelPrintJob>();
   try {
     deps.assertCurrent();
-    const results = await deps.submitAll(prepared.map(({ job, printer, pdf }) => ({
-      format: job.format, printer, pdf,
-      beforeSend: () => { deps.assertCurrent(); started.add(job); },
-    })));
+    const requests = prepared.map(({ job, printer, output }): LabelPrintRequest => {
+      const beforeSend = () => { deps.assertCurrent(); started.add(job); };
+      if (typeof output === "string") return { format: job.format, printer, pdf: output, beforeSend };
+      if (job.format !== "sticker") throw new Error("Only sticker labels may use native printing.");
+      return { format: "sticker", printer, nativeZpl: output.nativeZpl, beforeSend };
+    });
+    const results = await deps.submitAll(requests);
     let firstError: unknown;
     for (const [index, item] of prepared.entries()) {
       const result = results[index];
