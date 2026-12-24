@@ -65,7 +65,7 @@ describe("Bales history row actions", () => {
     await page.user.click(within(row).getByRole("button", { name: "Reprint" }));
     await waitFor(() => expect(page.sent("POST", "/api/bale-label-prints/reprint")).toEqual([{ baleId: 1 }]));
     const picker = await screen.findByRole("dialog", { name: "Choose Label Design" });
-    await page.user.click(within(picker).getByRole("button", { name: "No Banner (Blank)" }));
+    await page.user.click(within(picker).getByRole("button", { name: "No Branding (Blank)" }));
     expect(windows).toHaveLength(2);
     expect(String(windows[0].document.write.mock.calls[0][0])).toContain("REF-1");
     expect(String(windows[1].document.write.mock.calls[0][0])).toContain("REF-1");
