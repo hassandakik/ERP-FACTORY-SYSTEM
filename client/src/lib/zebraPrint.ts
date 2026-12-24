@@ -1,6 +1,8 @@
 import { getErrorDetails } from "@shared/errorUtils";
 import { readQzCredential, signQzMessage } from "./qzWorkstationCredentials";
 import { labelBannerCompanyScope } from "./labelBannerCompanyState";
+import { isNativeStickerZpl } from "./nativeStickerZpl";
+import { setHybridA4Printer, setNativeStickerPrinter } from "./baleLabelFastPrintSettings";
 
 const PRINT_MODE_KEY = "LABEL_PRINT_MODE";
 const PRINTER_NAME_KEY = "LABEL_PRINTER_NAME";
@@ -10,7 +12,9 @@ export type PrintMode = "BROWSER" | "ZEBRA_RAW" | "QZ_DUAL";
 export type PrinterRole = "paper" | "sticker";
 
 type PrintData =
-  { type: "raw"; format: "plain"; data: string } | { type: "pixel"; format: "pdf"; flavor: "base64"; data: string };
+  { type: "raw"; format: "plain"; data: string } |
+  { type: "raw"; format: "command"; flavor: "plain"; data: string } |
+  { type: "pixel"; format: "pdf"; flavor: "base64"; data: string };
 
 interface QzTray {
   api: { setSha256Type: (hash: (message: string) => Promise<string>) => void };
@@ -44,8 +48,10 @@ export function getAssignedPrinter(role: PrinterRole): string {
 }
 export function setAssignedPrinter(role: PrinterRole, name: string): void {
   if (getAssignedPrinter(role) !== name) {
-    printerDiscovery = undefined;
-    earlyDiscovery = undefined;
+    printerDiscovery = undefined; earlyDiscovery = undefined;
+    // Fast modes require qualification for the exact physical assignment.
+    if (role === "sticker") setNativeStickerPrinter("");
+    else setHybridA4Printer("");
   }
   localStorage.setItem(role === "paper" ? PAPER_PRINTER_KEY : STICKER_PRINTER_KEY, name);
 }
@@ -115,8 +121,8 @@ async function qzDeadline<T>(operation: Promise<T>, timeout: number, message: st
 
 let connectionIdentity: string | undefined;
 let connectionQz: QzTray | undefined;
-type AuthorizedPdf = { printer: string; data: string };
-type Authorization = { job: AuthorizedPdf | null; claimed: boolean };
+type AuthorizedLabel = { printer: string; data: string; kind?: "native-sticker" };
+type Authorization = { job: AuthorizedLabel | null; claimed: boolean };
 const activePrints = new Set<Authorization>();
 let discoveryAuthorization: Authorization | undefined;
 const authorizedHashes = new Map<string, Authorization>();
@@ -153,23 +159,19 @@ function parseRequest(message: string): QzRequest | null {
     return null;
   }
 }
-function matchesPrint(request: QzRequest, job: AuthorizedPdf): boolean {
-  if (request.call !== "print" || !Array.isArray(request.params?.data) || request.params.data.length !== 1)
-    return false;
+function matchesPrint(request: QzRequest, job: AuthorizedLabel): boolean {
+  if (request.call !== "print" || !Array.isArray(request.params?.data) || request.params.data.length !== 1) return false;
   const printer = request.params.printer;
   if (printer && typeof printer === "object" && (printer.file || printer.host || printer.port)) return false;
   const item = request.params.data[0];
-  return (
-    (typeof printer === "string" ? printer : printer?.name) === job.printer &&
-    item?.type === "pixel" &&
-    item.format === "pdf" &&
-    item.flavor === "base64" &&
-    item.data === job.data
-  );
+  if ((typeof printer === "string" ? printer : printer?.name) !== job.printer || item?.data !== job.data) return false;
+  if (job.kind === "native-sticker")
+    return item.type === "raw" && item.format === "command" && item.flavor === "plain" && isNativeStickerZpl(job.data);
+  return item.type === "pixel" && item.format === "pdf" && item.flavor === "base64";
 }
-/** Only authorize discovery and the precise inline PDFs sent to selected printers.
- * Never authorize filesystem, socket, USB, raw or arbitrary network operations. */
-export function isAllowedQzMessage(message: string, job: AuthorizedPdf | null, discovery = false): boolean {
+/** Only authorize discovery, exact inline PDFs, or our bounded sticker-only
+ * native image grammar. Never authorize arbitrary raw, file or network operations. */
+export function isAllowedQzMessage(message: string, job: AuthorizedLabel | null, discovery = false): boolean {
   const request = parseRequest(message);
   if (!request) return false;
   return request.call === "printers.find" ? discovery : Boolean(job && matchesPrint(request, job));
@@ -396,6 +398,25 @@ export type LabelPdfPrintRequest = {
   pdf: string;
   beforeSend?: () => void;
 };
+export type NativeStickerPrintRequest = {
+  printer: string;
+  format: "sticker";
+  nativeZpl: string;
+  beforeSend?: () => void;
+};
+export type LabelPrintRequest = LabelPdfPrintRequest | NativeStickerPrintRequest;
+
+async function sendAuthorizedLabel(qz: QzTray, config: unknown, data: PrintData, job: AuthorizedLabel): Promise<void> {
+  const auth: Authorization = { job, claimed: false };
+  activePrints.add(auth);
+  try {
+    await qzDeadline(qz.print(config, [data]), 60_000,
+      "QZ Tray did not confirm job submission. Check the printer queue.");
+  } catch (error) {
+    printerDiscovery = undefined;
+    throw error;
+  } finally { discardAuthorization(auth); }
+}
 
 /** Send separate jobs concurrently under one exclusive signed session. Each
  * authorization and acknowledgement belongs to exactly one printer/PDF pair.
@@ -418,30 +439,32 @@ async function submitLabelPdf(qz: QzTray, request: LabelPdfPrintRequest): Promis
     jobName: "Factory " + format + " label",
   });
   beforeSend?.();
-  const auth: Authorization = { job: { printer, data: pdf }, claimed: false };
-  activePrints.add(auth);
-  try {
-    await qzDeadline(
-      qz.print(config, [{ type: "pixel", format: "pdf", flavor: "base64", data: pdf }]),
-      60_000,
-      "QZ Tray did not confirm job submission. Check the printer queue."
-    );
-  } catch (error) {
-    printerDiscovery = undefined;
-    throw error;
-  } finally {
-    discardAuthorization(auth);
-  }
+  await sendAuthorizedLabel(qz, config, { type: "pixel", format: "pdf", flavor: "base64", data: pdf }, { printer, data: pdf });
 }
 
-/** A resolved entry means QZ accepted that job, not physical completion. All
- * entries settle before a caller may open fallback windows for failed jobs. */
-export function printLabelPdfs(requests: LabelPdfPrintRequest[]): Promise<PromiseSettledResult<void>[]> {
-  return withQz(true, async (qz) => {
-    if (new Set(requests.map((request) => request.printer)).size !== requests.length)
+async function submitNativeSticker(qz: QzTray, request: NativeStickerPrintRequest): Promise<void> {
+  const { printer, nativeZpl, beforeSend } = request;
+  if (!isDualPrinterMode() || !printer || printer !== getAssignedPrinter("sticker") ||
+      printer === getAssignedPrinter("paper") || !isNativeStickerZpl(nativeZpl))
+    throw new Error("Native ZPL is restricted to the assigned sticker printer and verified sticker graphics.");
+  const config = qz.configs.create(printer, { altPrinting: false, copies: 1, jobName: "Factory native sticker label" });
+  beforeSend?.();
+  await sendAuthorizedLabel(qz, config, { type: "raw", format: "command", flavor: "plain", data: nativeZpl },
+    { printer, data: nativeZpl, kind: "native-sticker" });
+}
+
+/** A resolved entry means QZ accepted that job, not physical completion.
+ * Keep each signed submission independent, never retry a physical job. */
+export function printLabelRequests(requests: LabelPrintRequest[]): Promise<PromiseSettledResult<void>[]> {
+  return withQz(true, async qz => {
+    if (new Set(requests.map(request => request.printer)).size !== requests.length)
       throw new Error("Choose different printers for concurrent label jobs.");
-    return Promise.allSettled(requests.map((request) => submitLabelPdf(qz, request)));
+    return Promise.allSettled(requests.map(request => "nativeZpl" in request
+      ? submitNativeSticker(qz, request) : submitLabelPdf(qz, request)));
   });
+}
+export function printLabelPdfs(requests: LabelPdfPrintRequest[]): Promise<PromiseSettledResult<void>[]> {
+  return printLabelRequests(requests);
 }
 
 /** Single-printer setup/test entry point uses the same signed path. */
@@ -452,5 +475,5 @@ export async function printLabelPdf(
   beforeSend?: () => void
 ): Promise<void> {
   const [result] = await printLabelPdfs([{ printer, format, pdf, beforeSend }]);
-  if (result.status === "rejected") throw result.reason;
+  if (!result || result.status === "rejected") throw result?.status === "rejected" ? result.reason : new Error("QZ Tray did not acknowledge the test print.");
 }

@@ -1,9 +1,24 @@
 [
   {
-    "version": "3.44.9",
+    "version": "3.45.2",
     "date": "2026-12-24",
     "changes": [
       "Maintenance: the \"No company selected\" reply, the fingerprints used to spot changed data, and the choice of company in 99 more places on Factory pages now each come from one shared place. Nothing you see changes."
+    ]
+  },
+  {
+    "version": "3.45.1",
+    "date": "2026-12-24",
+    "changes": [
+      "Imported linked purchase rows now reflect their revised landed costs on both companies, including shared carrier invoices. Historical source purchases remain on the original import date; verified adjustment journals stay out of operational Daybook and All Daybook."
+    ]
+  },
+  {
+    "version": "3.45.0",
+    "date": "2026-12-24",
+    "changes": [
+      "Factory QZ Tray adds optional native sticker printing and smaller A4 PDFs while retaining original label layout, priority markings and manual printing fallback.",
+      "Print Settings now compares four physical test prints, verifies each barcode and quality, and enables an accelerated format only if it is consistently faster on that PC. Standard PDF remains active until qualification."
     ]
   },
   {
