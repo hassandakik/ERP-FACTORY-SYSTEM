@@ -6,7 +6,7 @@ import type { ReportRow, ReportTable } from "@shared/factoryIntelligence/report"
 import { db } from "../../db";
 import { resultRows } from "../../lib/queryResult";
 import { sqlArray } from "../../lib/sqlArray";
-import { type Amount, dec, ratio, sumKnown, ZERO } from "./decimal";
+import { type Amount, dec, minus, ratio, sumKnown, ZERO } from "./decimal";
 import { EMPTY_FACT, type ProductionFact } from "./productionFacts";
 import { allocateRow, type OverviewProfit, type ProfitModel } from "./profitModel";
 import { cell, col } from "./reportBuilder";
@@ -105,10 +105,13 @@ export function breakdownTable(
   model: ProfitModel,
   spec: { id: string; title: string; first: string; facts: ProductionFact[]; detail?: string; note?: string }
 ): ReportTable {
+  const byCategory = spec.id === "category";
   return {
     id: spec.id,
     title: spec.title,
-    note: spec.note ?? "Labor, waste and expenses are shared by KG (estimated).",
+    note: byCategory
+      ? "Profit equals Value minus Material. Labor, waste and expenses are excluded."
+      : spec.note ?? "Labor, waste and expenses are shared by KG (estimated).",
     columns: [
       col("label", spec.first),
       ...(spec.id === "item" ? [col("key", "Article code"), col("category", "Category")] : []),
@@ -116,9 +119,9 @@ export function breakdownTable(
       col("kg", "KG", "kg"),
       col("value", "Value", "money"),
       col("material", "Material", "money"),
-      col("cost", "Total cost", "money"),
+      ...(byCategory ? [] : [col("cost", "Total cost", "money")]),
       col("profit", "Profit", "money"),
-      col("margin", "Margin %", "percent"),
+      ...(byCategory ? [] : [col("margin", "Margin %", "percent")]),
       col("profit_kg", "Profit / KG", "rate"),
       col("unpriced", "Bales without price", "bales", { optional: true }),
     ],
@@ -126,6 +129,7 @@ export function breakdownTable(
       const labor =
         spec.id === "day" ? (model.laborFacts?.day.find((day) => day.key === fact.key)?.total ?? null) : null;
       const row = allocateRow(model, context, fact, labor);
+      const profit = byCategory ? minus(row.value, row.raw) : row.profit;
       return {
         key: fact.key,
         label: fact.label,
@@ -134,10 +138,9 @@ export function breakdownTable(
         kg: cell(fact.kg, "kg"),
         value: cell(row.value, "money"),
         material: cell(row.raw, "money"),
-        cost: cell(row.cost, "money"),
-        profit: cell(row.profit, "money"),
-        margin: cell(row.margin, "percent"),
-        profit_kg: cell(row.profitPerKg, "rate"),
+        ...(byCategory ? {} : { cost: cell(row.cost, "money"), margin: cell(row.margin, "percent") }),
+        profit: cell(profit, "money"),
+        profit_kg: cell(byCategory ? ratio(profit, fact.kg) : row.profitPerKg, "rate"),
         unpriced: fact.unpricedBales,
       };
     }),
