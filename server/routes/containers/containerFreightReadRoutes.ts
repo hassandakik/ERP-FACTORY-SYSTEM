@@ -189,6 +189,8 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
             version: trade.version,
             originKind: trade.originKind,
             freightContext,
+            additionalCarrierFreightAllowed:
+              source && trade.originKind === "historical-po" && ["Owner", "Developer"].includes(identity.actorRole),
             editable:
               po.companyId === req.session.currentCompanyId &&
               container?.status === "OTW" &&

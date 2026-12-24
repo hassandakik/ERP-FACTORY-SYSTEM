@@ -1,3 +1,4 @@
+import { journalIdOf } from "./helpers/transferJournalId";
 import { readFileSync } from "node:fs";
 import {
   allocationByItem,
@@ -27,11 +28,6 @@ import { calculateHistoricalLocationInventory } from "../server/routes/helpers/c
 import { assertExactReversalAllowedTx } from "../server/services/accounting/voucherReversal";
 import * as s from "../shared/schema";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
-
-/** Lifecycle results carry `journalId` only for actions that post; absent means no journal. */
-function journalIdOf(result: object): number | null | undefined {
-  return "journalId" in result ? (result.journalId as number | null | undefined) : undefined;
-}
 
 const prefix = "stchargephase3";
 const date = "2026-12-19";

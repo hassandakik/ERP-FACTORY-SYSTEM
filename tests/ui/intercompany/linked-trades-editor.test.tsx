@@ -162,8 +162,8 @@ describe("a shared invoice", () => {
         api.post(`${BASE}/shared-charges/confirm`, { invoiceId: 31 });
       },
     });
-    await preview(page);
     await choose(page, await screen.findByLabelText("Charge type"), "Surcharge");
+    await preview(page);
     fill(await screen.findByLabelText("Verified invoice document / evidence"), " Scan 9 ");
     fill(await screen.findByLabelText("Shared amount for MSCU1"), "50.00");
     const confirm = button("Confirm and post shared invoice");

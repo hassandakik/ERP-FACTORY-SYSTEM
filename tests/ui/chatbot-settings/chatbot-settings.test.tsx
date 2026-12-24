@@ -11,6 +11,7 @@ const status = {
   providerName: "Gemini",
   selectedProvider: "gemini",
   isAdminOrOwner: true,
+  canChangeProvider: true,
 };
 const message = (id: number, over: object = {}) => ({
   id,
@@ -27,7 +28,7 @@ const GITHUB = "/api/chatbot/github-settings";
 async function openPage(api: RenderPageOptions["api"] = () => undefined) {
   const page = renderPage(<ChatbotSettings />, {
     route: "/settings/chatbot",
-    role: "Admin",
+    role: "Developer",
     confirmHost: true,
     api: (fake) => {
       fake.get("/api/chatbot/status", status);

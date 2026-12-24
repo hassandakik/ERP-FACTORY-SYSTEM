@@ -21,9 +21,17 @@ const overlays = (enabled: boolean) =>
 
 describe("screen overlays", () => {
   it("decorates every screen when Christmas mode is on", async () => {
-    overlays(true);
-    expect(await screen.findByTestId("christmas-atmosphere")).toBeInTheDocument();
-    expect(document.documentElement.dataset.christmasMode).toBe("on");
+    const bar = document.createElement("header");
+    bar.dataset.slot = "app-top-bar";
+    bar.getBoundingClientRect = () => new DOMRect(0, 10, 900, 60);
+    document.body.append(bar);
+    try {
+      overlays(true);
+      expect(await screen.findByTestId("christmas-atmosphere")).toBeInTheDocument();
+      expect(document.documentElement.dataset.christmasMode).toBe("on");
+    } finally {
+      bar.remove();
+    }
   });
 
   it("leaves the screen alone when it is off", async () => {

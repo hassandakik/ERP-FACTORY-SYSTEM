@@ -161,7 +161,11 @@ describe("Create Only enforcement over HTTP", () => {
         leaks.push(`${route.method} ${route.path} -> transport error ${String(error)}`);
         continue;
       }
-      if (response.status !== 403 || response.body?.code !== "BUSINESS_ACTION_NOT_VERIFIED") {
+      const expectedCode =
+        route.method === "POST" && route.path === "/api/factory/print-settings-authorize"
+          ? "ACTIVE_COMPANY_ROLE_REQUIRED"
+          : "BUSINESS_ACTION_NOT_VERIFIED";
+      if (response.status !== 403 || response.body?.code !== expectedCode) {
         leaks.push(
           `${route.method} ${route.path} -> ${response.status} ${JSON.stringify(response.body)?.slice(0, 120)}`
         );

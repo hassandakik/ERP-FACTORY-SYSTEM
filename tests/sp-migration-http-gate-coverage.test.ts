@@ -59,7 +59,7 @@ describe("SP migration HTTP gate", () => {
       .get("/api/sp/migration/final-verification")
       .query({ sourceCompanyId: pair.sourceId, targetCompanyId: pair.targetId });
     expect(response.status).toBe(403);
-    expect(response.body.message).toBe("Not a supplier_partner company");
+    expect(response.body.message).toBe("Forbidden");
   });
 
   it("refuses non-Developer roles on the migration routes", async () => {

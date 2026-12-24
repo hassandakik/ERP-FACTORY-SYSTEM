@@ -2,6 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { committedHistoricalTrade, signInOwner } from "./helpers/committedHistoricalTrade";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 import { getCompanyBusinessDate } from "../server/lib/dateUtils";
+import { db } from "../server/db";
+import { previewStatementHandoverTx } from "../server/services/accounting/accountMigration/statementHandoverPreview";
+import { executeStatementHandoverTx } from "../server/services/accounting/accountMigration/statementHandoverExecute";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -137,6 +140,137 @@ describe("Committed historical first carrier freight via the existing linked PO 
       ).toBeGreaterThanOrEqual(400);
       expect(await amounts()).toEqual(afterAmounts);
       expect(await t.version()).toBe(body.expectedVersion + 1);
+      // Existing freight can receive a new independent carrier invoice amount,
+      // without reopening the original purchase or moving the prior liability.
+      const addition = {
+        ...body,
+        expectedVersion: await t.version(),
+        requestKey: w.tag + "-additional",
+        supplierAdjustmentReference: w.tag + "-additional-doc",
+        reason: "Owner confirms an additional 27.25 carrier charge",
+        documentEvidence: "Verified additional fumigation recorded as carrier freight",
+        charges: { ...body.charges, freight: "9057.14" },
+        freightPayerChange: undefined,
+        additionalCarrierFreight: true,
+      };
+      const add = (over: object = {}) => agent.patch(url).send({ ...addition, ...over });
+      for (const over of [
+        { charges: { ...addition.charges, freight: "9029.88" } },
+        { charges: { ...addition.charges, surcharge: "1.00" } },
+        { lines: [{ ...body.lines[0], quantity: "2" }] },
+        { freightPayerChange: body.freightPayerChange },
+        { postingDate: "2026-06-10" },
+      ])
+        expect((await add(over)).status).toBeGreaterThanOrEqual(400);
+      expect(await amounts()).toEqual(afterAmounts);
+      await switchTo(seed.erp);
+      expect((await add()).status).toBeGreaterThanOrEqual(400);
+      await switchTo(seed.properties);
+      await w.q(
+        "CREATE TRIGGER test_additional_carrier_rollback BEFORE INSERT ON intercompany_audit_events FOR EACH ROW EXECUTE FUNCTION pg_temp.reject_initial_freight()"
+      );
+      expect((await add()).status).toBeGreaterThanOrEqual(400);
+      expect(await amounts()).toEqual(afterAmounts);
+      expect(await balances()).toEqual([...resultBalances].map(([account, value]) => ({ account, value })));
+      await w.q("DROP TRIGGER test_additional_carrier_rollback ON intercompany_audit_events");
+      const posted = await add();
+      expect(posted.status, posted.text).toBe(200);
+      expect(posted.body).toMatchObject({ landedCost: "9157.14", replayed: false });
+      expect(await amounts()).toEqual(afterAmounts.map((x) => ({ ...x, freight: "9057.14" })));
+      expect(await supplier()).toEqual(beforeSupplier);
+      expect(await original()).toEqual(beforeOriginal);
+      expect(await partner()).toEqual([{ value: "-9157.14" }]);
+      const finalBalances = new Map((await balances()).map((x) => [x.account, x.value]));
+      expect(finalBalances.get(carrier)).toBe("-9057.14");
+      expect(
+        Number(finalBalances.get(w.accounts.sourceReceivableAccountId)) -
+          Number(resultBalances.get(w.accounts.sourceReceivableAccountId))
+      ).toBeCloseTo(27.25, 2);
+      expect(finalBalances.get(seed.cash)).toBe(base.get(seed.cash));
+      expect(finalBalances.get(seed.sourceCash)).toBe(base.get(seed.sourceCash));
+      expect((await add()).body).toMatchObject({ revisionId: posted.body.revisionId, replayed: true });
+      await w.q("SET CONSTRAINTS ALL IMMEDIATE");
+      await w.q("SET CONSTRAINTS ALL DEFERRED");
+    });
+  }, 120000);
+
+  it("adds freight to a migrated original carrier with an unlocked original voucher and preserves both PO and ledger identities", async () => {
+    await withRolledBackPool(async (client) => {
+      const t = await committedHistoricalTrade(client, "periodic-freight");
+      const { w, seed } = t;
+      const originalFreightAccount = seed.freightAccount;
+      if (originalFreightAccount === null) throw new Error("Expected original carrier account");
+      const handover = await db.transaction(async (tx) => {
+        const input = {
+          sourceCompanyId: seed.erp,
+          destinationCompanyId: seed.properties,
+          accountId: originalFreightAccount,
+        };
+        const reviewed = await previewStatementHandoverTx(tx, input);
+        return executeStatementHandoverTx(
+          tx,
+          { ...input, expectedDigest: reviewed.digest },
+          { userId: w.userId, username: "test" }
+        );
+      });
+      const credit = async () =>
+        (
+          await w.q<{ balance: string }>(
+            "SELECT COALESCE(sum(e.credit_amount-e.debit_amount),0)::numeric(20,2)::text balance FROM voucher_entries e JOIN vouchers v ON v.id=e.voucher_id WHERE v.company_id=$1 AND e.ledger_account_id=$2",
+            [seed.properties, handover.successorAccountId]
+          )
+        )[0].balance;
+      expect(await credit()).toBe("20.00");
+      const { agent, switchTo } = await signInOwner(w, seed.properties);
+      const url = "/api/intercompany-container-trading/linked-trades/" + t.tradeId;
+      const body = {
+        expectedVersion: await t.version(),
+        requestKey: w.tag + "-migrated-carrier-increase",
+        postingDate: getCompanyBusinessDate(null),
+        reason: "Additional freight requested by owner",
+        supplierAdjustmentReference: w.tag + "-new-fumigation",
+        documentEvidence: "Owner confirms 27.24 USD new carrier fumigation charge",
+        confirmedNewSupplierAdjustment: true,
+        additionalCarrierFreight: true,
+        lines: [{ lineLinkId: t.link.id, quantity: "1", rate: "80.00", itemName: "Bales" }],
+        charges: {
+          freight: "47.24",
+          surcharge: "0.00",
+          fumigation: "0.00",
+          documentCharges: "0.00",
+          discount: "0.00",
+          otherCharges: "0.00",
+        },
+      };
+      const amounts = () =>
+        w.q(
+          "SELECT p.id,p.freight,p.items_total,p.status,p.voucher_id FROM purchase_orders p JOIN intercompany_trades t ON p.id IN(t.original_supplier_po_id,t.destination_po_id) WHERE t.id=$1 ORDER BY p.id",
+          [t.tradeId]
+        );
+      const before = await amounts();
+      await w.q("UPDATE user_company_roles SET role='Admin' WHERE user_id=$1 AND company_id=$2", [
+        w.userId,
+        seed.properties,
+      ]);
+      await switchTo(seed.properties);
+      expect((await agent.patch(url).send(body)).status).toBeGreaterThanOrEqual(400);
+      await w.q("UPDATE user_company_roles SET role='Owner' WHERE user_id=$1 AND company_id=$2", [
+        w.userId,
+        seed.properties,
+      ]);
+      await switchTo(seed.properties);
+      const done = await agent.patch(url).send(body);
+      expect(done.status, done.text).toBe(200);
+      expect(done.body).toMatchObject({ landedCost: "127.24", replayed: false });
+      expect(await amounts()).toEqual(before.map((po) => ({ ...po, freight: "47.24" })));
+      expect(await credit()).toBe("47.24");
+      expect((await agent.patch(url).send(body)).body).toMatchObject({
+        revisionId: done.body.revisionId,
+        replayed: true,
+      });
+      await w.q("SET CONSTRAINTS ALL IMMEDIATE");
+      await w.q("SET CONSTRAINTS ALL DEFERRED");
+      expect(await credit()).toBe("47.24");
     });
   }, 120000);
 

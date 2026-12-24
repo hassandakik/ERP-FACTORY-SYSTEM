@@ -1,21 +1,14 @@
 /** Owner Control Dashboard: figures and alerts of the other features, for the ones that are switched on. */
-import type Decimal from "decimal.js";
-import type { OwnerAlert } from "@shared/factoryIntelligence/report";
-import { addDays } from "@shared/factoryIntelligence/calendar";
 import { loadAging } from "./agingReport";
-import { breakEvenKpis } from "./breakEvenKpis";
-import { breakEvenContext, loadBreakEven } from "./breakEvenModel";
 import { isDead, loadStockItems } from "./deadStockReport";
-import { type Amount, dec, known, minus, ratio, spoken } from "./decimal";
+import { dec, minus, spoken } from "./decimal";
 import { expensesConfigured } from "./expenseSetup";
 import { countChecks } from "./integrityChecks";
 import { INTEGRITY_CHECKS } from "./integrityCatalog";
-import { loadLaborFacts } from "./laborFacts";
-import { loadProductionFacts, totalFact } from "./productionFacts";
 import { loadProfitModel } from "./profitModel";
 import { kpi, profitTone } from "./reportBuilder";
 import { loadSummary } from "./reconciliationSummary";
-import { type ReportContext, withPeriod } from "./reportContext";
+import { type ReportContext } from "./reportContext";
 import { routeOf, type Extra, alert } from "./dashboardFloor";
 
 export async function profitExtra(context: ReportContext): Promise<Extra> {
@@ -45,69 +38,6 @@ export async function profitExtra(context: ReportContext): Promise<Extra> {
       }),
     ],
     alerts: [],
-  };
-}
-
-export async function breakEvenExtra(request: ReportContext): Promise<Extra> {
-  const context = breakEvenContext(request);
-  const point = await loadBreakEven(context);
-  const href = routeOf("break-even");
-  const { achievementPercent, achievable, breakEvenKg } = point.result;
-  const alerts: OwnerAlert[] = [];
-  if (achievable === false)
-    alerts.push(
-      alert(context, {
-        id: "break_even_impossible",
-        severity: "critical",
-        title: "Break-even cannot be reached",
-        explanation: "The average value per KG does not exceed the variable cost per KG.",
-        href,
-      })
-    );
-  else if (achievementPercent?.lt(100) && expensesConfigured(context.config))
-    alerts.push(
-      alert(context, {
-        id: "break_even",
-        severity: "warning",
-        title: "Break-even is not reached yet",
-        explanation: `${spoken(achievementPercent, 1)}% of ${spoken(breakEvenKg)} KG.`,
-        href,
-      })
-    );
-  const achievement = breakEvenKpis(context, point).filter((entry) => entry.id === "achievement");
-  return { kpis: achievement.map(({ table: _table, ...entry }) => ({ ...entry, id: "break_even", href })), alerts };
-}
-
-export async function laborExtra(context: ReportContext, kg: Decimal): Promise<Extra> {
-  const labor = await loadLaborFacts(context);
-  const history = withPeriod(context, addDays(context.from, -30), addDays(context.from, -1));
-  const [past, pastFacts] = await Promise.all([loadLaborFacts(history), loadProductionFacts(history)]);
-  const perKg = ratio(labor.total[0]?.total ?? null, kg);
-  const usual = ratio(past.total[0]?.total ?? null, totalFact(pastFacts).kg);
-  const limit: Amount = known(context.config.alerts.laborPerKg) ?? usual?.times(1.5) ?? null;
-  const href = routeOf("labor-cost");
-  const high = perKg !== null && limit !== null && perKg.gt(limit);
-  return {
-    kpis: [
-      kpi("labor", "Labor cost per KG", perKg, {
-        kind: "rate",
-        source: "estimated",
-        note: "From Labor Cost per KG.",
-        tone: high ? "warn" : undefined,
-        href,
-      }),
-    ],
-    alerts: high
-      ? [
-          alert(context, {
-            id: "labor",
-            severity: "warning",
-            title: "Labor cost per KG is unusual",
-            explanation: `${spoken(perKg, 4)} USD per KG; ${context.config.alerts.laborPerKg === null ? "one and a half times the last 30 days is" : "the limit is"} ${spoken(limit, 4)}.`,
-            href,
-          }),
-        ]
-      : [],
   };
 }
 

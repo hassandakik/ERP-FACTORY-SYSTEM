@@ -50,6 +50,7 @@ export type ExcelDataTableProps<Row> = Omit<
 > & {
   columns: ReadonlyArray<ExcelColumnInput<NoInfer<Row>>>;
   filtering: ExcelFilterConfig;
+  filteredFooters?: (rows: readonly Row[]) => Record<string, import("react").ReactNode>;
 };
 
 /** Empty is distinct from zero; preserve nonblank text identity, including leading zeros. */

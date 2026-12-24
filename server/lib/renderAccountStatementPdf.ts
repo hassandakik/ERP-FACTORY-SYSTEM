@@ -1,5 +1,4 @@
 // Extracted from ./accountStatementPdfGenerator.ts
-import arabicReshaper from "arabic-reshaper";
 import bidiFactory from "bidi-js";
 import type { buildAccountStatementRows } from "./buildAccountStatementRows";
 import type { loadAccountStatementCompanyInfo } from "./loadAccountStatementCompanyInfo";
@@ -54,35 +53,60 @@ export async function renderAccountStatementPdf({
   const boldFont = getBoldFont(isRTL, hasArabicFont);
   const normalFont = getNormalFont(isRTL, hasArabicFont);
 
-  let convertArabic: ((t: string) => string) | null = null;
-  let bidiInst: ReturnType<typeof bidiFactory> | null = null;
-  try {
-    convertArabic = arabicReshaper.convertArabic;
-    bidiInst = bidiFactory();
-  } catch {
-    // Failure here is non-fatal and the surrounding flow continues deliberately.
+  const bidi = bidiFactory();
+  const containsArabic = (text: string) => /\p{Script=Arabic}/u.test(text);
+
+  // Reorder each wrapped line, keeping each Arabic word in logical order
+  // for PDFKit's fontkit shaper. Pre-shaping it would reverse it twice.
+  function arabicLayout(value: string, width: number, align: string, at?: { x: number; y: number }) {
+    doc.font("Arabic");
+    const lineHeight = doc.currentLineHeight(true);
+    let height = 0;
+    function line(raw: string, draw: boolean) {
+      const isolated = raw.replace(/[$€£]\s*[\d,.]+/g, "\u200e$&\u200e");
+      const levels = bidi.getEmbeddingLevels(isolated, isRTL ? "rtl" : "ltr");
+      const visual = bidi.getReorderedString(isolated, levels).replace(/\u200e/g, "");
+      const runs = visual.split(/([\p{Script=Arabic}\p{M}\u200c\u200d]+)/u).filter(Boolean)
+        .map(part => /\p{Letter}/u.test(part) && containsArabic(part) ? Array.from(part).reverse().join("") : part);
+      const size = runs.reduce((sum, part) => sum + doc.widthOfString(part), 0);
+      if (draw && at) {
+        let x = at.x + (align === "right" ? width - size : 0);
+        for (const part of runs) {
+          doc.text(part, x, at.y + height, { lineBreak: false });
+          x += doc.widthOfString(part);
+        }
+      }
+      if (draw) height += lineHeight;
+      return size;
+    }
+    for (const paragraph of value.split("\n")) {
+      let pending = "";
+      for (const word of paragraph.match(/\S+\s*/gu) ?? []) {
+        if (pending && line((pending + word).trimEnd(), false) > width) {
+          line(pending.trimEnd(), true);
+          pending = "";
+        }
+        if (line(word.trimEnd(), false) > width) {
+          for (const char of word) {
+            if (pending && line(pending + char, false) > width) {
+              line(pending, true);
+              pending = "";
+            }
+            pending += char;
+          }
+        } else pending += word;
+      }
+      line(pending.trimEnd(), true);
+    }
+    return height;
   }
 
-  const containsArabic = (text: string): boolean => /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(text);
-  const shapeArabic = (text: string): string => {
-    if (!text || !convertArabic) return text;
-    try {
-      const reshaped = convertArabic(text);
-      if (bidiInst) {
-        const levels = bidiInst.getEmbeddingLevels(reshaped, "rtl");
-        return bidiInst.getReorderedString(reshaped, levels);
-      }
-      return reshaped;
-    } catch {
-      return text;
-    }
-  };
-  const shapeText = (text: string): string => {
-    if (!text) return text;
-    if (isRTL) return shapeArabic(text);
-    if (containsArabic(text)) return shapeArabic(text);
-    return text;
-  };
+  function drawText(value: string, x: number, y: number, width: number, align: "left" | "right", font: string) {
+    if (hasArabicFont && containsArabic(value)) {
+      doc.y = y + arabicLayout(value, width, align, { x, y });
+      doc.font(font);
+    } else doc.font(font).text(value, x, y, { width, align });
+  }
 
   // ── Column layout (5 cols) ──
   // Left margin=36, right margin=36, page width=595 → usable=523
@@ -129,20 +153,11 @@ export async function renderAccountStatementPdf({
   const textX = LM + logoWidth;
   const textW = USABLE - logoWidth;
 
-  doc
-    .fontSize(16)
-    .font(boldFont)
-    .fillColor("#1F3864")
-    .text(shapeText(companyName), textX, headerY, { width: textW, align: isRTL ? "right" : "left" });
-
-  doc
-    .fontSize(10)
-    .font(normalFont)
-    .fillColor("#333333")
-    .text(shapeText(`${t.accountStatement}: ${accountName}`), textX, doc.y + 2, {
-      width: textW,
-      align: isRTL ? "right" : "left",
-    });
+  const align = isRTL ? "right" : "left";
+  doc.fontSize(16).fillColor("#1F3864");
+  drawText(companyName, textX, headerY, textW, align, boldFont);
+  doc.fontSize(10).fillColor("#333333");
+  drawText(`${t.accountStatement}: ${accountName}`, textX, doc.y + 2, textW, align, normalFont);
 
   const afterHeader = Math.max(doc.y, headerY + 50);
   doc
@@ -155,11 +170,8 @@ export async function renderAccountStatementPdf({
 
   const metaY = afterHeader + 12;
   doc.fillColor("#555555").fontSize(8).font(normalFont);
-  doc.text(shapeText(`${t.period}: ${periodStr}`), LM, metaY, { width: USABLE, align: isRTL ? "right" : "left" });
-  doc.text(shapeText(`${t.generated}: ${generatedStr}`), LM, doc.y + 2, {
-    width: USABLE,
-    align: isRTL ? "right" : "left",
-  });
+  drawText(`${t.period}: ${periodStr}`, LM, metaY, USABLE, align, normalFont);
+  drawText(`${t.generated}: ${generatedStr}`, LM, doc.y + 2, USABLE, align, normalFont);
   doc.moveDown(0.6);
   return {
     fmtDate,
@@ -168,7 +180,8 @@ export async function renderAccountStatementPdf({
     boldFont,
     normalFont,
     containsArabic,
-    shapeText,
+    arabicLayout,
+    drawText,
     LM,
     USABLE,
     colDefs,

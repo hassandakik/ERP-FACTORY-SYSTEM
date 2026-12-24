@@ -364,7 +364,7 @@
     },
     "/api/chatbot/status": {
       "status": 200,
-      "shape": "{enabled:scalar,hasApiKey:scalar,isAdminOrOwner:scalar,providerName:scalar,selectedProvider:scalar}"
+      "shape": "{canChangeProvider:scalar,enabled:scalar,hasApiKey:scalar,isAdminOrOwner:scalar,providerName:scalar,selectedProvider:scalar}"
     },
     "/api/companies": {
       "status": 200,
@@ -2280,7 +2280,7 @@
     },
     "/api/sp/admin/supplier-voucher-links/plan": {
       "status": 403,
-      "shape": "{message:scalar}"
+      "shape": "{code:scalar,message:scalar}"
     },
     "/api/sp/aliases": {
       "status": 403,

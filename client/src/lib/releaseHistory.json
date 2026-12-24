@@ -10,6 +10,22 @@
     ]
   },
   {
+    "version": "3.45.5",
+    "date": "2026-12-24",
+    "changes": [
+      "Allow verified additional carrier freight on unreceived historical linked purchase orders, preserving the existing freight creditor, original vouchers and both companies' accounting."
+    ]
+  },
+  {
+    "version": "3.45.4",
+    "date": "2026-12-24",
+    "changes": [
+      "Fixed the Christmas sleigh and countdown tests to follow the new sky lane and shared scene.",
+      "Fixed lint errors in the hybrid A4 label test.",
+      "Documentation index: classified and linked the linked-freight guide, and linked the QZ printing guides."
+    ]
+  },
+  {
     "version": "3.45.3",
     "date": "2026-12-24",
     "changes": [

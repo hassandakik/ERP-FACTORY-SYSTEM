@@ -2,7 +2,7 @@
 
 **Status: drafted, not applied.** The owner applies it, because it changes
 how every merge to `main` works. The draft is
-[`config/main-ruleset-draft.json`](../../config/main-ruleset-draft.json);
+[`docs/security/main-ruleset-draft.json`](../../docs/security/main-ruleset-draft.json);
 `tests/ci-live-protection.node.test.mjs` checks it against
 `config/pr-protection-policy.json` on every pull request.
 
@@ -57,7 +57,7 @@ With an account that administers the repository:
 
 ```bash
 gh api -X PUT repos/hassandakik/ERP-FACTORY-SYSTEM/rulesets/24630833 \
-  --input config/main-ruleset-draft.json
+  --input docs/security/main-ruleset-draft.json
 ```
 
 Then verify the result, not just the settings page:

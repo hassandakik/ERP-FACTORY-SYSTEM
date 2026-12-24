@@ -11,7 +11,14 @@ import { getDatabaseScopeRuntimeContext } from "../../security/databaseScopeRunt
 import type { EditIdentity, Trade } from "../tradeSyncLoadTradeTx";
 
 type Operation =
-  "receipt" | "receipt-correction" | "locked-freight" | "initial-freight" | "goods-adjustment" | "payment" | "sale";
+  | "receipt"
+  | "receipt-correction"
+  | "locked-freight"
+  | "initial-freight"
+  | "additional-carrier-freight"
+  | "goods-adjustment"
+  | "payment"
+  | "sale";
 const active = new WeakMap<DbTransaction, { tradeId: number; operation: Operation }>();
 
 /** A verified committed conversion may be received on its original database.
@@ -51,7 +58,7 @@ export async function withCommittedHistoricalLifecycleTx<T>(
        OR (${identity.actorRole} IN ('Admin','Owner') AND EXISTS(
           SELECT 1 FROM user_company_roles r WHERE r.user_id=u.id
             AND r.company_id=${identity.initiatingCompanyId}
-            AND (r.role='Owner' OR (${operation} <> 'initial-freight' AND r.role='Admin')))))
+            AND (r.role='Owner' OR (${operation} NOT IN ('initial-freight','additional-carrier-freight') AND r.role='Admin')))))
   ) AS ok`);
   if (authorized.rows[0]?.ok !== true) throw new Error("Current linked lifecycle role could not be verified");
   const recorded = await tx.execute<{ ok: boolean }>(sql`SELECT EXISTS(
@@ -74,6 +81,7 @@ export async function withCommittedHistoricalLifecycleTx<T>(
   if (recorded.rows[0]?.ok !== true)
     throw new Error("No verified committed conversion evidence for this historical trade on the current database");
   if (operation === "locked-freight") await verifyLockedOrder(tx, trade);
+  if (operation === "additional-carrier-freight") await verifyUnreceivedCarrierOrder(tx, trade);
   active.set(tx, { tradeId: trade.id, operation });
   try {
     return await work();
@@ -88,7 +96,7 @@ function verifyLifecycleAccess(tx: DbTransaction, trade: Trade, identity: EditId
     !["Admin", "Owner", "Developer"].includes(identity.actorRole) ||
     ![trade.sourceCompanyId, trade.destinationCompanyId].includes(identity.initiatingCompanyId) ||
     (operation === "receipt-correction" && identity.initiatingCompanyId !== trade.destinationCompanyId) ||
-    (operation === "initial-freight" &&
+    ((operation === "initial-freight" || operation === "additional-carrier-freight") &&
       (identity.initiatingCompanyId !== trade.sourceCompanyId || !["Owner", "Developer"].includes(identity.actorRole)))
   )
     throw new Error("Verified linked historical lifecycle authority required");
@@ -107,13 +115,17 @@ async function conversionEvidence(tx: DbTransaction, trade: Trade, operation: Op
   // Verify the primary database identity recorded by the original cutover.
   const freight = operation === "locked-freight";
   const initial = operation === "initial-freight";
+  const additional = operation === "additional-carrier-freight";
   const productionTarget = productionOtwTarget();
   if (
     (freight && !productionTarget) ||
     ((freight || (initial && productionTarget)) && (trade.sourceCompanyId !== 13 || trade.destinationCompanyId !== 1))
   )
     throw new Error("Locked freight requires the original Properties to Lubumbashi trade");
-  const productionOperation = operation === "receipt" || operation === "receipt-correction" || freight || initial;
+  if (additional && productionTarget && trade.sourceCompanyId !== 13)
+    throw new Error("Verified Hassan Trading source required for additional carrier freight");
+  const productionOperation =
+    operation === "receipt" || operation === "receipt-correction" || freight || initial || additional;
   const production =
     productionOperation && productionOtwTarget()
       ? productionOtwDatabase(
@@ -155,4 +167,22 @@ async function verifyLockedOrder(tx: DbTransaction, trade: Trade) {
         AND NOT EXISTS (SELECT 1 FROM public.intercompany_destination_receipts r WHERE r.trade_id=t.id)
     ) AS ok`);
   if (eligible.rows[0]?.ok !== true) throw new Error("An unreceived PO with a locked original voucher is required");
+}
+
+/** A newly incurred amount need not change the original date or voucher.
+ * The eligible original PO pair must remain unreceived and unmodified. */
+async function verifyUnreceivedCarrierOrder(tx: DbTransaction, trade: Trade) {
+  const eligible = await tx.execute<{ ok: boolean }>(sql`SELECT EXISTS(
+      SELECT 1 FROM public.intercompany_trades t
+      JOIN public.purchase_orders p ON p.id=t.destination_po_id AND p.company_id=t.destination_company_id
+      JOIN public.vouchers v ON v.id=p.voucher_id AND v.company_id=p.company_id
+      JOIN public.purchase_orders s ON s.id=t.original_supplier_po_id AND s.company_id=t.source_company_id
+      JOIN public.containers c ON c.id=t.physical_container_id AND c.company_id=t.source_company_id
+      WHERE t.id=${trade.id} AND t.state='active' AND p.status='Open' AND s.status='Open'
+        AND c.status='OTW' AND c.deleted_at IS NULL AND p.container_id=t.physical_container_id
+        AND s.container_id=t.physical_container_id AND v.deleted_at IS NULL
+        AND NOT EXISTS (SELECT 1 FROM public.intercompany_destination_receipts r WHERE r.trade_id=t.id)
+    ) AS ok`);
+  if (eligible.rows[0]?.ok !== true)
+    throw new Error("Additional carrier freight requires a verified unreceived original PO pair");
 }

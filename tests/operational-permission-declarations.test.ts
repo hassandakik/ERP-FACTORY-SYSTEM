@@ -54,6 +54,8 @@ function required(method: string, requestPath: string) {
  * but that deliberately need no operational permission. Each needs a reason.
  */
 const REVIEWED_UNGUARDED_ROUTES: Record<string, string> = {
+  "POST /api/factory/print-settings-authorize":
+    "Session and pinned factory access required. Verifies a privileged active-company user for local printer settings only. No ERP write or session grant.",
   "POST /api/intercompany-container-trading/production-cutover-review-export":
     'Developer-only download of the production cutover review digest; requireRole("Developer") guards it and it writes nothing.',
   "GET /api/stats/import-cycle-balance": "Import-cycle balance is a dashboard read, not an import.",

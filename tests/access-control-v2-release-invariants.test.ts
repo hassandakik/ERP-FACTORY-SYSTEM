@@ -51,6 +51,8 @@ describe("Phase 7 deny-by-default inventory and data integrity release contract"
         !m[2].startsWith("/api/auth/") &&
         !m[2].startsWith("/api/user-presence") &&
         !m[2].startsWith("/api/screen-feed") &&
+        // Verifies local printer credentials without creating a record or granting a session.
+        !(m[1] === "POST" && m[2] === "/api/factory/print-settings-authorize") &&
         !personalNotificationWrites.has(`${m[1]} ${m[2]}`)
     );
     const verified = [...Object.values(CREATE_ONLY_VERIFIED_CREATE_SIGNATURES).flat()].sort();

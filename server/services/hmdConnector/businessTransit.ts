@@ -86,6 +86,7 @@ function transportChanges(row: typeof containers.$inferSelect, cells: Record<str
     if (old !== value) changes[key] = { old: old as string | boolean | null, new: value as string | boolean };
   }
 
+  if (!Object.keys(changes).length) reject();
   return { changes, values };
 }
 async function lockTracking(db: PoolClient, companyId: number, { containerId, containerNumber, ...cells }: Row) {

@@ -17,7 +17,7 @@ describe("Phase 3 translation completion", () => {
     // question describing what reverting actually does (2026-12-02); 8328 when
     // the renamed location-delete and stock-import toasts got their entries back
     // (2026-12-10).
-    expect(entries).toHaveLength(8328);
+    expect(entries).toHaveLength(8329);
     expect(new Set(entries.map((entry) => entry.en)).size).toBe(entries.length);
   });
 
