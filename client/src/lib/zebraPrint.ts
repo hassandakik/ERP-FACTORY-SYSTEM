@@ -238,9 +238,15 @@ export function printLabelPdf(
       units: "mm",
       size,
       margins: 0,
+      // Treat width/height as the physical stock (including the wide sticker).
+      // In QZ 2.2, landscape additionally swaps the PDF imageable area, which
+      // can rotate or clip custom thermal stock. The PDF is already oriented.
       orientation: "portrait",
       copies: 1,
-      scaleContent: false,
+      // The document already contains a 300-DPI page image. Avoid QZ/PDFBox
+      // rasterizing again at the printer driver DPI, and fit within its page.
+      rasterize: false,
+      scaleContent: true,
       interpolation: "nearest-neighbor",
       colorType: format === "sticker" ? "default" : "color",
       jobName: "Factory " + format + " label",
