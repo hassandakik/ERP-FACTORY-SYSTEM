@@ -25,6 +25,7 @@ import {
 import { apiError } from "@shared/i18n/serverMessages";
 import { defined } from "@shared/defined";
 import { loadRepriced, registerArticleRepricing } from "./registerArticleRepricing";
+import { orderAnswer } from "../bookingInfo";
 
 export function registerOrderRepricingRoutes(app: Express) {
   // Apply a specific proforma's prices to all bales in an order (by articleCode match)
@@ -121,7 +122,9 @@ export function registerOrderRepricingRoutes(app: Express) {
               }
             )
           );
-          return res.json({ ...(await orderWithDetails(orderId, repriced)), retainedPerKg, unmatched });
+          return res.json(
+            orderAnswer(req.session, { ...(await orderWithDetails(orderId, repriced)), retainedPerKg, unmatched })
+          );
         }
         if (!proformaId) return res.status(400).json({ message: "proformaId is required" });
 
@@ -158,7 +161,7 @@ export function registerOrderRepricingRoutes(app: Express) {
 
         const repriced = await loadRepriced(companyId, orderId, priceMap);
 
-        res.json(await orderWithDetails(orderId, repriced));
+        res.json(orderAnswer(req.session, await orderWithDetails(orderId, repriced)));
       } catch (error: unknown) {
         pricingErrorResponse(res, error, "Error applying proforma prices:");
       }

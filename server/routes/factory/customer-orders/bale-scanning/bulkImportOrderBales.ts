@@ -15,6 +15,7 @@ import { resolveScannedBalePrice, type ScannedBaleProformaPrice } from "./scanne
 import { bulkImportStep } from "./bulkImportStep";
 import { operationalLocationAllowed } from "@shared/factoryOperationalLocation";
 import { isBaleOnOrderTx } from "./orderBaleMembershipTx";
+import { orderAnswer } from "../bookingInfo";
 
 export async function bulkImportOrderBales(req: Request, res: Response) {
   const bulkImportCounters = await bulkImportStep({ req, res });
@@ -78,33 +79,28 @@ export async function bulkImportOrderBales(req: Request, res: Response) {
           return { kind: "notFound" as const };
         }
         // Try referenceNumber first, then fall back to baleCode
-        const resolveEqFactoryBalesCompany = () => and(
+        const resolveEqFactoryBalesCompany = () =>
+          and(
             eq(factoryBales.companyId, companyId),
             eq(factoryBales.referenceNumber, refNum),
             locationPolicy.restricted ? eq(factoryBales.erpLocationId, parsedLocationId) : undefined,
             eq(factoryBales.status, "IN_STOCK")
           );
-        let [bale] = await tx
-          .select()
-          .from(factoryBales)
-          .where(
-            resolveEqFactoryBalesCompany()
-          )
-          .for("update");
+        let [bale] = await tx.select().from(factoryBales).where(resolveEqFactoryBalesCompany()).for("update");
         if (!bale) {
-          const resolveSelectFactoryBalesWhere = () => tx
-            .select()
-            .from(factoryBales)
-            .where(
-              and(
-                eq(factoryBales.companyId, companyId),
-                eq(factoryBales.baleCode, refNum),
-                locationPolicy.restricted ? eq(factoryBales.erpLocationId, parsedLocationId) : undefined,
-                eq(factoryBales.status, "IN_STOCK")
-              )
-            );
-          [bale] = await resolveSelectFactoryBalesWhere()
-            .for("update");
+          const resolveSelectFactoryBalesWhere = () =>
+            tx
+              .select()
+              .from(factoryBales)
+              .where(
+                and(
+                  eq(factoryBales.companyId, companyId),
+                  eq(factoryBales.baleCode, refNum),
+                  locationPolicy.restricted ? eq(factoryBales.erpLocationId, parsedLocationId) : undefined,
+                  eq(factoryBales.status, "IN_STOCK")
+                )
+              );
+          [bale] = await resolveSelectFactoryBalesWhere().for("update");
         }
 
         if (!bale || !operationalLocationAllowed(locationPolicy, bale.erpLocationId))
@@ -202,13 +198,15 @@ export async function bulkImportOrderBales(req: Request, res: Response) {
     const [updatedOrder] = await db.select().from(customerOrders).where(eq(customerOrders.id, orderId));
     return {
       done: true as const,
-      value: res.json({
-        added: bulkImportCounters.totalAdded,
-        notFound: [],
-        notFoundRefs,
-        order: updatedOrder,
-        bales: updatedBales,
-      }),
+      value: res.json(
+        orderAnswer(req.session, {
+          added: bulkImportCounters.totalAdded,
+          notFound: [],
+          notFoundRefs,
+          order: updatedOrder,
+          bales: updatedBales,
+        })
+      ),
     };
   }
   return {

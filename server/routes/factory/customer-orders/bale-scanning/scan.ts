@@ -14,6 +14,7 @@ import { validateOrderBaleScanRequest } from "./validateOrderBaleScanRequest";
 import { recordOrderBaleScan } from "./recordOrderBaleScan";
 import { z } from "zod";
 import { emptyQuery, idParams, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
+import { orderAnswer } from "../bookingInfo";
 
 // The loading, invoice-create and Priority Scan screens send these. The
 // handler String()s scanCode and parseInts locationId, and keeps its own
@@ -122,17 +123,19 @@ async function finishOrderBaleScan(
 
   return {
     done: true as const,
-    value: res.json({
-      compactBaleScan: true,
-      orderId,
-      order: {
-        ...order,
-        ...result.totals,
-      },
-      bale: result.bale,
-      line: result.line,
-      totals: result.totals,
-      priorityScanAdvance,
-    }),
+    value: res.json(
+      orderAnswer(req.session, {
+        compactBaleScan: true,
+        orderId,
+        order: {
+          ...order,
+          ...result.totals,
+        },
+        bale: result.bale,
+        line: result.line,
+        totals: result.totals,
+        priorityScanAdvance,
+      })
+    ),
   };
 }

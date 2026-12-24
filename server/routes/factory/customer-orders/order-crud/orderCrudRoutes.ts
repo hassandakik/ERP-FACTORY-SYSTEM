@@ -18,6 +18,7 @@ import { registerOrderAgentDateAndContainerRoutes } from "./registerOrderAgentDa
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
 import { getSessionUserId } from "../../../../lib/requestContext";
+import { orderAnswer } from "../bookingInfo";
 
 // The handler re-parses with insertCustomerOrderSchema after forcing companyId
 // and status, so the body is that insert shape. Clients send companyId (the
@@ -93,7 +94,7 @@ export function registerOrderCrudRoutes(app: Express) {
 
         if (!creation.ok) return res.status(creation.rejection.status).json(creation.rejection.body);
         const order = creation.order;
-        res.json(order);
+        res.json(orderAnswer(req.session, order));
       } catch (error: unknown) {
         logger.error("Error creating customer order:", { error: error });
         res.status(400).json({ message: getErrorMessage(error) });

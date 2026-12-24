@@ -1,5 +1,3 @@
-import type { NextFunction, Request, Response } from "express";
-
 /**
  * Booking Info is a private customer-order field: only Admin, Owner and
  * Developer see it in order listings, and it is free text of bounded length.
@@ -17,14 +15,16 @@ export function isValidBookingInfo(value: unknown): value is string {
 }
 
 const PRIVATE_FIELDS = ["bookingInfo", "agentName"];
+/** Where an answer carries whole orders besides itself. */
+const NESTED_ORDERS = ["order", "nextLoading"];
 
-/** The order routes answer with the whole order; blank its private fields for everyone who may not see them. */
-export function hidePrivateBookingInfo(req: Request, res: Response, next: NextFunction) {
-  const send = res.json.bind(res);
-  res.json = (body: unknown) => {
-    if (!body || typeof body !== "object" || Array.isArray(body) || canViewBookingInfo(req.session)) return send(body);
-    const hidden = PRIVATE_FIELDS.filter((field) => field in body).map((field) => [field, null]);
-    return send(hidden.length ? { ...body, ...Object.fromEntries(hidden) } : body);
-  };
-  next();
+/** An answer that carries a whole order, with its private fields blanked for everyone who may not see them. */
+export function orderAnswer<T>(session: Parameters<typeof canViewBookingInfo>[0], body: T): T {
+  if (!body || typeof body !== "object" || canViewBookingInfo(session)) return body;
+  const hidden: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(body)) {
+    if (PRIVATE_FIELDS.includes(key)) hidden[key] = null;
+    if (NESTED_ORDERS.includes(key)) hidden[key] = orderAnswer(session, value);
+  }
+  return { ...body, ...hidden };
 }

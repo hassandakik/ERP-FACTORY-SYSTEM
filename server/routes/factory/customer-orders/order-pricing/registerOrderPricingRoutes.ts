@@ -16,6 +16,7 @@ import {
   type PriceUpdate,
 } from "./repriceOrderTx";
 import { registerOrderRepricingRoutes } from "./registerOrderRepricingRoutes";
+import { orderAnswer } from "../bookingInfo";
 
 export function registerOrderPricingRoutes(app: Express) {
   app.post(
@@ -122,7 +123,7 @@ export function registerOrderPricingRoutes(app: Express) {
           )
         );
 
-        res.json(await orderWithDetails(orderId, repriced));
+        res.json(orderAnswer(req.session, await orderWithDetails(orderId, repriced)));
       } catch (error: unknown) {
         pricingErrorResponse(res, error, "Error repricing order:");
       }
@@ -200,7 +201,7 @@ export function registerOrderPricingRoutes(app: Express) {
           })
         );
 
-        res.json(await orderWithDetails(orderId, repriced));
+        res.json(orderAnswer(req.session, await orderWithDetails(orderId, repriced)));
       } catch (error: unknown) {
         pricingErrorResponse(res, error, "Error repricing order with production prices:");
       }

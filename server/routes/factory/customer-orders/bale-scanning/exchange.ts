@@ -33,6 +33,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../../lib/validateRequest";
+import { orderAnswer } from "../bookingInfo";
 
 // The handler keeps its "orderBaleId and newBaleReference are required" check.
 const exchangeInput = {
@@ -154,12 +155,11 @@ export function registerOrderBaleExchangeRoutes(app: Express) {
             if (!capacity) throw new Error("Linked proforma is unavailable");
             const decision = evaluateProformaArticleCapacity(capacity, effectiveArticleCode, 1, "per_loading");
             if (!decision.allowed) {
-              const resolveDecisionReasonProformaReplacement = () => decision.reason === "not_in_proforma"
+              const resolveDecisionReasonProformaReplacement = () =>
+                decision.reason === "not_in_proforma"
                   ? `Replacement article ${effectiveArticleCode || "UNKNOWN"} is not requested on the linked proforma`
                   : `Replacement article ${effectiveArticleCode || "UNKNOWN"} exceeds proforma quantity (${decision.consumedQty}/${decision.requestedQty})`;
-              throw new Error(
-                resolveDecisionReasonProformaReplacement()
-              );
+              throw new Error(resolveDecisionReasonProformaReplacement());
             }
           }
           // Insert new order bale row (preserve price from the row being replaced)
@@ -190,7 +190,14 @@ export function registerOrderBaleExchangeRoutes(app: Express) {
           .select()
           .from(customerOrderCharges)
           .where(eq(customerOrderCharges.orderId, orderId));
-        res.json({ ...updatedOrder, bales: updatedBales, lines: updatedLines, charges: updatedCharges });
+        res.json(
+          orderAnswer(req.session, {
+            ...updatedOrder,
+            bales: updatedBales,
+            lines: updatedLines,
+            charges: updatedCharges,
+          })
+        );
       } catch (error: unknown) {
         logger.error("Exchange bale error:", { error });
         res.status(500).json({ message: getErrorMessage(error) });
