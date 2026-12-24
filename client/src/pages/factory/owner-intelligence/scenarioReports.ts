@@ -54,7 +54,7 @@ const METRICS = [
   { id: "profit", kind: "money", text: "profit", read: (totals: SimulatorTotals) => totals.profit },
   { id: "margin", kind: "percent", text: "margin", read: (totals: SimulatorTotals) => totals.marginPercent },
   { id: "profit_kg", kind: "rate", text: "profitKg", read: (totals: SimulatorTotals) => totals.profitPerKg },
-  { id: kind: "kg", text: "breakEvenKg", read: (totals: SimulatorTotals) => totals.breakEvenKg },
+  { id: "break_even_kg", kind: "kg", text: "breakEvenKg", read: (totals: SimulatorTotals) => totals.breakEvenKg },
 ] as const;
 
 const metricRow = (
