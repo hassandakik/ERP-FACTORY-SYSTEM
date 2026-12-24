@@ -24,7 +24,9 @@ const freightContext: LinkedFreightContext = {
   ],
 };
 const historicalOrder = () =>
-  purchaseOrder({ linkedEdit: linkedEdit({ originKind: "historical-po", freightContext }) });
+  purchaseOrder({
+    linkedEdit: linkedEdit({ originKind: "historical-po", freightContext, additionalCarrierFreightAllowed: true }),
+  });
 
 describe("an open linked order", () => {
   it("replaces a product and saves both sides, keeping each line's link", async () => {
@@ -165,6 +167,18 @@ describe("the linked save's own checks", () => {
     return buildLinkedEditPayload(data, po, po.linkedEdit ?? linkedEdit(), { ...form, ...fields });
   };
   const [first, second] = purchaseOrder().items;
+
+  it("marks only a positive addition to the existing Properties freight creditor", () => {
+    expect(build({ freight: "127.25" })).toMatchObject({ additionalCarrierFreight: true });
+    expect(build({ freight: "90" })).not.toHaveProperty("additionalCarrierFreight");
+    expect(build({ freight: "127.25", surcharge: "1" })).not.toHaveProperty("additionalCarrierFreight");
+    expect(
+      build({ freight: "127.25" }, historicalOrder(), {
+        freightCreditorSelection: "82",
+        freightCreditorConfirmed: true,
+      })
+    ).not.toHaveProperty("additionalCarrierFreight");
+  });
 
   it("hands the freight back to the supplier when confirmed", () => {
     expect(

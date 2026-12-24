@@ -1,5 +1,10 @@
 import { productionOtwTarget } from "../historical-receipt/propertiesProductionCutoverApproval";
-import { assertInitialFreightRevision, assertLockedFreightRevision } from "./lockedFreightRevision";
+import {
+  assertAdditionalCarrierFreightRevision,
+  assertInitialFreightRevision,
+  assertLockedFreightRevision,
+} from "./lockedFreightRevision";
+import { assertFreightCreditorTx } from "../historicalFreightReallocation";
 import { db } from "../../../db";
 import {
   withCommittedHistoricalLifecycleTx,
@@ -59,11 +64,12 @@ async function historicalEditScope(
   // (stored in both companies) is checked under the same database scope.
   const initialFreight = hasCommittedHistoricalLifecycleAuthority(tx, trade.id, "initial-freight");
   const lockedFreight = hasCommittedHistoricalLifecycleAuthority(tx, trade.id, "locked-freight");
-  const freightOnly = lockedFreight || initialFreight;
+  const additionalFreight = hasCommittedHistoricalLifecycleAuthority(tx, trade.id, "additional-carrier-freight");
+  const freightOnly = lockedFreight || initialFreight || additionalFreight;
   if (
     freightOnly &&
     (!input.charges ||
-      (lockedFreight && input.freightPayerChange) ||
+      ((lockedFreight || additionalFreight) && input.freightPayerChange) ||
       (initialFreight && input.freightPayerChange?.creditor.payer !== "parent") ||
       input.lines.some((l) => l.replacementStockItemId !== undefined))
   )
@@ -97,6 +103,11 @@ async function prepareRevision(
       assertInitialFreightRevision(prepared, changed, input.postingDate, destinationDay);
       if (input.postingDate !== (await companyBusinessDate(trade.sourceCompanyId, tx)))
         rejectEdit("Initial freight must be posted on both companies' current business day");
+    } else if (hasCommittedHistoricalLifecycleAuthority(tx, trade.id, "additional-carrier-freight")) {
+      const account = assertAdditionalCarrierFreightRevision(prepared, changed, input.postingDate, destinationDay);
+      if (input.postingDate !== (await companyBusinessDate(trade.sourceCompanyId, tx)))
+        rejectEdit("Additional freight must be posted on both companies' current business day");
+      await assertFreightCreditorTx(tx, data.trade.id, data.trade.sourceCompanyId, account);
     } else {
       assertLockedFreightRevision(prepared?.plan, changed, !!prepared?.payerChanged, input.postingDate, destinationDay);
     }
@@ -200,7 +211,15 @@ export async function editCommittedHistoricalLinkedTrade(
 ) {
   const trade = await assertTradeAccess(input.tradeId, identity);
   const initialFreight = input.freightPayerChange?.creditor.payer === "parent" && !!input.charges;
-  const operation = initialFreight ? "initial-freight" : productionOtwTarget() ? "locked-freight" : "goods-adjustment";
+  if (input.additionalCarrierFreight && input.freightPayerChange)
+    rejectEdit("An additional carrier charge cannot change the creditor");
+  const operation = input.additionalCarrierFreight
+    ? "additional-carrier-freight"
+    : initialFreight
+      ? "initial-freight"
+      : productionOtwTarget()
+        ? "locked-freight"
+        : "goods-adjustment";
   return withTradeScope(identity, [trade.sourceCompanyId, trade.destinationCompanyId], () =>
     db.transaction((tx) =>
       withCommittedHistoricalLifecycleTx(tx, trade, identity, operation, async () => {
@@ -218,7 +237,9 @@ export async function editCommittedHistoricalLinkedTrade(
           input.postingDate ??
           previous?.postingDate ??
           (await companyBusinessDate(
-            operation === "locked-freight" || operation === "initial-freight"
+            operation === "locked-freight" ||
+              operation === "initial-freight" ||
+              operation === "additional-carrier-freight"
               ? trade.destinationCompanyId
               : trade.sourceCompanyId,
             tx
