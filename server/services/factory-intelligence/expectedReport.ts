@@ -13,7 +13,6 @@ import { resultRows } from "../../lib/queryResult";
 import { baleCte, UNASSIGNED } from "./baleSql";
 import { col, kpi, report } from "./reportBuilder";
 import { type ReportContext, warn, withPeriod } from "./reportContext";
-import { loadPressingPlan, pressingKpis } from "./pressingPlan";
 import {
   type FactoryTarget,
   loadFactoryTarget,
@@ -184,7 +183,6 @@ export async function expectedReport(context: ReportContext): Promise<Intelligen
   const target = await loadFactoryTarget(context, stored);
   const total = totalFact(facts);
   const recent = context.from === context.to ? await recentDays(context) : null;
-  const pressing = await loadPressingPlan(context);
   noteTargets(context, target, totalFact(history).bales);
   const batches = await batchTable(context, facts, history, stored);
   const mixNote = `Without its own target, a line gets its share of the factory target from the previous ${historyDays} days (estimated).`;
@@ -196,7 +194,7 @@ export async function expectedReport(context: ReportContext): Promise<Intelligen
     );
   return report(context, "expected-actual", {
     headline: productionHeadline(context, total, target),
-    kpis: [...expectedKpis(context, target, total), ...pressingKpis(context, pressing).map((entry) => ({ ...entry, table: undefined }))],
+    kpis: expectedKpis(context, target, total),
     charts: expectedCharts(context, facts, target, recent),
     tables: [
       await itemBreakdown(context, mix("item", "By item", "Item")),
