@@ -5,7 +5,7 @@ import type { ClientErrorLike } from "@/lib/clientError";
 import { SHOW_BROWSER_OFFLINE_CONTROLS } from "@/lib/featureFlags";
 import { isKnownOffline } from "@/lib/offline/connectivityState";
 import { useMutation } from "@tanstack/react-query";
-import type { InvoiceSale } from "../pos-components/InvoiceTemplate";
+import type { InvoiceSale } from "../sale/posInvoiceSale";
 import type { PosEditVoucher, PosSalePayload, PosToast } from "../pos-components/posTypes";
 import { submitPosSale, type PosSaleSubmitContext } from "./submitPosSale";
 import {

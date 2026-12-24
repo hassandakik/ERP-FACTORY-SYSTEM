@@ -188,4 +188,24 @@ describe("POS customers", () => {
     expect(within(statement).getByText("Total").closest("tr")).toHaveTextContent(/Total\$ 180\$ 60\$ 150/);
     expect(screen.getAllByText("Sale SV-1")).toHaveLength(1);
   });
+
+  it("marks a balance the shop owes as Cr and closes the statement", async () => {
+    const page = openCustomers({
+      api: (api) =>
+        api.get("/api/pos/customers/:id/transactions", [
+          { entryId: 1, voucherDate: "2026-11-01", voucherDescription: "Deposit", creditAmount: "50" },
+          { entryId: 2, voucherDate: "2026-11-02", voucherType: "Sales", debitAmount: "30" },
+          { entryId: 3, voucherDate: "", debitAmount: "0", creditAmount: "0" },
+        ]),
+    });
+    await page.user.click(await screen.findByTestId("row-customer-3"));
+    const statement = await screen.findByRole("dialog", { name: "Coast Kiosk" });
+    // Closing 20 Cr = opening + 30 − 50, so there is no opening balance to show.
+    expect((await within(statement).findByText("Deposit")).closest("tr")).toHaveTextContent(/\$ 50\$ 50Cr$/);
+    expect(within(statement).getByText("Sales").closest("tr")).toHaveTextContent(/\$ 20Cr$/);
+    expect(within(statement).queryByText("Opening Balance")).toBeNull();
+    expect(within(statement).getByText("Total").closest("tr")).toHaveTextContent(/\$ 20Cr$/);
+    await page.user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
 });

@@ -174,18 +174,10 @@ vi.mock("@/lib/excelHelper", () => ({
   writeFile: vi.fn(),
 }));
 vi.mock("@/pages/stockentryhistory/utils", () => ({
-  STATUS_COLORS: { IN_STOCK: "ok" },
-  STATUS_OPTIONS: ["IN_STOCK", "SOLD"],
   fetchAllStockEntryHistoryPages: vi.fn(async () => [group]),
   formatDailyNum: vi.fn((value: number) => String(value)),
   formatHistoryDateTime: vi.fn((value: string) => value),
   formatHistoryTime: vi.fn((value: string) => value),
-  buildWorkerMatrix: vi.fn(() => ({
-    workers: ["Alice"],
-    rows: [{ productLabel: "Shirts (SH-1)", counts: { Alice: 3 }, total: 3 }],
-    workerTotals: { Alice: 3 },
-    grandTotal: 3,
-  })),
 }));
 
 const SelectContext = createContext<((value: string) => void) | null>(null);

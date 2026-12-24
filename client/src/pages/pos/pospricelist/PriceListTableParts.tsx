@@ -1,4 +1,5 @@
 // Extracted from ./PriceListTable.tsx
+import { useEffect } from "react";
 import { Check, EyeOff, Pencil, Tag, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -30,10 +31,16 @@ function PriceEditor({
   const { t } = useModuleTranslation(posCatalog);
 
   const isSaving = model.updatePriceMutation.isPending;
+  // Enter and the arrow keys open the next cell while the last price is still
+  // being saved, when its field cannot take the focus yet.
+  const { inputRef } = model;
+  useEffect(() => {
+    if (!isSaving) inputRef.current?.focus();
+  }, [isSaving, inputRef]);
   return (
     <div className="flex items-center justify-end gap-1">
       <NumericInput
-        ref={model.inputRef}
+        ref={inputRef}
         data-testid={`input-price-${testIdSuffix}`}
         aria-label={t("pos.priceListTableParts.sellingPrice")}
         step="0.01"
