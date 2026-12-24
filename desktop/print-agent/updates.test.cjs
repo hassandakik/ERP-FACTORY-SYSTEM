@@ -31,3 +31,22 @@ test('verified installer stages, waits until idle, and refuses changed files',as
   idle=true;await fs.writeFile(path.join(dir,'HMD-Print-Agent-1.0.4.exe'),'tampered');await assert.rejects(u.apply(),/modified/);
   assert.equal(launched,0);assert.equal(await u.check(),true);assert.equal(await u.apply(),true);assert.equal(launched,1);assert.equal(quit,1);
 });
+test('a handed-off update cannot relaunch endlessly on the old version',async t=>{
+  const fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path');
+  const {VERSION}=require('./service.cjs');
+  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'hmd-restart-'));
+  t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+  const {publicKey,privateKey}=crypto.generateKeyPairSync('ed25519');
+  const version='1.0.4';
+  const m={version,url:ROOT+'HMD-Print-Agent-'+version+'.exe',sha256:'b'.repeat(64)};
+  m.signature=crypto.sign(null,Buffer.from(canonical(m)),privateKey).toString('base64');
+  await fs.writeFile(path.join(dir,'handoff.json'),JSON.stringify({from:VERSION,to:version}));
+  let downloads=0;
+  const updater=createUpdater({publicKey,dir,platform:'win32',isPackaged:true,isIdle:()=>true,fetcher:async url=>{
+    if(url!==ROOT+'manifest.json')downloads++;
+    return new Response(JSON.stringify(m));
+  }});
+  await assert.rejects(updater.check(),/previous update/);
+  assert.equal(await updater.apply(),false);
+  assert.equal(downloads,0);
+});

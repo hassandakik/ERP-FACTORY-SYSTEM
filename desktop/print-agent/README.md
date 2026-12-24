@@ -17,7 +17,7 @@ npm run test:print-agent
 npm run build:print-agent
 ```
 
-The free test installer is `desktop/dist-print-agent-test/HMD-Print-Agent-TEST-1.0.2.exe`.
+The free test installer is `desktop/dist-print-agent-test/HMD-Print-Agent-TEST-1.0.3.exe`.
 Windows may show an unknown publisher. Follow your Windows security policy.
 The test build has no publisher key and never downloads updates. Install a
 keyed build manually to join the update channel. Both use the same workstation
@@ -105,7 +105,7 @@ before publication. A full update downloads approximately 116 MiB per PC.
    against the tool output. The fingerprint covers the DER public key.
 2. From desktop run `npm ci`, `npm run test:print-agent` and
    `npm run pinned:print-agent -- PATH_TO_HMD_PUBLIC_PEM` on the build machine.
-   Build the initial version 1.0.2 then repeat for version 1.0.3 with the same
+   Build the initial version 1.0.2 at commit 4e0b833e then repeat for version 1.0.3 with the same
    public key. VERSION in print-agent/service.cjs is the version source.
    Use distinct version numbers for all subsequent releases. Verify the
    embedded key, installer name, SHA-256 and version for each build.
