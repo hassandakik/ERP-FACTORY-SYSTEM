@@ -42,14 +42,15 @@ function useOperatorInput() {
   return { compatible, setCompatible, scanned, setScanned, quality, setQuality };
 }
 
+function savedQualification(format: QualificationFormat, printer: string) {
+  const enabled = format === "sticker" ? getNativeStickerPrinter() : getHybridA4Printer();
+  return enabled === printer ? readPrinterQualification(format, printer) : null;
+}
+
 /** What one printer comparison holds: the run and label in progress, and what the operator entered. */
 export function useQualificationState(props: QualificationProps) {
   const { format, printer, setBusy } = props;
-  const [saved, setSaved] = useState(() =>
-    (format === "sticker" ? getNativeStickerPrinter() : getHybridA4Printer()) === printer
-      ? readPrinterQualification(format, printer)
-      : null
-  );
+  const [saved, setSaved] = useState(() => savedQualification(format, printer));
   const input = useOperatorInput();
   const [initializing, setInitializing] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
