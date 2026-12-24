@@ -11,7 +11,7 @@ import {
 } from "@shared/schema";
 import { eq, and, sql, inArray, isNull } from "drizzle-orm";
 import { toMoney } from "../../../../lib/money";
-import { isSupplierPaidFreight } from "../_supplierStatementHelpers";
+import { supplierPaidFreight } from "../_supplierStatementHelpers";
 
 export async function loadBrokerVisualStatement(req: Request, res: Response) {
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
@@ -67,8 +67,7 @@ export async function loadBrokerVisualStatement(req: Request, res: Response) {
       ratePerKg: rate.toNumber(),
       goodsAmount: kg.times(rate).toNumber(),
       goodsCurrency: c.currencyCode || "USD",
-      // Freight the factory paid itself is not owed to the supplier (as in the supplier balance).
-      freightAmount: toMoney(isSupplierPaidFreight(c) ? c.freight : 0).toNumber(),
+      freightAmount: supplierPaidFreight(c).toNumber(),
       // Freight with no currency of its own is in the container's currency (as every other reader).
       freightCurrency: c.freightCurrencyCode || c.currencyCode || "USD",
       commissionAmount: toMoney(c.commissionAmount).toNumber(),

@@ -10,7 +10,7 @@ import type Decimal from "decimal.js";
 import { db } from "../../../db";
 import { MoneyDecimal, lineAmount, sumMoney, toMoney } from "../../../lib/money";
 import { resolveStoredFxRate } from "../../../services/factory/currencyConversion";
-import { isSupplierPaidFreight } from "./_supplierStatementHelpers";
+import { supplierPaidFreight } from "./_supplierStatementHelpers";
 
 /**
  * Per-linked-supplier rollups for a broker's statement.
@@ -81,8 +81,7 @@ export async function buildLinkedSupplierGroups(
       {};
     const updateContainers = () => {
       for (const c of linkedContainers) {
-        // Freight the factory paid itself is not owed to the supplier (as in the supplier balance).
-        const freight = toMoney(isSupplierPaidFreight(c) ? c.freight : 0);
+        const freight = supplierPaidFreight(c);
         const { freightSameCcy, cc, freightCc } = resolveFreightCurrency(c);
         // Only include freight in this currency's value when it shares the container's currency
         const { value, totalComm } = calculateContainerValue(c, freightSameCcy, freight, commissions);

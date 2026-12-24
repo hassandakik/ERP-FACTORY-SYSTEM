@@ -1,3 +1,5 @@
+import { toMoney } from "../../../lib/money";
+
 /** True when freight should be included in the supplier's payable balance.
  *  Explicit freightPaidBy flag takes priority.
  *  For legacy offloaded containers missing the flag: the offload route always
@@ -18,3 +20,7 @@ export const isSupplierPaidFreight = (c: Record<string, unknown>): boolean => {
   // Pending / OTW: default to "supplier" (legacy behaviour; determined at offload).
   return true;
 };
+
+/** A container's freight as far as it is owed to a supplier: none when the factory paid it itself. */
+export const supplierPaidFreight = (c: Record<string, unknown> & { freight: string | null }) =>
+  toMoney(isSupplierPaidFreight(c) ? c.freight : 0);
