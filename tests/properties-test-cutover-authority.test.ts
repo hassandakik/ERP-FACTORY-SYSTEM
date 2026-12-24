@@ -187,6 +187,40 @@ describe("Committed production historical receipt authority", () => {
       vi.unstubAllEnvs();
     }
   });
+  it("grants initial freight on the verified Properties to Lubumbashi pair only to a source Owner or Developer", async () => {
+    configure();
+    const linked = { ...trade, destinationCompanyId: 1 };
+    const owner = { ...identity, initiatingCompanyId: 13, actorRole: "Owner" };
+    const sourceScope = createTenantDatabaseScope(13, [1], "authorized-companies");
+    const work = vi.fn(async () => undefined);
+    const run = (tx: DbTransaction, actor = owner, candidate = linked, callback = work) =>
+      runWithDatabaseScopeRuntimeContext(sourceScope, () =>
+        withCommittedHistoricalLifecycleTx(tx, candidate, actor, "initial-freight", callback)
+      );
+    try {
+      const tx = await transaction(productionIdentity);
+      await run(
+        tx,
+        owner,
+        linked,
+        vi.fn(async () => {
+          expect(hasCommittedHistoricalLifecycleAuthority(tx, linked.id, "initial-freight")).toBe(true);
+          expect(hasCommittedHistoricalLifecycleAuthority(tx, linked.id, "goods-adjustment")).toBe(false);
+          expect(hasCommittedHistoricalLifecycleAuthority(tx, linked.id, "locked-freight")).toBe(false);
+        })
+      );
+      expect(hasCommittedHistoricalLifecycleAuthority(tx, linked.id)).toBe(false);
+      await expect(run(await transaction(productionIdentity), { ...owner, actorRole: "Admin" })).rejects.toThrow();
+      await expect(run(await transaction(productionIdentity), { ...owner, initiatingCompanyId: 1 })).rejects.toThrow();
+      await expect(run(await transaction(productionIdentity), owner, trade)).rejects.toThrow(/Lubumbashi/);
+      await expect(run(await transaction(productionIdentity, false))).rejects.toThrow();
+      await expect(run(await transaction(productionIdentity, true, false))).rejects.toThrow();
+      await expect(run(await transaction({ ...productionIdentity, rlsRole: false }))).rejects.toThrow();
+      expect(work).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
   it("allows a receipt on the verified original production database only while its transaction is active", async () => {
     configure();
     const tx = await transaction(productionIdentity);

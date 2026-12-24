@@ -1,5 +1,10 @@
 [
   {
+    "version": "3.44.5",
+    "date": "2026-12-24",
+    "changes": ["Permit an Owner or Developer to add first unpaid carrier freight to a verified historical open Lubumbashi container, keeping original vouchers, other costs and the goods supplier balance unchanged."]
+  },
+  {
     "version": "3.44.4",
     "date": "2026-12-24",
     "changes": [
