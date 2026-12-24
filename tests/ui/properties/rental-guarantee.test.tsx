@@ -101,6 +101,32 @@ describe("a Properties guarantee", () => {
     expect(page.sent("POST", `${PROPERTIES}/contracts/1/undo-guarantee-as-rent`)).toHaveLength(2);
   });
 
+  it("offers one month's rent from what is left, and nothing without an amount", async () => {
+    const { page, dialog } = await openGuarantee(
+      { guaranteePostedAmount: null },
+      { detail: { postedPayments: [payment(1, { amount: "450.00", notes: "[Guarantee applied] March" })] } }
+    );
+    expect(dialog.getByText("1 payment — $450.00")).toBeInTheDocument();
+    expect(dialog.getByText(/applied toward rent on 1 month\. Clicking/)).toBeInTheDocument();
+    const section = within(screen.getByText("Apply Guarantee as Rent").closest(".border") as HTMLElement);
+    expect(section.getByLabelText("Amount")).toHaveValue("150.00");
+    fill(section.getByLabelText("Amount"), "");
+    expect(section.getByRole("button", { name: "Apply as Rent" })).toBeDisabled();
+    expect(page.writes()).toEqual([]);
+  });
+
+  it("has nothing to apply or move on a contract without a guarantee", async () => {
+    const { page, dialog } = await openGuarantee({
+      guaranteeAmount: "",
+      guaranteePostedAmount: null,
+      rentalAmount: "",
+    });
+    expect(dialog.getByRole("button", { name: "Apply as Rent" })).toBeDisabled();
+    const move = within(screen.getByText("Move Guarantee to Cash").parentElement ?? document.body);
+    expect(move.getByLabelText("Amount ($)")).toHaveValue("0.00");
+    expect(page.writes()).toEqual([]);
+  });
+
   it("resets the posted status after confirmation", async () => {
     const { page, dialog } = await openGuarantee(
       { guaranteePostedToStatement: true },
