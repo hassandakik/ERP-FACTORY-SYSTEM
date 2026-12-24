@@ -15,7 +15,6 @@ export function useScenarioText() {
     profitKg: t("factory.ownerIntelligence.profitPerKg"),
     breakEvenKg: t("factory.ownerIntelligence.breakEvenKg"),
     scenario: t("factory.ownerIntelligence.scenario"),
-    scenarios: t("factory.ownerIntelligence.breakEvenScenarios"),
     results: t("factory.ownerIntelligence.currentAndSimulated"),
     items: t("factory.ownerIntelligence.items"),
     item: t("factory.ownerIntelligence.item"),
@@ -28,12 +27,6 @@ export function useScenarioText() {
     newPrice: t("factory.ownerIntelligence.simulatedPrice"),
     newValue: t("factory.ownerIntelligence.simulatedValue"),
     note: t("factory.ownerIntelligence.aWhatIfResultActualPricesCosts"),
-    fixed: t("factory.ownerIntelligence.fixedCost"),
-    valueKg: t("factory.ownerIntelligence.valuePerKg"),
-    variableKg: t("factory.ownerIntelligence.variableCostPerKg"),
-    contribution: t("factory.ownerIntelligence.contributionPerKg"),
-    breakEvenBales: t("factory.ownerIntelligence.breakEvenBales"),
-    achievement: t("factory.ownerIntelligence.achievementPercent"),
   };
   return (key: SimulatorText) => text[key];
 }

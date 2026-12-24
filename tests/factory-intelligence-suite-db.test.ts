@@ -112,12 +112,13 @@ describe("switches", () => {
     await fx.configure(["owner-dashboard"]);
     const alone = await read("owner-dashboard");
     expect(alone.kpi("kg")).toBe(1500);
-    for (const id of ["profit", "break_even", "labor", "aging", "dead", "differences"])
+    for (const id of ["profit", "aging", "dead", "differences"])
       expect(alone.kpi(id)).toBeUndefined();
     await everything();
     const full = await read("owner-dashboard");
-    for (const id of ["profit", "break_even", "labor", "aging", "dead", "differences"])
+    for (const id of ["profit", "aging", "dead", "differences"])
       expect(full.kpi(id)).toBeDefined();
+    expect(full.kpi("labor")).toBeUndefined();
     expect(full.body.alerts.map((alert) => alert.id)).toEqual(
       expect.arrayContaining(["below_target", "missing_prices"])
     );
@@ -132,7 +133,7 @@ describe("permissions", () => {
     body?: unknown
   ) => (await fx.call(who, method, path, body)).status;
 
-  it("gives the nine pages to granted employees only, and the owner dashboard to owners", async () => {
+  it("gives the seven pages to granted employees only, and the owner dashboard to owners", async () => {
     await everything();
     for (const { key } of INTELLIGENCE_FEATURES) {
       const owner = key === "owner-dashboard";
@@ -218,23 +219,6 @@ describe("figures", () => {
     expect(kpi("margin")).toBeNull();
   });
 
-  it("finds break-even from fixed cost and contribution", async () => {
-    const { kpi } = await read("break-even");
-    const contribution = Number(kpi("value_kg")) - Number(kpi("variable_kg"));
-    expect(kpi("contribution_kg")).toBeCloseTo(contribution, 3);
-    expect(Number(kpi("break_even_kg"))).toBeCloseTo(((260 / 31) * 2) / contribution, 1);
-    expect(kpi("remaining_kg")).toBe(0);
-  });
-
-  it("says so when break-even cannot be reached", async () => {
-    await fx.configure(["break-even"], (config) => {
-      config.expenses.assumptions.otherDirectPerKg = 50;
-    });
-    const { body } = await read("break-even");
-    expect(JSON.stringify(body)).toContain("cannot be reached");
-    await everything();
-  });
-
   it("compares output with targets and honours a stored analytical target", async () => {
     const target = {
       dimension: "item",
@@ -263,18 +247,6 @@ describe("figures", () => {
     });
   });
 
-  it("gives labor cost per KG from accrued salary, and drills down to the same bales", async () => {
-    const { kpi } = await read("labor-cost");
-    expect(kpi("total")).toBeCloseTo((260 / 31) * 2, 2);
-    expect(kpi("cost_kg")).toBeCloseTo(((260 / 31) * 2) / 1500, 4);
-    const bales = await fx.call<DetailPage>(
-      "owner",
-      "GET",
-      `/labor-cost/details?${MARCH}&worker=${fx.worker}&pageSize=7&page=2`
-    );
-    expect(bales.body).toMatchObject({ total: 30, page: 2, pageSize: 7 });
-    expect(bales.body.rows).toHaveLength(7);
-  });
 
   it("ages stock from the original production date and rebuilds a past day", async () => {
     const march = await read("stock-aging");
@@ -420,7 +392,7 @@ describe("saved work", () => {
     const first = await fx.call<{ id: number }>("owner", "POST", path, { name: "Material up", payload });
     expect(first.status).toBe(201);
     expect((await fx.call("owner", "POST", path, { name: "material UP", payload })).status).toBe(409);
-    expect((await fx.call("owner", "POST", "/break-even/scenarios", { name: "Wrong page", payload })).status).toBe(400);
+    expect((await fx.call("owner", "POST", "/production-planning/scenarios", { name: "Wrong page", payload })).status).toBe(400);
     expect((await fx.call("owner", "PUT", `${path}/${first.body.id}`, { name: "Material +5%" })).status).toBe(200);
     await fx.configure([]);
     expect((await fx.call("owner", "GET", path)).status).toBe(403);
@@ -431,7 +403,7 @@ describe("saved work", () => {
   });
 });
 
-it("changes no business record: every other table is identical after using all ten features", async () => {
+it("changes no business record: every other table is identical after using all eight features", async () => {
   await everything();
   const before = await booksDigest();
   for (const key of INTELLIGENCE_FEATURE_KEYS)

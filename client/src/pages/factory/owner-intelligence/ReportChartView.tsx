@@ -22,7 +22,6 @@ const SERIES_COLOR: Record<string, string> = {
   previous: "hsl(var(--muted-foreground) / 0.45)",
   target: "hsl(var(--chart-3))",
   full_kg: "hsl(var(--chart-3))",
-  break_even_kg: "hsl(var(--chart-3))",
   expected: "hsl(var(--chart-3))",
   cost: "hsl(var(--chart-3))",
 };

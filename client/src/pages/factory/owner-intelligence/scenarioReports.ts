@@ -2,8 +2,6 @@
 import type Decimal from "decimal.js";
 import {
   type PriceChange,
-  type BreakEvenPoint,
-  breakEvenScenario,
   EMPTY_SIMULATION,
   priceChanges,
   simulate,
@@ -13,14 +11,13 @@ import {
   type SimulatorTotals,
 } from "@shared/factoryIntelligence/breakEven";
 import type {
-  ReportCell,
   ReportColumn,
   ReportKpi,
   ReportRow,
   ReportTable,
   ValueKind,
 } from "@shared/factoryIntelligence/report";
-import type { BreakEvenScenario, SavedScenario } from "@shared/factoryIntelligence/requests";
+import type { SavedScenario } from "@shared/factoryIntelligence/requests";
 
 type Translate = (key: SimulatorText) => string;
 export type SimulatorText =
@@ -45,14 +42,7 @@ export type SimulatorText =
   | "price"
   | "newPrice"
   | "newValue"
-  | "note"
-  | "fixed"
-  | "valueKg"
-  | "variableKg"
-  | "contribution"
-  | "breakEvenBales"
-  | "achievement"
-  | "scenarios";
+  | "note";
 
 const num = (value: Decimal | null | undefined, places = 2): number | null =>
   value === null || value === undefined ? null : value.toDecimalPlaces(places).toNumber();
@@ -64,7 +54,7 @@ const METRICS = [
   { id: "profit", kind: "money", text: "profit", read: (totals: SimulatorTotals) => totals.profit },
   { id: "margin", kind: "percent", text: "margin", read: (totals: SimulatorTotals) => totals.marginPercent },
   { id: "profit_kg", kind: "rate", text: "profitKg", read: (totals: SimulatorTotals) => totals.profitPerKg },
-  { id: "break_even", kind: "kg", text: "breakEvenKg", read: (totals: SimulatorTotals) => totals.breakEvenKg },
+  { id: kind: "kg", text: "breakEvenKg", read: (totals: SimulatorTotals) => totals.breakEvenKg },
 ] as const;
 
 const metricRow = (
@@ -158,49 +148,4 @@ export function simulatorTables(
     ],
   };
   return { kpis, tables: [results, itemTable(baseline, priceChanges(inputs), text)], current, next };
-}
-
-/** Fixed cost, value and variable cost moved by a percentage, next to the current break-even and saved scenarios. */
-export function breakEvenTable(
-  point: BreakEvenPoint,
-  inputs: BreakEvenScenario,
-  compared: readonly SavedScenario<BreakEvenScenario>[],
-  text: Translate
-): ReportTable {
-  const row = (key: string, label: string, change: BreakEvenScenario): ReportRow => {
-    const result = breakEvenScenario(point, change);
-    const moved = (value: number | null, percent: number): ReportCell =>
-      value === null ? null : Number((value * (1 + percent / 100)).toFixed(4));
-    return {
-      key,
-      label,
-      fixed: moved(point.fixedCost, change.fixedPercent),
-      value_kg: moved(point.valuePerKg, change.valuePercent),
-      variable_kg: moved(point.variablePerKg, change.variablePercent),
-      contribution: num(result.contributionPerKg, 4),
-      break_even: num(result.breakEvenKg, 3),
-      bales: num(result.breakEvenBales, 0),
-      achievement: num(result.achievementPercent),
-    };
-  };
-  const none = { fixedPercent: 0, valuePercent: 0, variablePercent: 0 };
-  return {
-    id: "scenarios",
-    title: text("scenarios"),
-    columns: [
-      { id: "label", label: text("scenario"), kind: "text" },
-      { id: "fixed", label: text("fixed"), kind: "money" },
-      { id: "value_kg", label: text("valueKg"), kind: "rate" },
-      { id: "variable_kg", label: text("variableKg"), kind: "rate" },
-      { id: "contribution", label: text("contribution"), kind: "rate" },
-      { id: "break_even", label: text("breakEvenKg"), kind: "kg" },
-      { id: "bales", label: text("breakEvenBales"), kind: "bales" },
-      { id: "achievement", label: text("achievement"), kind: "percent" },
-    ],
-    rows: [
-      row("current", text("current"), none),
-      row("simulated", text("simulated"), inputs),
-      ...compared.map((scenario) => row(`scenario-${scenario.id}`, scenario.name, scenario.payload)),
-    ],
-  };
 }

@@ -1,8 +1,6 @@
 /** The one figure and sentence each page opens with. Every number here is also one of the page's own figures. */
 import type Decimal from "decimal.js";
 import type { ReportHeadline } from "@shared/factoryIntelligence/report";
-import type { BreakEvenModel } from "./breakEvenModel";
-import { reachText } from "./breakEvenKpis";
 import { type Amount, dec, minus, percentOf, ratio, spoken } from "./decimal";
 import { expensesConfigured } from "./expenseSetup";
 import type { ProfitTotals } from "./profitModel";
@@ -81,57 +79,6 @@ export function profitHeadline(
       totals.marginPercent === null ? null : `${spoken(totals.marginPercent, 1)}% of the production value`,
       previous ? against(context, totals.operatingProfit, previous.totals.operatingProfit, previous.period) : null,
       complete ? null : "Rent, diesel, maintenance and other expenses are not in it yet",
-    ]),
-  };
-}
-
-function breakEvenVerdict(context: ReportContext, point: BreakEvenModel): string {
-  const { result } = point;
-  if (result.achievable === false)
-    return "The value of a KG does not cover its variable cost, so more output does not help";
-  if (result.remainingKg === null) return "There is not enough information to say when costs are covered";
-  if (!expensesConfigured(context.config))
-    return "Only labor is counted as a fixed cost. Choose the factory's expense accounts to see the real break-even";
-  if (result.remainingKg.isZero()) return "Costs are covered; everything made from here on is profit";
-  const reach = reachText(context, point);
-  return `${spoken(dec(result.remainingKg.toString()))} KG still to make${/^\d/.test(reach) ? `, expected at ${reach}` : ""}`;
-}
-
-export function breakEvenHeadline(context: ReportContext, point: BreakEvenModel): ReportHeadline {
-  const { result, model } = point;
-  const complete = expensesConfigured(context.config);
-  const goal = result.breakEvenKg?.toDecimalPlaces(0).toNumber() ?? null;
-  const reached = result.remainingKg?.isZero() ?? false;
-  return {
-    ...(complete ? { tone: reached ? ("good" as const) : ("warn" as const) } : {}),
-    label: complete ? "Break-even" : "Break-even on labor only",
-    value: cell(result.breakEvenKg ? dec(result.breakEvenKg.toString()) : null, "kg"),
-    kind: "kg",
-    text: sentence([breakEvenVerdict(context, point)]),
-    ...(complete && goal !== null && goal > 0
-      ? { progress: { label: "Break-even", value: model.totals.kg.toNumber(), goal, kind: "kg" as const } }
-      : {}),
-  };
-}
-
-export function laborHeadline(
-  context: ReportContext,
-  perKg: Amount,
-  previousPerKg: Amount,
-  previous: Dates | null
-): ReportHeadline {
-  const change = minus(perKg, previousPerKg);
-  return {
-    ...(change === null || change.isZero()
-      ? {}
-      : { tone: change.isNegative() ? ("good" as const) : ("warn" as const) }),
-    label: "Labor in every KG",
-    value: cell(perKg, "rate"),
-    kind: "rate",
-    text: sentence([
-      perKg === null ? "Nothing was produced to divide the labor by" : null,
-      against(context, perKg, previousPerKg, previous),
-      dayInProgress(context) ? "Today's pay is counted up to this minute" : null,
     ]),
   };
 }
