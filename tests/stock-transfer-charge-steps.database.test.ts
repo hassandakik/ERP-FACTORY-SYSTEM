@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { db } from "../server/db";
 import { getOrCreateInventoryControlAccount } from "../server/services/accounting/inventoryControlAccount";
-import {
-  changeStockTransferChargeLifecycleTx,
-  type LifecycleInput,
-} from "../server/services/inventory/stock-transfer-charges/stockTransferChargeLifecycle";
+import { changeStockTransferChargeLifecycleTx } from "../server/services/inventory/stock-transfer-charges/stockTransferChargeLifecycle";
+import type { LifecycleInput } from "../server/services/inventory/stock-transfer-charges/chargeLifecycleOrder";
 import { normalizeStockTransferCharges } from "../server/services/inventory/stockTransferChargePosting";
 import { rowInserter } from "./helpers/insertRow";
 import { withReportWorld, type ReportWorld } from "./helpers/reportCaseWorld";
