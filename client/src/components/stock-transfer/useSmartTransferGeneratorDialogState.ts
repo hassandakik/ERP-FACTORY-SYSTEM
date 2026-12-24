@@ -49,6 +49,7 @@ export function useSmartTransferGeneratorDialogState({
     categoryIds,
     setCategoryIds,
     preview,
+    setPreview,
     lines,
     setLines,
     expandedLineIds,
@@ -67,6 +68,15 @@ export function useSmartTransferGeneratorDialogState({
     getInventory,
     previewMutation,
   } = smartTransferGeneratorFormState;
+
+  /** The suggested lines were worked out for one destination, so another one starts over. */
+  const changeDestination = (id: number) => {
+    if (id === destinationLocationId) return;
+    setDestinationLocationId(id);
+    setPreview(null);
+    setLines([]);
+    setExpandedLineIds(new Set());
+  };
 
   const toggleSource = (id: number) => {
     if (id === destinationLocationId) return;
@@ -220,7 +230,7 @@ export function useSmartTransferGeneratorDialogState({
     preview,
     previewMutation,
     setCategoryIds,
-    setDestinationLocationId,
+    changeDestination,
     setExpandedLineIds,
     setIncludeOtw,
     setLines,

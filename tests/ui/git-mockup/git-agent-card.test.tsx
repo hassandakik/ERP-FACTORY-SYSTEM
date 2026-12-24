@@ -187,6 +187,20 @@ describe("priority order", () => {
   });
 });
 
+describe("the payments left after the cleared containers", () => {
+  it("are taken off the open containers once", async () => {
+    const { card } = await openAgent({
+      clearedByPayments: 1600,
+      clearedRows: [allocated(9, { clearedAmount: 1000, remainingAmount: 0, allocationStatus: "Cleared" })],
+      openRows: [allocated(1), allocated(2)],
+    });
+    // 600 left: CONT1 keeps 400 to pay. Counted twice, it would disappear from the list.
+    expect(containersIn(card)).toEqual(["CONT1", "CONT2"]);
+    const cells = within(card.getByRole("row", { name: /CONT1/ })).getAllByRole("cell");
+    expect(cells[8]).toHaveTextContent("$600");
+  });
+});
+
 describe("prepaid containers", () => {
   const rows = {
     openRows: [allocated(1)],

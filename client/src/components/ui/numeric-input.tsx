@@ -99,10 +99,16 @@ export const NumericInput = React.forwardRef<HTMLInputElement, NumericInputProps
           }
           input.setCustomValidity(rangeMessage(clean, min, max));
           if (controlled) setDraft(clean);
+          // The parent of a whole-number field gets "4" while the field still shows "4.".
+          const whole = rules.allowDecimal ? clean : clean.replace(/\.$/, "");
+          if (whole !== clean) input.value = whole;
           onChange?.(event);
+          if (whole !== clean) input.value = clean;
         }}
         onBlur={(event) => {
           setDraft(null);
+          const input = event.currentTarget;
+          if (!controlled && !rules.allowDecimal) input.value = input.value.replace(/\.$/, "");
           onBlur?.(event);
         }}
       />

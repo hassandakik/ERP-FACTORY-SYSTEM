@@ -29,33 +29,41 @@ function savePrice(
   pd.updatePriceMutation.mutate({ stockItemId: item.stockItemId, locationId: item.locationId, sellingPrice });
 }
 
+/** A price cell of an uploaded sheet: null when blank or zero (nothing to change), undefined when unreadable. */
+function readPriceCell(raw: unknown): string | null | undefined {
+  const text = String(raw ?? "").trim();
+  if (text === "") return null;
+  const plain = /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(text) ? text.replace(/,/g, "") : text;
+  if (!/^(\d+(\.\d*)?|\.\d+)(e-?\d+)?$/i.test(plain)) return undefined;
+  const price = Number(plain);
+  return price > 0 ? price.toFixed(2) : null;
+}
+
 /** Turn uploaded sheet rows into the per-item location price changes the dialog previews. */
 function buildPriceImportPreview(
   rawRows: Record<string, unknown>[],
   locationCols: string[],
   nameToId: Map<string, number>
-): ImportPreviewRow[] {
+): { preview: ImportPreviewRow[]; unreadable: { row: number; column: string; value: string } | null } {
   const preview: ImportPreviewRow[] = [];
-  for (const row of rawRows) {
+  for (const [index, row] of rawRows.entries()) {
     const barcode = String(row["Code"] || "").trim();
     const name = String(row["Item Name"] || "").trim();
     if (!barcode) continue;
     const changes: { locationId: number; locationName: string; price: string }[] = [];
     for (const col of locationCols) {
-      const raw = row[col];
-      const parsed = parseFloat(String(raw));
       const locationId = nameToId.get(col.toLowerCase().trim());
-      if (locationId !== undefined && !isNaN(parsed) && parsed > 0) {
-        changes.push({
-          locationId,
-          locationName: col,
-          price: parsed.toFixed(2),
-        });
+      if (locationId === undefined) continue;
+      const price = readPriceCell(row[col]);
+      // Row 1 of the sheet holds the headings.
+      if (price === undefined) {
+        return { preview: [], unreadable: { row: index + 2, column: col, value: String(row[col]) } };
       }
+      if (price !== null) changes.push({ locationId, locationName: col, price });
     }
     if (changes.length > 0) preview.push({ barcode, name, changes });
   }
-  return preview;
+  return { preview, unreadable: null };
 }
 
 export function usePosPriceListEditing({ posUser }: Pick<POSPriceListProps, "posUser">) {
@@ -81,6 +89,11 @@ export function usePosPriceListEditing({ posUser }: Pick<POSPriceListProps, "pos
     return true;
   };
 
+  /** Moving through the cells saves only what was typed, so a base price is not stored as a location price. */
+  const commitTypedEdit = () => {
+    if (pd.editingItem && pd.editingItem.value.trim() !== pd.editingItem.opened) commitEdit();
+  };
+
   const cancelEdit = () => pd.setEditingItem(null);
 
   const handleKeyDown = (e: ReactKeyboardEvent) => {
@@ -102,7 +115,7 @@ export function usePosPriceListEditing({ posUser }: Pick<POSPriceListProps, "pos
     if (vertical) {
       e.preventDefault();
       pd.skipBlurSaveRef.current = true;
-      commitEdit();
+      commitTypedEdit();
       pd.navigateEdit(vertical);
       return;
     }
@@ -110,7 +123,7 @@ export function usePosPriceListEditing({ posUser }: Pick<POSPriceListProps, "pos
     if (horizontal) {
       e.preventDefault();
       pd.skipBlurSaveRef.current = true;
-      commitEdit();
+      commitTypedEdit();
       pd.navigateHorizontal(horizontal);
     }
   };
@@ -123,7 +136,7 @@ export function usePosPriceListEditing({ posUser }: Pick<POSPriceListProps, "pos
     const current = pd.editingItemRef.current;
     if (!current) return;
     const val = current.value.trim();
-    if (!val || isNaN(parseFloat(val))) {
+    if (!val || val === current.opened || isNaN(parseFloat(val))) {
       cancelEdit();
       return;
     }
@@ -201,7 +214,19 @@ export function usePosPriceListEditing({ posUser }: Pick<POSPriceListProps, "pos
         return;
       }
 
-      const preview = buildPriceImportPreview(rawRows, locationCols, nameToId);
+      const { preview, unreadable } = buildPriceImportPreview(rawRows, locationCols, nameToId);
+      if (unreadable) {
+        pd.toast({
+          title: t("pos.usePosPriceListEditing.invalidPrice"),
+          description: t("pos.usePosPriceListEditing.unreadablePrice", {
+            row: String(unreadable.row),
+            column: unreadable.column,
+            value: unreadable.value,
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
       if (preview.length === 0) {
         pd.toast({
           title: t("pos.usePosPriceListEditing.noPricesToUpdate"),

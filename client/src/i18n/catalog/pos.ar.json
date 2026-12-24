@@ -308,6 +308,7 @@
   "pos.usePosPriceListDerived.updateFailed": "فشل التحديث",
   "pos.usePosPriceListEditing.couldNotReadFile": "تعذّر قراءة الملف",
   "pos.usePosPriceListEditing.enterAValidNumber": "أدخل number. صالحًا",
+  "pos.usePosPriceListEditing.unreadablePrice": "الصف {row}، {column}: \"{value}\" ليس سعرًا. صحّحه وارفع الملف مرة أخرى. لم يتغير شيء.",
   "pos.usePosPriceListModel.exportFailed": "فشل التصدير",
   "pos.usePrintPosReceipt.allowPopUpsToOpenThe": "اسمح بالنوافذ المنبثقة لفتح إيصال PDF.",
   "pos.useRetailPOSSaleMutations.approvedByCompletingSale": "تم الاعتماد من {managerName}. جارٍ إتمام البيع…",

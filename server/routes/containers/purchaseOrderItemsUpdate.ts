@@ -1,6 +1,6 @@
 import { auditItemUpdate } from "./purchaseOrderItemAudit";
 import type { Request } from "express";
-import { eq, and } from "drizzle-orm";
+import { eq, and, inArray } from "drizzle-orm";
 
 import { containers, containerCharges, vouchers, voucherEntries } from "@shared/schema";
 
@@ -8,13 +8,13 @@ import { db } from "../../db";
 import { storage } from "../../storage";
 import { HttpError } from "../../lib/httpHandlers";
 import { syncIntercoParentVoucher } from "./containerHelpers";
-import { toMoney } from "../../lib/money";
 import { syncPurchaseOrderGitTx } from "../../services/accounting/perpetualInventory/stockReceipts";
 import { usdLineAmounts } from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { editPostedFactoryVoucherTx } from "../../services/factory/factoryVoucherCorrection";
 import { runWithVerifiedPoParentScope } from "../../services/security/parentCompanyPostingScope";
 import { cents } from "./purchaseOrderItemsUpdateHelpers";
 import { purchaseOrderItemsUpdateStep } from "./purchaseOrderItemsUpdateStep";
+import { planEditedPurchaseVoucher } from "./editedPurchaseVoucherLines";
 import { rewritePurchaseOrderItems } from "./rewritePurchaseOrderItems";
 import { defined } from "@shared/defined";
 
@@ -69,17 +69,10 @@ export async function applyPurchaseOrderItemsUpdate(
   await runWithVerifiedPoParentScope(existingPO.companyId, (linkedParentCompanyId) =>
     db.transaction(async (tx) => {
       const purchaseOrderItemsResult = await rewritePurchaseOrderItems({ poi1, tx, req });
-      const {
-        hasRetiredPurchaseVoucher,
-        b1IntercoTotal,
-        b1FreightPaidBy,
-        poGrandTotalExact,
-        linkedVoucher,
-        chargesWereEdited,
-      } = purchaseOrderItemsResult;
+      const { hasRetiredPurchaseVoucher, b1FreightPaidBy, poGrandTotalExact, linkedVoucher, chargesWereEdited } =
+        purchaseOrderItemsResult;
 
-      // Update the associated voucher — use supplier share (intercoTotal) so freight excluded
-      // when it's paid via own-account or parent-company voucher.
+      // Update the associated voucher; its freight lines, if any, keep the freight only.
       if (existingPO.voucherId && !hasRetiredPurchaseVoucher) {
         const poVoucherId = existingPO.voucherId;
         // Phase 22 (C), G4: an audited open-period edit of the posted PO voucher
@@ -93,24 +86,12 @@ export async function applyPurchaseOrderItemsUpdate(
             actor: { userId: req.session.userId, username: req.session.username },
           },
           async () => {
-            await tx.update(vouchers).set({ totalAmount: b1IntercoTotal }).where(eq(vouchers.id, poVoucherId));
-            const existingEntries = await tx
-              .select()
-              .from(voucherEntries)
-              .where(eq(voucherEntries.voucherId, poVoucherId));
-            for (const entry of existingEntries) {
-              if (toMoney(entry.debitAmount).greaterThan(0)) {
-                await tx
-                  .update(voucherEntries)
-                  .set(usdLineAmounts(b1IntercoTotal, 0))
-                  .where(eq(voucherEntries.id, entry.id));
-              } else if (toMoney(entry.creditAmount).greaterThan(0)) {
-                await tx
-                  .update(voucherEntries)
-                  .set(usdLineAmounts(0, b1IntercoTotal))
-                  .where(eq(voucherEntries.id, entry.id));
-              }
-            }
+            await resyncEditedPurchaseVoucherTx(tx, poVoucherId, {
+              req,
+              poi1,
+              freightPaidBy: b1FreightPaidBy,
+              paysThroughParent: !!linkedParentCompanyId && existingPO.companyId !== linkedParentCompanyId,
+            });
           }
         );
       }
@@ -133,29 +114,30 @@ export async function applyPurchaseOrderItemsUpdate(
                   .limit(1)
               )[0]
             : undefined;
-          const resolveSyncIntercoParentVoucher = () => syncIntercoParentVoucher(
-            tx,
-            _b1PoNums,
-            poGrandTotalExact,
-            _b1ContainerRow?.containerNumber,
-            _b1HasParentFreight
-              ? {
-                  freightAmount: freight,
-                  freightParentAccountId: defined(_b1FreightParentAccountId, "parent freight account"),
-                  subsidiaryCompanyId: existingPO.companyId,
-                }
-              : undefined,
-            _b1ParentId,
-            existingPO.companyId,
-            existingPO.supplierId && linkedVoucher?.voucherDate && linkedVoucher?.totalAmount
-              ? {
-                  purchaseOrderId: id,
-                  supplierId: existingPO.supplierId,
-                  originalVoucherDate: linkedVoucher.voucherDate,
-                  originalVoucherTotal: linkedVoucher.totalAmount,
-                }
-              : undefined
-          );
+          const resolveSyncIntercoParentVoucher = () =>
+            syncIntercoParentVoucher(
+              tx,
+              _b1PoNums,
+              poGrandTotalExact,
+              _b1ContainerRow?.containerNumber,
+              _b1HasParentFreight
+                ? {
+                    freightAmount: freight,
+                    freightParentAccountId: defined(_b1FreightParentAccountId, "parent freight account"),
+                    subsidiaryCompanyId: existingPO.companyId,
+                  }
+                : undefined,
+              _b1ParentId,
+              existingPO.companyId,
+              existingPO.supplierId && linkedVoucher?.voucherDate && linkedVoucher?.totalAmount
+                ? {
+                    purchaseOrderId: id,
+                    supplierId: existingPO.supplierId,
+                    originalVoucherDate: linkedVoucher.voucherDate,
+                    originalVoucherTotal: linkedVoucher.totalAmount,
+                  }
+                : undefined
+            );
           const _b1Sync = await resolveSyncIntercoParentVoucher();
           if (!_b1Sync.found) {
             throw new HttpError(
@@ -200,6 +182,54 @@ export async function applyPurchaseOrderItemsUpdate(
     supplierCode: supplier?.code || "",
     containerNumber: container?.containerNumber || "",
   };
+}
+
+/** Writes the order's new amounts to its purchase voucher (see editedPurchaseVoucherLines.ts for the shapes). */
+async function resyncEditedPurchaseVoucherTx(
+  tx: import("../../db").DbTransaction,
+  voucherId: number,
+  {
+    req,
+    poi1,
+    freightPaidBy,
+    paysThroughParent,
+  }: {
+    req: Request;
+    poi1: Awaited<ReturnType<typeof purchaseOrderItemsUpdateStep>>;
+    freightPaidBy: string;
+    paysThroughParent: boolean;
+  }
+) {
+  const { existingPO, itemsTotal, nonFreightCharges, freight } = poi1;
+  const ownAccountId = req.body.freightOwnAccountId ?? existingPO.freightOwnAccountId;
+  const parentAccountId = paysThroughParent
+    ? null
+    : (req.body.freightParentAccountId ?? existingPO.freightParentAccountId);
+  const freightAccountId = freightPaidBy === "own" ? ownAccountId : parentAccountId;
+  const entries = await tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, voucherId));
+  const plan = planEditedPurchaseVoucher(entries, {
+    goods: itemsTotal.plus(nonFreightCharges).toDecimalPlaces(2),
+    freight: freight.toDecimalPlaces(2),
+    freightPaidBy,
+    previousFreightAccountIds: [existingPO.freightOwnAccountId, existingPO.freightParentAccountId],
+    freightAccountId: freightAccountId ? Number(freightAccountId) : null,
+  });
+  await tx
+    .update(vouchers)
+    .set({ totalAmount: cents(plan.total) })
+    .where(eq(vouchers.id, voucherId));
+  if (plan.deletedIds.length > 0) {
+    await tx.delete(voucherEntries).where(inArray(voucherEntries.id, plan.deletedIds));
+  }
+  for (const line of plan.updates) {
+    await tx
+      .update(voucherEntries)
+      .set({
+        ...usdLineAmounts(cents(line.debit), cents(line.credit)),
+        ...(line.ledgerAccountId ? { ledgerAccountId: line.ledgerAccountId } : {}),
+      })
+      .where(eq(voucherEntries.id, line.id));
+  }
 }
 
 async function syncCharges(

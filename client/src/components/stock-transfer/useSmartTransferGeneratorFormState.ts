@@ -208,6 +208,7 @@ export function useSmartTransferGeneratorFormState(open: SmartTransferGeneratorD
     categoryIds,
     setCategoryIds,
     preview,
+    setPreview,
     lines,
     setLines,
     expandedLineIds,

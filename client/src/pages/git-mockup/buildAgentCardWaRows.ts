@@ -16,10 +16,9 @@ export function buildAgentCardWaRows(
     hasBalance,
     activePreviewRows,
     cbAllOpenPartial,
-    cbRemainder,
   }: Pick<
     Awaited<ReturnType<typeof loadAgentCardWaContext>>,
-    "openAndPartial" | "ledgerBalance" | "hasBalance" | "activePreviewRows" | "cbAllOpenPartial" | "cbRemainder"
+    "openAndPartial" | "ledgerBalance" | "hasBalance" | "activePreviewRows" | "cbAllOpenPartial"
   >,
   adjustments: AdjEntry[],
   dbPrepaidIds: number[],
@@ -42,7 +41,8 @@ export function buildAgentCardWaRows(
   const hasAdj = adjustments.length > 0;
   const waOpenSum = openAndPartial.reduce((s, r) => s + r.remainingAmount, 0);
   const displayBal = ledgerBalance ?? waOpenSum;
-  const adjustedBal = displayBal;
+  // The same balance the card on screen shows.
+  const adjustedBal = ledgerBalance === null ? displayBal : ledgerBalance - netAdj;
   const adjIsDebit = adjustedBal >= 0;
   const isReconciledWa = hasAdj && hasBalance && Math.abs(adjustedBal) <= 0.01;
 
@@ -50,7 +50,7 @@ export function buildAgentCardWaRows(
   const waPrepaidRows = activePreviewRows.filter((r) => waPrepaidSet.has(r.id));
   const waRemainingRows = activePreviewRows.filter((r) => !waPrepaidSet.has(r.id));
   const designatedPrepaidSum = waPrepaidRows.reduce((s: number, r) => s + Number(r.dutyFee ?? 0), 0);
-  const waPrepaidBudget = Math.max(0, ledgerBalance ?? 0);
+  const waPrepaidBudget = Math.max(0, ledgerBalance === null ? 0 : adjustedBal);
   const minOpenRem =
     cbAllOpenPartial.length > 0
       ? Math.min(...cbAllOpenPartial.map((r) => r.remainingAmount).filter((a) => a > 0.01))
@@ -63,7 +63,8 @@ export function buildAgentCardWaRows(
       Math.abs(designatedPrepaidSum + netAdj - waPrepaidBudget) <= 1.0);
   const enhancedRem = allBudgetDesignated
     ? (agent.offloadedDutyTotal ?? 0) * 2 + 1
-    : cbRemainder + designatedPrepaidSum;
+    : // openAndPartial already has the payments' remainder taken off.
+      designatedPrepaidSum;
   let _waEnhRem = enhancedRem;
   const enhancedAllocated = openAndPartial.map((row: ApiAllocatedRow) => {
     const needed = row.remainingAmount;

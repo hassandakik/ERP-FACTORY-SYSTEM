@@ -185,8 +185,9 @@ export function useDashboard() {
       ),
     [displayedCashAccounts]
   );
+  // A payable account is owed while its balance is a credit (negative); money paid in advance is not owed.
   const totalPayable = useMemo(
-    () => dashboardPayableAccounts.reduce((s, a) => s + Math.abs(a.balance), 0),
+    () => dashboardPayableAccounts.reduce((s, a) => s + Math.max(0, -a.balance), 0),
     [dashboardPayableAccounts]
   );
   const netCashPosition = totalAvailable - totalPayable;

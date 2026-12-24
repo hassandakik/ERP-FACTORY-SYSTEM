@@ -180,10 +180,7 @@ export async function rewritePurchaseOrderItems({
     ...ownAccount(req),
     ...parentAccount(req),
   });
-  await tx
-    .update(purchaseOrders)
-    .set(buildSetInput())
-    .where(eq(purchaseOrders.id, id));
+  await tx.update(purchaseOrders).set(buildSetInput()).where(eq(purchaseOrders.id, id));
 
   // Also update container's totals if applicable
   if (lockedContainer) {
@@ -224,20 +221,8 @@ export async function rewritePurchaseOrderItems({
       .where(eq(containers.id, existingPO.containerId));
   }
 
-  // Compute totals. intercoTotal = supplier share (excludes freight when own/parent-paid).
   const poGrandTotalExact = itemsTotal.plus(freight).plus(nonFreightCharges);
-  function legacyFreightDetails() {
-    const b1FreightPaidBy: string = req.body.freightPaidBy ?? existingPO.freightPaidBy ?? "supplier";
-    // 'own': freight goes to a separate own-account voucher → exclude from PO voucher
-    // 'parent': subsidiary still owes parent the full amount including freight → use poGrandTotalExact
-    // 'supplier': full amount
-    const b1IntercoTotal = cents(
-      b1FreightPaidBy === "own" && freight.greaterThan(0) ? itemsTotal.plus(nonFreightCharges) : poGrandTotalExact
-    );
-    return { b1FreightPaidBy, b1IntercoTotal };
-  }
-
-  const { b1FreightPaidBy, b1IntercoTotal } = legacyFreightDetails();
+  const b1FreightPaidBy: string = req.body.freightPaidBy ?? existingPO.freightPaidBy ?? "supplier";
 
   // A reversed offload may have retired the purchase voucher while keeping its
   // historical PO link. Never modify or resurrect that deleted accounting row.
@@ -258,7 +243,6 @@ export async function rewritePurchaseOrderItems({
     chargesWereEdited,
     poGrandTotalExact,
     b1FreightPaidBy,
-    b1IntercoTotal,
     linkedVoucher,
     hasRetiredPurchaseVoucher,
   };

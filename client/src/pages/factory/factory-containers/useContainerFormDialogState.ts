@@ -37,6 +37,7 @@ export function useContainerFormDialogState({
     fxIsSuggestion,
     otherChargeLines,
     otherChargesLoaded,
+    hasStoredChargeLines,
     setOtherChargeLines,
     resetForm,
   } = containerFormDialogFormState;
@@ -47,6 +48,12 @@ export function useContainerFormDialogState({
       const freightPaidBy = data.freightPaidBy || "supplier";
       const resolveSupplierId = () => (data.supplierId ? parseInt(data.supplierId) : null);
       const resolveFxRateToUsd = () => (fxRateSource === "manual" ? fxRate : undefined);
+      // An older container can hold a charge total with no lines behind it: with no line
+      // entered, that total and its currency stay as they are.
+      const keepsChargeTotal =
+        parseFloat(data.otherCharges || "0") > 0 &&
+        !hasStoredChargeLines &&
+        !otherChargeLines.some((line) => parseFloat(line.amount || "0") > 0);
       const payload = {
         ...data,
         supplierId: resolveSupplierId(),
@@ -74,7 +81,7 @@ export function useContainerFormDialogState({
           const total = otherChargeLines
             .filter((l) => parseFloat(l.amount || "0") > 0)
             .reduce((sum, l) => sum + parseFloat(l.amount), 0);
-          return total > 0 ? String(total) : data.otherCharges || "0";
+          return keepsChargeTotal ? data.otherCharges : String(total);
         })(),
         otherChargesAccountId: (() => {
           const first = otherChargeLines.find((l) => parseFloat(l.amount || "0") > 0);
@@ -83,7 +90,9 @@ export function useContainerFormDialogState({
         })(),
         // Keep the legacy single-row currency column in sync so the offload dialog
         // can read the correct currency when pre-filling the Other Charges field.
-        otherChargesCurrencyCode: otherChargeLines.find((l) => parseFloat(l.amount || "0") > 0)?.currencyCode || null,
+        otherChargesCurrencyCode: keepsChargeTotal
+          ? undefined
+          : otherChargeLines.find((l) => parseFloat(l.amount || "0") > 0)?.currencyCode || null,
       };
       // PATCH only the accounting fields the user actually changed. Submitting
       // the entire goods form can make legacy containers with no import journal
@@ -156,7 +165,9 @@ export function useContainerFormDialogState({
         };
         handleSaveError();
       }
-      await factoryApiRequest("POST", `/api/factory/containers/${id}/other-charges/sync`, { charges: validCharges });
+      if (!keepsChargeTotal) {
+        await factoryApiRequest("POST", `/api/factory/containers/${id}/other-charges/sync`, { charges: validCharges });
+      }
       return container;
     },
     onSuccess: (_, vars) => {

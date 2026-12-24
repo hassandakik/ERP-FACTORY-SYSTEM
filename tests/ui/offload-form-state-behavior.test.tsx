@@ -20,7 +20,8 @@ const fx = vi.hoisted(() => ({ rates: {} as Record<string, number | null>, calls
 vi.mock("@/lib/factoryApi", () => ({
   factoryApiRequest: vi.fn(async (_method: string, url: string) => {
     fx.calls.push(url);
-    const ccy = defined(url.split("/").pop(), "url.split('/').pop()");
+    // /fx-rates/latest/EUR, or /fx-rates/EUR/2026-09-20 for the rate of a date.
+    const ccy = defined(/fx-rates\/(?:latest\/)?([A-Z]{3})/.exec(url), url)[1];
     const rate = fx.rates[ccy];
     if (rate === undefined) throw new Error("network");
     return { ok: rate !== null, json: async () => ({ rate, date: "2026-09-20" }) };
@@ -28,6 +29,7 @@ vi.mock("@/lib/factoryApi", () => ({
 }));
 
 import { useOffloadFormState } from "@/pages/factory/production-raw-stock/useOffloadFormState";
+import { buildOffloadPayload, materialRateMissing } from "@/pages/factory/production-raw-stock/offloadFormCalculations";
 import type { OffloadContainer } from "@/pages/factory/production-raw-stock/offloadDialogTypes";
 
 const suppliers = [
@@ -166,6 +168,43 @@ describe("container prefill", () => {
     act(() => result.current.handleContainerSelect("404"));
     expect(result.current.fields.selectedContainerId).toBe("404");
     expect(result.current.fields.costPerKg).toBe("");
+  });
+});
+
+describe("a container without a rate of its own", () => {
+  const unpriced: OffloadContainer = {
+    id: 6,
+    status: "ARRIVED",
+    totalKg: "1000",
+    currencyCode: "AUD",
+    fxRateToUsd: "1",
+    ratePerKg: "2",
+  };
+  const choose = () => {
+    const view = renderHook(() => useOffloadFormState(true, [unpriced], suppliers));
+    act(() => view.result.current.handleContainerSelect("6"));
+    return view.result;
+  };
+
+  it("is priced at the rate of the offload date, again when the date changes", async () => {
+    const result = choose();
+    await waitFor(() => expect(result.current.fields.fxRateToUsd).toBe("0.67"));
+    expect(result.current.estimatedAvgCostKg).toBeCloseTo(1.34);
+    fx.rates.AUD = 0.7;
+    act(() => result.current.setOffloadDate("2026-08-01"));
+    await waitFor(() => expect(result.current.fields.fxRateToUsd).toBe("0.7"));
+    expect(fx.calls).toContain("/api/factory/fx-rates/AUD/2026-08-01");
+    expect(materialRateMissing(result.current.fields)).toBe(false);
+  });
+
+  it("is never priced at 1 when no rate can be found", async () => {
+    fx.rates = {};
+    const result = choose();
+    await waitFor(() => expect(fx.calls.some((url) => url.includes("/fx-rates/AUD/"))).toBe(true));
+    await waitFor(() => expect(result.current.fields.fxRateToUsd).toBe(""));
+    expect(materialRateMissing(result.current.fields)).toBe(true);
+    expect(result.current.estimatedAvgCostKg).toBeNull();
+    expect(buildOffloadPayload(result.current.fields, "key").fxRateToUsd).toBe("");
   });
 });
 
