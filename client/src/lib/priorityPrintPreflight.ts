@@ -1,3 +1,4 @@
+import { warmLabelPrintIntent } from "./baleLabelWarmup";
 import { resolvePriorityLabelColor, type LabelData } from "./labelHtml";
 
 export const PRIORITY_PRINT_BATCH_URL = "/api/factory/customer-orders/loading-list/automatic-print-preflight-batch";
@@ -100,6 +101,7 @@ export async function preparePriorityPrintLabels(
   baleIds?: Array<number | undefined>
 ): Promise<LabelData[]> {
   if (labels.length === 0) return [];
+  warmLabelPrintIntent(labels);
   // A physical bale ID is authoritative. Some screens print a fallback code
   // when a bale has no stored reference, so never send that label text as a
   // reference to be cross-checked against the ID.

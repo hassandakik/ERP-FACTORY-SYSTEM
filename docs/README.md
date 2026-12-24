@@ -197,6 +197,13 @@ Roles, the access manifest, Permissions V2 and the security posture.
 | [security-privacy.md](security/security-privacy.md) | Authentication, sessions, data handling |
 | [account-security-alerts.md](security/account-security-alerts.md) | Alerts to the account and chosen admins for lockouts, recovery codes, password, passkey and authenticator changes |
 | [two-factor-sign-in.md](security/two-factor-sign-in.md) | Two-step verification for Owner, Admin and Developer accounts: enrolment, recovery codes, resets and keys |
+| [incident-response-plan.md](security/incident-response-plan.md) | Draft security incident plan: roles, severity, containment actions, notification and review |
+| [vulnerability-disclosure-policy.md](security/vulnerability-disclosure-policy.md) | How to report a vulnerability, response targets, scope and safe harbor; published at `/.well-known/security.txt` |
+| [penetration-test-scope.md](security/penetration-test-scope.md) | Draft scope and rules of engagement for an external penetration test |
+| [soc2-readiness.md](security/soc2-readiness.md) | Self-assessment against the SOC 2 common criteria and what the owner needs to do |
+| [security-training-and-access-review.md](security/security-training-and-access-review.md) | Security training and the quarterly privileged-access review procedure |
+| [permissions-v2-enforcement-readiness.md](security/permissions-v2-enforcement-readiness.md) | What `PERMISSIONS_V2_ENFORCEMENT` does, its gates, risks and the recommended order for turning it on |
+| [main-ruleset-require-ci.md](security/main-ruleset-require-ci.md) | Draft `main` ruleset change that requires CI before merging and keeps release recovery working |
 
 ## Engineering — [`engineering/`](engineering/)
 

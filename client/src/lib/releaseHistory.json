@@ -1,6 +1,6 @@
 [
   {
-    "version": "3.44.4",
+    "version": "3.44.8",
     "date": "2026-12-24",
     "changes": [
       "Broker visual statement and linked supplier totals no longer count freight you paid yourself as owed to the supplier. They now match the supplier balance.",
@@ -10,9 +10,44 @@
     ]
   },
   {
+    "version": "3.44.7",
+    "date": "2026-12-24",
+    "changes": [
+      "Security reports now have a published contact: the ERP serves /.well-known/security.txt, which points to private GitHub security advisories.",
+      "Maintenance: the slower access checks run in their own CI job, so pull request checks finish sooner.",
+      "Maintenance: new security drafts for the owner to review: penetration test scope, disclosure policy, SOC 2 readiness, incident response, training and access review, a Permissions V2 readiness report, and a draft rule that requires CI before merging to main."
+    ]
+  },
+  {
+    "version": "3.44.6",
+    "date": "2026-12-24",
+    "changes": [
+      "Only a Developer can change the AI provider, because it applies to every company. Admins and Owners still see which provider is in use.",
+      "The Factory stock query's Location filter hides archived locations unless you tick Show archived.",
+      "A user whose role cannot use an admin page now always gets “not allowed”, without learning whether the record they asked for exists."
+    ]
+  },
+  {
+    "version": "3.44.5",
+    "date": "2026-12-24",
+    "changes": [
+      "Permit an Owner or Developer to add first unpaid carrier freight to a verified historical open Lubumbashi container, keeping original vouchers, other costs and the goods supplier balance unchanged."
+    ]
+  },
+  {
+    "version": "3.44.4",
+    "date": "2026-12-24",
+    "changes": [
+      "Factory QZ Tray printing prepares the next label batch while the current batch is sent to the A4 and sticker printers, without lowering print quality.",
+      "Label artwork and barcodes are prepared earlier; blocked manual print fallbacks remain available and uncertain jobs are never automatically reprinted."
+    ]
+  },
+  {
     "version": "3.44.3",
     "date": "2026-12-24",
-    "changes": ["Factory Print Settings require an Admin, Owner or Developer; other users need verified privileged credentials to open them. Normal label printing is unchanged."]
+    "changes": [
+      "Factory Print Settings require an Admin, Owner or Developer; other users need verified privileged credentials to open them. Normal label printing is unchanged."
+    ]
   },
   {
     "version": "3.44.2",

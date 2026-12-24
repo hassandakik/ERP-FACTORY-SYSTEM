@@ -7256,9 +7256,14 @@
       "fr": "Choisissez la page source, la ligne et la colonne pour extraire les données."
     },
     {
-      "en": "Choose which AI service powers the chatbot",
-      "ar": "إختر أي آي يَقُودُ الدردشةَ",
-      "fr": "Choisissez quel service AI alimente le chatbot"
+      "en": "Choose which AI service powers the chatbot for every company",
+      "ar": "اختر خدمة الذكاء الاصطناعي التي تشغّل روبوت المحادثة لجميع الشركات",
+      "fr": "Choisissez le service d’IA qui alimente le chatbot pour toutes les entreprises"
+    },
+    {
+      "en": "The AI service that powers the chatbot. Only a Developer can change it, because it applies to every company.",
+      "ar": "خدمة الذكاء الاصطناعي التي تشغّل روبوت المحادثة. يمكن للمطوّر فقط تغييرها لأنها تنطبق على جميع الشركات.",
+      "fr": "Le service d’IA qui alimente le chatbot. Seul un développeur peut le changer, car il s’applique à toutes les entreprises."
     },
     {
       "en": "Choose which batch is the raw stock source, then select the bales to assign it to.",

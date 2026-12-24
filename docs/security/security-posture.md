@@ -19,6 +19,7 @@ Related reference docs:
 - [security-company-isolation-wave3.md](../archive/security/security-company-isolation-wave3.md) — RLS, privileged maintenance, backups
 - [security/scorecard-review-and-exceptions.md](scorecard-review-and-exceptions.md) — OpenSSF Scorecard review practice
 - [permissions-control-center-activation.md](permissions-control-center-activation.md) — Permissions V2 Create Only activation status
+- [incident-response-plan.md](incident-response-plan.md), [vulnerability-disclosure-policy.md](vulnerability-disclosure-policy.md), [penetration-test-scope.md](penetration-test-scope.md), [soc2-readiness.md](soc2-readiness.md) and [security-training-and-access-review.md](security-training-and-access-review.md) — Phase 6 governance drafts for the owner to adopt
 
 ---
 
@@ -40,7 +41,7 @@ Related reference docs:
 | Tenant isolation (app) | **Enforced** | Server-owned active company; request-supplied company IDs are validated targets |
 | Tenant isolation (DB) | **Enforced** | `FORCE ROW LEVEL SECURITY` on highest-risk company tables |
 | Cross-company record reads | **Tested** | `tests/foreign-record-read-sweep.test.ts` asks every ID-taking read route for another company's record and fails on any that returns it |
-| Role refusals | **Tested** | `tests/privileged-route-refusal-sweep.test.ts` calls every route View Only may not use, as View Only with real records, and fails unless each is refused |
+| Role refusals | **Tested** | `tests/privileged-route-refusal-sweep.test.ts` calls every route View Only may not use, as View Only with real records, and fails unless each is refused. The route's own role is checked before any record lookup, so a refused role cannot tell whether a record exists |
 | Privileged maintenance | **Enforced** | Admin + `administration.repair` or Developer break-glass; rate/concurrency/body budgets |
 | Permissions V2 | **Shadow / not activated** | Create Only code path exists; assignment and company activation switches remain off |
 | Dependency / secret gates | **Enforced** | High/critical production advisories and verified secrets block CI |

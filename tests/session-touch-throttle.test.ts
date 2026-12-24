@@ -132,6 +132,8 @@ describe("static files are served before the session middleware", () => {
     const dist = mkdtempSync(path.join(tmpdir(), "static-before-session-"));
     mkdirSync(path.join(dist, "assets"));
     writeFileSync(path.join(dist, "assets", "app-1234.js"), "console.log(1);");
+    mkdirSync(path.join(dist, ".well-known"));
+    writeFileSync(path.join(dist, ".well-known", "security.txt"), "Contact: https://example.test/report\n");
     let sessionCalls = 0;
     const app = express();
     serveProductionStaticAssets(app, dist);
@@ -147,6 +149,11 @@ describe("static files are served before the session middleware", () => {
     expect(asset.status).toBe(200);
     expect(asset.headers["cache-control"]).toContain("immutable");
     expect((await request(app).get("/assets/missing.js")).status).toBe(404);
+    // Files in a dot-directory are served, and security.txt is never cached.
+    const securityTxt = await request(app).get("/.well-known/security.txt");
+    expect(securityTxt.status).toBe(200);
+    expect(securityTxt.text).toContain("Contact:");
+    expect(securityTxt.headers["cache-control"]).toContain("no-store");
     expect(sessionCalls).toBe(0);
     expect((await request(app).get("/api/ping")).status).toBe(200);
     expect(sessionCalls).toBe(1);

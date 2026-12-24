@@ -537,8 +537,18 @@ describe("access boundary :companyId path parameter", () => {
       { companyId: 20, role: "Manager" },
     ]);
     const manager = await runParam(request({ path: "/api/admin/account-migration/accounts/20", method: "GET" }), "20");
-    expect(manager.res.body).toMatchObject({ code: "ACCOUNT_MIGRATION_ROLE_REQUIRED" });
+    // The route's requireRole("Admin") refuses a Manager before the migration rule is consulted.
+    expect(manager.res.statusCode).toBe(403);
+    expect(manager.res.body).toMatchObject({ code: "ROLE_FORBIDDEN" });
     expect(manager.next).not.toHaveBeenCalled();
+
+    // A session that still says Admin is checked against the database role for the migration rule.
+    const staleAdmin = await runParam(
+      request({ path: "/api/admin/account-migration/accounts/20", method: "GET", currentRole: "Admin" }),
+      "20"
+    );
+    expect(staleAdmin.res.body).toMatchObject({ code: "ACCOUNT_MIGRATION_ROLE_REQUIRED" });
+    expect(staleAdmin.next).not.toHaveBeenCalled();
 
     harness.getActiveCompanyPermissionContext.mockResolvedValue(canonicalContext({ role: "Admin" }));
     const unrelated = await runParam(

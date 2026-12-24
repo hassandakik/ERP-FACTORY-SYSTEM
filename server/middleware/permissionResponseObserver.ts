@@ -33,6 +33,8 @@ const PERMISSION_CODES: ReadonlySet<string> = new Set([
   "FACTORY_ROLE_ACCESS_DENIED",
   "FACTORY_COMPANY_ACCESS_REQUIRED",
   "ROLE_NOT_ALLOWED",
+  // The manifest's session-role check answers before any record lookup.
+  "ROLE_FORBIDDEN",
   "POS_VIEW_ONLY_WRITE_DENIED",
   "VIEW_ONLY_WRITE_DENIED",
   "ERP_TESTER_SETTINGS_DENIED",

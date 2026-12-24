@@ -436,6 +436,10 @@
     {
       "id": "0109_shared_freight_creditor",
       "checksum": "fc12b33241fa8d610e41b405ec25f8fc4787b74522342b424a181015bfa0caf2"
+    },
+    {
+      "id": "0110_transfer_cost_entries",
+      "checksum": "c361b3d7a79cba1d8e89d1ce1dcffa0462ef0b52df4d005d988f8795fe17f2b3"
     }
   ]
 }

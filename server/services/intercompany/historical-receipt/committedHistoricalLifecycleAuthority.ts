@@ -10,12 +10,14 @@ import { assertTransactionCompanyScope } from "../../security/transactionCompany
 import { getDatabaseScopeRuntimeContext } from "../../security/databaseScopeRuntimeContext";
 import type { EditIdentity, Trade } from "../tradeSyncLoadTradeTx";
 
-type Operation = "receipt" | "receipt-correction" | "locked-freight" | "goods-adjustment" | "payment" | "sale";
+type Operation =
+  "receipt" | "receipt-correction" | "locked-freight" | "initial-freight" | "goods-adjustment" | "payment" | "sale";
 const active = new WeakMap<DbTransaction, { tradeId: number; operation: Operation }>();
 
 /** A verified committed conversion may be received on its original database.
  * Production freight access is restricted to an already locked Lubumbashi
- * destination. It never grants the generic goods adjustment capability.
+ * destination. A distinct initial-freight grant permits only the first unpaid
+ * carrier charge on a verified unreceived trade. Neither grants goods editing.
  */
 export function hasCommittedHistoricalLifecycleAuthority(tx: DbTransaction, tradeId: number, operation?: Operation) {
   const capability = active.get(tx);
@@ -48,7 +50,8 @@ export async function withCommittedHistoricalLifecycleTx<T>(
         OR EXISTS(SELECT 1 FROM user_company_roles r WHERE r.user_id=u.id AND r.role='Developer')))
        OR (${identity.actorRole} IN ('Admin','Owner') AND EXISTS(
           SELECT 1 FROM user_company_roles r WHERE r.user_id=u.id
-            AND r.company_id=${identity.initiatingCompanyId} AND r.role IN ('Admin','Owner'))))
+            AND r.company_id=${identity.initiatingCompanyId}
+            AND (r.role='Owner' OR (${operation} <> 'initial-freight' AND r.role='Admin')))))
   ) AS ok`);
   if (authorized.rows[0]?.ok !== true) throw new Error("Current linked lifecycle role could not be verified");
   const recorded = await tx.execute<{ ok: boolean }>(sql`SELECT EXISTS(
@@ -84,7 +87,9 @@ function verifyLifecycleAccess(tx: DbTransaction, trade: Trade, identity: EditId
     active.has(tx) ||
     !["Admin", "Owner", "Developer"].includes(identity.actorRole) ||
     ![trade.sourceCompanyId, trade.destinationCompanyId].includes(identity.initiatingCompanyId) ||
-    (operation === "receipt-correction" && identity.initiatingCompanyId !== trade.destinationCompanyId)
+    (operation === "receipt-correction" && identity.initiatingCompanyId !== trade.destinationCompanyId) ||
+    (operation === "initial-freight" &&
+      (identity.initiatingCompanyId !== trade.sourceCompanyId || !["Owner", "Developer"].includes(identity.actorRole)))
   )
     throw new Error("Verified linked historical lifecycle authority required");
   const scope = getDatabaseScopeRuntimeContext();
@@ -101,9 +106,14 @@ function verifyLifecycleAccess(tx: DbTransaction, trade: Trade, identity: EditId
 async function conversionEvidence(tx: DbTransaction, trade: Trade, operation: Operation) {
   // Verify the primary database identity recorded by the original cutover.
   const freight = operation === "locked-freight";
-  if (freight && (!productionOtwTarget() || trade.sourceCompanyId !== 13 || trade.destinationCompanyId !== 1))
+  const initial = operation === "initial-freight";
+  const productionTarget = productionOtwTarget();
+  if (
+    (freight && !productionTarget) ||
+    ((freight || (initial && productionTarget)) && (trade.sourceCompanyId !== 13 || trade.destinationCompanyId !== 1))
+  )
     throw new Error("Locked freight requires the original Properties to Lubumbashi trade");
-  const productionOperation = operation === "receipt" || operation === "receipt-correction" || freight;
+  const productionOperation = operation === "receipt" || operation === "receipt-correction" || freight || initial;
   const production =
     productionOperation && productionOtwTarget()
       ? productionOtwDatabase(

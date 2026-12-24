@@ -16,7 +16,12 @@ import {
 } from "../server/services/factory-intelligence/productionFacts";
 import type { ReportContext } from "../server/services/factory-intelligence/reportContext";
 import { lineRow, mixLines, valuePerKg } from "../server/services/factory-intelligence/targetLines";
-import { storedTarget, targetStatus, type StoredTarget } from "../server/services/factory-intelligence/targetPlan";
+import {
+  storedTarget,
+  targetStatus,
+  type FactoryTarget,
+  type StoredTarget,
+} from "../server/services/factory-intelligence/targetPlan";
 
 const d = (value: number | string) => new Decimal(value);
 const fact = (over: Partial<ProductionFact> = {}): ProductionFact => ({
@@ -203,7 +208,12 @@ describe("expected against actual production", () => {
       fact({ kg: d(200), bales: 5 }),
       fact({ key: "New", label: "", kg: d(10), bales: 0, value: null }),
     ]);
-    const target = { kg: { full: d(1000), due: d(500) }, byDay: new Map(), hours: {}, source: "typical" as const };
+    const target: FactoryTarget = {
+      kg: { full: d(1000), due: d(500) },
+      byDay: new Map(),
+      hours: {},
+      source: "analytical",
+    };
     const lines = mixLines(reportContext(), "category", { facts: now, history }, target, [
       stored({}),
       stored({ dimensionKey: "Own", targetKg: null, targetBales: "8" }),
@@ -221,7 +231,7 @@ describe("expected against actual production", () => {
       Own: ["Own", "Analytical target", null, null, "8"],
     });
     expect(lines[0].key).toBe("Men");
-    const noTarget = { ...target, kg: { full: null, due: null } };
+    const noTarget: FactoryTarget = { ...target, kg: { full: null, due: null } };
     expect(mixLines(reportContext(), "category", { facts: now, history }, noTarget, [])[0].source).toBe("None");
   });
 

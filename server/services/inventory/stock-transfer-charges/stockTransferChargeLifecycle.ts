@@ -9,6 +9,7 @@ import {
   normalizeStockTransferCharges,
   chargeJournalLines,
   postStockTransferChargesTx,
+  syncTransferEntries,
   type StockTransferChargeInput,
   type NormalizedStockTransferCharges,
 } from "../stockTransferChargePosting";
@@ -24,7 +25,6 @@ import {
   allocationByItem,
   preserveReturnedTransferHistory,
   lockReversalLocations,
-  postChargeCorrectionJournal,
   reverseChargedTransferInventoryTx,
   reviseChargeInventoryTx,
   type ChargeCorrectionContext,
@@ -254,19 +254,30 @@ async function applyPostedTransition(tx: DbTransaction, change: ChargeTransition
   );
   assertUnchangedChargeSnapshot(previous.snapshot, snapshot);
   if (!charges.length) throw stockChargeConflict("Use Cancel posting to remove all posted charges.");
-  await chargeJournalLines(tx, input.companyId, charges);
+  const { lines } = await chargeJournalLines(tx, input.companyId, charges);
   const context: ChargeCorrectionContext = {
     companyId: input.companyId,
     transferId: transfer.id,
     userId: input.userId,
-    date: input.date,
+    date: voucher.voucherDate,
     action,
     revision,
     locationId: transfer.destinationLocationId,
     reference: voucher.voucherNumber,
   };
   const older = allocationByItem(items, previous.charges);
-  const journal = await postChargeCorrectionJournal(tx, context, previous.charges, charges);
+  const inline = transfer.chargeVoucherId === voucher.id;
+  if (!inline) {
+    if (!transfer.chargeVoucherId) throw stockChargeConflict("Missing charge reference.");
+    await suspendChargeJournals(tx, input.companyId, transfer.id, transfer.chargeVoucherId, voucher.voucherNumber);
+  }
+  await syncTransferEntries(tx, input.companyId, transfer.id, lines, inline);
+  if (!inline)
+    await tx
+      .update(stockTransferVouchers)
+      .set({ chargeVoucherId: voucher.id })
+      .where(eq(stockTransferVouchers.id, transfer.id));
+  const journal = { id: voucher.id, number: voucher.voucherNumber };
   await reviseChargeInventoryTx(tx, context, journal.number, snapshot, {
     previous: older,
     next: allocationByItem(items, charges),
@@ -397,7 +408,16 @@ async function makeOptional(tx: DbTransaction, change: ChargeTransition) {
     items,
     charges: allocationByItem(items, previous.charges),
   });
-  const suspendedJournalIds = await suspendChargeJournals(tx, input.companyId, transfer.id, transfer.chargeVoucherId);
+  const inline = transfer.chargeVoucherId === voucher.id;
+  const suspendedJournalIds = inline
+    ? []
+    : await suspendChargeJournals(tx, input.companyId, transfer.id, transfer.chargeVoucherId);
+  if (inline) {
+    await syncTransferEntries(tx, input.companyId, transfer.id, [], true);
+    await tx.execute(sql`DELETE FROM inventory_value_movements WHERE company_id=${input.companyId}
+      AND source_number=${voucher.voucherNumber} AND split_part(source_id,':',1)=${String(transfer.id)}
+      AND source_type IN ('stock-transfer-order-charges','stock-transfer-order-charge-correction') AND quantity_delta=0`);
+  }
   const state: StockChargeLifecycleState = {
     status: "draft",
     revision,

@@ -459,8 +459,12 @@ describe("role and permission decisions on the committed manifest", () => {
         expect(outcome.nextCalled, role).toBe(true);
       } else {
         expect(outcome.status, role).toBe(403);
+        // Create Only is refused by the company scope stage. The route's requireRole admits Owner,
+        // so only Owner reaches the export-center rule; every other role is refused by that
+        // session-role check before any policy runs.
+        const expected = { "Create Only": "BUSINESS_ACTION_NOT_VERIFIED", Owner: "GLOBAL_EXPORT_DEVELOPER_REQUIRED" };
         expect(defined(outcome.body, "outcome.body").code, role).toBe(
-          role === "Create Only" ? "BUSINESS_ACTION_NOT_VERIFIED" : "GLOBAL_EXPORT_DEVELOPER_REQUIRED"
+          expected[role as keyof typeof expected] ?? "ROLE_FORBIDDEN"
         );
         expect(outcome.nextCalled, role).toBe(false);
       }
