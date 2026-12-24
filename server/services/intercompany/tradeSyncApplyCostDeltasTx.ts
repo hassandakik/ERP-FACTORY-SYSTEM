@@ -46,6 +46,8 @@ type CostDeltaInput = {
   /** Invoice evidence recorded on the import row when a charge change confirms its charges. */
   chargeEvidenceReference?: string | null;
   historicalAdjustmentEvidence?: string;
+  /** Explicit external carrier account; legacy shared invoices retain their existing payer. */
+  freightCreditorAccountId?: number | null;
   poDeltas: {
     poId: number;
     goods: Decimal;
@@ -111,9 +113,11 @@ export async function applyCostDeltasTx(tx: DbTransaction, data: CostDeltaTradeD
         ),
         ...signedPair(
           { ledgerAccountId: defined(p.sourcePurchaseAccountId, "policy sourcePurchaseAccountId") },
-          netted
-            ? { supplierId: po.supplierId }
-            : { ledgerAccountId: defined(p.sourceChargeAccrualAccountId, "policy sourceChargeAccrualAccountId") },
+          input.freightCreditorAccountId != null
+            ? { ledgerAccountId: input.freightCreditorAccountId }
+            : netted
+              ? { supplierId: po.supplierId }
+              : { ledgerAccountId: defined(p.sourceChargeAccrualAccountId, "policy sourceChargeAccrualAccountId") },
           change.charge,
           "Confirmed charge accrual adjustment, PO " + po.poNumber
         ),
