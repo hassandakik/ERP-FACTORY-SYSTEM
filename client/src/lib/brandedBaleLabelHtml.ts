@@ -1,3 +1,4 @@
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { getPriorityScanLetter } from "@shared/priorityScanColors";
 import {
   escapePriorityText,
@@ -100,7 +101,7 @@ function nameMarkup(label: LabelData, nameOnly = false): string {
 function renderLabel(entry: BrandedLabelEntry, format: BrandedLabelFormat, showBrand = true) {
   const { label, branding } = entry;
   const priority = priorityMark(label, format);
-  const image = label.barcodeDataUrl || "/api/barcode/" + encodeURIComponent(label.referenceNumber);
+  const image = label.barcodeDataUrl || erpEndpoints.barcode(label.referenceNumber);
   const sticker = format === "sticker";
   return (
     '<article class="branded-label ' +

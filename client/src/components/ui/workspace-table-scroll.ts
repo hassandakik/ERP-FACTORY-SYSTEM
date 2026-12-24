@@ -7,14 +7,15 @@ export function headerOffset(top: number, height: number, headerHeight: number) 
 const CAPPED_SCROLLERS = [".overflow-auto", ".overflow-y-auto"]
   .flatMap((scroller) => [`${scroller}[class*="max-h-"]`, `${scroller}[style*="max-height"]`])
   .join(",");
+const SHARED_TABLE_CAP = "max-h-(--workspace-table-max-height)";
 
-/** Marks height-capped scrollers whose direct child is a table, so mobile-viewport.css can lift the cap. */
+/** Marks scrollers with the shared table cap, and capped ones whose direct child is a table, so mobile-viewport.css can lift the cap. */
 export function markCappedTableScrollers(page: ParentNode) {
-  for (const scroller of page.querySelectorAll<HTMLElement>(CAPPED_SCROLLERS)) {
+  for (const scroller of page.querySelectorAll<HTMLElement>(`${CAPPED_SCROLLERS},[class~="${SHARED_TABLE_CAP}"]`)) {
     const holdsTable = Array.from(scroller.children).some((child) =>
       child.matches("table, [data-table-scroll-region]")
     );
-    if (holdsTable) scroller.dataset.cappedTableScroll = "true";
+    if (holdsTable || scroller.classList.contains(SHARED_TABLE_CAP)) scroller.dataset.cappedTableScroll = "true";
     else delete scroller.dataset.cappedTableScroll;
   }
 }
