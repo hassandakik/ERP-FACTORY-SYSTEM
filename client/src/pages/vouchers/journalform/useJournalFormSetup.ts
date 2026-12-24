@@ -29,7 +29,6 @@ export function useJournalFormSetup(props: JournalFormProps) {
   const appMode = useAppMode();
   const modeApiRequest = getApiRequest(appMode);
   const isFactoryCompany = selectedCompany?.companyType === "factory";
-  const isPropertiesCompany = selectedCompany?.companyType === "properties";
   const isFactoryMode = appMode === "factory";
   const modePrefix = useModePrefix();
   const [, setLocation] = useLocation();
@@ -48,7 +47,7 @@ export function useJournalFormSetup(props: JournalFormProps) {
   });
   const { data: suppliers = [], isFetched: suppliersFetched } = useQuery<Supplier[]>({
     queryKey: [API.suppliers.list.path, selectedCompany?.id],
-    enabled: accountPickersNeeded && !!selectedCompany && !isPropertiesCompany,
+    enabled: accountPickersNeeded && !!selectedCompany,
     staleTime: 5 * 60 * 1000,
   });
   const { data: factorySuppliersList = [] } = useQuery<FactorySupplierBasic[]>({
@@ -79,7 +78,7 @@ export function useJournalFormSetup(props: JournalFormProps) {
 
   const { data: supplierSearchResults = [] } = useQuery<Supplier[]>({
     queryKey: [API.suppliers.list.path, "live-search", debouncedAccountSearch, selectedCompany?.id],
-    enabled: debouncedAccountSearch.length >= 2 && !!selectedCompany && !isPropertiesCompany,
+    enabled: debouncedAccountSearch.length >= 2 && !!selectedCompany,
     staleTime: 30 * 1000,
     queryFn: async () => {
       const response = await fetch(`/api/suppliers?search=${encodeURIComponent(debouncedAccountSearch)}&limit=50`, {
