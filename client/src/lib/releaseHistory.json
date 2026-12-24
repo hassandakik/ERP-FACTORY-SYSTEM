@@ -1,5 +1,14 @@
 [
   {
+    "version": "3.43.0",
+    "date": "2026-12-23",
+    "changes": [
+      "My Settings has a Two-step sign-in card: set up an authenticator app, make new recovery codes, or turn it off, each after confirming your password.",
+      "Admins can reset another user's two-step sign-in from Settings → Users when they lose their phone.",
+      "Turning two-step sign-in off, making new recovery codes and an admin reset each send an account security alert."
+    ]
+  },
+  {
     "version": "3.42.4",
     "date": "2026-12-24",
     "changes": [
