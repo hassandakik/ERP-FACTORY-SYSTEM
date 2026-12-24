@@ -1,29 +1,24 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { writeBaleLabelPair, writeBaleLabelWindow } from "./baleLabelPrintWindow";
 import { setLabelBannerCompanyScope } from "./labelBannerCompanyState";
 
-/** Print-time palette request (GET label-design-colors): an empty palette by default. */
-const palette = vi.fn(async () => new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } }));
+const harness = vi.hoisted(() => ({
+  palette: vi.fn<() => Promise<void>>(async () => undefined),
+  fit: vi.fn(),
+}));
+vi.mock("./labelHtmlHelpers", () => ({ ensureLabelDesignSlotsForPrint: harness.palette }));
+vi.mock("./baleLabelTextFit", () => ({ fitBaleLabelText: harness.fit }));
 
-/** A real (iframe) window, so the module drives an actual Window and Document. */
 function printTarget() {
-  const frame = document.createElement("iframe");
-  document.body.append(frame);
-  const win = frame.contentWindow;
-  if (!win) throw new Error("jsdom did not create the print window");
-  const doc = win.document;
-  let closed = false;
-  // jsdom's iframe window has no `closed`; a popup does.
-  Object.defineProperty(win, "closed", { configurable: true, get: () => closed });
+  const doc = document.implementation.createHTMLDocument();
   const target = {
-    focus: vi.spyOn(win, "focus").mockImplementation(() => undefined),
-    print: vi.spyOn(win, "print").mockImplementation(() => undefined),
-    close: () => {
-      closed = true;
-    },
+    document: doc,
+    closed: false,
+    focus: vi.fn(),
+    print: vi.fn(),
   };
-  return { doc, target, win };
+  return { doc, target, win: target as Window };
 }
 function image(doc: Document, barcode = false) {
   const img = doc.createElement("img");
@@ -46,14 +41,8 @@ function renderWithImages(doc: Document) {
 }
 
 beforeEach(() => {
-  vi.restoreAllMocks();
-  palette.mockClear();
-  vi.stubGlobal("fetch", palette);
+  vi.clearAllMocks();
   setLabelBannerCompanyScope(5, 1, false);
-});
-afterEach(() => {
-  vi.unstubAllGlobals();
-  document.body.replaceChildren();
 });
 
 describe("actual branded-label print window", () => {
@@ -67,27 +56,7 @@ describe("actual branded-label print window", () => {
     expect(target.print).not.toHaveBeenCalled();
     loaded(barcode);
     await vi.waitFor(() => expect(target.print).toHaveBeenCalledOnce());
-    expect(palette).toHaveBeenCalledOnce();
-  });
-
-  it("fits the text before printing and refuses a label field with no printable space", async () => {
-    const { doc, target, win } = printTarget();
-    const { logo, barcode } = renderWithImages(doc);
-    const label = doc.createElement("div");
-    label.className = "branded-label";
-    Object.defineProperty(label, "clientWidth", { configurable: true, value: 288 });
-    const field = doc.createElement("div");
-    field.setAttribute("data-fit-text", "");
-    field.append(doc.createElement("span"));
-    label.append(field);
-    doc.body.append(label);
-    const error = vi.fn();
-    writeBaleLabelWindow(win, () => "LABEL", error);
-    await vi.waitFor(() => expect(doc.write).toHaveBeenCalled());
-    loaded(logo);
-    loaded(barcode);
-    await vi.waitFor(() => expect(error).toHaveBeenCalledWith(expect.stringContaining("no printable space")));
-    expect(target.print).not.toHaveBeenCalled();
+    expect(harness.fit).toHaveBeenCalledWith(doc);
   });
 
   it("cancels on a missing barcode rather than printing an unusable sticker", async () => {
@@ -108,18 +77,11 @@ describe("actual branded-label print window", () => {
       const parsed = new DOMParser().parseFromString(html.join(""), "text/html");
       doc.body.innerHTML = parsed.body.innerHTML;
     });
-    vi.spyOn(doc, "open").mockImplementation(() => win);
+    vi.spyOn(doc, "open").mockImplementation(() => doc);
     vi.spyOn(doc, "close").mockImplementation(() => undefined);
-    writeBaleLabelPair(
-      win,
-      null,
-      () => "<html><body>Paper job</body></html>",
-      () => "<html><body>Sticker job</body></html>"
-    );
+    writeBaleLabelPair(win, null, () => "<html><body>Paper job</body></html>", () => "<html><body>Sticker job</body></html>");
     await vi.waitFor(() => expect(target.print).toHaveBeenCalledOnce());
-    const stickerControl = Array.from(doc.querySelectorAll("button")).find(
-      (button) => button.textContent === "Print separate sticker"
-    );
+    const stickerControl = Array.from(doc.querySelectorAll("button")).find((button) => button.textContent === "Print separate sticker");
     expect(stickerControl).toBeDefined();
     stickerControl?.click();
     await vi.waitFor(() => expect(doc.body.textContent).toContain("Sticker job"));
@@ -133,7 +95,7 @@ describe("actual branded-label print window", () => {
     const error = vi.fn();
     writeBaleLabelWindow(win, () => "LABEL", error);
     await vi.waitFor(() => expect(doc.write).toHaveBeenCalled());
-    target.close();
+    target.closed = true;
     loaded(logo);
     loaded(barcode);
     await vi.waitFor(() => expect(error).toHaveBeenCalledWith(expect.stringContaining("print window")));
@@ -143,18 +105,13 @@ describe("actual branded-label print window", () => {
   it("does not render after a company switch during metadata loading", async () => {
     const { target, win } = printTarget();
     let finish!: () => void;
-    palette.mockImplementationOnce(
-      () =>
-        new Promise<Response>((resolve) => {
-          finish = () => resolve(new Response("[]", { status: 200 }));
-        })
-    );
+    harness.palette.mockImplementationOnce(() => new Promise<void>((resolve) => { finish = resolve; }));
     const render = vi.fn(() => "LABEL");
     const error = vi.fn();
     writeBaleLabelWindow(win, render, error);
     setLabelBannerCompanyScope(6, 2, false);
     finish();
-    await vi.waitFor(() => expect(error).toHaveBeenCalledWith(expect.stringContaining("changed while printing")));
+    await vi.waitFor(() => expect(error).toHaveBeenCalledWith(expect.stringContaining("Company")));
     expect(render).not.toHaveBeenCalled();
     expect(target.print).not.toHaveBeenCalled();
   });

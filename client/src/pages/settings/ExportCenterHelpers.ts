@@ -1,5 +1,6 @@
 import { TIMEZONES, DAYS } from "./ExportCenterConstants.ts";
 import { NpSettings } from "./ExportCenterTypes.ts";
+import { getAppDate } from "@/lib/queryClientGetAppDate";
 
 /**
  * Roles allowed to send the all-company export to WhatsApp. The server enforces
@@ -84,6 +85,6 @@ export function scheduleLabel(cfg: NpSettings | undefined): string {
 
 export function currentYearDateRange() {
   const year = new Date().getFullYear();
-  const today = new Date().toISOString().split("T")[0];
+  const today = getAppDate();
   return { start: `${year}-01-01`, end: today };
 }

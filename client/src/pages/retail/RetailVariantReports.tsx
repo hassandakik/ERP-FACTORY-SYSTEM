@@ -25,6 +25,7 @@ import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
 import { voidAsync } from "@/lib/voidAsync";
+import { getAppDate } from "@/lib/queryClientGetAppDate";
 
 /** Brands, locations and catalog colors/sizes offered by the report toolbar. */
 function useReportPickerOptions(companyKey: number) {
@@ -86,7 +87,7 @@ export function RetailVariantReports({
   const locationId = assignedLocation ? String(assignedLocation) : chosenLocationId;
   const [status, setStatus] = useState("all");
   const [from, setFrom] = useState(() => new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10));
-  const [to, setTo] = useState(() => new Date().toISOString().slice(0, 10));
+  const [to, setTo] = useState(getAppDate);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebounced(search.trim()), 300);

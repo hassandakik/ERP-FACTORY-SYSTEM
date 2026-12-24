@@ -70,9 +70,9 @@ export async function runAxe(
       runOnly: { type: "tag", values: [...AXE_WCAG_TAGS] },
       rules: ruleConfig(options),
       resultTypes: ["violations"],
-      // jsdom cannot post messages into a frame, so axe would throw on any
-      // page with an iframe (such as the branded label preview). The frame's
-      // own document is covered by the real-browser scan.
+      // axe is never injected into child frames here and jsdom frames cannot answer
+      // its messages, so entering one only crashes the scan. The <iframe> element
+      // itself (its title, for example) is still checked.
       iframes: false,
     })
   );

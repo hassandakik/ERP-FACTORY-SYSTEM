@@ -55,11 +55,11 @@ How each business module and feature behaves today.
 | [christmas-mode-v2.md](modules/christmas-mode-v2.md) | Christmas Mode 2.0: balanced seasonal experience and per-user opt-out |
 | [Stock Transfer Order charges](modules/stock-transfer-order-charges.md) | Destination cost allocation, linked liabilities, payment and posting safeguards |
 | [containers-flow.md](modules/containers-flow.md) | Import shipments, PO to warehouse receipt |
+| [factory-label-branding-phase-1.md](factory-label-branding-phase-1.md) | Factory label branding, phase 1: shared branded label design and company artwork settings |
+| [factory-branded-bale-labels-phase-2.md](modules/factory-branded-bale-labels-phase-2.md) | Factory branded bale labels, phase 2: sticker, A4 and A5 layouts, and what still needs a physical print check |
+| [factory-dual-printer-setup.md](modules/factory-dual-printer-setup.md) | Setting up separate paper and sticker printers on a factory workstation |
 | [factory-container-planner.md](modules/factory-container-planner.md) | Stock Allocation V5 container planning, saved drafts, and live reconciliation |
 | [factory-flow.md](modules/factory-flow.md) | Bales, production, payroll, raw materials |
-| [factory-branded-bale-labels-phase-2.md](modules/factory-branded-bale-labels-phase-2.md) | Branded bale labels: shared sticker, A4 and A5 template, company colors and artwork |
-| [factory-dual-printer-setup.md](modules/factory-dual-printer-setup.md) | Workstation setup for automatic paper and sticker printer routing |
-| [factory-label-branding-phase-1.md](factory-label-branding-phase-1.md) | Factory label branding, Phase 1: visual target and presentation rules |
 | [factory-master-bales-ref-sacs-phase1.md](modules/factory-master-bales-ref-sacs-phase1.md) | Factory master bales and REF SACs, phase 1: stock foundation: masters, REF SACs, remaining weight and voids |
 | [factory-master-bales-ref-sacs-phase2.md](modules/factory-master-bales-ref-sacs-phase2.md) | Factory master bales and REF SACs, phase 2: management tab in Bale Explorer |
 | [factory-master-bales-ref-sacs-phase3.md](modules/factory-master-bales-ref-sacs-phase3.md) | Factory master bales and REF SACs, phase 3: atomic REF SAC generation and audited voids |
@@ -211,6 +211,8 @@ Working in the codebase: standards, testing, migrations and the quality programm
 | [architecture-optimization-program.md](engineering/architecture-optimization-program.md) | 12-phase architecture program: measured before/after, verification evidence, exceptions and backlog |
 | [code-file-line-policy-phase1.md](engineering/code-file-line-policy-phase1.md) | ERP + Factory 300-line warning and 500-line source-code cap |
 | [contributing.md](engineering/contributing.md) | Project layout and how to work in it |
+| [shared-helpers.md](engineering/shared-helpers.md) | The one shared helper for each common need; new copies fail the PR check |
+| [unification-plan.md](engineering/unification-plan.md) | What is left to unify, in order, with counts and risk |
 | [account-rename-resilience.md](engineering/account-rename-resilience.md) | Account rename resilience |
 | [factory-zkteco-attendance.md](engineering/factory-zkteco-attendance.md) | ZKTeco attendance terminals: device registration, PIN mapping, scan intake and reviewed attendance |
 | [factory-machine-attendance-rollout.md](factory-machine-attendance-rollout.md) | Rolling out machine attendance and the checks before payroll uses it |

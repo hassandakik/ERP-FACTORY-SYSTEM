@@ -4,6 +4,7 @@ import { formatZonedClock } from "@/lib/format";
 import { printDocument } from "@/lib/printDocument";
 import type { MachineAttendanceRow } from "@shared/factoryMachineAttendanceContract";
 import { CHANGED_AFTER_APPROVAL } from "./machineAttendanceLabels";
+import { escapeHtml } from "@shared/escapeHtml";
 
 export function machineStatus(row: MachineAttendanceRow): string {
   return row.changedAfterApproval ? CHANGED_AFTER_APPROVAL : (row.approval?.status ?? row.calculation.status);
@@ -50,14 +51,6 @@ export const exportColumns: RowsExportColumn<MachineAttendanceRow>[] = [
   { header: "Issues", value: (row) => row.calculation.issues.join("; "), type: "text" },
 ];
 
-function escapeHtml(value: unknown) {
-  return String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
 export function printRows(rows: MachineAttendanceRow[], from: string, to: string) {
   const headings = exportColumns.slice(0, 18);
   const html =

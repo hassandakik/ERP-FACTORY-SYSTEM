@@ -808,6 +808,7 @@ jobs:
       - actionlint
       - zizmor
       - source-size
+      - shared-helpers
       - migrations
     runs-on: ubuntu-26.04
     timeout-minutes: 5
@@ -874,6 +875,8 @@ jobs:
           ZIZMOR_RESULT: ${{ needs.zizmor.result }}
           SOURCE_SIZE_SELECTED: "true"
           SOURCE_SIZE_RESULT: ${{ needs.source-size.result }}
+          SHARED_HELPERS_SELECTED: "true"
+          SHARED_HELPERS_RESULT: ${{ needs.shared-helpers.result }}
           MIGRATIONS_SELECTED: "true"
           MIGRATIONS_RESULT: ${{ needs.migrations.result }}
         run: node scripts/ci-check-gate.mjs --group=core-specialists
@@ -1378,6 +1381,37 @@ jobs:
           path: artifacts/code-line-policy/report.json
           retention-days: 30
           if-no-files-found: warn
+
+  # Fast and dependency-free, so it can also be a required check on its own.
+  shared-helpers:
+    name: Shared helper rules
+    if: |-
+      ((github.event_name == 'pull_request' && (github.base_ref == 'main'))
+      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'code-file-line-policy')))
+    permissions:
+      contents: read
+
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository with comparison history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.22.2"
+
+      - name: Test the shared helper rules
+        run: node --test tests/ci-shared-helpers.node.test.mjs
+
+      - name: No new copies of shared helpers
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/audit-shared-helpers.mjs --compare-ref "${BASE_SHA:-origin/main}"
 
   architecture-census:
     name: Architecture census

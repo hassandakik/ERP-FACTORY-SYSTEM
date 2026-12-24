@@ -1,3 +1,4 @@
+import { getAppDate } from "@/lib/queryClientGetAppDate";
 // Extracted from ./FiscalCloseReview.tsx to keep that module under the source-size cap.
 
 export type ReviewKind = "ACCOUNTING" | "OWNER";
@@ -107,6 +108,6 @@ export async function read<T>(url: string): Promise<T> {
   return body as T;
 }
 
-const isoNow = () => new Date().toISOString().slice(0, 10);
+const isoNow = () => getAppDate();
 
 export const defaultStart = () => isoNow().slice(0, 4) + "-01-01";

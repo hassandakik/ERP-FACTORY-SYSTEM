@@ -1,0 +1,102 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import { auditChanges, exceptionErrors, findMatches } from "../scripts/audit-shared-helpers.mjs";
+import { SHARED_HELPER_EXCEPTIONS, SHARED_HELPER_RULES } from "../scripts/lib/shared-helper-rules.mjs";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const rule = (id) => SHARED_HELPER_RULES.find((entry) => entry.id === id);
+const change = (file, before, after, oldFile = before === null ? null : file) => ({ oldFile, file, before, after });
+const audit = (changes, exceptions = []) =>
+  auditChanges(changes, SHARED_HELPER_RULES, exceptions).map(({ rule: id, file, reason }) => ({ id, file, reason }));
+
+const MONEY = "function money(value: Decimal): string {\n  return value.toFixed(2);\n}\n";
+
+// One example each rule must catch, and one it must leave alone.
+const EXAMPLES = {
+  "session-company": [
+    "const id = req.session.factoryCompanyId ||\n  req.session.currentCompanyId;",
+    "const id = resolveActiveCompanyId(req);",
+  ],
+  "business-date-client": ["useState(() => new Date().toISOString().slice(0, 10))", "useState(getAppDate())"],
+  "business-date-server": ['const day = new Date().toISOString().split("T")[0];', "const day = getClientDate(req);"],
+  "money-helper": ["const money = (value: unknown) => new Decimal(String(value));", "const money = z.string();"],
+  "error-reply": ["res.status(500).json({ message });", "sendHttpError(res, error);"],
+  "error-responder": ["export function sendError(res: Response, error: unknown) {", "sendError(res, error);"],
+  "route-id": ["function positiveId(value: unknown): number | null {", "const id = positiveId(req.params.id);"],
+  "list-pagination": ["function parsePagination(req: Request): {", "const page = parseListPagination(req.query);"],
+  "escape-html": ["const escapeHtml = (value: string) => value;", 'import { escapeHtml } from "@shared/escapeHtml";'],
+  "is-record": ["function isRecord(value: unknown): value is Row {", "if (isRecord(value)) return;"],
+  "display-format": ["const fmt = (n: number) => n.toFixed(2);", "const { formatMoney } = useFormatters();"],
+  "stat-card": ["export function KpiCard({ label }: Props) {", "return <StatCard title={title} />;"],
+  "print-document": ["popup.print();", "printDocument(html);"],
+  "old-alias": ['import { KPICard } from "@/components/KPICard";', 'import { StatCard } from "@/components/StatCard";'],
+};
+
+test("every rule catches its example and leaves the shared helper alone", () => {
+  assert.deepEqual(Object.keys(EXAMPLES).sort(), SHARED_HELPER_RULES.map(({ id }) => id).sort());
+  for (const [id, [bad, good]] of Object.entries(EXAMPLES)) {
+    assert.equal(findMatches(rule(id), bad).length, 1, `${id} should match: ${bad}`);
+    assert.equal(findMatches(rule(id), good).length, 0, `${id} should not match: ${good}`);
+  }
+});
+
+test("a new copy fails in a new file and in an existing one", () => {
+  const found = [{ id: "money-helper", file: "server/services/a.ts", reason: "new" }];
+  assert.deepEqual(audit([change("server/services/a.ts", null, MONEY)]), found);
+  assert.deepEqual(audit([change("server/services/a.ts", "export {};\n", MONEY)]), found);
+});
+
+test("existing code, renames and moves to another file pass", () => {
+  assert.deepEqual(audit([change("server/services/a.ts", MONEY, `${MONEY}// edited\n`)]), []);
+  assert.deepEqual(audit([change("server/services/b.ts", MONEY, MONEY, "server/services/a.ts")]), []);
+  const moved = [change("server/services/a.ts", MONEY, ""), change("server/services/b.ts", null, `export ${MONEY}`)];
+  assert.deepEqual(audit(moved), []);
+});
+
+test("a move does not cover a second copy or a rewritten line", () => {
+  const twice = [change("server/services/a.ts", MONEY, MONEY), change("server/services/b.ts", null, MONEY)];
+  assert.equal(audit(twice).length, 1);
+  const rewritten = MONEY.replace("value: Decimal", "value: number");
+  assert.equal(audit([change("server/services/a.ts", MONEY, rewritten)]).length, 1);
+});
+
+test("a cleanOnTouch rule requires a changed file to drop its old copy", () => {
+  const copy = "function escapeHtml(value: string) {\n  return value;\n}\n";
+  const file = "client/src/pages/print.ts";
+  assert.deepEqual(audit([change(file, copy, `${copy}export {};\n`)]), [
+    { id: "escape-html", file, reason: "touched" },
+  ]);
+  assert.deepEqual(audit([change(file, copy, copy, "client/src/pages/old.ts")]), []);
+});
+
+test("comments, tests and the shared helper itself are not reported", () => {
+  assert.deepEqual(audit([change("server/a.ts", null, `// ${MONEY.split("\n")[0]}\n`)]), []);
+  assert.deepEqual(audit([change("server/a.test.ts", null, MONEY)]), []);
+  assert.deepEqual(audit([change("server/lib/money.ts", null, MONEY)]), []);
+  assert.equal(findMatches(rule("print-document"), 'const url = "https://x"; popup.print();').length, 1);
+});
+
+test("an exception covers one rule in one file and must be complete and current", () => {
+  const entry = { rule: "money-helper", file: "server/a.ts", reason: "r", owner: "o", expires: "2027-01-31" };
+  const changes = [change("server/a.ts", null, MONEY), change("server/b.ts", null, MONEY)];
+  assert.deepEqual(
+    audit(changes, [entry]).map(({ file }) => file),
+    ["server/b.ts"]
+  );
+  assert.deepEqual(exceptionErrors([entry], "2027-01-31"), []);
+  assert.equal(exceptionErrors([entry], "2027-02-01").length, 1);
+  assert.equal(exceptionErrors([{ rule: "nope", file: "server/*" }], "2027-01-01").length, 4);
+  assert.deepEqual(exceptionErrors(SHARED_HELPER_EXCEPTIONS, "0000-01-01"), []);
+});
+
+test("every shared helper exists and every rule is in the guide", () => {
+  const guide = fs.readFileSync(path.join(root, "docs/engineering/shared-helpers.md"), "utf8");
+  for (const { id, homes } of SHARED_HELPER_RULES) {
+    assert.ok(guide.includes(`\`${id}\``), `Add ${id} to docs/engineering/shared-helpers.md`);
+    for (const home of homes) assert.ok(fs.existsSync(path.join(root, home)), `${id}: ${home} does not exist`);
+  }
+});

@@ -1,4 +1,5 @@
 import { API } from "@/lib/api/endpoints";
+import { isRecord } from "@shared/typeGuards";
 const ACCOUNTING_REQUEST_STORAGE_KEY = "erp_pending_accounting_request_ids_v2";
 const ACCOUNTING_REQUEST_OUTCOME_UNCERTAIN = "ACCOUNTING_REQUEST_OUTCOME_UNCERTAIN";
 
@@ -32,10 +33,6 @@ type PendingAccountingRequestIdentity = {
 const pendingAccountingRequestIds = new Map<string, PendingAccountingRequestIdentity>();
 
 type AccountingRequestPayload = Record<string, unknown>;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
 
 function isActiveManualJournal(method: string, pathname: string, data: unknown): data is AccountingRequestPayload {
   return (
@@ -175,8 +172,10 @@ function accountingPayloadKey(method: string, url: string, data: AccountingReque
 
 /** A previous live attempt with no final answer must keep its original route and identity. */
 export function hasPendingAccountingIdentity(method: string, url: string, data: unknown): boolean {
-  return isProtectedAccountingRequest(method, url, data) &&
-    pendingAccountingRequestIds.has(accountingPayloadKey(method, url, data));
+  return (
+    isProtectedAccountingRequest(method, url, data) &&
+    pendingAccountingRequestIds.has(accountingPayloadKey(method, url, data))
+  );
 }
 
 function persistPendingAccountingIdentities(): void {
