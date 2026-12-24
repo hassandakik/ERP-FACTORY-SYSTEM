@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getPriorityScanLetter, getPriorityScanLetterInk, PRIORITY_SCAN_COLORS } from "@shared/priorityScanColors";
 import { generateBrandedBaleLabelHtml } from "./brandedBaleLabelHtml";
+import { monochromeBaleLogo } from "./baleLabelArtwork";
 import type { LabelData } from "./labelHtmlHelpers";
 
 const label: LabelData = {
@@ -30,6 +31,25 @@ describe("branded bale label design", () => {
     expect(doc.querySelector(".weight")?.textContent).toBe("45.5 KG");
     expect(doc.querySelector(".reference-number")?.textContent).toBe(label.referenceNumber);
     expect(doc.querySelector(".barcode-img")?.getAttribute("src")).toBe("/api/barcode/REF%2F001%20A");
+  });
+
+  it("places the barcode below the ruled row and the enlarged reference beside bottom-right priority on stickers only", () => {
+    const html = generateBrandedBaleLabelHtml({ ...label, priorityColor: PRIORITY_SCAN_COLORS[0] }, branding);
+    expect(html).toContain(".sticker-page .brand-panel {background:#fff");
+    expect(html).toContain(".sticker-page .brand-artwork {filter:grayscale(1)");
+    expect(html).toContain(".sticker-page .barcode-area {grid-row:3;}");
+    expect(html).toContain(".sticker-page .reference {grid-row:4;grid-column:1;font-size:6.3cqw");
+    expect(html).toContain(".sticker-page .metadata {grid-row:4;grid-column:2");
+    expect(generateBrandedBaleLabelHtml(label, branding, "A4")).not.toContain(".sticker-page .brand-panel");
+  });
+
+  it("converts dark and light colored logos to high-contrast black and white while preserving alpha", () => {
+    for (const rgb of [[50, 20, 100], [230, 203, 141]]) {
+      const data = new Uint8ClampedArray([...rgb, 255, 255, 255, 255, 255, 250, 250, 250, 0]);
+      monochromeBaleLogo({ data, width: 3, height: 1, colorSpace: "srgb" });
+      expect(Array.from(data.slice(0, 8))).toEqual([0, 0, 0, 255, 255, 255, 255, 255]);
+      expect(data[11]).toBe(0);
+    }
   });
 
   it("expands valid three-digit custom hex colors and never prints the category or pieces", () => {

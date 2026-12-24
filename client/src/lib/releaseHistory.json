@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.42.1",
+    "date": "2026-12-24",
+    "changes": [
+      "Factory stickers now place the barcode directly under the article and weight, enlarge the reference, move the Priority Scan letter to the bottom right, and print the enlarged left logo in black and white without a colored background. Paper labels are unchanged."
+    ]
+  },
+  {
     "version": "3.42.0",
     "date": "2026-12-24",
     "changes": [
