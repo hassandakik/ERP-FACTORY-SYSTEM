@@ -1,6 +1,6 @@
 [
   {
-    "version": "3.45.8",
+    "version": "3.45.9",
     "date": "2026-12-24",
     "changes": [
       "Purchase orders: changing the items of an order whose freight is paid by the parent company or your own account now keeps the purchase voucher in balance. Before, every line of the voucher was set to the full total.",
@@ -13,6 +13,13 @@
     ]
   },
   {
+  "version": "3.45.8",
+  "date": "2026-12-24",
+  "changes": [
+    "Worker categories and worker bonuses always use the Factory company. Before, if another company was open in ERP, these Factory pages showed and changed that company's records instead."
+  ]
+},
+{
     "version": "3.45.7",
     "date": "2026-12-24",
     "changes": [

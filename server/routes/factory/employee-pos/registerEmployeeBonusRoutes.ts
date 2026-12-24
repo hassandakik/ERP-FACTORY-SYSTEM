@@ -191,7 +191,7 @@ export function registerEmployeeBonusRoutes({ app }: { app: Express }) {
 
   app.get("/api/factory/worker-bonuses", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.currentCompanyId || req.session.factoryCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return sendNoCompanySelected(res);
       const { workerId, status } = req.query as { workerId?: string; status?: string };
       const workerFilter = workerId ? sql`AND wb.worker_id = ${parseInt(workerId)}` : sql``;
