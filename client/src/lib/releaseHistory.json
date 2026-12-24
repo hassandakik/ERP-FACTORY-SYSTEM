@@ -1,10 +1,15 @@
 [
   {
-    "version": "3.44.5",
+    "version": "3.44.6",
     "date": "2026-12-24",
     "changes": [
       "Editing, suspending, revising or deleting a stock transfer that takes one item from several locations now records every movement in the stock journal, so the transfer can be posted again."
     ]
+  },
+  {
+    "version": "3.44.5",
+    "date": "2026-12-24",
+    "changes": ["Permit an Owner or Developer to add first unpaid carrier freight to a verified historical open Lubumbashi container, keeping original vouchers, other costs and the goods supplier balance unchanged."]
   },
   {
     "version": "3.44.4",
