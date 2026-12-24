@@ -1,5 +1,4 @@
 import type { Express } from "express";
-import { hidePrivateBookingInfo } from "../customer-orders/bookingInfo";
 import { registerOrderCrudRoutes } from "../customer-orders/order-crud/orderCrudRoutes";
 import { registerPriorityScanConfigRoutes } from "../customer-orders/priority-scan-config/priorityScanConfigRoutes";
 import { registerBaleScanningRoutes } from "../customer-orders/bale-scanning";
@@ -16,7 +15,6 @@ export function registerFactoryCustomerOrderRoutes(app: Express) {
   // Register it before the generic /customer-orders/:id GET in CRUD routes so
   // Express never treats "priority-scan-configs" as an order id.
   registerPriorityScanConfigRoutes(app);
-  app.use("/api/factory/customer-orders", hidePrivateBookingInfo);
   registerOrderCrudRoutes(app);
   registerBaleScanningRoutes(app);
   registerChargeLedgerPrerequisite(app);

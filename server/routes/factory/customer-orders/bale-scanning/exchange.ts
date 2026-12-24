@@ -33,6 +33,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../../lib/validateRequest";
+import { readOrderAnswer } from "../bookingInfo";
 
 // The handler keeps its "orderBaleId and newBaleReference are required" check.
 const exchangeInput = {
@@ -154,12 +155,11 @@ export function registerOrderBaleExchangeRoutes(app: Express) {
             if (!capacity) throw new Error("Linked proforma is unavailable");
             const decision = evaluateProformaArticleCapacity(capacity, effectiveArticleCode, 1, "per_loading");
             if (!decision.allowed) {
-              const resolveDecisionReasonProformaReplacement = () => decision.reason === "not_in_proforma"
+              const resolveDecisionReasonProformaReplacement = () =>
+                decision.reason === "not_in_proforma"
                   ? `Replacement article ${effectiveArticleCode || "UNKNOWN"} is not requested on the linked proforma`
                   : `Replacement article ${effectiveArticleCode || "UNKNOWN"} exceeds proforma quantity (${decision.consumedQty}/${decision.requestedQty})`;
-              throw new Error(
-                resolveDecisionReasonProformaReplacement()
-              );
+              throw new Error(resolveDecisionReasonProformaReplacement());
             }
           }
           // Insert new order bale row (preserve price from the row being replaced)
@@ -183,7 +183,7 @@ export function registerOrderBaleExchangeRoutes(app: Express) {
           await recalculateOrderTotals(tx, orderId);
         });
 
-        const [updatedOrder] = await db.select().from(customerOrders).where(eq(customerOrders.id, orderId));
+        const updatedOrder = await readOrderAnswer(req.session, orderId);
         const updatedBales = await db.select().from(customerOrderBales).where(eq(customerOrderBales.orderId, orderId));
         const updatedLines = await db.select().from(customerOrderLines).where(eq(customerOrderLines.orderId, orderId));
         const updatedCharges = await db

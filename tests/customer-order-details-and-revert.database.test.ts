@@ -83,12 +83,15 @@ describe("container details", () => {
       const actions = [
         () => staff.post(order(orderId, "/cancel")).send({}),
         () => staff.post(order(orderId, "/restore-loading")).send({}),
+        () => staff.post(order(orderId, "/charges")).send({ name: "Labels", amount: "3" }),
       ];
       for (const act of actions) {
         const res = await act();
         expect(res.status).toBe(200);
         expect(res.body).toMatchObject({ id: orderId, bookingInfo: null, agentName: null });
       }
+      const noted = await staff.patch(order(orderId, "/loading-note")).send({ note: "Gate 2" });
+      expect(noted.body.order).toMatchObject({ id: orderId, bookingInfo: null, agentName: null });
       const admin = await w.agent.post(order(orderId, "/cancel")).send({});
       expect(admin.body).toMatchObject({ bookingInfo: "BK-7", agentName: "Blue Line" });
     }));
