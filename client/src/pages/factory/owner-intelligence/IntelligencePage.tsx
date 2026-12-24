@@ -109,6 +109,7 @@ export function IntelligencePage<Report extends IntelligenceReport>({
     <PageShell>
       <PageHeader title={label} subtitle={description} />
       <ReportToolbar
+        compact={feature === "expected-actual"}
         report={loaded}
         busy={state.busy}
         refreshSeconds={preferences.refreshSeconds}

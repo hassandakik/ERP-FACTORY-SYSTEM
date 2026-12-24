@@ -5,11 +5,15 @@ import type { IntelligenceReport, ReportKpi, ReportTable } from "@shared/factory
 import { type Amount, dec, minus, percentOf } from "./decimal";
 import { dayForecast } from "./breakEvenModel";
 import { loadProductionFacts, type ProductionFacts, totalFact } from "./productionFacts";
-import { expectedCharts, hourLines, periodLines, recentDays } from "./expectedCharts";
+import { expectedCharts, periodLines, recentDays } from "./expectedCharts";
 import { productionHeadline } from "./headlines";
-import { kpi, report } from "./reportBuilder";
+import { sql } from "drizzle-orm";
+import { db } from "../../db";
+import { resultRows } from "../../lib/queryResult";
+import { baleCte, UNASSIGNED } from "./baleSql";
+import { col, kpi, report } from "./reportBuilder";
 import { type ReportContext, warn, withPeriod } from "./reportContext";
-import { loadPressingPlan, pressingKpis, pressingTable } from "./pressingPlan";
+import { loadPressingPlan, pressingKpis } from "./pressingPlan";
 import {
   type FactoryTarget,
   loadFactoryTarget,
@@ -18,7 +22,7 @@ import {
   targetStatus,
   type TargetSource,
 } from "./targetPlan";
-import { type Mixable, mixLines, machineLines, workerLines, batchTable, lineTable } from "./targetLines";
+import { type Mixable, mixLines, batchTable, lineTable } from "./targetLines";
 
 export const SOURCE_NOTE: Record<TargetSource, string> = {
   typical: "A typical day: the middle of the recent days of the same weekday.",
@@ -61,7 +65,7 @@ function expectedKpis(context: ReportContext, target: FactoryTarget, total: Retu
       kind: "kg",
       source: "estimated",
       note: `${SOURCE_NOTE[target.source]} Counted up to the current time.`,
-      table: "hour",
+      table: "day",
     }),
     kpi("variance", "Variance KG", minus(total.kg, target.kg.due), {
       kind: "kg",
@@ -83,14 +87,44 @@ function expectedKpis(context: ReportContext, target: FactoryTarget, total: Retu
   ];
 }
 
-/** The same lines by hour, day, week and month. */
+/** Keep item targets at item level, even when several workers contributed. */
+async function itemBreakdown(context: ReportContext, table: ReportTable): Promise<ReportTable> {
+  const contributors = resultRows<{ item: string; categories: string; workers: string }>(
+    await db.execute(sql`
+      WITH ${baleCte(context)}, contributions AS (
+        SELECT item, finalized_by,
+               COALESCE(MAX(NULLIF(worker_name, '')), 'Worker #' || finalized_by::text, ${UNASSIGNED}) AS worker,
+               COUNT(*) AS bales
+          FROM bale GROUP BY item, finalized_by
+      ), categories AS (
+        SELECT item, string_agg(DISTINCT category, ', ' ORDER BY category) AS categories
+          FROM bale GROUP BY item
+      )
+      SELECT item, categories.categories,
+             string_agg(worker || ' (' || bales::text || ')', ', ' ORDER BY worker, finalized_by) AS workers
+        FROM contributions JOIN categories USING (item)
+       GROUP BY item, categories.categories
+    `)
+  );
+  const byItem = new Map(contributors.map((entry) => [entry.item, entry]));
+  return {
+    ...table,
+    title: "Item, category and worker",
+    columns: [
+      ...table.columns.slice(0, 1),
+      col("category", "Category"),
+      col("workers", "Worker (bales)"),
+      ...table.columns.slice(1),
+    ],
+    rows: table.rows.map((row) => {
+      const entry = byItem.get(String(row.key));
+      return { ...row, category: entry?.categories ?? row.category ?? null, workers: entry?.workers ?? null };
+    }),
+  };
+}
+
 function timeTables(context: ReportContext, facts: ProductionFacts, target: FactoryTarget): ReportTable[] {
   return [
-    lineTable(
-      context,
-      { id: "hour", title: "By hour", first: "Hour", detail: "hour" },
-      hourLines(context, facts, target)
-    ),
     lineTable(
       context,
       { id: "day", title: "By day", first: "Date", detail: "day" },
@@ -152,8 +186,6 @@ export async function expectedReport(context: ReportContext): Promise<Intelligen
   const recent = context.from === context.to ? await recentDays(context) : null;
   const pressing = await loadPressingPlan(context);
   noteTargets(context, target, totalFact(history).bales);
-  const machines = await machineLines(context, facts, stored);
-  const workers = await workerLines(context, facts, stored);
   const batches = await batchTable(context, facts, history, stored);
   const mixNote = `Without its own target, a line gets its share of the factory target from the previous ${historyDays} days (estimated).`;
   const mix = (id: Mixable, title: string, first: string) =>
@@ -164,30 +196,12 @@ export async function expectedReport(context: ReportContext): Promise<Intelligen
     );
   return report(context, "expected-actual", {
     headline: productionHeadline(context, total, target),
-    kpis: [...expectedKpis(context, target, total), ...pressingKpis(context, pressing)],
+    kpis: [...expectedKpis(context, target, total), ...pressingKpis(context, pressing).map((entry) => ({ ...entry, table: undefined }))],
     charts: expectedCharts(context, facts, target, recent),
     tables: [
-      ...(pressing ? [pressingTable(context, pressing)] : []),
-      mix("item", "By item", "Item"),
-      mix("category", "By category", "Category"),
+      await itemBreakdown(context, mix("item", "By item", "Item")),
       mix("grade", "By grade", "Grade"),
       mix("department", "By department", "Department"),
-      lineTable(
-        context,
-        {
-          id: "worker",
-          title: "By worker",
-          first: "Worker",
-          detail: "worker",
-          note: "Uses the Production Targets of each worker, less absent days. Each bale counts for one worker only.",
-        },
-        workers
-      ),
-      lineTable(
-        context,
-        { id: "machine", title: "By pressing machine", first: "Machine", detail: "machine" },
-        machines
-      ),
       lineTable(
         context,
         {
