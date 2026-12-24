@@ -7,7 +7,7 @@ import { requireFactoryReportReadAccess } from "../../../services/security/facto
  */
 import type { Express, Request, Response } from "express";
 import { parseId, parseOptionalId } from "../../../lib/parseId";
-import { errorStatus, getErrorMessage } from "../../../lib/httpHandlers";
+import { errorStatus, getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { resultRows } from "../../../lib/queryResult";
 import { syncProformaReservations } from "../stock-allocation-v2/_stockReservationHelper";
@@ -88,7 +88,7 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
         })),
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -149,7 +149,7 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
         lines: enrichedLines.map((line) => maskProformaLine(line, reportAccess.visibility)),
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -262,7 +262,7 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
         res.json({ message: "Proforma deleted" });
       } catch (error: unknown) {
         logger.error("Error deleting customer proforma:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

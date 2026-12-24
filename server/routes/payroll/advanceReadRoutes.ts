@@ -1,6 +1,6 @@
 /** Read routes of the factory advances (split out of advanceManagementRoutes.ts, each registered at its old position). */
 import { parseId, parseOptionalId } from "../../lib/parseId";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 import { logger } from "../../lib/logger";
 import type { Express, Request, Response } from "express";
@@ -51,7 +51,7 @@ export function registerUnvoucheredAdvancesRoute(app: Express): void {
       res.json(unvouchered);
     } catch (error: unknown) {
       logger.error("Error fetching unvouchered advances:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }
@@ -79,7 +79,7 @@ export function registerWorkerAdvanceBalanceRoute(app: Express): void {
       res.json({ totalBalance: totalBalance.toFixed(2), count: outstanding.length });
     } catch (error: unknown) {
       logger.error("Error fetching advance balance:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

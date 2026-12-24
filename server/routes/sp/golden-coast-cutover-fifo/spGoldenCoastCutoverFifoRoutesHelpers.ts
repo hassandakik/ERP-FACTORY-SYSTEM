@@ -3,7 +3,7 @@ import type { NextFunction, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { resultRows } from "../../../lib/queryResult";
 import { requireSpCompany } from "../spHelpers";
 
@@ -67,6 +67,6 @@ export async function guardLegacyGoldenCoastMutation(req: Request, res: Response
       ),
     });
   } catch (error) {
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }

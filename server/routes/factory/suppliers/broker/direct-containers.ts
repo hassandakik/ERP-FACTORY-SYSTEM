@@ -6,7 +6,7 @@
  */
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../../lib/parseId";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
@@ -49,7 +49,7 @@ export function registerSupplierDirectContainerRoutes(app: Express) {
       return res.json(containers);
     } catch (err: unknown) {
       logger.error("Direct containers error:", { error: err });
-      return res.status(500).json({ message: getErrorMessage(err) });
+      return sendHttpError(res, err);
     }
   });
 

@@ -1,6 +1,6 @@
 // Extracted from ./gitAgentRoutes.ts
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
 import { z } from "zod";
@@ -73,7 +73,7 @@ export function registerGitAgentNoteAdjustmentRoutes(app: Express) {
       const note = (row.rows[0] as { note: unknown })?.note ?? "";
       res.json({ note });
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -95,7 +95,7 @@ export function registerGitAgentNoteAdjustmentRoutes(app: Express) {
         );
         res.json({ ok: true, note });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -108,7 +108,7 @@ export function registerGitAgentNoteAdjustmentRoutes(app: Express) {
       const rows = await db.execute(sql`SELECT agent_name, note FROM git_agent_notes WHERE company_id = ${companyId}`);
       res.json({ notes: rows.rows.map((r) => ({ agentName: r.agent_name, note: r.note ?? "" })) });
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -131,7 +131,7 @@ export function registerGitAgentNoteAdjustmentRoutes(app: Express) {
       }
       res.json({ byAgent });
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -150,7 +150,7 @@ export function registerGitAgentNoteAdjustmentRoutes(app: Express) {
       const rows = resultRows<GitAgentAdjustmentRow>(result);
       res.json(rows.map((r) => adjustmentResponse(r)));
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -191,7 +191,7 @@ export function registerGitAgentNoteAdjustmentRoutes(app: Express) {
           createdAt: r.created_at,
         });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -213,7 +213,7 @@ export function registerGitAgentNoteAdjustmentRoutes(app: Express) {
         );
         res.json({ ok: true });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

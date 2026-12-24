@@ -1,5 +1,5 @@
 import { loadNetPositionFxActivity } from "../../../services/accounting/net-position-fx-activity/netPositionFxActivity";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import type { Express, Request, Response } from "express";
 import { requireAuth } from "../../../auth";
@@ -29,7 +29,7 @@ export function registerEmployeeNetPositionRoutes(app: Express) {
         return res.status(400).json({ message: error.message });
       }
       logger.error("Factory FX evidence history failed", { companyId, error });
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 

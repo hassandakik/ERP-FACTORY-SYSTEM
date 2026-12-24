@@ -41,11 +41,11 @@ export async function loadBusinessRulePreviewInputs(
   const preserveDestinationMix = options.preserveDestinationMix !== false;
   const priorityCategoryIds = uniquePositiveIds(options.priorityCategoryIds);
   const priorityStockGroupIds = uniquePositiveIds(options.priorityStockGroupIds);
-  const resolveMinItemQuantity = () => options.minItemQuantity && options.minItemQuantity > 0
-    ? wholeNonNegative(options.minItemQuantity)
-    : automaticMinimumItemQty(requestedTarget);
-  const minItemQuantity =
-    resolveMinItemQuantity();
+  const resolveMinItemQuantity = () =>
+    options.minItemQuantity && options.minItemQuantity > 0
+      ? wholeNonNegative(options.minItemQuantity)
+      : automaticMinimumItemQty(requestedTarget);
+  const minItemQuantity = resolveMinItemQuantity();
   const normalizedRules = {
     maxItemSharePct,
     maxCategorySharePct,
@@ -85,45 +85,46 @@ export async function loadBusinessRulePreviewInputs(
       base.lines.map((line) => line.stockGroupId).filter((id): id is number => Number.isInteger(id) && Number(id) > 0)
     )
   );
-  const resolvePromiseAllSelectStock = () => Promise.all([
-    db
-      .select({
-        stockItemId: salesItems.stockItemId,
-        quantity: salesItems.quantity,
-      })
-      .from(salesItems)
-      .innerJoin(vouchers, eq(salesItems.voucherId, vouchers.id))
-      .where(
-        and(
-          eq(vouchers.companyId, companyId),
-          eq(vouchers.voucherType, "Sales"),
-          eq(vouchers.optional, false),
-          isNull(vouchers.deletedAt),
-          eq(vouchers.locationId, destinationLocationId),
-          inArray(salesItems.stockItemId, stockItemIds),
-          gte(vouchers.voucherDate, salesStart),
-          lte(vouchers.voucherDate, asOfDate)
-        )
-      ),
-    categoryIds.length > 0
-      ? db
-          .select({ id: stockCategories.id, name: stockCategories.name })
-          .from(stockCategories)
-          .where(and(eq(stockCategories.companyId, companyId), inArray(stockCategories.id, categoryIds)))
-      : Promise.resolve([]),
-    stockGroupIds.length > 0
-      ? db
-          .select({ id: stockGroups.id, name: stockGroups.name })
-          .from(stockGroups)
-          .where(
-            and(
-              eq(stockGroups.companyId, companyId),
-              isNull(stockGroups.deletedAt),
-              inArray(stockGroups.id, stockGroupIds)
-            )
+  const resolvePromiseAllSelectStock = () =>
+    Promise.all([
+      db
+        .select({
+          stockItemId: salesItems.stockItemId,
+          quantity: salesItems.quantity,
+        })
+        .from(salesItems)
+        .innerJoin(vouchers, eq(salesItems.voucherId, vouchers.id))
+        .where(
+          and(
+            eq(vouchers.companyId, companyId),
+            eq(vouchers.voucherType, "Sales"),
+            eq(vouchers.optional, false),
+            isNull(vouchers.deletedAt),
+            eq(vouchers.locationId, destinationLocationId),
+            inArray(salesItems.stockItemId, stockItemIds),
+            gte(vouchers.voucherDate, salesStart),
+            lte(vouchers.voucherDate, asOfDate)
           )
-      : Promise.resolve([]),
-  ]);
+        ),
+      categoryIds.length > 0
+        ? db
+            .select({ id: stockCategories.id, name: stockCategories.name })
+            .from(stockCategories)
+            .where(and(eq(stockCategories.companyId, companyId), inArray(stockCategories.id, categoryIds)))
+        : Promise.resolve([]),
+      stockGroupIds.length > 0
+        ? db
+            .select({ id: stockGroups.id, name: stockGroups.name })
+            .from(stockGroups)
+            .where(
+              and(
+                eq(stockGroups.companyId, companyId),
+                isNull(stockGroups.deletedAt),
+                inArray(stockGroups.id, stockGroupIds)
+              )
+            )
+        : Promise.resolve([]),
+    ]);
   const [salesRows, categoryRows, stockGroupRows] = await resolvePromiseAllSelectStock();
 
   const salesByItem = new Map<number, number>();

@@ -1,6 +1,6 @@
 // Extracted from ./analyticsRoutes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { requireAuth } from "../../../auth";
 import { resultRows } from "../../../lib/queryResult";
 import { parseCustomerOrderItemsAnalyticsQuery } from "./parseCustomerOrderItemsAnalyticsQuery";
@@ -135,7 +135,7 @@ export function registerCustomerOrderItemsAnalyticsRoute(app: Express) {
         },
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

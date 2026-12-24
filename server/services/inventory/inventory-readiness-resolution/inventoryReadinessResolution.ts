@@ -1,4 +1,5 @@
 /** Inventory-readiness reviewed application; preserves one transaction and locks. */
+import { utcToday } from "../../../lib/dateUtils";
 import crypto from "node:crypto";
 import { sql } from "drizzle-orm";
 import { auditLog } from "@shared/schema";
@@ -30,7 +31,6 @@ import { recreateArchivedLocationTx, zeroValueTx, type RowOutcome } from "./inve
 
 export * from "./inventoryReadinessPlan";
 const canonicalStockMovementAdapter = createDatabaseStockMovementAdapter();
-const todayUtc = () => new Date().toISOString().slice(0, 10);
 
 /** Takes a row to zero quantity and zero value, with its canonical movement. */
 async function zeroRowTx(
@@ -140,7 +140,7 @@ export async function applyReadinessResolution(
   return db.transaction(async (tx) => {
     await assertTransactionCompanyScope(tx, companyId);
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('inventory_readiness_resolution'), ${companyId})`);
-    const date = todayUtc();
+    const date = utcToday();
     // Recorded today: refused in a closed period, journal or not.
     await tx.execute(sql`SELECT erp_assert_accounting_date_open(${companyId}, ${date}::date)`);
     const plan = await planReadinessResolutionTx(tx, companyId);

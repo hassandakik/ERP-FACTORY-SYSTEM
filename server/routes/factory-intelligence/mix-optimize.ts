@@ -6,7 +6,7 @@
  */
 import type { Express, Request, Response } from "express";
 import type { AppDb, AuthMiddleware } from "../shared/routeBoundaryTypes";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { eq, and, sql } from "drizzle-orm";
 import { factorySettings, factoryBales, factoryMixBatches, factoryMixBatchSources } from "@shared/schema";
@@ -167,7 +167,7 @@ export function registerFactoryMixOptimizeRoutes(app: Express, requireAuth: Auth
         res.json({ suggestions });
       } catch (error: unknown) {
         logger.error("Error optimizing mix:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

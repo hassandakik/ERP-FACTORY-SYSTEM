@@ -16,7 +16,7 @@ import { requireAuth, requireNonPOS, requireRole } from "../../auth";
 import { db } from "../../db";
 import { requireRetailLocationScope } from "../pos/retailLocationAccess";
 import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
-import { getErrorMessage, HttpError } from "../../lib/httpHandlers";
+import { HttpError, sendHttpError } from "../../lib/httpHandlers";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { currentUserId, requireRetailCompany } from "../pos/retailPosContext";
 import {
@@ -76,7 +76,7 @@ function sendError(res: import("express").Response, error: unknown) {
   if (error instanceof z.ZodError) return res.status(400).json({ message: "Invalid request", issues: error.issues });
   const closed = closedPeriodErrorResponse(error);
   if (closed) return res.status(closed.status).json(closed.body);
-  return res.status(500).json({ message: getErrorMessage(error) });
+  return sendHttpError(res, error);
 }
 
 async function inventoryLedgerScope(req: Request, res: Response) {

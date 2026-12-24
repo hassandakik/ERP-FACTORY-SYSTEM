@@ -1,5 +1,5 @@
 import { parseId } from "../../lib/parseId";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { Express } from "express";
 import type { Request, Response, RequestHandler } from "express";
 import { db } from "../../db";
@@ -78,7 +78,7 @@ function registerSupplierProformaStarRoutes(app: Express, requireAuth: RequestHa
 
         res.json(updated);
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

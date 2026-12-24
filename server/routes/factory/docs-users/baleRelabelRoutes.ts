@@ -6,7 +6,7 @@
  */
 import type { Express, Request, Response } from "express";
 import { anyBaleReferenceMaxSql } from "../../../lib/factoryBaleReferenceMax";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { db, type DbTransaction } from "../../../db";
 import { requireAuth } from "../../../auth";
 import {
@@ -99,7 +99,7 @@ export function registerFactoryBaleRelabelRoutes(app: Express) {
         if (error instanceof BaleRelabelRefusal) {
           return res.status(error.status).json({ message: error.message, code: error.code });
         }
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -137,7 +137,7 @@ export function registerFactoryBaleRelabelRoutes(app: Express) {
 
       res.json(enriched);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

@@ -6,7 +6,7 @@
  * as a sub-registrar; behaviour is unchanged.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { and, eq, isNull, or } from "drizzle-orm";
 import { db } from "../../db";
 import { storage } from "../../storage";
@@ -54,7 +54,7 @@ function registerDashboardPayableAccountRoutes(app: Express) {
         );
         res.json({ success: true });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -113,11 +113,8 @@ function registerDashboardPayableAccountRoutes(app: Express) {
               )
               .execute();
             // Opening balance (Dr positive) plus the account's lines, exactly.
-            const resolveAccountOpeningBalanceSide = () => account.openingBalanceSide === "Cr" ? "Cr" : "Dr";
-            const balance = signedOpeningBalance(
-              account.openingBalance,
-              resolveAccountOpeningBalanceSide()
-            )
+            const resolveAccountOpeningBalanceSide = () => (account.openingBalanceSide === "Cr" ? "Cr" : "Dr");
+            const balance = signedOpeningBalance(account.openingBalance, resolveAccountOpeningBalanceSide())
               .plus(debitMinusCredit(entries))
               .toNumber();
 
@@ -134,7 +131,7 @@ function registerDashboardPayableAccountRoutes(app: Express) {
 
       res.json({ accountIds: selection.accountIds || [], accounts });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -191,7 +188,7 @@ function registerDashboardPayableAccountRoutes(app: Express) {
 
         res.json({ success: true });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

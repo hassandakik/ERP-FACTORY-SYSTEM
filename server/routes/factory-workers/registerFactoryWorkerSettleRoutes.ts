@@ -4,7 +4,7 @@ import type { Express, Request, Response, RequestHandler } from "express";
 import { parseOptionalId } from "../../lib/parseId";
 import { validateRequest } from "../../lib/validateRequest";
 import { settleAndEndWorkerInput } from "./factoryWorkerWriteSchemas";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { getClientDate } from "../../lib/dateUtils";
 import { eq, and, gte, lte, inArray, isNull } from "drizzle-orm";
@@ -247,7 +247,7 @@ export function registerFactoryWorkerSettleRoutes(app: Express, requireAuth: Req
         });
       } catch (error: unknown) {
         logger.error("Error settling worker contract:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

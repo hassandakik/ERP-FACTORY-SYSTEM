@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response, RequestHandler } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { eq, and, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { parseId, parseOptionalId } from "../../lib/parseId";
@@ -96,7 +96,7 @@ function registerContainerVerificationSummaryRoutes(app: Express, requireAuth: R
           aliasConflicts,
         });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

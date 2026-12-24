@@ -4,7 +4,7 @@ import { APPLICATION_LANGUAGES, parseApplicationLanguage } from "@shared/applica
 import { userLanguagePreferences } from "@shared/schema";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { z } from "zod";
 import { apiError } from "@shared/i18n/serverMessages";
@@ -31,7 +31,7 @@ export function registerLanguagePreferenceRoutes(app: Express) {
       if (!req.user) return res.status(401).json(apiError("AUTH_REQUIRED"));
       return res.json(await loadLanguagePreference(req.user.id));
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 
@@ -52,7 +52,7 @@ export function registerLanguagePreferenceRoutes(app: Express) {
         });
       return res.json({ preferredLanguage });
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 }

@@ -51,9 +51,6 @@ vi.mock("../server/routes/helpers/_helpers", () => ({
 }));
 vi.mock("../server/excelHelper", () => ({ readExcel: vi.fn(), sheetToJson: vi.fn() }));
 vi.mock("../server/lib/logger", () => ({ logger: { error: vi.fn() } }));
-vi.mock("../server/lib/httpHandlers", () => ({
-  getErrorMessage: (error: unknown) => (error as { message?: string } | null)?.message || String(error),
-}));
 vi.mock("drizzle-orm", () => ({
   eq: (column: unknown, value: unknown) => ({ type: "eq", column, value }),
   and: (...conditions: unknown[]) => ({ type: "and", conditions }),

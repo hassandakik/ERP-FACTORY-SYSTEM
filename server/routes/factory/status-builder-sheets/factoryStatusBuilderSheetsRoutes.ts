@@ -1,5 +1,5 @@
 import { parseFactorySheetRows } from "../sheets/parseFactorySheetRows";
-import { errorStatus, getErrorMessage } from "../../../lib/httpHandlers";
+import { errorStatus, getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import type { Express } from "express";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -51,7 +51,7 @@ export function registerFactoryStatusBuilderSheetsRoutes(app: Express) {
         if (!deleted) return res.status(404).json({ message: "Sheet not found" });
         res.json({ ok: true });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -139,7 +139,7 @@ export function registerFactoryStatusBuilderSheetsRoutes(app: Express) {
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       res.send(buf);
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -192,7 +192,7 @@ export function registerFactoryStatusBuilderSheetsRoutes(app: Express) {
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       res.send(buf);
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 }

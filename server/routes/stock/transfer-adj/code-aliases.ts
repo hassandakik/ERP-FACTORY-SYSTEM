@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { storage } from "../../../storage";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { insertStockItemCodeAliasSchema } from "@shared/schema";
@@ -41,7 +41,7 @@ export function registerStockItemCodeAliasRoutes(app: Express) {
       const aliases = await storage.getStockItemCodeAliases(stockItemId);
       res.json(aliases);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -87,7 +87,7 @@ export function registerStockItemCodeAliasRoutes(app: Express) {
         if ((error as { name?: string }).name === "ZodError") {
           return res.status(400).json({ message: "Validation error", errors: (error as { errors?: unknown }).errors });
         }
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -125,7 +125,7 @@ export function registerStockItemCodeAliasRoutes(app: Express) {
         await storage.deleteStockItemCodeAlias(aliasId);
         res.json({ message: "Code alias deleted successfully" });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

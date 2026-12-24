@@ -1,5 +1,5 @@
 // Extracted from ./employeeLedgerWasteRoutes.ts to keep that module under the source-size cap.
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import type { Express } from "express";
 import { db, type RawQueryRow } from "../../../db";
@@ -276,7 +276,7 @@ export function registerBaleLedgerRoute(app: Express) {
         });
       } catch (error: unknown) {
         logger.error("Error fetching bale ledger:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

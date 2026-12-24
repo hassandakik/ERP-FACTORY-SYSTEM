@@ -5,7 +5,7 @@ import Decimal from "decimal.js";
 import { accountingPostingRequests, companies, locations, voucherEntries, vouchers } from "@shared/schema";
 import { db } from "../../../db";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { resultRows } from "../../../lib/queryResult";
 import {
@@ -283,6 +283,6 @@ export async function handleReadiness(req: Request, res: Response): Promise<void
     });
   } catch (error) {
     logger.error("Golden Coast Phase 6 readiness failed", { error });
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }

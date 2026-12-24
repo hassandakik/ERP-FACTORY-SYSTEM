@@ -1,6 +1,6 @@
 // Extracted from ./location-imports.ts
 import type { Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { storage } from "../../storage";
@@ -98,6 +98,6 @@ export async function handleImportCostPrices(req: Request, res: Response) {
   } catch (error: unknown) {
     if (sendInventoryCutoverRefusal(res, error)) return;
     logger.error("Error updating cost prices:", { error: error });
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }

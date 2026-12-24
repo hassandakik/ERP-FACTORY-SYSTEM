@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { contentDisposition } from "../../../../lib/contentDisposition";
 import { requireAuth } from "../../../../auth";
@@ -101,7 +101,7 @@ export function registerOrderLoadingStatusExportRoutes(app: Express) {
         res.end(xlsBuffer);
       } catch (error: unknown) {
         logger.error("Error exporting loading status:", { error: error });
-        if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
+        if (!res.headersSent) sendHttpError(res, error);
       }
     }
   );

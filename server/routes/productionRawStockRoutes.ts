@@ -6,7 +6,7 @@
  * sub-registrar; behaviour is unchanged.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
 import { eq, and, desc } from "drizzle-orm";
 import { db } from "../db";
@@ -75,7 +75,7 @@ export function registerProductionRawStockRoutes(app: Express) {
       res.json(result);
     } catch (error: unknown) {
       logger.error("Error fetching production raw stock:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -164,7 +164,7 @@ export function registerProductionRawStockRoutes(app: Express) {
       res.json(available);
     } catch (error: unknown) {
       logger.error("Error fetching available containers:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -180,7 +180,7 @@ export function registerProductionRawStockRoutes(app: Express) {
       res.json(batches);
     } catch (error: unknown) {
       logger.error("Error fetching mix batches:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -202,7 +202,7 @@ export function registerProductionRawStockRoutes(app: Express) {
       res.json(sources);
     } catch (error: unknown) {
       logger.error("Error fetching mix batch sources:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

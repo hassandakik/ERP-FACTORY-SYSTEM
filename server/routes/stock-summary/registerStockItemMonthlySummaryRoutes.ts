@@ -1,6 +1,6 @@
 // Extracted from ./stockSummaryRoutes.ts to keep that module under the source-size cap.
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { storage } from "../../storage";
@@ -275,7 +275,7 @@ export function registerStockItemMonthlySummaryRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Stock item monthly summary error:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
   return {};

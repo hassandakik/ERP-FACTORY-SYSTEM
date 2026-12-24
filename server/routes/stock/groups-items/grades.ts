@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { insertStockGradeSchema } from "@shared/schema";
 import { z } from "zod";
@@ -51,7 +51,7 @@ export function registerStockGradeRoutes(app: Express) {
       );
     } catch (error: unknown) {
       if (answerStockItemRefusal(res, error)) return;
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -90,7 +90,7 @@ export function registerStockGradeRoutes(app: Express) {
         res.json(updated);
       } catch (error: unknown) {
         if (answerStockItemRefusal(res, error)) return;
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -111,7 +111,7 @@ export function registerStockGradeRoutes(app: Express) {
         );
       } catch (error: unknown) {
         if (answerStockItemRefusal(res, error)) return;
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

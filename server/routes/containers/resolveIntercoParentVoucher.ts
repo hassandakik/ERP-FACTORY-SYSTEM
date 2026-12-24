@@ -1,4 +1,5 @@
 // Extracted from ./containerHelpers.ts
+import { utcToday } from "../../lib/dateUtils";
 import { logger } from "../../lib/logger";
 import { vouchers, voucherEntries, intercompanyPosConfigs } from "@shared/schema";
 import { eq, and, isNull } from "drizzle-orm";
@@ -169,7 +170,7 @@ export async function resolveIntercoParentVoucher({
           } else {
             // Create new fallback voucher — through the engine (phase 22 C); with
             // no receivable account configured it would be one-sided and is refused.
-            const today = new Date().toISOString().split("T")[0];
+            const today = utcToday();
             const freightNarration = `Freight - ${nums.join(", ")}${containerNumber ? ` (${containerNumber})` : ""}`;
             const { voucher: newFV } = await postFactoryVoucherTx(tx, {
               companyId: parentCompanyId,

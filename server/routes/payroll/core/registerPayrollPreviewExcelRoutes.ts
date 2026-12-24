@@ -2,7 +2,7 @@
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 import { toArrayBuffer } from "../../../lib/bufferCompatibility";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -269,7 +269,7 @@ export function registerPayrollPreviewExcelRoutes(app: Express) {
         res.end(buf);
       } catch (err) {
         logger.error("preview-excel error", { error: err });
-        if (!res.headersSent) res.status(500).json({ message: getErrorMessage(err) });
+        if (!res.headersSent) sendHttpError(res, err);
       }
     }
   );

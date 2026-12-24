@@ -6,7 +6,7 @@
 import type { Request, Response, NextFunction } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import {
   applyPaymentReceiptEditTx,
   paymentReceiptEditPlan,
@@ -81,7 +81,7 @@ export async function guardFxWalletPaymentSource(req: Request, res: Response, ne
     }
     return next();
   } catch (error) {
-    return res.status(500).json({ message: getErrorMessage(error) });
+    return sendHttpError(res, error);
   }
 }
 

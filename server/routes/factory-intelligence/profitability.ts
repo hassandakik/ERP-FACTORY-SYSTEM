@@ -6,7 +6,7 @@
  */
 import type { Database } from "../../db";
 import type { Express, Request, Response, RequestHandler } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { MoneyDecimal, sumMoney, toMoney, type MoneyInput } from "../../lib/money";
 import { eq, and, sql } from "drizzle-orm";
@@ -95,7 +95,7 @@ export function registerFactoryProfitabilityRoutes(app: Express, requireAuth: Re
       res.json(result);
     } catch (error: unknown) {
       logger.error("Error fetching bale profitability:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -206,7 +206,7 @@ export function registerFactoryProfitabilityRoutes(app: Express, requireAuth: Re
       res.json(result);
     } catch (error: unknown) {
       logger.error("Error fetching container profitability:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

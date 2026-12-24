@@ -1,7 +1,7 @@
 // Extracted from ./settings.ts
 import type { Express, Request, Response } from "express";
 import type { AppDb, AuthMiddleware } from "../shared/routeBoundaryTypes";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { cache } from "../../lib/simpleCache";
 import { eq, sql } from "drizzle-orm";
@@ -64,7 +64,7 @@ export function registerFactoryPriorityRoutes(app: Express, requireAuth: AuthMid
         canEdit: ["Admin", "Developer"].includes(req.user?.role ?? ""),
       });
     } catch (error) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
   app.put(
@@ -108,7 +108,7 @@ export function registerFactoryPriorityRoutes(app: Express, requireAuth: AuthMid
         if (!result) return res.status(400).json({ message: "A selected product was not found for this company" });
         return res.json({ selectedIds });
       } catch (error) {
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );
@@ -135,7 +135,7 @@ export function registerFactoryPriorityRoutes(app: Express, requireAuth: AuthMid
       });
     } catch (error) {
       logger.error("Error reading automatic priority mode:", { error });
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 
@@ -202,7 +202,7 @@ export function registerFactoryPriorityRoutes(app: Express, requireAuth: AuthMid
         return res.json({ enabled, changed });
       } catch (error) {
         logger.error("Error updating automatic priority mode:", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );

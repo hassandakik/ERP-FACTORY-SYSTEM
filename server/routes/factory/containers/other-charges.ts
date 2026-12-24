@@ -13,7 +13,7 @@ import {
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { parseId } from "../../../lib/parseId";
 
 import { logger } from "../../../lib/logger";
@@ -52,7 +52,7 @@ export function registerFactoryContainerOtherChargesRoutes(app: Express) {
         .orderBy(factoryContainerOtherCharges.createdAt);
       res.json(charges);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -242,7 +242,7 @@ export function registerFactoryContainerOtherChargesRoutes(app: Express) {
       } catch (error: unknown) {
         if (error instanceof FactoryFxRateRequiredError) return res.status(409).json(error.body);
         logger.error("Error syncing container other charges:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

@@ -3,7 +3,7 @@
  * sparse full contract) against PostgreSQL in one rolled-back transaction per
  * test: empty location filters, group validation, ungrouped items, inactive
  * groups and deleted items left out, zero rows dropped, stored values summed,
- * and a database failure reported as 500.
+ * and an id too large for the database refused with 400.
  */
 import { describe, expect, it } from "vitest";
 
@@ -147,10 +147,10 @@ describe("location summary bandwidth profiles", () => {
     });
   });
 
-  it("reports a database failure as 500", async () => {
+  it("refuses an id too large for the database with 400", async () => {
     await withFactoryWorld(async (w) => {
       const res = await summary(w, { profile: "summary", locationIds: "99999999999" });
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(400);
     });
   });
 });

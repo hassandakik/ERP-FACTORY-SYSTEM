@@ -8,7 +8,7 @@ export { buildShippingZipBuffer } from "./shippingZipBuffer";
  */
 import type { Express, Request, Response } from "express";
 
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
 import { db } from "../../../db";
@@ -187,7 +187,7 @@ export function registerShippingZipPackageRoutes(app: Express) {
     } catch (error: unknown) {
       const logPackageFailure = () => {
         logger.error("Error generating ZIP package:", { error: error });
-        if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
+        if (!res.headersSent) sendHttpError(res, error);
       };
       logPackageFailure();
     }

@@ -1,6 +1,6 @@
 import type { Express, Request, Response } from "express";
 import { logAudit } from "../../helpers/auditHelpers";
-import { errorStatus, getErrorMessage } from "../../../lib/httpHandlers";
+import { errorStatus, getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { readUploadedWorkbook, sheetRowsAsObjects } from "../../../lib/uploadedWorkbook";
 import { db } from "../../../db";
@@ -32,7 +32,7 @@ function registerBaleNameBulkEditRoutes(app: Express) {
       await streamBaleNamesWorkbook(res, companyId, firstBatch);
     } catch (error: unknown) {
       logger.error("Error exporting bale names:", { error: error });
-      if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
+      if (!res.headersSent) sendHttpError(res, error);
       else res.destroy(error instanceof Error ? error : undefined);
     }
   });

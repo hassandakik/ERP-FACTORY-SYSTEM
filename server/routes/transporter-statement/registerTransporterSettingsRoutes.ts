@@ -1,6 +1,6 @@
 // Extracted from ./registerTransporterStatementWhatsappRoutes.ts
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { sql } from "drizzle-orm";
@@ -56,7 +56,7 @@ export function registerTransporterSettingsRoutes(app: Express) {
 
       res.json(result.rows);
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -75,7 +75,7 @@ export function registerTransporterSettingsRoutes(app: Express) {
       const row = rows.rows?.[0] as { payment_terms_days: number } | undefined;
       res.json({ paymentTermsDays: row?.payment_terms_days ?? 0 });
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 

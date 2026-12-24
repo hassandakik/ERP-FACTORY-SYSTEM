@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response, RequestHandler } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import ExcelJS from "exceljs";
 
@@ -118,7 +118,7 @@ export function registerContainerLoadedItemSummaryRoutes(app: Express, requireAu
               const item = data[i];
               const values = columns.map((c) => item[c.key]);
               const dataRow = sheet.addRow(values);
-              const resolveScSummaryBg = () => i % 2 !== 0 ? sc.summaryBg : null;
+              const resolveScSummaryBg = () => (i % 2 !== 0 ? sc.summaryBg : null);
               const rowBg = statusColorFn ? statusColorFn(item) : resolveScSummaryBg();
               dataRow.eachCell((cell: ExcelJS.Cell) => {
                 cell.border = sThin;
@@ -220,7 +220,7 @@ export function registerContainerLoadedItemSummaryRoutes(app: Express, requireAu
         res.end(xlsBuffer2);
       } catch (error: unknown) {
         logger.error("Summary export error:", { error: error });
-        if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
+        if (!res.headersSent) sendHttpError(res, error);
       }
     }
   );

@@ -36,7 +36,7 @@ import { requireAuth, requireRole } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { journalDirectionApplyInput } from "../shared/factoryInsuranceRouteSchemas";
 import { closedPeriodErrorResponse } from "../../../lib/closedPeriodError";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { MoneyDecimal } from "../../../lib/money";
 import { writeAuditEvent } from "../../../services/audit";
@@ -257,7 +257,7 @@ export function registerInsuranceHistoricalRepairRoutes(app: Express): void {
       res.json(await planInsuranceJournalDirectionRepair(companyId));
     } catch (error: unknown) {
       logger.error(`GET ${PLAN_ROUTE} error`, { error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -290,7 +290,7 @@ export function registerInsuranceHistoricalRepairRoutes(app: Express): void {
         const closed = closedPeriodErrorResponse(error);
         if (closed) return res.status(closed.status).json(closed.body);
         logger.error(`POST ${APPLY_ROUTE} error`, { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

@@ -7,7 +7,7 @@ import { importedBaleIdentity } from "./importedBaleIdentity";
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
@@ -289,7 +289,7 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
         res.json({ added: bulkImportCounters.totalAdded, notFound, order: updatedOrder, bales: updatedBales });
       } catch (error: unknown) {
         logger.error("Error bulk importing bales:", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

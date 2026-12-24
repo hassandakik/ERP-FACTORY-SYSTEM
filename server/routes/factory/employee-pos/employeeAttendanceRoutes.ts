@@ -1,4 +1,4 @@
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../db";
@@ -46,7 +46,7 @@ function registerPayrollBreakdownRoute(app: Express) {
         return res.status(error.status).json({ code: error.code, message: error.message });
       }
       logger.error("Payroll breakdown error:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }
@@ -196,7 +196,7 @@ function registerMonthlySalarySummaryRoute(app: Express) {
         }),
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

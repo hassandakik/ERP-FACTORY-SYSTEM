@@ -1,7 +1,7 @@
 import { getErrorDetails } from "@shared/errorUtils";
 import type { Express, NextFunction, Request, Response } from "express";
 import { requireAuth, requireNonPOS } from "../../auth";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireExportAccess, requireSensitiveAccess } from "../../lib/permissionMiddleware";
 import {
@@ -146,7 +146,7 @@ export function registerLocationWhatsappDeliveryRoutes(app: Express) {
           });
         }
         logger.error("[LocationStockDelivery] History failed", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -195,7 +195,7 @@ export function registerLocationWhatsappDeliveryRoutes(app: Express) {
             .json({ message: "A retry for this delivery is already in progress or has already succeeded" });
         }
         logger.error("[LocationStockDelivery] Retry failed", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       } finally {
         delete req._locationStockRetryDelivery;
       }

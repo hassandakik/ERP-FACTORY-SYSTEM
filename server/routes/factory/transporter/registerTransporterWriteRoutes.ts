@@ -1,5 +1,5 @@
 // Extracted from ./factoryTransporterRoutes.ts
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -94,7 +94,7 @@ export function registerTransporterWriteRoutes(app: Express) {
         if (!updated) return res.status(404).json({ message: "Transporter not found" });
         res.json(updated);
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -164,7 +164,7 @@ export function registerTransporterWriteRoutes(app: Express) {
         res.json(tx);
       } catch (e: unknown) {
         if (e instanceof PostingValidationError) return res.status(400).json({ message: e.message, code: e.code });
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -234,7 +234,7 @@ export function registerTransporterWriteRoutes(app: Express) {
         res.json(tx);
       } catch (e: unknown) {
         if (e instanceof PostingValidationError) return res.status(400).json({ message: e.message, code: e.code });
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );

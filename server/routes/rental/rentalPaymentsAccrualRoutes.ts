@@ -1,5 +1,5 @@
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { getCompanyId, ensureMonthlyForCompany, postRentAccrualForCompany, type RentalModule } from "./shared";
 import { postDueScheduledRentalPaymentsDetailed } from "../../services/rental/rentalDueScheduledPaymentService";
@@ -156,7 +156,7 @@ function registerRentalAccrualPostingRoutes(
         res.json({ accrued, skipped, asOf });
       } catch (e: unknown) {
         logger.error(`${tag} accrue:`, { error: e });
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -200,7 +200,7 @@ function registerRentalAccrualPostingRoutes(
 
       res.json(Array.from(groups.values()).map((g) => ({ ...g, totalAmount: g.totalAmount.toFixed(2) })));
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 
@@ -236,7 +236,7 @@ function registerRentalAccrualPostingRoutes(
         });
         res.json({ posted: result.posted, failed: result.failed, skipped: result.skipped, asOf });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -270,7 +270,7 @@ function registerRentalAccrualPostingRoutes(
           return res.status(404).json({ message: "Scheduled payment group not found or already posted" });
         res.json({ cancelled: deleted.length, groupId });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );

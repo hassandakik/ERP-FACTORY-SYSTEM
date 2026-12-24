@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
@@ -90,25 +90,25 @@ export function registerSupplierBrokerVisualStatementRoutes(app: Express) {
       const paymentRows: PayRow[] = [];
       const updatePaymentRows = () => {
         for (const p of payments) {
-        const amt = toMoney(p.amount).toNumber();
-        const cc = p.currencyCode || "USD";
-        // factory_supplier_payments has no fxRateConfirmed column yet — legacy heuristic stopgap.
-        // usdAmount always uses the actually-persisted amountUsd (never recomputed here); this
-        // rate is purely a display hint, and is shown as null (not a guessed 1) when unresolved.
-        const { fxRate: rate, looksSet } = resolveStoredFxRate(cc, p.fxRateToUsd);
-        const usd = p.amountUsd ? toMoney(p.amountUsd).toNumber() : amt;
-        paymentRows.push({
-          id: `pay-${p.id}`,
-          date: p.date ? String(p.date) : null,
-          type: "payment",
-          fromCurrency: cc,
-          fromAmount: amt,
-          fxRate: cc === "USD" || !looksSet ? null : rate,
-          usdAmount: usd,
-          notes: p.notes || null,
-          supplierName: nameMap[p.supplierId],
-        });
-      }
+          const amt = toMoney(p.amount).toNumber();
+          const cc = p.currencyCode || "USD";
+          // factory_supplier_payments has no fxRateConfirmed column yet — legacy heuristic stopgap.
+          // usdAmount always uses the actually-persisted amountUsd (never recomputed here); this
+          // rate is purely a display hint, and is shown as null (not a guessed 1) when unresolved.
+          const { fxRate: rate, looksSet } = resolveStoredFxRate(cc, p.fxRateToUsd);
+          const usd = p.amountUsd ? toMoney(p.amountUsd).toNumber() : amt;
+          paymentRows.push({
+            id: `pay-${p.id}`,
+            date: p.date ? String(p.date) : null,
+            type: "payment",
+            fromCurrency: cc,
+            fromAmount: amt,
+            fxRate: cc === "USD" || !looksSet ? null : rate,
+            usdAmount: usd,
+            notes: p.notes || null,
+            supplierName: nameMap[p.supplierId],
+          });
+        }
       };
       updatePaymentRows();
 
@@ -211,7 +211,7 @@ export function registerSupplierBrokerVisualStatementRoutes(app: Express) {
       });
     } catch (err: unknown) {
       logger.error("Broker visual statement error:", { error: err });
-      return res.status(500).json({ message: getErrorMessage(err) });
+      return sendHttpError(res, err);
     }
   });
 }

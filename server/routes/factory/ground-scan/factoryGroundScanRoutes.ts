@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import { normalizeGroundScanReference } from "@shared/groundScanReference";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { pool } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
@@ -33,7 +33,7 @@ export function registerFactoryGroundScanRoutes(app: Express) {
         const result = await listLatestGroundScanItems(companyId, locVal);
         return res.json(result.rows);
       } catch (e: unknown) {
-        return res.status(500).json({ message: getErrorMessage(e) });
+        return sendHttpError(res, e);
       }
     }
   );
@@ -67,7 +67,7 @@ export function registerFactoryGroundScanRoutes(app: Express) {
         }
         return res.status(201).json(result.rows[0]);
       } catch (e: unknown) {
-        return res.status(500).json({ message: getErrorMessage(e) });
+        return sendHttpError(res, e);
       }
     }
   );
@@ -98,7 +98,7 @@ export function registerFactoryGroundScanRoutes(app: Express) {
         }
         return res.json({ inserted, skipped });
       } catch (e: unknown) {
-        return res.status(500).json({ message: getErrorMessage(e) });
+        return sendHttpError(res, e);
       }
     }
   );
@@ -116,7 +116,7 @@ export function registerFactoryGroundScanRoutes(app: Express) {
         await pool.query(`DELETE FROM factory_ground_scan_items WHERE id=$1 AND company_id=$2`, [id, companyId]);
         return res.json({ success: true });
       } catch (e: unknown) {
-        return res.status(500).json({ message: getErrorMessage(e) });
+        return sendHttpError(res, e);
       }
     }
   );
@@ -145,7 +145,7 @@ export function registerFactoryGroundScanRoutes(app: Express) {
         }
         return res.json({ success: true });
       } catch (e: unknown) {
-        return res.status(500).json({ message: getErrorMessage(e) });
+        return sendHttpError(res, e);
       }
     }
   );

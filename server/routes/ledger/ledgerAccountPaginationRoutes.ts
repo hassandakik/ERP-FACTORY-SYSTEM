@@ -2,7 +2,7 @@ import type { Express, NextFunction, Request, Response } from "express";
 import { and, asc, eq, isNull, or, sql, type SQL } from "drizzle-orm";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { ledgerAccounts } from "@shared/schema";
 import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
 import { parseListPagination, wantsListPagination } from "../../lib/listPagination";
@@ -96,7 +96,7 @@ export function registerLedgerAccountPaginationRoutes(app: Express): void {
         hasPreviousPage: page > 1 && totalPages > 0,
       });
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 }

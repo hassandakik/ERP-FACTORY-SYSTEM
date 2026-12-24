@@ -2,7 +2,7 @@ import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { firstRow } from "../../lib/queryResult";
 import { requireSpCompany } from "./spHelpers";
 
@@ -194,7 +194,7 @@ export function registerSpChargeReconciliationRoutes(app: Express): void {
         ],
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

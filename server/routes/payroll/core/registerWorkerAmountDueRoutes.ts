@@ -1,7 +1,7 @@
 // Extracted from ./reads.ts
 import type { Express, Request, Response } from "express";
 import { parseOptionalId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
 import { requireAuth } from "../../../auth";
@@ -94,7 +94,7 @@ export function registerWorkerAmountDueRoutes(app: Express) {
       res.json(result);
     } catch (err: unknown) {
       logger.error("GET /api/factory/workers/amount-due error", { error: err });
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 }

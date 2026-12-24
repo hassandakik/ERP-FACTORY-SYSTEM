@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { pool } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { parseMoneyInput } from "../../../lib/money";
@@ -50,7 +50,7 @@ export function registerFactoryCustomerPriceListRoutes(app: Express) {
         ].sort((a, b) => a.localeCompare(b));
         return res.json(destinations);
       } catch (e: unknown) {
-        return res.status(500).json({ message: getErrorMessage(e) });
+        return sendHttpError(res, e);
       }
     }
   );
@@ -98,7 +98,7 @@ export function registerFactoryCustomerPriceListRoutes(app: Express) {
         );
         return res.json(result.rows);
       } catch (e: unknown) {
-        return res.status(500).json({ message: getErrorMessage(e) });
+        return sendHttpError(res, e);
       }
     }
   );
@@ -158,7 +158,7 @@ export function registerFactoryCustomerPriceListRoutes(app: Express) {
         }
         return res.json({ saved, backfilled: 0, destination });
       } catch (e: unknown) {
-        return res.status(500).json({ message: getErrorMessage(e) });
+        return sendHttpError(res, e);
       }
     }
   );
@@ -212,7 +212,7 @@ export function registerFactoryCustomerPriceListRoutes(app: Express) {
         }
         return res.json({ saved, destination });
       } catch (e: unknown) {
-        return res.status(500).json({ message: getErrorMessage(e) });
+        return sendHttpError(res, e);
       }
     }
   );
@@ -248,7 +248,7 @@ export function registerFactoryCustomerPriceListRoutes(app: Express) {
         }
         return res.json({ deleted: true, destination });
       } catch (e: unknown) {
-        return res.status(500).json({ message: getErrorMessage(e) });
+        return sendHttpError(res, e);
       }
     }
   );

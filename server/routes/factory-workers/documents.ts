@@ -9,7 +9,7 @@ import type { Express, Request, Response, RequestHandler } from "express";
 import { parseId } from "../../lib/parseId";
 import { validateRequest } from "../../lib/validateRequest";
 import { deleteWorkerDocumentInput, workerDocumentUploadInput } from "./factoryWorkerWriteSchemas";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { eq, and, desc } from "drizzle-orm";
 import path from "path";
@@ -113,7 +113,7 @@ export function registerFactoryWorkerDocumentRoutes(app: Express, requireAuth: R
         .orderBy(desc(factoryWorkerDocuments.uploadedAt));
       res.json(docs);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -146,7 +146,7 @@ export function registerFactoryWorkerDocumentRoutes(app: Express, requireAuth: R
         await db.delete(factoryWorkerDocuments).where(eq(factoryWorkerDocuments.id, docId));
         res.json({ success: true });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -190,7 +190,7 @@ export function registerFactoryWorkerDocumentRoutes(app: Express, requireAuth: R
       return sendWorkerDocumentFromDatabase(res, doc, filePath);
     } catch (error: unknown) {
       logger.error("Error serving worker document:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

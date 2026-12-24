@@ -5,7 +5,7 @@ import { eq, sql } from "drizzle-orm";
 import { requireRole } from "../../auth";
 import { factorySettings } from "@shared/schema";
 import { INITIAL_FACTORY_FEATURES } from "./settings";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { writeAuditEvent } from "../../services/audit";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
@@ -110,7 +110,7 @@ export function registerFactoryMhdViewRoutes(app: Express, requireAuth: AuthMidd
         canEdit: isPrivilegedRole(String(req.user?.role ?? "")),
       });
     } catch (error) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 
@@ -223,7 +223,7 @@ export function registerFactoryMhdViewRoutes(app: Express, requireAuth: AuthMidd
         res.set("Cache-Control", "private, no-store");
         return res.json(result);
       } catch (error) {
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );

@@ -1,12 +1,31 @@
 [
   {
-    "version": "3.43.0",
+    "version": "3.44.0",
     "date": "2026-12-24",
     "changes": [
       "Correct quantities and rates on eligible in-transit purchase lines with a matching voucher and container total.",
-      "Reverse eligible Factory ledger journals at their recorded exchange rates and recheck both companies’ access for linked purchases and receipts.",
+      "Reverse eligible Factory ledger journals at their recorded exchange rates and recheck both companies\u2019 access for linked purchases and receipts.",
       "Allow approved corrections to eligible offloaded purchase order numbers in the isolated connector while keeping received quantities and costs locked.",
       "Check custom-role and create-only connector coverage against the ERP's reviewed permissions."
+    ]
+  },
+  {
+    "version": "3.43.0",
+    "date": "2026-12-23",
+    "changes": [
+      "My Settings has a Two-step sign-in card: set up an authenticator app, make new recovery codes, or turn it off, each after confirming your password.",
+      "Admins can reset another user's two-step sign-in from Settings → Users when they lose their phone.",
+      "Turning two-step sign-in off, making new recovery codes and an admin reset each send an account security alert."
+    ]
+  },
+  {
+    "version": "3.42.4",
+    "date": "2026-12-24",
+    "changes": [
+      "Failed Factory requests now give a clear reason: a duplicate or a closed accounting period is named as such, instead of a generic server error.",
+      "Offline work is retried by itself when the database was only busy.",
+      "Failed requests in the rest of the system now give a clear reason too: a duplicate or a closed accounting period is named as such, instead of a generic server error.",
+      "Employee advance repayments, own-account freight payments, shipping container rows, AI stock transfers and the Factory daybook now use your local date for today, so late-evening or early-morning work no longer lands on the wrong day."
     ]
   },
   {

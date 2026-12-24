@@ -6,7 +6,7 @@
  */
 import type { Express } from "express";
 import { z } from "zod";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
@@ -92,7 +92,7 @@ export function registerSilentTransferRoutes(app: Express) {
       } catch (err: unknown) {
         if (sendBaleMirrorMovementRefusal(res, err)) return;
         logger.error("Silent transfer apply error:", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

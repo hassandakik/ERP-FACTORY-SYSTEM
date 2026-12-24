@@ -1,5 +1,6 @@
+import { utcToday } from "../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
 import { sql, eq, and, isNull } from "drizzle-orm";
@@ -45,7 +46,7 @@ export function registerSpOpeningStockRoutes(app: Express) {
       );
       res.json(resultRows(rows));
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -151,7 +152,7 @@ export function registerSpOpeningStockRoutes(app: Express) {
           const { voucher } = await postFactoryVoucherTx(tx, {
             companyId,
             voucherNumber: (generation) => `SP-OPNSTK-${movement.id}-${generation}`,
-            voucherDate: new Date().toISOString().slice(0, 10),
+            voucherDate: utcToday(),
             description: `Opening stock — ${articleCode} (${qtyNum} units)`,
             currency: SP_RELEASE_CURRENCY,
             fxRateToUsd: SP_RELEASE_EXCHANGE_RATE,
@@ -191,7 +192,7 @@ export function registerSpOpeningStockRoutes(app: Express) {
         res.json(result);
       } catch (error: unknown) {
         if (respondToSpInventoryIntegrityError(res, error)) return;
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

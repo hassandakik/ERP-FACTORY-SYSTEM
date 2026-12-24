@@ -6,7 +6,7 @@
  */
 import type { Express, Request, Response } from "express";
 import { getClientDate } from "../../lib/dateUtils";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { eq, and, desc, sql } from "drizzle-orm";
 import type { AppDb, AuthMiddleware } from "../shared/routeBoundaryTypes";
@@ -56,7 +56,7 @@ export function registerFactoryAlertRoutes(app: Express, requireAuth: AuthMiddle
       res.json(results);
     } catch (error: unknown) {
       logger.error("Error fetching factory alerts:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -80,7 +80,7 @@ export function registerFactoryAlertRoutes(app: Express, requireAuth: AuthMiddle
         res.json(updated);
       } catch (error: unknown) {
         logger.error("Error marking alert as read:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -219,7 +219,7 @@ export function registerFactoryAlertRoutes(app: Express, requireAuth: AuthMiddle
         res.json({ newAlerts: newAlertCount });
       } catch (error: unknown) {
         logger.error("Error generating alerts:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

@@ -6,7 +6,7 @@
  */
 import type { Express, Request, Response } from "express";
 import { getClientDate } from "../../../lib/dateUtils";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
@@ -71,7 +71,7 @@ export function registerFactoryFreightRoutes(app: Express) {
 
         res.json(row);
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -101,7 +101,7 @@ export function registerFactoryFreightRoutes(app: Express) {
 
         res.json({ success: true });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -163,7 +163,7 @@ export function registerFactoryFreightRoutes(app: Express) {
 
         res.json(payment);
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -223,7 +223,7 @@ export function registerFactoryFreightRoutes(app: Express) {
 
         res.json({ success: true });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -259,19 +259,19 @@ export function registerFactoryFreightRoutes(app: Express) {
       }
       for (const cid of Object.keys(statusByContainer)) {
         const s = statusByContainer[Number(cid)];
-        const resolveTotalFreightNonePaid = () => s.totalFreight === 0
-          ? "NONE"
-          : s.totalPaid >= s.totalFreight
-            ? "PAID"
-            : s.totalPaid > 0
-              ? "PARTIAL"
-              : "UNPAID";
-        s.status =
-          resolveTotalFreightNonePaid();
+        const resolveTotalFreightNonePaid = () =>
+          s.totalFreight === 0
+            ? "NONE"
+            : s.totalPaid >= s.totalFreight
+              ? "PAID"
+              : s.totalPaid > 0
+                ? "PARTIAL"
+                : "UNPAID";
+        s.status = resolveTotalFreightNonePaid();
       }
       res.json(statusByContainer);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

@@ -6,7 +6,7 @@ import { sendCanonicalVoucherView } from "./sendCanonicalVoucherView";
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
 
@@ -68,7 +68,7 @@ export function registerVoucherEntryReadRoutes(app: Express) {
 
       res.json(transformedEntries);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -84,7 +84,7 @@ export function registerVoucherEntryReadRoutes(app: Express) {
         res
       );
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 }

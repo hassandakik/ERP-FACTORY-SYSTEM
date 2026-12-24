@@ -1,5 +1,5 @@
 // Extracted from ./registerRawStockAdjustmentDeleteRoute.ts
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../db";
@@ -146,7 +146,7 @@ export function registerRawStockAdjustmentCreateRoute(app: Express) {
         res.json(inserted);
       } catch (error: unknown) {
         logger.error("Error creating raw stock adjustment:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

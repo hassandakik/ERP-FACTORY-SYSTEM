@@ -10,7 +10,7 @@ import type { Express, Request, Response, RequestHandler } from "express";
 import { validateRequest } from "../../lib/validateRequest";
 import { factoryPayrollActionInput } from "./factoryPayrollWriteSchemas";
 import { logAudit } from "../helpers/auditHelpers";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { parseId, parseOptionalId } from "../../lib/parseId";
 import { getClientDate } from "../../lib/dateUtils";
@@ -123,7 +123,7 @@ export function registerFactoryPayrollDeleteRoutes(app: Express, requireAuth: Re
         res.json({ message: "Payroll record deleted" });
       } catch (error: unknown) {
         logger.error("Error deleting payroll:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

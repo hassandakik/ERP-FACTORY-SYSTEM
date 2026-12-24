@@ -141,9 +141,6 @@ vi.mock("../server/lib/parseId", () => ({
     return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
   },
 }));
-vi.mock("../server/lib/httpHandlers", () => ({
-  getErrorMessage: (error: unknown) => (error as { message?: string } | null)?.message || String(error),
-}));
 vi.mock("../server/lib/logger", () => ({ logger: { error: vi.fn() } }));
 vi.mock("../server/routes/helpers/_helpers", () => ({ logAudit: harness.logAudit }));
 vi.mock("../server/routes/helpers/proformaBarcodeHelpers", () => ({

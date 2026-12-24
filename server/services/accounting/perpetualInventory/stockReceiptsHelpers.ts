@@ -1,4 +1,5 @@
 // Extracted from ./stockReceipts.ts
+import { utcToday } from "../../../lib/dateUtils";
 import { randomUUID } from "node:crypto";
 import type Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
@@ -28,7 +29,7 @@ export async function isPreCutoverOffloadChangeTx(
   if (!offloadDate) return false;
   const cutover = await getInventoryCutover(tx, companyId);
   if (!cutover || cutover.status !== "ACTIVE") return false;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = utcToday();
   if (today < cutover.effectiveFrom || offloadDate >= cutover.effectiveFrom) return false;
   return !(await isSupplierPartnerCompany(tx, companyId));
 }
@@ -56,7 +57,7 @@ export async function postPreCutoverOffloadMovementTx(
   }
 ): Promise<string[]> {
   if (!(await isPreCutoverOffloadChangeTx(tx, params.companyId, params.offloadDate))) return [];
-  const date = new Date().toISOString().slice(0, 10);
+  const date = utcToday();
   const operation = `${params.containerId}:${randomUUID().slice(0, 8)}`;
   const reference = `Container ${params.containerNumber}`;
   // The Inventory side of the Goods in Transit move (debit positive): what

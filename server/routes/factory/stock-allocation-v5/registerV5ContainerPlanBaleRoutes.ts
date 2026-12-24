@@ -5,7 +5,7 @@ import type { Express, Request, Response } from "express";
 import { companyIdFor, positiveInt } from "./container-plan-request";
 import { pool } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import {
   type AssignableBale,
@@ -165,7 +165,7 @@ export function registerV5ContainerPlanBaleRoutes(app: Express): void {
         } else {
           const rows = await lookupBales(client, companyId, baleIds, baleCodes);
           requested = requestedFromLookup(rows, baleIds, baleCodes);
-          const resolveBaleCodesIdsScan = () => baleCodes.length > 0 && baleIds.length === 0 ? "SCAN" : "MANUAL";
+          const resolveBaleCodesIdsScan = () => (baleCodes.length > 0 && baleIds.length === 0 ? "SCAN" : "MANUAL");
           assignedVia = resolveBaleCodesIdsScan();
         }
         // Serialize assignment against missing-stock marking and recovery.
@@ -247,7 +247,7 @@ export function registerV5ContainerPlanBaleRoutes(app: Express): void {
       } catch (error: unknown) {
         await client.query("ROLLBACK").catch(() => undefined);
         logger.error("[V5] container plan bale assign error", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       } finally {
         client.release();
       }

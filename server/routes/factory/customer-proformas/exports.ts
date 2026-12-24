@@ -8,7 +8,7 @@ import { toArrayBuffer } from "../../../lib/bufferCompatibility";
  */
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getExportPriceVisibility } from "../../../helpers/exportVisibility";
 import { buildSafeFilename, contentDisposition } from "../../../lib/contentDisposition";
@@ -212,7 +212,7 @@ export function registerFactoryCustomerProformaExportRoutes(app: Express) {
       res.end(xlsBuffer);
     } catch (error: unknown) {
       logger.error("Error exporting proforma to Excel:", { error: error });
-      if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
+      if (!res.headersSent) sendHttpError(res, error);
     }
   });
 

@@ -1,5 +1,5 @@
 // Extracted from ./registerAdvanceDeleteRoutes.ts
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import type { Express, Request, Response } from "express";
 import { db } from "../../db";
@@ -37,7 +37,7 @@ export function registerAdvanceReconcileRoutes(app: Express) {
         res.json({ message: `Reconciliation complete — ${updatedCount} advance record(s) updated` });
       } catch (e: unknown) {
         logger.error("Advance reconcile error:", { error: e });
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );

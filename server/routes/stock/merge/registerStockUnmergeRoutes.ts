@@ -1,6 +1,6 @@
 // Extracted from ./merge-logs.ts
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { logAudit } from "../../helpers/_helpers";
@@ -137,7 +137,7 @@ export function registerStockUnmergeRoutes(app: Express) {
 
         return res.json({ success: true, message: `"${mergedItemName}" has been restored as a separate item.` });
       } catch (error: unknown) {
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );

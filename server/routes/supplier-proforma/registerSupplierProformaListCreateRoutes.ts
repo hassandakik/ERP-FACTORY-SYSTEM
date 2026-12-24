@@ -1,6 +1,6 @@
 // Extracted from ./registerSupplierProformaEditRoutes.ts
 import { parseId } from "../../lib/parseId";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logAudit } from "../helpers/_helpers";
 import { Express, type Request, type RequestHandler, type Response } from "express";
 import { db, type DbTransaction } from "../../db";
@@ -104,7 +104,7 @@ export function registerSupplierProformaListCreateRoutes(app: Express, requireAu
         );
       res.json(proformas);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -130,7 +130,7 @@ export function registerSupplierProformaListCreateRoutes(app: Express, requireAu
         .where(eq(supplierProformaLines.proformaId, proformaId));
       res.json({ ...proforma, lines });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -222,7 +222,7 @@ export function registerSupplierProformaListCreateRoutes(app: Express, requireAu
           .where(eq(supplierProformaLines.proformaId, proforma.id));
         res.json({ ...proforma, lines: allLines });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

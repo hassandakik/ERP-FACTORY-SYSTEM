@@ -1,4 +1,5 @@
 // Extracted from ./offload.ts: a stage of offload.
+import { utcToday } from "../../lib/dateUtils";
 import { postFactoryVoucherTx } from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { eq, and } from "drizzle-orm";
 import type Decimal from "decimal.js";
@@ -239,14 +240,14 @@ export async function receiveOffloadedStockAndDuties({
 }
 
 function buildContainerUpdate(offloadDate: string | undefined, duties: string) {
-  const resolvedOffloadDate = offloadDate || new Date().toISOString().split("T")[0];
+  const resolvedOffloadDate = offloadDate || utcToday();
   const containerUpdateSet: Record<string, unknown> = { status: "OFFLOADED", offloadDate: resolvedOffloadDate };
   if (toInventoryDecimal(duties).isPositive()) containerUpdateSet.dutyFee = duties;
   return containerUpdateSet;
 }
 
 function getVoucherDate(offloadDate: string | undefined) {
-  return offloadDate || new Date().toISOString().split("T")[0];
+  return offloadDate || utcToday();
 }
 
 function resolveAdjustedRate(

@@ -1,5 +1,5 @@
 import { parseId } from "../lib/parseId";
-import { getErrorMessage } from "../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
 /**
  * Factory Account WhatsApp Auto-Statement Routes
@@ -10,7 +10,12 @@ import { logger } from "../lib/logger";
  */
 
 import type { Express, Request, Response, RequestHandler } from "express";
-import { findAccountWhatsappRule, upsertAccountWhatsappRule, resolveWhatsappStatementAccount, type AccountWhatsappRuleSettings } from "../services/accountWhatsappRules";
+import {
+  findAccountWhatsappRule,
+  upsertAccountWhatsappRule,
+  resolveWhatsappStatementAccount,
+  type AccountWhatsappRuleSettings,
+} from "../services/accountWhatsappRules";
 import { normalizeWhatsAppStatementAccountType } from "@shared/whatsappStatementAccountType";
 import { generateAccountStatementPdf } from "../lib/accountStatementPdfGenerator";
 import { sendWhatsAppFileByUploadPos } from "../services/whatsappService";
@@ -97,7 +102,8 @@ export function registerFactoryWhatsappRoutes(app: Express, requireAuth: Request
 
       const accountType = normalizeWhatsAppStatementAccountType(req.query.accountType);
       if (!accountType) return res.status(400).json({ message: "Unsupported account type" });
-      if (!(await resolveWhatsappStatementAccount(companyId, accountId, accountType))) return res.status(404).json({ message: "Account not found" });
+      if (!(await resolveWhatsappStatementAccount(companyId, accountId, accountType)))
+        return res.status(404).json({ message: "Account not found" });
       const rule = await findAccountWhatsappRule(companyId, accountId, accountType);
 
       // Return null-ish defaults when rule doesn't exist yet
@@ -115,7 +121,7 @@ export function registerFactoryWhatsappRoutes(app: Express, requireAuth: Request
       );
     } catch (err: unknown) {
       logger.error("[factory-wa] GET rule error", { error: err });
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -132,12 +138,18 @@ export function registerFactoryWhatsappRoutes(app: Express, requireAuth: Request
 
         const accountType = normalizeWhatsAppStatementAccountType(req.body.accountType);
         if (!accountType) return res.status(400).json({ message: "Unsupported account type" });
-        if (!(await resolveWhatsappStatementAccount(companyId, accountId, accountType))) return res.status(404).json({ message: "Account not found" });
-        const upserted = await upsertAccountWhatsappRule(companyId, accountId, accountType, ruleSettingsFromBody(req.body));
+        if (!(await resolveWhatsappStatementAccount(companyId, accountId, accountType)))
+          return res.status(404).json({ message: "Account not found" });
+        const upserted = await upsertAccountWhatsappRule(
+          companyId,
+          accountId,
+          accountType,
+          ruleSettingsFromBody(req.body)
+        );
         res.json(upserted);
       } catch (err: unknown) {
         logger.error("[factory-wa] PUT rule error", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -164,7 +176,11 @@ export async function checkAccountWhatsAppRule(opts: {
   if (!type) return { prompt: false };
   try {
     const rule = await findAccountWhatsappRule(companyId, accountId, type);
-    if (!ruleAppliesToVoucher(rule, voucherType) || !(await resolveWhatsappStatementAccount(companyId, accountId, type))) return { prompt: false };
+    if (
+      !ruleAppliesToVoucher(rule, voucherType) ||
+      !(await resolveWhatsappStatementAccount(companyId, accountId, type))
+    )
+      return { prompt: false };
     const month = voucherDate.substring(0, 7); // "yyyy-MM"
     return { prompt: true, accountId, ...(type === "ledger" ? {} : { accountType: type }), voucherDate, month };
   } catch {

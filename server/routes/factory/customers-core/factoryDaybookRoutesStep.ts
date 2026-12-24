@@ -1,4 +1,5 @@
 // Extracted from ./factoryDaybookRoutes.ts: a stage of factoryDaybookRoutes.
+import { getClientDate } from "../../../lib/dateUtils";
 import { db } from "../../../db";
 import { buildLegacyValidSourceIds } from "../../../services/factory/daybook-source-integrity/daybookSourceIntegrity";
 import {
@@ -242,7 +243,7 @@ export async function factoryDaybookRoutesStep({ req, res }: { req: Request; res
 
   function resolveDaybookDates() {
     if (startDate === undefined && endDate === undefined) {
-      const todayStr = new Date().toISOString().slice(0, 10);
+      const todayStr = getClientDate(req);
       startDate = todayStr;
       endDate = todayStr;
     }

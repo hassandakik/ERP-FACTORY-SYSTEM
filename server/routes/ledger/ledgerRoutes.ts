@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import { registerFactoryFxAgentWalletRoutes } from "../factory/fx-agent-wallet/fxAgentWalletRoutes";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { requireAuth } from "../../auth";
 import { getLedgerParentGroupOptions } from "../../services/ledgerAccountOptionsService";
 import { registerAccountDisplayLayoutRoutes } from "./accountDisplayLayoutRoutes";
@@ -46,7 +46,7 @@ export function registerLedgerRoutes(app: Express) {
       const options = await getLedgerParentGroupOptions(companyId, req.query.includeHidden === "true");
       return res.json(options);
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 

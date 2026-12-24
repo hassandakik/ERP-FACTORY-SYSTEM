@@ -1,6 +1,6 @@
 // Extracted from ./factorySheetsAndSacksRoutes.ts
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { parseSheetsSacksLogRequest, readSheetsSacksLog } from "../../../services/factory/sheetsSacksLogQuery";
 import { requireAuth } from "../../../auth";
@@ -21,7 +21,7 @@ export function registerSheetsAndSacksLogRoute(app: Express) {
       res.json(result);
     } catch (err: unknown) {
       logger.error("GET /api/factory/sheets-sacks/log error:", { error: err });
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 }

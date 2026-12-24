@@ -52,9 +52,6 @@ vi.mock("../server/services/invoice-document/factoryInvoiceDocumentService", () 
   buildCanonicalInvoicePdf: harness.buildCanonicalInvoicePdf,
 }));
 vi.mock("../server/lib/logger", () => ({ logger: { error: harness.loggerError } }));
-vi.mock("../server/lib/httpHandlers", () => ({
-  getErrorMessage: (error: unknown) => (error as { message?: string } | null)?.message || String(error),
-}));
 
 import { buildOrderExcelBuffer } from "../server/routes/factory/customer-orders/shared/orderHelpers";
 import { registerFactoryBilingualDocumentRoutes } from "../server/routes/factory/bilingual-snapshot/factoryBilingualDocumentRoutes";

@@ -11,7 +11,7 @@ import {
 } from "../../../services/rental/autoTransferScope";
 import type { RentalRoutesContext } from "./_helpers";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { getCompanyId, findOrCreateLedgerAccount, maybeRunAutoTransfer, reverseAutoTransfersTx } from "../shared";
 import { getClientDate } from "../../../lib/dateUtils";
 import { db } from "../../../db";
@@ -20,7 +20,10 @@ import { eq, and, sql } from "drizzle-orm";
 import { propertyUnits, propertyContracts, propertyPayments } from "@shared/schema";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { guaranteeToCashInput, undoGuaranteeAsRentInput } from "../rentalWriteRouteSchemas";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
+import {
+  retireVouchersTx,
+  sessionRetirementActor,
+} from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { nextGuaranteeVoucherNumberTx } from "../shared/guarantee-number";
 import { shouldRunRentalAutoTransfer } from "../../../services/rental/rentalCashboxPolicy";
 import {
@@ -154,7 +157,7 @@ function registerGuaranteeToCashRoutes(
 
         res.json({ ok: true });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -264,7 +267,7 @@ function registerGuaranteeAsRentUndoRoutes(
         res.json({ ok: true, reversed: totalReversed });
       } catch (e: unknown) {
         if (e instanceof RentalAutoTransferScopeError) return res.status(e.status).json({ message: e.message });
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );

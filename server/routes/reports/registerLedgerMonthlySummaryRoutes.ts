@@ -3,7 +3,7 @@ import type { Express } from "express";
 import { and, eq, gte, inArray, isNull, lt, lte, sql } from "drizzle-orm";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { debitMinusCredit, signedOpeningBalance, sumMoney, toMoney } from "../../lib/money";
 import { ledgerAccounts, voucherEntries, vouchers } from "@shared/schema";
 import { monthlyStatementAccountIds } from "./reportsLedgerRoutesMonthlyStatementAccountIds";
@@ -220,7 +220,7 @@ export function registerLedgerMonthlySummaryRoutes(app: Express) {
         },
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

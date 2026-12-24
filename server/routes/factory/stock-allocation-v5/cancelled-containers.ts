@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -75,7 +75,7 @@ export function registerV5CancelledContainerRoutes(app: Express) {
       res.json({ orders });
     } catch (err: unknown) {
       logger.error("[V5] recently-cancelled-containers error:", { error: err });
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -99,7 +99,7 @@ export function registerV5CancelledContainerRoutes(app: Express) {
         if (err instanceof RestoreCancelledContainerError) {
           return res.status(err.status).json({ message: err.message, ...(err.details ?? {}) });
         }
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

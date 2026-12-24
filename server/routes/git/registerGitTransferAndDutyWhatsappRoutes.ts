@@ -1,7 +1,8 @@
+import { utcToday } from "../../lib/dateUtils";
 import { RequestRefusal } from "../../lib/requestRefusal";
 // Extracted from ./gitWhatsappRoutes.ts
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireAuth, requireRole } from "../../auth";
 import multer from "multer";
@@ -61,7 +62,7 @@ export function registerGitTransferAndDutyWhatsappRoutes(app: Express) {
         waEnabled: main?.enabled ?? false,
       });
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -81,7 +82,7 @@ export function registerGitTransferAndDutyWhatsappRoutes(app: Express) {
         await setCompanyTransferWaGroupChatId(companyId, String(groupChatId));
         res.json({ ok: true });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -98,7 +99,7 @@ export function registerGitTransferAndDutyWhatsappRoutes(app: Express) {
         waEnabled: main?.enabled ?? false,
       });
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -114,7 +115,7 @@ export function registerGitTransferAndDutyWhatsappRoutes(app: Express) {
         await updateAgentDutyWaGroups(groups);
         res.json({ ok: true });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -167,7 +168,7 @@ export function registerGitTransferAndDutyWhatsappRoutes(app: Express) {
 }
 
 function dutyImageName(agentName: string, mimeType: string, fileName: unknown, originalName?: string) {
-  const today = new Date().toISOString().substring(0, 10);
+  const today = utcToday();
   const ext = mimeType === "image/jpeg" ? "jpg" : "png";
   const fallbackName = `AgentDuty_${agentName}_${today}.${ext}`;
   let finalFileName = String(fileName || originalName || fallbackName);
@@ -207,5 +208,5 @@ async function prepareDutyImageDelivery(req: Request) {
 function sendDutyImageError(res: import("express").Response, err: unknown) {
   if (err instanceof RequestRefusal) return res.status(err.status).json(err.body);
   logger.error("[AgentDutyWA] send error:", { error: err });
-  res.status(500).json({ message: getErrorMessage(err) });
+  sendHttpError(res, err);
 }

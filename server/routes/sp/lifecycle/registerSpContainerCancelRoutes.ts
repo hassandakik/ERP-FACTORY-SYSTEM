@@ -1,11 +1,12 @@
 // Extracted from ./spLifecycleRoutes.ts
+import { utcToday } from "../../../lib/dateUtils";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import type { Express, Request, Response } from "express";
 import { and, eq, sql } from "drizzle-orm";
 import { spContainers, spPrepaidCharges, voucherEntries } from "@shared/schema";
 import { requireAuth, requireRole } from "../../../auth";
 import { db } from "../../../db";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import {
   appendSpLifecycleNote,
   assertSpContainerCancellable,
@@ -14,7 +15,10 @@ import {
   SpLifecycleError,
 } from "../../../services/sp/spLifecyclePolicy";
 import { SP_RELEASE_CURRENCY, SP_RELEASE_EXCHANGE_RATE } from "../../../services/sp/spReleasePolicy";
-import { mirroredUsdLines, postFactoryPartyLineVoucherTx } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
+import {
+  mirroredUsdLines,
+  postFactoryPartyLineVoucherTx,
+} from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { requireSpCompany } from "../spHelpers";
 import { firstRow } from "../../../lib/queryResult";
 import { z } from "zod";
@@ -28,7 +32,7 @@ const cancelContainerInput = {
 
 export function lifecycleDate(value: unknown): string {
   const date = String(value ?? "").trim();
-  if (!date) return new Date().toISOString().slice(0, 10);
+  if (!date) return utcToday();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     throw new SpLifecycleError("The lifecycle date must use YYYY-MM-DD format.", "SP_LIFECYCLE_CONFLICT", 400);
   }
@@ -170,7 +174,7 @@ export function registerSpContainerCancelRoutes(app: Express) {
         res.json(result);
       } catch (error: unknown) {
         if (respondToSpLifecycleError(res, error)) return;
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { parseId } from "../../../lib/parseId";
@@ -66,7 +66,7 @@ export function registerDispatchReportRoutes(app: Express) {
         dispatchedRidesNotInvoiced: parseInt(ridesRow?.cnt || "0"),
       });
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -103,7 +103,7 @@ export function registerDispatchReportRoutes(app: Express) {
 
       res.json(resultRows(rows));
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 }

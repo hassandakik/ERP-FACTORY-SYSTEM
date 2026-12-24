@@ -6,7 +6,7 @@
  * from accountRoutes.ts as a sub-registrar; behaviour is unchanged.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { validateStatementDateRange } from "../../lib/accountStatementExportSafety";
 import { requireAuth } from "../../auth";
@@ -43,7 +43,7 @@ export function registerAccountStatementRoutes(app: Express) {
       return res.json(await loadAgentOpeningBalance(companyId, accountType, accountId, endDate));
     } catch (error: unknown) {
       if (error instanceof HttpError) return res.status(error.statusCode).json({ message: error.message });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   };
   app.get("/api/accounts/:type/:id/pre-period-balance", requireAuth, (req, res) => readAgentPrePeriodBalance(req, res));
@@ -102,7 +102,7 @@ function registerAccountStatementExcelRoutes(app: Express) {
       );
     } catch (err: unknown) {
       logger.error("Account statement Excel error:", { error: err });
-      if (!res.headersSent) res.status(500).json({ message: getErrorMessage(err) });
+      if (!res.headersSent) sendHttpError(res, err);
     }
   });
 }

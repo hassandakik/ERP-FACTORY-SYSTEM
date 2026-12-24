@@ -6,7 +6,7 @@
  */
 import type { Express, Request, Response } from "express";
 import type { AppDb, AuthMiddleware } from "../shared/routeBoundaryTypes";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { eq, and, desc, sql } from "drizzle-orm";
 import path from "path";
@@ -160,7 +160,7 @@ export function registerFactoryBaleTracePhotoRoutes(app: Express, requireAuth: A
       });
     } catch (error: unknown) {
       logger.error("Error tracing bale:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -184,7 +184,7 @@ export function registerFactoryBaleTracePhotoRoutes(app: Express, requireAuth: A
       res.json(photos);
     } catch (error: unknown) {
       logger.error("Error fetching bale photos:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -217,7 +217,7 @@ export function registerFactoryBaleTracePhotoRoutes(app: Express, requireAuth: A
         res.json(photo);
       } catch (error: unknown) {
         logger.error("Error uploading bale photo:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -253,7 +253,7 @@ export function registerFactoryBaleTracePhotoRoutes(app: Express, requireAuth: A
         res.json({ success: true });
       } catch (error: unknown) {
         logger.error("Error deleting bale photo:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -275,7 +275,7 @@ export function registerFactoryBaleTracePhotoRoutes(app: Express, requireAuth: A
       res.sendFile(filePath);
     } catch (error: unknown) {
       logger.error("Error serving bale photo:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

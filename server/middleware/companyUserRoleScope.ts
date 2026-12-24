@@ -104,9 +104,7 @@ export async function enforceCompanyUserRoleScope(req: Request, res: Response): 
     return true;
   }
 
-  const userMatch = path.match(/^\/api\/users\/([^/]+)$/);
-  const resetPasswordMatch = path.match(/^\/api\/admin\/reset-password\/([^/]+)$/);
-  const globalUserMutationId = buildGlobalUserMutationId(userMatch, method, resetPasswordMatch);
+  const globalUserMutationId = buildGlobalUserMutationId(method, path);
 
   if (globalUserMutationId) {
     const targetRows = await loadRoleRows(globalUserMutationId);
@@ -128,16 +126,23 @@ export async function enforceCompanyUserRoleScope(req: Request, res: Response): 
   return true;
 }
 
-function buildGlobalUserMutationId(
-  userMatch: RegExpMatchArray | null,
-  method: string,
-  resetPasswordMatch: RegExpMatchArray | null
-) {
-  return userMatch && ["PATCH", "DELETE"].includes(method)
-    ? decodeURIComponent(userMatch[1])
-    : resetPasswordMatch && method === "POST"
-      ? decodeURIComponent(resetPasswordMatch[1])
-      : null;
+/**
+ * Writes to one user account that only an admin who may manage that user can
+ * make: edit or delete the user, reset their password, or remove their
+ * authenticator. Returns the target user's id, or null for any other request.
+ */
+const GLOBAL_USER_MUTATIONS: ReadonlyArray<{ methods: readonly string[]; pattern: RegExp }> = [
+  { methods: ["PATCH", "DELETE"], pattern: /^\/api\/users\/([^/]+)$/ },
+  { methods: ["POST"], pattern: /^\/api\/admin\/reset-password\/([^/]+)$/ },
+  { methods: ["DELETE"], pattern: /^\/api\/admin\/users\/([^/]+)\/two-factor$/ },
+];
+
+function buildGlobalUserMutationId(method: string, path: string): string | null {
+  for (const { methods, pattern } of GLOBAL_USER_MUTATIONS) {
+    const match = methods.includes(method) ? path.match(pattern) : null;
+    if (match) return decodeURIComponent(match[1]);
+  }
+  return null;
 }
 
 type Scope = {

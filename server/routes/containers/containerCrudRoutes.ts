@@ -1,5 +1,5 @@
 import { linkedReceiptEffectiveSql } from "../../services/intercompany/linkedReceiptEffectiveSql";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { getSessionUserId } from "../../lib/requestContext";
 import type { Express } from "express";
 import { db } from "../../db";
@@ -93,7 +93,7 @@ export function registerContainerCrudRoutes(app: Express) {
 
       res.json(rows);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -152,7 +152,7 @@ export function registerContainerCrudRoutes(app: Express) {
         );
         res.json({ message: "Container deleted successfully" });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

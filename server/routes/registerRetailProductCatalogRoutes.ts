@@ -6,7 +6,7 @@ import { and, eq } from "drizzle-orm";
 import { retailProducts, retailProductVariants, retailProductWriteSchema } from "@shared/schema";
 import { requireAuth, requireNonPOS } from "../auth";
 import { db } from "../db";
-import { getErrorMessage } from "../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../lib/httpHandlers";
 import { validateRequest } from "../lib/validateRequest";
 import { createRetailBrandInput, createRetailProductInput } from "./retailProductRouteSchemas";
 import { validateRetailVariantPayload } from "../services/retail/retailProductValidation";
@@ -45,7 +45,7 @@ export function registerRetailProductCatalogRoutes(app: Express) {
       const products = await loadProducts(companyId);
       res.json(filterProducts(products, req.query));
     } catch (error) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -63,7 +63,7 @@ export function registerRetailProductCatalogRoutes(app: Express) {
       if (!product) return res.status(404).json({ message: "Retail product not found" });
       res.json(product);
     } catch (error) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -93,7 +93,7 @@ export function registerRetailProductCatalogRoutes(app: Express) {
       if (!row) return res.status(404).json({ message: "Barcode not found" });
       res.json({ ...row, sellingPrice: asNumber(row.sellingPrice) });
     } catch (error) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

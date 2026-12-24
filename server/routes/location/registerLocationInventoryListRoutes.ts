@@ -1,7 +1,7 @@
 // Extracted from ./locationInventoryRoutes.ts
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { storage } from "../../storage";
@@ -148,7 +148,7 @@ export function registerLocationInventoryListRoutes(app: Express) {
       logger.error(`[inventory] ERROR locationId=${req.params.locationId}:`, {
         error: getErrorMessage(error) ?? error,
       });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -227,7 +227,7 @@ export function registerLocationInventoryListRoutes(app: Express) {
       );
       res.send(excelBuffer);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

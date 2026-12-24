@@ -1,6 +1,6 @@
 // Extracted from ./factoryStockAllocationV2Routes.ts
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -248,7 +248,7 @@ export function registerStockAllocationV2OverviewRoute(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("[V2] stock-allocation error:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

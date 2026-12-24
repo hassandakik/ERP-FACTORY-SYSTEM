@@ -11,11 +11,11 @@ import { PageHeader } from "@/components/PageHeader";
 import { DateFormatSettingsCard } from "@/pages/settings/DateFormatSettingsCard";
 import { FloatingWidgetsSettingsCard } from "@/pages/settings/FloatingWidgetsSettingsCard";
 import { ChristmasModePreferenceCard } from "@/pages/settings/ChristmasModePreferenceCard";
+import { TwoFactorSettingsCard } from "@/pages/settings/TwoFactorSettingsCard";
 import { MIN_PASSWORD_LENGTH, isPasswordTooShort } from "@shared/passwordPolicy";
 
 export default function MySettings() {
   const { toast } = useToast();
-
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -145,6 +145,7 @@ export default function MySettings() {
           </form>
         </CardContent>
       </Card>
+      <TwoFactorSettingsCard />
     </div>
   );
 }

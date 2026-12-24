@@ -1,6 +1,6 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { type Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { db, pool } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
@@ -98,7 +98,7 @@ export function registerPosDraftRoutes(app: Express): void {
       res.setHeader("Cache-Control", "private, no-cache");
       return res.json(prices);
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 
@@ -115,7 +115,7 @@ export function registerPosDraftRoutes(app: Express): void {
       const drafts = await storage.getAllDraftPosSales(userId, locationId);
       return res.json(drafts);
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 
@@ -133,7 +133,7 @@ export function registerPosDraftRoutes(app: Express): void {
 
       return res.json(draft);
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 
@@ -163,7 +163,7 @@ export function registerPosDraftRoutes(app: Express): void {
       const draft = await storage.createDraftPosSale(draftData, items);
       return res.status(201).json(draft);
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 
@@ -196,7 +196,7 @@ export function registerPosDraftRoutes(app: Express): void {
       const draft = await storage.updateDraftPosSale(id, updateData, items);
       return res.json(draft);
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 
@@ -220,7 +220,7 @@ export function registerPosDraftRoutes(app: Express): void {
       await storage.deleteDraftPosSale(id);
       return res.status(204).send();
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 }
