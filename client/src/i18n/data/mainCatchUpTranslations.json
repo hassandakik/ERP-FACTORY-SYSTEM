@@ -12968,5 +12968,10 @@
     "en": "Upload .xlsx",
     "ar": "رفع ملف ‎.xlsx",
     "fr": "Importer un fichier .xlsx"
+  },
+  {
+    "en": "Manually add or remove stock.",
+    "ar": "إضافة المخزون أو إزالته يدويًا.",
+    "fr": "Ajouter ou retirer du stock manuellement."
   }
 ]
