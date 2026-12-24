@@ -15,8 +15,8 @@ import {
   type ProductionFacts,
 } from "../server/services/factory-intelligence/productionFacts";
 import type { ReportContext } from "../server/services/factory-intelligence/reportContext";
-import { lineRow, mixLines, targetStatus, valuePerKg } from "../server/services/factory-intelligence/targetLines";
-import { storedTarget, type StoredTarget } from "../server/services/factory-intelligence/targetPlan";
+import { lineRow, mixLines, valuePerKg } from "../server/services/factory-intelligence/targetLines";
+import { storedTarget, type StoredTarget, targetStatus } from "../server/services/factory-intelligence/targetPlan";
 
 const d = (value: number | string) => new Decimal(value);
 const fact = (over: Partial<ProductionFact> = {}): ProductionFact => ({
@@ -203,7 +203,7 @@ describe("expected against actual production", () => {
       fact({ kg: d(200), bales: 5 }),
       fact({ key: "New", label: "", kg: d(10), bales: 0, value: null }),
     ]);
-    const target = { kg: { full: d(1000), due: d(500) }, byDay: new Map(), hours: {}, source: "pressing" as const };
+    const target = { kg: { full: d(1000), due: d(500) }, byDay: new Map(), hours: {}, source: "typical" as const };
     const lines = mixLines(reportContext(), "category", { facts: now, history }, target, [
       stored({}),
       stored({ dimensionKey: "Own", targetKg: null, targetBales: "8" }),

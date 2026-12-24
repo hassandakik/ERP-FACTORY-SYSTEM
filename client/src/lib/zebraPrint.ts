@@ -43,7 +43,10 @@ export function getAssignedPrinter(role: PrinterRole): string {
   return localStorage.getItem(role === "paper" ? PAPER_PRINTER_KEY : STICKER_PRINTER_KEY) || "";
 }
 export function setAssignedPrinter(role: PrinterRole, name: string): void {
-  if (getAssignedPrinter(role) !== name) { printerDiscovery = undefined; earlyDiscovery = undefined; }
+  if (getAssignedPrinter(role) !== name) {
+    printerDiscovery = undefined;
+    earlyDiscovery = undefined;
+  }
   localStorage.setItem(role === "paper" ? PAPER_PRINTER_KEY : STICKER_PRINTER_KEY, name);
 }
 export function isZebraMode(): boolean {
@@ -144,11 +147,15 @@ function parseRequest(message: string): QzRequest | null {
   try {
     const request = JSON.parse(message) as QzRequest;
     return typeof request?.timestamp === "number" && Math.abs(Date.now() - request.timestamp) <= 120_000
-      ? request : null;
-  } catch { return null; }
+      ? request
+      : null;
+  } catch {
+    return null;
+  }
 }
 function matchesPrint(request: QzRequest, job: AuthorizedPdf): boolean {
-  if (request.call !== "print" || !Array.isArray(request.params?.data) || request.params.data.length !== 1) return false;
+  if (request.call !== "print" || !Array.isArray(request.params?.data) || request.params.data.length !== 1)
+    return false;
   const printer = request.params.printer;
   if (printer && typeof printer === "object" && (printer.file || printer.host || printer.port)) return false;
   const item = request.params.data[0];
@@ -169,9 +176,13 @@ export function isAllowedQzMessage(message: string, job: AuthorizedPdf | null, d
 }
 function claimAuthorization(message: string): Authorization {
   const request = parseRequest(message);
-  const auth = request?.call === "printers.find"
-    ? discoveryAuthorization
-    : request && Array.from(activePrints).find(candidate => !candidate.claimed && candidate.job && matchesPrint(request, candidate.job));
+  const auth =
+    request?.call === "printers.find"
+      ? discoveryAuthorization
+      : request &&
+        Array.from(activePrints).find(
+          (candidate) => !candidate.claimed && candidate.job && matchesPrint(request, candidate.job)
+        );
   if (!auth || auth.claimed) throw new Error("QZ request is outside the authorized label print.");
   auth.claimed = true;
   return auth;
@@ -282,18 +293,27 @@ function assignedDualPrinters(): string[] {
   return [getAssignedPrinter("paper"), getAssignedPrinter("sticker")];
 }
 function validateConnectionPrinters(names: string[], useRecentDiscovery: boolean, guard?: () => void): Promise<void> {
-  return withQz(true, async qz => {
-    guard?.();
-    // Explicit setup refreshes remain live. Ordinary printing reuses only a
-    // recent list from this exact active connection, and a miss forces a scan.
-    const cached = printerDiscovery;
-    const printers = useRecentDiscovery && cached && cached.expires > Date.now() &&
-      names.every(name => cached.names.includes(name)) ? cached.names : await discoverPrinters(qz);
-    guard?.();
-    for (const name of names)
-      if (!name || !printers.includes(name))
-        throw new Error("Assigned printer is missing: " + (name || "not configured"));
-  }, guard);
+  return withQz(
+    true,
+    async (qz) => {
+      guard?.();
+      // Explicit setup refreshes remain live. Ordinary printing reuses only a
+      // recent list from this exact active connection, and a miss forces a scan.
+      const cached = printerDiscovery;
+      const printers =
+        useRecentDiscovery &&
+        cached &&
+        cached.expires > Date.now() &&
+        names.every((name) => cached.names.includes(name))
+          ? cached.names
+          : await discoverPrinters(qz);
+      guard?.();
+      for (const name of names)
+        if (!name || !printers.includes(name))
+          throw new Error("Assigned printer is missing: " + (name || "not configured"));
+    },
+    guard
+  );
 }
 
 /** Start connection/discovery before the print audit or production POST, but
@@ -304,39 +324,65 @@ function validateConnectionPrinters(names: string[], useRecentDiscovery: boolean
 export function warmDualPrinterConnection(): void {
   if (!isDualPrinterMode()) return;
   const names = assignedDualPrinters();
-  if (names.some(name => !name) || names[0] === names[1]) return;
+  if (names.some((name) => !name) || names[0] === names[1]) return;
   const scope = labelBannerCompanyScope();
   if (scope.transitioning || scope.companyId === null) return;
   const key = printerKey(names);
   const previous = earlyDiscovery;
-  if (previous?.scope === scope && previous.key === key && (
-    previous.status === "pending" ||
-    previous.status === "ready" && connectionQz?.websocket.isActive() &&
-      printerDiscovery && printerDiscovery.expires > Date.now() && names.every(name => printerDiscovery?.names.includes(name)) ||
-    previous.status === "failed" && Date.now() - previous.completedAt < EARLY_FAILURE_WINDOW_MS
-  )) return;
+  if (
+    previous?.scope === scope &&
+    previous.key === key &&
+    (previous.status === "pending" ||
+      (previous.status === "ready" &&
+        connectionQz?.websocket.isActive() &&
+        printerDiscovery &&
+        printerDiscovery.expires > Date.now() &&
+        names.every((name) => printerDiscovery?.names.includes(name))) ||
+      (previous.status === "failed" && Date.now() - previous.completedAt < EARLY_FAILURE_WINDOW_MS))
+  )
+    return;
   const guard = () => {
-    if (scope !== labelBannerCompanyScope() || scope.transitioning || !isDualPrinterMode() ||
-        key !== printerKey(assignedDualPrinters()))
+    if (
+      scope !== labelBannerCompanyScope() ||
+      scope.transitioning ||
+      !isDualPrinterMode() ||
+      key !== printerKey(assignedDualPrinters())
+    )
       throw new Error("Print workstation or company changed.");
   };
   const entry: EarlyDiscovery = {
-    scope, key, status: "pending", completedAt: 0,
+    scope,
+    key,
+    status: "pending",
+    completedAt: 0,
     promise: validateConnectionPrinters(names, true, guard),
   };
   earlyDiscovery = entry;
   void entry.promise.then(
-    () => { entry.status = "ready"; entry.completedAt = Date.now(); },
-    () => { entry.status = "failed"; entry.completedAt = Date.now(); },
+    () => {
+      entry.status = "ready";
+      entry.completedAt = Date.now();
+    },
+    () => {
+      entry.status = "failed";
+      entry.completedAt = Date.now();
+    }
   );
 }
 
 export async function validateDualPrinters(names: string[], useRecentDiscovery = false): Promise<void> {
   const warm = earlyDiscovery;
-  if (useRecentDiscovery && warm?.scope === labelBannerCompanyScope() && warm.key === printerKey(names) &&
-      (warm.status === "pending" || warm.status === "failed" && Date.now() - warm.completedAt < EARLY_FAILURE_WINDOW_MS)) {
-    try { await warm.promise; }
-    finally { if (earlyDiscovery === warm && warm.status !== "ready") earlyDiscovery = undefined; }
+  if (
+    useRecentDiscovery &&
+    warm?.scope === labelBannerCompanyScope() &&
+    warm.key === printerKey(names) &&
+    (warm.status === "pending" || (warm.status === "failed" && Date.now() - warm.completedAt < EARLY_FAILURE_WINDOW_MS))
+  ) {
+    try {
+      await warm.promise;
+    } finally {
+      if (earlyDiscovery === warm && earlyDiscovery.status !== "ready") earlyDiscovery = undefined;
+    }
     return;
   }
   await validateConnectionPrinters(names, useRecentDiscovery);
@@ -389,16 +435,19 @@ async function submitLabelPdf(qz: QzTray, request: LabelPdfPrintRequest): Promis
 /** A resolved entry means QZ accepted that job, not physical completion. All
  * entries settle before a caller may open fallback windows for failed jobs. */
 export function printLabelPdfs(requests: LabelPdfPrintRequest[]): Promise<PromiseSettledResult<void>[]> {
-  return withQz(true, async qz => {
-    if (new Set(requests.map(request => request.printer)).size !== requests.length)
+  return withQz(true, async (qz) => {
+    if (new Set(requests.map((request) => request.printer)).size !== requests.length)
       throw new Error("Choose different printers for concurrent label jobs.");
-    return Promise.allSettled(requests.map(request => submitLabelPdf(qz, request)));
+    return Promise.allSettled(requests.map((request) => submitLabelPdf(qz, request)));
   });
 }
 
 /** Single-printer setup/test entry point uses the same signed path. */
 export async function printLabelPdf(
-  printer: string, format: PixelPrintFormat, pdf: string, beforeSend?: () => void
+  printer: string,
+  format: PixelPrintFormat,
+  pdf: string,
+  beforeSend?: () => void
 ): Promise<void> {
   const [result] = await printLabelPdfs([{ printer, format, pdf, beforeSend }]);
   if (result.status === "rejected") throw result.reason;
