@@ -10,6 +10,25 @@ import {
   sanitizeNumericText,
 } from "@/components/ui/numeric-input-value";
 
+function dropTrailingPoint(input: HTMLInputElement) {
+  if (input.value.endsWith(".")) input.value = input.value.slice(0, -1);
+}
+
+/** The parent of a whole-number field is told "4" while the field still shows "4.". */
+function reportWithoutPoint(input: HTMLInputElement, allowDecimal: boolean, report: () => void) {
+  if (allowDecimal) return report();
+  const shown = input.value;
+  dropTrailingPoint(input);
+  report();
+  if (input.value !== shown) input.value = shown;
+}
+
+/** On leaving the field nothing is being typed any more: there is no draft, and no point left without decimals. */
+function leaveField(input: HTMLInputElement, keepsText: boolean): null {
+  if (!keepsText) dropTrailingPoint(input);
+  return null;
+}
+
 export type NumericInputProps = Omit<React.ComponentProps<typeof Input>, "type"> & {
   /** Defaults to true unless `min` is zero or more. */
   allowNegative?: boolean;
@@ -99,16 +118,10 @@ export const NumericInput = React.forwardRef<HTMLInputElement, NumericInputProps
           }
           input.setCustomValidity(rangeMessage(clean, min, max));
           if (controlled) setDraft(clean);
-          // The parent of a whole-number field gets "4" while the field still shows "4.".
-          const whole = rules.allowDecimal ? clean : clean.replace(/\.$/, "");
-          if (whole !== clean) input.value = whole;
-          onChange?.(event);
-          if (whole !== clean) input.value = clean;
+          reportWithoutPoint(input, rules.allowDecimal, () => onChange?.(event));
         }}
         onBlur={(event) => {
-          setDraft(null);
-          const input = event.currentTarget;
-          if (!controlled && !rules.allowDecimal) input.value = input.value.replace(/\.$/, "");
+          setDraft(leaveField(event.currentTarget, controlled || rules.allowDecimal));
           onBlur?.(event);
         }}
       />

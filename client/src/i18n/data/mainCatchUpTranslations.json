@@ -13278,5 +13278,15 @@
     "en": "Suggestions only",
     "ar": "اقتراحات فقط",
     "fr": "Suggestions uniquement"
+  },
+  {
+    "en": "A mix batch cannot be topped up from itself",
+    "ar": "لا يمكن تعبئة دفعة الخلط من نفسها",
+    "fr": "Un lot de mélange ne peut pas être complété à partir de lui-même"
+  },
+  {
+    "en": "The purchase voucher has lines this edit cannot update safely. Reverse it and post it again.",
+    "ar": "يحتوي سند الشراء على أسطر لا يمكن لهذا التعديل تحديثها بأمان. اعكسه ثم رحّله مرة أخرى.",
+    "fr": "La pièce d’achat contient des lignes que cette modification ne peut pas mettre à jour en toute sécurité. Contre-passez-la puis comptabilisez-la à nouveau."
   }
 ]

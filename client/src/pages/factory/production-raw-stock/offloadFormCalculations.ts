@@ -94,10 +94,13 @@ export function resolveOffloadMaterialFxRate(fields: OffloadFormFields): string 
   return String(positiveRate(fields.fxRateToUsd) ?? "");
 }
 
-/** True while the goods cannot be priced in USD, so the offload must not be posted. */
+/** True while the goods cannot be priced in USD. */
 export function materialRateMissing(fields: OffloadFormFields): boolean {
   return !!fields.selectedContainerId && resolveOffloadMaterialFxRate(fields) === "";
 }
+
+export const offloadRateMissing = (fields: OffloadFormFields) =>
+  chargeRateMissing(fields) || materialRateMissing(fields);
 
 export interface PartialReceiptInfo {
   declared: number;

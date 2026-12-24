@@ -26,6 +26,9 @@ import type { DbTransaction } from "../../db";
 
 type PurchaseOrderItemsUpdateStepResult = Awaited<ReturnType<typeof purchaseOrderItemsUpdateStep>>;
 
+const freightPaidByAfterEdit = (req: Request, existingPO: { freightPaidBy: string | null }): string =>
+  req.body.freightPaidBy ?? existingPO.freightPaidBy ?? "supplier";
+
 export async function rewritePurchaseOrderItems({
   poi1,
   tx,
@@ -222,7 +225,7 @@ export async function rewritePurchaseOrderItems({
   }
 
   const poGrandTotalExact = itemsTotal.plus(freight).plus(nonFreightCharges);
-  const b1FreightPaidBy: string = req.body.freightPaidBy ?? existingPO.freightPaidBy ?? "supplier";
+  const b1FreightPaidBy = freightPaidByAfterEdit(req, existingPO);
 
   // A reversed offload may have retired the purchase voucher while keeping its
   // historical PO link. Never modify or resurrect that deleted accounting row.

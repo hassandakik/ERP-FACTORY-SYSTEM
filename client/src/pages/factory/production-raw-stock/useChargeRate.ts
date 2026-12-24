@@ -1,3 +1,4 @@
+import type { OffloadContainer, OffloadFormFields } from "./offloadDialogTypes";
 import { useEffect } from "react";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { erpEndpoints } from "@/lib/api/erpEndpoints";
@@ -69,4 +70,30 @@ export function useChargeRate({
       current = false;
     };
   }, [currency, containerCurrency, containerRate, fromContainer, setRate, setLoading, setManual]);
+}
+
+/** The container's own USD rate, or "" when it was saved without one. */
+export function ownMaterialRate(container: OffloadContainer): string {
+  const currency = container.currencyCode || "USD";
+  return currency === "USD" ? "1" : containerChargeRate(currency, currency, container.fxRateToUsd || "");
+}
+
+/** A container saved without a rate of its own is priced at the rate of the offload date. */
+export function useRateOfOffloadDate(
+  container: OffloadContainer | null | undefined,
+  { currencyCode, offloadDate }: Pick<OffloadFormFields, "currencyCode" | "offloadDate">,
+  setRate: (rate: string) => void
+) {
+  const containerId = container && !ownMaterialRate(container) ? container.id : null;
+  useEffect(() => {
+    if (containerId === null || !offloadDate) return;
+    let current = true;
+    setRate("");
+    void loadChargeRate(currencyCode, "", offloadDate).then((rate) => {
+      if (current) setRate(rate);
+    });
+    return () => {
+      current = false;
+    };
+  }, [containerId, currencyCode, offloadDate, setRate]);
 }

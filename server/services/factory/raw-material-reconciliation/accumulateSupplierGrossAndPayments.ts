@@ -18,7 +18,7 @@ import {
 } from "../voucherEntryCurrency";
 import { amountOf, times } from "./rawMaterialReconciliationHelpers";
 import type { rawMaterialReconciliationStep } from "./rawMaterialReconciliationStep";
-import { isSupplierPaidFreight } from "../../../routes/factory/suppliers/_supplierStatementHelpers";
+import { supplierPaidFreight } from "../../../routes/factory/suppliers/_supplierStatementHelpers";
 import { standingOffloadCharges } from "../post-offload-charge/standingCharges";
 
 type RawMaterialReconciliationStepResult = Awaited<ReturnType<typeof rawMaterialReconciliationStep>>;
@@ -156,7 +156,7 @@ function accumulatePayableContainers(state: RawMaterialReconciliationStepResult)
 
     if (amt) recordGross(state, { supplierId: c.supplierId, cc, amt, source: "container", rowId: c.id }, c);
     // Freight the factory paid itself is not owed to the supplier.
-    const freight = isSupplierPaidFreight(c) ? amountOf(c.freight) : 0;
+    const freight = supplierPaidFreight(c).toNumber();
     if (freight)
       recordGross(
         state,

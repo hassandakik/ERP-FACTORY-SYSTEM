@@ -1,7 +1,7 @@
 [
   {
     "version": "3.45.9",
-    "date": "2026-12-24",
+    "date": "2026-12-25",
     "changes": [
       "Purchase orders: changing the items of an order whose freight is paid by the parent company or your own account now keeps the purchase voucher in balance. Before, every line of the voucher was set to the full total.",
       "Offloading a container in a foreign currency that has no exchange rate now uses the rate of the offload date, and stops if there is none. Before, its goods were priced as if one unit were one dollar.",

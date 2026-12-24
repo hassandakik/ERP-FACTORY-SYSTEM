@@ -9,6 +9,25 @@ import { fmtQty } from "../utils";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
 
+/** Items that were not on the transfer: they leave the location whose stock they were picked from. */
+function addedLines(extraItems: ExtraItem[], detail: TransferDetail, sourceLocationId: unknown) {
+  const sourceLocationName = detail.sourceLocationId
+    ? detail.sourceLocationName
+    : (detail.items[0]?.sourceLocationName ?? detail.sourceLocationName);
+  return extraItems
+    .map((e) => ({ ...e, qty: parseFloat(e.qtyDraft) || 0 }))
+    .filter((e) => e.qty > 0)
+    .map((e) => ({
+      stockItemId: e.stockItemId,
+      stockItemName: e.stockItemName,
+      sourceLocationId,
+      sourceLocationName,
+      originalQuantity: "0",
+      delta: String(e.qty),
+      newQuantity: String(e.qty),
+    }));
+}
+
 export function useEditableTransferDetailState({
   detail,
   posUser,
@@ -206,22 +225,7 @@ export function useEditableTransferDetailState({
       })
       .filter((item) => parseFloat(item.delta) !== 0);
 
-    // Added items leave the location whose stock they were picked from.
-    const addedFromName = detail.sourceLocationId
-      ? detail.sourceLocationName
-      : (myItems[0]?.sourceLocationName ?? detail.sourceLocationName);
-    const newItems = extraItems
-      .map((e) => ({ ...e, qty: parseFloat(e.qtyDraft) || 0 }))
-      .filter((e) => e.qty > 0)
-      .map((e) => ({
-        stockItemId: e.stockItemId,
-        stockItemName: e.stockItemName,
-        sourceLocationId: inventoryLocationId,
-        sourceLocationName: addedFromName,
-        originalQuantity: "0",
-        delta: String(e.qty),
-        newQuantity: String(e.qty),
-      }));
+    const newItems = addedLines(extraItems, detail, inventoryLocationId);
 
     const allItems = [...changedBaseItems, ...newItems];
     if (allItems.length === 0) {

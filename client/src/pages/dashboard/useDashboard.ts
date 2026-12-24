@@ -6,6 +6,9 @@ import { queryClient } from "@/lib/queryClient";
 import type { DashboardCashAccount, PayableAccount } from "./types";
 import { useDashboardData, isGloballyHandled, getErrorMessage } from "./useDashboardData";
 
+/** A payable account is owed while its balance is a credit (negative); money paid in advance is not owed. */
+const amountOwed = (balance: number) => Math.max(0, -balance);
+
 export function useDashboard() {
   const dashboardData = useDashboardData();
   const {
@@ -185,9 +188,8 @@ export function useDashboard() {
       ),
     [displayedCashAccounts]
   );
-  // A payable account is owed while its balance is a credit (negative); money paid in advance is not owed.
   const totalPayable = useMemo(
-    () => dashboardPayableAccounts.reduce((s, a) => s + Math.max(0, -a.balance), 0),
+    () => dashboardPayableAccounts.reduce((s, a) => s + amountOwed(a.balance), 0),
     [dashboardPayableAccounts]
   );
   const netCashPosition = totalAvailable - totalPayable;

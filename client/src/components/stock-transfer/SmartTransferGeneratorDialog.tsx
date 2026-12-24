@@ -89,7 +89,6 @@ export default function SmartTransferGeneratorDialog(props: SmartTransferGenerat
                 <Label>Destination</Label>
                 <Select
                   value={destinationLocationId?.toString() ?? ""}
-                  disabled={previewMutation.isPending}
                   onValueChange={(value) => changeDestination(Number(value))}
                 >
                   <SelectTrigger aria-label="Destination" data-testid="smart-transfer-destination">

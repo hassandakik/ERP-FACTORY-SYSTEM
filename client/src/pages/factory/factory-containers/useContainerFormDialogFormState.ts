@@ -25,8 +25,7 @@ export function useContainerFormDialogFormState(editingContainer: ContainerFormD
   // Hydrating an edit happens after the first render. The FX effect must not
   // apply the previous (usually USD/auto) state over that stored manual rate.
   const skipFxEffectForEditId = useRef<number | null>(null);
-  const { otherChargeLines, setOtherChargeLines, otherChargesLoaded, hasStoredChargeLines } =
-    useOtherChargeLines(editingContainer);
+  const otherCharges = useOtherChargeLines(editingContainer);
 
   const resetForm = () => {
     setFormData(BLANK_FORM);
@@ -148,10 +147,7 @@ export function useContainerFormDialogFormState(editingContainer: ContainerFormD
     setFxRateSource,
     fxEffectiveDate,
     fxIsSuggestion,
-    otherChargeLines,
-    otherChargesLoaded,
-    hasStoredChargeLines,
-    setOtherChargeLines,
+    ...otherCharges,
     resetForm,
   };
 }

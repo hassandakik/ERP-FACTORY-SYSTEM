@@ -26,6 +26,14 @@ export function classificationBadge(classification: PerformanceClassification): 
   }
 }
 
+/** Another destination starts over: the suggested lines were worked out for the old one. */
+const destinationChanger =
+  (form: ReturnType<typeof useSmartTransferGeneratorFormState>) => (destinationLocationId: number) => {
+    if (form.previewMutation.isPending || destinationLocationId === form.destinationLocationId) return;
+    form.setDestinationLocationId(destinationLocationId);
+    form.clearPreview();
+  };
+
 export function useSmartTransferGeneratorDialogState({
   open,
   onOpenChange,
@@ -35,7 +43,6 @@ export function useSmartTransferGeneratorDialogState({
   const {
     toast,
     destinationLocationId,
-    setDestinationLocationId,
     sourceLocationIds,
     setSourceLocationIds,
     targetQuantity,
@@ -49,7 +56,6 @@ export function useSmartTransferGeneratorDialogState({
     categoryIds,
     setCategoryIds,
     preview,
-    setPreview,
     lines,
     setLines,
     expandedLineIds,
@@ -69,15 +75,7 @@ export function useSmartTransferGeneratorDialogState({
     previewMutation,
   } = smartTransferGeneratorFormState;
 
-  /** The suggested lines were worked out for one destination, so another one starts over. */
-  const changeDestination = (id: number) => {
-    if (id === destinationLocationId) return;
-    setDestinationLocationId(id);
-    setPreview(null);
-    setLines([]);
-    setExpandedLineIds(new Set());
-  };
-
+  const changeDestination = destinationChanger(smartTransferGeneratorFormState);
   const toggleSource = (id: number) => {
     if (id === destinationLocationId) return;
     setSourceLocationIds((current) =>

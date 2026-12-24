@@ -9,6 +9,10 @@ export interface AdjEntry {
   type: string;
 }
 
+/** The ledger balance after the manual entries, as the card on screen shows it. */
+const balanceAfterEntries = (ledgerBalance: number | null, netAdj: number, whenUnknown: number) =>
+  ledgerBalance === null ? whenUnknown : ledgerBalance - netAdj;
+
 export function buildAgentCardWaRows(
   {
     openAndPartial,
@@ -41,8 +45,7 @@ export function buildAgentCardWaRows(
   const hasAdj = adjustments.length > 0;
   const waOpenSum = openAndPartial.reduce((s, r) => s + r.remainingAmount, 0);
   const displayBal = ledgerBalance ?? waOpenSum;
-  // The same balance the card on screen shows.
-  const adjustedBal = ledgerBalance === null ? displayBal : ledgerBalance - netAdj;
+  const adjustedBal = balanceAfterEntries(ledgerBalance, netAdj, displayBal);
   const adjIsDebit = adjustedBal >= 0;
   const isReconciledWa = hasAdj && hasBalance && Math.abs(adjustedBal) <= 0.01;
 
@@ -50,7 +53,7 @@ export function buildAgentCardWaRows(
   const waPrepaidRows = activePreviewRows.filter((r) => waPrepaidSet.has(r.id));
   const waRemainingRows = activePreviewRows.filter((r) => !waPrepaidSet.has(r.id));
   const designatedPrepaidSum = waPrepaidRows.reduce((s: number, r) => s + Number(r.dutyFee ?? 0), 0);
-  const waPrepaidBudget = Math.max(0, ledgerBalance === null ? 0 : adjustedBal);
+  const waPrepaidBudget = Math.max(0, balanceAfterEntries(ledgerBalance, netAdj, 0));
   const minOpenRem =
     cbAllOpenPartial.length > 0
       ? Math.min(...cbAllOpenPartial.map((r) => r.remainingAmount).filter((a) => a > 0.01))
@@ -61,10 +64,7 @@ export function buildAgentCardWaRows(
     (designatedPrepaidSum >= waPrepaidBudget - 0.01 ||
       waPrepaidBudget - designatedPrepaidSum <= (isFinite(minOpenRem) ? minOpenRem : 0) ||
       Math.abs(designatedPrepaidSum + netAdj - waPrepaidBudget) <= 1.0);
-  const enhancedRem = allBudgetDesignated
-    ? (agent.offloadedDutyTotal ?? 0) * 2 + 1
-    : // openAndPartial already has the payments' remainder taken off.
-      designatedPrepaidSum;
+  const enhancedRem = allBudgetDesignated ? (agent.offloadedDutyTotal ?? 0) * 2 + 1 : designatedPrepaidSum; // openAndPartial already has the payments' remainder taken off
   let _waEnhRem = enhancedRem;
   const enhancedAllocated = openAndPartial.map((row: ApiAllocatedRow) => {
     const needed = row.remainingAmount;

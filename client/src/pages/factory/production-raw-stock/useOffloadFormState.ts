@@ -10,7 +10,7 @@
 
 import { useEffect } from "react";
 import { factoryApiRequest } from "@/lib/factoryApi";
-import { containerChargeRate, loadChargeRate, useChargeRate } from "./useChargeRate";
+import { containerChargeRate, ownMaterialRate, useChargeRate, useRateOfOffloadDate } from "./useChargeRate";
 import type { OffloadContainer, OffloadSupplierOption } from "./offloadDialogTypes";
 import { useOffloadFormFields } from "./useOffloadFormFields";
 
@@ -71,24 +71,7 @@ export function useOffloadFormState(
     fields,
     estimatedAvgCostKg,
   } = offloadFormFields;
-
-  // A container saved without a rate of its own is priced at the rate of the offload date.
-  const lacksOwnRate =
-    !!selectedContainer &&
-    currencyCode !== "USD" &&
-    !containerChargeRate(currencyCode, currencyCode, selectedContainer.fxRateToUsd || "");
-  useEffect(() => {
-    if (!lacksOwnRate || !fields.offloadDate) return;
-    let current = true;
-    setFxRateToUsd("");
-    void loadChargeRate(currencyCode, "", fields.offloadDate).then((rate) => {
-      if (current) setFxRateToUsd(rate);
-    });
-    return () => {
-      current = false;
-    };
-  }, [lacksOwnRate, selectedContainer?.id, currencyCode, fields.offloadDate, setFxRateToUsd]);
-
+  useRateOfOffloadDate(selectedContainer, fields, setFxRateToUsd);
   useChargeRate({
     currency: freightCurrencyCode,
     containerCurrency: currencyCode,
@@ -155,7 +138,7 @@ export function useOffloadFormState(
 
     const ccy = container.currencyCode || "USD";
     setCurrencyCode(ccy);
-    setFxRateToUsd(ccy === "USD" ? "1" : containerChargeRate(ccy, ccy, container.fxRateToUsd || ""));
+    setFxRateToUsd(ownMaterialRate(container));
     setCostPerKg(container.ratePerKg || "");
     // For PARTIALLY_RECEIVED containers the charges were posted at first offload.
     // Default the received-kg field to the remaining amount instead of the full declared weight.
