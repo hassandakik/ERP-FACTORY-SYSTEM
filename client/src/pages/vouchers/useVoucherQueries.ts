@@ -61,7 +61,7 @@ export function useVoucherQueries({
 
   const { data: supplierSearchResults = [] } = useQuery<Supplier[]>({
     queryKey: [API.suppliers.list.path, "live-search", debouncedAccountSearch, selectedCompany?.id],
-    enabled: loadVoucherAccountData && debouncedAccountSearch.length >= 2 && !!selectedCompany && !isPropertiesCompany,
+    enabled: loadVoucherAccountData && debouncedAccountSearch.length >= 2 && !!selectedCompany,
     staleTime: 30 * 1000,
     queryFn: async () => {
       const res = await fetch(`/api/suppliers?search=${encodeURIComponent(debouncedAccountSearch)}&limit=50`, {
