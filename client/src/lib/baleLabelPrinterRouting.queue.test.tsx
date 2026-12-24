@@ -2,18 +2,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { routeBaleLabelJobs, type LabelPrintJob } from "./baleLabelPrinterRouting";
 import { setLabelBannerCompanyScope } from "./labelBannerCompanyState";
-import { type LabelPdfPrintRequest } from "./zebraPrint";
+import { type LabelPrintRequest } from "./zebraPrint";
+import { enableQualifiedPrinter } from "./baleLabelFastPrintSettings";
+import { QUALIFICATION_ORDER, type QualificationSample } from "./qzPrinterQualification";
 
 const mocks = vi.hoisted(() => ({
   validate: vi.fn(async (_names: string[]) => undefined),
-  build: vi.fn(async (html: string) => html),
-  submit: vi.fn(async (requests: LabelPdfPrintRequest[]) =>
-    Promise.allSettled(
-      requests.map(async (request) => {
-        request.beforeSend?.();
-      })
-    )
-  ),
+  build: vi.fn(async (html: string, _format?: string, _guard?: () => void, _options?: { hybridA4?: boolean }) => html),
+  native: vi.fn(async (_html: string, _guard: () => void): Promise<string | null> => null),
+  submit: vi.fn(async (requests: LabelPrintRequest[]) =>
+    Promise.allSettled(requests.map(async request => { request.beforeSend?.(); }))),
   writeSingle: vi.fn(),
   writePair: vi.fn((paper: Window | null, sticker: Window | null) => !!(paper || sticker)),
   mapping: { paper: "HP", sticker: "Zebra" },
@@ -23,10 +21,10 @@ vi.mock("./zebraPrint", () => ({
   getAssignedPrinter: (role: "paper" | "sticker") => mocks.mapping[role],
   isDualPrinterMode: () => mocks.mode,
   validateDualPrinters: mocks.validate,
-  printLabelPdfs: mocks.submit,
+  printLabelRequests: mocks.submit,
 }));
-vi.mock("./labelHtmlHelpers", () => ({ ensureLabelDesignSlotsForPrint: async () => undefined }));
-vi.mock("./baleLabelPdf", () => ({ buildBaleLabelPdf: mocks.build }));
+vi.mock("./labelHtmlHelpers", () => ({ ensureLabelDesignSlotsForPrint: async () => {} }));
+vi.mock("./baleLabelPdf", () => ({ buildBaleLabelPdf: mocks.build, buildNativeStickerZpl: mocks.native }));
 vi.mock("./baleLabelPrintWindow", () => ({
   writeBaleLabelPair: mocks.writePair,
   writeBaleLabelWindow: mocks.writeSingle,
@@ -52,6 +50,7 @@ function gate() {
 }
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.clear();
   setLabelBannerCompanyScope(1, 1, false);
   mocks.mapping = { paper: "HP", sticker: "Zebra" };
   mocks.mode = true;
@@ -90,10 +89,8 @@ describe("continuous QZ Tray routing and manual fallback", () => {
     accepting.release();
     await vi.waitFor(() => expect(mocks.submit).toHaveBeenCalledTimes(3));
     await vi.waitFor(() => expect(toast).toHaveBeenCalledTimes(3));
-    expect(mocks.submit.mock.calls.map(([requests]) => requests.map((request) => request.pdf))).toEqual([
-      ["1:paper", "1:sticker"],
-      ["2:paper", "2:sticker"],
-      ["3:paper", "3:sticker"],
+    expect(mocks.submit.mock.calls.map(([requests]) => requests.map(request => "pdf" in request ? request.pdf : request.nativeZpl))).toEqual([
+      ["1:paper", "1:sticker"], ["2:paper", "2:sticker"], ["3:paper", "3:sticker"],
     ]);
     expect(open).not.toHaveBeenCalled();
   });
@@ -130,6 +127,25 @@ describe("continuous QZ Tray routing and manual fallback", () => {
     expect(mocks.writeSingle).toHaveBeenCalledTimes(1);
   });
 
+  it("uses only qualified fast paths and falls back to PDF before sending an unsupported native job", async () => {
+    const samples: QualificationSample[] = QUALIFICATION_ORDER.map((variant, index) => ({
+      variant, reference: "TEST-10000" + index, scannedReference: "TEST-10000" + index, qualityConfirmed: true,
+      acknowledgeMs: 100, outputMs: variant === "standard" ? 2000 : 1300,
+    }));
+    enableQualifiedPrinter({ format: "sticker", printer: "Zebra", qualifiedAt: Date.now(), samples });
+    enableQualifiedPrinter({ format: "A4", printer: "HP", qualifiedAt: Date.now(), samples });
+    mocks.native.mockResolvedValueOnce("encoded-native").mockResolvedValueOnce(null);
+    routeBaleLabelJobs(jobs(4), { toast });
+    routeBaleLabelJobs(jobs(5), { toast });
+    await vi.waitFor(() => expect(mocks.submit).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(toast).toHaveBeenCalledTimes(2));
+    expect(mocks.native).toHaveBeenCalledTimes(2);
+    expect(mocks.build.mock.calls[0][3]).toEqual({ hybridA4: true });
+    expect(mocks.submit.mock.calls.map(([requests]) => requests.map(request => "pdf" in request ? request.pdf : request.nativeZpl))).toEqual([
+      ["4:paper", "encoded-native"], ["5:paper", "5:sticker"],
+    ]);
+  });
+
   it("never submits queued old-company data after a company switch", async () => {
     const accepting = gate();
     mocks.submit.mockImplementationOnce(async (requests) => {
@@ -147,9 +163,8 @@ describe("continuous QZ Tray routing and manual fallback", () => {
     // finishes, the old-company batch must have already been discarded.
     routeBaleLabelJobs(jobs(3), { toast });
     await vi.waitFor(() => expect(toast.mock.calls.at(-1)?.[0].title).toBe("Labels sent to assigned printers"));
-    expect(mocks.submit.mock.calls.map(([requests]) => requests.map((request) => request.pdf))).toEqual([
-      ["1:paper", "1:sticker"],
-      ["3:paper", "3:sticker"],
+    expect(mocks.submit.mock.calls.map(([requests]) => requests.map(request => "pdf" in request ? request.pdf : request.nativeZpl))).toEqual([
+      ["1:paper", "1:sticker"], ["3:paper", "3:sticker"],
     ]);
     expect(open).not.toHaveBeenCalled();
   });

@@ -197,6 +197,13 @@ Roles, the access manifest, Permissions V2 and the security posture.
 | [security-privacy.md](security/security-privacy.md) | Authentication, sessions, data handling |
 | [account-security-alerts.md](security/account-security-alerts.md) | Alerts to the account and chosen admins for lockouts, recovery codes, password, passkey and authenticator changes |
 | [two-factor-sign-in.md](security/two-factor-sign-in.md) | Two-step verification for Owner, Admin and Developer accounts: enrolment, recovery codes, resets and keys |
+| [incident-response-plan.md](security/incident-response-plan.md) | Draft security incident plan: roles, severity, containment actions, notification and review |
+| [vulnerability-disclosure-policy.md](security/vulnerability-disclosure-policy.md) | How to report a vulnerability, response targets, scope and safe harbor; published at `/.well-known/security.txt` |
+| [penetration-test-scope.md](security/penetration-test-scope.md) | Draft scope and rules of engagement for an external penetration test |
+| [soc2-readiness.md](security/soc2-readiness.md) | Self-assessment against the SOC 2 common criteria and what the owner needs to do |
+| [security-training-and-access-review.md](security/security-training-and-access-review.md) | Security training and the quarterly privileged-access review procedure |
+| [permissions-v2-enforcement-readiness.md](security/permissions-v2-enforcement-readiness.md) | What `PERMISSIONS_V2_ENFORCEMENT` does, its gates, risks and the recommended order for turning it on |
+| [main-ruleset-require-ci.md](security/main-ruleset-require-ci.md) | Draft `main` ruleset change that requires CI before merging and keeps release recovery working |
 
 ## Engineering — [`engineering/`](engineering/)
 
@@ -273,6 +280,7 @@ Working in the codebase: standards, testing, migrations and the quality programm
 | [module-recomposition-settings-vouchers-offload.md](engineering/module-recomposition-settings-vouchers-offload.md) | The same recomposition for Settings, Vouchers and container offload |
 | [multi-instance.md](engineering/multi-instance.md) | Running more than one server instance: locks, schedulers and realtime |
 | [Phase 5 architecture review](engineering/phase-five/README.md) | Structural review and dependency analysis |
+| [qz-print-fast-formats.md](engineering/qz-print-fast-formats.md) | Faster A4 and native sticker formats for QZ Tray and how a printer qualifies for them |
 | [qz-print-performance.md](engineering/qz-print-performance.md) | How continuous QZ Tray label printing queues jobs, handles failures and was measured |
 | [single-masters.md](engineering/single-masters.md) | One definition per table and the shared supplier master |
 | [code-shape-baseline-exception-20261210.md](engineering/code-shape-baseline-exception-20261210.md) | Function-size maxima raised after the audit merges (for review) |

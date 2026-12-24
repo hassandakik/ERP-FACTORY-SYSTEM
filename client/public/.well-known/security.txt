@@ -1,0 +1,6 @@
+# Vulnerability disclosure for the Dakzo Systems ERP.
+# Policy: docs/security/vulnerability-disclosure-policy.md in the repository below.
+Contact: https://github.com/hassandakik/ERP-FACTORY-SYSTEM/security/advisories/new
+Expires: 2027-12-31T23:59:59Z
+Policy: https://github.com/hassandakik/ERP-FACTORY-SYSTEM/blob/main/docs/security/vulnerability-disclosure-policy.md
+Preferred-Languages: en, ar, fr

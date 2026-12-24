@@ -1,9 +1,40 @@
 [
   {
-    "version": "3.44.7",
+    "version": "3.45.2",
     "date": "2026-12-24",
     "changes": [
       "Editing, suspending, revising or deleting a stock transfer that takes one item from several locations now records every movement in the stock journal, so the transfer can be posted again."
+    ]
+  },
+  {
+    "version": "3.45.1",
+    "date": "2026-12-24",
+    "changes": [
+      "Imported linked purchase rows now reflect their revised landed costs on both companies, including shared carrier invoices. Historical source purchases remain on the original import date; verified adjustment journals stay out of operational Daybook and All Daybook."
+    ]
+  },
+  {
+    "version": "3.45.0",
+    "date": "2026-12-24",
+    "changes": [
+      "Factory QZ Tray adds optional native sticker printing and smaller A4 PDFs while retaining original label layout, priority markings and manual printing fallback.",
+      "Print Settings now compares four physical test prints, verifies each barcode and quality, and enables an accelerated format only if it is consistently faster on that PC. Standard PDF remains active until qualification."
+    ]
+  },
+  {
+    "version": "3.44.8",
+    "date": "2026-12-24",
+    "changes": [
+      "Historical linked PO cost revisions now display the revised total on the original purchase in Daybook and All Daybook. Their technical journals stay in the underlying ledgers and audit history."
+    ]
+  },
+  {
+    "version": "3.44.7",
+    "date": "2026-12-24",
+    "changes": [
+      "Security reports now have a published contact: the ERP serves /.well-known/security.txt, which points to private GitHub security advisories.",
+      "Maintenance: the slower access checks run in their own CI job, so pull request checks finish sooner.",
+      "Maintenance: new security drafts for the owner to review: penetration test scope, disclosure policy, SOC 2 readiness, incident response, training and access review, a Permissions V2 readiness report, and a draft rule that requires CI before merging to main."
     ]
   },
   {
