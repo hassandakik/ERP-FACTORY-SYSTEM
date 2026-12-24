@@ -11,6 +11,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Company } from "@/contexts/CompanyContext";
 import type { Contract } from "@/pages/properties/property-rental/types";
 import { installFakeApi, respond } from "../fakeApi";
 import { fill } from "../pageControls";
@@ -45,7 +46,14 @@ async function openPayment(fields: Partial<Contract> = {}) {
   const save = vi
     .spyOn(capture, "captureOfflineWriteForSignedInUser")
     .mockRejectedValue(Object.assign(new Error("OFFLINE_SAVED_ON_DEVICE"), { name: "OfflineQueued" }));
-  const company = { id: 1, code: "P", name: "Properties", active: true, role: "Admin", companyType: "properties" };
+  const company: Company = {
+    id: 1,
+    code: "P",
+    name: "Properties",
+    active: true,
+    role: "Admin",
+    companyType: "properties",
+  };
   queryClient.clear();
   queryClient.setQueryData(["/api/auth/me"], { id: "u1" });
   const Providers = ({ children }: { children: ReactNode }) => (
