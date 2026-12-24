@@ -1,11 +1,17 @@
 [
   {
-    "version": "3.45.5",
+    "version": "3.45.6",
     "date": "2026-12-24",
     "changes": [
       "Maintenance: the \"No company selected\" reply, the fingerprints used to spot changed data, and the choice of company in 99 more places on Factory pages now each come from one shared place. Nothing you see changes.",
-      "Fixed a typing error in the Price Simulator that stopped the newest version of the app from being built.",
       "Maintenance: repaired the automatic checks for the Christmas header, stock transfer charges and Factory Intelligence pages."
+    ]
+  },
+  {
+    "version": "3.45.5",
+    "date": "2026-12-24",
+    "changes": [
+      "Allow verified additional carrier freight on unreceived historical linked purchase orders, preserving the existing freight creditor, original vouchers and both companies' accounting."
     ]
   },
   {
