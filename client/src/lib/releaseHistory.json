@@ -1,8 +1,19 @@
 [
   {
+    "version": "3.44.6",
+    "date": "2026-12-24",
+    "changes": [
+      "Only a Developer can change the AI provider, because it applies to every company. Admins and Owners still see which provider is in use.",
+      "The Factory stock query's Location filter hides archived locations unless you tick Show archived.",
+      "A user whose role cannot use an admin page now always gets “not allowed”, without learning whether the record they asked for exists."
+    ]
+  },
+  {
     "version": "3.44.5",
     "date": "2026-12-24",
-    "changes": ["Permit an Owner or Developer to add first unpaid carrier freight to a verified historical open Lubumbashi container, keeping original vouchers, other costs and the goods supplier balance unchanged."]
+    "changes": [
+      "Permit an Owner or Developer to add first unpaid carrier freight to a verified historical open Lubumbashi container, keeping original vouchers, other costs and the goods supplier balance unchanged."
+    ]
   },
   {
     "version": "3.44.4",
@@ -15,7 +26,9 @@
   {
     "version": "3.44.3",
     "date": "2026-12-24",
-    "changes": ["Factory Print Settings require an Admin, Owner or Developer; other users need verified privileged credentials to open them. Normal label printing is unchanged."]
+    "changes": [
+      "Factory Print Settings require an Admin, Owner or Developer; other users need verified privileged credentials to open them. Normal label printing is unchanged."
+    ]
   },
   {
     "version": "3.44.2",

@@ -5,10 +5,15 @@ import { setLabelBannerCompanyScope } from "./labelBannerCompanyState";
 import { type LabelPdfPrintRequest } from "./zebraPrint";
 
 const mocks = vi.hoisted(() => ({
-  validate: vi.fn(async (_names: string[]) => {}),
+  validate: vi.fn(async (_names: string[]) => undefined),
   build: vi.fn(async (html: string) => html),
   submit: vi.fn(async (requests: LabelPdfPrintRequest[]) =>
-    Promise.allSettled(requests.map(async request => { request.beforeSend?.(); }))),
+    Promise.allSettled(
+      requests.map(async (request) => {
+        request.beforeSend?.();
+      })
+    )
+  ),
   writeSingle: vi.fn(),
   writePair: vi.fn((paper: Window | null, sticker: Window | null) => !!(paper || sticker)),
   mapping: { paper: "HP", sticker: "Zebra" },
@@ -20,21 +25,29 @@ vi.mock("./zebraPrint", () => ({
   validateDualPrinters: mocks.validate,
   printLabelPdfs: mocks.submit,
 }));
-vi.mock("./labelHtmlHelpers", () => ({ ensureLabelDesignSlotsForPrint: async () => {} }));
+vi.mock("./labelHtmlHelpers", () => ({ ensureLabelDesignSlotsForPrint: async () => undefined }));
 vi.mock("./baleLabelPdf", () => ({ buildBaleLabelPdf: mocks.build }));
 vi.mock("./baleLabelPrintWindow", () => ({
-  writeBaleLabelPair: mocks.writePair, writeBaleLabelWindow: mocks.writeSingle,
+  writeBaleLabelPair: mocks.writePair,
+  writeBaleLabelWindow: mocks.writeSingle,
 }));
 
 const jobs = (id: number): LabelPrintJob[] => [
   { format: "A4", render: () => id + ":paper" },
   { format: "sticker", render: () => id + ":sticker" },
 ];
-const toast = vi.fn((_options: Parameters<NonNullable<NonNullable<Parameters<typeof routeBaleLabelJobs>[1]>["toast"]>>[0]) =>
-  ({ id: "test", dismiss: vi.fn(), update: vi.fn() }));
+const toast = vi.fn(
+  (_options: Parameters<NonNullable<NonNullable<Parameters<typeof routeBaleLabelJobs>[1]>["toast"]>>[0]) => ({
+    id: "test",
+    dismiss: vi.fn(),
+    update: vi.fn(),
+  })
+);
 function gate() {
   let release!: () => void;
-  const promise = new Promise<void>(resolve => { release = resolve; });
+  const promise = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   return { promise, release };
 }
 beforeEach(() => {
@@ -43,17 +56,29 @@ beforeEach(() => {
   mocks.mapping = { paper: "HP", sticker: "Zebra" };
   mocks.mode = true;
 });
-afterEach(() => { setLabelBannerCompanyScope(null, 2, false); vi.restoreAllMocks(); });
+afterEach(() => {
+  setLabelBannerCompanyScope(null, 2, false);
+  vi.restoreAllMocks();
+});
+
+/** The fake submit as first installed, to delegate to after a test's own step. */
+function originalSubmit() {
+  const submit = mocks.submit.getMockImplementation();
+  if (!submit) throw new Error("expected the fake submit implementation");
+  return submit;
+}
 
 describe("continuous QZ Tray routing and manual fallback", () => {
   it("prepares the next batch while the first is accepting, without opening popups or sending out of order", async () => {
     const accepting = gate();
-    const submit = mocks.submit.getMockImplementation()!;
-    mocks.submit.mockImplementationOnce(async requests => {
-      requests.forEach(request => request.beforeSend?.());
-      await accepting.promise;
-      return requests.map(() => ({ status: "fulfilled" as const, value: undefined }));
-    }).mockImplementationOnce(submit);
+    const submit = originalSubmit();
+    mocks.submit
+      .mockImplementationOnce(async (requests) => {
+        requests.forEach((request) => request.beforeSend?.());
+        await accepting.promise;
+        return requests.map(() => ({ status: "fulfilled" as const, value: undefined }));
+      })
+      .mockImplementationOnce(submit);
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     routeBaleLabelJobs(jobs(1), { toast });
     routeBaleLabelJobs(jobs(2), { toast });
@@ -65,18 +90,25 @@ describe("continuous QZ Tray routing and manual fallback", () => {
     accepting.release();
     await vi.waitFor(() => expect(mocks.submit).toHaveBeenCalledTimes(3));
     await vi.waitFor(() => expect(toast).toHaveBeenCalledTimes(3));
-    expect(mocks.submit.mock.calls.map(([requests]) => requests.map(request => request.pdf))).toEqual([
-      ["1:paper", "1:sticker"], ["2:paper", "2:sticker"], ["3:paper", "3:sticker"],
+    expect(mocks.submit.mock.calls.map(([requests]) => requests.map((request) => request.pdf))).toEqual([
+      ["1:paper", "1:sticker"],
+      ["2:paper", "2:sticker"],
+      ["3:paper", "3:sticker"],
     ]);
     expect(open).not.toHaveBeenCalled();
   });
 
   it("retains blocked fallback batches across new submissions and opens only the uncertain unsent sticker manually", async () => {
-    const submit = mocks.submit.getMockImplementation()!;
-    mocks.submit.mockImplementationOnce(async requests => {
-      requests.forEach(request => request.beforeSend?.());
-      return [{ status: "fulfilled", value: undefined }, { status: "rejected", reason: new Error("sticker uncertain") }];
-    }).mockImplementationOnce(submit);
+    const submit = originalSubmit();
+    mocks.submit
+      .mockImplementationOnce(async (requests) => {
+        requests.forEach((request) => request.beforeSend?.());
+        return [
+          { status: "fulfilled", value: undefined },
+          { status: "rejected", reason: new Error("sticker uncertain") },
+        ];
+      })
+      .mockImplementationOnce(submit);
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     routeBaleLabelJobs(jobs(1), { toast });
     routeBaleLabelJobs(jobs(2), { toast });
@@ -84,22 +116,24 @@ describe("continuous QZ Tray routing and manual fallback", () => {
     await vi.waitFor(() => expect(mocks.submit).toHaveBeenCalledTimes(2));
     await vi.waitFor(() => expect(toast.mock.calls.at(-1)?.[0].title).toBe("Print popups blocked"));
     const action = toast.mock.calls.at(-1)?.[0].action;
+    // Radix renders the same onClick supplied by our retry action.
+    const actionProps: unknown = action?.props;
+    const retry = () => (actionProps as { onClick: () => void }).onClick();
     const target = { closed: false } as Window;
     open.mockReturnValue(target);
-    // Radix renders the same onClick supplied by our retry action.
-    (action?.props as { onClick: () => void }).onClick();
+    retry();
     expect(mocks.writePair).not.toHaveBeenCalled();
     expect(mocks.writeSingle).toHaveBeenCalledTimes(1);
     expect(mocks.writeSingle.mock.calls[0][1]()).toBe("1:sticker");
     expect(mocks.writeSingle.mock.calls[0][3]).toEqual({ autoPrint: false });
-    (action?.props as { onClick: () => void }).onClick();
+    retry();
     expect(mocks.writeSingle).toHaveBeenCalledTimes(1);
   });
 
   it("never submits queued old-company data after a company switch", async () => {
     const accepting = gate();
-    mocks.submit.mockImplementationOnce(async requests => {
-      requests.forEach(request => request.beforeSend?.());
+    mocks.submit.mockImplementationOnce(async (requests) => {
+      requests.forEach((request) => request.beforeSend?.());
       await accepting.promise;
       return requests.map(() => ({ status: "fulfilled" as const, value: undefined }));
     });
@@ -113,8 +147,9 @@ describe("continuous QZ Tray routing and manual fallback", () => {
     // finishes, the old-company batch must have already been discarded.
     routeBaleLabelJobs(jobs(3), { toast });
     await vi.waitFor(() => expect(toast.mock.calls.at(-1)?.[0].title).toBe("Labels sent to assigned printers"));
-    expect(mocks.submit.mock.calls.map(([requests]) => requests.map(request => request.pdf))).toEqual([
-      ["1:paper", "1:sticker"], ["3:paper", "3:sticker"],
+    expect(mocks.submit.mock.calls.map(([requests]) => requests.map((request) => request.pdf))).toEqual([
+      ["1:paper", "1:sticker"],
+      ["3:paper", "3:sticker"],
     ]);
     expect(open).not.toHaveBeenCalled();
   });
