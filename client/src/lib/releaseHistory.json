@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.42.5",
+    "date": "2026-12-24",
+    "changes": [
+      "Editing, suspending, revising or deleting a stock transfer that takes one item from several locations now records every movement in the stock journal, so the transfer can be posted again."
+    ]
+  },
+  {
     "version": "3.42.4",
     "date": "2026-12-24",
     "changes": [

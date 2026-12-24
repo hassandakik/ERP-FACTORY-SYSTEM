@@ -20,6 +20,7 @@ import {
   SHELVES,
   startPerpetualInventory,
 } from "./helpers/characterizationStock";
+import { deleteStockTransferVoucher } from "../server/services/stock-transfer-deletion/stockTransferDeletion";
 import { recordWorldQueries } from "./helpers/recordWorldQueries";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { stockSaveSnapshot } from "./helpers/stockSaveSnapshot";
@@ -78,6 +79,17 @@ const manyLines = (itemCount: number): Line[] => [
   ["north", 0, "45.25"],
   ["north", 1, "5.5"],
 ];
+
+/** What the journal says the transfer still holds at each location: nothing once it is suspended or deleted. */
+const openJournal = (w: FactoryWorld, transferId: number) =>
+  w.q(
+    `SELECT stock_item_id, location_id, SUM(quantity_delta) AS quantity
+       FROM canonical_stock_movements
+      WHERE company_id = $1 AND source_type = 'stock-transfer' AND source_id = $2
+      GROUP BY stock_item_id, location_id
+     HAVING SUM(quantity_delta) <> 0`,
+    [w.companyId, String(transferId)]
+  );
 
 describe("stock transfer of many lines", () => {
   it("creates the same rows from several sources, repeated items and missing or short stock", () =>
@@ -145,10 +157,20 @@ describe("stock transfer of many lines", () => {
       expect(await d.snapshot()).toMatchSnapshot("edited");
       await reopenStockTransferAsDraft(w.companyId, voucherId);
       expect(await d.snapshot()).toMatchSnapshot("suspended");
-      // Two sources of one item share a journal key per revision, so the journal of this edit never nets to zero.
-      await expect(finalizeOptionalStockTransfer(w.companyId, voucherId)).rejects.toThrow(
-        /STOCK_TRANSFER_ALREADY_APPLIED_CANONICAL/
-      );
+      expect(await openJournal(w, transferId)).toEqual([]);
+      await finalizeOptionalStockTransfer(w.companyId, voucherId);
+      expect(await d.snapshot()).toMatchSnapshot("posted again");
+    }));
+
+  it("journals every line it brings back when a transfer with several sources and repeated lines is deleted", () =>
+    withFactoryWorld(async (w) => {
+      const d = await depot(w, 10);
+      const created = await w.agent.post("/api/stock-transfer-orders").send(d.order(manyLines(10)));
+      expect(created.status, created.text).toBe(201);
+      const transferId = Number(created.body.transfer.id);
+      expect(await openJournal(w, transferId)).not.toEqual([]);
+      await deleteStockTransferVoucher({ companyId: w.companyId, voucherId: Number(created.body.voucher.id) });
+      expect(await openJournal(w, transferId)).toEqual([]);
     }));
 
   it("suspends and posts again a transfer whose items each come from one source", () =>

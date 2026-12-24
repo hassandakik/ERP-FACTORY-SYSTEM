@@ -170,6 +170,7 @@ async function reverseAppliedTransfer(
       fromLocationId: destinationLocationId,
       toLocationId: item.sourceLocationId,
       leg: { stockItemId: item.stockItemId, quantity, rate },
+      lineId: item.row.id,
     });
   }
 

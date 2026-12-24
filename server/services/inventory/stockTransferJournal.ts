@@ -45,6 +45,19 @@ export interface StockTransferLegEvidence {
   fromLocationId: number;
   toLocationId: number;
   leg: StockTransferJournalLeg;
+  /** The transfer line, for callers that journal stored lines one by one: two lines may move the same item from one source. */
+  lineId?: number;
+}
+
+/**
+ * One transfer may move an item from several sources, so the locations are part
+ * of the key. Without them the second source's movement read as a replay of the
+ * first and was never recorded.
+ */
+function transferLegKey(input: StockTransferLegEvidence): string {
+  const { transferId, revision, phase, leg, fromLocationId, toLocationId, lineId } = input;
+  const key = `${STOCK_TRANSFER_SOURCE_TYPE}:${transferId}:rev${revision}:${phase}:${leg.stockItemId}:${fromLocationId}:${toLocationId}`;
+  return lineId === undefined ? key : `${key}:line:${lineId}`;
 }
 
 /** The journal movement of one leg, or null for a leg that moves nothing. */
@@ -67,7 +80,7 @@ export function stockTransferLegMovement(input: StockTransferLegEvidence): Stock
     source: {
       sourceType: STOCK_TRANSFER_SOURCE_TYPE,
       sourceId: String(input.transferId),
-      idempotencyKey: `${STOCK_TRANSFER_SOURCE_TYPE}:${input.transferId}:rev${input.revision}:${input.phase}:${input.leg.stockItemId}`,
+      idempotencyKey: transferLegKey(input),
     },
     // The journal records what the transfer did. Stock transfers deliberately
     // permit negative inventory, and evidence must not impose a rule the
