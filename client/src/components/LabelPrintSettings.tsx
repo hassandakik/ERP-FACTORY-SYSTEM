@@ -57,6 +57,8 @@ function LabelPrintSettingsDialog({ close }: { close: () => void }) {
     const m = newMode as PrintMode;
     setMode(m);
     setPrintMode(m);
+    if (m === "QZ_DUAL") void import("@/lib/baleLabelWarmup")
+      .then(({ warmFactoryLabelPrinting }) => warmFactoryLabelPrinting()).catch(() => undefined);
   };
 
   const handlePrinterChange = (name: string) => {
