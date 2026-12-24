@@ -118,7 +118,10 @@ export function registerDaybookEntryEditRoutes(app: Express) {
           // ── Synthetic row: backed by a voucher not yet in factory_daybook_entries ──
           // Negative ID means Math.abs(rawEntryId) is the voucher ID.
           const realVoucherId = Math.abs(rawEntryId);
-          const [sourceVoucher] = await db.select().from(vouchers).where(eq(vouchers.id, realVoucherId));
+          const [sourceVoucher] = await db
+            .select()
+            .from(vouchers)
+            .where(and(eq(vouchers.id, realVoucherId), eq(vouchers.companyId, companyId)));
           if (!sourceVoucher) return res.status(404).json({ message: "Source voucher not found" });
           const blockedReason = voucherMutationBlockReason(sourceVoucher);
           if (blockedReason) return res.status(409).json({ message: blockedReason });
