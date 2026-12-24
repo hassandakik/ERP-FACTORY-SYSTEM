@@ -1,6 +1,6 @@
 // Extracted from ./registerSpContainerImportValidateRoutes.ts
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { and, eq, isNull, sql } from "drizzle-orm";
@@ -178,7 +178,7 @@ export function registerSpContainerCreateRoutes(app: Express) {
         };
         const handleConflictResult = handleConflict();
         if (handleConflictResult) return handleConflictResult.value;
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

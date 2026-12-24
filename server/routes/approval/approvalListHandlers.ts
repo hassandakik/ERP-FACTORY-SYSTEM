@@ -1,6 +1,6 @@
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
 import type { Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { listCompanyApprovalRequests, listUserApprovalRequests } from "../../services/approval/approvalRequestLists";
 import { getSessionUserId } from "../../lib/requestContext";
 
@@ -13,7 +13,7 @@ export async function listMyApprovals(req: Request, res: Response) {
     const rows = await listUserApprovalRequests(companyId, userId);
     res.json(rows);
   } catch (e: unknown) {
-    res.status(500).json({ message: getErrorMessage(e) });
+    sendHttpError(res, e);
   }
 }
 
@@ -32,6 +32,6 @@ export async function listCompanyApprovals(req: Request, res: Response) {
     );
     res.json(rows);
   } catch (e: unknown) {
-    res.status(500).json({ message: getErrorMessage(e) });
+    sendHttpError(res, e);
   }
 }

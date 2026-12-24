@@ -1,5 +1,6 @@
+import { parseId } from "../../lib/parseId";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
@@ -25,11 +26,6 @@ function resolveErpContainerCompanyId(req: import("express").Request): number | 
   return Number.isInteger(companyId) && companyId > 0 ? companyId : null;
 }
 
-function parsePositiveId(raw: unknown): number | null {
-  const value = Number(raw);
-  return Number.isInteger(value) && value > 0 ? value : null;
-}
-
 // Match the main ERP container detail: a Properties-owned physical container
 // may be visible in its active linked destination. Keep all document/freight
 // rows and payments scoped to the selected company, not the physical owner.
@@ -52,7 +48,7 @@ export function registerFactoryContainerReadAccessRoutes(app: Express) {
   app.get("/api/factory/containers/:containerId/documents", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveErpContainerCompanyId(req);
-      const containerId = parsePositiveId(req.params.containerId);
+      const containerId = parseId(req.params.containerId);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       if (!containerId) return res.status(400).json({ message: "Invalid container ID" });
       if (!(await canReadErpContainer(containerId, companyId))) {
@@ -85,14 +81,14 @@ export function registerFactoryContainerReadAccessRoutes(app: Express) {
         },
       });
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 
   app.get("/api/factory/containers/:containerId/freight", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveErpContainerCompanyId(req);
-      const containerId = parsePositiveId(req.params.containerId);
+      const containerId = parseId(req.params.containerId);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       if (!containerId) return res.status(400).json({ message: "Invalid container ID" });
       if (!(await canReadErpContainer(containerId, companyId))) {
@@ -134,7 +130,7 @@ export function registerFactoryContainerReadAccessRoutes(app: Express) {
         })
       );
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 }

@@ -30,6 +30,7 @@ export function SpreadsheetContents({ view }: { view: SackContentsView }) {
           className="max-w-sm"
           type="file"
           accept=".xlsx,.csv"
+          aria-label={t("retail.retailSackContentsPreview.importItemsFromExcel")}
           disabled={editLocked}
           onChange={(e) => {
             const input = e.target.files?.[0];
@@ -46,18 +47,7 @@ export function SpreadsheetContents({ view }: { view: SackContentsView }) {
             {file.rows.reduce((sum, r) => sum + r.quantity, 0)}{" "}
             {tNode("retail.retailSackContentsPreview.piecesInvalid", { count: invalid.length })}
           </p>
-          {invalid.length > 0 && (
-            <div role="alert" className="text-sm text-destructive max-h-40 overflow-auto">
-              {invalid.map((r) => (
-                <p key={r.rowNumber}>
-                  {tNode("retail.retailSackContentsPreview.excelRow", {
-                    rowNumber: r.rowNumber,
-                    errors: r.errors.join("; "),
-                  })}
-                </p>
-              ))}
-            </div>
-          )}
+          {invalid.length > 0 && <InvalidRows rows={invalid} />}
           <PreviewRows file={file} />
           {file.rows.length > 50 && (
             <p className="text-xs">{t("retail.retailSackContentsPreview.showingFirst50RowsAllValid")}</p>
@@ -83,6 +73,21 @@ export function SpreadsheetContents({ view }: { view: SackContentsView }) {
         </>
       )}
     </section>
+  );
+}
+function InvalidRows({ rows }: { rows: SackContentsView["invalid"] }) {
+  const { tNode } = useModuleTranslation(retailCatalog);
+  return (
+    <div role="alert" className="text-sm text-destructive max-h-40 overflow-auto">
+      {rows.map((r) => (
+        <p key={r.rowNumber}>
+          {tNode("retail.retailSackContentsPreview.excelRow", {
+            rowNumber: r.rowNumber,
+            errors: r.errors.join("; "),
+          })}
+        </p>
+      ))}
+    </div>
   );
 }
 function PreviewRows({ file }: { file: NonNullable<SackContentsView["file"]> }) {

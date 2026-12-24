@@ -7,7 +7,7 @@
  * second, later registration elsewhere would simply never be reached.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import {
@@ -150,7 +150,7 @@ export function registerPosPriceListRoutes(app: Express) {
 
       res.json({ masters: masterLocations, items: result });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

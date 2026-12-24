@@ -131,7 +131,8 @@ function noteCosts(context: ReportContext, model: ProfitModel) {
   const missing = totals.parts
     .filter((part) => part.source === "missing")
     .map((part) => EXPENSE_KIND_LABELS[part.kind]);
-  if (totals.labor.source === "missing") missing.unshift("Labor");
+  if (totals.labor.source === "missing")
+    warn(context, "missing_labor", "Labor is not in the cost because no attendance or payroll covers the period.");
   if (missing.length > 0)
     warn(
       context,

@@ -4,9 +4,6 @@ import { apiRequest } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
 
 interface StockEntryHistoryMutationsInput {
-  fromActive: boolean;
-  fromDate: string;
-  today: string;
   setEditingDateKey: (key: string | null) => void;
 }
 
@@ -14,16 +11,7 @@ function errorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
 }
 
-function wasHandledGlobally(error: unknown) {
-  return typeof error === "object" && error !== null && "_handledGlobally" in error;
-}
-
-export function useStockEntryHistoryMutations({
-  fromActive,
-  fromDate,
-  today,
-  setEditingDateKey,
-}: StockEntryHistoryMutationsInput) {
+export function useStockEntryHistoryMutations({ setEditingDateKey }: StockEntryHistoryMutationsInput) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -69,25 +57,5 @@ export function useStockEntryHistoryMutations({
     },
   });
 
-  const sendWorkerPdfWaMutation = useMutation({
-    mutationFn: async () => {
-      const response = await apiRequest("POST", "/api/factory/bales/send-worker-pdf-whatsapp", {
-        date: fromActive ? fromDate : today,
-      });
-      if (!response.ok) {
-        const body: { message?: string } = await response.json();
-        throw new Error(body.message || "Send failed");
-      }
-      return response.json();
-    },
-    onSuccess: () => {
-      toast({ title: "Sent", description: "Worker PDF sent to production WhatsApp group." });
-    },
-    onError: (error: unknown) => {
-      if (wasHandledGlobally(error)) return;
-      toast({ title: "Send failed", description: errorMessage(error, "Send failed"), variant: "destructive" });
-    },
-  });
-
-  return { updateDateMutation, bulkAssignMutation, sendWorkerPdfWaMutation };
+  return { updateDateMutation, bulkAssignMutation };
 }

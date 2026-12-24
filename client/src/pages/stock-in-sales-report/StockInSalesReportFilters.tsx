@@ -4,7 +4,6 @@ import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { activationProps } from "@/lib/keyboardActivation";
 
 export function MultiSelectFilter<T extends { id: number; name: string }>({
   label,
@@ -31,33 +30,36 @@ export function MultiSelectFilter<T extends { id: number; name: string }>({
           <ChevronDown className="h-3 w-3" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-56 p-2" align="start">
+      <PopoverContent className="w-56 p-2" align="start" aria-label={label}>
         <div className="max-h-72 space-y-1 overflow-y-auto">
-          <div
-            className="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 hover-elevate"
-            {...activationProps(() => onChange([]), { role: null })}
-            data-testid={`${testId}-all`}
-          >
-            <Checkbox checked={selectedIds.length === 0} className="pointer-events-none h-4 w-4" />
+          <label className="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 hover-elevate">
+            <Checkbox
+              checked={selectedIds.length === 0}
+              onCheckedChange={() => onChange([])}
+              className="h-4 w-4"
+              data-testid={`${testId}-all`}
+            />
             <span className="text-sm font-medium">All {label}</span>
-          </div>
+          </label>
           <div className="my-1 border-t" />
           {items.map((item) => {
             const id = String(item.id);
             const selected = selectedIds.includes(id);
             return (
-              <div
+              <label
                 key={item.id}
                 className="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 hover-elevate"
-                {...activationProps(
-                  () => onChange(selected ? selectedIds.filter((value) => value !== id) : [...selectedIds, id]),
-                  { role: null }
-                )}
-                data-testid={`${testId}-option-${item.id}`}
               >
-                <Checkbox checked={selected} className="pointer-events-none h-4 w-4" />
+                <Checkbox
+                  checked={selected}
+                  onCheckedChange={() =>
+                    onChange(selected ? selectedIds.filter((value) => value !== id) : [...selectedIds, id])
+                  }
+                  className="h-4 w-4"
+                  data-testid={`${testId}-option-${item.id}`}
+                />
                 <span className="text-sm">{item.name}</span>
-              </div>
+              </label>
             );
           })}
           {items.length === 0 && <p className="px-2 py-3 text-xs text-muted-foreground">No options available</p>}

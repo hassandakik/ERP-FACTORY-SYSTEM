@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { EXPECTED_CLIENT_RESPONSE_CODES, markExpectedClientResponse } from "../../../../lib/expectedClientResponse";
 import { requireAuth } from "../../../../auth";
@@ -14,6 +14,7 @@ import { validateOrderBaleScanRequest } from "./validateOrderBaleScanRequest";
 import { recordOrderBaleScan } from "./recordOrderBaleScan";
 import { z } from "zod";
 import { emptyQuery, idParams, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
+import { orderAnswer } from "../bookingInfo";
 
 // The loading, invoice-create and Priority Scan screens send these. The
 // handler String()s scanCode and parseInts locationId, and keeps its own
@@ -76,7 +77,7 @@ function registerOrderBaleScanRoute(app: Express) {
         if (orderBaleScan.done) return orderBaleScan.value;
       } catch (error: unknown) {
         logger.error("Error adding bale to order:", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -122,17 +123,19 @@ async function finishOrderBaleScan(
 
   return {
     done: true as const,
-    value: res.json({
-      compactBaleScan: true,
-      orderId,
-      order: {
-        ...order,
-        ...result.totals,
-      },
-      bale: result.bale,
-      line: result.line,
-      totals: result.totals,
-      priorityScanAdvance,
-    }),
+    value: res.json(
+      orderAnswer(req.session, {
+        compactBaleScan: true,
+        orderId,
+        order: {
+          ...order,
+          ...result.totals,
+        },
+        bale: result.bale,
+        line: result.line,
+        totals: result.totals,
+        priorityScanAdvance,
+      })
+    ),
   };
 }

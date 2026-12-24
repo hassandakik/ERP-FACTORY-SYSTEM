@@ -111,6 +111,15 @@ vi.mock("../server/routes/helpers/companyOwnership", () => ({
 }));
 vi.mock("../server/storage/inventoryRowLock", () => ({
   lockInventoryRow: harness.lockInventoryRow,
+  lockInventoryRows: async (tx: unknown, keys: Array<{ locationId: number; stockItemId: number }>) =>
+    new Map(
+      await Promise.all(
+        keys.map(
+          async ({ locationId, stockItemId }) =>
+            [`${locationId}:${stockItemId}`, await harness.lockInventoryRow(tx, locationId, stockItemId)] as const
+        )
+      )
+    ),
 }));
 vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
 vi.mock("../server/lib/dateUtils", () => ({ getClientDate: () => "2026-08-11" }));

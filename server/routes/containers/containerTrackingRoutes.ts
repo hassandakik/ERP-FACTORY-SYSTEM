@@ -1,4 +1,4 @@
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import type { Express } from "express";
 import { db } from "../../db";
 import { requireAuth, requireNonPOS } from "../../auth";
@@ -171,7 +171,7 @@ export function registerContainerTrackingRoutes(app: Express) {
           durationMs: Date.now() - _t,
           error,
         });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

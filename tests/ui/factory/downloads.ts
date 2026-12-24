@@ -69,6 +69,7 @@ export function capturePrints(blocked = false): string[] {
   vi.spyOn(window, "open").mockImplementation(() => {
     if (blocked) return null;
     const frame = document.createElement("iframe");
+    frame.title = "Print window";
     document.body.append(frame);
     const target = frame.contentWindow;
     if (!target) return null;
@@ -76,7 +77,10 @@ export function capturePrints(blocked = false): string[] {
       pages.push(html);
     });
     target.focus = () => undefined;
-    target.print = () => frame.remove();
+    target.print = () => {
+      target.dispatchEvent(new Event("afterprint"));
+      frame.remove();
+    };
     return target;
   });
   return pages;

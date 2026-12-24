@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format";
 import SpPOImport from "./SpPOImport";
 import PropertiesIntercompanyPOImport from "./PropertiesIntercompanyPOImport";
 import { PageHeader } from "@/components/PageHeader";
@@ -8,7 +9,7 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/compon
 import { useCompany } from "@/contexts/CompanyContext";
 import { CheckCircle, XCircle, Download } from "lucide-react";
 
-import { formatCurrency, type POImportItem, type POImportContainer } from "./poImportShared";
+import { type POImportItem, type POImportContainer } from "./poImportShared";
 import { ErpPOImportSection, useErpPOImportState } from "./useErpPOImportState";
 import { ErpPOImportCardSection } from "./ErpPOImportCardSection";
 import { OfflineReviewDraftControls } from "@/components/OfflineReviewDraftControls";
@@ -171,14 +172,14 @@ function ErpPOImport() {
                         <TableRow key={itemIdx}>
                           <TableCell>{item.poNumber}</TableCell>
                           <TableCell>{item.itemName || item.barcode || "Unmatched item"}</TableCell>
-                          <TableCell className="text-end">{formatCurrency(Number(item.quantity))}</TableCell>
+                          <TableCell className="text-end">{formatNumber(Number(item.quantity))}</TableCell>
                           <TableCell className="text-end">
                             {priceSymbol}
-                            {formatCurrency(Number(item.rate))}
+                            {formatNumber(Number(item.rate))}
                           </TableCell>
                           <TableCell className="text-end font-medium">
                             {priceSymbol}
-                            {formatCurrency(Number(item.lineTotal))}
+                            {formatNumber(Number(item.lineTotal))}
                           </TableCell>
                         </TableRow>
                       ))}
@@ -191,7 +192,7 @@ function ErpPOImport() {
                     <p className="text-sm text-muted-foreground">Items Total</p>
                     <p className="text-lg font-semibold">
                       {priceSymbol}
-                      {formatCurrency(Number(container.itemsTotal))}
+                      {formatNumber(Number(container.itemsTotal))}
                     </p>
                   </div>
                   {Number(container.charges.freight) > 0 && (
@@ -199,7 +200,7 @@ function ErpPOImport() {
                       <p className="text-sm text-muted-foreground">Freight</p>
                       <p className="text-lg font-semibold">
                         {priceSymbol}
-                        {formatCurrency(Number(container.charges.freight))}
+                        {formatNumber(Number(container.charges.freight))}
                       </p>
                     </div>
                   )}
@@ -208,7 +209,7 @@ function ErpPOImport() {
                       <p className="text-sm text-muted-foreground">Surcharge</p>
                       <p className="text-lg font-semibold">
                         {priceSymbol}
-                        {formatCurrency(Number(container.charges.surcharge))}
+                        {formatNumber(Number(container.charges.surcharge))}
                       </p>
                     </div>
                   )}
@@ -217,7 +218,7 @@ function ErpPOImport() {
                       <p className="text-sm text-muted-foreground">Fumigation</p>
                       <p className="text-lg font-semibold">
                         {priceSymbol}
-                        {formatCurrency(Number(container.charges.fumigation))}
+                        {formatNumber(Number(container.charges.fumigation))}
                       </p>
                     </div>
                   )}
@@ -226,7 +227,7 @@ function ErpPOImport() {
                       <p className="text-sm text-muted-foreground">Discount</p>
                       <p className="text-lg font-semibold text-destructive-soft-foreground">
                         -{priceSymbol}
-                        {formatCurrency(Number(container.charges.discount))}
+                        {formatNumber(Number(container.charges.discount))}
                       </p>
                     </div>
                   )}
@@ -235,7 +236,7 @@ function ErpPOImport() {
                       <p className="text-sm text-muted-foreground">Document Charges</p>
                       <p className="text-lg font-semibold">
                         {priceSymbol}
-                        {formatCurrency(Number(container.charges.documentCharges))}
+                        {formatNumber(Number(container.charges.documentCharges))}
                       </p>
                     </div>
                   )}
@@ -243,7 +244,7 @@ function ErpPOImport() {
                     <p className="text-sm text-muted-foreground">Grand Total</p>
                     <p className="text-xl font-bold">
                       {priceSymbol}
-                      {formatCurrency(Number(container.grandTotal))}
+                      {formatNumber(Number(container.grandTotal))}
                     </p>
                   </div>
                 </div>

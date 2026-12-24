@@ -1,6 +1,6 @@
 // Extracted from ./statsReportsRoutes.ts to keep that module under the source-size cap.
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import {
   addInventoryValues,
   divideInventoryValues,
@@ -85,7 +85,7 @@ export function registerSalesAndStockMovementReportRoutes(app: Express) {
         },
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -163,7 +163,7 @@ export function registerSalesAndStockMovementReportRoutes(app: Express) {
         },
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

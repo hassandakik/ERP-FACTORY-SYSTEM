@@ -76,6 +76,10 @@ export function DashboardFinancePanelSection({
   | "totalAvailable"
   | "totalPayable"
 >) {
+  const payableAccountName =
+    selectedPayableAccountId > 0
+      ? availablePayableAccounts.find((acc) => acc.accountId === selectedPayableAccountId)?.name || "Select account..."
+      : "Search accounts...";
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 lg:divide-x">
       {/* ─── Available ─── */}
@@ -119,7 +123,9 @@ export function DashboardFinancePanelSection({
               </DialogHeader>
               <div className="space-y-4">
                 <div>
-                  <label className="text-sm font-medium mb-2 block">Account</label>
+                  <label htmlFor="dashboard-payable-account" className="text-sm font-medium mb-2 block">
+                    Account
+                  </label>
                   <Popover open={payableComboboxOpen} onOpenChange={setPayableComboboxOpen}>
                     <PopoverTrigger asChild>
                       <Button
@@ -127,12 +133,10 @@ export function DashboardFinancePanelSection({
                         role="combobox"
                         aria-expanded={payableComboboxOpen}
                         className="w-full justify-between"
+                        id="dashboard-payable-account"
                         data-testid="select-payable-account"
                       >
-                        {selectedPayableAccountId > 0
-                          ? availablePayableAccounts.find((acc) => acc.accountId === selectedPayableAccountId)?.name ||
-                            "Select account..."
-                          : "Search accounts..."}
+                        {payableAccountName}
                         <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
                       </Button>
                     </PopoverTrigger>
@@ -167,13 +171,7 @@ export function DashboardFinancePanelSection({
                   </Popover>
                 </div>
                 <Button
-                  onClick={() => {
-                    if (selectedPayableAccountId > 0) {
-                      addPayableAccountMutation.mutate({
-                        accountId: selectedPayableAccountId,
-                      });
-                    }
-                  }}
+                  onClick={() => addPayableAccountMutation.mutate({ accountId: selectedPayableAccountId })}
                   disabled={selectedPayableAccountId === 0 || addPayableAccountMutation.isPending}
                   className="w-full"
                   data-testid="button-save-payable-account"

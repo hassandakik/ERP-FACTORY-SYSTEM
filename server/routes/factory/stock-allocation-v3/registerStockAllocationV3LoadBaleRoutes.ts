@@ -3,7 +3,7 @@ import { operationalLocationAllowed, BEIRUT_PORT_ONLY_MESSAGE } from "@shared/fa
 // Extracted from ./factoryStockAllocationV3Routes.ts
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { factoryV3Loads, factoryV3LoadBales, factoryBales } from "@shared/schema";
@@ -202,7 +202,7 @@ export function registerStockAllocationV3LoadBaleRoutes(app: Express) {
 
         res.status(201).json({ ...added, baleStatus: bale.status });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -239,7 +239,7 @@ export function registerStockAllocationV3LoadBaleRoutes(app: Express) {
 
         res.json({ ok: true });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );

@@ -23,7 +23,9 @@ export function EmployeeCrudDialogs({ records, groups, employeeGroups, employeeS
     setCreateEmployeeDialogOpen,
     createEmployeeForm,
     createEmployeeMutation,
-    deleteConflict, setDeleteConflict, handleForceDeleteEmployee,
+    deleteConflict,
+    setDeleteConflict,
+    handleForceDeleteEmployee,
   } = records;
   const {
     createGroupDialogOpen,
@@ -165,7 +167,7 @@ export function EmployeeCrudDialogs({ records, groups, employeeGroups, employeeS
           </DialogHeader>
           <div className="space-y-3 max-h-96 overflow-y-auto">
             {(employeeStaff || []).map((worker) => {
-              const isMember = groupMembers.some((m) => m.id === worker.id);
+              const isMember = groupMembers.some((m) => m.employeeId === worker.id);
               return (
                 <div key={worker.id} className="flex items-center gap-2 p-2 rounded-sm border">
                   <Checkbox
@@ -174,15 +176,9 @@ export function EmployeeCrudDialogs({ records, groups, employeeGroups, employeeS
                     disabled={!recordChanges.allowed}
                     title={recordChanges.reason ?? undefined}
                     onCheckedChange={(checked) => {
-                      if (!recordChanges.allowed) return;
-                      if (checked && selectedGroupForMembers) {
-                        addWorkerToGroupMutation.mutate({ groupId: selectedGroupForMembers.id, employeeId: worker.id });
-                      } else if (!checked && selectedGroupForMembers) {
-                        removeWorkerFromGroupMutation.mutate({
-                          groupId: selectedGroupForMembers.id,
-                          employeeId: worker.id,
-                        });
-                      }
+                      if (!recordChanges.allowed || !selectedGroupForMembers) return;
+                      const change = checked ? addWorkerToGroupMutation : removeWorkerFromGroupMutation;
+                      change.mutate({ groupId: selectedGroupForMembers.id, employeeId: worker.id });
                     }}
                     data-testid={`checkbox-worker-${worker.id}`}
                   />

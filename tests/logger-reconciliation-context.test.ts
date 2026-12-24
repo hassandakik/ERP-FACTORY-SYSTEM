@@ -89,3 +89,13 @@ describe("reconciliation pretty-log context", () => {
     expect(line).toContain("[MaxDepth]");
   });
 });
+
+describe("page speed report pretty-log context", () => {
+  it("prints the measured page and values, not only the message", () => {
+    const line = pretty({ page: "/vouchers/:id", navigationType: "reload", LCP: 2141, INP: 80, CLS: 0.03, TTFB: 310 });
+    expect(line).toContain("page=/vouchers/:id");
+    expect(line).toContain("navigationType=reload");
+    expect(line).toContain("LCP=2141");
+    expect(line).toContain("CLS=0.03");
+  });
+});

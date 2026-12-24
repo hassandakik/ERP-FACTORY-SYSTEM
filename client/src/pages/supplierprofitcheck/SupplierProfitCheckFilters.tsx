@@ -39,7 +39,7 @@ export function SupplierProfitCheckFilters({ model }: { model: ProfitModel }) {
             <ChevronDown className="w-3.5 h-3.5 ms-auto opacity-60" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-52 p-2" align="start">
+        <PopoverContent className="w-52 p-2" align="start" aria-label="Filter by Status">
           <div className="flex items-center justify-between mb-2 pb-1.5 border-b">
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               Filter by Status
@@ -84,7 +84,7 @@ export function SupplierProfitCheckFilters({ model }: { model: ProfitModel }) {
             <Columns className="w-3.5 h-3.5" /> Columns
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-56 p-2" align="start">
+        <PopoverContent className="w-56 p-2" align="start" aria-label="Columns">
           <div className="flex items-center justify-between mb-2 pb-1.5 border-b">
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Columns</span>
             <Button

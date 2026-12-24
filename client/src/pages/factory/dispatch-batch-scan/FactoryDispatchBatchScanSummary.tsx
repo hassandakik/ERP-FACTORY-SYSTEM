@@ -1,7 +1,8 @@
 // Extracted from ./FactoryDispatchBatchScan.tsx
+import { formatNumber } from "@/lib/format";
 import { Card, CardContent } from "@/components/ui/card";
 import { CheckCircle, AlertTriangle, Package, Scale, DollarSign } from "lucide-react";
-import { FactoryDispatchBatchScanSection, fmt } from "./useFactoryDispatchBatchScanState";
+import { FactoryDispatchBatchScanSection } from "./useFactoryDispatchBatchScanState";
 import { FactoryDispatchBatchScannedBales } from "./FactoryDispatchBatchScannedBales";
 import {
   FactoryDispatchBatchScanProformaSidebar,
@@ -83,7 +84,7 @@ export function FactoryDispatchBatchScanSummary({
                   <Scale className="w-3.5 h-3.5" /> Total Weight (kg)
                 </div>
                 <p className="text-2xl font-bold" data-testid="text-scan-weight">
-                  {fmt(totalWeight)}
+                  {formatNumber(totalWeight)}
                 </p>
               </CardContent>
             </Card>
@@ -93,7 +94,7 @@ export function FactoryDispatchBatchScanSummary({
                   <DollarSign className="w-3.5 h-3.5" /> Est. Value
                 </div>
                 <p className="wrap-break-word text-2xl font-bold" data-testid="text-scan-value">
-                  {batch.currency} {fmt(totalAmount)}
+                  {batch.currency} {formatNumber(totalAmount)}
                 </p>
               </CardContent>
             </Card>

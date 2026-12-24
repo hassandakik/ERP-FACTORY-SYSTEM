@@ -1,6 +1,6 @@
 // Extracted from ./rawStockAdjRoutes.ts to keep that module under the source-size cap.
 import { parseId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { withFactoryValuationEventTx } from "../../../services/factory/factoryStockValueEvents";
 import { logger } from "../../../lib/logger";
 import type { Express, Request, Response } from "express";
@@ -17,7 +17,10 @@ import {
 } from "@shared/schema";
 import { and, desc, eq, ilike, isNull, sql } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
+import {
+  retireVouchersTx,
+  sessionRetirementActor,
+} from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { ZERO } from "./registerRawStockAdjustmentReadRoutes";
 import { registerRawStockAdjustmentCreateRoute } from "./registerRawStockAdjustmentCreateRoute";
 
@@ -147,7 +150,7 @@ export function registerRawStockAdjustmentDeleteRoute(app: Express) {
         res.json({ success: true });
       } catch (error: unknown) {
         logger.error("Error deleting raw stock adjustment:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

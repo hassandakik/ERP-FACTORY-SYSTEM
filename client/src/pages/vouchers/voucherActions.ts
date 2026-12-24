@@ -1,3 +1,4 @@
+import { currencyCell } from "./voucherMoney";
 import { exportFileName } from "@/lib/exportFile";
 import { format } from "date-fns";
 import { exportOperationalWorkbook } from "@/lib/operationalExcelExport";
@@ -22,9 +23,39 @@ interface ExportParams {
   activeTab: string;
   toast: (opts: { title: string; description?: string; variant?: "destructive" | "default" }) => void;
   detailed: boolean;
+  /** The currency the amounts are in; named in its own column unless it is USD. */
+  currency?: string;
 }
 
-export async function exportVoucherHelper({ formData, activeTab, toast, detailed }: ExportParams) {
+type ExportColumns = Parameters<typeof exportOperationalWorkbook>[0]["sheets"][number]["columns"];
+
+const currencyColumn = (currency: string): ExportColumns =>
+  currency === "USD" ? [] : [{ key: "Currency", header: "Currency", width: 12 }];
+
+const detailedColumns = (currency: string): ExportColumns => [
+  { key: "Voucher Type", header: "Voucher Type", width: 18 },
+  { key: "Date", header: "Date", width: 17 },
+  { key: "Pay From/Receive In", header: "Pay From/Receive In", width: 26 },
+  { key: "Account", header: "Account", width: 30 },
+  { key: "Account Type", header: "Account Type", width: 20 },
+  { key: "Amount", header: "Amount", type: "money", width: 18 },
+  ...currencyColumn(currency),
+  { key: "Notes", header: "Notes", width: 40 },
+  { key: "Optional", header: "Optional", width: 12 },
+];
+
+const summaryColumns = (currency: string): ExportColumns => [
+  { key: "Voucher Type", header: "Voucher Type", width: 18 },
+  { key: "Date", header: "Date", width: 17 },
+  { key: "Pay From/Receive In", header: "Pay From/Receive In", width: 26 },
+  { key: "Total Amount", header: "Total Amount", type: "money", width: 18 },
+  ...currencyColumn(currency),
+  { key: "Number of Entries", header: "Number of Entries", type: "integer", width: 20 },
+  { key: "Notes", header: "Notes", width: 40 },
+  { key: "Optional", header: "Optional", width: 12 },
+];
+
+export async function exportVoucherHelper({ formData, activeTab, toast, detailed, currency = "USD" }: ExportParams) {
   const voucherType = activeTab === "payment" ? "Payment" : "Receipt";
   const voucherDate = formData.voucherDate
     ? format(formData.voucherDate, "yyyy-MM-dd")
@@ -50,6 +81,7 @@ export async function exportVoucherHelper({ formData, activeTab, toast, detailed
       Account: entry.accountName || "",
       "Account Type": entry.accountType || "",
       Amount: parseFloat(entry.amount),
+      ...currencyCell(currency),
       Notes: formData.notes || "",
       Optional: formData.optional ? "Yes" : "No",
     }));
@@ -60,16 +92,7 @@ export async function exportVoucherHelper({ formData, activeTab, toast, detailed
       sheets: [
         {
           name: voucherType + " Detailed",
-          columns: [
-            { key: "Voucher Type", header: "Voucher Type", width: 18 },
-            { key: "Date", header: "Date", width: 17 },
-            { key: "Pay From/Receive In", header: "Pay From/Receive In", width: 26 },
-            { key: "Account", header: "Account", width: 30 },
-            { key: "Account Type", header: "Account Type", width: 20 },
-            { key: "Amount", header: "Amount", type: "money", width: 18 },
-            { key: "Notes", header: "Notes", width: 40 },
-            { key: "Optional", header: "Optional", width: 12 },
-          ],
+          columns: detailedColumns(currency),
           rows: exportData,
         },
       ],
@@ -82,6 +105,7 @@ export async function exportVoucherHelper({ formData, activeTab, toast, detailed
         Date: voucherDate,
         "Pay From/Receive In": formData.paymentAccountName || "",
         "Total Amount": total,
+        ...currencyCell(currency),
         "Number of Entries": validEntries.length,
         Notes: formData.notes || "",
         Optional: formData.optional ? "Yes" : "No",
@@ -94,15 +118,7 @@ export async function exportVoucherHelper({ formData, activeTab, toast, detailed
       sheets: [
         {
           name: voucherType + " Summary",
-          columns: [
-            { key: "Voucher Type", header: "Voucher Type", width: 18 },
-            { key: "Date", header: "Date", width: 17 },
-            { key: "Pay From/Receive In", header: "Pay From/Receive In", width: 26 },
-            { key: "Total Amount", header: "Total Amount", type: "money", width: 18 },
-            { key: "Number of Entries", header: "Number of Entries", type: "integer", width: 20 },
-            { key: "Notes", header: "Notes", width: 40 },
-            { key: "Optional", header: "Optional", width: 12 },
-          ],
+          columns: summaryColumns(currency),
           rows: exportData,
         },
       ],

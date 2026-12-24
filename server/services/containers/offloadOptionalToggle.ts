@@ -37,20 +37,22 @@
  * durable financial-operation boundary so an identical retransmission replays
  * the recorded response and the canonical stock journal sees one movement key.
  */
+import { utcToday } from "../../lib/dateUtils";
 import { randomUUID } from "node:crypto";
 import Decimal from "decimal.js";
 import { and, eq, inArray, isNull, like, or } from "drizzle-orm";
 
-import { containerOffloadItems, containerOffloads, containers, vouchers } from "@shared/schema";
-import { adjustInventory, receiveInventoryAtValue, reverseInventoryByExactValue } from "../../inventoryHelper";
+import { containerOffloads, containers, vouchers } from "@shared/schema";
 import { MoneyDecimal, toMoney } from "../../lib/money";
-import { createDatabaseStockMovementAdapter } from "../inventory/databaseStockMovementAdapter";
-import { postStockMovementTx } from "../inventory/stockMovementIntegrityService";
+import { openInventoryBatchTx } from "../inventory/stock-batch/openInventoryBatch";
+import { openStockMovementBatchTx } from "../inventory/stock-batch/stockMovementBatch";
+import type { StockMovementRequest } from "../inventory/stockMovementIntegrityService";
 import {
   postPreCutoverOffloadMovementTx,
   syncContainerStockInTx,
 } from "../accounting/perpetualInventory/stockReceipts";
 import { editPostedFactoryVoucherTx } from "../factory/factoryVoucherCorrection";
+import { recordRestoredLinesTx, type RestoredOffloadLine } from "./restoredOffloadLines";
 import {
   lockOffloadOptionalToggleTarget,
   suspendMessage,
@@ -65,8 +67,6 @@ export {
   type OffloadOptionalToggleTransaction,
   type OffloadOptionalToggleOutcome,
 } from "./lockOffloadOptionalToggleTarget";
-
-const canonicalStockMovementAdapter = createDatabaseStockMovementAdapter();
 
 const OFFLOAD_VOUCHER_PREFIXES = ["DUTY", "OFFICE", "TRANS", "XFER", "CHG"] as const;
 
@@ -95,6 +95,17 @@ export async function applyOffloadOptionalToggleTx(
   const bookedOffloadDate = resolveBookedOffloadDate(targetOptional, lockedContainer, offloadOwnDate);
   let subLedgerDelta: Decimal = new MoneyDecimal(0);
 
+  const { locationId } = lockedOffload;
+  const stockItemIds = offloadItems.map((item) => item.stockItemId);
+  const inventoryRows = await openInventoryBatchTx(tx, {
+    companyId,
+    keys: stockItemIds.map((stockItemId) => ({ locationId, stockItemId })),
+    // Suspending a line whose stock row is gone moves nothing; restoring it opens the row again.
+    createMissing: !targetOptional,
+  });
+  const journal = await openStockMovementBatchTx(tx, { companyId, stockItemIds, locationIds: [locationId] });
+  const restoredLines: RestoredOffloadLine[] = [];
+
   for (const item of offloadItems) {
     const qty = toMoney(item.quantity);
     const lineValue = toMoney(item.totalValue);
@@ -106,72 +117,60 @@ export async function applyOffloadOptionalToggleTx(
       // Suspending: remove exactly the value the offload put into the
       // sub-ledger; the stock-in journal (which only counts active offloads)
       // takes the same value out of Inventory.
-      const reversed = await reverseInventoryByExactValue(
-        tx,
-        lockedOffload.locationId,
-        item.stockItemId,
-        qty.toNumber(),
-        moved.toFixed(2),
-        companyId,
-        `offload-optional-suspend:${offloadId}`
-      );
+      const reversed = inventoryRows.reverseExact({
+        locationId,
+        stockItemId: item.stockItemId,
+        quantity: qty.toNumber(),
+        value: moved.toFixed(2),
+        sourceVoucherType: `offload-optional-suspend:${offloadId}`,
+      });
       if (reversed) subLedgerDelta = subLedgerDelta.plus(toMoney(reversed.valueDelta));
     } else {
       // Restoring: receive the line again at its stored value (not its 2dp
       // rate). Into negative stock the receipt settles the shortage first, so
       // what the sub-ledger takes and the COGS variance are recorded again
       // for the stock-in journal.
-      const received = qty.gt(0)
-        ? await receiveInventoryAtValue(tx, {
-            locationId: lockedOffload.locationId,
-            stockItemId: item.stockItemId,
-            quantity: qty,
-            value: lineValue,
-            companyId,
-            // Not a voucher id: the layer's source_voucher_id references vouchers.
-            sourceVoucherType: `offload-optional-restore:${offloadId}`,
-          })
-        : await adjustInventory(
-            tx,
-            lockedOffload.locationId,
-            item.stockItemId,
-            qty.toNumber(),
-            companyId,
-            undefined,
-            `offload-optional-restore:${offloadId}`
-          );
+      const received = inventoryRows.receiveAtValue({
+        locationId,
+        stockItemId: item.stockItemId,
+        quantity: qty,
+        value: lineValue,
+        // Not a voucher id: the layer's source_voucher_id references vouchers.
+        sourceVoucherType: `offload-optional-restore:${offloadId}`,
+      });
       const valueMoved = toMoney(received.valueDelta);
       subLedgerDelta = subLedgerDelta.plus(valueMoved);
-      await tx
-        .update(containerOffloadItems)
-        .set({ valueMoved: valueMoved.toFixed(2), cogsVariance: lineValue.minus(valueMoved).toFixed(2) })
-        .where(eq(containerOffloadItems.id, item.id));
-    }
-    const resolveUnitCost = () => qty.isZero() ? toMoney(item.rate) : (targetOptional ? moved : lineValue).dividedBy(qty);
-    const unitCost = resolveUnitCost();
-    const buildPostStockMovementTxInput = (): Parameters<typeof postStockMovementTx>[1] => ({
-        companyId,
-        stockItemId: item.stockItemId,
-        kind: "adjustment",
-        quantity: qty.abs().toString(),
-        unitCost: Decimal.max(unitCost, 0).toDecimalPlaces(6).toString(),
-        fromLocationId: targetOptional ? lockedOffload.locationId : undefined,
-        toLocationId: targetOptional ? undefined : lockedOffload.locationId,
-        occurredAt,
-        source: {
-          sourceType: targetOptional ? "offload_optional_suspend" : "offload_optional_restore",
-          sourceId: String(offloadId),
-          idempotencyKey: `offload-optional:${companyId}:${offloadId}:${operationId}:${item.id}`,
-        },
-        actor: auditActor(input, targetOptional),
-        allowNegativeStock: true,
+      restoredLines.push({
+        id: item.id,
+        value_moved: valueMoved.toFixed(2),
+        cogs_variance: lineValue.minus(valueMoved).toFixed(2),
       });
-    await postStockMovementTx(
-      tx,
-      buildPostStockMovementTxInput(),
-      canonicalStockMovementAdapter
-    );
+    }
+    const resolveUnitCost = () =>
+      qty.isZero() ? toMoney(item.rate) : (targetOptional ? moved : lineValue).dividedBy(qty);
+    const unitCost = resolveUnitCost();
+    const buildStockMovement = (): StockMovementRequest => ({
+      companyId,
+      stockItemId: item.stockItemId,
+      kind: "adjustment",
+      quantity: qty.abs().toString(),
+      unitCost: Decimal.max(unitCost, 0).toDecimalPlaces(6).toString(),
+      fromLocationId: targetOptional ? lockedOffload.locationId : undefined,
+      toLocationId: targetOptional ? undefined : lockedOffload.locationId,
+      occurredAt,
+      source: {
+        sourceType: targetOptional ? "offload_optional_suspend" : "offload_optional_restore",
+        sourceId: String(offloadId),
+        idempotencyKey: `offload-optional:${companyId}:${offloadId}:${operationId}:${item.id}`,
+      },
+      actor: auditActor(input, targetOptional),
+      allowNegativeStock: true,
+    });
+    journal.stage(buildStockMovement());
   }
+  await inventoryRows.flush();
+  await recordRestoredLinesTx(tx, restoredLines);
+  await journal.flush();
   // Flip every voucher the offload's charges created. The container number is the
   // only stable handle those numbers carry, so the prefix set is matched exactly
   // as the offload writer produced it.
@@ -193,7 +192,7 @@ export async function applyOffloadOptionalToggleTx(
     // refused (409, reverse instead) in a closed period, audited before/after
     // in this transaction otherwise.
     const voucherIds = offloadVouchers.map((voucher) => voucher.id);
-    const resolveReason = () => targetOptional ? "container-offload-suspended" : "container-offload-restored";
+    const resolveReason = () => (targetOptional ? "container-offload-suspended" : "container-offload-restored");
     await editPostedFactoryVoucherTx(
       tx,
       {
@@ -284,7 +283,5 @@ function toggleMode(targetOptional: boolean, backInTransit: boolean) {
 }
 
 function resolveRestoredDate(lockedOffload: { id: number; locationId: number; optional: boolean; offloadedAt: Date }) {
-  return lockedOffload.offloadedAt instanceof Date
-    ? lockedOffload.offloadedAt.toISOString().split("T")[0]
-    : new Date().toISOString().split("T")[0];
+  return lockedOffload.offloadedAt instanceof Date ? lockedOffload.offloadedAt.toISOString().split("T")[0] : utcToday();
 }

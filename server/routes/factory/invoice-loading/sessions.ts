@@ -8,7 +8,7 @@ import { factoryOperationalLocationPolicy } from "../../../services/factory/oper
 import type { Express, Request, Response } from "express";
 import { operationalLocationAllowed, BEIRUT_PORT_ONLY_MESSAGE } from "@shared/factoryOperationalLocation";
 import { parseId, parseOptionalId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -52,7 +52,9 @@ export function registerInvoiceLoadingSessionRoutes(app: Express) {
       if (invoiceId === null) return res.status(400).json({ message: "Invalid id" });
       if (isNaN(invoiceId)) return res.status(400).json({ message: "Invalid invoice ID" });
 
-      const activeSessionId = req.query.sessionId ? (parseOptionalId(req.query.sessionId) ?? undefined) : undefined;
+      // The scanner opens without knowing the session it will resume, so it asks for the open one.
+      const resumesOpenSession = req.query.sessionId === "open";
+      const activeSessionId = resumesOpenSession ? "open" : (parseOptionalId(req.query.sessionId) ?? undefined);
 
       const summary = await buildLoadingSummary(invoiceId, companyId, activeSessionId);
       if (!summary) return res.status(404).json({ message: "Invoice not found" });
@@ -60,7 +62,7 @@ export function registerInvoiceLoadingSessionRoutes(app: Express) {
       res.json(summary);
     } catch (error: unknown) {
       logger.error("loading-summary error:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -157,16 +159,13 @@ export function registerInvoiceLoadingSessionRoutes(app: Express) {
           createdBy: userId || null,
           createdByName: username,
         });
-        const [session] = await db
-          .insert(factoryInvoiceLoadingSessions)
-          .values(buildValuesInput())
-          .returning();
+        const [session] = await db.insert(factoryInvoiceLoadingSessions).values(buildValuesInput()).returning();
 
         const summary = await buildLoadingSummary(invoiceId, companyId, session.id);
         res.status(201).json({ session, summary });
       } catch (error: unknown) {
         logger.error("create loading session error:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

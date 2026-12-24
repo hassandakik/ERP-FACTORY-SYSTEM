@@ -19,7 +19,7 @@ import { z } from "zod";
 
 import { requireAuth, requireRole } from "../../auth";
 import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { logger } from "../../lib/logger";
 import { toMoney } from "../../lib/money";
@@ -105,7 +105,7 @@ export function registerLegacyPlugAndBackfillRoutes(app: Express): void {
       res.json({ ...plan, liveImportCycleDifference });
     } catch (error: unknown) {
       logger.error(`GET ${PLUG_PLAN} error`, { error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -130,7 +130,7 @@ export function registerLegacyPlugAndBackfillRoutes(app: Express): void {
           return res.status(error.status).json({ code: error.code, message: error.message });
         }
         logger.error(`POST ${PLUG_APPLY} error`, { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -143,7 +143,7 @@ export function registerLegacyPlugAndBackfillRoutes(app: Express): void {
       res.json(await planStockAdjustmentBackfillReversal(companyId, options));
     } catch (error: unknown) {
       logger.error(`GET ${MIRROR_PLAN} error`, { error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -172,7 +172,7 @@ export function registerLegacyPlugAndBackfillRoutes(app: Express): void {
         const closed = closedPeriodErrorResponse(error);
         if (closed) return res.status(closed.status).json(closed.body);
         logger.error(`POST ${MIRROR_APPLY} error`, { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

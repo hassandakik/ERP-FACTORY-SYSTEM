@@ -1,6 +1,7 @@
 // Extracted from ./transporterStatementRoutes.ts to keep that module under the source-size cap.
+import { utcToday } from "../../lib/dateUtils";
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { db, type RawQueryRow } from "../../db";
 import { requireAuth, requireNonPOS } from "../../auth";
@@ -101,7 +102,7 @@ export function registerTransporterStatementWhatsappRoutes(app: Express) {
         const paidOut: Decimal[] = [];
         let runningBalance: Decimal = new MoneyDecimal(0);
         let overdueCount = 0;
-        const now = new Date().toISOString().slice(0, 10);
+        const now = utcToday();
 
         calculateStatementTotals();
         const totalCharged = sumMoney(charged);
@@ -141,7 +142,7 @@ export function registerTransporterStatementWhatsappRoutes(app: Express) {
           // Send as image
           const base64Data = String(imageBase64).replace(/^data:image\/\w+;base64,/, "");
           const buffer = Buffer.from(base64Data, "base64");
-          const fileName = `TransporterStatement_${account.name}_${new Date().toISOString().substring(0, 10)}.png`;
+          const fileName = `TransporterStatement_${account.name}_${utcToday()}.png`;
           for (const r of recipients) {
             const result = await sendWhatsAppFileToChatId(r.chatId, buffer, fileName, message, "image/png");
 
@@ -194,7 +195,7 @@ export function registerTransporterStatementWhatsappRoutes(app: Express) {
         }
       } catch (err: unknown) {
         logger.error("[TransporterStatement/send-whatsapp]", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

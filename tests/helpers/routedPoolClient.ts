@@ -22,9 +22,12 @@ export function routePoolToClient(client: PoolClient): () => void {
     if (statement === "ROLLBACK") return depth > 0 ? `ROLLBACK TO SAVEPOINT routed_pool_${depth--}` : "SELECT 1";
     return null;
   };
+  // A released savepoint is this connection's commit; report it under that name, as PostgreSQL would.
+  const commit = async (savepoint: string) => ({ ...(await client.query(savepoint)), command: "COMMIT" });
   const query = (text: unknown, ...rest: unknown[]) => {
     const sql = typeof text === "string" ? text : (text as { text?: string })?.text;
     const translated = typeof sql === "string" ? translate(sql) : null;
+    if (translated?.startsWith("RELEASE")) return commit(translated);
     return translated
       ? client.query(translated)
       : (client.query as (...args: unknown[]) => Promise<unknown>)(text, ...rest);

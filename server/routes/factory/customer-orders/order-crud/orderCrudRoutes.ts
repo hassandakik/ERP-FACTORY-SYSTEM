@@ -1,7 +1,7 @@
 import { factoryOperationalLocationRefusal } from "../../../../services/factory/operationalLocationPolicy";
 import { logAudit } from "../../../helpers/auditHelpers";
 import { orderAuditIdentifier } from "./orderAuditIdentifier";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { parseOptionalId } from "../../../../lib/parseId";
 import type { Express, Request, Response } from "express";
@@ -18,6 +18,7 @@ import { registerOrderAgentDateAndContainerRoutes } from "./registerOrderAgentDa
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
 import { getSessionUserId } from "../../../../lib/requestContext";
+import { orderAnswer } from "../bookingInfo";
 
 // The handler re-parses with insertCustomerOrderSchema after forcing companyId
 // and status, so the body is that insert shape. Clients send companyId (the
@@ -93,7 +94,7 @@ export function registerOrderCrudRoutes(app: Express) {
 
         if (!creation.ok) return res.status(creation.rejection.status).json(creation.rejection.body);
         const order = creation.order;
-        res.json(order);
+        res.json(orderAnswer(req.session, order));
       } catch (error: unknown) {
         logger.error("Error creating customer order:", { error: error });
         res.status(400).json({ message: getErrorMessage(error) });
@@ -143,7 +144,7 @@ function registerBaleLookupRoute(app: Express) {
       res.json(results);
     } catch (error: unknown) {
       logger.error("Error looking up bale:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

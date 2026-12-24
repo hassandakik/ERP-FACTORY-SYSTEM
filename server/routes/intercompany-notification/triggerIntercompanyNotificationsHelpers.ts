@@ -1,6 +1,6 @@
 // Extracted from ./triggerIntercompanyNotifications.ts
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
 import {
@@ -113,7 +113,7 @@ export function registerIntercompanyLinkRoutes(app: Express) {
 
         res.json(updated);
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -131,7 +131,7 @@ export function registerIntercompanyLinkRoutes(app: Express) {
         await db.delete(intercompanyAccountLinks).where(eq(intercompanyAccountLinks.id, linkId));
         res.json({ success: true });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -167,7 +167,7 @@ export function registerIntercompanyLinkRoutes(app: Express) {
       res.set("Cache-Control", "private, max-age=30");
       res.json({ count: row?.count ?? 0 });
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 }

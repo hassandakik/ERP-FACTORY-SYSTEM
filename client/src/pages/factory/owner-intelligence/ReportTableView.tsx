@@ -1,9 +1,10 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { Link } from "wouter";
 import { cellKind, type ReportColumn, type ReportRow, type ReportTable } from "@shared/factoryIntelligence/report";
 import { TableViewOptions } from "@/components/TableViewOptions";
 import { ExcelDataTable, type ExcelColumn } from "@/components/ui/data-table-excel";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { useTablePrefs } from "@/hooks/use-table-prefs";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryCatalog } from "@/i18n/catalog/factory";
@@ -35,7 +36,33 @@ const variantOf = (status: string) => STATUS_VARIANT[status.replace(/^[^\p{L}]+/
 const LONG_TEXT = new Set(["reason", "action", "cause", "basis", "note"]);
 const STATUS_COLUMNS = new Set(["status", "classification", "priority", "severity"]);
 
-function CellContent({ column, row, format }: { column: ReportColumn; row: ReportRow; format: CellFormat }) {
+/** The columns worth comparing down a table; the first one present gets a bar behind its number. */
+const COMPARED = ["kg", "actual_kg", "bales", "total"];
+export interface CellBar {
+  column: string;
+  largest: number;
+}
+
+function barOf(table: ReportTable, visible: readonly ReportColumn[]): CellBar | undefined {
+  if (!table.detail || table.rows.length < 3) return undefined;
+  const column = COMPARED.find((id) => visible.some((entry) => entry.id === id));
+  if (!column) return undefined;
+  const amounts = table.rows.map((row) => Number(row[column] ?? 0));
+  const largest = Math.max(...amounts);
+  return largest > 0 && Math.min(...amounts) >= 0 ? { column, largest } : undefined;
+}
+
+function CellContent({
+  column,
+  row,
+  format,
+  bar,
+}: {
+  column: ReportColumn;
+  row: ReportRow;
+  format: CellFormat;
+  bar?: CellBar;
+}) {
   const value = row[column.id];
   const text = format.cell(value, cellKind(column, row));
   const href = column.hrefKey ? row[column.hrefKey] : null;
@@ -54,6 +81,18 @@ function CellContent({ column, row, format }: { column: ReportColumn; row: Repor
       <Badge variant={variantOf(value)} className="whitespace-normal">
         {text}
       </Badge>
+    );
+  if (bar?.column === column.id)
+    return (
+      <span className="inline-flex min-w-28 flex-col items-stretch gap-1">
+        <span>{text}</span>
+        <span className="h-1 rounded-full bg-muted" aria-hidden="true">
+          <span
+            className="block h-full rounded-full bg-[hsl(var(--chart-1))]"
+            style={{ width: `${(Number(value ?? 0) / bar.largest) * 100}%` }}
+          />
+        </span>
+      </span>
     );
   return text;
 }
@@ -89,19 +128,30 @@ export interface RowAction {
   render: (row: ReportRow) => ReactNode;
 }
 
+/** Names stay on one or two lines instead of one word a line. */
+function widthOf({ id, kind }: ReportColumn) {
+  const width = LONG_TEXT.has(id)
+    ? "min-w-64"
+    : kind === "text" && (id === "label" || id === "name")
+      ? "min-w-40"
+      : null;
+  return width ? { className: width, headerClassName: width } : {};
+}
+
 export function tableColumns(
   columns: readonly ReportColumn[],
   format: CellFormat,
-  total?: ReportRow
+  total?: ReportRow,
+  bar?: CellBar
 ): ExcelColumn<ReportRow>[] {
   return columns.map((column, index) => ({
     id: column.id,
     header: column.label,
     label: column.label,
     value: (row) => row[column.id],
-    cell: (row) => <CellContent column={column} row={row} format={format} />,
+    cell: (row) => <CellContent column={column} row={row} format={format} bar={bar} />,
     numeric: isNumericKind(column.kind),
-    ...(LONG_TEXT.has(column.id) ? { className: "min-w-64", headerClassName: "min-w-64" } : {}),
+    ...widthOf(column),
     excelFilter: {
       label: column.label,
       kind: isNumericKind(column.kind) ? "number" : column.kind === "date" ? "date" : "text",
@@ -150,32 +200,42 @@ type Props = {
   action?: RowAction;
 };
 
-export function ReportTableView({ table, scope, visible, onRow, action }: Props) {
+/** Enough to see the leaders; the rest, with its filters, is one press away. */
+const SHORT_ROWS = 10;
+
+function RowsButton({ table, all, onToggle }: { table: ReportTable; all: boolean; onToggle: () => void }) {
   const { t } = useModuleTranslation(factoryCatalog);
-  const format = useCellFormat();
-  const columns: ExcelColumn<ReportRow>[] = tableColumns(visible, format, table.total);
-  if (action) columns.push({ id: "row_action", header: action.header, cell: action.render, phone: "actions" });
-  const clickable = !!onRow && (!!table.detail || table.rows.some((row) => typeof row.table === "string"));
   return (
-    <div className="space-y-2">
-      <ExcelDataTable
-        columns={columns}
-        rows={table.rows}
-        rowKey={(row, index) => String(row.key ?? row.id ?? index)}
-        filtering={{ mode: "loaded", scope: `${scope}:${table.id}`, complete: true }}
-        emptyMessage={t("factory.ownerIntelligence.nothingToShowForThisPeriod")}
-        aria-label={table.title}
-        data-testid={`table-${table.id}`}
-        onRowClick={
-          clickable
-            ? (row) => {
-                const target = rowTarget(table, row);
-                if (target) onRow(row, target);
-              }
-            : undefined
-        }
-      />
-      {table.truncated && (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      className="print:hidden"
+      onClick={onToggle}
+      data-testid={`button-rows-${table.id}`}
+    >
+      {all
+        ? t("factory.ownerIntelligence.showFewerRows")
+        : t("factory.ownerIntelligence.showAllCountRows", { count: table.rows.length })}
+    </Button>
+  );
+}
+
+const leadsSomewhere = (table: ReportTable) =>
+  !!table.detail || table.rows.some((row) => typeof row.table === "string");
+
+/** Totals belong to the full list, and filters need it, so the short list has neither. */
+function columnsFor(table: ReportTable, visible: readonly ReportColumn[], format: CellFormat, short: boolean) {
+  const bar = barOf(table, visible);
+  if (!short) return tableColumns(visible, format, table.total, bar);
+  return tableColumns(visible, format, undefined, bar).map((column) => ({ ...column, excelFilter: undefined }));
+}
+
+function TableHints({ truncated, clickable }: { truncated: boolean; clickable: boolean }) {
+  const { t } = useModuleTranslation(factoryCatalog);
+  return (
+    <>
+      {truncated && (
         <p className="text-xs text-muted-foreground">{t("factory.ownerIntelligence.onlyTheFirstRowsAreListedOpen")}</p>
       )}
       {clickable && (
@@ -183,6 +243,37 @@ export function ReportTableView({ table, scope, visible, onRow, action }: Props)
           {t("factory.ownerIntelligence.selectARowToSeeTheRecords")}
         </p>
       )}
+    </>
+  );
+}
+
+export function ReportTableView({ table, scope, visible, onRow, action }: Props) {
+  const { t } = useModuleTranslation(factoryCatalog);
+  const format = useCellFormat();
+  const [all, setAll] = useState(false);
+  const short = !all && table.rows.length > SHORT_ROWS + 3;
+  const columns = columnsFor(table, visible, format, short);
+  if (action) columns.push({ id: "row_action", header: action.header, cell: action.render, phone: "actions" });
+  const clickable = !!onRow && leadsSomewhere(table);
+  const open = (row: ReportRow) => {
+    const target = rowTarget(table, row);
+    if (target) onRow?.(row, target);
+  };
+  return (
+    <div className="space-y-2">
+      <ExcelDataTable
+        columns={columns}
+        rows={short ? table.rows.slice(0, SHORT_ROWS) : table.rows}
+        maxHeight={all ? "70vh" : undefined}
+        rowKey={(row, index) => String(row.key ?? row.id ?? index)}
+        filtering={{ mode: "loaded", scope: `${scope}:${table.id}`, complete: true }}
+        emptyMessage={t("factory.ownerIntelligence.nothingToShowForThisPeriod")}
+        aria-label={table.title}
+        data-testid={`table-${table.id}`}
+        onRowClick={clickable ? open : undefined}
+      />
+      {(short || all) && <RowsButton table={table} all={all} onToggle={() => setAll(!all)} />}
+      <TableHints truncated={!!table.truncated} clickable={clickable} />
     </div>
   );
 }

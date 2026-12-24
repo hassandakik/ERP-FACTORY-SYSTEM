@@ -1,15 +1,14 @@
+import { LabelledInput } from "@/components/ui/labelled-input";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { Mode, Readiness, Kind } from "./UnifiedAccountingRolloutTypes";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/PageHeader";
 import { UnifiedAccountingRolloutSection, useUnifiedAccountingRolloutState } from "./useUnifiedAccountingRolloutState";
 import { UnifiedAccountingRolloutCardSection } from "./UnifiedAccountingRolloutCardSection";
-import { UnifiedAccountingReadinessCard } from "./UnifiedAccountingReadinessCard";
+import { ReadinessPending, UnifiedAccountingReadinessCard } from "./UnifiedAccountingReadinessCard";
 
 type RolloutState = ReturnType<typeof useUnifiedAccountingRolloutState>;
 
@@ -90,7 +89,10 @@ export default function UnifiedAccountingRollout() {
     setTab,
     tab,
   } = useUnifiedAccountingRolloutState();
-  const renderUnifiedAccountingRolloutCardSection = () => tab === "release" && !readiness.isError && d && (
+  const renderUnifiedAccountingRolloutCardSection = () =>
+    tab === "release" &&
+    !readiness.isError &&
+    d && (
       <TabsContent value="release">
         {policy.isLoading ? (
           <LoadingState title="Loading release policy" />
@@ -172,17 +174,7 @@ export default function UnifiedAccountingRollout() {
           </TabsTrigger>
         ))}
       </TabsList>
-      {readiness.isLoading && (
-        <LoadingState title="Loading current company trial balance, policy and metadata controls" />
-      )}
-      {readiness.isError && (
-        <ErrorState
-          title="Could not load release readiness"
-          description={readiness.error.message}
-          actionLabel="Retry"
-          onAction={() => void readiness.refetch()}
-        />
-      )}
+      {(readiness.isError || !d) && <ReadinessPending tab={tab} readiness={readiness} />}
       {renderReadiness(tab, readiness, d)}
       {tab === "reviews" && !readiness.isError && d && (
         <TabsContent value="reviews">
@@ -213,14 +205,13 @@ export default function UnifiedAccountingRollout() {
               >
                 Record external evidence review
               </Button>
-              <div className="border-t pt-3">
-                <Label>Owner reason to revoke an existing review</Label>
-                <Input
-                  value={revokeReason}
-                  onChange={(e) => setRevokeReason(e.target.value)}
-                  placeholder="At least ten characters — why this evidence is withdrawn"
-                />
-              </div>
+              <LabelledInput
+                wrapperClassName="border-t pt-3"
+                label="Owner reason to revoke an existing review"
+                value={revokeReason}
+                onChange={(e) => setRevokeReason(e.target.value)}
+                placeholder="At least ten characters — why this evidence is withdrawn"
+              />
               {d.releaseReviews.length === 0 && (
                 <EmptyState title="No reviews are recorded for the current deployed revision" />
               )}

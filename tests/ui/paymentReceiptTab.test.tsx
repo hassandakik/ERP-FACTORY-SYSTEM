@@ -19,6 +19,7 @@ import { PaymentReceiptTab } from "@/components/vouchers/PaymentReceiptTab";
 import type { Account } from "@/components/AccountSidebar";
 import type { CombinedAccount } from "@/components/AccountAutocomplete";
 import type { VoucherFormData } from "@/pages/vouchers/voucherTypes";
+import { voucherMoney } from "@/pages/vouchers/voucherMoney";
 import { renderWithProviders, stubFetch } from "./helpers";
 
 beforeAll(() => stubFetch());
@@ -95,6 +96,7 @@ function Harness({ paymentAccountId = 0, entries = [], extra = {}, live = false 
         fieldArray={fieldArray}
         entries={rows}
         total={total}
+        money={voucherMoney("USD", null)}
         paymentAccountId={sourceId}
         paymentAccountType={sourceType}
         paymentAccountName={sourceName}
@@ -167,14 +169,14 @@ describe("PaymentReceiptTab — totals", () => {
 
   it("states the same total in the hero and the action bar", async () => {
     renderWithProviders(<Harness paymentAccountId={13} entries={filled} />);
-    expect(await screen.findByTestId("text-hero-total")).toHaveTextContent("$1500.00");
-    expect(screen.getByTestId("text-total-amount")).toHaveTextContent("$1500.00");
+    expect(await screen.findByTestId("text-hero-total")).toHaveTextContent("$ 1,500");
+    expect(screen.getByTestId("text-total-amount")).toHaveTextContent("$ 1,500");
   });
 
   it("accumulates the running column down the rows", async () => {
     renderWithProviders(<Harness paymentAccountId={13} entries={filled} />);
-    expect(await screen.findByTestId("text-running-0")).toHaveTextContent("$1000.00");
-    expect(screen.getByTestId("text-running-1")).toHaveTextContent("$1500.00");
+    expect(await screen.findByTestId("text-running-0")).toHaveTextContent("$ 1,000");
+    expect(screen.getByTestId("text-running-1")).toHaveTextContent("$ 1,500");
   });
 
   it("shows an em dash rather than a zero before anything is entered", async () => {
@@ -278,7 +280,7 @@ describe("PaymentReceiptTab — receipt, edit and pending states", () => {
     expect(await screen.findByText("Receipt Voucher")).toBeInTheDocument();
     expect(screen.getByTestId("card-selected-source")).toHaveTextContent("Receive Into");
     expect(screen.getByTestId("button-save-voucher")).toHaveTextContent("Save Voucher");
-    expect(screen.getByTestId("text-total-amount")).toHaveTextContent("$100.00");
+    expect(screen.getByTestId("text-total-amount")).toHaveTextContent("$ 100");
   });
 
   it("offers Update in edit mode and says so while it is pending", async () => {
@@ -286,7 +288,7 @@ describe("PaymentReceiptTab — receipt, edit and pending states", () => {
       <Harness paymentAccountId={13} entries={[LINE]} extra={{ isEditMode: true, originalTotal: 40 }} />
     );
     expect(await screen.findByTestId("button-save-voucher")).toHaveTextContent("Update Voucher");
-    expect(screen.getByTestId("text-total-amount")).toHaveTextContent("$100.00");
+    expect(screen.getByTestId("text-total-amount")).toHaveTextContent("$ 100");
     rerender(
       <Harness
         paymentAccountId={13}

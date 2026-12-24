@@ -35,19 +35,6 @@ export interface BaleDetail {
   articleCode: string | null;
 }
 
-export interface MatrixRow {
-  productLabel: string;
-  counts: Record<string, number>;
-  total: number;
-}
-
-export interface WorkerMatrix {
-  workers: string[];
-  rows: MatrixRow[];
-  workerTotals: Record<string, number>;
-  grandTotal: number;
-}
-
 export interface StockEntryHistoryPage {
   items: GroupRow[];
   total: number;

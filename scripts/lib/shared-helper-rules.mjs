@@ -50,7 +50,7 @@ export const SHARED_HELPER_RULES = [
     roots: ["server"],
     homes: ["server/lib/dateUtils.ts"],
     pattern: UTC_TODAY,
-    use: "getClientDate(req) or getCompanyBusinessDate(timezone) from server/lib/dateUtils.ts",
+    use: "getClientDate(req), getCompanyBusinessDate(timezone) or utcToday() from server/lib/dateUtils.ts",
   },
   {
     id: "money-helper",
@@ -80,7 +80,7 @@ export const SHARED_HELPER_RULES = [
     roots: ["server/routes", "server/middleware"],
     homes: ["server/lib/parseId.ts"],
     pattern: FUNCTION_DEFINITION,
-    names: /^(?:positiveId|parseId|parseOptionalId|parsePositiveId)$/,
+    names: /^(?:positiveId|parseId|parseStrictId|parseOptionalId|parsePositiveId)$/,
     use: "parseId from server/lib/parseId.ts, or validateRequest from server/lib/validateRequest.ts",
   },
   {
@@ -119,7 +119,7 @@ export const SHARED_HELPER_RULES = [
     ],
     pattern: FUNCTION_DEFINITION,
     names: /^(?:formatNumber|formatMoney|formatCurrency|formatQty|formatQuantity|formatKg|formatDate|fmt|fmtNum|fmtKg|fmtDate|fmtMoney|fmtUsd)$/,
-    use: "client/src/lib/format (formatNumber, formatMoney, formatDate); formatKg and formatQuantity are in client/src/lib/formatNumber.ts",
+    use: "client/src/lib/format (formatNumber, formatFixed, formatQuantity, formatKg, formatMoney, formatDate); US dollars: formatUsd or formatUsdOrZero from client/src/lib/moneyDisplay.ts",
   },
   {
     id: "stat-card",
@@ -133,7 +133,8 @@ export const SHARED_HELPER_RULES = [
     id: "print-document",
     roots: ["client/src"],
     homes: ["client/src/lib/printDocument.ts"],
-    pattern: /\.print\(\s*\)/g,
+    // A blank pop-up, or printing one. `window.print()` prints the current page and is fine.
+    pattern: /\bwindow\.open\(\s*["'`]{2}|(?<!\bwindow)\.print\(\s*\)/g,
     use: "printDocument(html) from client/src/lib/printDocument.ts",
   },
   {

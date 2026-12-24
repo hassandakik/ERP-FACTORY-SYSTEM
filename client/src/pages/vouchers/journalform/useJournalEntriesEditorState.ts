@@ -45,8 +45,7 @@ export function useJournalEntriesEditorState({ model }: { model: Model }) {
     setAccountPickersNeeded,
     journalAccountHighlightedIndex,
     handleJournalKeyDown,
-    selectedCurrency,
-    convertToUSD,
+    money,
     formatAmount,
     totalDebit,
     totalCredit,
@@ -69,17 +68,13 @@ export function useJournalEntriesEditorState({ model }: { model: Model }) {
   const scheduleAccountBlur = (index: number) => {
     const timeout = setTimeout(() => {
       pendingBlurTimeouts.current.delete(timeout);
-      if (activeJournalRow === index) {
-        setJournalAccountSearchTerm("");
-        setActiveJournalRow(null);
-      }
+      if (activeJournalRow === index) setActiveJournalRow(null);
     }, 200);
     pendingBlurTimeouts.current.add(timeout);
   };
   return {
     activeJournalRow,
     appendJournal,
-    convertToUSD,
     filteredJournalAccounts,
     formatAmount,
     getAccountBalance,
@@ -95,9 +90,9 @@ export function useJournalEntriesEditorState({ model }: { model: Model }) {
     journalForm,
     journalMutation,
     model,
+    money,
     removeJournal,
     scheduleAccountBlur,
-    selectedCurrency,
     setAccountPickersNeeded,
     setActiveJournalRow,
     setJournalAccountHighlightedIndex,

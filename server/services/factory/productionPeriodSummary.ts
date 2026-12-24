@@ -6,6 +6,7 @@ import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { resultRows } from "../../lib/queryResult";
 import { sqlArray } from "../../lib/sqlArray";
+import { plannerWorkersCte } from "./target-bonus-review/bonusSourceFragments";
 import { loadTargetBonusRows, type TargetBonusRow } from "./target-bonus-review/targetBonusReview";
 import { isProductionWorkday } from "@shared/productionTargetBonusWeeklyMethod";
 
@@ -108,7 +109,7 @@ export async function loadProductionPeriodSummary(
         SELECT day::date AS work_date
         FROM generate_series(${start}::date,${end}::date,'1 day'::interval) dates(day)
         WHERE EXTRACT(ISODOW FROM day::date) <> 7
-      )
+      ), ${plannerWorkersCte(companyId)}
       SELECT d.work_date::text AS date, w.id AS "workerId",
         CASE
           WHEN closed.ended_at IS NOT NULL THEN saved.target_bales
@@ -139,6 +140,7 @@ export async function loadProductionPeriodSummary(
       LEFT JOIN factory_staff_tracking_entries saved
         ON saved.company_id=w.company_id AND saved.person_type='worker'
           AND saved.person_id=w.id AND saved.page_type='production'
+          AND saved.period_start BETWEEN ${start}::date AND ${end}::date
           AND saved.period_type='daily' AND saved.period_start=d.work_date
           AND saved.period_end=d.work_date
       LEFT JOIN LATERAL (
@@ -167,16 +169,12 @@ export async function loadProductionPeriodSummary(
       LEFT JOIN factory_attendance attendance
         ON attendance.company_id=w.company_id
           AND attendance.worker_id=w.id AND attendance.attendance_date=d.work_date
+          AND attendance.attendance_date BETWEEN ${start}::date AND ${end}::date
       WHERE (
         (closed.ended_at IS NOT NULL AND saved.person_id IS NOT NULL)
         OR
         (closed.ended_at IS NULL
-         AND EXISTS (
-           SELECT 1 FROM factory_worker_categories planner
-           WHERE planner.company_id=w.company_id AND
-             (planner.worker_ids @> jsonb_build_array(w.id)
-              OR planner.worker_ids @> jsonb_build_array(w.id::text))
-         )
+         AND w.id IN (SELECT id FROM planner_workers)
          AND (saved.person_id IS NOT NULL OR link.id IS NOT NULL
            OR (w.active=TRUE AND (w.date_joined IS NULL OR w.date_joined<=d.work_date))))
       )

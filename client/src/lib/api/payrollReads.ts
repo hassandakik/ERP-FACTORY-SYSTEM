@@ -4,11 +4,8 @@
  * moving them onto the shared `apiGet` pipeline is a separate change because
  * that pipeline adds headers and throws on 401.
  */
+import { isRecord } from "@shared/typeGuards";
 import { readCompleteHistory } from "@/lib/readCompleteHistory";
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
 
 /** Posting accounts (account groups excluded) for one company. */
 export async function fetchLedgerPickerAccounts<T>(companyId: number): Promise<T[]> {
@@ -87,11 +84,15 @@ export async function fetchEmployeeGroupMembers<T>(groupId: number): Promise<T[]
   return (await res.json()) as T[];
 }
 
-/** An employee's saved bale rates (`bale-rates`) or bale % rates (`bale-pct-rates`); [] when the request fails. */
+/**
+ * An employee's saved bale rates (`bale-rates`) or bale % rates (`bale-pct-rates`).
+ * A failed read throws: the editor saves the whole list, so "none" would wipe it.
+ */
 export async function fetchEmployeeRateRows<T>(
   employeeId: number,
   kind: "bale-rates" | "bale-pct-rates"
 ): Promise<T[]> {
   const res = await fetch(`/api/employees/${employeeId}/${kind}`, { credentials: "include" });
-  return res.ok ? ((await res.json()) as T[]) : [];
+  if (!res.ok) throw new Error("Failed to fetch employee rates");
+  return (await res.json()) as T[];
 }

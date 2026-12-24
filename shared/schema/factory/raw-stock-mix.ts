@@ -206,6 +206,22 @@ export const factoryBales = pgTable(
     companyIdx: index("factory_bales_company_idx").on(t.companyId),
     productIdx: index("factory_bales_product_idx").on(t.productId),
     companyStatusIdx: index("factory_bales_company_status_idx").on(t.companyId, t.status),
+    companyNewestIdx: index("factory_bales_company_newest_idx").on(
+      t.companyId,
+      t.createdAt.desc().nullsFirst(),
+      t.id.desc().nullsFirst()
+    ),
+    companyProductionDateIdx: index("factory_bales_company_production_date_idx").on(
+      t.companyId,
+      sql`COALESCE(${t.stockEntryDate}, ${t.createdAt}::date)`
+    ),
+    companyOtherRefNumericIdx: index("idx_factory_bales_company_other_ref_numeric")
+      .on(
+        t.companyId,
+        sql`length(ltrim(regexp_replace(${t.referenceNumber}, '[^0-9]', '', 'g'), '0'))`,
+        sql`(ltrim(regexp_replace(${t.referenceNumber}, '[^0-9]', '', 'g'), '0') COLLATE "C")`
+      )
+      .where(sql`${t.referenceNumber} !~ '^REF[0-9]+' AND ${t.referenceNumber} ~ '[0-9]'`),
   })
 );
 

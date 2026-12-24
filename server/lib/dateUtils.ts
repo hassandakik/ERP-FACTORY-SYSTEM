@@ -10,6 +10,15 @@ function isIsoDate(value: string): boolean {
 }
 
 /**
+ * Today's UTC date (YYYY-MM-DD). For file names, job keys, "as of" defaults and
+ * other values nobody picked. For a date a person saves or views, use
+ * getClientDate(req); for one a whole company shares, getCompanyBusinessDate.
+ */
+export function utcToday(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+/**
  * Returns today's date string (YYYY-MM-DD) in the client's local timezone.
  * Reads the X-Client-Date header sent by the browser (which uses the user's
  * system timezone). Falls back to UTC today if the header is absent.
@@ -63,7 +72,7 @@ export function getCompanyBusinessDate(timezone: string | null | undefined): str
       // Invalid timezone string — fall through to UTC.
     }
   }
-  return new Date().toISOString().split("T")[0];
+  return utcToday();
 }
 
 /**

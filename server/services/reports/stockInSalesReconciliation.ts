@@ -1,6 +1,7 @@
+import { utcToday } from "../../lib/dateUtils";
 import Decimal from "decimal.js";
 
-import { calculateHistoricalLocationInventory } from "../../routes/helpers/inventoryHistoryHelpers";
+import { calculateHistoricalInventoryByLocation } from "../../routes/helpers/inventoryHistoryHelpers";
 import type { StockInSalesReportFilters, StockInSalesReportResult } from "./stockInSalesReportService";
 
 export interface StockInSalesReconciliation {
@@ -52,7 +53,7 @@ function matchesFilters(
 }
 
 function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  return utcToday();
 }
 
 export async function getStockInSalesReconciliation(
@@ -61,16 +62,12 @@ export async function getStockInSalesReconciliation(
 ): Promise<StockInSalesReconciliation> {
   const today = todayIso();
   const requestedAsOf = filters.endDate && filters.endDate < today ? filters.endDate : today;
-  const balances = await Promise.all(
-    filters.locationIds.map((locationId) =>
-      calculateHistoricalLocationInventory(locationId, filters.companyId, requestedAsOf)
-    )
-  );
+  const balances = await calculateHistoricalInventoryByLocation(filters.locationIds, filters.companyId, requestedAsOf);
 
   let actualQty = ZERO;
   let actualValue = ZERO;
-  for (const rows of balances) {
-    for (const row of rows) {
+  for (const locationId of filters.locationIds) {
+    for (const row of balances.get(locationId) ?? []) {
       if (!matchesFilters(row, filters)) continue;
       actualQty = actualQty.plus(decimal(row.quantity));
       actualValue = actualValue.plus(decimal(row.totalValue));

@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { addInventoryValues, toInventoryDecimal } from "../../../lib/inventoryMath";
 import { db } from "../../../db";
 import { requireAuth, requireNonPOS } from "../../../auth";
@@ -146,7 +146,7 @@ export function registerStockItemMergeRoutes(app: Express) {
         warnings,
       });
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 

@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { voucherEntries } from "@shared/schema";
 import { requireAuth, requireRole } from "../../../auth";
 import { db } from "../../../db";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { privilegedMutationRateLimit, privilegedReadRateLimit } from "../../../middleware/privilegedEndpointSecurity";
 import { PostingValidationError, postBalancedVoucherTx } from "../../../services/accounting/centralPostingEngine";
@@ -58,7 +58,7 @@ async function handleStatus(req: Request, res: Response): Promise<void> {
   } catch (error) {
     if (respondKnownError(res, error)) return;
     logger.error("Golden Coast Phase 3 status failed", { error });
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 
@@ -97,7 +97,7 @@ async function handlePreview(req: Request, res: Response): Promise<void> {
   } catch (error) {
     if (respondKnownError(res, error)) return;
     logger.error("Golden Coast Phase 3 preview failed", { error });
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 
@@ -201,7 +201,7 @@ async function handlePost(req: Request, res: Response): Promise<void> {
       durationMs: Date.now() - startedAt,
       error,
     });
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 

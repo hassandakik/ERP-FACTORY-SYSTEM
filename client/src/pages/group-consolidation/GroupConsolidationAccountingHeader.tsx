@@ -7,6 +7,8 @@ import type { Consolidation } from "@/pages/group-consolidation/GroupConsolidati
 import type { useGroupConsolidationAccountingState } from "./useGroupConsolidationAccountingState";
 import type { TransferReport } from "@/pages/group-consolidation/GroupConsolidationAccountingTypes";
 
+const kind = (value: string | undefined) => (value === "supplier" ? "Supplier" : "Ledger");
+
 export function GroupConsolidationAccountingHeader({
   report,
   tab,
@@ -103,11 +105,11 @@ export function GroupConsolidationAccountingHeader({
           columns={[
             {
               header: "Debit — internal payable",
-              value: (item) => `${companyName(item.debitCompanyId)} · Ledger #${item.debitAccountId}`,
+              value: (e) => `${companyName(e.debitCompanyId)} · ${kind(e.debitAccountKind)} #${e.debitAccountId}`,
             },
             {
               header: "Credit — internal receivable",
-              value: (item) => `${companyName(item.creditCompanyId)} · Ledger #${item.creditAccountId}`,
+              value: (e) => `${companyName(e.creditCompanyId)} · ${kind(e.creditAccountKind)} #${e.creditAccountId}`,
             },
             { header: "USD each side", value: (item) => item.amountUsd, type: "number" },
           ]}

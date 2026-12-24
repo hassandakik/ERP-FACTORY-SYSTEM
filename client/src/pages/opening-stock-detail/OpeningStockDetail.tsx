@@ -1,3 +1,4 @@
+import { formatFixed } from "@/lib/format";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -6,7 +7,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { Dialog } from "@/components/ui/dialog";
 import { Package, Search } from "lucide-react";
-import { formatNumber, formatQty } from "./OpeningStockDetailHelpers";
+import { formatQty } from "./OpeningStockDetailHelpers";
 import { useOpeningStockDetailState } from "./useOpeningStockDetailState";
 import { OpeningStockDetailDialogContent } from "./OpeningStockDetailDialogContent";
 import { activationProps } from "@/lib/keyboardActivation";
@@ -74,13 +75,13 @@ export default function OpeningStockDetail() {
             </div>
             {/* Opening Balance */}
             <div className="text-end font-mono text-sm">{formatQty(item.opening.quantity, item.uom)}</div>
-            <div className="text-end font-mono text-sm">{formatNumber(item.opening.rate)}</div>
+            <div className="text-end font-mono text-sm">{formatFixed(item.opening.rate)}</div>
             <div className="text-end font-mono text-sm">
               {item.opening.value === 0 ? "" : formatAmount(item.opening.value)}
             </div>
             {/* Closing Balance */}
             <div className="text-end font-mono text-sm border-s ps-2">{formatQty(item.closing.quantity, item.uom)}</div>
-            <div className="text-end font-mono text-sm">{formatNumber(item.closing.rate)}</div>
+            <div className="text-end font-mono text-sm">{formatFixed(item.closing.rate)}</div>
             <div className="text-end font-mono text-sm">
               {item.closing.value === 0 ? "" : formatAmount(item.closing.value)}
             </div>
@@ -95,9 +96,9 @@ export default function OpeningStockDetail() {
       {data?.grandTotal && (
         <ErpMobileSummaryGrid
           items={[
-            { label: "Opening qty", value: `${formatNumber(data.grandTotal.opening.quantity)} BL` },
+            { label: "Opening qty", value: `${formatFixed(data.grandTotal.opening.quantity)} BL` },
             { label: "Opening value", value: formatAmount(data.grandTotal.opening.value) },
-            { label: "Closing qty", value: `${formatNumber(data.grandTotal.closing.quantity)} BL` },
+            { label: "Closing qty", value: `${formatFixed(data.grandTotal.closing.quantity)} BL` },
             { label: "Closing value", value: formatAmount(data.grandTotal.closing.value) },
           ]}
         />
@@ -123,8 +124,8 @@ export default function OpeningStockDetail() {
               fields={[
                 { label: "Opening qty", value: formatQty(item.opening.quantity, item.uom), numeric: true },
                 { label: "Closing qty", value: formatQty(item.closing.quantity, item.uom), numeric: true },
-                { label: "Opening rate", value: formatNumber(item.opening.rate), numeric: true },
-                { label: "Closing rate", value: formatNumber(item.closing.rate), numeric: true },
+                { label: "Opening rate", value: formatFixed(item.opening.rate), numeric: true },
+                { label: "Closing rate", value: formatFixed(item.closing.rate), numeric: true },
                 {
                   label: "Opening value",
                   value: item.opening.value === 0 ? "—" : formatAmount(item.opening.value),
@@ -189,14 +190,14 @@ export default function OpeningStockDetail() {
                 <div className="grid grid-cols-7 p-3 font-bold">
                   <div>{uiLabel("grandTotal")}</div>
                   {/* Opening Total */}
-                  <div className="text-end font-mono">{formatNumber(data.grandTotal.opening.quantity)} BL</div>
-                  <div className="text-end font-mono">{formatNumber(openingRate)}</div>
+                  <div className="text-end font-mono">{formatFixed(data.grandTotal.opening.quantity)} BL</div>
+                  <div className="text-end font-mono">{formatFixed(openingRate)}</div>
                   <div className="text-end font-mono">{formatAmount(data.grandTotal.opening.value)}</div>
                   {/* Closing Total */}
                   <div className="text-end font-mono border-s ps-2">
-                    {formatNumber(data.grandTotal.closing.quantity)} BL
+                    {formatFixed(data.grandTotal.closing.quantity)} BL
                   </div>
-                  <div className="text-end font-mono">{formatNumber(closingRate)}</div>
+                  <div className="text-end font-mono">{formatFixed(closingRate)}</div>
                   <div className="text-end font-mono">{formatAmount(data.grandTotal.closing.value)}</div>
                 </div>
               </div>

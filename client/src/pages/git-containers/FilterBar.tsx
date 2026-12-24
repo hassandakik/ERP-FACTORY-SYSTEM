@@ -1,7 +1,7 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { SlidersHorizontal, X } from "lucide-react";
-import { MultiFilterSelect } from "./MultiFilterSelect";
+import { MultiFilterSelect, withDivider } from "./MultiFilterSelect";
 import { EtaDateFilter } from "./EtaDateFilter";
 import { cn } from "@/lib/utils";
 import { Col, countGitContainerFilters, type FilterBarProps } from "./FilterBarParts";
@@ -105,7 +105,7 @@ export function FilterBar({
           >
             <Col label="Company" className="w-full">
               <Select value={companyFilter} onValueChange={setCompanyFilter}>
-                <SelectTrigger className={sx} data-testid="select-filter-company">
+                <SelectTrigger aria-label="Company" className={sx} data-testid="select-filter-company">
                   <SelectValue placeholder="All" />
                 </SelectTrigger>
                 <SelectContent>
@@ -120,6 +120,7 @@ export function FilterBar({
             </Col>
             <Col label="Container #" className="w-full">
               <MultiFilterSelect
+                label="Container #"
                 allLabel="All Containers"
                 options={containerNumbers.map((n) => ({ label: n, value: n }))}
                 selected={containerFilters}
@@ -130,6 +131,7 @@ export function FilterBar({
             </Col>
             <Col label="Supplier" className="w-full">
               <MultiFilterSelect
+                label="Supplier"
                 allLabel="All Suppliers"
                 options={suppliers.map((s) => ({ label: s, value: s }))}
                 selected={supplierFilters}
@@ -139,12 +141,9 @@ export function FilterBar({
             </Col>
             <Col label="Transporter" className="w-full">
               <MultiFilterSelect
+                label="Transporter"
                 allLabel="All Transporters"
-                options={[
-                  { label: "No Transporter", value: "NO_TRANSPORTER" },
-                  { label: "────────────────", value: "SEP", dividerBefore: true },
-                  ...transporters.map((t) => ({ label: t, value: t })),
-                ]}
+                options={withDivider([{ label: "No Transporter", value: "NO_TRANSPORTER" }], transporters)}
                 selected={transporterFilters}
                 onChange={setTransporterFilters}
                 testId="multi-filter-transporter"
@@ -152,12 +151,9 @@ export function FilterBar({
             </Col>
             <Col label="Agent" className="w-full">
               <MultiFilterSelect
+                label="Agent"
                 allLabel="All Agents"
-                options={[
-                  { label: "No Agent", value: "NO_AGENT" },
-                  { label: "────────────────", value: "SEP", dividerBefore: true },
-                  ...agents.map((a) => ({ label: a, value: a })),
-                ]}
+                options={withDivider([{ label: "No Agent", value: "NO_AGENT" }], agents)}
                 selected={agentFilters}
                 onChange={setAgentFilters}
                 testId="multi-filter-agent"
@@ -165,13 +161,15 @@ export function FilterBar({
             </Col>
             <Col label="Truck" className="w-full">
               <MultiFilterSelect
+                label="Truck"
                 allLabel="All Trucks"
-                options={[
-                  { label: "With Truck #", value: "HAS_TRUCK" },
-                  { label: "No Truck #", value: "NO_TRUCK" },
-                  { label: "────────────────", value: "SEP", dividerBefore: true },
-                  ...trucks.map((t) => ({ label: t, value: t })),
-                ]}
+                options={withDivider(
+                  [
+                    { label: "With Truck #", value: "HAS_TRUCK" },
+                    { label: "No Truck #", value: "NO_TRUCK" },
+                  ],
+                  trucks
+                )}
                 selected={truckFilters}
                 onChange={setTruckFilters}
                 testId="multi-filter-truck"
@@ -179,13 +177,15 @@ export function FilterBar({
             </Col>
             <Col label="Location" className="w-full">
               <MultiFilterSelect
+                label="Location"
                 allLabel="All Locations"
-                options={[
-                  { label: "With Location", value: "HAS_LOCATION" },
-                  { label: "No Location", value: "NO_LOCATION" },
-                  { label: "────────────────", value: "SEP", dividerBefore: true },
-                  ...locations.map((l) => ({ label: l, value: l })),
-                ]}
+                options={withDivider(
+                  [
+                    { label: "With Location", value: "HAS_LOCATION" },
+                    { label: "No Location", value: "NO_LOCATION" },
+                  ],
+                  locations
+                )}
                 selected={locationFilters}
                 onChange={setLocationFilters}
                 testId="multi-filter-location"
@@ -193,7 +193,7 @@ export function FilterBar({
             </Col>
             <Col label="Docs" className="w-full">
               <Select value={docsFilter} onValueChange={setDocsFilter}>
-                <SelectTrigger className={sx} data-testid="select-filter-docs">
+                <SelectTrigger aria-label="Docs" className={sx} data-testid="select-filter-docs">
                   <SelectValue placeholder="All" />
                 </SelectTrigger>
                 <SelectContent>
@@ -205,7 +205,7 @@ export function FilterBar({
             </Col>
             <Col label="Delayed" className="w-full">
               <Select value={delayedFilter} onValueChange={setDelayedFilter}>
-                <SelectTrigger className={sx} data-testid="select-filter-delayed">
+                <SelectTrigger aria-label="Delayed" className={sx} data-testid="select-filter-delayed">
                   <SelectValue placeholder="All" />
                 </SelectTrigger>
                 <SelectContent>
@@ -218,7 +218,7 @@ export function FilterBar({
             </Col>
             <Col label="Freight" className="w-full">
               <Select value={freightFilter} onValueChange={setFreightFilter}>
-                <SelectTrigger className={sx} data-testid="select-filter-freight">
+                <SelectTrigger aria-label="Freight" className={sx} data-testid="select-filter-freight">
                   <SelectValue placeholder="All" />
                 </SelectTrigger>
                 <SelectContent>
@@ -239,7 +239,7 @@ export function FilterBar({
             </Col>
             <Col label="Notes" className="w-full">
               <Select value={notesFilter} onValueChange={setNotesFilter}>
-                <SelectTrigger className={sx} data-testid="select-filter-notes">
+                <SelectTrigger aria-label="Notes" className={sx} data-testid="select-filter-notes">
                   <SelectValue placeholder="All" />
                 </SelectTrigger>
                 <SelectContent>
@@ -251,7 +251,7 @@ export function FilterBar({
             </Col>
             <Col label="Sort" className="w-full">
               <Select value={sortOrder} onValueChange={setSortOrder}>
-                <SelectTrigger className={sx} data-testid="select-filter-sort">
+                <SelectTrigger aria-label="Sort" className={sx} data-testid="select-filter-sort">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

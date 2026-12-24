@@ -45,7 +45,7 @@ any calculation. Saved settings, layouts and scenarios stay for the next time it
 - Reports that need costs or selling prices refuse accounts whose cost or price fields are hidden. Labor,
   aging, dead stock, targets and reconciliation leave out the hidden amounts instead.
 - Targets, counts and stock reviews are shared data, so only Owners, Admins and Developers save them.
-- Planning reads destination companies only where the reader has access.
+- Planning reads destination companies only where the reader has access. Without a saved choice it covers all of those.
 
 ## How the figures are made
 
@@ -55,7 +55,19 @@ any calculation. Saved settings, layouts and scenarios stay for the next time it
   and prices are today's, and the page says so.
 - **Labor** is accrued from attendance, pay rates, overtime and bonuses, or read from payroll (a setting).
   Payments, advances and loans are not labor cost. Each bale is credited once, to the worker who finished it.
-- **Expenses** come from ledger accounts chosen in the settings, or from labeled assumptions.
+- **Expenses** come from ledger accounts chosen in the settings, or from labeled assumptions. While none is
+  chosen, the profit and break-even pages say so and offer the accounts posted in the last 90 days, sorted into
+  suggested, to decide and left out (payroll, raw material, corrections). Nothing counts until a person saves it.
+  An account can count as posted, spread over its month, or as its average of the last 90 days per working day.
+- **Today** is a day in progress: salaries, expenses and targets count up to the current minute, and the
+  comparison is the last working day up to the same minute. Break-even charges the whole day. Piecework is not
+  spread, because it is earned per bale.
+- **Factory target** is an analytical target, else the daily KG of the settings, else a typical day: the middle of
+  the recent days of the same weekday. The hourly pressing targets cover only bales confirmed at a press, so they
+  are compared with pressed KG and never with the whole output.
+- **Comparisons** are like for like: a day with the last working day, up to a week with the same weekdays, a month
+  or year to date with the same days of the one before.
+- **Breakdowns** with nothing recorded for them are named under the tables instead of being shown.
 - **Aging** uses the earliest production evidence. Transfers and new scans do not reset it.
 - **Reconciliation** is green only when an independent record agrees within the tolerance: a stored stock
   balance for today, or a physical count. Balance on Table is itself calculated, so without a weighed count it is

@@ -11,6 +11,7 @@ import { voidAsync } from "@/lib/voidAsync";
 
 const ICON_BUTTON = { size: "icon", variant: "ghost" } as const;
 
+/** Escape while renaming cancels the rename and leaves the dialog open. */
 export function ManageCategoriesDialog({
   manageCategoriesOpen,
   setManageCategoriesOpen,
@@ -38,9 +39,21 @@ export function ManageCategoriesDialog({
   setNewCategoryName: React.Dispatch<React.SetStateAction<string>>;
   createCategoryMutation: UseMutationResult<Response, Error, string, unknown>;
 }) {
+  const rename = (id: number) => {
+    const name = editingCategoryName.trim();
+    if (name) updateCategoryMutation.mutate({ id, name });
+  };
+  const stopEditing = () => {
+    setEditingCategoryId(null);
+    setEditingCategoryName("");
+  };
   return (
     <Dialog open={manageCategoriesOpen} onOpenChange={setManageCategoriesOpen}>
-      <DialogContent className="max-w-md" data-testid="dialog-manage-categories">
+      <DialogContent
+        className="max-w-md"
+        onEscapeKeyDown={(event) => editingCategoryId !== null && event.preventDefault()}
+        data-testid="dialog-manage-categories"
+      >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Layers className="h-4 w-4" /> Manage Categories
@@ -61,23 +74,14 @@ export function ManageCategoriesDialog({
                     className="flex-1 h-8 text-sm"
                     autoFocus
                     onKeyDown={(event) => {
-                      if (event.key === "Enter" && editingCategoryName.trim()) {
-                        updateCategoryMutation.mutate({ id: category.id, name: editingCategoryName.trim() });
-                      }
-                      if (event.key === "Escape") {
-                        setEditingCategoryId(null);
-                        setEditingCategoryName("");
-                      }
+                      if (event.key === "Enter") rename(category.id);
+                      if (event.key === "Escape") stopEditing();
                     }}
                     data-testid={`input-edit-category-${category.id}`}
                   />
                   <Button
                     {...ICON_BUTTON}
-                    onClick={() => {
-                      if (editingCategoryName.trim()) {
-                        updateCategoryMutation.mutate({ id: category.id, name: editingCategoryName.trim() });
-                      }
-                    }}
+                    onClick={() => rename(category.id)}
                     disabled={updateCategoryMutation.isPending}
                     aria-label="Save"
                     data-testid={`button-save-category-${category.id}`}
@@ -86,10 +90,7 @@ export function ManageCategoriesDialog({
                   </Button>
                   <Button
                     {...ICON_BUTTON}
-                    onClick={() => {
-                      setEditingCategoryId(null);
-                      setEditingCategoryName("");
-                    }}
+                    onClick={stopEditing}
                     aria-label="Cancel"
                     data-testid={`button-cancel-category-${category.id}`}
                   >

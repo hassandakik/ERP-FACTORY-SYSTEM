@@ -1,7 +1,8 @@
 // Extracted from ./movement.ts
+import { utcToday } from "../../lib/dateUtils";
 import type { Express } from "express";
 import { rateLimit } from "express-rate-limit";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
@@ -160,7 +161,7 @@ export function registerInventoryMovementSummaryRoutes(app: Express) {
       }
 
       // When no dates supplied (All Time preset), span from a safe epoch to today.
-      const today = new Date().toISOString().slice(0, 10);
+      const today = utcToday();
       const sd = startDateRaw || "2000-01-01";
       const ed = endDateRaw || today;
       const datePattern = /^\d{4}-\d{2}-\d{2}$/;
@@ -240,7 +241,7 @@ export function registerInventoryMovementSummaryRoutes(app: Express) {
 
       res.json({ months: monthlySummary, grandTotal: gt });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

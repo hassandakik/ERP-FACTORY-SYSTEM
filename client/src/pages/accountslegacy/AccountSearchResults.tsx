@@ -45,15 +45,13 @@ export function AccountSearchResults({ model }: { model: AccountsLegacyModel }) 
                     )}
                   </div>
                   {!hideBalances && acc.fxWallet ? (
-                    <FxAgentNativeBalance wallet={acc.fxWallet} compact />
+                    <FxAgentNativeBalance wallet={acc.fxWallet} />
                   ) : (
                     !hideBalances && (
                       <span
                         className={cn(
                           "font-mono tabular-nums text-sm font-medium shrink-0",
-                          balanceSide === "Dr"
-                            ? "text-success-soft-foreground"
-                            : "text-warning-soft-foreground"
+                          balanceSide === "Dr" ? "text-success-soft-foreground" : "text-warning-soft-foreground"
                         )}
                       >
                         {model.formatAmountForAccount(Math.abs(acc.balance), acc.type)}

@@ -1,6 +1,6 @@
 import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 import { requireAuth, requireNonPOS } from "../../auth";
 import { stockItems } from "@shared/schema";
@@ -58,7 +58,7 @@ export function registerStockQueryDirectoryRoutes(app: Express) {
       const total = countRows[0]?.total ?? 0;
       return res.json({ data, page, pageSize, total, totalPages: Math.ceil(total / pageSize) });
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 }
@@ -127,7 +127,7 @@ function registerOfflineStockQueryPageRoute(app: Express) {
           totalPages: Math.ceil(total / pageSize),
         });
       } catch (error: unknown) {
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );

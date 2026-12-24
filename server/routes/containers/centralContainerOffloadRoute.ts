@@ -2,7 +2,7 @@ import type { Express, Request, Response } from "express";
 import { offloadRequestSchema } from "@shared/schema";
 import { requireAuth, requireNonPOS, requireRole } from "../../auth";
 import { getClientDate } from "../../lib/dateUtils";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { parseId } from "../../lib/parseId";
 import {
@@ -132,7 +132,7 @@ async function runCentralOffload(req: Request, res: Response, mode: ContainerOff
       return;
     }
 
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 

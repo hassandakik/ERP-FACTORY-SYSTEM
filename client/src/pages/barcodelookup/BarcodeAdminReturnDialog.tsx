@@ -116,7 +116,9 @@ function ReturnToStockFooter({
         disabled={
           model.returnToStockMutation.isPending ||
           model.orderInfoLoading ||
-          (!releasingOpenLoading && (model.returnToStockOrderInfo?.totalBalesInOrder ?? 0) <= 1)
+          (!releasingOpenLoading &&
+            model.returnToStockOrderInfo !== null &&
+            (model.returnToStockOrderInfo?.totalBalesInOrder ?? 0) <= 1)
         }
         onClick={onConfirm}
         data-testid="button-confirm-return-to-stock"
@@ -166,7 +168,9 @@ export function ReturnToStockDialog({
             </>
           ) : (
             <p className="text-sm text-muted-foreground">
-              No order linked to this bale — it will simply be returned to stock.
+              {info === null
+                ? "No order linked to this bale — it will simply be returned to stock."
+                : "Failed to load order details"}
             </p>
           )}
         </div>

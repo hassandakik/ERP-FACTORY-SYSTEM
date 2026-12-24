@@ -1,9 +1,10 @@
 // Extracted from ./BalanceRepair.tsx
+import { formatFixed } from "@/lib/format";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ShieldCheck } from "lucide-react";
-import { IssueBadge, ModuleBadge, fmt } from "./useBalanceRepairState";
+import { IssueBadge, ModuleBadge } from "./useBalanceRepairState";
 import type { useBalanceRepairState } from "./useBalanceRepairState";
 
 export function BalanceRepairDepositMismatchesCard({
@@ -62,14 +63,14 @@ export function BalanceRepairDepositMismatchesCard({
                 <TableCell>
                   <IssueBadge issue={d.issue} />
                 </TableCell>
-                <TableCell className="text-end font-mono">{fmt(d.guaranteeAmount)}</TableCell>
+                <TableCell className="text-end font-mono">{formatFixed(d.guaranteeAmount)}</TableCell>
                 <TableCell className="text-end font-mono text-muted-foreground">
                   {d.issue === "AMOUNT_MISMATCH" ? (
-                    fmt(d.voucherAmount ?? 0)
+                    formatFixed(d.voucherAmount ?? 0)
                   ) : d.issue === "STALE_FLAG" ? (
                     <span className="text-destructive">None</span>
                   ) : (
-                    fmt(d.guaranteeAmount)
+                    formatFixed(d.guaranteeAmount)
                   )}
                 </TableCell>
                 <TableCell className="text-end text-sm text-muted-foreground">
@@ -83,7 +84,7 @@ export function BalanceRepairDepositMismatchesCard({
                   )}
                   {d.issue === "AMOUNT_MISMATCH" && (
                     <span>
-                      Sync: {fmt(d.guaranteeAmount)} → {fmt(d.voucherAmount ?? 0)}
+                      Sync: {formatFixed(d.guaranteeAmount)} → {formatFixed(d.voucherAmount ?? 0)}
                     </span>
                   )}
                 </TableCell>

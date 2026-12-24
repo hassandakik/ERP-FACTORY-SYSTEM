@@ -3,7 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 
 import { requireAuth, requireNonPOS } from "../../auth";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { HttpError } from "../../lib/httpError";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { storage } from "../../storage";
@@ -26,7 +26,7 @@ export function registerSalaryAdvanceRoutes(app: Express): void {
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       res.json(await storage.getAllSalaryAdvances(companyId));
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -40,7 +40,7 @@ export function registerSalaryAdvanceRoutes(app: Express): void {
       // employee's advances whatever company they belonged to.
       res.json(await storage.getSalaryAdvancesByEmployee(employeeId, companyId));
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -115,7 +115,7 @@ export function registerSalaryAdvanceRoutes(app: Express): void {
         await storage.deleteSalaryAdvance(advanceId);
         res.json({ message: "Salary advance deleted successfully" });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -133,7 +133,7 @@ export function registerSalaryAdvanceRoutes(app: Express): void {
         res.json({ message: `Reconciliation complete. ${fixed} advance(s) corrected.`, fixed });
       } catch (error: unknown) {
         if (sendVoucherCorrectionRefusal(res, error)) return;
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -163,7 +163,7 @@ export function registerSalaryAdvanceRoutes(app: Express): void {
         .orderBy(sql`${salaryAdvanceDeductions.createdAt} DESC`);
       res.json(rows.map((row) => ({ ...row, workerName: `${row.employeeFirstName} ${row.employeeLastName}`.trim() })));
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

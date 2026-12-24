@@ -1,3 +1,4 @@
+import { formatQuantity } from "@/lib/format";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import { ErrorState } from "@/components/ui/page-state";
@@ -62,11 +63,6 @@ export function FactoryBaleProductHistory() {
   const grandTotal = data?.grandTotal;
   const product = data?.product;
 
-  const formatNumber = (num: number) => {
-    if (num % 1 === 0) return num.toLocaleString();
-    return num.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 3 });
-  };
-
   const chartData = monthlyData.map((m) => ({
     month: m.monthName.slice(0, 3),
     "In Stock": m.balesIn,
@@ -125,7 +121,7 @@ export function FactoryBaleProductHistory() {
           <Card>
             <CardContent className="pt-4 pb-4">
               <div className="text-sm text-muted-foreground">{uiLabel("totalWeight")}</div>
-              <div className="text-2xl font-bold">{formatNumber(grandTotal.totalWeight)} kg</div>
+              <div className="text-2xl font-bold">{formatQuantity(grandTotal.totalWeight)} kg</div>
             </CardContent>
           </Card>
           <Card>
@@ -188,7 +184,7 @@ export function FactoryBaleProductHistory() {
                   <TableCell>{m.monthName}</TableCell>
                   <TableCell className="text-end font-mono">{m.balesIn}</TableCell>
                   <TableCell className="text-end font-mono">{m.balesOut}</TableCell>
-                  <TableCell className="text-end font-mono">{formatNumber(m.totalWeight)}</TableCell>
+                  <TableCell className="text-end font-mono">{formatQuantity(m.totalWeight)}</TableCell>
                 </TableRow>
               ))}
               {grandTotal && (
@@ -198,7 +194,7 @@ export function FactoryBaleProductHistory() {
                     {grandTotal.balesIn}
                   </TableCell>
                   <TableCell className="text-end font-mono">{grandTotal.balesOut}</TableCell>
-                  <TableCell className="text-end font-mono">{formatNumber(grandTotal.totalWeight)}</TableCell>
+                  <TableCell className="text-end font-mono">{formatQuantity(grandTotal.totalWeight)}</TableCell>
                 </TableRow>
               )}
               {monthlyData.length === 0 && (

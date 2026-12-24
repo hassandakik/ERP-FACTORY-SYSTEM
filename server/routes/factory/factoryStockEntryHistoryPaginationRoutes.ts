@@ -1,6 +1,7 @@
+import { wantsListPagination } from "../../lib/listPagination";
 import { normalizeSearchText } from "@shared/searchNormalization";
 import type { Express, NextFunction, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { requireAuth } from "../../auth";
 import { pool } from "../../db";
 import { productionBaleDateSql, productionBaleEligibleSql } from "../../services/factory/productionBaleScope";
@@ -10,7 +11,7 @@ import {
   readStockEntryHistoryFacet,
   stockEntryHistoryHeaderWhere,
 } from "../../services/factory/stockEntryHistoryHeaderSql";
-import { GROUP_ORDER_SQL, wantsPagination, parseGroupConditions, readHistoryRequest } from "./parseGroupConditions";
+import { GROUP_ORDER_SQL, parseGroupConditions, readHistoryRequest } from "./parseGroupConditions";
 
 function sendNoStore(res: Response, body: unknown) {
   return res.set("Cache-Control", "private, no-store").json(body);
@@ -53,7 +54,7 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
     "/api/factory/bales/stock-entry-history",
     requireAuth,
     async (req: Request, res: Response, next: NextFunction) => {
-      if (!wantsPagination(req)) return handleLegacyHistory(req, res, next);
+      if (!wantsListPagination(req.query)) return handleLegacyHistory(req, res, next);
       try {
         const companyId = historyCompany(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
@@ -256,7 +257,7 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
           }
         }
       } catch (error: unknown) {
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );

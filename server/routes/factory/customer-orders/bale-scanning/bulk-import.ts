@@ -7,7 +7,7 @@ import { importedBaleIdentity } from "./importedBaleIdentity";
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
@@ -26,6 +26,8 @@ import { validateRequest } from "../../../../lib/validateRequest";
 import { bulkImportInput } from "./bulkImportSchemas";
 import { balesNotOnOrderTx } from "./orderBaleMembershipTx";
 import { loadBlockedRows } from "../../../../services/factory/customer-orders/bale-scanning/loadBlockedRows";
+import { orderAnswer } from "../bookingInfo";
+import { readOrder } from "../../../../services/factory/customer-orders/readOrder";
 
 export function registerOrderBaleBulkImportRoutes(app: Express) {
   app.post(
@@ -284,12 +286,12 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
         }
 
         const updatedBales = await db.select().from(customerOrderBales).where(eq(customerOrderBales.orderId, orderId));
-        const [updatedOrder] = await db.select().from(customerOrders).where(eq(customerOrders.id, orderId));
+        const updatedOrder = orderAnswer(req.session, await readOrder(orderId));
 
         res.json({ added: bulkImportCounters.totalAdded, notFound, order: updatedOrder, bales: updatedBales });
       } catch (error: unknown) {
         logger.error("Error bulk importing bales:", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

@@ -1,6 +1,6 @@
 // Extracted from ./productionBaleRoutes.ts to keep that module under the source-size cap.
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../../db";
@@ -138,7 +138,7 @@ export function registerProductionBaleFinalizeRoutes(app: Express) {
         res.json({ updated: updated.length, bales: updated, pressingBatchId: batch.id });
       } catch (error: unknown) {
         logger.error("Error finalizing bales:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -179,7 +179,7 @@ export function registerProductionBaleFinalizeRoutes(app: Express) {
         res.json(updated);
       } catch (error: unknown) {
         logger.error("Error updating bale status:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

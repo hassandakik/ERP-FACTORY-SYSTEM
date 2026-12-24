@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import { requireAuth, requireNonPOS, requireRole } from "../../auth";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { z } from "zod";
 import {
   emptyBody,
@@ -35,7 +35,7 @@ export function registerSupplierTrackingDefaultRoutes(app: Express) {
     try {
       return res.json(await listSupplierTrackingDefaults(req.session.currentCompanyId));
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 
@@ -77,7 +77,7 @@ export function registerSupplierTrackingDefaultRoutes(app: Express) {
         const result = await backfillSupplierTrackingDefaults(req.session.currentCompanyId);
         return res.json({ success: true, ...result });
       } catch (error: unknown) {
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );

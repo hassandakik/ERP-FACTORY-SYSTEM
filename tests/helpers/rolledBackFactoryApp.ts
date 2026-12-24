@@ -62,7 +62,15 @@ async function login(app: express.Express, username: string, companyId: number) 
   return agent;
 }
 
-export async function withFactoryWorld<T>(work: (world: FactoryWorld) => Promise<T>): Promise<T> {
+export interface WorldOptions {
+  /** The company's type; "factory" unless a suite exercises another product. */
+  companyType?: "factory" | "erp" | "retail" | "supplier_partner" | "properties";
+}
+
+export async function withFactoryWorld<T>(
+  work: (world: FactoryWorld) => Promise<T>,
+  options: WorldOptions = {}
+): Promise<T> {
   const app = await rolledBackApp();
   if (!passwordHash) {
     const bcrypt = await import("bcryptjs");
@@ -85,7 +93,7 @@ export async function withFactoryWorld<T>(work: (world: FactoryWorld) => Promise
       },
     });
     try {
-      return await seedAndRun(client, hash, app, work);
+      return await seedAndRun(client, hash, app, work, options.companyType ?? "factory");
     } finally {
       client.query = original;
     }
@@ -96,15 +104,16 @@ async function seedAndRun<T>(
   client: PoolClient,
   hash: string,
   app: express.Express,
-  work: (world: FactoryWorld) => Promise<T>
+  work: (world: FactoryWorld) => Promise<T>,
+  companyType: string
 ): Promise<T> {
   const tag = `RB${process.pid}${Date.now().toString(36)}${++worldSeq}`.toUpperCase().slice(0, 18);
   const q = async <R = Record<string, unknown>>(text: string, params: unknown[] = []) =>
     (await client.query(text, params)).rows as R[];
   const one = async (text: string, params: unknown[] = []) => Number((await q<{ id: number }>(text, params))[0]?.id);
   const companyId = await one(
-    `INSERT INTO companies (code, name, company_type, base_currency) VALUES ($1::varchar, $1::text, 'factory', 'USD') RETURNING id`,
-    [tag]
+    `INSERT INTO companies (code, name, company_type, base_currency) VALUES ($1::varchar, $1::text, $2, 'USD') RETURNING id`,
+    [tag, companyType]
   );
   await q(
     `INSERT INTO system_settings (key, value) VALUES ('parentCompanyId', $1)

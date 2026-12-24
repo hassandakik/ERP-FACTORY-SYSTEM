@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { getClientDate } from "../../../../lib/dateUtils";
 import { db, type DbTransaction } from "../../../../db";
@@ -26,6 +26,7 @@ import {
   type RequestSchemas,
 } from "../../../../lib/validateRequest";
 import { getSessionUserId } from "../../../../lib/requestContext";
+import { orderAnswer } from "../bookingInfo";
 
 type CustomerOrder = typeof customerOrders.$inferSelect;
 
@@ -118,7 +119,7 @@ export function registerOrderCancelRoutes(app: Express) {
           })
         );
 
-        return res.json(updated);
+        return res.json(orderAnswer(req.session, updated));
       } catch (error: unknown) {
         const message = getErrorMessage(error);
         if (message === ORDER_CANCEL_CONFLICT) {
@@ -196,10 +197,10 @@ export function registerOrderCancelRoutes(app: Express) {
           return restoredOrder;
         });
 
-        return res.json(restored);
+        return res.json(orderAnswer(req.session, restored));
       } catch (error: unknown) {
         logger.error("Error restoring loading order:", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );

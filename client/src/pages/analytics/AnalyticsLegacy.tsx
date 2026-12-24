@@ -7,7 +7,6 @@ import { SupplierBalancesPanel } from "../analyticslegacy/components/SupplierBal
 import { ExpenseSectionsPanel } from "../analyticslegacy/components/ExpenseSectionsPanel";
 import { SalesSectionPanel } from "../analyticslegacy/components/SalesSectionPanel";
 import { ContainersSectionPanel } from "../analyticslegacy/components/ContainersSectionPanel";
-import { ReportsSectionPanel } from "../analyticslegacy/components/ReportsSectionPanel";
 import { AnalyticsExportMenu } from "../analyticslegacy/components/AnalyticsExportMenu";
 import { AnalyticsMobileSectionSelect } from "../analyticslegacy/components/AnalyticsMobileSectionSelect";
 
@@ -76,7 +75,6 @@ export default function Analytics() {
         <ExpenseSectionsPanel analytics={analytics} />
         <SalesSectionPanel analytics={analytics} />
         <ContainersSectionPanel analytics={analytics} />
-        <ReportsSectionPanel analytics={analytics} />
       </div>
     </div>
   );

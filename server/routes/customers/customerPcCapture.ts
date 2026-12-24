@@ -6,6 +6,7 @@
  * with it; the cloud creates its own and records which is which
  * (server/edge/pcRecordMap.mjs). Anywhere else this does nothing.
  */
+import { utcToday } from "../../lib/dateUtils";
 import { randomUUID } from "node:crypto";
 import type { Customer } from "@shared/schema";
 import type { DbTransaction } from "../../db";
@@ -39,7 +40,7 @@ export async function capturePcCustomerCreateTx(
       companyId: created.companyId,
       actorUserId: actor.userId,
       actorUsername: actor.username,
-      businessDate: new Date().toISOString().slice(0, 10),
+      businessDate: utcToday(),
       localCustomerId: created.id,
       localLedgerAccountId:
         created.ledgerAccountId != null && isPcLocalId(created.ledgerAccountId) ? created.ledgerAccountId : null,
@@ -105,7 +106,7 @@ export async function capturePcCustomerUpdateTx(
       companyId: after.companyId,
       actorUserId: actor.userId,
       actorUsername: actor.username,
-      businessDate: new Date().toISOString().slice(0, 10),
+      businessDate: utcToday(),
       customerId: after.id,
       changes,
     });

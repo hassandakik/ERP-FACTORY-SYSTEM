@@ -1,48 +1,34 @@
+import { formatFixed } from "@/lib/format";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
-import { fmtDate, parseNum, fmt, TRANSPORTER_OPTIONS, EnrichedContainerRow } from "./gitContainerTypes";
-import { gitTrackingPatchUrl } from "./gitTrackingPatchUrl";
-import { invalidateApiFamily } from "@/lib/frontendDataArchitecture";
-import { useInlinePatch } from "./InlineCellsParts";
+import { fmtDate, parseNum, TRANSPORTER_OPTIONS, EnrichedContainerRow, trackingFieldLabel } from "./gitContainerTypes";
+import { useCancelOnEscape, useInlinePatch } from "./InlineCellsParts";
 import { StatCard } from "@/components/StatCard";
 export { useInlinePatch, InlineTextCell, InlineBoolCell } from "./InlineCellsParts";
 
 export function EtaCell({ container }: { container: EnrichedContainerRow }) {
-  const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(container.eta ?? "");
 
-  const mutation = useMutation({
-    mutationFn: (eta: string | null) =>
-      apiRequest("PATCH", gitTrackingPatchUrl(container.id), { eta, etaSource: eta ? "manual" : undefined }),
-    onSuccess: () => {
-      void invalidateApiFamily(queryClient, "/api/git/containers");
-      setEditing(false);
-    },
-  });
+  const mutation = useInlinePatch(container.id);
+  useCancelOnEscape(editing, () => setEditing(false));
 
   function save() {
-    mutation.mutate(value || null);
+    const eta = value || null;
+    mutation.mutate({ eta, etaSource: eta ? "manual" : undefined }, { onSuccess: () => setEditing(false) });
   }
 
   if (editing) {
     return (
       <input
         type="date"
+        aria-label="ETA"
         value={value}
         autoFocus
-        data-testid={`input-eta-inline-\${container.id}`}
+        data-testid={`input-eta-inline-${container.id}`}
         onChange={(e) => setValue(e.target.value)}
         onBlur={save}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") save();
-          if (e.key === "Escape") {
-            setValue(container.eta ?? "");
-            setEditing(false);
-          }
-        }}
+        onKeyDown={(e) => e.key === "Enter" && save()}
         onClick={(e) => e.stopPropagation()}
         className="w-[128px] h-8 rounded-md border border-input bg-background px-2 text-sm focus:outline-hidden focus:ring-1 focus:ring-ring"
       />
@@ -58,7 +44,7 @@ export function EtaCell({ container }: { container: EnrichedContainerRow }) {
         setEditing(true);
       }}
       title="Click to set or edit ETA"
-      data-testid={`text-eta-\${container.id}`}
+      data-testid={`text-eta-${container.id}`}
       className="cursor-text underline decoration-dashed underline-offset-2 decoration-muted-foreground/40 text-start"
     >
       {container.eta ? (
@@ -74,6 +60,7 @@ export function InlineDateCell({ id, field, value }: { id: number; field: string
   const [editing, setEditing] = useState(false);
   const [val, setVal] = useState(value ?? "");
   const mutation = useInlinePatch(id);
+  useCancelOnEscape(editing, () => setEditing(false));
   function save() {
     mutation.mutate({ [field]: val || null });
     setEditing(false);
@@ -82,17 +69,12 @@ export function InlineDateCell({ id, field, value }: { id: number; field: string
     return (
       <input
         type="date"
+        aria-label={trackingFieldLabel(field)}
         autoFocus
         value={val}
         onChange={(e) => setVal(e.target.value)}
         onBlur={save}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") save();
-          if (e.key === "Escape") {
-            setVal(value ?? "");
-            setEditing(false);
-          }
-        }}
+        onKeyDown={(e) => e.key === "Enter" && save()}
         onClick={(e) => e.stopPropagation()}
         className="w-[128px] h-7 rounded-md border border-input bg-background px-2 text-xs focus:outline-hidden focus:ring-1 focus:ring-ring"
       />
@@ -130,6 +112,7 @@ export function InlineNumberCell({
   const [editing, setEditing] = useState(false);
   const [val, setVal] = useState(value ?? "");
   const mutation = useInlinePatch(id);
+  useCancelOnEscape(editing, () => setEditing(false));
   function save() {
     mutation.mutate({ [field]: val || null });
     setEditing(false);
@@ -138,17 +121,12 @@ export function InlineNumberCell({
     return (
       <input
         type="number"
+        aria-label={trackingFieldLabel(field)}
         autoFocus
         value={val}
         onChange={(e) => setVal(e.target.value)}
         onBlur={save}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") save();
-          if (e.key === "Escape") {
-            setVal(value ?? "");
-            setEditing(false);
-          }
-        }}
+        onKeyDown={(e) => e.key === "Enter" && save()}
         onClick={(e) => e.stopPropagation()}
         style={{ width: width ?? "80px" }}
         className="h-7 rounded-md border border-input bg-background px-2 text-xs text-end focus:outline-hidden focus:ring-1 focus:ring-ring"
@@ -170,7 +148,7 @@ export function InlineNumberCell({
         prefix === "$" ? (
           displayAmount(num, 0)
         ) : (
-          `${prefix}${fmt(num)}`
+          `${prefix}${formatFixed(num, 0)}`
         )
       ) : (
         <span className="text-muted-foreground/50 text-xs">—</span>
@@ -189,6 +167,7 @@ export function InlineTransporterCell({ id, value }: { id: number; value: string
   if (editing)
     return (
       <select
+        aria-label="Transporter"
         autoFocus
         value={value ?? ""}
         onChange={(e) => save(e.target.value)}

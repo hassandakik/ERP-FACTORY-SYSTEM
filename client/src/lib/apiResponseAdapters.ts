@@ -20,13 +20,18 @@ export async function readJsonResponse<T>(response: Response, errorMessage: stri
   return response.json() as Promise<T>;
 }
 
+/** Reads one JSON address with the session cookie; a refusal carries only the given message. */
+export async function getJsonOrThrow<T>(url: string, errorMessage: string): Promise<T> {
+  return readJsonResponse<T>(await fetch(url, { credentials: "include" }), errorMessage);
+}
+
 export async function readArrayResponse<T>(response: Response, errorMessage: string): Promise<T[]> {
   return unwrapArrayResponse<T>(await readJsonResponse<unknown>(response, errorMessage));
 }
 
 export async function readAccountsResponse<TAccount>(
   response: Response,
-  errorMessage = "Failed to fetch accounts",
+  errorMessage = "Failed to fetch accounts"
 ): Promise<TAccount[]> {
   return unwrapAccountsResponse<TAccount>(await readJsonResponse<unknown>(response, errorMessage));
 }

@@ -8,7 +8,7 @@ import type { Request, Response } from "express";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { customerOrderBales, customerOrders, factoryBales } from "@shared/schema";
 import type { DbTransaction } from "../../../db";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { writeAuditEvent } from "../../../services/audit/auditService";
 import {
   BaleStatusChangeRefusal,
@@ -160,5 +160,5 @@ export function baleWriteErrorResponse(res: Response, error: unknown) {
   if (error instanceof BaleOnFinalizedOrderError || error instanceof BaleOnLiveLoadingError)
     return res.status(409).json({ message: error.message });
   if (error instanceof PhysicalBaleDeletionError) return res.status(error.status).json({ message: error.message });
-  return res.status(500).json({ message: getErrorMessage(error) });
+  return sendHttpError(res, error);
 }

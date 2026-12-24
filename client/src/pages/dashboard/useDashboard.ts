@@ -158,9 +158,10 @@ export function useDashboard() {
       allAccounts
         .filter((acc) => {
           const alreadyAdded = dashboardCashAccounts.some(
-            (dca) => dca.accountType === (acc.type || "").toLowerCase() && dca.accountId === acc.accountId
+            (dca) => dca.accountType === acc.type && dca.accountId === acc.accountId
           );
-          return !alreadyAdded;
+          // The server shows ledger and bank balances here, nothing else.
+          return ["ledger", "bank"].includes(acc.type) && !alreadyAdded;
         })
         .sort((a, b) => (a.name || "").localeCompare(b.name || "")),
     [allAccounts, dashboardCashAccounts]
@@ -171,10 +172,7 @@ export function useDashboard() {
   const availablePayableAccounts = useMemo(
     () =>
       allPayableAccounts
-        .filter((acc) => {
-          const alreadyAdded = dashboardPayableAccounts.some((dpa) => dpa.accountId === acc.accountId);
-          return !alreadyAdded;
-        })
+        .filter((acc) => !dashboardPayableAccounts.some((dpa) => dpa.accountId === acc.accountId))
         .sort((a, b) => (a.name || "").localeCompare(b.name || "")),
     [allPayableAccounts, dashboardPayableAccounts]
   );

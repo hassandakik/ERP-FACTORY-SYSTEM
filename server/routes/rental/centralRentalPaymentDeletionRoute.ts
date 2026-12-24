@@ -2,7 +2,7 @@ import type { Express, Request, Response } from "express";
 import { RentalAutoTransferScopeError } from "../../services/rental/autoTransferScope";
 import { requireAuth } from "../../auth";
 import { requireRentalDeletePermission } from "./rentalRoutePermissions";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { deleteRentalPaymentGroup, type RentalModule } from "../../services/rental/rentalPaymentDeletionService";
 import { getCompanyId } from "./shared";
@@ -42,9 +42,10 @@ export function registerCentralRentalPaymentDeletionRoute(app: Express, module: 
         if (error instanceof RentalAutoTransferScopeError) {
           return res.status(error.status).json({ message: error.message });
         }
-        if ((error as { status?: number }).status === 409) return res.status(409).json({ message: getErrorMessage(error) });
+        if ((error as { status?: number }).status === 409)
+          return res.status(409).json({ message: getErrorMessage(error) });
         logger.error(`[${module}/rental] atomic delete-payment failed`, { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );

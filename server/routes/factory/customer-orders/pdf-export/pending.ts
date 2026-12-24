@@ -7,7 +7,7 @@ import { toArrayBuffer } from "../../../../lib/bufferCompatibility";
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { contentDisposition } from "../../../../lib/contentDisposition";
 import { parseId } from "../../../../lib/parseId";
@@ -108,7 +108,7 @@ export function registerOrderPendingExportRoutes(app: Express) {
       res.end(xlsBuffer);
     } catch (error: unknown) {
       logger.error("Error exporting pending loading:", { error: error });
-      if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
+      if (!res.headersSent) sendHttpError(res, error);
     }
   });
 

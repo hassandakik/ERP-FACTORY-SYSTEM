@@ -1,7 +1,7 @@
 // Extracted from ./docsRoutes.ts
 import type { Express, NextFunction, Request, Response } from "express";
 import { getClientDate } from "../../../lib/dateUtils";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -55,7 +55,7 @@ async function containerDocumentUpload(req: Request, res: Response, next: NextFu
       next();
     });
   } catch (error: unknown) {
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 
@@ -72,7 +72,7 @@ export function registerContainerDocumentUploadRoutes(app: Express) {
         const [row] = await db.insert(containerDocumentTypes).values(body).returning();
         res.json(row);
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -156,7 +156,7 @@ export function registerContainerDocumentUploadRoutes(app: Express) {
         res.json(doc);
       } catch (innerErr: unknown) {
         logger.error("Error uploading container document:", { error: innerErr });
-        res.status(500).json({ message: getErrorMessage(innerErr) });
+        sendHttpError(res, innerErr);
       }
     }
   );
@@ -209,7 +209,7 @@ export function registerContainerDocumentUploadRoutes(app: Express) {
 
         res.json({ success: true });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

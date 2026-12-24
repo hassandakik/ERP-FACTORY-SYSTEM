@@ -54,22 +54,29 @@ export const insertStockTransferVoucherSchema = createInsertSchema(stockTransfer
 export type InsertStockTransferVoucher = z.infer<typeof insertStockTransferVoucherSchema>;
 export type StockTransferVoucher = typeof stockTransferVouchers.$inferSelect;
 
-export const stockTransferItems = pgTable("stock_transfer_items", {
-  id: serial("id").primaryKey(),
-  transferId: integer("transfer_id")
-    .notNull()
-    .references(() => stockTransferVouchers.id, { onDelete: "restrict" }),
-  stockItemId: integer("stock_item_id")
-    .notNull()
-    .references(() => stockItems.id, { onDelete: "restrict" }),
-  sourceLocationId: integer("source_location_id").references(() => locations.id, { onDelete: "restrict" }),
-  quantity: decimal("quantity", { precision: 15, scale: 3 }).notNull(),
-  rate: decimal("rate", { precision: 15, scale: 2 }).notNull(),
-  totalAmount: decimal("total_amount", { precision: 15, scale: 2 }).notNull(),
-  // Wave 11: the exact sub-ledger value the line moved; null on legacy lines.
-  valueMoved: decimal("value_moved", { precision: 20, scale: 2 }),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+export const stockTransferItems = pgTable(
+  "stock_transfer_items",
+  {
+    id: serial("id").primaryKey(),
+    transferId: integer("transfer_id")
+      .notNull()
+      .references(() => stockTransferVouchers.id, { onDelete: "restrict" }),
+    stockItemId: integer("stock_item_id")
+      .notNull()
+      .references(() => stockItems.id, { onDelete: "restrict" }),
+    sourceLocationId: integer("source_location_id").references(() => locations.id, { onDelete: "restrict" }),
+    quantity: decimal("quantity", { precision: 15, scale: 3 }).notNull(),
+    rate: decimal("rate", { precision: 15, scale: 2 }).notNull(),
+    totalAmount: decimal("total_amount", { precision: 15, scale: 2 }).notNull(),
+    // Wave 11: the exact sub-ledger value the line moved; null on legacy lines.
+    valueMoved: decimal("value_moved", { precision: 20, scale: 2 }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("stock_transfer_items_transfer_idx").on(t.transferId),
+    index("stock_transfer_items_stock_item_idx").on(t.stockItemId),
+  ]
+);
 
 export const insertStockTransferItemSchema = createInsertSchema(stockTransferItems)
   .omit({

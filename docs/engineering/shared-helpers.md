@@ -15,17 +15,17 @@ git fetch origin main && npm run audit:shared-helpers
 |---|---|---|---|
 | `session-company` | The company a request belongs to | `resolveActiveCompanyId(req)` in `server/routes/helpers/resolveActiveCompanyId.ts` | `factoryCompanyId \|\| currentCompanyId`, in either order |
 | `business-date-client` | Today's date in the browser | `getAppDate()` in `client/src/lib/queryClientGetAppDate.ts` | `new Date().toISOString().slice(0, 10)`, which is the UTC date |
-| `business-date-server` | Today's date on the server | `getClientDate(req)` or `getCompanyBusinessDate(timezone)` in `server/lib/dateUtils.ts` | The same UTC expression |
+| `business-date-server` | Today's date on the server | `getClientDate(req)` for a date a person saves or views, `getCompanyBusinessDate(timezone)` for one the company shares, `utcToday()` for file names, job keys and "as of" defaults, in `server/lib/dateUtils.ts` | The same UTC expression |
 | `money-helper` | Parse, add or round money on the server | `toMoney`, `sumMoney`, `roundCents`, `moneyString` in `server/lib/money.ts` | A local `money()`, `round2()` or `toCents()` |
 | `error-reply` | Answer a failed request | `sendHttpError(res, error)` in `server/lib/httpHandlers.ts` | `res.status(500).json(...)` |
 | `error-responder` | Refuse with a status and message | Throw `HttpError` (`server/lib/httpError.ts`), then `sendHttpError` | A local `sendError()` or `errorResponse()` |
-| `route-id` | Read an id from a URL or query | `parseId` in `server/lib/parseId.ts`, or `validateRequest` | A local `positiveId()` |
+| `route-id` | Read an id from a URL or query | `parseId` in `server/lib/parseId.ts` (`parseStrictId` when "01" must be refused), or `validateRequest` | A local `positiveId()` |
 | `list-pagination` | Read page and limit | `parseListPagination` in `server/lib/listPagination.ts` | A local `parsePagination()` |
 | `escape-html` | Put text into generated HTML | `escapeHtml` in `shared/escapeHtml.ts` | A local `escapeHtml()` |
 | `is-record` | Check an unknown value is an object | `isRecord` in `shared/typeGuards.ts` | A local `isRecord()` |
-| `display-format` | Show a number, amount or date | `client/src/lib/format`; `formatKg` and `formatQuantity` in `client/src/lib/formatNumber.ts` | A local `fmt()`, `formatQty()` or `fmtDate()` |
+| `display-format` | Show a number, amount or date | `client/src/lib/format`: `formatNumber`, `formatFixed`, `formatQuantity`, `formatKg`, `formatMoney`, `formatDate`; US dollars: `formatUsd` or `formatUsdOrZero` in `client/src/lib/moneyDisplay.ts` | A local `fmt()`, `formatQty()` or `fmtDate()` |
 | `stat-card` | A summary or KPI card | `StatCard` in `client/src/components/StatCard.tsx` | A new `SummaryCard` or `KpiCard` |
-| `print-document` | Print generated HTML | `printDocument(html)` in `client/src/lib/printDocument.ts` | `window.open` plus `.print()` |
+| `print-document` | Print generated HTML | `printDocument(html)` in `client/src/lib/printDocument.ts` | `window.open("")` plus `.print()`. A button that prints the current page with `window.print()` is fine |
 | `old-alias` | Debounce, confirm or KPI card | `useDebounce`, `ConfirmDialog`, `StatCard` | `useDebouncedValue`, `ConfirmationDialog`, `KPICard` |
 
 These also have one home and are covered by existing checks: API addresses

@@ -6,14 +6,15 @@
  * Stock / OTW are CURRENT snapshots, never reconstructed historical balances.
  * No write endpoints, accounting adjustments, or automatic balancing entries.
  */
+import { parseStrictId } from "../../lib/parseId";
 import type { Express } from "express";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { pool } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { supplierProfitReconciliationReportBody } from "./supplierProfitReconciliationRoutesReport";
 import { requirePageAccess, requirePermission } from "../../lib/permissionMiddleware";
-import { positiveId, validDate, registerSupplierProfitOptionsRoute } from "./supplierProfitDates";
+import { validDate, registerSupplierProfitOptionsRoute } from "./supplierProfitDates";
 
 export function registerSupplierProfitReconciliationRoutes(app: Express) {
   registerSupplierProfitOptionsRoute(app);
@@ -230,7 +231,7 @@ export function registerSupplierProfitReconciliationRoutes(app: Express) {
       } catch (error) {
         await client.query("ROLLBACK").catch(() => undefined);
         logger.error("Supplier profit reconciliation failed", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       } finally {
         client.release();
       }
@@ -247,8 +248,8 @@ function supplierProfitBucketSql(grouping: "yearly" | "monthly" | "daily") {
 }
 
 function supplierReportFilters(req: import("express").Request) {
-  const supplierId = positiveId(req.query.supplierId);
-  const groupId = req.query.groupId === undefined || req.query.groupId === "" ? null : positiveId(req.query.groupId);
+  const supplierId = parseStrictId(req.query.supplierId);
+  const groupId = req.query.groupId === undefined || req.query.groupId === "" ? null : parseStrictId(req.query.groupId);
   if (!supplierId || (req.query.groupId && !groupId)) {
     return { error: "Choose a valid supplier and stock group" } as const;
   }

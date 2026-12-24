@@ -1,9 +1,9 @@
 // Extracted from ./FactoryFxAgentWalletCardView.tsx
+import { formatFixed } from "@/lib/format";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { confirmAction } from "@/components/ConfirmHost";
-import { fmt } from "./useFactoryFxAgentWalletCardState";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
@@ -72,7 +72,7 @@ export function FactoryFxAgentWalletForms({
         />
         <p className="text-sm font-mono">
           {Number(convertRate) > 0 && Number(usdAmount) > 0
-            ? "EUR " + fmt(Number(usdAmount) / Number(convertRate))
+            ? "EUR " + formatFixed(Number(usdAmount) / Number(convertRate))
             : "Enter the conversion details"}
         </p>
         <Button
@@ -118,7 +118,7 @@ export function FactoryFxAgentWalletForms({
         />
         <p className="text-sm font-mono">
           {Number(settleRate) > 0 && Number(eurAmount) > 0
-            ? "Supplier receives USD " + fmt(Number(eurAmount) * Number(settleRate))
+            ? "Supplier receives USD " + formatFixed(Number(eurAmount) * Number(settleRate))
             : "Enter the payment details"}
         </p>
         <Select

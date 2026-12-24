@@ -1,4 +1,5 @@
 // Extracted from ./FactoryTransporters.tsx to keep that module under the source-size cap.
+import { formatUsdOrZero } from "@/lib/moneyDisplay";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMemo, useRef, useState } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -14,8 +15,8 @@ import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Plus, Trash2 } from "lucide-react";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useReactToPrint } from "react-to-print";
-import { DeleteConfirmDialog } from "@/components/ConfirmationDialog";
-import { API, ChargeDialog, PaymentDialog, fmtUsd, type TransporterDetail } from "./FactoryTransportersPaymentDialog";
+import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
+import { API, ChargeDialog, PaymentDialog, type TransporterDetail } from "./FactoryTransportersPaymentDialog";
 import { TransporterStatementSummary } from "./TransporterStatementSummary";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
@@ -141,11 +142,11 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
                         {tx.description || "—"}
                       </td>
                       <td className="px-3 py-2 text-end tabular-nums">
-                        {tx.txType === "charge" ? <span>{fmtUsd(Number(tx.amount))}</span> : "—"}
+                        {tx.txType === "charge" ? <span>{formatUsdOrZero(Number(tx.amount))}</span> : "—"}
                       </td>
                       <td className="px-3 py-2 text-end tabular-nums">
                         {tx.txType === "payment" ? (
-                          <span className="text-success-soft-foreground">{fmtUsd(Number(tx.amount))}</span>
+                          <span className="text-success-soft-foreground">{formatUsdOrZero(Number(tx.amount))}</span>
                         ) : (
                           "—"
                         )}
@@ -153,7 +154,7 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
                       <td
                         className={`px-3 py-2 text-end tabular-nums font-medium ${tx.runningBalance > 0 ? "text-destructive-soft-foreground" : tx.runningBalance < 0 ? "text-success-soft-foreground" : ""}`}
                       >
-                        {fmtUsd(tx.runningBalance)}
+                        {formatUsdOrZero(tx.runningBalance)}
                       </td>
                       <td data-mobile-cell="actions" className="px-3 py-2 print:hidden">
                         {recordChanges.allowed && (
@@ -183,14 +184,14 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
                     <td className="px-3 py-2" colSpan={3}>
                       TOTALS
                     </td>
-                    <td className="px-3 py-2 text-end tabular-nums">{fmtUsd(data.totalCharged)}</td>
+                    <td className="px-3 py-2 text-end tabular-nums">{formatUsdOrZero(data.totalCharged)}</td>
                     <td className="px-3 py-2 text-end tabular-nums text-success-soft-foreground">
-                      {fmtUsd(data.totalPaid)}
+                      {formatUsdOrZero(data.totalPaid)}
                     </td>
                     <td
                       className={`px-3 py-2 text-end tabular-nums ${data.outstanding > 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}
                     >
-                      {fmtUsd(data.outstanding)}
+                      {formatUsdOrZero(data.outstanding)}
                     </td>
                     <td className="print:hidden" />
                   </tr>

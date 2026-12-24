@@ -69,14 +69,6 @@ export interface Customer {
   balanceSide: string;
 }
 
-export interface StatCardProps {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-  sub?: string;
-  accent?: string;
-}
-
 export interface FactoryProformaLine {
   articleCode: string;
   quantity: number;

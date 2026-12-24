@@ -1,3 +1,4 @@
+import { isRecord } from "@shared/typeGuards";
 import { useState } from "react";
 import { defined } from "@shared/defined";
 import { useQuery } from "@tanstack/react-query";
@@ -6,10 +7,6 @@ import type { EmployeeStatementDialogProps } from "./EmployeeStatementDialog";
 import type { StatementEmployee } from "./payrollContracts";
 import type { EmployeeTransaction } from "./payrollTypes";
 import { cleanTxnDesc } from "./payrollUtils";
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
 
 /** Normalises `/api/accounts/employee/:id/transactions` (array or `{ transactions }`) into signed lines. */
 export function toEmployeeTransactions(payload: unknown): EmployeeTransaction[] {

@@ -87,9 +87,6 @@ vi.mock("../server/db", () => ({
 }));
 vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
 vi.mock("../server/lib/dateUtils", () => ({ getClientDate: harness.getClientDate }));
-vi.mock("../server/lib/httpHandlers", () => ({
-  getErrorMessage: (error: unknown) => (error as { message?: string } | null | undefined)?.message || String(error),
-}));
 vi.mock("../server/lib/logger", () => ({ logger: { error: harness.loggerError } }));
 vi.mock("../server/netPositionHelper", () => ({
   classifyNetPositionAccounts: harness.classifyNetPositionAccounts,

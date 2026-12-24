@@ -68,7 +68,7 @@ export function SupplierDetailDialog(props: SupplierDetailDialogProps) {
           <div className="flex flex-wrap items-center gap-2 mb-4">
             <DialogTitle className="text-lg font-bold me-auto">{supplier?.legalName}</DialogTitle>
             <Select value={companyFilter} onValueChange={onCompanyFilterChange}>
-              <SelectTrigger className="w-40" data-testid="select-company-filter">
+              <SelectTrigger className="w-40" data-testid="select-company-filter" aria-label="Company">
                 <SelectValue placeholder="All Companies" />
               </SelectTrigger>
               <SelectContent>

@@ -2,7 +2,7 @@
 import type { Express, Request, Response, RequestHandler } from "express";
 import ExcelJS from "exceljs";
 import { z } from "zod";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import {
@@ -224,7 +224,7 @@ export function registerSupplierProfitInternalExportRoutes(app: Express, require
         await sendWorkbook(res, workbook, `profit-analysis-${proformaRef || "export"}.xlsx`);
       } catch (err: unknown) {
         logger.error("[supplier-profit-check/export-internal]", { error: getErrorMessage(err) });
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

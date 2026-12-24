@@ -189,7 +189,10 @@ export function optionalText(value: unknown, label: string, maxLength: number): 
 
 export function saleDate(value: unknown): string {
   const text = requiredText(value, "saleDate", 10);
-  if (!ISO_DATE_PATTERN.test(text) || Number.isNaN(Date.parse(`${text}T00:00:00Z`))) {
+  const parsed = new Date(`${text}T00:00:00Z`);
+  // Date.parse rolls 31 September over to 1 October; the text must name the day it parses to.
+  const real = ISO_DATE_PATTERN.test(text) && !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(text);
+  if (!real) {
     throw new GoldenCoastPhase5SaleError("saleDate must be an ISO calendar date (YYYY-MM-DD)");
   }
   return text;

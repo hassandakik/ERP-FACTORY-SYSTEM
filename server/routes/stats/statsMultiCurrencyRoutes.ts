@@ -1,5 +1,5 @@
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { getMonetaryFxValuation } from "../../services/accounting/monetary-fx/monetaryFxValuationService";
@@ -105,7 +105,7 @@ export function registerStatsMultiCurrencyRoutes(app: Express) {
       logger.error("Multi-currency cash/bank revaluation failed:", {
         error: error,
       });
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 
@@ -130,7 +130,7 @@ export function registerStatsMultiCurrencyRoutes(app: Express) {
       logger.error("Multi-currency account summary failed:", {
         error: error,
       });
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 }
@@ -158,7 +158,7 @@ function registerFxActivity(app: Express) {
         return res.status(400).json({ message: error.message });
       }
       logger.error("FX history evidence failed", { companyId, error });
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 }

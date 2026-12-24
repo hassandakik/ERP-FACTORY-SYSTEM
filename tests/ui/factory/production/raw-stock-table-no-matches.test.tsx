@@ -20,7 +20,6 @@ it("hides sources with no free balance and says when a rule hides every source",
       onAdjust={vi.fn()}
       onDeduct={vi.fn()}
       onAddToBatch={vi.fn()}
-      onNewMaterial={vi.fn()}
     />,
     { wrapper: providersWrapper() }
   );

@@ -1,5 +1,5 @@
 // Extracted from ./registerOrderPricingRoutes.ts
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
@@ -121,7 +121,7 @@ export function registerOrderRepricingRoutes(app: Express) {
               }
             )
           );
-          return res.json({ ...(await orderWithDetails(orderId, repriced)), retainedPerKg, unmatched });
+          return res.json({ ...(await orderWithDetails(orderId, repriced, req.session)), retainedPerKg, unmatched });
         }
         if (!proformaId) return res.status(400).json({ message: "proformaId is required" });
 
@@ -158,7 +158,7 @@ export function registerOrderRepricingRoutes(app: Express) {
 
         const repriced = await loadRepriced(companyId, orderId, priceMap);
 
-        res.json(await orderWithDetails(orderId, repriced));
+        res.json(await orderWithDetails(orderId, repriced, req.session));
       } catch (error: unknown) {
         pricingErrorResponse(res, error, "Error applying proforma prices:");
       }
@@ -271,7 +271,7 @@ export function registerOrderRepricingRoutes(app: Express) {
 
         res.json({ ordersScanned, balesRepaired, changedOrderIds, errors });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

@@ -1,5 +1,5 @@
 import type { Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 
 import { plusMoney, toMoney } from "../../lib/money";
@@ -53,7 +53,7 @@ export function sendNetProfitError(res: Response, error: unknown): void {
     return;
   }
   logger.error("[/api/stats/net-profit] Unhandled error:", { error });
-  res.status(500).json({ message: getErrorMessage(error) });
+  sendHttpError(res, error);
 }
 export function calculateOwnersCapital(
   companyAccounts: ReadonlyArray<{ id: number; accountType: string | null; openingBalance: string | number | null }>,

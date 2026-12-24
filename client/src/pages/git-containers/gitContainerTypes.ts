@@ -1,4 +1,3 @@
-import { formatNumber } from "@/lib/format/numbers";
 export interface EnrichedContainerRow {
   id: number;
   containerNumber: string;
@@ -121,6 +120,23 @@ export const OTW_COLS = [
   { id: "blDocs", label: "BL Docs" },
 ] as const;
 
+/** The column title of each field that can be edited in its row. */
+const TRACKING_FIELD_LABELS: Record<string, string> = {
+  shopName: "Shop Name",
+  numberPlate: "Truck #",
+  trackingLocation: "Location",
+  borderDate: "Border Date",
+  docReceived: "Docs",
+  docsSentDate: "Docs Sent",
+  transporter: "Transporter",
+  transportFee: "Transport Fee",
+  agent: "Agent",
+  dutyFee: "Duty Fee",
+  trackingDescription: "Notes",
+  blDocs: "BL Docs",
+};
+export const trackingFieldLabel = (field: string) => TRACKING_FIELD_LABELS[field] ?? field;
+
 export type OtwColId = (typeof OTW_COLS)[number]["id"];
 
 /**
@@ -140,10 +156,6 @@ export function parseNum(v: string | null | undefined): number {
   if (!v) return 0;
   const n = parseFloat(String(v).replace(/,/g, ""));
   return isNaN(n) ? 0 : n;
-}
-
-export function fmt(n: number) {
-  return formatNumber(n, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 }
 
 export function fmtDate(d: string | null | undefined) {

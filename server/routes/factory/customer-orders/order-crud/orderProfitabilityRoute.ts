@@ -8,7 +8,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { customerOrderLines, customerOrders, customers, factoryBaleProducts } from "@shared/schema";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { parseId } from "../../../../lib/parseId";
 import { toMoney } from "../../../../lib/money";
@@ -71,7 +71,7 @@ export function registerOrderProfitabilityRoute(app: Express): void {
       const profitLines = lines.map((line) => {
         const qty = Number(line.qty || 0);
         const selling = toMoney(line.totalPrice).toNumber();
-        const product = line.articleCode ? productMap[line.articleCode] : null;
+        const product = productMap[line.articleCode] ?? null;
         const hasCost = product !== null && product.productionPrice !== null;
         const costPerBale = hasCost ? toMoney(product?.productionPrice).toNumber() : 0;
         const cost = hasCost ? costPerBale * qty : 0;
@@ -123,7 +123,7 @@ export function registerOrderProfitabilityRoute(app: Express): void {
       res.json(buildOrderIdIdInvoiceResponse());
     } catch (error: unknown) {
       logger.error("Error fetching order profitability:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

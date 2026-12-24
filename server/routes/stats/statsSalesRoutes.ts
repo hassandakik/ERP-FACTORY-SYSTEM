@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { logger } from "../../lib/logger";
 import { getMonetaryFxValuation } from "../../services/accounting/monetary-fx/monetaryFxValuationService";
 import { applyCurrentBalanceSheetFxOverlay } from "../../services/accounting/monetary-fx-report-overlay/monetaryFxReportOverlay";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 
@@ -39,7 +39,7 @@ export function registerStatsSalesRoutes(app: Express) {
       const { startDate, endDate } = req.query;
       res.json(await getProfitLoss(companyId, startDate as string | undefined, endDate as string | undefined));
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -82,7 +82,7 @@ export function registerStatsSalesRoutes(app: Express) {
       }
       res.json(sheet);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

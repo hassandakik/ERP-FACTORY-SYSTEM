@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response, RequestHandler } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { pool } from "../../db";
 
@@ -30,7 +30,7 @@ export function registerSupplierProfitLookupRoutes(app: Express, requireAuth: Re
       res.json(result.rows);
     } catch (err: unknown) {
       logger.error("[supplier-profit-check/location-groups]", { error: getErrorMessage(err) });
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -60,7 +60,7 @@ export function registerSupplierProfitLookupRoutes(app: Express, requireAuth: Re
       res.json(result.rows);
     } catch (err: unknown) {
       logger.error("[supplier-profit-check/otw-containers]", { error: getErrorMessage(err) });
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 }

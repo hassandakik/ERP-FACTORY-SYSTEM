@@ -1,3 +1,4 @@
+import { formatFixed } from "@/lib/format";
 import { ErrorState } from "@/components/ui/page-state";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { Plus, Gift, Loader2 } from "lucide-react";
@@ -20,7 +21,7 @@ import {
   FactoryWorkerBonusesTabDialogSection,
   useFactoryWorkerBonusesTabState,
 } from "./useFactoryWorkerBonusesTabState";
-import { FactoryWorkerBonusesTabContent, fmt } from "./FactoryWorkerBonusesTabContent";
+import { FactoryWorkerBonusesTabContent } from "./FactoryWorkerBonusesTabContent";
 
 export default function FactoryWorkerBonusesTab() {
   const {
@@ -131,7 +132,7 @@ export default function FactoryWorkerBonusesTab() {
           <DialogHeader>
             <DialogTitle>Mark Bonus as Paid</DialogTitle>
             <DialogDescription>
-              {payOpen && `Paying bonus of ${fmt(payOpen.amount)} to ${payOpen.workerName}.`}
+              {payOpen && `Paying bonus of ${formatFixed(payOpen.amount)} to ${payOpen.workerName}.`}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
@@ -177,7 +178,7 @@ export default function FactoryWorkerBonusesTab() {
           <DialogHeader>
             <DialogTitle>Delete Bonus</DialogTitle>
             <DialogDescription>
-              Delete bonus of {deleteConfirm && fmt(deleteConfirm.amount)} for {deleteConfirm?.workerName}?
+              Delete bonus of {deleteConfirm && formatFixed(deleteConfirm.amount)} for {deleteConfirm?.workerName}?
               {deleteConfirm?.status === "paid"
                 ? " This bonus was paid — its accounting voucher and entries will be removed as well."
                 : ""}
@@ -273,7 +274,7 @@ function PendingBonuses({ total }: { total: number }) {
     <div className="flex items-center gap-2 p-3 rounded-md bg-warning-soft border border-warning-soft-border">
       <Gift className="h-4 w-4 text-warning-soft-foreground shrink-0" />
       <span className="text-sm text-warning-soft-foreground">
-        Pending bonuses (unpaid): <strong>{fmt(total)}</strong>
+        Pending bonuses (unpaid): <strong>{formatFixed(total)}</strong>
       </span>
     </div>
   );

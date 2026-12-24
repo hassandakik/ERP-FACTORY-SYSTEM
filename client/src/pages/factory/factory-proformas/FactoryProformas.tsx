@@ -1,4 +1,4 @@
-import { DeleteConfirmDialog } from "@/components/ConfirmationDialog";
+import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 
 import { FactoryProformasHeader } from "../factoryproformas/FactoryProformasHeader";
 import { RenameProformaDialog } from "./dialogs/RenameProformaDialog";

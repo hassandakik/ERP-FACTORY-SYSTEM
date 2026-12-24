@@ -1,6 +1,6 @@
 // Extracted from ./remove.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { resultRows } from "../../../../lib/queryResult";
 import { db } from "../../../../db";
@@ -34,6 +34,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../../lib/validateRequest";
+import { orderAnswer } from "../bookingInfo";
 
 // source=dispatch-reconciliation is still read so the handler can answer its
 // USE_ATOMIC_DISPATCH_RECONCILIATION refusal.
@@ -229,7 +230,7 @@ export function registerOrderBaleDeleteRoute(app: Express) {
           return { ...updatedOrder, bales: updatedBales, lines: updatedLines, charges: updatedCharges };
         });
 
-        res.json(updatedPayload);
+        res.json(orderAnswer(req.session, updatedPayload));
       } catch (error: unknown) {
         if (error instanceof DispatchReconciliationRefusal) {
           return res.status(error.statusCode).json({ message: error.message });
@@ -238,7 +239,7 @@ export function registerOrderBaleDeleteRoute(app: Express) {
         const closed = closedPeriodErrorResponse(error);
         if (closed) return res.status(closed.status).json(closed.body);
         logger.error("Error removing bale from order:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

@@ -64,9 +64,6 @@ vi.mock("../server/services/accounting/balances/customerLedgerStatement", () => 
 vi.mock("../server/services/factory/heldUnfinalizedCustomerCharges", () => ({
   projectCustomerStatementLines: harness.projectCustomerStatementLines,
 }));
-vi.mock("../server/lib/httpHandlers", () => ({
-  getErrorMessage: (error: unknown) => (error as { message?: string } | null)?.message || String(error),
-}));
 vi.mock("../server/lib/logger", () => ({ logger: { error: vi.fn() } }));
 vi.mock("../server/lib/bufferCompatibility", () => ({ toArrayBuffer: (value: unknown) => value }));
 vi.mock("fs", () => ({ default: { existsSync: () => false } }));

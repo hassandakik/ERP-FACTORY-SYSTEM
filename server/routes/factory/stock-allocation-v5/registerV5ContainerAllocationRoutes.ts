@@ -4,7 +4,7 @@ import type { Express, Request, Response } from "express";
 import { companyIdFor, positiveInt } from "./container-plan-request";
 import { pool } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { validateContainerAllocation } from "@shared/containerCustomerAllocation";
 import type { PlannerQueryable } from "./container-planner-source";
@@ -61,7 +61,7 @@ export function registerV5ContainerAllocationRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("[V5] container plan allocation read error", { error });
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 
@@ -79,7 +79,7 @@ export function registerV5ContainerAllocationRoutes(app: Express) {
         const containerId = positiveInt(params.containerId);
         const customerId = positiveInt(req.body?.customerId);
         const orderId = positiveInt(req.body?.orderId);
-        const resolveNotes = () => typeof req.body?.notes === "string" ? req.body.notes.trim().slice(0, 500) : null;
+        const resolveNotes = () => (typeof req.body?.notes === "string" ? req.body.notes.trim().slice(0, 500) : null);
         const notes = resolveNotes();
         const lines = Array.isArray(req.body?.lines) ? req.body.lines : [];
         if (!companyId) return res.status(400).json({ message: "No company selected" });
@@ -216,7 +216,7 @@ export function registerV5ContainerAllocationRoutes(app: Express) {
       } catch (error: unknown) {
         await client.query("ROLLBACK").catch(() => undefined);
         logger.error("[V5] container plan allocation write error", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       } finally {
         client.release();
       }

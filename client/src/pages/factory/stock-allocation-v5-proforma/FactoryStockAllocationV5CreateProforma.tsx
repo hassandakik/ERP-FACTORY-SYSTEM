@@ -1,16 +1,13 @@
 import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { AlertTriangle, ArrowLeft, Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import CreateProformaV5Drawer from "./CreateProformaV5Drawer";
-import { fetchAllV5AllocationData, type V5AllocationData } from "@/lib/v5AllocationPaginationClient";
-import { toFactoryProformaAllocationArticles, FACTORY_V5_CREATE_SNAPSHOT } from "@/lib/factoryAllocationReadModel";
-import { companyQueryKey } from "@/lib/companyQueryScope";
-import { useCompany } from "@/contexts/CompanyContext";
+import { toFactoryProformaAllocationArticles } from "@/lib/factoryAllocationReadModel";
 import { voidAsync } from "@/lib/voidAsync";
+import { useCreateProformaAllocation } from "./useProformaPageAllocation";
 
 function CreateProformaBackHeader({ back }: { back: () => void }) {
   return (
@@ -29,21 +26,11 @@ function CreateProformaBackHeader({ back }: { back: () => void }) {
  */
 export default function FactoryStockAllocationV5CreateProforma() {
   const [, navigate] = useLocation();
-  const { selectedCompany } = useCompany();
   const back = () => navigate("/factory/stock-allocation-v5");
   // Create Only roles may add bale batches and customer-order drafts, not proformas.
   const { isCreateOnly } = useExistingRecordChangeAccess();
 
-  const query = useQuery<V5AllocationData>({
-    queryKey: companyQueryKey(FACTORY_V5_CREATE_SNAPSHOT, selectedCompany?.id),
-    queryFn: () => fetchAllV5AllocationData(new URLSearchParams({ includeCurrentStock: "1" })),
-    enabled: !isCreateOnly && Boolean(selectedCompany?.id),
-    staleTime: 0,
-    refetchOnMount: "always",
-    retry: 1,
-    refetchOnWindowFocus: true,
-  });
-
+  const query = useCreateProformaAllocation(!isCreateOnly);
   const articleRows = useMemo(() => toFactoryProformaAllocationArticles(query.data?.rows ?? []), [query.data?.rows]);
 
   if (isCreateOnly) {

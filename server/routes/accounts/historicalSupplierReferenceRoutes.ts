@@ -2,7 +2,7 @@ import type { Express, Request, Response } from "express";
 import { pool } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { summarizeAccountStatementCurrency } from "../../services/accounting/account/accountStatementCurrency";
 import { higherPriorityTargetsAbsent } from "../../services/accounting/balances/partyLineRules";
@@ -231,7 +231,7 @@ export const readAgentSupplierTransactions = async (req: Request, res: Response)
     });
   } catch (error: unknown) {
     if (sendAgentStatementHistoryError(res, error)) return;
-    return res.status(500).json({ message: getErrorMessage(error) });
+    return sendHttpError(res, error);
   }
 };
 

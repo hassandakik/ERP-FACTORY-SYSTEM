@@ -5,6 +5,7 @@ import { dec, known, minus, ZERO, spoken } from "./decimal";
 import { countChecks } from "./integrityChecks";
 import { visibleChecks } from "./integrityCatalog";
 import { cell, col, kpi, report } from "./reportBuilder";
+import { reconciliationHeadline } from "./headlines";
 import { dayBefore, observationOn } from "./reconciliationFlows";
 import { type ReportContext, warn } from "./reportContext";
 import {
@@ -247,7 +248,14 @@ export async function reconciliationReport(context: ReportContext): Promise<Inte
       "Dated records use more raw material than they received before this period.",
       "critical"
     );
+  const of = (status: string) => lines.filter((entry) => entry.status === status).length;
   return report(context, "balance-control", {
+    headline: reconciliationHeadline({
+      unexplained: of("Unexplained"),
+      agree: of("Reconciled"),
+      open: of("Insufficient information"),
+      problems: visibleChecks(context).reduce((sum, check) => sum + (counts.get(check.id) ?? 0), 0),
+    }),
     kpis: statusKpis(lines, counts),
     charts: [],
     tables: [

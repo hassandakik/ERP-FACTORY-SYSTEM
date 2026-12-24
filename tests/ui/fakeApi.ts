@@ -122,7 +122,9 @@ function toResponse(reply: Reply): Response {
   if (reply instanceof Response) return reply;
   const { status, body, headers } = isFakeResponse(reply) ? reply : { status: 200, body: reply, headers: undefined };
   const noBody = status === 204 || status === 304;
-  return new Response(noBody ? null : JSON.stringify(body ?? null), {
+  // Bytes are a file download and go out as they are; anything else is a JSON reply.
+  const content = body instanceof Uint8Array ? new Uint8Array(body) : JSON.stringify(body ?? null);
+  return new Response(noBody ? null : content, {
     status,
     headers: { "Content-Type": "application/json", ...headers },
   });

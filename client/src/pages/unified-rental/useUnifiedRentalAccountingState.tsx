@@ -1,3 +1,4 @@
+import { LabelledInput, LabelledNumericInput } from "@/components/ui/labelled-input";
 import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 // Extracted from ./UnifiedRentalAccounting.tsx to keep that module under the source-size cap.
 import { useState } from "react";
@@ -9,7 +10,6 @@ import { apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
 import type { Mod, Contracts, Detail, Category } from "./useUnifiedRentalAccountingStateTypes";
@@ -148,29 +148,27 @@ export function UnifiedRentalAccountingSection({
 >) {
   return (
     <div className="grid gap-3 sm:grid-cols-3">
-      <div>
-        <Label>Posted voucher ID</Label>
-        <NumericInput
-          min="1"
-          value={voucher}
-          onChange={(e) => {
-            setVoucher(e.target.value);
-            setRequestId(crypto.randomUUID());
-          }}
-          placeholder="Voucher ID"
-        />
-      </div>
-      <div>
-        <Label>Allocated USD base amount</Label>
-        <Input
-          value={amount}
-          onChange={(e) => {
-            setAmount(e.target.value);
-            setRequestId(crypto.randomUUID());
-          }}
-          placeholder="e.g. 125.00"
-        />
-      </div>
+      <LabelledNumericInput
+        wrapperClassName=""
+        label="Posted voucher ID"
+        min="1"
+        value={voucher}
+        onChange={(e) => {
+          setVoucher(e.target.value);
+          setRequestId(crypto.randomUUID());
+        }}
+        placeholder="Voucher ID"
+      />
+      <LabelledInput
+        wrapperClassName=""
+        label="Allocated USD base amount"
+        value={amount}
+        onChange={(e) => {
+          setAmount(e.target.value);
+          setRequestId(crypto.randomUUID());
+        }}
+        placeholder="e.g. 125.00"
+      />
       <div>
         <Label>Expense category</Label>
         <Select
@@ -192,17 +190,16 @@ export function UnifiedRentalAccountingSection({
           </SelectContent>
         </Select>
       </div>
-      <div className="sm:col-span-3">
-        <Label>Explanation / property work details</Label>
-        <Input
-          value={note}
-          onChange={(e) => {
-            setNote(e.target.value);
-            setRequestId(crypto.randomUUID());
-          }}
-          placeholder="Optional expense attribution note"
-        />
-      </div>
+      <LabelledInput
+        wrapperClassName="sm:col-span-3"
+        label="Explanation / property work details"
+        value={note}
+        onChange={(e) => {
+          setNote(e.target.value);
+          setRequestId(crypto.randomUUID());
+        }}
+        placeholder="Optional expense attribution note"
+      />
     </div>
   );
 }
@@ -249,7 +246,7 @@ export function UnifiedRentalAccountingCardSection({
           <Button
             variant="outline"
             onClick={() => {
-              void detail.refetch();
+              if (id) void detail.refetch();
               void list.refetch();
             }}
             disabled={detail.isFetching}

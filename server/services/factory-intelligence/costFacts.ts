@@ -15,7 +15,7 @@ import { firstRow } from "../../lib/queryResult";
 import { loadBalanceRows } from "../accounting/balances/ledgerBalanceEngine";
 import { getFactoryBalanceOnTableSnapshot } from "../factory/productionBalanceOnTable";
 import { type Amount, dec, known, ZERO } from "./decimal";
-import { once, type ReportContext } from "./reportContext";
+import { once, partialDay, type ReportContext } from "./reportContext";
 
 export interface MaterialFacts {
   introducedKg: Decimal;
@@ -94,15 +94,42 @@ function spreadRanges(from: string, to: string): { start: string; end: string; p
   return middle.start <= middle.end ? [first, middle, last] : [first, last];
 }
 
+const RECENT_DAYS = 90;
+
+/** Where the postings are read, and the part of them that belongs to the period. */
+function postingRanges(context: ReportContext): { start: string; end: string; share: Decimal }[] {
+  const { from, to, config, today } = context;
+  const { schedule } = config;
+  const whole = [{ start: from, end: to, share: dec(1) }];
+  if (config.expenses.allocation === "recorded_date") return whole;
+  if (config.expenses.allocation === "recent_average") {
+    if (daysBetween(from, to) + 1 >= RECENT_DAYS) return whole;
+    const end = to > today ? today : to;
+    const start = addDays(end, 1 - RECENT_DAYS);
+    return [{ start, end, share: dec(startedWorkdays(context)).div(Math.max(1, countWorkdays(start, end, schedule))) }];
+  }
+  // A day in progress carries only the part of its share that has passed.
+  const partial = partialDay(context);
+  const missing = partial ? 1 - partial.share : 0;
+  return spreadRanges(from, to).map((range) => {
+    if (!range.partial) return { ...range, share: dec(1) };
+    const full = spreadShare(range, { from, to }, today, schedule);
+    if (!partial || missing === 0 || partial.day < range.start || partial.day > range.end)
+      return { ...range, share: full };
+    return {
+      ...range,
+      share: full.minus(spreadShare(range, { from: partial.day, to: partial.day }, today, schedule).times(missing)),
+    };
+  });
+}
+
 /** Posted movement of the classified accounts, debits less credits, from the ERP's own balance engine. */
 export async function loadExpenseLines(context: ReportContext): Promise<ExpenseLine[]> {
-  const { companyId, from, to, config, today } = context;
-  const { rules, allocation } = config.expenses;
+  const { companyId, config } = context;
+  const { rules } = config.expenses;
   if (rules.length === 0) return [];
-  const ranges = allocation === "recorded_date" ? [{ start: from, end: to, partial: false }] : spreadRanges(from, to);
   const found = new Map<number, { name: string; amount: Decimal }>();
-  for (const range of ranges) {
-    const share = range.partial ? spreadShare(range, { from, to }, today, config.schedule) : dec(1);
+  for (const range of postingRanges(context)) {
     const accounts = await loadBalanceRows(db, {
       companyId,
       kind: "ledger",
@@ -113,7 +140,7 @@ export async function loadExpenseLines(context: ReportContext): Promise<ExpenseL
     });
     for (const { id, name, periodDebit, periodCredit } of accounts) {
       if (id === null) continue;
-      const amount = periodDebit.minus(periodCredit).times(share);
+      const amount = periodDebit.minus(periodCredit).times(range.share);
       found.set(id, { name, amount: (found.get(id)?.amount ?? ZERO).plus(amount) });
     }
   }
@@ -172,8 +199,10 @@ export function expenseParts(
   });
 }
 
-/** Working days of the period that have started; future days carry no cost yet. */
-export function startedWorkdays(context: Pick<ReportContext, "from" | "to" | "today" | "config">): number {
+/** Working days of the period so far: a day in progress counts for the part of it that has passed, future days not at all. */
+export function startedWorkdays(context: Parameters<typeof partialDay>[0]): number {
   const to = context.to > context.today ? context.today : context.to;
-  return daysBetween(context.from, to) < 0 ? 0 : countWorkdays(context.from, to, context.config.schedule);
+  if (daysBetween(context.from, to) < 0) return 0;
+  const partial = partialDay(context);
+  return countWorkdays(context.from, to, context.config.schedule) - (partial ? 1 - partial.share : 0);
 }

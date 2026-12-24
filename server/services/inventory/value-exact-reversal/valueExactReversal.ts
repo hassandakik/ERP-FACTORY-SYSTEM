@@ -42,6 +42,7 @@
  * cut-over (or for a supplier partner) that journal is a no-op, as every
  * INV-MOVE journal is.
  */
+import { utcToday } from "../../../lib/dateUtils";
 import type Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 
@@ -236,7 +237,7 @@ export async function inventoryLedgerNetTx(
 
 /** The business date of a reversal made now. */
 export function reversalDate(): string {
-  return new Date().toISOString().slice(0, 10);
+  return utcToday();
 }
 
 /**

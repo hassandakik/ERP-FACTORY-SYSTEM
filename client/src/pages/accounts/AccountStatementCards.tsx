@@ -29,15 +29,13 @@ export function AccountStatementCards({
   hideBalances,
   openingBalance,
   closingBalance,
-  selectedAccount,
   formatDisplayDate,
   showCustomerDestination = false,
   destinationFilter = "all",
 }: AccountStatementCardsProps) {
   const [visibleCount, setVisibleCount] = useState(CARD_PAGE_SIZE);
-  const isSupplier = selectedAccount.type === "supplier";
   const side = (value: number) => (value >= 0 ? "Dr" : "Cr");
-  const openingSide = isSupplier ? (openingBalance > 0 ? "Cr" : "Dr") : side(openingBalance);
+  const openingSide = side(openingBalance);
 
   let totalDebit = 0;
   let totalCredit = 0;

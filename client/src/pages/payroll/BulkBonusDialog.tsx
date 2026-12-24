@@ -1,12 +1,11 @@
 // Extracted from ./BulkDialogs.tsx
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
-import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ChevronRight } from "lucide-react";
+import { LabelledInput } from "@/components/ui/labelled-input";
 import type { BulkDialogsProps } from "./BulkDialogsTypes";
 import type { BulkBonusController } from "./useBulkBonus";
 import type { useCurrencyContext } from "@/contexts/CurrencyContext";
@@ -63,24 +62,20 @@ export function BulkBonusDialog({
         {bulkBonusStep === "edit" ? (
           <div className="space-y-4 flex-1 overflow-hidden flex flex-col">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Bonus Date</Label>
-                <Input
-                  type="date"
-                  value={bulkBonusDate}
-                  onChange={(e) => setBulkBonusDate(e.target.value)}
-                  data-testid="input-bulk-bonus-date"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Notes (optional)</Label>
-                <Input
-                  placeholder="e.g., Q4 2025 performance bonus"
-                  value={bulkBonusNotes}
-                  onChange={(e) => setBulkBonusNotes(e.target.value)}
-                  data-testid="input-bulk-bonus-notes"
-                />
-              </div>
+              <LabelledInput
+                label="Bonus Date"
+                type="date"
+                value={bulkBonusDate}
+                onChange={(e) => setBulkBonusDate(e.target.value)}
+                data-testid="input-bulk-bonus-date"
+              />
+              <LabelledInput
+                label="Notes (optional)"
+                placeholder="e.g., Q4 2025 performance bonus"
+                value={bulkBonusNotes}
+                onChange={(e) => setBulkBonusNotes(e.target.value)}
+                data-testid="input-bulk-bonus-notes"
+              />
             </div>
 
             <BulkBonusAutoCalculator
@@ -133,6 +128,7 @@ export function BulkBonusDialog({
                               className="text-end font-mono w-32 ms-auto"
                               value={bulkBonusAmounts[emp.id] || ""}
                               onChange={(e) => setBulkBonusAmounts((prev) => ({ ...prev, [emp.id]: e.target.value }))}
+                              aria-label={`Bonus amount for ${emp.firstName} ${emp.lastName}`}
                               data-testid={`input-bonus-${emp.id}`}
                             />
                           </TableCell>

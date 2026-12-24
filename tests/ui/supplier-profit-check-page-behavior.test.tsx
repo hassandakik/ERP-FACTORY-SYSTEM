@@ -166,13 +166,6 @@ vi.mock("@/pages/supplierprofitcheck/components/ProfitCell", () => ({
 vi.mock("@/pages/supplierprofitcheck/components/StatusBadge", () => ({
   StatusBadge: ({ status }: { status: string }) => <span data-testid="status-badge">{status}</span>,
 }));
-vi.mock("@/pages/supplierprofitcheck/components/StatCard", () => ({
-  StatCard: ({ label, value, sub }: { label: React.ReactNode; value: React.ReactNode; sub?: React.ReactNode }) => (
-    <div data-testid={`stat-${String(label).toLowerCase().replace(/\s+/g, "-")}`}>
-      {label}:{value}:{sub ?? ""}
-    </div>
-  ),
-}));
 
 const SelectContext = createContext<((value: string) => void) | null>(null);
 vi.mock("@/components/ui/select", () => ({
@@ -221,10 +214,10 @@ describe("supplier profit check page behavior", () => {
 
     await waitFor(() => expect(screen.getByTestId("row-item-7")).toBeInTheDocument());
     expect(screen.getByTestId("input-qty-7")).toHaveValue("3");
-    expect(screen.getByTestId("stat-items")).toHaveTextContent("Items:1:of 1");
-    expect(screen.getByTestId("stat-total-qty")).toHaveTextContent("Total Qty:3");
-    expect(screen.getByTestId("stat-total-landing-cost")).toHaveTextContent("$36.00");
-    expect(screen.getByTestId("stat-cost-profit")).toHaveTextContent("$24.00");
+    expect(screen.getByTestId("card-stat-items")).toHaveTextContent("Items1of 1");
+    expect(screen.getByTestId("card-stat-total-qty")).toHaveTextContent("Total Qty3");
+    expect(screen.getByTestId("card-stat-total-landing-cost")).toHaveTextContent("$36.00");
+    expect(screen.getByTestId("card-stat-cost-profit")).toHaveTextContent("$24.00");
     expect(screen.getByTestId("status-badge")).toHaveTextContent("gaining");
   });
 
@@ -236,8 +229,8 @@ describe("supplier profit check page behavior", () => {
     fireEvent.change(screen.getByTestId("input-freight"), { target: { value: "6" } });
     expect(screen.getByText("$6.00")).toBeInTheDocument();
     expect(within(screen.getByTestId("row-item-7")).getByText("$2.00")).toBeInTheDocument();
-    expect(screen.getByTestId("stat-total-landing-cost")).toHaveTextContent("$42.00");
-    expect(screen.getByTestId("stat-cost-profit")).toHaveTextContent("$18.00");
+    expect(screen.getByTestId("card-stat-total-landing-cost")).toHaveTextContent("$42.00");
+    expect(screen.getByTestId("card-stat-cost-profit")).toHaveTextContent("$18.00");
   });
 
   it("filters analysis rows by status and search text", async () => {

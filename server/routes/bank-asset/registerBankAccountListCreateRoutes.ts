@@ -3,7 +3,7 @@ import type { Express, Request, Response } from "express";
 import { bankAccounts, insertBankAccountSchema } from "@shared/schema";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
-import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";
+import { errorStatus, getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { toMoney } from "../../lib/money";
 import { validateRequest } from "../../lib/validateRequest";
 import { storage } from "../../storage";
@@ -37,7 +37,7 @@ async function listBankAccounts(req: Request, res: Response) {
     const accounts = await storage.getAllBankAccounts(req.session.currentCompanyId);
     res.json(accounts);
   } catch (error: unknown) {
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 

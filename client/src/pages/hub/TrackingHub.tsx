@@ -5,10 +5,11 @@ import { Truck } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
+import { trackingHubTabImports } from "./trackingHubTabImports";
 
-const TrackingContainersTab = lazy(() => import("@/pages/tracking/TrackingContainersTab"));
-const GITMockup = lazy(() => import("@/pages/git-mockup/GITMockup"));
-const TransporterStatement = lazy(() => import("@/pages/transporterstatement/TransporterStatement"));
+const TrackingContainersTab = lazy(trackingHubTabImports["containers-otw"]);
+const GITMockup = lazy(trackingHubTabImports["git-tracking"]);
+const TransporterStatement = lazy(trackingHubTabImports["transporter-statement"]);
 
 const TAB_VALUES = ["containers-otw", "git-tracking", "transporter-statement"] as const;
 type TrackingSection = (typeof TAB_VALUES)[number];

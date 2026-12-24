@@ -6,7 +6,7 @@
  */
 import type { RentalRoutesContext } from "./_helpers";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -199,7 +199,7 @@ export function registerRentalUnitsReadRoutes(app: Express, ctx: RentalRoutesCon
       res.json([...ownedResults, ...sharedResults]);
     } catch (e: unknown) {
       logger.error(`${tag} units:`, { error: e });
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 }

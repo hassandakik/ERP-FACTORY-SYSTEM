@@ -1,7 +1,7 @@
+import { formatCount, formatNumber } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { cn } from "@/lib/utils";
-import { formatNumber } from "../shared/customerLoadingFormat";
 import type { ProformaLineStatus, ProformaProgressLine } from "@/lib/proformaCapacity";
 import type { FactoryContainerLoadingScanModel } from "./useFactoryContainerLoadingScanModel";
 import { STATUS_ORDER, BADGE_BASE, StatusBadge } from "./ProformaProgressPanelStatusBadge";
@@ -43,7 +43,7 @@ function StockCell({ model, line }: { model: FactoryContainerLoadingScanModel; l
       onClick={() => model.navigate(`/factory/stock-bale-list?${listParams}`)}
       data-testid={`button-stock-detail-${line.articleCode}`}
     >
-      {formatNumber(inStock)}
+      {formatCount(inStock)}
     </button>
   );
 }
@@ -95,7 +95,7 @@ function comparisonColumns(model: FactoryContainerLoadingScanModel): DataTableCo
       align: "end",
       rowSpan: skipOnHeading,
       className: (row) => cn("py-2 font-mono text-xs", row.kind === "extra" && muted),
-      cell: (row) => (row.kind === "line" ? formatNumber(row.line.quantity) : dash),
+      cell: (row) => (row.kind === "line" ? formatCount(row.line.quantity) : dash),
     },
     {
       id: "loaded",
@@ -105,9 +105,9 @@ function comparisonColumns(model: FactoryContainerLoadingScanModel): DataTableCo
       className: "py-2 font-mono text-xs",
       cell: (row) =>
         row.kind === "line"
-          ? formatNumber(row.line.totalLoaded)
+          ? formatCount(row.line.totalLoaded)
           : row.kind === "extra"
-            ? formatNumber(loadedByArticle[row.code])
+            ? formatCount(loadedByArticle[row.code])
             : null,
     },
     {
@@ -117,7 +117,7 @@ function comparisonColumns(model: FactoryContainerLoadingScanModel): DataTableCo
       rowSpan: skipOnHeading,
       className: (row) =>
         cn("py-2 font-mono text-xs", row.kind === "line" ? remainingTextClass(row.line.status) : muted),
-      cell: (row) => (row.kind === "line" ? formatNumber(row.line.remaining) : dash),
+      cell: (row) => (row.kind === "line" ? formatCount(row.line.remaining) : dash),
     },
     {
       id: "status",
@@ -225,7 +225,7 @@ export function ProformaProgressPanel({ model }: { model: FactoryContainerLoadin
             <div className="text-[11px] uppercase tracking-wide text-muted-foreground">{model.tr("loadedKpi")}</div>
           </div>
           <div className="rounded-xl border bg-muted/15 px-2 py-2 text-center">
-            <div className="font-mono text-sm font-semibold">{formatNumber(model.remainingProformaBales)}</div>
+            <div className="font-mono text-sm font-semibold">{formatCount(model.remainingProformaBales)}</div>
             <div className="text-[11px] uppercase tracking-wide text-muted-foreground">{model.tr("remainingKpi")}</div>
           </div>
           <div className="rounded-xl border bg-muted/15 px-2 py-2 text-center">
@@ -243,7 +243,7 @@ export function ProformaProgressPanel({ model }: { model: FactoryContainerLoadin
       <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2.5 text-xs text-muted-foreground">
         <span>{model.tr("proformaLines", { count: proformaProgress.length })}</span>
         <span className="font-mono">
-          {bales.length} {model.tr("balesLower")} · {formatNumber(totalWeight, 2)} {model.tr("kgUnit")}
+          {bales.length} {model.tr("balesLower")} · {formatNumber(totalWeight)} {model.tr("kgUnit")}
         </span>
       </div>
     </div>

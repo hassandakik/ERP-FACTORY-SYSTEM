@@ -1,4 +1,5 @@
 import { pgTable, text, varchar, serial, integer, decimal, date, timestamp, index } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { isPositiveNumeric } from "../../numericString";
@@ -59,6 +60,9 @@ export const factoryDaybookEntries = pgTable(
   (t) => ({
     companyDateIdx: index("factory_daybook_company_date_idx").on(t.companyId, t.txDate),
     txTypeIdx: index("factory_daybook_tx_type_idx").on(t.txType),
+    stockEntryBalesIdx: index("factory_daybook_stock_entry_bales_idx")
+      .using("gin", sql`factory_stock_entry_event_bale_ids(${t.metaJson})`)
+      .where(sql`${t.txType} = 'BALE_STOCK_ENTRY'`),
   })
 );
 

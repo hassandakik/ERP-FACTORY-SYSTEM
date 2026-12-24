@@ -182,6 +182,9 @@ export const money = (value: Dec): Dec => value.toDecimalPlaces(VALUE_DP);
 // Private helpers
 // ─────────────────────────────────────────────────────────────
 
+/** A shortage's provisional rate as its layer stores it. */
+export const provisionalLayerRate = (rate: Dec): string => Decimal.max(rate, ZERO).toFixed(LAYER_RATE_DP);
+
 export async function createNegativeLayer(
   tx: TxOrDb,
   companyId: number,
@@ -197,7 +200,7 @@ export async function createNegativeLayer(
       (company_id, location_id, stock_item_id, qty, provisional_rate, source_voucher_type, source_voucher_id)
     VALUES
       (${companyId}, ${locationId}, ${stockItemId}, ${qty.toFixed(QTY_DP)},
-       ${Decimal.max(provisionalRate, ZERO).toFixed(LAYER_RATE_DP)}, ${sourceVoucherType ?? null}, ${sourceVoucherId ?? null})
+       ${provisionalLayerRate(provisionalRate)}, ${sourceVoucherType ?? null}, ${sourceVoucherId ?? null})
   `);
 }
 

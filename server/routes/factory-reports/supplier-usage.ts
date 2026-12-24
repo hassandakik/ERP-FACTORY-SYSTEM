@@ -7,7 +7,7 @@ import { groupMaterials, receivedStock, consumedStock, producedBales, baleDate }
  */
 import type { Express, Request, Response } from "express";
 import type { AppDb, AuthMiddleware } from "../shared/routeBoundaryTypes";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { getClientDate } from "../../lib/dateUtils";
 import { MoneyDecimal, sumMoney, toMoney } from "../../lib/money";
@@ -85,7 +85,7 @@ export function registerFactorySupplierUsageReportRoutes(app: Express, requireAu
 
         for (const [sid, sContainers] of Array.from(supplierGroups.entries())) {
           const supplier = supplierMap.get(sid);
-          const resolveSupplierName = () => supplier ? supplier.name : `Unknown (ID: ${sid})`;
+          const resolveSupplierName = () => (supplier ? supplier.name : `Unknown (ID: ${sid})`);
           const supplierName = resolveSupplierName();
           const sContainerIds = sContainers.map((c) => c.id);
           const sRawStock = relevantRawStock.filter((rs) => sContainerIds.includes(rs.containerId));
@@ -185,7 +185,7 @@ export function registerFactorySupplierUsageReportRoutes(app: Express, requireAu
         await writeDaybookEntry(db, buildWriteDaybookEntryInput());
       } catch (error: unknown) {
         logger.error("Error generating supplier usage report:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

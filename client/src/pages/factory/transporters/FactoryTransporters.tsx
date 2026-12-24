@@ -1,3 +1,4 @@
+import { formatUsdOrZero } from "@/lib/moneyDisplay";
 import { useTransporterDirectory } from "./useTransporterDirectory";
 import { AddTransporterDialog } from "./AddTransporterDialog";
 import { useState, useEffect } from "react";
@@ -10,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { Plus, TruckIcon } from "lucide-react";
-import { API, fmtUsd } from "./FactoryTransportersPaymentDialog";
+import { API } from "./FactoryTransportersPaymentDialog";
 import { TransporterStatement } from "./FactoryTransportersTransporterStatement";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { FactoryTransportersFilterTable } from "./FactoryTransportersFilterTable";
@@ -44,7 +45,8 @@ export default function FactoryTransporters() {
     );
   }
 
-  const renderFactoryTransportersFilterTable = () => isLoading ? (
+  const renderFactoryTransportersFilterTable = () =>
+    isLoading ? (
       <div className="p-6 space-y-3">
         {[1, 2, 3].map((i) => (
           <Skeleton key={i} className="h-12 w-full" />
@@ -120,9 +122,7 @@ export default function FactoryTransporters() {
       )}
       {/* Transporters list */}
       <Card>
-        <CardContent className="p-0">
-          {renderFactoryTransportersFilterTable()}
-        </CardContent>
+        <CardContent className="p-0">{renderFactoryTransportersFilterTable()}</CardContent>
       </Card>
 
       <AddTransporterDialog open={addOpen} onClose={() => setAddOpen(false)} />
@@ -150,7 +150,7 @@ function TransporterDirectorySummary({ transporters }: { transporters: Transport
           <div
             className={`break-words text-xl font-semibold tabular-nums sm:text-2xl ${transporters.reduce((s, t) => s + t.totalPaid, 0) > 0 ? "text-success-soft-foreground" : ""}`}
           >
-            {fmtUsd(transporters.reduce((s, t) => s + t.totalPaid, 0))}
+            {formatUsdOrZero(transporters.reduce((s, t) => s + t.totalPaid, 0))}
           </div>
         </CardContent>
       </Card>
@@ -162,7 +162,7 @@ function TransporterDirectorySummary({ transporters }: { transporters: Transport
           <div
             className={`break-words text-xl font-semibold tabular-nums sm:text-2xl ${transporters.reduce((s, t) => s + t.outstanding, 0) > 0 ? "text-destructive-soft-foreground" : ""}`}
           >
-            {fmtUsd(transporters.reduce((s, t) => s + t.outstanding, 0))}
+            {formatUsdOrZero(transporters.reduce((s, t) => s + t.outstanding, 0))}
           </div>
         </CardContent>
       </Card>

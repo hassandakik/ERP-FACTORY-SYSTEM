@@ -138,7 +138,8 @@ If intent is unclear, respond with exactly: null`;
       const matchesRawAdjStarts = () => rawAdj !== "null" && rawAdj.startsWith("{");
       if (matchesRawAdjStarts()) {
         const parsedAdj = JSON.parse(rawAdj);
-        const matchesParsedAdjLocationId = () => parsedAdj && parsedAdj.locationId && parsedAdj.items && parsedAdj.items.length > 0;
+        const matchesParsedAdjLocationId = () =>
+          parsedAdj && parsedAdj.locationId && parsedAdj.items && parsedAdj.items.length > 0;
         if (matchesParsedAdjLocationId()) {
           // Auto-fill rates from inventory averageRate
           const itemIds = parsedAdj.items.map((i: { stockItemId?: number }) => i.stockItemId).filter(Boolean);

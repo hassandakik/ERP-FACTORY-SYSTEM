@@ -1,5 +1,8 @@
 // Extracted from ./purchase-orders.ts
-import { postFactoryPartyLineVoucherTx, postFactoryVoucherTx } from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
+import {
+  postFactoryPartyLineVoucherTx,
+  postFactoryVoucherTx,
+} from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { resolvePoImportCreditTarget } from "../../services/accounting/poImportAccounting";
 import { eq } from "drizzle-orm";
 import { getOrCreateLegacyPoAccount } from "../../services/intercompany/legacyPoAccountIdentity";
@@ -49,8 +52,9 @@ export async function postPurchaseOrderVouchers(
     const poIntercoTotal = isParentFreight ? poTotal.minus(poFreight) : poTotal;
     const freightParentAcctId: number | null = isParentFreight ? (po.freightParentAccountId ?? null) : null;
 
-    const parentCreditAccount = configuredIntercompanyCreditAccount ??
-      await getOrCreateLegacyPoAccount(tx, po.companyId, parentCompany.id, "payable");
+    const parentCreditAccount =
+      configuredIntercompanyCreditAccount ??
+      (await getOrCreateLegacyPoAccount(tx, po.companyId, parentCompany.id, "payable"));
 
     // Phase 22 (C): through the engine, engine-numbered (the PURCH- number
     // carried a timestamp and is read nowhere), same posting identity.
@@ -89,7 +93,12 @@ export async function postPurchaseOrderVouchers(
       .set({ voucherId: subsidiaryVoucher.id })
       .where(eq(schema.purchaseOrders.id, created.id));
 
-    const subsidiaryReceivableAccount = await getOrCreateLegacyPoAccount(tx, parentCompany.id, po.companyId, "receivable");
+    const subsidiaryReceivableAccount = await getOrCreateLegacyPoAccount(
+      tx,
+      parentCompany.id,
+      po.companyId,
+      "receivable"
+    );
 
     const intercoNarration = containerNum
       ? `${currentCompany?.name || "Subsidiary"} PO ${created.poNumber} - Container ${containerNum}`

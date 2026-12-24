@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, RequestHandler } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { pool, type Database } from "../../db";
 import {} from "@shared/schema";
@@ -116,7 +116,7 @@ export function registerFactoryMixBatchesByDateRoutes(app: Express, requireAuth:
         res.json(enriched);
       } catch (err: unknown) {
         logger.error("[mix-batches-by-date]", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

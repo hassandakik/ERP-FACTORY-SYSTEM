@@ -113,9 +113,9 @@ describe("export recipients and settings", () => {
     });
   });
 
-  it("reports database failures of the recipient and settings handlers as 500", async () => {
+  it("answers 400 for an id that is not a number, and 500 for database failures", async () => {
     await withFactoryWorld(async (w) => {
-      expect((await w.agent.delete(`/api/export/recipients/not-a-number`)).status).toBe(500);
+      expect((await w.agent.delete(`/api/export/recipients/not-a-number`)).status).toBe(400);
     });
     await withFactoryWorld(async (w) => {
       expect((await w.agent.post("/api/export/recipients").send({ email: `${"x".repeat(400)}@a.b` })).status).toBe(500);
@@ -155,7 +155,7 @@ describe("export recipients and settings", () => {
       const [row] = await w.q(`SELECT gmail_app_password FROM export_settings WHERE id = 1`);
       expect(row.gmail_app_password).toBe("secret");
       const bad = await w.agent.put("/api/export/settings").send({ scheduleHour: "not-an-hour" });
-      expect(bad.status).toBe(500);
+      expect(bad.status).toBe(400);
     });
   });
 });

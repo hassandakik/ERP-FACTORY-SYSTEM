@@ -1,7 +1,7 @@
 // Extracted from ./stockAdjustmentWasteRoutes.ts
 import type { Express } from "express";
 import { registerBulkStockCorrectionRoutes } from "./bulkStockCorrectionRoutes";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { eq, and, desc, count } from "drizzle-orm";
 import { db } from "../../db";
 import { sendBoundedList } from "../../lib/sqlListPage";
@@ -23,7 +23,13 @@ import { stockAdjustmentCreateHandler } from "./stockAdjustmentCreateHandler";
 import { requireActionAccess } from "../../lib/permissionMiddleware";
 import { allStockItemsOwned, ownLocationIds } from "../helpers/companyOwnership";
 import { z } from "zod";
-import { emptyQuery, stringParam, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
+import {
+  emptyQuery,
+  stringParam,
+  validateRequest,
+  validatedInput,
+  type RequestSchemas,
+} from "../../lib/validateRequest";
 
 const numberOrString = z.union([z.number(), z.string()]);
 
@@ -81,7 +87,7 @@ export function registerStockAdjustmentRoutes(app: Express) {
       res.json(adjustment);
     } catch (error: unknown) {
       logger.error("[Stock Adjustment GET] Error:", { error: getErrorMessage(error) });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -167,7 +173,7 @@ export function registerStockAdjustmentRoutes(app: Express) {
         res.json(updated);
       } catch (error: unknown) {
         logger.error("[Stock Adjustment PUT] Error:", { error: getErrorMessage(error) });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -206,7 +212,7 @@ export function registerStockAdjustmentRoutes(app: Express) {
         count: async () => (await db.select({ n: count() }).from(wasteDispatches).where(scope))[0]?.n ?? 0,
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -251,7 +257,7 @@ export function registerStockAdjustmentRoutes(app: Express) {
 
       res.json({ ...dispatch, items });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

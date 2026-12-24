@@ -1,11 +1,11 @@
 // Extracted from ./useFactoryDispatchBatchScanState.tsx: the ride's scanned-bale list.
+import { formatNumber } from "@/lib/format";
 import { memo, useMemo, type Dispatch, type SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DataTable, type DataTableColumnInput } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/page-state";
 import { ScanLine, Trash2 } from "lucide-react";
-import { fmt } from "../factorydispatchbatchdetail/utils";
 import type { AuditScan } from "./useFactoryDispatchBatchScanStateTypes";
 
 type ScannedBalesProps = {
@@ -27,9 +27,15 @@ function scannedBaleColumns(
       className: "text-muted-foreground text-sm",
       cell: (sc) => sc.productName || "—",
     },
-    { id: "weight", header: "Weight (kg)", align: "end", cell: (sc) => fmt(sc.weightKg) },
-    { id: "price", header: "Price", align: "end", cell: (sc) => fmt(sc.priceUsed) },
-    { id: "amount", header: "Amount", align: "end", className: "font-medium", cell: (sc) => fmt(sc.amount) },
+    { id: "weight", header: "Weight (kg)", align: "end", cell: (sc) => formatNumber(sc.weightKg) },
+    { id: "price", header: "Price", align: "end", cell: (sc) => formatNumber(sc.priceUsed) },
+    {
+      id: "amount",
+      header: "Amount",
+      align: "end",
+      className: "font-medium",
+      cell: (sc) => formatNumber(sc.amount),
+    },
     canScan && {
       id: "actions",
       header: <span className="sr-only">Actions</span>,

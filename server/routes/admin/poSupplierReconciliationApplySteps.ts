@@ -1,7 +1,7 @@
 // Extracted from ./registerPoSupplierReconciliationApplyRoutes.ts
 import type { Request, Response } from "express";
 import type { PoolClient } from "pg";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { getCompanyRequestRuntimeContext } from "../../services/security/companyRequestRuntimeContext";
@@ -148,5 +148,5 @@ export async function finishPoReconciliation(
 export async function failPoSupplierReconciliation(client: PoolClient, res: Response, error: unknown) {
   await client.query("ROLLBACK").catch(() => undefined);
   logger.error("PO supplier reconciliation failed", { error });
-  return res.status(500).json({ message: getErrorMessage(error) });
+  return sendHttpError(res, error);
 }

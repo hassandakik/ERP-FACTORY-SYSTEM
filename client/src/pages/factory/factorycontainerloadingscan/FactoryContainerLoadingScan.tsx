@@ -7,11 +7,11 @@
  * overlays, bale panel, setup card, progress panel and dialogs are separate
  * views in the same folder.
  */
+import { formatNumber } from "@/lib/format";
 import { CheckCircle, Clock, Container, Package, Save, Scale } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
-import { formatNumber } from "../shared/customerLoadingFormat";
 import { useFactoryContainerLoadingScanModel } from "./useFactoryContainerLoadingScanModel";
 import { ScanOverlays } from "./ScanOverlays";
 import { ScannedBalesPanel } from "./ScannedBalesPanel";
@@ -76,7 +76,7 @@ export default function FactoryContainerLoadingScan({ embedded = false }: Embedd
             {model.tr("weight")}
           </div>
           <div className="font-mono text-sm font-bold">
-            {formatNumber(model.totalWeight, 2)} {model.tr("kgUnit")}
+            {formatNumber(model.totalWeight)} {model.tr("kgUnit")}
           </div>
         </div>
       </div>

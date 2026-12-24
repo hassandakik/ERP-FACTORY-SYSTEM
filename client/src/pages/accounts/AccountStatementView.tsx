@@ -30,7 +30,8 @@ export function AccountStatementView(props: AccountStatementViewProps) {
     );
   }
 
-  const renderAccountTransactionRows = () => model.isEurTab && model.fxWalletId ? (
+  const renderAccountTransactionRows = () =>
+    model.isEurTab && model.fxWalletId ? (
       <FxAgentEurStatement
         walletId={model.fxWalletId}
         periodFilter={model.periodFilter}
@@ -54,18 +55,13 @@ export function AccountStatementView(props: AccountStatementViewProps) {
             appMode={model.appMode}
             openingBalance={model.openingBalance}
             closingBalance={model.displayClosingBalance}
-            selectedAccount={model.selectedAccount}
             formatDisplayDate={model.formatDisplayDate}
             showCustomerDestination={model.showCustomerDestination}
             destinationFilter={model.destinationFilter}
             columnHeaders={model.columnHeaders}
           />
         </div>
-        <div
-          ref={model.printRef as React.RefObject<HTMLDivElement>}
-          className="hidden print:block"
-          aria-hidden="true"
-        >
+        <div ref={model.printRef as React.RefObject<HTMLDivElement>} className="hidden print:block" aria-hidden="true">
           <AccountTransactionRows
             vouchersWithBalance={model.vouchersWithBalance}
             summaryVouchersWithBalance={model.vouchersWithBalance}
@@ -79,7 +75,6 @@ export function AccountStatementView(props: AccountStatementViewProps) {
             appMode={model.appMode}
             openingBalance={model.openingBalance}
             closingBalance={model.displayClosingBalance}
-            selectedAccount={model.selectedAccount}
             formatDisplayDate={model.formatDisplayDate}
             showCustomerDestination={model.showCustomerDestination}
             destinationFilter="all"
@@ -258,7 +253,6 @@ function StatementCards({ model }: StatementProps) {
       hideBalances={model.hideBalances}
       openingBalance={model.openingBalance}
       closingBalance={model.displayClosingBalance}
-      selectedAccount={model.selectedAccount}
       formatDisplayDate={model.formatDisplayDate}
       showCustomerDestination={model.showCustomerDestination}
       destinationFilter={model.destinationFilter}

@@ -6,7 +6,7 @@
  */
 import type { Express, NextFunction, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { factoryBaleProductImages } from "@shared/schema";
@@ -57,7 +57,7 @@ export function registerFactoryProductImageRoutes(app: Express) {
         .orderBy(asc(factoryBaleProductImages.sortOrder), asc(factoryBaleProductImages.uploadedAt));
       res.json(images);
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 
@@ -95,7 +95,7 @@ export function registerFactoryProductImageRoutes(app: Express) {
           .returning();
         res.json(created);
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -126,7 +126,7 @@ export function registerFactoryProductImageRoutes(app: Express) {
           .where(and(eq(factoryBaleProductImages.id, id), eq(factoryBaleProductImages.companyId, companyId)));
         res.json({ ok: true });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );

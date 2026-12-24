@@ -46,8 +46,6 @@ export default function ProductionRawStock() {
     setEditBatch,
     adjustingRow,
     setAdjustingRow,
-    adjIsNewMaterial,
-    setAdjIsNewMaterial,
     deductingRow,
     setDeductingRow,
     addToBatchSource,
@@ -140,7 +138,6 @@ export default function ProductionRawStock() {
       <div className="grid min-w-0 gap-4 sm:gap-6">
         <ProductionRawStockTableSection
           rawStock={rawStock}
-          setAdjIsNewMaterial={setAdjIsNewMaterial}
           setAdjustingRow={setAdjustingRow}
           setAdjustDialogOpen={setAdjustDialogOpen}
           setDeductingRow={setDeductingRow}
@@ -215,8 +212,6 @@ export default function ProductionRawStock() {
         open={adjustDialogOpen}
         onOpenChange={setAdjustDialogOpen}
         adjustingRow={adjustingRow}
-        isNewMaterial={adjIsNewMaterial}
-        factorySuppliers={factorySuppliers}
         createAdjustmentMutation={createAdjustmentMutation}
         wrapAdminAction={wrapAdminAction}
       />
@@ -233,9 +228,7 @@ export default function ProductionRawStock() {
         open={addToBatchOpen}
         onOpenChange={setAddToBatchOpen}
         addToBatchSource={addToBatchSource}
-        setAddToBatchSource={setAddToBatchSource}
         mixBatches={mixBatches || []}
-        rawStock={rawStock || []}
         addToBatchMutation={addToBatchMutation}
         wrapAdminAction={wrapAdminAction}
       />

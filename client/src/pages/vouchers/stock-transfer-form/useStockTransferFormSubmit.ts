@@ -97,14 +97,11 @@ export function useStockTransferFormSubmit({
         })();
         if (!submitted) return;
       }
-      const revisionResponse = await modeApiRequest("POST", `/api/stock-transfers/${transferId}/revisions`, {
+      await modeApiRequest("POST", `/api/stock-transfers/${transferId}/revisions`, {
         note: transferRevisionNote.trim() || null,
         items: revisionItems,
         optional: isPOS,
       });
-      if (!revisionResponse.ok) {
-        await throwRevisionError(revisionResponse);
-      }
       const transferRevisionPath = `/api/stock-transfers/${transferId}/revisions`;
       const voucherRevisionPath = `/api/stock-transfers/by-voucher/${voucherIdToEdit}/revisions`;
       await Promise.all([
@@ -231,16 +228,6 @@ export function useStockTransferFormSubmit({
   };
 }
 
-async function throwRevisionError(revisionResponse: Response): Promise<never> {
-  let message = "The transfer was updated, but its revision record could not be saved.";
-  try {
-    const body = await revisionResponse.json();
-    message = body?.message || body?.error || message;
-  } catch {
-    // Failure here is non-fatal and the surrounding flow continues deliberately.
-  }
-  throw new Error(message);
-}
 function needsRate(entry: StockTransferFormData["entries"][number]) {
   return !entry.rate || entry.rate === "0";
 }

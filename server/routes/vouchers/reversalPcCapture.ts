@@ -5,6 +5,7 @@
  * saw it just before (server/edge/paymentSnapshot.ts). A reversal the
  * cloud could not replay is refused. Anywhere else this does nothing.
  */
+import { utcToday } from "../../lib/dateUtils";
 import { randomUUID } from "node:crypto";
 import type { DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpError";
@@ -61,7 +62,7 @@ export async function capturePcReversalTx(
         reversalDate:
           typeof reversal.reversalDate === "string" && reversal.reversalDate
             ? reversal.reversalDate.slice(0, 10)
-            : new Date().toISOString().slice(0, 10),
+            : utcToday(),
         reason: reversal.mode === "reverse" ? text(reversal.reason) : null,
         description: text(reversal.description),
       },

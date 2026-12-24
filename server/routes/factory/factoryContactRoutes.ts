@@ -1,5 +1,5 @@
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { sendBoundedList } from "../../lib/sqlListPage";
 import { requireAuth } from "../../auth";
@@ -56,7 +56,7 @@ export function registerFactoryContactRoutes(app: Express) {
         count: async () => (await db.select({ n: count() }).from(factoryContacts).where(scope))[0]?.n ?? 0,
       });
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 
@@ -78,7 +78,7 @@ export function registerFactoryContactRoutes(app: Express) {
 
         res.json(row);
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -106,7 +106,7 @@ export function registerFactoryContactRoutes(app: Express) {
         if (!row) return res.status(404).json({ message: "Contact not found" });
         res.json(row);
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -130,7 +130,7 @@ export function registerFactoryContactRoutes(app: Express) {
 
         res.json({ ok: true });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );

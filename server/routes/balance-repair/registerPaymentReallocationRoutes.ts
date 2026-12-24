@@ -1,6 +1,6 @@
 // Extracted from ./undo.ts
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
@@ -207,7 +207,7 @@ export function registerPaymentReallocationRoutes(app: Express) {
         res.json({ fixed, total: payments.length, message: `Reallocated ${fixed} payment(s) to the correct months.` });
       } catch (err: unknown) {
         logger.error("[BalanceRepair] reallocate error:", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

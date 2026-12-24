@@ -181,4 +181,52 @@ describe("smart transfer source optimization", () => {
     expect(result).toMatchObject({ sourceOptimizationVersion: 2, lines: [] });
     expect(harness.select).not.toHaveBeenCalled();
   });
+
+  it("shares an item equally good sources cannot cover, and leaves out empty or committed stock", async () => {
+    harness.buildSmartTransferForecastPreview.mockResolvedValue({
+      ...forecastPreview([
+        forecastLine({ suggestedQuantity: 30 }),
+        forecastLine({ stockItemId: 2, stockItemName: "Red Widget", suggestedQuantity: 5 }),
+        forecastLine({ stockItemId: 3, stockItemName: "Green Widget", suggestedQuantity: 5 }),
+        forecastLine({ stockItemId: 4, stockItemName: "Aqua Widget", suggestedQuantity: 30 }),
+      ]),
+      targetQuantity: 70,
+      warnings: [],
+    });
+    const everywhere = (stockItemId: number, quantity: string) =>
+      [12, 11].map((locationId) => ({ stockItemId, locationId, quantity, averageRate: "1" }));
+    harness.queryResults.push(
+      [
+        ...everywhere(1, "10"),
+        ...everywhere(2, "0"),
+        ...everywhere(3, "4"),
+        ...everywhere(4, "10"),
+        ...everywhere(9, "50"),
+      ],
+      [{ stockItemId: 1, locationId: null, voucherDate: "2026-08-10", quantity: "900" }],
+      [
+        ...[11, 12].map((sourceLocationId) => ({ stockItemId: 3, sourceLocationId, quantity: "4" })),
+        { stockItemId: 1, sourceLocationId: undefined, quantity: "900" },
+      ],
+      [{ stockItemId: 1, sourceLocationId: undefined, quantity: "900", transferId: 1 }]
+    );
+    const result = await buildSmartTransferSourceOptimizedPreview(4, [11, 12], 23, 70, { asOfDate: "2026-08-11" });
+    expect(
+      result.lines.map((line) => [line.stockItemName, line.sourceLocationName, line.sourceRank, line.suggestedQuantity])
+    ).toEqual([
+      ["Aqua Widget", "North Warehouse", 1, 10],
+      ["Aqua Widget", "South Warehouse", 2, 10],
+      ["Blue Widget", "North Warehouse", 1, 10],
+      ["Blue Widget", "South Warehouse", 2, 10],
+    ]);
+    expect(result.lines[0]).toMatchObject({ sourceCoverageDaysAfterCommitments: null, sourceCanCoverWholeItem: false });
+    expect(result).toMatchObject({ achievedQuantity: 40, shortfallQuantity: 30, shortfall: true });
+    expect(result.totalsBySource).toEqual([
+      { sourceLocationId: 11, sourceLocationName: "North Warehouse", suggestedQuantity: 20, lineCount: 2 },
+      { sourceLocationId: 12, sourceLocationName: "South Warehouse", suggestedQuantity: 20, lineCount: 2 },
+    ]);
+    expect(result.warnings).toEqual([
+      "Phase 2 is short by 30 whole unit(s) after dynamic local reserves and unposted transfer commitments were protected.",
+    ]);
+  });
 });

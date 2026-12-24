@@ -1,7 +1,8 @@
+import { HiddenFileInput } from "@/components/ui/hidden-file-input";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Plus, Download } from "lucide-react";
-import { DeleteConfirmDialog } from "@/components/ConfirmationDialog";
+import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { PageHeader } from "@/components/PageHeader";
 import { calculateLineTotal, parseFiniteNumber } from "./useSupplierProformasData";
 import { useSupplierProformasState } from "./useSupplierProformasState";
@@ -54,7 +55,6 @@ export default function SupplierProformas() {
     setNewLine,
     setPendingDelete,
     setRenameValue,
-    setRenamingId,
     setSelectedProformaId,
     setShowCreateDialog,
     showCreateDialog,
@@ -80,7 +80,7 @@ export default function SupplierProformas() {
 
   return (
     <div className="flex flex-col h-full overflow-y-auto sm:p-4 lg:p-6">
-      <input ref={fileInputRef} type="file" accept=".xlsx,.csv" className="hidden" onChange={handleFileImport} />
+      <HiddenFileInput aria-label="Import Excel" ref={fileInputRef} accept=".xlsx,.csv" onChange={handleFileImport} />
 
       <PageHeader
         title="Supplier Proformas"
@@ -118,7 +118,6 @@ export default function SupplierProformas() {
           setFilterDestinationId={setFilterDestinationId}
           setPendingDelete={setPendingDelete}
           setRenameValue={setRenameValue}
-          setRenamingId={setRenamingId}
           setSelectedProformaId={setSelectedProformaId}
           starMutation={starMutation}
           startRename={startRename}

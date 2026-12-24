@@ -1,3 +1,4 @@
+import { parseId } from "../lib/parseId";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Request, Response } from "express";
 import { eq, inArray } from "drizzle-orm";
@@ -11,17 +12,12 @@ import {
   type IntercompanyActorScope,
 } from "../services/security/intercompanyConfigurationPolicy";
 
-function positiveId(value: unknown): number | null {
-  const id = Number(value);
-  return Number.isSafeInteger(id) && id > 0 ? id : null;
-}
-
 function optionalPositiveId(
   body: Record<string, unknown> | undefined,
   key: string
 ): { provided: false } | { provided: true; value: number | null } {
   if (!body || body[key] === undefined) return { provided: false };
-  return { provided: true, value: positiveId(body[key]) };
+  return { provided: true, value: parseId(Number(body[key])) };
 }
 
 type OptionalPositiveId = ReturnType<typeof optionalPositiveId>;
@@ -112,10 +108,10 @@ async function enforceLinkCreateScope(
   scope: IntercompanyActorScope,
   body: Record<string, unknown> | undefined
 ): Promise<boolean> {
-  const sourceCompanyId = positiveId(body?.sourceCompanyId);
-  const destCompanyId = positiveId(body?.destCompanyId);
-  const sourceLedgerAccountId = positiveId(body?.sourceLedgerAccountId);
-  const destLedgerAccountId = positiveId(body?.destLedgerAccountId);
+  const sourceCompanyId = parseId(Number(body?.sourceCompanyId));
+  const destCompanyId = parseId(Number(body?.destCompanyId));
+  const sourceLedgerAccountId = parseId(Number(body?.sourceLedgerAccountId));
+  const destLedgerAccountId = parseId(Number(body?.destLedgerAccountId));
   if (
     sourceCompanyId == null ||
     destCompanyId == null ||

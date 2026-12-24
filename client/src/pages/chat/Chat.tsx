@@ -42,7 +42,7 @@ export default function Chat() {
     messageText,
     messages,
     messagesEndRef,
-    messagesLoading,
+    messagesLoad,
     newChatOpen,
     pendingFile,
     removePendingFile,
@@ -140,7 +140,7 @@ export default function Chat() {
         messageText={messageText}
         messages={messages}
         messagesEndRef={messagesEndRef}
-        messagesLoading={messagesLoading}
+        messagesLoad={messagesLoad}
         pendingFile={pendingFile}
         removePendingFile={removePendingFile}
         selectedUser={selectedUser}

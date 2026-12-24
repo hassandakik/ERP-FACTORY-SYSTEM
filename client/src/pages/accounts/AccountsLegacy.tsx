@@ -26,14 +26,6 @@ import { AccountsTabs } from "./AccountsTabs";
 import { FactoryHubAccessState } from "../factory/FactoryHubAccessState";
 import { voidAsync } from "@/lib/voidAsync";
 
-function ignoreLegacyEditSubmit() {
-  // The legacy view does not wire ledger editing; submitting the edit form is inert here.
-}
-
-function ignoreLegacyDeleteAccount() {
-  // The legacy view does not wire account deletion from this dialog.
-}
-
 export default function Accounts() {
   const {
     model,
@@ -125,27 +117,6 @@ export default function Accounts() {
 
       {showViewAccounts && (
         <AccountDialogs
-          bankToEdit={model.bankToEdit}
-          setBankToEdit={model.setBankToEdit}
-          bankForm={model.bankForm}
-          onBankSubmit={model.onBankSubmit}
-          updateBankMutation={model.updateBankMutation}
-          deleteBankMutation={model.deleteBankMutation}
-          handleDeleteBankAccount={model.handleDeleteBankAccount}
-          accountToEdit={model.accountToEdit}
-          setAccountToEdit={model.setAccountToEdit}
-          supplierToEdit={model.supplierToEdit}
-          setSupplierToEdit={model.setSupplierToEdit}
-          customerToEdit={model.customerToEdit}
-          setCustomerToEdit={model.setCustomerToEdit}
-          employeeToEdit={model.employeeToEdit}
-          setEmployeeToEdit={model.setEmployeeToEdit}
-          editForm={model.editForm}
-          onEditSubmit={ignoreLegacyEditSubmit}
-          updateLedgerMutation={{}}
-          handleDeleteAccount={ignoreLegacyDeleteAccount}
-          pendingDelete={model.pendingDelete}
-          setPendingDelete={model.setPendingDelete}
           waRuleDialogOpen={model.waRuleDialogOpen}
           setWaRuleDialogOpen={model.setWaRuleDialogOpen}
           waChatSearch={model.waChatSearch}

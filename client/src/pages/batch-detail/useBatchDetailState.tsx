@@ -14,6 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import type { FactoryMixBatch, FactoryMixBatchSource } from "@shared/schema";
 import { formatUsd } from "@/lib/moneyDisplay";
+import { apiGet } from "@/lib/api/request";
 import { API } from "@/lib/api/endpoints";
 
 interface BatchBaleRow {
@@ -42,8 +43,7 @@ export const costPerKgText = (value: number | string) => formatUsd(value, 4);
 export function useBatchDetailState({ batchId, onBack, onDeleted }: BatchDetailProps) {
   const { formatDisplayDate } = useDateFormat();
   const { toast } = useToast();
-  const appMode = useAppMode();
-  const modeApiRequest = getApiRequest(appMode);
+  const modeApiRequest = getApiRequest(useAppMode());
 
   const [editOpen, setEditOpen] = useState(false);
   const [editName, setEditName] = useState("");
@@ -52,6 +52,7 @@ export function useBatchDetailState({ batchId, onBack, onDeleted }: BatchDetailP
 
   const { data: batch, isLoading: batchLoading } = useQuery<FactoryMixBatch>({
     queryKey: [API.factory.mixBatches.path, batchId],
+    queryFn: () => apiGet(`${API.factory.mixBatches.path}/${batchId}`),
   });
 
   const { data: balesData, isLoading: balesLoading } = useQuery<BatchBaleRow[]>({

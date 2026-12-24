@@ -1,6 +1,6 @@
 // Extracted from ./registerSpContainerDetailRoutes.ts
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { and, eq, sql } from "drizzle-orm";
@@ -197,7 +197,7 @@ export function registerSpContainerUpdateRoutes(app: Express) {
         if (sendVoucherCorrectionRefusal(res, error)) return;
         if (error instanceof PostingValidationError)
           return res.status(400).json({ code: error.code, message: error.message });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

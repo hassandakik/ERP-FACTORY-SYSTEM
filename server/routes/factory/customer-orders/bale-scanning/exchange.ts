@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { parseId } from "../../../../lib/parseId";
 import { db } from "../../../../db";
@@ -33,6 +33,8 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../../lib/validateRequest";
+import { orderAnswer } from "../bookingInfo";
+import { readOrder } from "../../../../services/factory/customer-orders/readOrder";
 
 // The handler keeps its "orderBaleId and newBaleReference are required" check.
 const exchangeInput = {
@@ -154,12 +156,11 @@ export function registerOrderBaleExchangeRoutes(app: Express) {
             if (!capacity) throw new Error("Linked proforma is unavailable");
             const decision = evaluateProformaArticleCapacity(capacity, effectiveArticleCode, 1, "per_loading");
             if (!decision.allowed) {
-              const resolveDecisionReasonProformaReplacement = () => decision.reason === "not_in_proforma"
+              const resolveDecisionReasonProformaReplacement = () =>
+                decision.reason === "not_in_proforma"
                   ? `Replacement article ${effectiveArticleCode || "UNKNOWN"} is not requested on the linked proforma`
                   : `Replacement article ${effectiveArticleCode || "UNKNOWN"} exceeds proforma quantity (${decision.consumedQty}/${decision.requestedQty})`;
-              throw new Error(
-                resolveDecisionReasonProformaReplacement()
-              );
+              throw new Error(resolveDecisionReasonProformaReplacement());
             }
           }
           // Insert new order bale row (preserve price from the row being replaced)
@@ -183,7 +184,7 @@ export function registerOrderBaleExchangeRoutes(app: Express) {
           await recalculateOrderTotals(tx, orderId);
         });
 
-        const [updatedOrder] = await db.select().from(customerOrders).where(eq(customerOrders.id, orderId));
+        const updatedOrder = orderAnswer(req.session, await readOrder(orderId));
         const updatedBales = await db.select().from(customerOrderBales).where(eq(customerOrderBales.orderId, orderId));
         const updatedLines = await db.select().from(customerOrderLines).where(eq(customerOrderLines.orderId, orderId));
         const updatedCharges = await db
@@ -193,7 +194,7 @@ export function registerOrderBaleExchangeRoutes(app: Express) {
         res.json({ ...updatedOrder, bales: updatedBales, lines: updatedLines, charges: updatedCharges });
       } catch (error: unknown) {
         logger.error("Exchange bale error:", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -236,7 +237,7 @@ export function registerOrderBaleExchangeRoutes(app: Express) {
         .orderBy(desc(customerOrderBaleRemovals.removedAt));
       res.json(removals);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

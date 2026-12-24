@@ -1,7 +1,7 @@
 // Extracted from ./exports.ts
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getExportPriceVisibility } from "../../../helpers/exportVisibility";
 import { buildSafeFilename, contentDisposition } from "../../../lib/contentDisposition";
@@ -243,7 +243,7 @@ export function registerProformaPdfExportRoute(app: Express) {
       doc.end();
     } catch (error: unknown) {
       logger.error("Error exporting proforma to PDF:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

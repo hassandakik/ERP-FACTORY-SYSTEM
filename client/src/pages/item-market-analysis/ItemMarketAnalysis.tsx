@@ -31,31 +31,8 @@ export default function ItemMarketAnalysis() {
   }
 
   // The main KPI must match Sales Report's posted Cost Profit, not a revalued purchase-cost scenario.
-
   const isExportUnavailable = () =>
     m.isLoading || m.isFetching || !m.data || !!m.isError || m.search.trim() !== m.debouncedSearch;
-  const renderErpPendingButton = () => <div className="flex items-center gap-2 border-b px-4 py-3">
-    <BarChart3 className="h-4 w-4 text-muted-foreground" />
-    <div className="font-medium">Item performance</div>
-    <div className="ms-auto hidden text-xs text-muted-foreground lg:block">
-      {m.multiCompany
-        ? "Items are matched by code · expand Companies to compare each company"
-        : "Historical item performance for this company"}
-    </div>
-    <ErpPendingButton
-      variant="outline"
-      size="sm"
-      className="ms-auto shrink-0 lg:ms-0"
-      onClick={voidAsync(m.handleExportExcel)}
-      disabled={m.isLoading || m.isFetching || !m.data || !!m.isError || m.search.trim() !== m.debouncedSearch}
-      pending={m.isExporting}
-      pendingLabel="Exporting..."
-      data-testid="button-item-market-export-excel-table"
-    >
-      {!m.isExporting && <Download className="me-2 h-4 w-4" />}
-      Export Excel
-    </ErpPendingButton>
-  </div>;
   return (
     <div className="w-full min-w-0 max-w-full space-y-5 p-0 sm:p-6">
       <PageHeader
@@ -114,23 +91,25 @@ export default function ItemMarketAnalysis() {
               <ChevronDown className="h-4 w-4" />
             </Button>
           </PopoverTrigger>
-          <PopoverContent className="w-72 p-2" align="start">
+          <PopoverContent className="w-72 p-2" align="start" aria-label="Compare ERP companies">
             <div className="px-2 pb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Compare ERP companies
             </div>
             <div className="max-h-72 space-y-1 overflow-y-auto">
               {m.erpCompanies.map((company) => (
-                <button
-                  type="button"
+                <label
                   key={company.id}
                   className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start hover:bg-muted"
-                  onClick={() => m.toggleCompany(company.id)}
-                  data-testid={`option-item-market-company-${company.id}`}
                 >
-                  <Checkbox checked={m.selectedCompanyIds.includes(company.id)} className="h-4 w-4" />
+                  <Checkbox
+                    checked={m.selectedCompanyIds.includes(company.id)}
+                    onCheckedChange={() => m.toggleCompany(company.id)}
+                    className="h-4 w-4"
+                    data-testid={`option-item-market-company-${company.id}`}
+                  />
                   <span className="min-w-0 flex-1 truncate text-sm">{company.name}</span>
                   <span className="text-xs text-muted-foreground">{company.code}</span>
-                </button>
+                </label>
               ))}
             </div>
           </PopoverContent>
@@ -174,7 +153,7 @@ export default function ItemMarketAnalysis() {
         </div>
       )}
       <div className="overflow-hidden rounded-xl border bg-card">
-        {renderErpPendingButton()}
+        <ItemPerformanceHeading m={m} exportUnavailable={isExportUnavailable()} />
         {m.columnRules.controls && <div className="space-y-2 px-4 pt-3">{m.columnRules.controls}</div>}
         <ItemMarketAnalysisTable m={m} />
         {!m.isLoading && m.visibleRowCount < m.totalVisibleSourceRows && (
@@ -207,4 +186,37 @@ function renderProfitDirection() {
 
 function companyCount(count: number) {
   return count === 1 ? "1 Company" : `${count} Companies`;
+}
+
+function ItemPerformanceHeading({
+  m,
+  exportUnavailable,
+}: {
+  m: ReturnType<typeof useItemMarketAnalysisModel>;
+  exportUnavailable: boolean;
+}) {
+  return (
+    <div className="flex items-center gap-2 border-b px-4 py-3">
+      <BarChart3 className="h-4 w-4 text-muted-foreground" />
+      <div className="font-medium">Item performance</div>
+      <div className="ms-auto hidden text-xs text-muted-foreground lg:block">
+        {m.multiCompany
+          ? "Items are matched by code · expand Companies to compare each company"
+          : "Historical item performance for this company"}
+      </div>
+      <ErpPendingButton
+        variant="outline"
+        size="sm"
+        className="ms-auto shrink-0 lg:ms-0"
+        onClick={voidAsync(m.handleExportExcel)}
+        disabled={exportUnavailable}
+        pending={m.isExporting}
+        pendingLabel="Exporting..."
+        data-testid="button-item-market-export-excel-table"
+      >
+        {!m.isExporting && <Download className="me-2 h-4 w-4" />}
+        Export Excel
+      </ErpPendingButton>
+    </div>
+  );
 }

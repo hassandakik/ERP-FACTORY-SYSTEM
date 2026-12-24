@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MoreHorizontal, MinusCircle, Pencil, Trash2 } from "lucide-react";
-import { ConfirmationDialog } from "@/components/ConfirmationDialog";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import type { Employee } from "@shared/schema";
 import type { WorkerGroup } from "@/pages/payroll/payrollTypes";
 import type { WorkerPaymentMap } from "./payrollContracts";
@@ -41,6 +41,30 @@ export interface WorkersTableProps {
   canChangeExistingRecords: boolean;
 }
 
+type AssignGroupProps = { worker: PayrollWorker; workerGroups: WorkerGroup[]; actions: WorkerRowCallbacks };
+
+/** Put an ungrouped worker into a group. */
+function AssignGroupSelect({ worker, workerGroups, actions }: AssignGroupProps) {
+  return (
+    <Select onValueChange={(groupValue) => actions.assignWorkerToGroup(parseInt(groupValue), worker.id)}>
+      <SelectTrigger
+        className="hidden h-8 w-32 text-xs xl:flex"
+        aria-label="Assign group"
+        data-testid={`select-move-group-${worker.id}`}
+      >
+        <SelectValue placeholder="Assign group" />
+      </SelectTrigger>
+      <SelectContent>
+        {workerGroups.map((group) => (
+          <SelectItem key={group.id} value={String(group.id)}>
+            {group.name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
 export function WorkerRowActions({
   groupId,
   workerGroups,
@@ -55,20 +79,7 @@ export function WorkerRowActions({
   const canAssignGroup = !groupId && workerGroups.length > 0;
   return (
     <div className="flex items-center justify-end gap-1">
-      {canAssignGroup && (
-        <Select onValueChange={(groupValue) => actions.assignWorkerToGroup(parseInt(groupValue), worker.id)}>
-          <SelectTrigger className="hidden h-8 w-32 text-xs xl:flex" data-testid={`select-move-group-${worker.id}`}>
-            <SelectValue placeholder="Assign group" />
-          </SelectTrigger>
-          <SelectContent>
-            {workerGroups.map((group) => (
-              <SelectItem key={group.id} value={String(group.id)}>
-                {group.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      )}
+      {canAssignGroup && <AssignGroupSelect worker={worker} workerGroups={workerGroups} actions={actions} />}
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -100,7 +111,7 @@ export function WorkerRowActions({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <ConfirmationDialog
+      <ConfirmDialog
         trigger={
           <Button
             aria-label="Delete"
@@ -115,7 +126,7 @@ export function WorkerRowActions({
         title="Delete Worker"
         description={`Are you sure you want to delete ${[worker.firstName, worker.lastName].filter(Boolean).join(" ")}? This action cannot be undone.`}
         confirmText="Delete"
-        variant="destructive"
+        tone="destructive"
         onConfirm={() => actions.deleteWorker(worker)}
       />
     </div>

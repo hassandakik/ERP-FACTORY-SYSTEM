@@ -1,5 +1,5 @@
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth, checkPOSLocation } from "../../auth";
@@ -71,7 +71,7 @@ export function registerLocationInventoryRoutes(app: Express) {
 
       res.json(rows);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -116,7 +116,7 @@ export function registerLocationInventoryRoutes(app: Express) {
       res.setHeader("Content-Disposition", `attachment; filename="${fileName}"`);
       res.send(buffer);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -189,7 +189,7 @@ export function registerLocationInventoryRoutes(app: Express) {
         res.setHeader("Content-Disposition", `attachment; filename="${fileName}"`);
         res.send(buffer);
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

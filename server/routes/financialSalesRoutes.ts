@@ -7,7 +7,7 @@
  */
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
-import { getErrorMessage, errorStatus } from "../lib/httpHandlers";
+import { getErrorMessage, errorStatus, sendHttpError } from "../lib/httpHandlers";
 import { eq, and, isNull, sql } from "drizzle-orm";
 import { db } from "../db";
 import { loadRetailSalesTransactions } from "./stats/retailSalesReportSource";
@@ -199,7 +199,7 @@ export function registerFinancialSalesRoutes(app: Express) {
           )
         );
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

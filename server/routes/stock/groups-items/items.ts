@@ -1,3 +1,4 @@
+import { parseListPagination, wantsListPagination } from "../../../lib/listPagination";
 import { projectStockItem, projectStockItems } from "../../../services/security/customFinancialProjection";
 import { isStockItemHeaderField, parseStockItemHeaders } from "@shared/stockItemHeaderFilters";
 import {
@@ -15,7 +16,7 @@ import { isPhase9LanPrimary } from "../../../edge/posOutbox";
 import { capturePhase9StockItemCreateTx, nextPhase9LanStockItemIdTx } from "../../../edge/stockOutbox";
 import { stockItemCreateEvidence } from "../../../services/inventory/stockItemLifecycleCapture";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { storage } from "../../../storage";
 import { masterDataDbErrorResponse } from "../../../lib/masterDataDbError";
@@ -25,10 +26,9 @@ import { stockItems, insertStockItemSchema } from "@shared/schema";
 import { asc, eq, and, or, sql, isNull, ilike, type SQL } from "drizzle-orm";
 import {
   LIST_PAGE_DEFAULT_LIMIT,
-  parseListPagination,
   sendLegacyListPage,
   sendStructuredListPage,
-  wantsListPagination,
+  SQL_LIST_PAGE,
 } from "../../../lib/sqlListPage";
 import { toMoney } from "../../../lib/money";
 import { requireCreateOnlyVerifiedCreate } from "../../../services/security/createOnlyVerifiedCreates";
@@ -51,7 +51,7 @@ async function sendUnpagedStockItems(req: Request, res: Response, companyId: num
     .where(where);
   const byName = [asc(stockItems.name), asc(stockItems.id)];
   if (wantsListPagination(req.query)) {
-    const list = parseListPagination(req.query);
+    const list = parseListPagination(req.query, SQL_LIST_PAGE);
     const items = await db
       .select()
       .from(stockItems)
@@ -169,7 +169,7 @@ async function listStockItems(req: Request, res: Response) {
       totalPages: Math.ceil(total / pageSizeNum),
     });
   } catch (error: unknown) {
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 

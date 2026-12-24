@@ -7,7 +7,7 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { z } from "zod";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { allStockItemsOwned, ownLocationIds } from "../helpers/companyOwnership";
 import { logger } from "../../lib/logger";
 import { requireAuth, requireNonPOS } from "../../auth";
@@ -80,7 +80,7 @@ export function registerSilentProductionRoutes(app: Express) {
         res.json({ success: true, applied, type });
       } catch (err: unknown) {
         logger.error("Silent production/consumption error:", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

@@ -1,10 +1,11 @@
 // Extracted from ./CostCenterHistorical.tsx to keep that module under the source-size cap.
+import { formatFixed } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ClipboardCheck, Plus, RefreshCw, Trash2 } from "lucide-react";
-import { err, fmt } from "./CostCenterHistoricalTypes";
+import { err } from "./CostCenterHistoricalTypes";
 import { useCostCenterHistoricalState } from "./useCostCenterHistoricalState";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
@@ -44,15 +45,15 @@ export function CostCenterHistoricalReconciliation({
           </div>
           <div>
             <p className="text-xs text-muted-foreground">Source book value USD</p>
-            <p className="font-mono font-semibold">{fmt(reconciliation.postedUsd)}</p>
+            <p className="font-mono font-semibold">{formatFixed(reconciliation.postedUsd)}</p>
           </div>
           <div>
             <p className="text-xs text-muted-foreground">Allocated USD</p>
-            <p className="font-mono font-semibold">{fmt(reconciliation.allocatedUsd)}</p>
+            <p className="font-mono font-semibold">{formatFixed(reconciliation.allocatedUsd)}</p>
           </div>
           <div>
             <p className="text-xs text-muted-foreground">Unallocated USD</p>
-            <p className="font-mono font-semibold">{fmt(reconciliation.unallocatedUsd)}</p>
+            <p className="font-mono font-semibold">{formatFixed(reconciliation.unallocatedUsd)}</p>
           </div>
           {reconciliation.overallocatedSources > 0 && (
             <p role="alert" className="text-sm text-destructive col-span-full">
@@ -78,10 +79,10 @@ export function CostCenterHistoricalReconciliation({
               {reconciliation.nativeCurrencies.map((row) => (
                 <tr key={row.currency} className="border-t">
                   <td className="p-2">{row.currency}</td>
-                  <td className="p-2 text-end font-mono">{fmt(row.sourceNative)}</td>
-                  <td className="p-2 text-end font-mono">{fmt(row.allocatedNative)}</td>
+                  <td className="p-2 text-end font-mono">{formatFixed(row.sourceNative)}</td>
+                  <td className="p-2 text-end font-mono">{formatFixed(row.allocatedNative)}</td>
                   <td className="p-2 text-end font-mono">
-                    {fmt(row.unallocatedNative)}
+                    {formatFixed(row.unallocatedNative)}
                     {row.overallocatedSources > 0 && (
                       <span className="block text-destructive">Overallocated: {row.overallocatedSources}</span>
                     )}
@@ -132,9 +133,9 @@ export function CostCenterHistoricalPanels({
       {splits.map((split, index) => (
         <div key={index} className="flex flex-wrap gap-2 items-end">
           <div className="space-y-1 flex-1 min-w-[160px]">
-            <Label>Cost Center</Label>
+            <Label htmlFor={"historical-cc-center-" + index}>Cost Center</Label>
             <Select value={split.costCenterId} onValueChange={(v) => changeSplit(index, { costCenterId: v })}>
-              <SelectTrigger aria-label="Cost Center">
+              <SelectTrigger id={"historical-cc-center-" + index} aria-label="Cost Center">
                 <SelectValue placeholder="Choose active center" />
               </SelectTrigger>
               <SelectContent>
@@ -148,14 +149,7 @@ export function CostCenterHistoricalPanels({
               </SelectContent>
             </Select>
           </div>
-          <label className="space-y-1 w-28">
-            <span className="text-sm font-medium leading-none">Percent</span>
-            <Input
-              inputMode="decimal"
-              value={split.percent}
-              onChange={(e) => changeSplit(index, { percent: e.target.value })}
-            />
-          </label>
+          <SplitPercent index={index} value={split.percent} onChange={(percent) => changeSplit(index, { percent })} />
           <Button
             title="Remove split"
             size="icon"
@@ -201,6 +195,16 @@ export function CostCenterHistoricalPanels({
         <ClipboardCheck className="h-4 w-4 me-2" />
         {previewWrite.isPending ? "Preparing…" : "Preview Historical Allocation (Dry Run)"}
       </Button>
+    </div>
+  );
+}
+
+function SplitPercent(props: { index: number; value: string; onChange: (percent: string) => void }) {
+  const id = "historical-cc-percent-" + props.index;
+  return (
+    <div className="space-y-1 w-28">
+      <Label htmlFor={id}>Percent</Label>
+      <Input id={id} inputMode="decimal" value={props.value} onChange={(e) => props.onChange(e.target.value)} />
     </div>
   );
 }

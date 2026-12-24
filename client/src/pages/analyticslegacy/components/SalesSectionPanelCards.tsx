@@ -1,42 +1,27 @@
-// Extracted from ./SalesSectionPanel.tsx to keep that module under the source-size cap.
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { ChevronRight } from "lucide-react";
 import { formatNumber } from "@/lib/formatNumber";
-import { useSalesSectionPanelState } from "./useSalesSectionPanelState";
-import { EmptyState } from "@/components/ui/page-state";
+import { activationProps } from "@/lib/keyboardActivation";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
+import type { AnalyticsLegacyState } from "../useAnalyticsLegacy";
+import type { LocationSales } from "../types";
 import { formatLocationSalesTotal } from "../locationSalesDisplay";
-export { FactoryPosSalesCard } from "./FactoryPosSalesCard";
 
-export function SalesByLocationCard({
-  rangeEnd,
-  rangeStart,
-  salesData,
-  salesLoading,
-  selectedPeriod,
-  setRangeEnd,
-  setRangeStart,
-  setSelectedLocationForDetails,
-  setSelectedPeriod,
-}: Pick<
-  ReturnType<typeof useSalesSectionPanelState>,
-  | "formatAmount"
-  | "rangeEnd"
-  | "rangeStart"
-  | "salesData"
-  | "salesLoading"
-  | "selectedPeriod"
-  | "setRangeEnd"
-  | "setRangeStart"
-  | "setSelectedLocationForDetails"
-  | "setSelectedPeriod"
->) {
-  const currency = useCurrencyContext();
+type LocationListProps = Pick<AnalyticsLegacyState, "salesData" | "setSelectedLocationForDetails">;
+
+const byName = (rows: LocationSales[]) =>
+  [...rows].sort((a, b) => (a.locationName ?? "").localeCompare(b.locationName ?? ""));
+
+/** ERP Sales Analytics: totals of each location for the chosen period. */
+export function SalesByLocationCard({ analytics }: { analytics: AnalyticsLegacyState }) {
+  const { rangeEnd, rangeStart, salesData, salesFailed, salesLoading, selectedPeriod } = analytics;
+  const { refetchSales, setRangeEnd, setRangeStart, setSelectedPeriod } = analytics;
   return (
     <Card className="p-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
@@ -54,7 +39,7 @@ export function SalesByLocationCard({
             />
           )}
           <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
-            <SelectTrigger className="w-full sm:w-[180px]" data-testid="select-sales-period">
+            <SelectTrigger className="w-full sm:w-[180px]" data-testid="select-sales-period" aria-label="Period">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -74,99 +59,102 @@ export function SalesByLocationCard({
             <Skeleton key={i} className="h-14 w-full" />
           ))}
         </div>
+      ) : salesFailed ? (
+        <ErrorState onAction={() => void refetchSales()} actionLabel="Try again" />
       ) : salesData.length === 0 ? (
         <EmptyState title="No sales data available" />
       ) : (
         <>
-          <div className="hidden md:block">
-            <Table mobileLayout="cards" data-mobile-card-density="compact">
-              <TableHeader className="sticky top-0 z-30 bg-background">
-                <TableRow>
-                  <TableHead>Location</TableHead>
-                  <TableHead className="text-end">Bales Sold</TableHead>
-                  <TableHead className="text-end">Total Sales</TableHead>
-                  <TableHead className="text-end">Transactions</TableHead>
-                  <TableHead className="text-end">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {[...salesData]
-                  .sort((a, b) => (a.locationName ?? "").localeCompare(b.locationName ?? ""))
-                  .map((location) => (
-                    <TableRow key={location.locationId}>
-                      <TableCell className="font-medium">{location.locationName}</TableCell>
-                      <TableCell className="text-end font-mono">{formatNumber(location.totalQuantity ?? 0)}</TableCell>
-                      <TableCell className="text-end font-mono">
-                        {formatLocationSalesTotal([location], currency)}
-                      </TableCell>
-                      <TableCell className="text-end">{location.totalTransactions}</TableCell>
-                      <TableCell className="text-end">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setSelectedLocationForDetails(location.locationId)}
-                        >
-                          View Details
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-              </TableBody>
-              <TableBody className="font-semibold border-t-2 bg-muted/40">
-                <TableRow>
-                  <TableCell>Total</TableCell>
-                  <TableCell className="text-end font-mono">
-                    {formatNumber(salesData.reduce((s, l) => s + (l.totalQuantity ?? 0), 0))}
-                  </TableCell>
-                  <TableCell className="text-end font-mono">{formatLocationSalesTotal(salesData, currency)}</TableCell>
-                  <TableCell className="text-end">{salesData.reduce((s, l) => s + l.totalTransactions, 0)}</TableCell>
-                  <TableCell />
-                </TableRow>
-              </TableBody>
-            </Table>
-          </div>
-          <div className="md:hidden space-y-3">
-            {[...salesData]
-              .sort((a, b) => (a.locationName ?? "").localeCompare(b.locationName ?? ""))
-              .map((location) => (
-                <Card
-                  key={location.locationId}
-                  className="hover-elevate cursor-pointer"
-                  onClick={() => setSelectedLocationForDetails(location.locationId)}
-                >
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-medium">{location.locationName}</span>
-                      <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />
-                    </div>
-                    <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere mt-2 text-sm gap-2">
-                      <span className="text-muted-foreground">
-                        Bales:{" "}
-                        <span className="font-mono text-foreground">{formatNumber(location.totalQuantity ?? 0)}</span>
-                      </span>
-                      <span className="text-muted-foreground">
-                        Sales:{" "}
-                        <span className="font-mono text-foreground">
-                          {formatLocationSalesTotal([location], currency)}
-                        </span>
-                      </span>
-                      <span className="text-muted-foreground text-end">
-                        Txns: <span className="text-foreground">{location.totalTransactions}</span>
-                      </span>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            {/* Mobile totals card */}
-            <LocationSalesMobileTotals salesData={salesData} />
-          </div>
+          <LocationTable {...analytics} />
+          <LocationCards {...analytics} />
         </>
       )}
     </Card>
   );
 }
 
-function LocationSalesMobileTotals({ salesData }: Pick<ReturnType<typeof useSalesSectionPanelState>, "salesData">) {
+function LocationTable({ salesData, setSelectedLocationForDetails }: LocationListProps) {
+  const currency = useCurrencyContext();
+  return (
+    <div className="hidden md:block">
+      <Table mobileLayout="cards" data-mobile-card-density="compact">
+        <TableHeader className="sticky top-0 z-30 bg-background">
+          <TableRow>
+            <TableHead>Location</TableHead>
+            <TableHead className="text-end">Bales Sold</TableHead>
+            <TableHead className="text-end">Total Sales</TableHead>
+            <TableHead className="text-end">Transactions</TableHead>
+            <TableHead className="text-end">Actions</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {byName(salesData).map((location) => (
+            <TableRow key={location.locationId}>
+              <TableCell className="font-medium">{location.locationName}</TableCell>
+              <TableCell className="text-end font-mono">{formatNumber(location.totalQuantity ?? 0)}</TableCell>
+              <TableCell className="text-end font-mono">{formatLocationSalesTotal([location], currency)}</TableCell>
+              <TableCell className="text-end">{location.totalTransactions}</TableCell>
+              <TableCell className="text-end">
+                <Button size="sm" variant="outline" onClick={() => setSelectedLocationForDetails(location.locationId)}>
+                  View Details
+                </Button>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+        <TableBody className="font-semibold border-t-2 bg-muted/40">
+          <TableRow>
+            <TableCell>Total</TableCell>
+            <TableCell className="text-end font-mono">
+              {formatNumber(salesData.reduce((s, l) => s + (l.totalQuantity ?? 0), 0))}
+            </TableCell>
+            <TableCell className="text-end font-mono">{formatLocationSalesTotal(salesData, currency)}</TableCell>
+            <TableCell className="text-end">{salesData.reduce((s, l) => s + l.totalTransactions, 0)}</TableCell>
+            <TableCell />
+          </TableRow>
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
+
+function LocationCards({ salesData, setSelectedLocationForDetails }: LocationListProps) {
+  const currency = useCurrencyContext();
+  return (
+    <div className="md:hidden space-y-3">
+      {byName(salesData).map((location) => (
+        <Card
+          key={location.locationId}
+          className="hover-elevate cursor-pointer"
+          {...activationProps(() => setSelectedLocationForDetails(location.locationId))}
+        >
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-medium">{location.locationName}</span>
+              <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />
+            </div>
+            <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere mt-2 text-sm gap-2">
+              <span className="text-muted-foreground">
+                Bales: <span className="font-mono text-foreground">{formatNumber(location.totalQuantity ?? 0)}</span>
+              </span>
+              <span className="text-muted-foreground">
+                Sales:{" "}
+                <span className="font-mono text-foreground">{formatLocationSalesTotal([location], currency)}</span>
+              </span>
+              <span className="text-muted-foreground text-end">
+                Txns: <span className="text-foreground">{location.totalTransactions}</span>
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+      {/* Mobile totals card */}
+      <LocationSalesMobileTotals salesData={salesData} />
+    </div>
+  );
+}
+
+function LocationSalesMobileTotals({ salesData }: Pick<LocationListProps, "salesData">) {
   const currency = useCurrencyContext();
   return (
     <Card className="bg-muted/40">

@@ -10,7 +10,7 @@ import { requireAuth } from "../../../../auth";
 import { customerOrders } from "@shared/schema";
 import { and, eq, sql } from "drizzle-orm";
 import { resultRows } from "../../../../lib/queryResult";
-import { canViewBookingInfo, isValidBookingInfo } from "../bookingInfo";
+import { canViewBookingInfo, isRefusedBookingInfo, orderAnswer } from "../bookingInfo";
 import { registerOrderProformaNoteAndDeleteRoutes } from "./registerOrderProformaNoteAndDeleteRoutes";
 
 import { z } from "zod";
@@ -136,7 +136,7 @@ export function registerOrderAgentDateAndContainerRoutes(app: Express) {
           );
           return written;
         });
-        res.json(updated);
+        res.json(orderAnswer(req.session, updated));
       } catch (error: unknown) {
         logger.error("Error updating order date:", { error: error });
         res.status(400).json({ message: getErrorMessage(error) });
@@ -184,8 +184,7 @@ export function registerOrderAgentDateAndContainerRoutes(app: Express) {
         const normalizedContainer = normalizeText(containerNumber, 100, "Container");
         const normalizedShipping = normalizeText(shippingCompany, 200, "Shipping company");
         const normalizedNotes = normalizeText(containerNotes, 10000, "Notes");
-        const hasBookingInfoMustBe = () => requestedBookingInfo !== undefined && !isValidBookingInfo(requestedBookingInfo);
-        if (hasBookingInfoMustBe()) {
+        if (isRefusedBookingInfo(requestedBookingInfo)) {
           return res.status(400).json({ message: "Booking info must be text up to 2000 characters" });
         }
         const normalizedBooking = normalizeText(requestedBookingInfo, 2000, "Booking info");
@@ -203,7 +202,7 @@ export function registerOrderAgentDateAndContainerRoutes(app: Express) {
           }
         }
         const normalizedDestination = normalizeText(destination, 500, "Destination");
-        const updateData = buildUpdateDataAnd$inferInsert(normalizedContainer, normalizedShipping, normalizedNotes, normalizedBooking);
+        const updateData = fieldUpdates(normalizedContainer, normalizedShipping, normalizedNotes, normalizedBooking);
         if (normalizedAgent !== undefined) updateData.agentName = normalizedAgent;
         if (normalizedDestination !== undefined) updateData.destination = normalizedDestination;
         if (!Object.keys(updateData).length) return res.status(400).json({ message: "No fields to update" });
@@ -250,8 +249,7 @@ export function registerOrderAgentDateAndContainerRoutes(app: Express) {
           return written;
         });
         // Booking information is private even when the caller edits other fields.
-        const resolveCanViewBookingInfo = () => res.json(canViewBookingInfo(req.session) ? updated : { ...updated, bookingInfo: null, agentName: null });
-        resolveCanViewBookingInfo();
+        res.json(orderAnswer(req.session, updated));
       } catch (error: unknown) {
         logger.error("Error updating container details:", { error });
         sendHttpError(res, error);
@@ -260,7 +258,7 @@ export function registerOrderAgentDateAndContainerRoutes(app: Express) {
   );
 }
 
-function buildUpdateDataAnd$inferInsert(
+function fieldUpdates(
   normalizedContainer: string | null | undefined,
   normalizedShipping: string | null | undefined,
   normalizedNotes: string | null | undefined,

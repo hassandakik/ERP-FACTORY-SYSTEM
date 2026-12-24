@@ -1,6 +1,6 @@
 // Extracted from ./supplierProformaRoutes.ts
 import { parseId } from "../../lib/parseId";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { Express } from "express";
 import type { Request, Response, RequestHandler } from "express";
@@ -260,7 +260,7 @@ export function registerSupplierProformaExportRoutes(app: Express, requireAuth: 
         res.end(buf);
       } catch (error: unknown) {
         logger.error("Proforma export error:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

@@ -150,7 +150,7 @@ export function usePOSCustomersState() {
   const sorted = [...ledgerTxns].sort((a, b) => new Date(a.voucherDate).getTime() - new Date(b.voucherDate).getTime());
   const totalDr = sorted.reduce((s, t) => s + parseFloat(t.debitAmount || "0"), 0);
   const totalCr = sorted.reduce((s, t) => s + parseFloat(t.creditAmount || "0"), 0);
-  const closingBalance = statementCustomer?.balance || 0;
+  const closingBalance = signedCustomerBalance(statementCustomer);
   const openingBalance = closingBalance - totalDr + totalCr;
   return {
     customers,
@@ -185,4 +185,10 @@ export function usePOSCustomersState() {
     totalReceivables,
     txnsLoading,
   };
+}
+
+/** The server sends the size of the balance and its side; credit counts as negative. */
+function signedCustomerBalance(customer: POSCustomer | null): number {
+  const balance = customer?.balance || 0;
+  return customer?.balanceSide === "Cr" ? -balance : balance;
 }

@@ -76,6 +76,11 @@ export function RetailPOSPosWorkspaceColumnsSection({
   const { t: mt } = useModuleTranslation(posCatalog);
 
   const { t } = useApplicationLanguage();
+  const addAndReport = (item: Parameters<typeof addItem>[0]) => {
+    const outcome = addItem(item);
+    setLastScan(outcome);
+    if (outcome.status !== "added") scanBeep(false);
+  };
   return (
     <PosWorkspaceColumns layout="retail">
       <PosSalePanel className="gap-1">
@@ -92,11 +97,7 @@ export function RetailPOSPosWorkspaceColumnsSection({
                 )
               )
             }
-            onIncrease={(line) => {
-              const outcome = addItem(line);
-              setLastScan(outcome);
-              if (outcome.status !== "added") scanBeep(false);
-            }}
+            onIncrease={addAndReport}
             onAdjust={setAdjustLine}
             onRateAdjust={onRateAdjust}
             onRemove={(variantId) => setCart((current) => current.filter((line) => line.variantId !== variantId))}
@@ -164,6 +165,7 @@ export function RetailPOSPosWorkspaceColumnsSection({
         items={itemsQuery.data ?? NO_ITEMS}
         cart={cart}
         loading={itemsQuery.isLoading}
+        onRetry={itemsQuery.isError ? () => void itemsQuery.refetch() : undefined}
         hasLocation={Boolean(selectedLocation?.id)}
         searchText={scanText}
         onSearchChange={setScanText}
@@ -171,9 +173,7 @@ export function RetailPOSPosWorkspaceColumnsSection({
         scanInputRef={scanInputRef}
         lastScan={lastScan}
         onPick={(item) => {
-          const outcome = addItem(item);
-          setLastScan(outcome);
-          if (outcome.status !== "added") scanBeep(false);
+          addAndReport(item);
           focusScan();
         }}
       />

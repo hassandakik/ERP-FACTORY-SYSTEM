@@ -157,18 +157,12 @@ export function WorkerDialogs({ records, groups, allWorkerGroups, allWorkers }: 
                           title={recordChanges.reason ?? undefined}
                           onCheckedChange={(checked) => {
                             if (!selectedWorkerGroupForMembers || !recordChanges.allowed) return;
-                            if (checked) {
-                              addWorkerToWorkerGroupMutation.mutate({
-                                groupId: selectedWorkerGroupForMembers.id,
-                                workerId: worker.id,
-                              });
-                            } else {
-                              removeWorkerFromWorkerGroupMutation.mutate({
-                                groupId: selectedWorkerGroupForMembers.id,
-                                workerId: worker.id,
-                              });
-                            }
+                            const toggle = checked
+                              ? addWorkerToWorkerGroupMutation
+                              : removeWorkerFromWorkerGroupMutation;
+                            toggle.mutate({ groupId: selectedWorkerGroupForMembers.id, workerId: worker.id });
                           }}
+                          aria-label={[worker.firstName, worker.lastName].filter(Boolean).join(" ")}
                           data-testid={`checkbox-group-member-${worker.id}`}
                         />
                       </TableCell>

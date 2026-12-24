@@ -197,26 +197,26 @@ describe("prepaid replace with a missing duty fee", () => {
     }));
 });
 
-describe("database failures", () => {
-  it("answers 500 when Postgres rejects a value, leaving nothing written", () =>
+describe("values the database refuses", () => {
+  it("answers 400 when Postgres rejects a value, leaving nothing written", () =>
     withFactoryWorld(async (w) => {
-      const failing = async (send: () => PromiseLike<{ status: number; body: { message?: string } }>) => {
-        // Each failure aborts the statement; a savepoint keeps the test transaction usable.
+      const refused = async (send: () => PromiseLike<{ status: number; body: { message?: string } }>) => {
+        // Each refusal aborts the statement; a savepoint keeps the test transaction usable.
         await w.q(`SAVEPOINT git_failure`);
         const res = await send();
         await w.q(`ROLLBACK TO SAVEPOINT git_failure`);
-        expect(res.status).toBe(500);
+        expect(res.status).toBe(400);
         expect(res.body.message).toBeTruthy();
       };
       const base = `/api/git/agent-prepaid/${w.companyId}/${enc}`;
-      await failing(() => w.agent.post(`${base}/set-all`).send({ containerIds: [1e12] }));
-      await failing(() => w.agent.post(`${base}/replace`).send({ oldContainerId: "abc", newContainerId: "def" }));
-      await failing(() =>
+      await refused(() => w.agent.post(`${base}/set-all`).send({ containerIds: [1e12] }));
+      await refused(() => w.agent.post(`${base}/replace`).send({ oldContainerId: "abc", newContainerId: "def" }));
+      await refused(() =>
         w.agent
           .post(`/api/git/agent-adjustments/${w.companyId}/${enc}`)
           .send({ description: "Huge", amount: "1e30", type: "debit" })
       );
-      await failing(() => w.agent.delete(`/api/git/agent-adjustments/${w.companyId}/${enc}/99999999999`));
+      await refused(() => w.agent.delete(`/api/git/agent-adjustments/${w.companyId}/${enc}/99999999999`));
       expect(await designations(w)).toEqual([]);
     }));
 });

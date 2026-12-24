@@ -147,7 +147,11 @@ function DrillTable({
         <h3 className="text-base font-medium">{table.title}</h3>
         {choice.options(table.id, table.columns)}
       </div>
-      {table.note && <p className="text-sm text-muted-foreground">{table.note}</p>}
+      {table.note && (
+        <p className="text-sm text-muted-foreground">
+          <bdi>{table.note}</bdi>
+        </p>
+      )}
       <ReportTableView
         table={table}
         scope={`${feature}:drill`}
@@ -173,7 +177,9 @@ function KpiDetails({ kpi, report, params, choice, onChange }: SheetProps & { kp
     <div className="space-y-4">
       <div className="rounded-lg border p-4">
         <p className="text-2xl font-semibold tabular-nums">{cell(kpi.value, kpi.kind)}</p>
-        <p className="mt-1 text-sm">{kpi.note}</p>
+        <p className="mt-1 text-sm">
+          <bdi>{kpi.note}</bdi>
+        </p>
         <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <SourceBadge source={kpi.source} />
           {typeof kpi.previous === "number" && (
@@ -239,7 +245,11 @@ export function DrillSheet({ drill, report, params, choice, onChange }: SheetPro
         {drill?.kind === "kpi" && (
           <KpiDetails kpi={drill.kpi} report={report} params={params} choice={choice} onChange={onChange} />
         )}
-        {drill?.kind === "table" && drill.note && <p className="text-sm">{drill.note}</p>}
+        {drill?.kind === "table" && drill.note && (
+          <p className="text-sm">
+            <bdi>{drill.note}</bdi>
+          </p>
+        )}
         {table && (
           <DrillTable
             table={table}

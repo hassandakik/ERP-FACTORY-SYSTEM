@@ -7,6 +7,7 @@ import { usePaymentReceiptBase } from "./usePaymentReceiptBase";
 import { usePaymentReceiptPicker } from "./usePaymentReceiptPicker";
 import { usePaymentReceiptPosting } from "./usePaymentReceiptPosting";
 import type { PaymentReceiptEditor } from "./paymentReceiptEditorTypes";
+import { voucherMoney } from "./voucherMoney";
 import type { VoucherWorkspaceShell } from "./useVoucherWorkspaceShell";
 
 export type { PaymentReceiptEditor, CreateAccountTab } from "./paymentReceiptEditorTypes";
@@ -40,10 +41,10 @@ export function usePaymentReceiptEditor(shell: VoucherWorkspaceShell): PaymentRe
     fieldArray: f.fieldArray,
     entries: f.entries,
     total: f.total,
+    money: voucherMoney(f.postingCurrency, f.postingRate),
     originalTotal: f.originalTotal,
     editVoucherId: base.editVoucherId,
     voucherNumber: queries.voucherToEdit?.voucherNumber,
-    formatAmount: base.formatAmount,
     accounts: {
       all: queries.allAccounts,
       payFrom: queries.payFromAccounts,
@@ -65,7 +66,7 @@ export function usePaymentReceiptEditor(shell: VoucherWorkspaceShell): PaymentRe
     draft: {
       age: f.draft.hasDraft && !shell.voucherIdToEdit ? f.draft.age : null,
       restore: () => {
-        const values = restoredDraftValues(f.draft.data);
+        const values = restoredDraftValues(f.draft.data, f.postingCurrency);
         if (values) f.form.reset(values);
         f.draft.discard();
       },

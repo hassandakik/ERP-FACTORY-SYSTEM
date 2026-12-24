@@ -1,4 +1,5 @@
 // Extracted from ./BaleProductsView1.tsx
+import { ActionsHead } from "@/components/ui/actions-head";
 import { Pencil } from "lucide-react";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useBaleProductPriceGrid } from "./useBaleProductPriceGrid";
@@ -96,7 +97,7 @@ function CompanyPriceTable({
               <span className="flex items-center justify-end gap-1">{headers.render("sellingPrice", "desktop")}</span>
             </TableHead>
           )}
-          <TableHead className="w-[60px]"></TableHead>
+          <ActionsHead className="w-[60px]" />
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -106,13 +107,7 @@ function CompanyPriceTable({
             data-testid={`row-product-${product.id}`}
             className={selectedIds.has(product.id) ? "bg-blue-50/80 dark:bg-blue-500/15" : ""}
           >
-            <TableCell onClick={(e) => e.stopPropagation()}>
-              <Checkbox
-                checked={selectedIds.has(product.id)}
-                onCheckedChange={() => toggleSelectId(product.id)}
-                data-testid={`checkbox-product-${product.id}`}
-              />
-            </TableCell>
+            <SelectProductCell {...{ product, checked: selectedIds.has(product.id), toggleSelectId }} />
             <TableCell className="font-mono font-semibold text-foreground">{product.articleCode || "-"}</TableCell>
             <TableCell className="font-medium">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -167,5 +162,26 @@ function CompanyPriceTable({
         ))}
       </TableBody>
     </Table>
+  );
+}
+
+function SelectProductCell({
+  product,
+  checked,
+  toggleSelectId,
+}: {
+  product: { id: number; name: string };
+  checked: boolean;
+  toggleSelectId: (id: number) => void;
+}) {
+  return (
+    <TableCell onClick={(e) => e.stopPropagation()}>
+      <Checkbox
+        checked={checked}
+        onCheckedChange={() => toggleSelectId(product.id)}
+        aria-label={product.name}
+        data-testid={`checkbox-product-${product.id}`}
+      />
+    </TableCell>
   );
 }

@@ -1,29 +1,14 @@
 /**
  * Golden Coast operations — shared presentation and request helpers.
  *
- * The phase panels each own their own state, readiness query, and mutation.
- * Everything they have in common — amount gating, account pickers, readiness
- * banners, and cache invalidation — lives here so no panel re-implements it.
+ * The request id, money and error text, readiness banner and cache invalidation
+ * the monthly close uses.
  */
 import { useQueryClient } from "@tanstack/react-query";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { AlertTriangle, CheckCircle2, Loader2 } from "lucide-react";
 import { releaseDebtEnglish } from "@/i18n/finalCloseoutTranslations";
 import { apiRequest } from "@/lib/queryClient";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import type { CashAccountKind, CashAccountOption } from "./contracts";
-import { getAppDate } from "@/lib/queryClientGetAppDate";
-
-export function todayIso(): string {
-  return getAppDate();
-}
-
-export function previousCompletedMonth(): string {
-  const date = new Date();
-  date.setUTCDate(1);
-  date.setUTCMonth(date.getUTCMonth() - 1);
-  return date.toISOString().slice(0, 7);
-}
 
 export function makeRequestId(prefix: string): string {
   const randomPart =
@@ -44,26 +29,6 @@ export function errorMessage(error: unknown): string {
   return releaseDebtEnglish("The request failed. Refresh readiness and try again.");
 }
 
-export function accountKey(account: Pick<CashAccountOption, "kind" | "id">): string {
-  return `${account.kind}:${account.id}`;
-}
-
-export function selectedAccount(
-  value: string,
-  accounts: CashAccountOption[]
-): { kind: CashAccountKind; id: number } | null {
-  const fallback = accounts[0];
-  const match = accounts.find((account) => accountKey(account) === value) ?? fallback;
-  return match ? { kind: match.kind, id: match.id } : null;
-}
-
-/** A submitted amount must be positive and within the server-reported cap. */
-export function allowedAmount(value: string, maximum: unknown): boolean {
-  const amount = Number(value);
-  const cap = Number(maximum);
-  return Number.isFinite(amount) && amount > 0 && Number.isFinite(cap) && cap >= amount;
-}
-
 export async function readJson<T>(url: string): Promise<T> {
   const response = await apiRequest("GET", url);
   return (await response.json()) as T;
@@ -82,38 +47,6 @@ export function useReadinessInvalidation(): () => void {
     });
     void queryClient.invalidateQueries({ queryKey: ["/api/sp/sales"] });
   };
-}
-
-export function AccountPicker({
-  id,
-  value,
-  accounts,
-  onChange,
-}: {
-  id: string;
-  value: string;
-  accounts: CashAccountOption[];
-  onChange: (value: string) => void;
-}) {
-  const effectiveValue = value || (accounts[0] ? accountKey(accounts[0]) : "");
-  return (
-    <Select value={effectiveValue || "__none__"} onValueChange={(next) => onChange(next === "__none__" ? "" : next)}>
-      <SelectTrigger id={id} className="h-10 w-full text-sm" data-testid={id}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {accounts.length === 0 ? (
-          <SelectItem value="__none__">{releaseDebtEnglish("No active cash or bank accounts")}</SelectItem>
-        ) : (
-          accounts.map((account) => (
-            <SelectItem key={accountKey(account)} value={accountKey(account)}>
-              {account.name} · {account.type ?? account.kind}
-            </SelectItem>
-          ))
-        )}
-      </SelectContent>
-    </Select>
-  );
 }
 
 export function ReadinessState({

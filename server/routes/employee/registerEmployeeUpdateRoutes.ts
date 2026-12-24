@@ -2,7 +2,7 @@ import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { resolveEmployeeSalaryFields } from "./employeeSalaryCurrency";
 // Extracted from ./employeeRoutes.ts
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
 import { parseMoneyInput } from "../../lib/money";
@@ -146,7 +146,7 @@ function registerEmployeeBaleRateRoutes(app: Express) {
       await storage.setEmployeeBaleRates(employeeId, companyId, valid);
       return res.json({ ok: true });
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 
@@ -158,7 +158,7 @@ function registerEmployeeBaleRateRoutes(app: Express) {
       const rates = await storage.getEmployeeBalePctRates(employeeId, companyId);
       return res.json(rates);
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 
@@ -183,7 +183,7 @@ function registerEmployeeBaleRateRoutes(app: Express) {
       await storage.setEmployeeBalePctRates(employeeId, companyId, valid);
       return res.json({ ok: true });
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 }
@@ -260,7 +260,7 @@ export function registerEmployeeUpdateRoutes(app: Express) {
 
       res.json({ message: "Employee deleted successfully" });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

@@ -14,7 +14,7 @@ import type { Express, Request, Response } from "express";
 import { requireAuth, requireRole } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { postDueRentalInput } from "./rentalWriteRouteSchemas";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { postDueRentalForCompany } from "../../services/rental/dueRentalPosting";
 import { resolveRequestCompanyId } from "../../services/security/requestCompanyScope";
@@ -48,7 +48,7 @@ export function registerDueRentalPostingRoutes(
         res.json(result);
       } catch (error: unknown) {
         logger.error(`POST ${route} error`, { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

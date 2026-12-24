@@ -443,8 +443,8 @@
       "reason": "The only argument is a drizzle sql template literal written in server/services/accounting/integrity/auditTrailChecks.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
     },
     {
-      "id": "106e2aacb9e575505df7",
-      "path": "server/inventoryHelper.ts",
+      "id": "44f2d0fa32f5ab82bb04",
+      "path": "server/services/inventory/stock-batch/inventoryMovementPlan.ts",
       "kind": "assembled-sql-text",
       "context": "inventoryReceiptValue",
       "classification": "not-sql-text",
@@ -1375,22 +1375,6 @@
         }
       ],
       "reason": "Only hard-coded SQL timestamp expressions from file constants reach the text; code/name bound as parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
-    },
-    {
-      "id": "196519a238747e675a7f",
-      "path": "server/services/factory/netpositionhistoricalpipeline/netPositionHistoricalOtw.ts",
-      "kind": "sql.raw",
-      "context": "voucherKnownBy.known",
-      "classification": "allowlisted-identifier",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "alias",
-          "source": "server/services/factory/netpositionhistoricalpipeline/netPositionHistoricalPipeline.ts:33 known(alias) inside voucherKnownBy; called only with \"nv\" and \"rv\" (:37-:38)",
-          "validation": "closure-local helper; alias fixed to the two literals"
-        }
-      ],
-      "reason": "alias is a closure-local parameter only ever given the literals \"nv\" or \"rv\" in the same function, so the raw fragment is code-owned."
     },
     {
       "id": "1974bbf77cf03ad29898",
@@ -5089,22 +5073,6 @@
         }
       ],
       "reason": "Disposable tables created and dropped by the injection regression suite on the test database; their names are a literal prefix plus numeric process/timestamp digits, and the hostile payload strings are passed only as bound values or rejected by allowlists."
-    },
-    {
-      "id": "61d70ce3327428880edd",
-      "path": "server/services/accounting/balances/ledgerBalanceEngineLiveVouchersOf.ts",
-      "kind": "sql.raw",
-      "context": "loadLines",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "noNonCustomerTarget(\"p\")",
-          "source": "noNonCustomerTarget(\"p\") literal call, ledgerBalanceEngine.ts:229",
-          "validation": "alias is the literal \"p\"; columns from NON_CUSTOMER_TARGET_COLUMNS constant (partyLineRules.ts:32-39)"
-        }
-      ],
-      "reason": "At this call site the alias is a literal and the column names are a code constant, so the fragment is fully code-owned."
     },
     {
       "id": "620daffb66e40199df3f",
@@ -9795,10 +9763,10 @@
       "reason": "SET LOCAL ROLE to the random probe role inside the test transaction (line 113). Test-only SQL in the report-builder schema node test run against a disposable PostgreSQL database created by the test itself; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "c5c5aaff43a3d3050347",
+      "id": "880a83f801072b08415d",
       "path": "server/inventoryHelperReceiptOutcome.ts",
       "kind": "assembled-sql-text",
-      "context": "settleNegativeLayers",
+      "context": "consumeNegativeLayers",
       "classification": "not-sql-text",
       "userControlled": "no",
       "dynamicInputs": [
@@ -10850,27 +10818,27 @@
       "reason": "Query text at :56 is the content of repo-committed migration files whose names are hard-coded in the test; applying those migrations to the probe schema is the purpose of the test. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "d9cd2eb811d3228b23c2",
+      "id": "b3e22960a331c84722ed",
       "path": "server/routes/helpers/calculateHistoricalLocationInventory.ts",
       "kind": "assembled-sql-text",
-      "context": "calculateHistoricalLocationInventory",
+      "context": "replayInventory",
       "classification": "not-sql-text",
       "userControlled": "no",
       "dynamicInputs": [
         {
           "expression": "currentQty",
-          "source": "toMoney(currentSample?.quantity).toString() of a DB numeric, server/routes/helpers/inventoryHistoryHelpers.ts:318",
-          "validation": "Decimal.toString() yields only a numeric literal; the string is passed to logger.info at :322, never to a query"
+          "source": "toMoney(currentSample?.quantity).toString() of a DB numeric, server/routes/helpers/calculateHistoricalLocationInventory.ts replayInventory",
+          "validation": "Decimal.toString() yields only a numeric literal; the string is passed to logger.info, never to a query"
         },
         {
           "expression": "reversedQty",
-          "source": "MoneyDecimal sum of adjustment quantities, inventoryHistoryHelpers.ts:320",
-          "validation": "Decimal value; logger.info sink at :322"
+          "source": "MoneyDecimal sum of adjustment quantities, server/routes/helpers/calculateHistoricalLocationInventory.ts replayInventory",
+          "validation": "Decimal value; logger.info sink only"
         },
         {
           "expression": "historicalQty",
-          "source": "MoneyDecimal from inventoryMap, inventoryHistoryHelpers.ts:321",
-          "validation": "Decimal value; logger.info sink at :322"
+          "source": "MoneyDecimal from the reconstructed stock map, server/routes/helpers/calculateHistoricalLocationInventory.ts replayInventory",
+          "validation": "Decimal value; logger.info sink only"
         }
       ],
       "reason": "False positive: the template is a DEBUG log line (inventoryHistoryHelpers.ts:322-325, guarded by DEBUG_HISTORICAL_INVENTORY) and is never passed to a query executor; the values are Decimal numerics anyway."
@@ -11823,7 +11791,7 @@
       "reason": "ALTER SEQUENCE ... AS uses the manifest's quoted sequence identity and catalog-rendered integer type name only. scripts/db/lib/schemaDdl.mjs is imported only by the operator CLI scripts/db/migrate.mjs (and isLosslessTypeChange by its test); no server route or request can supply manifest entries, and the live database's own catalog text never becomes DDL."
     },
     {
-      "id": "ece85ef5db631f1a7ab7",
+      "id": "7cc355f464de45b9cb54",
       "path": "server/routes/factory/pagination/linkedProductionBalesSql.ts",
       "kind": "assembled-sql-text",
       "context": "linkedProductionBalesSql",
@@ -11851,7 +11819,7 @@
           "validation": "The token is produced from values.length. The session company ID itself travels in the separate values array."
         }
       ],
-      "reason": "The bale and product aliases, JSON audit traversal, lateral expansion and ordering are fixed. Runtime tenant and date values travel in the bound parameter list."
+      "reason": "The bale and product aliases, the audit-event lookups (indexed for the table owner, parsed once under row security), the row_security_active check and the ordering are fixed text. Runtime tenant and date values travel in the bound parameter list."
     },
     {
       "id": "ecf6dd9caddd546f6c82",
@@ -13197,7 +13165,7 @@
       "reason": "The projection uses PRESSING_LOCAL_DATE_SQL and a fixed PRESSING_TIME_ZONE from the shared module. Neither column SQL nor the zone literal is selected by a report filter."
     },
     {
-      "id": "2d3856bb0880e3fd5a44",
+      "id": "c4650d36d52e69501317",
       "path": "server/services/accounting/monetary-fx/monetaryFxValuationService.ts",
       "kind": "assembled-sql-text",
       "context": "loadNativeMovements",
@@ -13207,15 +13175,15 @@
         {
           "expression": "customerLinksBody(\"$1\")",
           "source": "partyLineRules customerLinksBody and noNonCustomerTarget in server/services/accounting/monetary-fx/monetaryFxValuationService.ts (loadNativeMovements)",
-          "validation": "The link expression receives the literal $1 placeholder and the non-customer predicate receives the constant alias p. Customer identifiers and dates remain query values."
+          "validation": "The link expression receives the literal $1 placeholder and the non-customer predicate receives the constant alias ve. Customer identifiers and dates remain query values."
         },
         {
-          "expression": "noNonCustomerTarget(\"p\")",
+          "expression": "noNonCustomerTarget(\"ve\")",
           "source": "partyLineRules customerLinksBody and noNonCustomerTarget in server/services/accounting/monetary-fx/monetaryFxValuationService.ts (loadNativeMovements)",
-          "validation": "The link expression receives the literal $1 placeholder and the non-customer predicate receives the constant alias p. Customer identifiers and dates remain query values."
+          "validation": "The link expression receives the literal $1 placeholder and the non-customer predicate receives the constant alias ve. Customer identifiers and dates remain query values."
         }
       ],
-      "reason": "The link expression receives the literal $1 placeholder and the non-customer predicate receives the constant alias p. Customer identifiers and dates remain query values."
+      "reason": "The link expression receives the literal $1 placeholder and the non-customer predicate receives the constant alias ve. Customer identifiers and dates remain query values."
     },
     {
       "id": "2f146b18d77928dadc3d",
@@ -13472,6 +13440,11 @@
           "expression": "baseCtes",
           "source": "DaybookQueryInput.baseCtes and daybookCursorCondition in server/services/voucher/runDaybookChunkQuery.ts (runDaybookChunkQuery)",
           "validation": "The daybook builder assembles voucher and offload predicates using positional values. Cursor fields are bound via placeholder, order is ASC or DESC and the chunk limit is capped after positive integer parsing."
+        },
+        {
+          "expression": "limit",
+          "source": "parseListPagination(req.query, PAGE_SIZES).limit in server/lib/listPagination.ts",
+          "validation": "A positive integer capped at PAGE_SIZES.maxPageSize (250). It reaches the query only as a bound value through placeholder(values.push(limit + 1)), never as SQL text."
         }
       ],
       "reason": "The daybook builder assembles voucher and offload predicates using positional values. Cursor fields are bound via placeholder, order is ASC or DESC and the chunk limit is capped after positive integer parsing."
@@ -14694,6 +14667,755 @@
         }
       ],
       "reason": "Node test that creates, migrates and drops its own disposable database and login role on the MIGRATION_TEST_ADMIN_URL test server (skipped when unset). The interpolated names are generated by the test itself; no HTTP request, cookie, import file or production data reaches this text."
+    },
+    {
+      "id": "64771beca8b3eebb889c",
+      "path": "server/services/bilingual-snapshot/factoryBilingualSnapshotService.ts",
+      "kind": "dynamic-identifier",
+      "context": "applyTargets",
+      "classification": "allowlisted-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "ar",
+          "source": "item.arabicColumn from the frozen FACTORY_BILINGUAL_SNAPSHOT_TARGETS table (factoryBilingualSnapshotServiceHelpers.ts)",
+          "validation": "assertIdentifier /^[a-z_][a-z0-9_]*$/ at the top of the loop, then sql.identifier quoting"
+        }
+      ],
+      "reason": "The Arabic column whose current value is compared with the propagated one comes only from the frozen, code-owned target table and is emitted as a quoted identifier; the compared values are resolver sub-selects with bound ids."
+    },
+    {
+      "id": "722863cebe5f39385572",
+      "path": "tests/factory-daybook-stock-entry-events.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "linkedProductionBalesSql(\"$1\", DATE, [\"b.company_id = $1\", \"b.deleted_at IS NULL\"])",
+          "source": "The production builder under test, called with literal arguments written in this test file.",
+          "validation": "DATE and both conditions are string literals; the company id is bound as $1."
+        }
+      ],
+      "reason": "Test-only statement that runs the builder under test inside a rolled-back transaction; every fragment is a literal and the company id is a bound parameter."
+    },
+    {
+      "id": "6b66a1e881987a90b16f",
+      "path": "tests/account-and-item-administration.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "gone",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "sql",
+          "source": "sql parameter of gone(); every caller in this test passes a literal INSERT statement (:185-:249).",
+          "validation": "Literal statements written in the test; company id, tag and parent ids are bound as $1.. parameters."
+        }
+      ],
+      "reason": "Only appends ' RETURNING id' to literal INSERT statements that create already-deleted fixture rows. Test file run only by vitest against the disposable test database, inside a transaction that is rolled back."
+    },
+    {
+      "id": "ebd7fb19e101d1bb418c",
+      "path": "tests/accounting-repairs-and-merges.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "unrated",
+          "source": "id of the charge without a rate, returned by an INSERT earlier in this test.",
+          "validation": "Integer serial id inside an expected error message; the string is only compared with a response body."
+        }
+      ],
+      "reason": "False positive: text the test expects in the backfill's errorDetails, compared with toContain and never sent to a database."
+    },
+    {
+      "id": "9411de2674059301d719",
+      "path": "tests/accounting-repairs-and-merges.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "misplaced",
+          "source": "id of the charge pointing at another company's account, returned by an INSERT earlier in this test.",
+          "validation": "Integer serial id inside an expected error message; the string is only compared with a response body."
+        }
+      ],
+      "reason": "False positive: expected 'ledger account missing' message of the backfill, compared with toContain and never sent to a database."
+    },
+    {
+      "id": "adb82f6839785414d431",
+      "path": "tests/bale-imports-and-lookups.database.test.ts",
+      "kind": "indirect-query-text",
+      "context": "find",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "query object: literal batchId / excludeIds objects at :141-:145.",
+          "validation": "supertest/superagent `.query()` URL parameters of a GET request; the object never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this `.query()` is the HTTP client's URL-parameter method (GET /api/factory/bales/lookup/:code), not a database query."
+    },
+    {
+      "id": "6dc39a68317dcd39ac74",
+      "path": "tests/bale-ledger-item-lists-and-charge-undo.database.test.ts",
+      "kind": "indirect-query-text",
+      "context": "details",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "query object: literal section / productId objects at :55 and :66-:68.",
+          "validation": "supertest/superagent `.query()` URL parameters of a GET request; the object never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this `.query()` is the HTTP client's URL-parameter method (GET /api/factory/bale-ledger/details), not a database query."
+    },
+    {
+      "id": "cc7e121e2d75b6f4d61c",
+      "path": "tests/container-trading-screen.database.test.ts",
+      "kind": "indirect-query-text",
+      "context": "tradingScreen.get",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "query object: parameters each test passes to tradingScreen().get().",
+          "validation": "supertest/superagent `.query()` URL parameters of a GET request; the object never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this `.query()` is the HTTP client's URL-parameter method (GET requests of the container trading screen), not a database query."
+    },
+    {
+      "id": "fa7e317bd1f47731ec80",
+      "path": "tests/customer-order-details-and-revert.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "set",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "values",
+          "source": "values parameter of set(); literal assignment lists at every caller (:65, :81, :103, :135, :155, :184, :198, :200).",
+          "validation": "Literal column = 'constant' text written in the test; the order id is bound as $1."
+        }
+      ],
+      "reason": "Puts a fixture customer order into a chosen state from assignment lists written out in the test. Test file run only by vitest against the disposable test database, inside a transaction that is rolled back."
+    },
+    {
+      "id": "c3a00b7d3a46d0d9bb82",
+      "path": "tests/factory-container-tracking-track-one.database.test.ts",
+      "kind": "indirect-query-text",
+      "context": "container.one",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "text",
+          "source": "text parameter of the local one() callback; its only caller is rowInserter (tests/helpers/insertRow.ts), called with the literal table factory_containers.",
+          "validation": "rowInserter refuses any table or column name that is not a plain lower-case identifier and binds every value."
+        }
+      ],
+      "reason": "Runs the INSERT that the shared row inserter builds from checked, quoted identifiers; all values are bound. Test file run only by vitest against the disposable test database, inside a transaction that is rolled back."
+    },
+    {
+      "id": "f5e95bcb300a773e5017",
+      "path": "tests/helpers/insertRow.ts",
+      "kind": "assembled-sql-text",
+      "context": "rowInserter",
+      "classification": "allowlisted-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "identifier(table)",
+          "source": "table parameter of the inserter; literal table names in the test files that use rowInserter.",
+          "validation": "identifier() throws unless the name matches /^[a-z][a-z0-9_]*$/ and returns it double-quoted."
+        },
+        {
+          "expression": "names.map(identifier).join(\",\")",
+          "source": "keys of the values object, i.e. column names written in the tests.",
+          "validation": "Each key passes identifier(): throws unless /^[a-z][a-z0-9_]*$/ matches, then double-quoted."
+        },
+        {
+          "expression": "names.map((_, i) => `$${i + 1}`).join(\",\")",
+          "source": "placeholder list generated from the array index.",
+          "validation": "Only $1..$n text is generated; every value travels as a bound parameter."
+        }
+      ],
+      "reason": "The one shared fixture-row inserter: identifiers are checked against a strict pattern and quoted, values are always bound. Test file run only by vitest against the disposable test database, inside a transaction that is rolled back."
+    },
+    {
+      "id": "2f62bed6f1a22c63b8be",
+      "path": "tests/helpers/routedPoolClient.ts",
+      "kind": "indirect-query-text",
+      "context": "routePoolToClient.commit",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "savepoint",
+          "source": "result of translate() in the same function, called only when it starts with RELEASE (:30).",
+          "validation": "translate() returns fixed savepoint statements whose only variable part is the numeric depth counter."
+        }
+      ],
+      "reason": "Releases the savepoint that stands in for COMMIT; the text is `RELEASE SAVEPOINT routed_pool_<counter>` and nothing else. Test file run only by vitest against the disposable test database, inside a transaction that is rolled back."
+    },
+    {
+      "id": "3e71b1c1258eb435926c",
+      "path": "tests/proforma-loadings-and-ref-transfers.database.test.ts",
+      "kind": "indirect-query-text",
+      "context": "scan",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "query object: literal objects passed to scan() in this test.",
+          "validation": "supertest/superagent `.query()` URL parameters of a GET request; the object never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this `.query()` is the HTTP client's URL-parameter method (GET .../loading-list/priority-scan-route), not a database query."
+    },
+    {
+      "id": "d19c04d4fd2ef73ec264",
+      "path": "tests/proforma-loadings-and-ref-transfers.database.test.ts",
+      "kind": "indirect-query-text",
+      "context": "prefetch",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "query object: literal currency objects passed to prefetch() in this test.",
+          "validation": "supertest/superagent `.query()` URL parameters of a GET request; the object never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this `.query()` is the HTTP client's URL-parameter method (GET /api/factory/suppliers/:id/bulk-fx-prefetch), not a database query."
+    },
+    {
+      "id": "61f5628d6ea968cc1ff9",
+      "path": "tests/properties-purchasing-move.database.test.ts",
+      "kind": "indirect-query-text",
+      "context": "history",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "query object: targetSupplierId / asOf objects passed to history() in this test.",
+          "validation": "supertest/superagent `.query()` URL parameters of a GET request; the object never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this `.query()` is the HTTP client's URL-parameter method (GET /api/intercompany-container-trading/supplier-history), not a database query."
+    },
+    {
+      "id": "2070277ed8de0bf61e84",
+      "path": "tests/rental-guarantees-and-accruals.database.test.ts",
+      "kind": "indirect-query-text",
+      "context": "file",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "query object: period objects passed to file() in this test.",
+          "validation": "supertest/superagent `.query()` URL parameters of a GET request; the object never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this `.query()` is the HTTP client's URL-parameter method (GET .../units/:id/statement/export), not a database query."
+    },
+    {
+      "id": "a5ed842088b6bf1371d2",
+      "path": "tests/retail-online-order-fulfillment.database.test.ts",
+      "kind": "indirect-query-text",
+      "context": "get",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "query object: photo / view objects passed to get() in this test.",
+          "validation": "supertest/superagent `.query()` URL parameters of a GET request; the object never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this `.query()` is the HTTP client's URL-parameter method (GET /shared-stock/data), not a database query."
+    },
+    {
+      "id": "5ebd8bf625a94b9fe656",
+      "path": "tests/retail-online-order-fulfillment.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "queue",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "names.join(\",\")",
+          "source": "keys of values: company_id, order_id, message (:229) plus state and started_at from the one caller with extras (:267).",
+          "validation": "Literal column names written in this test; no key comes from data."
+        },
+        {
+          "expression": "names.map((_, i) => `$${i + 1}`).join(\",\")",
+          "source": "placeholder list generated from the array index.",
+          "validation": "Only $1..$n text is generated; every value travels as a bound parameter."
+        }
+      ],
+      "reason": "Queues an outbox fixture row; the table has a composite key and no id, so the shared row inserter cannot be used. Test file run only by vitest against the disposable test database, inside a transaction that is rolled back."
+    },
+    {
+      "id": "5c30a6020d630893c559",
+      "path": "tests/sales-and-movement-reports.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "goods.document",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "column",
+          "source": "keys of over: location_id and total_amount from sell() (:33) plus currency, exchange_rate and is_credit_sale at its callers (:55-:74).",
+          "validation": "Literal voucher column names written in this test; the value and the id are bound as $2 and $1."
+        }
+      ],
+      "reason": "Sets chosen columns of a fixture voucher; column names are literals of the test and values are bound. Test file run only by vitest against the disposable test database, inside a transaction that is rolled back."
+    },
+    {
+      "id": "1845e5c6ffd8804c5f43",
+      "path": "tests/supplier-partner-migration.database.test.ts",
+      "kind": "indirect-query-text",
+      "context": "pair.get",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "query object: parameters each test passes to the pair helper's get().",
+          "validation": "supertest/superagent `.query()` URL parameters of a GET request; the object never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this `.query()` is the HTTP client's URL-parameter method (GET requests of the supplier partner migration), not a database query."
+    },
+    {
+      "id": "d5e395793aa0507004c7",
+      "path": "tests/erp-item-lists-tracking-and-notices.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "group",
+          "source": "id of the stock group this test inserted.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "138f104d57860d79e815",
+      "path": "tests/erp-item-lists-tracking-and-notices.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "grade",
+          "source": "id of the item grade this test inserted.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        },
+        {
+          "expression": "category",
+          "source": "id of the item category this test inserted.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "413f8fc17475e8f78890",
+      "path": "tests/erp-item-lists-tracking-and-notices.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "header(chosen)",
+          "source": "encoded JSON of the literal filter object two lines above.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "53556741ba27aa0b83b7",
+      "path": "tests/erp-item-lists-tracking-and-notices.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "header(picked)",
+          "source": "encoded JSON of the literal filter object one line above.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "7f82ab1f9a40438e1c6f",
+      "path": "tests/erp-item-lists-tracking-and-notices.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "request",
+          "source": "id of the notification this test inserted.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "170af71c995988606b7b",
+      "path": "tests/factory-daybook-corrections-and-freight.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "read",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "columns",
+          "source": "columns parameter of read(); a literal column list at every caller in this file.",
+          "validation": "Written out in the test; the row id is bound as $1."
+        },
+        {
+          "expression": "table",
+          "source": "table parameter of read(); a literal table name at every caller in this file.",
+          "validation": "Written out in the test; no name comes from data."
+        }
+      ],
+      "reason": "Reads one fixture row back to check what a route stored. Test file run only by vitest against the disposable test database, inside a transaction that is rolled back."
+    },
+    {
+      "id": "34546df00dd7c5d6eaef",
+      "path": "tests/factory-mix-edits-daily-plans-and-shop-catalog.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "w.locationId",
+          "source": "id of the test world's own location.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "011c6be63fa9e669cc12",
+      "path": "tests/factory-raw-stock-costs-and-deductions.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "read",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "columns",
+          "source": "columns parameter of read(); a literal column list at every caller in this file.",
+          "validation": "Written out in the test; the row id is bound as $1."
+        },
+        {
+          "expression": "table",
+          "source": "table parameter of read(); a literal table name at every caller in this file.",
+          "validation": "Written out in the test; no name comes from data."
+        }
+      ],
+      "reason": "Reads one fixture row back to check what a route stored. Test file run only by vitest against the disposable test database, inside a transaction that is rolled back."
+    },
+    {
+      "id": "68761dc2edad1bc34d42",
+      "path": "tests/factory-shipping-rows-bale-lists-and-lookups.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "ref(\"3\")",
+          "source": "bale reference built by the test from its own tag and a literal digit.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "997705c02e807c21bb7e",
+      "path": "tests/retail-shop-history-shifts-and-stock-changes.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "s.customer",
+          "source": "id of the customer this test inserted.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        },
+        {
+          "expression": "w.locationId",
+          "source": "id of the test world's own location.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "9eb84f8d72e4640876d1",
+      "path": "tests/retail-shop-history-shifts-and-stock-changes.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "conditions",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "headers({ conditions: { [field]: { operator, value, end } } })",
+          "source": "encoded JSON of literal field, operator and value arguments at the callers below.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "0d94c1ef170e647dc5d3",
+      "path": "tests/retail-shop-history-shifts-and-stock-changes.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "chosen",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "headers({ filters: { customer: { mode, values } } })",
+          "source": "encoded JSON of literal mode and value arguments at the callers below.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "c8057d3ef8b41ccf1077",
+      "path": "tests/retail-shop-history-shifts-and-stock-changes.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "headers({ sort: { field: \"customer\", direction: \"desc\" } })",
+          "source": "encoded JSON of a literal sort object.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "d54a03e144e57b65c014",
+      "path": "tests/retail-shop-history-shifts-and-stock-changes.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "w.locationId",
+          "source": "id of the test world's own location.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "9142309216beedf740e5",
+      "path": "tests/stock-item-lists-and-facets.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "\"a\".repeat(501)",
+          "source": "a literal letter repeated, to exceed the length limit.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "ec2865bccf0524b19e84",
+      "path": "tests/stock-item-lists-and-facets.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "\"a\".repeat(101)",
+          "source": "a literal letter repeated, to exceed the length limit.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "58dfc43139e9dbea7267",
+      "path": "tests/stock-item-lists-and-facets.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "\"a\".repeat(101)",
+          "source": "a literal letter repeated, to exceed the length limit.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "711d83f09c999013c863",
+      "path": "tests/voucher-edits-across-companies-and-transfer-drafts.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "first.voucher.voucherNumber",
+          "source": "voucher number returned by the voucher this test created.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "bf47360750701d4da16b",
+      "path": "tests/factory-stock-query-and-deleted-records.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "s.customer_id",
+          "source": "id of the customer this test inserted.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "7b980b80cc8b43dfbb0b",
+      "path": "tests/production-value-report-and-bale-removal.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "e.ana",
+          "source": "id of the worker this test inserted.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "e36486dd199ca2c98618",
+      "path": "tests/production-value-report-and-bale-removal.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "e.hat",
+          "source": "id of the product this test inserted.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        },
+        {
+          "expression": "w.locationId",
+          "source": "id of the test world's own location.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "9f917efc36a2b5cde691",
+      "path": "tests/production-value-report-and-bale-removal.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "e.hats",
+          "source": "id of the category this test inserted.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "eeb1bf1a43c1b36db027",
+      "path": "tests/production-value-report-and-bale-removal.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "e.hats",
+          "source": "id of the category this test inserted.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        },
+        {
+          "expression": "e.shirts",
+          "source": "id of the category this test inserted.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "f0c0a4229d2a67ec46b3",
+      "path": "tests/retail-stock-count-steps.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "sorted",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "encodeURIComponent(JSON.stringify({ filters: {}, sort: { field, direction } }))",
+          "source": "encoded JSON of literal field and direction arguments at the callers below.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
     }
   ]
 }

@@ -32,10 +32,35 @@ The step after the password expires after ten minutes or five wrong codes; the
 person then enters the password again. Ten wrong codes for one account lock its
 second step for fifteen minutes, across all app instances.
 
-## Lost phone, no recovery codes
+## Managing it from My Settings
 
-An operator with database access resets the account; the person sets up a new
-app at their next sign-in:
+**Settings → My Settings → Two-step sign-in** shows whether the account has an
+authenticator, when it was set up and how many recovery codes are left. Every
+change first asks for the password (unless it was entered in the last five
+minutes):
+
+- **Set up authenticator app** works for anyone, before the role requires it:
+  scan the QR code, type the code, save the ten recovery codes.
+- **New recovery codes** takes a current code from the app; the old codes stop
+  working at once.
+- **Turn off** takes a current code or a recovery code. A role in
+  `TWO_FACTOR_REQUIRED_ROLES` sets up a new app at its next sign-in.
+
+Wrong codes count against the same per-account lock as the sign-in step. Each
+change raises an account alert (see `account-security-alerts.md`).
+
+## Lost phone
+
+With a recovery code, the person signs in with it and turns two-step sign-in
+off, or makes new codes, in My Settings.
+
+Without one, an Admin (for users of the active company they may manage) or a
+Developer opens **Settings → Users**, picks the person and chooses **Reset
+two-step sign-in**. The authenticator and recovery codes are removed, the
+person is told by an account alert, and they set up a new app at the next
+sign-in that needs one. An admin cannot reset their own account this way.
+
+An operator with database access can still reset an account directly:
 
 ```bash
 DATABASE_URL=... npm run security:reset-two-factor -- <username>
@@ -69,5 +94,7 @@ that works there.
 | Storage (migration 0104) | `server/services/security/twoFactorStore.ts` |
 | Pending step after the password | `server/routes/auth/twoFactorChallenge.ts` |
 | `POST /api/auth/2fa/enroll/start`, `/enroll/confirm`, `/verify` | `server/routes/auth/twoFactorRoutes.ts` |
+| `GET /api/auth/2fa/status`, `POST /api/auth/2fa/setup/start`, `/setup/confirm`, `/recovery-codes`, `DELETE /api/auth/2fa`, `DELETE /api/admin/users/:userId/two-factor` | `server/routes/auth/twoFactorAccountRoutes.ts` |
 | Sign-in dialog | `client/src/pages/LoginTwoFactorDialog.tsx` |
-| Tests | `tests/two-factor-totp.test.ts`, `tests/two-factor-sign-in.test.ts`, `tests/ui/login-behavior.test.tsx` |
+| My Settings card and admin reset | `client/src/pages/settings/TwoFactorSettingsCard.tsx`, `client/src/pages/settings/users/ResetTwoFactorButton.tsx` |
+| Tests | `tests/two-factor-totp.test.ts`, `tests/two-factor-sign-in.test.ts`, `tests/two-factor-account-routes.test.ts`, `tests/ui/login-behavior.test.tsx`, `tests/ui/settings/two-factor-settings.test.tsx` |

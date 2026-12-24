@@ -4,10 +4,8 @@ import { normalizeWhatsAppStatementAccountType } from "@shared/whatsappStatement
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState, useRef, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { type SubmitHandler } from "react-hook-form";
 import { useReactToPrint } from "react-to-print";
 import { getQueryFn, queryClient, apiRequest } from "@/lib/queryClient";
-import type { InsertBankAccount } from "@shared/schema";
 import { WaRule, WaChat } from "../accounts/accountTypes";
 import type { StatementSendInput } from "../accounts/AccountStatementViewTypes";
 import { useAccountsLegacyDialogsModel } from "./useAccountsLegacyDialogsModel";
@@ -15,26 +13,8 @@ import { DEFAULT_WA_RULE } from "./useAccountsLegacyModelConstants";
 import { API } from "@/lib/api/endpoints";
 import { useWhatsAppStatementReceipt } from "./useWhatsAppStatementReceipt";
 
-function bankAccountActions(d: ReturnType<typeof useAccountsLegacyDialogsModel>) {
-  const onBankSubmit: SubmitHandler<Omit<InsertBankAccount, "companyId">> = (data) => {
-    if (d.bankToEdit) {
-      d.updateBankMutation.mutate({ id: d.bankToEdit.id, ...data });
-    } else {
-      d.createBankMutation.mutate(data);
-    }
-  };
-
-  const handleDeleteBankAccount = () => {
-    if (d.bankToEdit) d.deleteBankMutation.mutate(d.bankToEdit.id);
-  };
-
-  return { onBankSubmit, handleDeleteBankAccount };
-}
-
 export function useAccountsLegacyStatementSharing() {
   const d = useAccountsLegacyDialogsModel();
-
-  const { onBankSubmit, handleDeleteBankAccount } = bankAccountActions(d);
 
   const [filterCurrency, setFilterCurrency] = useState<"all" | "CFA">("all");
   const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: [API.auth.me.path] });
@@ -171,8 +151,6 @@ export function useAccountsLegacyStatementSharing() {
   });
   return {
     d,
-    onBankSubmit,
-    handleDeleteBankAccount,
     filterCurrency,
     setFilterCurrency,
     currentUser,

@@ -1,5 +1,5 @@
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
@@ -66,7 +66,7 @@ export function registerApprovalRoutes(app: Express) {
       });
       res.status(201).json(row);
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 
@@ -124,7 +124,7 @@ export function registerApprovalRoutes(app: Express) {
       });
       res.json(updated);
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 
@@ -182,7 +182,7 @@ export function registerApprovalRoutes(app: Express) {
       });
       res.json(updated);
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 
@@ -232,7 +232,7 @@ export function registerApprovalRoutes(app: Express) {
       });
       res.json(updated);
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 
@@ -259,7 +259,7 @@ export function registerApprovalRoutes(app: Express) {
       await db.update(approvalRequests).set({ status: "cancelled" }).where(eq(approvalRequests.id, id));
       res.json({ ok: true });
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 }

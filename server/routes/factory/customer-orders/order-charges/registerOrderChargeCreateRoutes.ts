@@ -1,5 +1,5 @@
 // Extracted from ./orderChargesRoutes.ts
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { getClientDate } from "../../../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
@@ -23,6 +23,7 @@ import {
 } from "../shared/orderChargeLedger";
 import { validateRequest, validatedInput } from "../../../../lib/validateRequest";
 import { addChargeInput, relinkChargeVouchersInput } from "./orderChargesRoutesSchemas";
+import { orderAnswer } from "../bookingInfo";
 
 /**
  * Phase 22 (C): every charge route runs in one transaction — the order row is
@@ -60,7 +61,7 @@ export function chargeErrorResponse(res: Response, error: unknown, label: string
   if (error instanceof PostingValidationError)
     return res.status(400).json({ message: error.message, code: error.code });
   logger.error(label, { error: error });
-  return res.status(500).json({ message: getErrorMessage(error) });
+  return sendHttpError(res, error);
 }
 
 /** The customer's ledger account, created and linked when the customer has none. */
@@ -185,7 +186,7 @@ export function registerOrderChargeCreateRoutes(app: Express) {
           .select()
           .from(customerOrderCharges)
           .where(eq(customerOrderCharges.orderId, orderId));
-        res.json({ ...updatedOrder, charges: updatedCharges, warning: result.chargeWarning });
+        res.json(orderAnswer(req.session, { ...updatedOrder, charges: updatedCharges, warning: result.chargeWarning }));
       } catch (error: unknown) {
         chargeErrorResponse(res, error, "Error adding charge to order:");
       }

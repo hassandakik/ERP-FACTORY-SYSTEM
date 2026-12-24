@@ -1,7 +1,7 @@
 // Extracted from ./registerSalesAndStockMovementReportRoutes.ts
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { addInventoryValues } from "../../lib/inventoryMath";
 import { db } from "../../db";
 import { storage } from "../../storage";
@@ -239,7 +239,7 @@ export function registerContainerReportRoutes(app: Express) {
         filters: getFilters(status, supplierId, startDate, endDate),
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

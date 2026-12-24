@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { parseId } from "../../../../lib/parseId";
 import { dispatchNotification } from "../../../../lib/notificationService";
@@ -30,6 +30,7 @@ import {
 } from "../../../../lib/validateRequest";
 import { prepareOrderInvoiceTx } from "./prepareOrderInvoiceTx";
 import { completeOrderFinalizationTx } from "./completeOrderFinalizationTx";
+import { orderAnswer } from "../bookingInfo";
 
 // The pending-invoice page sends { txDate }; the invoice create page sends no body.
 const finalizeOrderInput = {
@@ -109,7 +110,7 @@ export function registerOrderFinalizeRoutes(app: Express) {
           // Notifications are best-effort; the invoice is already finalized.
         });
 
-        res.json(result);
+        res.json(orderAnswer(req.session, result));
       } catch (error: unknown) {
         // Wave 17 B: a non-USD invoice with no confirmed rate is refused (nothing committed).
         if (error instanceof FactoryInvoiceRateRefusalError) return res.status(409).json(error.body);
@@ -179,7 +180,7 @@ export function registerOrderFinalizeRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Error fetching finalize preview:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

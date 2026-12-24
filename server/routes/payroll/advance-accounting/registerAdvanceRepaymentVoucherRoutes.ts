@@ -1,7 +1,7 @@
 // Extracted from ./repayment-audit.ts
 import { findLedgerAccountByRoleName } from "../../../services/accounting/ledgerRoleIdentity";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -244,7 +244,7 @@ export function registerAdvanceRepaymentVoucherRoutes(app: Express) {
         res.json({ message: `Posted ${result} missing repayment voucher(s) successfully.`, posted: result });
       } catch (error: unknown) {
         logger.error("Error in post-repayment-vouchers:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

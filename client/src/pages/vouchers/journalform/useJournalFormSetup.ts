@@ -33,7 +33,7 @@ export function useJournalFormSetup(props: JournalFormProps) {
   const isFactoryMode = appMode === "factory";
   const modePrefix = useModePrefix();
   const [, setLocation] = useLocation();
-  const { formatAmount, selectedCurrency: preferredCurrency, convertToUSD } = useCurrencyContext();
+  const { formatAmount, selectedCurrency: preferredCurrency } = useCurrencyContext();
   const [transactionRate, setTransactionRate] = useState<number | null>(null);
   const [journalEffectiveDate, setJournalEffectiveDate] = useState("");
   const [waPendingPrompt, setWaPendingPrompt] = useState<WhatsAppPromptState>(null);
@@ -126,7 +126,6 @@ export function useJournalFormSetup(props: JournalFormProps) {
     setLocation,
     formatAmount,
     preferredCurrency,
-    convertToUSD,
     transactionRate,
     setTransactionRate,
     journalEffectiveDate,

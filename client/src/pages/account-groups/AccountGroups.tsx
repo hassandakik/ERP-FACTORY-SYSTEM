@@ -69,6 +69,7 @@ function LegacyAccountGroups() {
     setSelectedToAdd,
     toggleSelectToAdd,
   } = useLegacyAccountGroupsState();
+  const submitRename = () => selectedGroup && renameMutation.mutate({ id: selectedGroup.id, name: renameName.trim() });
 
   return (
     <div className="min-h-dvh bg-background max-md:min-h-full">
@@ -176,11 +177,7 @@ function LegacyAccountGroups() {
                 {...control}
                 value={renameName}
                 onChange={(e) => setRenameName(e.target.value)}
-                onKeyDown={(e) =>
-                  e.key === "Enter" &&
-                  selectedGroup &&
-                  renameMutation.mutate({ id: selectedGroup.id, name: renameName.trim() })
-                }
+                onKeyDown={(e) => e.key === "Enter" && renameName.trim() && submitRename()}
                 data-testid="input-rename-group"
               />
             )}
@@ -190,7 +187,7 @@ function LegacyAccountGroups() {
               Cancel
             </Button>
             <ErpPendingButton
-              onClick={() => selectedGroup && renameMutation.mutate({ id: selectedGroup.id, name: renameName.trim() })}
+              onClick={submitRename}
               disabled={!renameName.trim()}
               pending={renameMutation.isPending}
               pendingLabel="Saving…"

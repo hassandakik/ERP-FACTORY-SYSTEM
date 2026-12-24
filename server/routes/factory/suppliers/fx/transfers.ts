@@ -7,7 +7,7 @@ import { deleteFxTransferInput } from "./deleteFxTransferInput";
  */
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../../lib/parseId";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { getClientDate } from "../../../../lib/dateUtils";
 import { db } from "../../../../db";
@@ -62,7 +62,7 @@ export function registerSupplierFxTransferRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Error fetching FX transfers:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -283,7 +283,7 @@ export function registerSupplierFxTransferRoutes(app: Express) {
         res.json({ message: "FX transfer deleted" });
       } catch (error: unknown) {
         logger.error("Error deleting FX transfer:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

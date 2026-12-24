@@ -1,4 +1,5 @@
 // Extracted from ./FiscalCloseReview.tsx
+import { LabelledInput } from "@/components/ui/labelled-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -79,14 +80,13 @@ export function FiscalCloseReviewAuthorizationCard({
               </SelectContent>
             </Select>
           </div>
-          <div className="sm:col-span-2">
-            <Label>Review evidence / explanation</Label>
-            <Input
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Describe reviewed balances and outstanding cautions"
-            />
-          </div>
+          <LabelledInput
+            wrapperClassName="sm:col-span-2"
+            label="Review evidence / explanation"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="Describe reviewed balances and outstanding cautions"
+          />
         </div>
         <Button
           disabled={
@@ -114,6 +114,7 @@ export function FiscalCloseReviewAuthorizationCard({
                   className="max-w-xs"
                   value={archiveReason}
                   onChange={(e) => setArchiveReason(e.target.value)}
+                  aria-label="Reason to revoke signed review (Owner only)"
                   placeholder="Reason to revoke signed review (Owner only)"
                 />
                 <Button
@@ -134,22 +135,20 @@ export function FiscalCloseReviewAuthorizationCard({
             This is a real posting action, not a preview. It invokes the existing fiscal-period closing engine in the
             same transaction as its review evidence. It requires all readiness checks and two distinct current signoffs.
           </p>
-          <div>
-            <Label>Optional closing journal note</Label>
-            <Input
-              value={closeNote}
-              onChange={(e) => setCloseNote(e.target.value)}
-              placeholder="Financial closing reference"
-            />
-          </div>
-          <div>
-            <Label>Type CLOSE {data.periodEndDate} to confirm</Label>
-            <Input
-              value={confirmText}
-              onChange={(e) => setConfirmText(e.target.value)}
-              placeholder={"CLOSE " + data.periodEndDate}
-            />
-          </div>
+          <LabelledInput
+            wrapperClassName=""
+            label="Optional closing journal note"
+            value={closeNote}
+            onChange={(e) => setCloseNote(e.target.value)}
+            placeholder="Financial closing reference"
+          />
+          <LabelledInput
+            wrapperClassName=""
+            label={`Type CLOSE ${data.periodEndDate} to confirm`}
+            value={confirmText}
+            onChange={(e) => setConfirmText(e.target.value)}
+            placeholder={"CLOSE " + data.periodEndDate}
+          />
           <p className="text-sm text-destructive">
             Phase 15 safety lock: this new reviewed fiscal journal-posting path remains disabled until independent
             Claude and finance certification. Readiness and approvals alone do not unlock voucher posting.

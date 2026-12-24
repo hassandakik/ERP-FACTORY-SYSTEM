@@ -1,6 +1,6 @@
 import type { Response } from "express";
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireAuth } from "../../auth";
 import { requireErpFinancialReportAccess } from "../../services/security/filterReportReadAccess";
@@ -27,7 +27,7 @@ function registerStockItemMonthlyVoucherRoutes(app: Express) {
       sendStockItemMonthVouchers({ month, opening, stockItem, totals, transactionsWithBalance, year }, res);
     } catch (error: unknown) {
       logger.error("Stock item monthly vouchers error:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
   return {};

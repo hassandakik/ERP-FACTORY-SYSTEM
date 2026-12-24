@@ -9,12 +9,10 @@
 import type { Express } from "express";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { supplierProfitOptions } from "../../services/reports/supplierProfitOptions";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requirePageAccess, requirePermission } from "../../lib/permissionMiddleware";
 
-export const positiveId = (value: unknown): number | null =>
-  typeof value === "string" && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : null;
 export const validDate = (value: unknown): value is string =>
   typeof value === "string" &&
   /^\d{4}-\d{2}-\d{2}$/.test(value) &&
@@ -35,7 +33,7 @@ export function registerSupplierProfitOptionsRoute(app: Express) {
         return res.json(await supplierProfitOptions(companyId));
       } catch (error) {
         logger.error("Supplier profit options failed", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );

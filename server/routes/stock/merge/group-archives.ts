@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { storage } from "../../../storage";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { ownLocationIds } from "../../helpers/companyOwnership";
@@ -52,7 +52,7 @@ export function registerStockGroupArchiveRoutes(app: Express) {
       const archives = await storage.getStockGroupLocationArchives(req.session.currentCompanyId);
       res.json(archives);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -71,7 +71,7 @@ export function registerStockGroupArchiveRoutes(app: Express) {
       const items = await storage.getStockGroupLocationArchiveItems(archive.id);
       res.json({ archive, items });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -97,7 +97,7 @@ export function registerStockGroupArchiveRoutes(app: Express) {
       );
       res.json(archive);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -117,7 +117,7 @@ export function registerStockGroupArchiveRoutes(app: Express) {
         );
         res.json(archive);
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -153,7 +153,7 @@ export function registerStockGroupArchiveRoutes(app: Express) {
         }
         res.json({ success: true });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

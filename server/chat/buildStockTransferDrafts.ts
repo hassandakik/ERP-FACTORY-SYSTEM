@@ -143,7 +143,8 @@ If intent is unclear or this is not a stock transfer request, respond with exact
       applyStockTransferResponseOverride();
     } catch {
       // Extraction failed silently
-      const matchesStockTransferResponseOverride = () => !stockTransferResponseOverride &&
+      const matchesStockTransferResponseOverride = () =>
+        !stockTransferResponseOverride &&
         !stockTransferDraft &&
         (!stockTransferDrafts || stockTransferDrafts.length === 0);
       if (matchesStockTransferResponseOverride()) {
