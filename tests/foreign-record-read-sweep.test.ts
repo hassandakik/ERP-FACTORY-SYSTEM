@@ -87,10 +87,11 @@ describe("foreign-record read sweep", () => {
     expect(foreignRequestPath("/api/users/:userId")).toBeNull();
   });
 
-  // One HTTP request per route, each through the full stack: about a minute
-  // locally, about 6 minutes on a typical CI database shard, and just over 10
-  // minutes on a slow runner (PR #4205). The budget covers the slow runner; the
-  // assertions are unchanged.
+  // One HTTP request per route, each through the full stack: under a minute on
+  // a fresh database, but about 6 minutes (just over 10 on a slow runner, PR
+  // #4205) late in a CI shard whose database earlier files have filled. PR
+  // checks therefore run this file in its own "access sweeps" backend job on a
+  // fresh database; the budget still covers the slow case for other runs.
   it("never returns another company's record for its ID", { timeout: 900_000 }, () =>
     withFactoryWorld(async (w) => {
       const foreign = await seedForeignCompany(w);

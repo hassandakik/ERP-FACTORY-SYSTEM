@@ -135,10 +135,11 @@ describe("privileged-route refusal sweep", () => {
     expect(excludesRole(rule("POST /api/screen-feed/admin/runtime/emergency-stop#1", "any"), ROLE)).toBe(true);
   });
 
-  // One HTTP request per route, each through the full stack: about a minute
-  // locally, about 6 minutes on a typical CI database shard, and just over 10
-  // minutes on a slow runner (PR #4205). The budget covers the slow runner; the
-  // assertions are unchanged.
+  // One HTTP request per route, each through the full stack: under a minute on
+  // a fresh database, but about 6 minutes (just over 10 on a slow runner, PR
+  // #4205) late in a CI shard whose database earlier files have filled. PR
+  // checks therefore run this file in its own "access sweeps" backend job on a
+  // fresh database; the budget still covers the slow case for other runs.
   it("refuses a View Only user on every route View Only may not use", { timeout: 900_000 }, () =>
     withFactoryWorld(async (w) => {
       const viewer = await w.agentFor(ROLE);

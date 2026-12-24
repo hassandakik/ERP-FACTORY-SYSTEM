@@ -28,6 +28,18 @@ test("the current repository policy is satisfied by strict active rules containi
   assert.deepEqual(validateLiveProtection(activeRules(), policy), []);
 });
 
+test("the main ruleset draft requires every policy context and keeps release recovery able to push", () => {
+  const draft = JSON.parse(readFileSync(new URL("../config/main-ruleset-draft.json", import.meta.url), "utf8"));
+  assert.deepEqual(validateLiveProtection(draft.rules, policy), []);
+  const types = draft.rules.map((rule) => rule.type);
+  for (const type of ["pull_request", "required_status_checks", "non_fast_forward", "deletion"]) {
+    assert.ok(types.includes(type), `draft is missing ${type}`);
+  }
+  assert.deepEqual(draft.conditions.ref_name.include, ["~DEFAULT_BRANCH"]);
+  // GitHub Actions (app 15368) is the only bypass: the scheduled release recovery job pushes its bot commit.
+  assert.deepEqual(draft.bypass_actors, [{ actor_id: 15368, actor_type: "Integration", bypass_mode: "always" }]);
+});
+
 test("required contexts may be distributed across strict active rules", () => {
   const rules = [statusRule(policy.requiredContexts.slice(0, 4)), statusRule(policy.requiredContexts.slice(4))];
   assert.deepEqual(validateLiveProtection(rules, policy), []);

@@ -1,5 +1,14 @@
 [
   {
+    "version": "3.44.7",
+    "date": "2026-12-24",
+    "changes": [
+      "Security reports now have a published contact: the ERP serves /.well-known/security.txt, which points to private GitHub security advisories.",
+      "Maintenance: the slower access checks run in their own CI job, so pull request checks finish sooner.",
+      "Maintenance: new security drafts for the owner to review: penetration test scope, disclosure policy, SOC 2 readiness, incident response, training and access review, a Permissions V2 readiness report, and a draft rule that requires CI before merging to main."
+    ]
+  },
+  {
     "version": "3.44.6",
     "date": "2026-12-24",
     "changes": [
