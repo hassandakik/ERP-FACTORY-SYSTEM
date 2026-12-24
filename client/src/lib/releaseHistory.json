@@ -1,9 +1,18 @@
 [
   {
-    "version": "3.45.4",
+    "version": "3.45.5",
     "date": "2026-12-24",
     "changes": [
       "Maintenance: the \"No company selected\" reply, the fingerprints used to spot changed data, and the choice of company in 99 more places on Factory pages now each come from one shared place. Nothing you see changes."
+    ]
+  },
+  {
+    "version": "3.45.4",
+    "date": "2026-12-24",
+    "changes": [
+      "Fixed the Christmas sleigh and countdown tests to follow the new sky lane and shared scene.",
+      "Fixed lint errors in the hybrid A4 label test.",
+      "Documentation index: classified and linked the linked-freight guide, and linked the QZ printing guides."
     ]
   },
   {
