@@ -8,7 +8,8 @@ export async function suspendChargeJournals(
   tx: DbTransaction,
   companyId: number,
   transferId: number,
-  originalId: number
+  originalId: number,
+  moveTo?: string
 ) {
   const journals = await tx.execute<{ id: number; voucher_date: string }>(sql`
     SELECT v.id, v.voucher_date::text AS voucher_date
@@ -35,7 +36,7 @@ export async function suspendChargeJournals(
   // The optional transfer itself drops out of historical quantity calculations.
   // Retire its charge-only valuation evidence on the same dates as its journals.
   await tx.execute(sql`
-    DELETE FROM inventory_value_movements m USING vouchers v
+    ${moveTo ? sql`UPDATE inventory_value_movements m SET source_number=${moveTo} FROM vouchers v` : sql`DELETE FROM inventory_value_movements m USING vouchers v`}
     WHERE v.id IN (${list}) AND v.company_id=${companyId} AND m.company_id=v.company_id
       AND m.source_number=v.voucher_number AND split_part(m.source_id, ':', 1)=${String(transferId)}
       AND m.source_type IN ('stock-transfer-order-charges','stock-transfer-order-charge-correction')
