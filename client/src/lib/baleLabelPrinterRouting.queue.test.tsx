@@ -5,7 +5,7 @@ import { setLabelBannerCompanyScope } from "./labelBannerCompanyState";
 import { type LabelPdfPrintRequest } from "./zebraPrint";
 
 const mocks = vi.hoisted(() => ({
-  validate: vi.fn(async (_names: string[]) => {}),
+  validate: vi.fn(async (_names: string[]) => undefined),
   build: vi.fn(async (html: string) => html),
   submit: vi.fn(async (requests: LabelPdfPrintRequest[]) =>
     Promise.allSettled(
@@ -25,7 +25,7 @@ vi.mock("./zebraPrint", () => ({
   validateDualPrinters: mocks.validate,
   printLabelPdfs: mocks.submit,
 }));
-vi.mock("./labelHtmlHelpers", () => ({ ensureLabelDesignSlotsForPrint: async () => {} }));
+vi.mock("./labelHtmlHelpers", () => ({ ensureLabelDesignSlotsForPrint: async () => undefined }));
 vi.mock("./baleLabelPdf", () => ({ buildBaleLabelPdf: mocks.build }));
 vi.mock("./baleLabelPrintWindow", () => ({
   writeBaleLabelPair: mocks.writePair,
@@ -61,10 +61,17 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** The fake submit as first installed, to delegate to after a test's own step. */
+function originalSubmit() {
+  const submit = mocks.submit.getMockImplementation();
+  if (!submit) throw new Error("expected the fake submit implementation");
+  return submit;
+}
+
 describe("continuous QZ Tray routing and manual fallback", () => {
   it("prepares the next batch while the first is accepting, without opening popups or sending out of order", async () => {
     const accepting = gate();
-    const submit = mocks.submit.getMockImplementation()!;
+    const submit = originalSubmit();
     mocks.submit
       .mockImplementationOnce(async (requests) => {
         requests.forEach((request) => request.beforeSend?.());
@@ -92,7 +99,7 @@ describe("continuous QZ Tray routing and manual fallback", () => {
   });
 
   it("retains blocked fallback batches across new submissions and opens only the uncertain unsent sticker manually", async () => {
-    const submit = mocks.submit.getMockImplementation()!;
+    const submit = originalSubmit();
     mocks.submit
       .mockImplementationOnce(async (requests) => {
         requests.forEach((request) => request.beforeSend?.());
