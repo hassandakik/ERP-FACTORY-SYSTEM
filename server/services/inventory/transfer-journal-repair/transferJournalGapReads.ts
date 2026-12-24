@@ -69,7 +69,7 @@ export async function readValuationCutoff(tx: DbTransaction, companyId: number):
       SELECT movement_cutoff_id::text AS cutoff FROM phase3_inventory_valuation_cutovers WHERE company_id = ${companyId}
     `)
   );
-  if (!row) throw new Error("TRANSFER_JOURNAL_REPAIR_NO_VALUATION_SNAPSHOT");
+  if (!row) throw new Error("transfer-journal-repair-no-valuation-snapshot");
   return Number(row.cutoff);
 }
 

@@ -37,8 +37,15 @@ const ACTOR = {
   reason: "Movement left out when an item was taken from several locations (fixed in 3.44.3)",
 };
 
+/** Nothing was written; `reason` says what no longer matches the review. */
+export class TransferJournalRepairRefusal extends Error {
+  constructor(readonly reason: string) {
+    super("transfer-journal-repair-refused");
+  }
+}
+
 function refuse(reason: string): never {
-  throw new Error(`TRANSFER_JOURNAL_REPAIR_REFUSED: ${reason}`);
+  throw new TransferJournalRepairRefusal(reason);
 }
 
 function expectedDifferences(gaps: readonly TransferJournalGap[]): Map<string, string> {

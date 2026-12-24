@@ -176,10 +176,14 @@ describe("transfer journal gap repair", () => {
     withFactoryWorld(async (w) => {
       const { second, gaps } = await depot(w);
       const journal = await journalRows(w);
-      await expect(repair(w, [gaps[0], { ...gaps[1], quantity: "6" }])).rejects.toThrow(/journal changed/);
+      await expect(repair(w, [gaps[0], { ...gaps[1], quantity: "6" }])).rejects.toMatchObject({
+        reason: expect.stringContaining("journal changed"),
+      });
       expect(await journalRows(w)).toEqual(journal);
       await reopenStockTransferAsDraft(w.companyId, second.voucherId);
-      await expect(repair(w, gaps)).rejects.toThrow(/deleted, suspended/);
+      await expect(repair(w, gaps)).rejects.toMatchObject({
+        reason: expect.stringContaining("deleted, suspended"),
+      });
     }));
 
   it("lists fourteen movements of nine transfers", () => {
