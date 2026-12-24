@@ -1,9 +1,22 @@
-module.exports={
-  appId:'com.hmdinternationalgroup.printagent',
-  productName:'HMD Print Agent',
-  directories:{output:'dist-print-agent'},
-  files:['print-agent/*.cjs','print-agent/publisher-public.pem','!print-agent/*.test.cjs','!print-agent/sign-release.cjs','!print-agent/electron-builder.config.cjs','!node_modules/**/*'],
-  extraMetadata:{main:'print-agent/main.cjs',name:'hmd-print-agent',version:'1.0.0',description:'HMD workstation print agent'},
-  win:{target:[{target:'nsis',arch:['x64']}],artifactName:'HMD-Print-Agent-${version}.exe'},
-  nsis:{oneClick:true,perMachine:false,runAfterFinish:true,createDesktopShortcut:true,createStartMenuShortcut:true}
+const { VERSION } = require('./service.cjs');
+const release = process.env.HMD_RELEASE === '1';
+let publisherKey;
+if (release) {
+  const key = require('node:crypto').createPublicKey(require('node:fs').readFileSync(process.env.HMD_PUBLIC_KEY));
+  if (key.asymmetricKeyType !== 'ed25519') throw Error('Expected an Ed25519 publisher key.');
+  publisherKey = key.export({ type: 'spki', format: 'pem' });
+}
+module.exports = {
+  appId: 'com.hmdinternationalgroup.printagent',
+  productName: 'HMD Print Agent',
+  directories: { output: release ? 'dist-print-agent' : 'dist-print-agent-test' },
+  toolsets: { wine: '1.0.1', winCodeSign: '1.1.0' },
+  files: ['main','service','print','updates'].map(name => 'print-agent/' + name + '.cjs'),
+  extraMetadata: { publisherKey, main: 'print-agent/main.cjs', name: 'hmd-print-agent', version: VERSION, description: 'HMD workstation print agent' },
+  forceCodeSigning: release && process.env.HMD_REQUIRE_AUTHENTICODE === '1',
+  win: {
+    target: [{ target: 'nsis', arch: ['x64'] }],
+    artifactName: (release ? 'HMD-Print-Agent-' : 'HMD-Print-Agent-TEST-') + VERSION + '.exe',
+  },
+  nsis: { oneClick: true, perMachine: false, runAfterFinish: true, createDesktopShortcut: true, createStartMenuShortcut: true },
 };

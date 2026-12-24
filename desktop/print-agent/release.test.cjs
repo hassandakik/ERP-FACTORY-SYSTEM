@@ -1,0 +1,48 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { initKeys, sign } = require('./sign-release.cjs');
+const { VERSION } = require('./service.cjs');
+const { verifyManifest } = require('./updates.cjs');
+
+test('release and agent agree on the installer, version and dedicated signing key', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hmd-publisher-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const keys = path.join(dir, 'keys');
+  initKeys(keys);
+  assert.throws(() => initKeys(keys), /EEXIST/);
+  const pub = fs.readFileSync(path.join(keys, 'public.pem'));
+  const priv = fs.readFileSync(path.join(keys, 'private.pem'));
+  const bytes = Buffer.from('test fixture');
+  const m = sign(bytes, priv, pub);
+  assert.equal(verifyManifest(m, pub, '0.0.0').version, VERSION);
+  assert.equal(m.sha256, crypto.createHash('sha256').update(bytes).digest('hex'));
+  assert.throws(() => sign(bytes, priv, crypto.generateKeyPairSync('ed25519').publicKey));
+  assert.throws(() => verifyManifest(m, pub, VERSION));
+});
+
+test('test install and signed channel use separate names and no private material', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hmd-config-'));
+  const config = require.resolve('./electron-builder.config.cjs');
+  const previous = { ...process.env };
+  t.after(() => {
+    process.env = previous;
+    delete require.cache[config];
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  delete process.env.HMD_RELEASE;
+  const testConfig = require(config);
+  assert.match(testConfig.win.artifactName, /-TEST-/);
+  assert.equal(testConfig.extraMetadata.publisherKey, undefined);
+  delete require.cache[config];
+  initKeys(path.join(dir, 'keys'));
+  process.env.HMD_RELEASE = '1';
+  process.env.HMD_PUBLIC_KEY = path.join(dir, 'keys', 'public.pem');
+  const release = require(config);
+  assert.equal(release.win.artifactName, 'HMD-Print-Agent-' + VERSION + '.exe');
+  assert.equal(release.extraMetadata.publisherKey, fs.readFileSync(process.env.HMD_PUBLIC_KEY, 'utf8'));
+  assert.doesNotMatch(JSON.stringify(release), /PRIVATE KEY|private.pem|sign-release/);
+});

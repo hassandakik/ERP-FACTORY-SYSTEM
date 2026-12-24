@@ -20,24 +20,35 @@ async function boundedDownload(url,max,fetcher=fetch){
   return Buffer.concat(chunks);
 }
 function createUpdater({publicKey,dir,isIdle,beginUpdate=()=>isIdle(),cancelUpdate=()=>{},quit,isPackaged,platform=process.platform,fetcher=fetch,launch=spawn}){
-  let checking=false,staged=null;
+  let checking=false,applying=false,staged=null;
   async function check(){
-    if(!publicKey||!isPackaged||platform!=='win32'||checking)return false;
+    if(!publicKey||!isPackaged||platform!=='win32'||checking||applying)return false;
     checking=true;
     try{
       const manifest=JSON.parse((await boundedDownload(ROOT+'manifest.json',16000,fetcher)).toString());
-      if(typeof manifest?.version==='string'&&semver.test(manifest.version)&&!newer(manifest.version,VERSION))return false;
+      if(typeof manifest?.version==='string'&&semver.test(manifest.version)&&!newer(manifest.version,VERSION)){
+        verifyManifest(manifest,publicKey,'0.0.0');
+        staged=null;
+        return false;
+      }
       const m=verifyManifest(manifest,publicKey);
       const bytes=await boundedDownload(m.url,200*1024*1024,fetcher);
       if(crypto.createHash('sha256').update(bytes).digest('hex')!==m.sha256)throw Error('Update content hash mismatch.');
       await fs.mkdir(dir,{recursive:true});
       const file=path.join(dir,'HMD-Print-Agent-'+m.version+'.exe');
-      await fs.writeFile(file,bytes,{mode:0o600});staged={file,m};
+      const temp=file+'.'+crypto.randomUUID()+'.tmp';
+      try {
+        await fs.writeFile(temp,bytes,{mode:0o600,flag:'wx'});
+        await fs.rename(temp,file);
+      } finally { await fs.rm(temp,{force:true}); }
+      staged={file,m};
       return true;
     }finally{checking=false;}
   }
   async function apply(){
-    if(!staged||!isIdle())return false;
+    if(!staged||checking||applying||!isIdle())return false;
+    applying=true;
+    try {
     const {file,m}=staged;verifyManifest(m,publicKey);
     const bytes=await fs.readFile(file);
     if(crypto.createHash('sha256').update(bytes).digest('hex')!==m.sha256)throw Error('Staged update was modified.');
@@ -47,6 +58,7 @@ function createUpdater({publicKey,dir,isIdle,beginUpdate=()=>isIdle(),cancelUpda
     await new Promise((resolve,reject)=>{child.once('spawn',resolve);child.once('error',reject);});
     child.unref();staged=null;quit();return true;
     } catch(e) { cancelUpdate(); throw e; }
+    } finally { applying=false; }
   }
   return {check,apply};
 }

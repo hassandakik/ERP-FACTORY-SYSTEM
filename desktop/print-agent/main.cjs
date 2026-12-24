@@ -27,7 +27,7 @@ else {
     const pref=path.join(dir,'startup-initialized');
     const first=!fs.existsSync(pref);
     if(first){if(app.isPackaged&&process.platform==='win32')app.setLoginItemSettings({openAtLogin:true,path:process.execPath,args:['--background']});fs.writeFileSync(pref,'1');}
-    let publicKey;try{publicKey=fs.readFileSync(path.join(__dirname,'publisher-public.pem'),'utf8');}catch{}
+    const publicKey = app.isPackaged ? require('../package.json').publisherKey : undefined;
     updater=createUpdater({publicKey,dir:path.join(dir,'updates'),isIdle:service.isIdle,beginUpdate:service.beginUpdate,cancelUpdate:service.cancelUpdate,isPackaged:app.isPackaged,quit:()=>{quitting=true;app.quit();}});
     const check=()=>updater.check().catch(e=>console.warn('HMD update check:',e.message));
     updateTimer=setInterval(check,6*3600000);applyTimer=setInterval(()=>updater.apply().catch(e=>console.warn('HMD update apply:',e.message)),60000);

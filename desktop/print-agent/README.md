@@ -17,11 +17,11 @@ npm run test:print-agent
 npm run build:print-agent
 ```
 
-The installer target is `desktop/dist-print-agent/HMD-Print-Agent-1.0.0.exe`.
-Use the company's Windows Authenticode signing setup for a distributed installer.
-Do not bypass SmartScreen or security warnings. A real Windows packaging run and
-hardware acceptance are required before general distribution. No CI workflow
-was added or run for this feature.
+The free test installer is `desktop/dist-print-agent-test/HMD-Print-Agent-TEST-1.0.0.exe`.
+Windows may show an unknown publisher. Follow your Windows security policy.
+The test build has no publisher key and never downloads updates. Install a
+keyed build manually to join the update channel. Both use the same workstation
+identity, so install only one at a time. No CI or publishing is required.
 
 1. Install the Windows drivers for the A4/A5 printer and the sticker printer.
    Set the appropriate paper/media size and color capability in the driver.
@@ -75,24 +75,35 @@ was added or run for this feature.
 
 ## Signed updates (administrator release process)
 
-Updates are disabled until a trusted Ed25519 publisher public key is embedded
-at build time as `desktop/print-agent/publisher-public.pem`. Keep its private
-key outside ERP, source control and employee computers. Use a dedicated offline
-release key and the company's Authenticode credentials separately. New
-releases must bump the companion VERSION and the package extraMetadata version
-together. Sign the final installer (after Authenticode) and manifest with:
+Run from desktop on a trusted release machine. Choose a new directory outside
+the repository under a restricted Windows account. Create the Ed25519 key pair
+once and keep a secure offline backup. Never distribute private.pem or mount
+the key directory on the server.
 
 ```powershell
-node print-agent/sign-release.cjs 1.0.1 dist-print-agent/HMD-Print-Agent-1.0.1.exe C:\secure\publisher-private.pem manifest.json
+npm run keys:print-agent -- "$HOME\HMD-Release-Keys"
+npm run release:print-agent -- "$HOME\HMD-Release-Keys"
 ```
 
-Publish the installer and manifest at the approved HTTPS origin under
-`/downloads/hmd-print-agent/` (versioned file and `manifest.json`).
-The agent verifies the publisher signature, version, exact URL, download size
-and SHA-256 before staging and again before launching; refuses redirects and
-prevents new jobs during the idle update handoff. No production signing key
-or download endpoint is provisioned by this branch. A signed update and
-uninstall/upgrade test on Windows are deployment prerequisites.
+For subsequent releases bump VERSION in print-agent/service.cjs and run only
+the release command after testing. The build embeds the public key, signs
+manifest.json for the final EXE and verifies its signature. This is free and
+does not provide Windows Authenticode trust. If a Windows signing certificate
+is configured later, set HMD_REQUIRE_AUTHENTICODE=1 to fail unsigned builds.
+
+Deploy the branch's server code before enabling the channel. Set
+HMD_PRINT_AGENT_RELEASE_DIR to the absolute path of a dedicated persistent
+release folder readable by the server. Copy only the versioned EXE from
+dist-print-agent, verify its hash, then atomically replace manifest.json last.
+Keep prior installers available and never overwrite an existing version.
+The public path is https://hmdinternationalgroup.com/downloads/hmd-print-agent/
+and must support direct HTTPS GET without redirects or a login. No release
+folder configured means the route returns 404. The build never publishes.
+
+Install the initial keyed EXE manually on a pilot workstation. Verify a newer
+signed version on Windows before wider rollout. The tray checks at startup
+and every six hours, and attempts the verified installer only while idle.
+A lost signing key requires manually installing a new keyed build.
 
 ## Acceptance checklist (physical workstation)
 
