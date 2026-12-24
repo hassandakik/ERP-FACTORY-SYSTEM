@@ -20,6 +20,8 @@ describe("permission revalidation", () => {
     expect(isPermissionDenial(403, "BUSINESS_ACTION_NOT_VERIFIED")).toBe(true);
     expect(isPermissionDenial(403, "FACTORY_PAGE_ACCESS_DENIED")).toBe(true);
     expect(isPermissionDenial(403, "PERMISSION_V2_DENIED")).toBe(true);
+    // The manifest role check runs before any record lookup and answers ROLE_FORBIDDEN.
+    expect(isPermissionDenial(403, "ROLE_FORBIDDEN")).toBe(true);
     expect(isPermissionDenial(403, undefined, "View Only accounts cannot make changes")).toBe(true);
     expect(isPermissionDenial(403, undefined, "ERP Tester accounts cannot access this page")).toBe(true);
     expect(isPermissionDenial(403, undefined, "This action is not available to Create Only users.")).toBe(true);

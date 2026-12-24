@@ -19,6 +19,11 @@ interface Option {
   name: string;
 }
 
+/** A location in the filter; archived ones (active false) are hidden unless asked for. */
+export interface LocationOption extends Option {
+  active?: boolean;
+}
+
 export interface LocationSummary {
   id: number | null;
   name: string;
@@ -57,7 +62,7 @@ export interface Sale {
 interface Report {
   products: Product[];
   sales: Sale[];
-  locations: Option[];
+  locations: LocationOption[];
   customers: Option[];
   categories: Option[];
   containers: string[];

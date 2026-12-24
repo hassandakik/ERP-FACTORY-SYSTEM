@@ -1,5 +1,14 @@
 [
   {
+    "version": "3.43.1",
+    "date": "2026-12-24",
+    "changes": [
+      "Only a Developer can change the AI provider, because it applies to every company. Admins and Owners still see which provider is in use.",
+      "The Factory stock query's Location filter hides archived locations unless you tick Show archived.",
+      "A user whose role cannot use an admin page now always gets “not allowed”, without learning whether the record they asked for exists."
+    ]
+  },
+  {
     "version": "3.43.0",
     "date": "2026-12-23",
     "changes": [

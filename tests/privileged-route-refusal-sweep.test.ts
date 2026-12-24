@@ -8,8 +8,10 @@
  * calls every session-authenticated route whose declared roles exclude View
  * Only, plus the admin and maintenance routes whose role check lives in the
  * handler (their manifest rule reads "any"), and every call must be refused
- * with 403 (or one of the reviewed refusals below). Every ID names a real record of the company, so a policy that
- * looks the record up before the role check cannot answer 404 instead. Each request runs in its own savepoint, so a route that wrongly
+ * with 403 (or one of the reviewed refusals below). The boundary checks the
+ * route's own requireRole before any policy runs, and every ID names a real
+ * record of the company, so a policy that looks the record up cannot answer
+ * 404 instead. Each request runs in its own savepoint, so a route that wrongly
  * accepted the call cannot change what later routes see.
  */
 import fs from "node:fs";
@@ -56,18 +58,11 @@ const REVIEWED_REFUSALS: { reason: string; matches: (route: SweptRoute, status: 
     {
       // server/middleware/productionBonusVoucherBoundary.ts refuses every
       // caller's change to a production bonus voucher, before authorization.
+      // POST /api/vouchers/:id/finalize also has a pass-through registration
+      // with no role guard, so the boundary applies no session-role list there.
       reason: "production bonus voucher lock",
       matches: (_route, status, body) =>
         status === 409 && (body as { code?: string } | null)?.code === "PRODUCTION_BONUS_VOUCHER_LOCKED",
-    },
-    {
-      // server/middleware/intercompanyConfigurationScope.ts answers 404 for a
-      // company whose intercompany settings the caller may not manage.
-      reason: "intercompany member list hides companies the caller cannot manage",
-      matches: (route, status, body) =>
-        route.routePath === "/api/companies/:id/member-ids" &&
-        status === 404 &&
-        (body as { message?: string } | null)?.message === "Company not found",
     },
   ];
 

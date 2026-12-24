@@ -43,6 +43,7 @@ function requestFor(method: string, path: string, ruleIds: string[]) {
     companyScope: "active-company",
     crossCompany: new Set(),
     companyRoles: [],
+    sessionRoleAllow: null,
     permissions: [],
     policies: [],
     pathCompanyIds: [],
