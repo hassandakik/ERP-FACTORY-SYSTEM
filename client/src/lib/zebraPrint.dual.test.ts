@@ -2,9 +2,9 @@
 import { webcrypto } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as credentials from "./qzWorkstationCredentials";
-import { listPrinters, printLabelPdf, setPrintMode, validateDualPrinters } from "./zebraPrint";
+import { isAllowedQzMessage, listPrinters, printLabelPdf, setPrintMode, validateDualPrinters } from "./zebraPrint";
 
-vi.spyOn(credentials, "readQzCredential").mockImplementation(async () => ({
+const readCredential = vi.spyOn(credentials, "readQzCredential").mockImplementation(async () => ({
   id: "pc1",
   certificate: "trusted-cert",
   key: await crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign"]),
@@ -90,5 +90,51 @@ describe("QZ SHA256-to-RSA signature flow", () => {
     );
     expect(qz.print).toHaveBeenCalledTimes(2);
     for (const call of sign.mock.calls) expect(call[1]).toMatch(/^[a-f0-9]{64}$/);
+  });
+
+  it("refuses to sign a print whose data is not the label that was asked for", async () => {
+    const qz = fakeQz();
+    const send = qz.print.getMockImplementation();
+    qz.print.mockImplementation(async (cfg) => send?.(cfg, [{ type: "raw", format: "plain", data: "^XA" }]));
+    Object.assign(window, { qz });
+    await expect(printLabelPdf("HP", "A4", "JVBERi0=")).rejects.toThrow("outside the authorized label print");
+    expect(sign).not.toHaveBeenCalled();
+  });
+
+  it("asks for a certificate when this workstation has none", async () => {
+    Object.assign(window, { qz: fakeQz() });
+    readCredential.mockResolvedValueOnce(null);
+    await expect(listPrinters()).rejects.toThrow("Set up a trusted workstation signing certificate");
+  });
+
+  it("names the assigned printer that is missing", async () => {
+    Object.assign(window, { qz: fakeQz() });
+    await expect(validateDualPrinters(["HP", "Old Zebra"])).rejects.toThrow("Assigned printer is missing: Old Zebra");
+    await expect(validateDualPrinters([""])).rejects.toThrow("Assigned printer is missing: not configured");
+  });
+});
+
+describe("isAllowedQzMessage", () => {
+  const job = { printer: "HP", data: "JVBERi0=" };
+  const label = { type: "pixel", format: "pdf", flavor: "base64", data: job.data };
+  const print = (printer: unknown, data: unknown[] = [label], timestamp = Date.now()) =>
+    JSON.stringify({ call: "print", params: { printer, data }, timestamp });
+
+  it("allows only the label being printed, on its own printer", () => {
+    expect(isAllowedQzMessage(print("HP"), job)).toBe(true);
+    expect(isAllowedQzMessage(print({ name: "HP" }), job)).toBe(true);
+    expect(isAllowedQzMessage(print("Zebra"), job)).toBe(false);
+    expect(isAllowedQzMessage(print("HP", [label, label]), job)).toBe(false);
+    expect(isAllowedQzMessage(print("HP", [{ ...label, data: "other" }]), job)).toBe(false);
+    expect(isAllowedQzMessage(print("HP"), null)).toBe(false);
+  });
+
+  it("refuses files, network printers, other calls, old requests and unreadable text", () => {
+    for (const target of [{ file: "/tmp/x" }, { host: "10.0.0.1" }, { port: 9100 }])
+      expect(isAllowedQzMessage(print({ name: "HP", ...target }), job)).toBe(false);
+    expect(isAllowedQzMessage(print("HP", [label], Date.now() - 200_000), job)).toBe(false);
+    expect(isAllowedQzMessage(JSON.stringify({ call: "printers.find", timestamp: Date.now() }), job)).toBe(false);
+    expect(isAllowedQzMessage(JSON.stringify({ call: "file.read", timestamp: Date.now() }), job, true)).toBe(false);
+    expect(isAllowedQzMessage("not json", job)).toBe(false);
   });
 });
