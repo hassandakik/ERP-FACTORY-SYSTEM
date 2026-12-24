@@ -1,12 +1,27 @@
 [
   {
-    "version": "3.44.9",
+    "version": "3.45.2",
     "date": "2026-12-24",
     "changes": [
       "Broker visual statement and linked supplier totals no longer count freight you paid yourself as owed to the supplier. They now match the supplier balance.",
       "Undoing a charge added after a container was received now lowers the raw stock cost again.",
       "Restoring a cancelled loading is refused when one of its bales is already on another order, and the message names the bale.",
       "Charges can be added again to a stock transfer order that went back to draft and had its charges removed."
+    ]
+  },
+  {
+    "version": "3.45.1",
+    "date": "2026-12-24",
+    "changes": [
+      "Imported linked purchase rows now reflect their revised landed costs on both companies, including shared carrier invoices. Historical source purchases remain on the original import date; verified adjustment journals stay out of operational Daybook and All Daybook."
+    ]
+  },
+  {
+    "version": "3.45.0",
+    "date": "2026-12-24",
+    "changes": [
+      "Factory QZ Tray adds optional native sticker printing and smaller A4 PDFs while retaining original label layout, priority markings and manual printing fallback.",
+      "Print Settings now compares four physical test prints, verifies each barcode and quality, and enables an accelerated format only if it is consistently faster on that PC. Standard PDF remains active until qualification."
     ]
   },
   {

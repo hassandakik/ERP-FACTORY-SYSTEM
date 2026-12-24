@@ -6,11 +6,13 @@ import * as baleLabelPdf from "./baleLabelPdf";
 import * as printWindow from "./baleLabelPrintWindow";
 import * as labelHtmlHelpers from "./labelHtmlHelpers";
 import * as zebraPrint from "./zebraPrint";
+import { enableQualifiedPrinter } from "./baleLabelFastPrintSettings";
+import { QUALIFICATION_ORDER, type QualificationSample } from "./qzPrinterQualification";
 
 const mocks = {
-  validate: vi.spyOn(zebraPrint, "validateDualPrinters"),
   build: vi.spyOn(baleLabelPdf, "buildBaleLabelPdf"),
-  submit: vi.spyOn(zebraPrint, "printLabelPdfs"),
+  native: vi.spyOn(baleLabelPdf, "buildNativeStickerZpl"),
+  submit: vi.spyOn(zebraPrint, "printLabelRequests"),
   writeSingle: vi.spyOn(printWindow, "writeBaleLabelWindow"),
   writePair: vi.spyOn(printWindow, "writeBaleLabelPair"),
 };
@@ -35,13 +37,15 @@ function gate() {
 }
 beforeEach(() => {
   toast.mockClear();
+  localStorage.clear();
   setLabelBannerCompanyScope(1, 1, false);
   vi.spyOn(zebraPrint, "getAssignedPrinter").mockImplementation((role) => (role === "paper" ? "HP" : "Zebra"));
   vi.spyOn(zebraPrint, "isDualPrinterMode").mockReturnValue(true);
+  vi.spyOn(zebraPrint, "validateDualPrinters").mockResolvedValue(undefined);
   vi.spyOn(labelHtmlHelpers, "ensureLabelDesignSlotsForPrint").mockResolvedValue(undefined);
-  mocks.validate = vi.spyOn(zebraPrint, "validateDualPrinters").mockResolvedValue(undefined);
   mocks.build = vi.spyOn(baleLabelPdf, "buildBaleLabelPdf").mockImplementation(async (html) => html);
-  mocks.submit = vi.spyOn(zebraPrint, "printLabelPdfs").mockImplementation((requests) =>
+  mocks.native = vi.spyOn(baleLabelPdf, "buildNativeStickerZpl").mockResolvedValue(null);
+  mocks.submit = vi.spyOn(zebraPrint, "printLabelRequests").mockImplementation((requests) =>
     Promise.allSettled(
       requests.map(async (request) => {
         request.beforeSend?.();
@@ -87,7 +91,11 @@ describe("continuous QZ Tray routing and manual fallback", () => {
     accepting.release();
     await vi.waitFor(() => expect(mocks.submit).toHaveBeenCalledTimes(3));
     await vi.waitFor(() => expect(toast).toHaveBeenCalledTimes(3));
-    expect(mocks.submit.mock.calls.map(([requests]) => requests.map((request) => request.pdf))).toEqual([
+    expect(
+      mocks.submit.mock.calls.map(([requests]) =>
+        requests.map((request) => ("pdf" in request ? request.pdf : request.nativeZpl))
+      )
+    ).toEqual([
       ["1:paper", "1:sticker"],
       ["2:paper", "2:sticker"],
       ["3:paper", "3:sticker"],
@@ -127,6 +135,34 @@ describe("continuous QZ Tray routing and manual fallback", () => {
     expect(mocks.writeSingle).toHaveBeenCalledTimes(1);
   });
 
+  it("uses only qualified fast paths and falls back to PDF before sending an unsupported native job", async () => {
+    const samples: QualificationSample[] = QUALIFICATION_ORDER.map((variant, index) => ({
+      variant,
+      reference: "TEST-10000" + index,
+      scannedReference: "TEST-10000" + index,
+      qualityConfirmed: true,
+      acknowledgeMs: 100,
+      outputMs: variant === "standard" ? 2000 : 1300,
+    }));
+    enableQualifiedPrinter({ format: "sticker", printer: "Zebra", qualifiedAt: Date.now(), samples });
+    enableQualifiedPrinter({ format: "A4", printer: "HP", qualifiedAt: Date.now(), samples });
+    mocks.native.mockResolvedValueOnce("encoded-native").mockResolvedValueOnce(null);
+    routeBaleLabelJobs(jobs(4), { toast });
+    routeBaleLabelJobs(jobs(5), { toast });
+    await vi.waitFor(() => expect(mocks.submit).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(toast).toHaveBeenCalledTimes(2));
+    expect(mocks.native).toHaveBeenCalledTimes(2);
+    expect(mocks.build.mock.calls[0][3]).toEqual({ hybridA4: true });
+    expect(
+      mocks.submit.mock.calls.map(([requests]) =>
+        requests.map((request) => ("pdf" in request ? request.pdf : request.nativeZpl))
+      )
+    ).toEqual([
+      ["4:paper", "encoded-native"],
+      ["5:paper", "5:sticker"],
+    ]);
+  });
+
   it("never submits queued old-company data after a company switch", async () => {
     const accepting = gate();
     mocks.submit.mockImplementationOnce(async (requests) => {
@@ -144,7 +180,11 @@ describe("continuous QZ Tray routing and manual fallback", () => {
     // finishes, the old-company batch must have already been discarded.
     routeBaleLabelJobs(jobs(3), { toast });
     await vi.waitFor(() => expect(toast.mock.calls.at(-1)?.[0].title).toBe("Labels sent to assigned printers"));
-    expect(mocks.submit.mock.calls.map(([requests]) => requests.map((request) => request.pdf))).toEqual([
+    expect(
+      mocks.submit.mock.calls.map(([requests]) =>
+        requests.map((request) => ("pdf" in request ? request.pdf : request.nativeZpl))
+      )
+    ).toEqual([
       ["1:paper", "1:sticker"],
       ["3:paper", "3:sticker"],
     ]);

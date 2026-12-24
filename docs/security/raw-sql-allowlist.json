@@ -13358,7 +13358,7 @@
         },
         {
           "expression": "voucherAmount",
-          "source": "globalDaybookFeed.ts passes historicalPurchaseDaybookAmountSql (server/services/intercompany/historicalPurchaseDaybook.ts) or the literal v.total_amount",
+          "source": "globalDaybookFeed.ts passes historicalPurchaseDaybookAmountSql (server/services/intercompany/historicalPurchaseDaybook.ts) or the literal v.total_amount; from 3.45.1 wrapped in COALESCE with revisedImportedPurchaseAmountSql, a constant in server/services/intercompany/importedPurchaseDaybook.ts",
           "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
         }
       ],
@@ -13972,7 +13972,7 @@
         },
         {
           "expression": "amount",
-          "source": "one of two constants in server/services/intercompany/historicalPurchaseDaybook.ts, or the literal v.total_amount, chosen by a boolean",
+          "source": "one of two constants in server/services/intercompany/historicalPurchaseDaybook.ts, or the literal v.total_amount, chosen by a boolean; from 3.45.1 wrapped in COALESCE with revisedImportedPurchaseAmountSql, a constant in server/services/intercompany/importedPurchaseDaybook.ts",
           "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
         }
       ],
@@ -15479,6 +15479,48 @@
         }
       ],
       "reason": "A test runs the constant daybook expression against fixture rows. Nothing external reaches the text."
+    },
+    {
+      "id": "5c0f8a7d8ad730edb6f0",
+      "path": "server/routes/voucher/daybookHistoricalOtwFilter.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "revisedHistoricalSourcePurchaseSql",
+          "source": "server-owned constant in server/services/intercompany/importedPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
+        }
+      ],
+      "reason": "The Daybook filter text includes one constant predicate. No request value is part of it."
+    },
+    {
+      "id": "97b3053f69ad2a51c881",
+      "path": "tests/imported-purchase-daybook.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "revisedImportedPurchaseAmountSql",
+          "source": "server-owned constant in server/services/intercompany/importedPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
+        },
+        {
+          "expression": "revisedHistoricalSourcePurchaseSql",
+          "source": "server-owned constant in server/services/intercompany/importedPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
+        },
+        {
+          "expression": "visibleImportedPurchaseAdjustmentSql",
+          "source": "server-owned constant in server/services/intercompany/importedPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
+        }
+      ],
+      "reason": "A test runs the constant daybook expressions against fixture rows. Nothing external reaches the text."
     }
   ]
 }

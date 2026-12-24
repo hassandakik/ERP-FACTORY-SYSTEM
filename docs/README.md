@@ -279,6 +279,7 @@ Working in the codebase: standards, testing, migrations and the quality programm
 | [module-recomposition.md](engineering/module-recomposition.md) | How Payroll, POS, Location Inventory and Stock Items were split into feature modules |
 | [module-recomposition-settings-vouchers-offload.md](engineering/module-recomposition-settings-vouchers-offload.md) | The same recomposition for Settings, Vouchers and container offload |
 | [multi-instance.md](engineering/multi-instance.md) | Running more than one server instance: locks, schedulers and realtime |
+| [QZ Tray fast print formats](engineering/qz-print-fast-formats.md) | Qualifying the faster A4 and sticker formats per printer |
 | [QZ Tray continuous printing](engineering/qz-print-performance.md) | How queued label printing works and how it was qualified |
 | [Phase 5 architecture review](engineering/phase-five/README.md) | Structural review and dependency analysis |
 | [single-masters.md](engineering/single-masters.md) | One definition per table and the shared supplier master |
