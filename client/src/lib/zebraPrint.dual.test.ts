@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { webcrypto } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { listPrinters, printLabelPdf, setPrintMode, validateDualPrinters } from "./zebraPrint";
+import { isAllowedQzMessage, listPrinters, printLabelPdf, setPrintMode, validateDualPrinters } from "./zebraPrint";
 
 /** The workstation credential store, in memory: the real module reads it
  * through indexedDB.open → transaction → objectStore.get. */
@@ -34,7 +34,7 @@ async function workstationKeys() {
   );
 }
 
-function fakeQz() {
+function fakeQz({ discoveryCall = "printers.find", forgeSignature = false } = {}) {
   let hash: (message: string) => Promise<string>;
   let signer: (digest: string) => Promise<string>;
   let active = false;
@@ -72,7 +72,9 @@ function fakeQz() {
     },
     printers: {
       find: vi.fn(async () => {
-        await signCall("printers.find", {});
+        // A forged request: ask for a signature on a digest QZ never hashed.
+        if (forgeSignature) await signer("0".repeat(64));
+        await signCall(discoveryCall, {});
         return ["HP", "Zebra"];
       }),
     },
@@ -127,5 +129,89 @@ describe("QZ SHA256-to-RSA signature flow", () => {
       );
       expect(valid).toBe(true);
     }
+  });
+});
+
+describe("QZ refusals", () => {
+  it("refuses stale, unreadable and redirected QZ requests, and accepts a printer given by name", () => {
+    const job = { printer: "Zebra", data: "JVBERi0=" };
+    const data = [{ type: "pixel", format: "pdf", flavor: "base64", data: job.data }];
+    const request = (timestamp: number) =>
+      JSON.stringify({ call: "print", params: { printer: "Zebra", data }, timestamp });
+
+    expect(isAllowedQzMessage(request(Date.now()), job)).toBe(true);
+    expect(isAllowedQzMessage(request(Date.now() - 121_000), job)).toBe(false);
+    expect(isAllowedQzMessage(JSON.stringify({ call: "print", params: { printer: "Zebra", data } }), job)).toBe(false);
+    expect(isAllowedQzMessage("{not json", job)).toBe(false);
+  });
+
+  it("will not open a signed connection on a PC without its signing certificate", async () => {
+    vi.stubGlobal("indexedDB", fakeIndexedDb(new Map()));
+    const { qz } = fakeQz();
+    Object.assign(window, { qz });
+
+    await expect(listPrinters()).rejects.toThrow("Set up a trusted workstation signing certificate");
+    expect(qz.websocket.connect).not.toHaveBeenCalled();
+  });
+
+  it("refuses to hash a request outside discovery and the authorized print", async () => {
+    const { qz, signed } = fakeQz({ discoveryCall: "file.write" });
+    Object.assign(window, { qz });
+
+    await expect(listPrinters()).rejects.toThrow("QZ request is outside the authorized label print.");
+    expect(signed).toHaveLength(0);
+  });
+
+  it("refuses to sign a digest it did not authorize", async () => {
+    const { qz, signed } = fakeQz({ forgeSignature: true });
+    Object.assign(window, { qz });
+
+    await expect(listPrinters()).rejects.toThrow("QZ signature was not authorized.");
+    expect(signed).toHaveLength(0);
+  });
+
+  it("names an assigned printer that QZ cannot find, or one never configured", async () => {
+    Object.assign(window, { qz: fakeQz().qz });
+
+    await expect(validateDualPrinters(["HP", "Office"])).rejects.toThrow("Assigned printer is missing: Office");
+    await expect(validateDualPrinters(["HP", ""])).rejects.toThrow("Assigned printer is missing: not configured");
+  });
+});
+
+describe("QZ deadlines", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.resetModules();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("gives up on a QZ library that never loads, and tries again next time", async () => {
+    const fresh = await import("./zebraPrint");
+    const attempt = fresh.listPrinters();
+    const refused = expect(attempt).rejects.toThrow("QZ Tray library timed out.");
+
+    await vi.advanceTimersByTimeAsync(8_000);
+    await refused;
+    expect(document.head.querySelector('script[src*="qz-tray"]')).toBeNull();
+
+    // The failed load is forgotten: a later attempt starts a new one.
+    const retry = fresh.listPrinters();
+    const refusedAgain = expect(retry).rejects.toThrow("QZ Tray library timed out.");
+    await vi.advanceTimersByTimeAsync(8_000);
+    await refusedAgain;
+  });
+
+  it("gives up on a QZ Tray that never answers the connection", async () => {
+    const fresh = await import("./zebraPrint");
+    const { qz } = fakeQz();
+    qz.websocket.connect.mockImplementation(() => new Promise<void>(() => undefined));
+    Object.assign(window, { qz });
+    const attempt = fresh.listPrinters();
+    const refused = expect(attempt).rejects.toThrow(/Cannot connect to QZ Tray\..*QZ Tray connection timed out\./);
+
+    await vi.advanceTimersByTimeAsync(20_000);
+    await refused;
   });
 });
