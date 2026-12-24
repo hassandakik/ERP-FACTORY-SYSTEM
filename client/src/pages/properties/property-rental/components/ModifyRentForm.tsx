@@ -1,3 +1,4 @@
+import { LabelledNumericInput } from "@/components/ui/labelled-input";
 import type { ClientErrorLike } from "@/lib/clientError";
 /**
  * ModifyRentForm — extracted sub-component.
@@ -8,7 +9,6 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
-import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { DialogFooter } from "@/components/ui/dialog";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -45,12 +45,6 @@ function ModifyRentForm({
     onError: (e: ClientErrorLike) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
   });
 
-  const handleEffectiveFromChange = (value: string) => {
-    if (value === "current" || value === "next") {
-      setEffectiveFrom(value);
-    }
-  };
-
   return (
     <div className="space-y-3 pt-3">
       <div className="bg-muted/40 rounded-md p-3 text-sm">
@@ -58,32 +52,15 @@ function ModifyRentForm({
         <span className="font-bold">{fmtMoneyCurrency(contract.rentalAmount, contract.currency)}</span>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <Label>New Rental Amount ({contract.currency || "USD"}) *</Label>
-          <NumericInput
-            step="0.01"
-            value={newAmount}
-            onChange={(e) => setNewAmount(e.target.value)}
-            data-testid={`input-${testIdPrefix}-new-rent`}
-          />
-        </div>
-        <div>
-          <Label>Effective From</Label>
-          <RadioGroup value={effectiveFrom} onValueChange={handleEffectiveFromChange} className="flex gap-4 pt-2">
-            <div className="flex items-center gap-1.5">
-              <RadioGroupItem value="current" id={`mc-${contract.id}`} />
-              <Label htmlFor={`mc-${contract.id}`} className="font-normal cursor-pointer">
-                Current Month
-              </Label>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <RadioGroupItem value="next" id={`mn-${contract.id}`} />
-              <Label htmlFor={`mn-${contract.id}`} className="font-normal cursor-pointer">
-                Next Month
-              </Label>
-            </div>
-          </RadioGroup>
-        </div>
+        <LabelledNumericInput
+          label={`New Rental Amount (${contract.currency || "USD"}) *`}
+          wrapperClassName=""
+          step="0.01"
+          value={newAmount}
+          onChange={(e) => setNewAmount(e.target.value)}
+          data-testid={`input-${testIdPrefix}-new-rent`}
+        />
+        <EffectiveFromChoice contractId={contract.id} value={effectiveFrom} onChange={setEffectiveFrom} />
       </div>
       <p className="text-xs text-muted-foreground italic">Only updates future months that haven't been paid yet.</p>
       <DialogFooter>
@@ -102,3 +79,38 @@ function ModifyRentForm({
 // ──────────────────────────────────────────────────────────
 // TAB 3: GUARANTEE TO STATEMENT
 // ──────────────────────────────────────────────────────────
+
+function EffectiveFromChoice({
+  contractId,
+  value,
+  onChange,
+}: {
+  contractId: number;
+  value: "current" | "next";
+  onChange: (value: "current" | "next") => void;
+}) {
+  return (
+    <div>
+      <Label>Effective From</Label>
+      <RadioGroup
+        aria-label="Effective From"
+        value={value}
+        onValueChange={(next) => (next === "current" || next === "next") && onChange(next)}
+        className="flex gap-4 pt-2"
+      >
+        <div className="flex items-center gap-1.5">
+          <RadioGroupItem value="current" id={`mc-${contractId}`} />
+          <Label htmlFor={`mc-${contractId}`} className="font-normal cursor-pointer">
+            Current Month
+          </Label>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <RadioGroupItem value="next" id={`mn-${contractId}`} />
+          <Label htmlFor={`mn-${contractId}`} className="font-normal cursor-pointer">
+            Next Month
+          </Label>
+        </div>
+      </RadioGroup>
+    </div>
+  );
+}

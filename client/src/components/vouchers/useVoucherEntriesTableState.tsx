@@ -11,7 +11,7 @@ export function useVoucherEntriesTableState({
   fieldArray,
   entries,
   total,
-  amountCurrencyOverride,
+  money,
   mode,
   onAmountCommit,
   activeRow,
@@ -27,9 +27,7 @@ export function useVoucherEntriesTableState({
   onAutoCreateAccount,
 }: VoucherEntriesTableProps) {
   const { fields, append, remove } = fieldArray;
-  const { formatAmount, selectedCurrency, convertToUSD } = useCurrencyContext();
-  const formatEntryAmount = (value: number) =>
-    amountCurrencyOverride === "EUR" ? `EUR ${value.toFixed(2)}` : formatAmount(value);
+  const { formatAmount } = useCurrencyContext();
 
   const [mobileEditIndex, setMobileEditIndex] = useState<number | null>(null);
   const [mobileEditOpen, setMobileEditOpen] = useState(false);
@@ -87,11 +85,7 @@ export function useVoucherEntriesTableState({
     if (mobileEditIndex !== null) {
       const numVal = parseFloat(mobileAmountStr);
       const isPositive = !isNaN(numVal) && numVal > 0;
-      const finalAmount = isPositive
-        ? selectedCurrency !== "USD" && !amountCurrencyOverride
-          ? convertToUSD(numVal).toFixed(2)
-          : numVal.toFixed(2)
-        : "";
+      const finalAmount = isPositive ? numVal.toFixed(2) : "";
       form.setValue(`entries.${mobileEditIndex}.amount`, finalAmount);
       form.setValue(`entries.${mobileEditIndex}.narration`, mobileNarration);
       if (isPositive && onAmountCommit) onAmountCommit(mobileEditIndex);
@@ -224,13 +218,7 @@ export function useVoucherEntriesTableState({
 
   const handleAmountBlur = (e: React.FocusEvent<HTMLInputElement>, index: number) => {
     const enteredAmount = Number(e.target.value);
-    if (!isNaN(enteredAmount) && enteredAmount > 0) {
-      if (selectedCurrency !== "USD" && !amountCurrencyOverride) {
-        const usdAmount = convertToUSD(enteredAmount);
-        form.setValue(`entries.${index}.amount`, usdAmount.toFixed(2));
-      }
-      if (onAmountCommit) onAmountCommit(index);
-    }
+    if (enteredAmount > 0) onAmountCommit?.(index);
   };
 
   const renderBalanceLine = (index: number) => {
@@ -261,13 +249,12 @@ export function useVoucherEntriesTableState({
   const hasAnyAmount = runningTotals.length > 0 && runningTotals[runningTotals.length - 1] > 0;
   return {
     activeRow,
-    amountCurrencyOverride,
+    money,
     entries,
     fields,
     filteredSidebarAccounts,
     form,
     formatAmount,
-    formatEntryAmount,
     handleAccountKeyDown,
     handleAddRow,
     handleAmountBlur,

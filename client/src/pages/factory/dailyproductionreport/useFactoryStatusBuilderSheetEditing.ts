@@ -182,7 +182,6 @@ export function useFactoryStatusBuilderSheetEditing({
       ...s,
       columns: s.columns.filter((_, i) => i !== colIdx),
       rows: s.rows.map((r) => ({ ...r, cells: r.cells.filter((_, i) => i !== colIdx) })),
-      lockedColumns: s.lockedColumns.filter((i) => i !== colIdx).map((i) => (i > colIdx ? i - 1 : i)),
     }));
   };
 

@@ -1,9 +1,59 @@
 [
   {
-    "version": "3.42.5",
+    "version": "3.43.2",
     "date": "2026-12-24",
     "changes": [
       "Editing, suspending, revising or deleting a stock transfer that takes one item from several locations now records every movement in the stock journal, so the transfer can be posted again."
+    ]
+  },
+  {
+    "version": "3.43.1",
+    "date": "2026-12-24",
+    "changes": [
+      "Payments, receipts and journals typed in Kwacha or CFA are now saved at the amount you type. Before, the amount was divided by the exchange rate twice, so it was saved far too small.",
+      "Voucher totals, prints and exports show the amounts in the voucher's own currency, and editing a saved CFA voucher keeps its CFA amounts.",
+      "An unsaved voucher draft typed in another currency asks for its amounts again instead of reusing the numbers.",
+      "Offloading a container no longer uses a wrong exchange rate for freight, other or extra charges. If a rate cannot be loaded, you type it before you can save.",
+      "Editing an employee no longer clears their bale rates or group when those failed to load, and a new employee keeps the chosen group.",
+      "Worker deductions, bulk salary deposits and bonus locations in payroll now save correctly, and refused actions show the reason.",
+      "Journal credits above 1,000 filled in automatically are no longer read as 1.",
+      "Bale weight corrections no longer start with the previous bale's weight, and an offload correction with an empty box now posts it as zero instead of doing nothing.",
+      "Supplier profit check no longer imports the cost as the selling price.",
+      "Agent and Duty cards keep their saved prepaid containers when the list has not loaded.",
+      "Resumed container loadings keep the right location, and closed sessions are no longer reopened automatically.",
+      "Euro amounts are no longer shown with a dollar sign, and swapped columns in the supplier partner export are fixed.",
+      "Opening another report version while a draft is saving no longer replaces the version on screen.",
+      "Analytics now says when figures could not be loaded instead of showing zero, and Escape no longer saves edits typed in lists.",
+      "New customers chosen while finalizing a proforma are kept, and quantities can be retyped.",
+      "Many forms, filters and buttons now have names for screen readers.",
+      "Booking details and the shipping agent no longer reach staff who may not see them after cancelling, restoring or changing an order.",
+      "Only Admin and Owner can permanently delete a deleted container, mix batch or customer order, and the deletion is now recorded in the audit log.",
+      "Retail sales and stock count history can be filtered by date again, using the shop's own time zone.",
+      "Linked container sales without a commission account can be posted, and refused transport-fee edits show the reason.",
+      "The assistant and the containers PDF no longer list containers already offloaded, and the assistant's bank balances leave out deleted vouchers.",
+      "A supplier's opening balance in their favour now shows on the correct side of the factory statement.",
+      "Customers in credit no longer appear as owing on POS statements.",
+      "The Supplier Partner till refreshes its stock after each sale, and the Retail item picker says when items could not be loaded.",
+      "Spreadsheets keep edits made while a save is running, and say when a save or export failed.",
+      "Chat, stock entry history, monthly location summary and import cycle checks say when data could not be loaded instead of showing an empty page.",
+      "The item \"Last 1 Month\" and \"Last 6 Months\" periods start on the right date.",
+      "The daily stock summary says when it could not load instead of showing zero bales produced.",
+      "Daybook edits and their history stay inside the selected company.",
+      "Order profitability opens when an article is missing from the catalogue, and bale stock entry history can be filtered by several categories.",
+      "Dates that do not exist are refused on Golden Coast forms, and stock transfer errors say what is wrong.",
+      "Financial ratios show 0 for a company with no liabilities or no equity.",
+      "Removing an item from a POS draft through the HMD connector works again.",
+      "Opening a container document whose file is missing now says so instead of downloading a broken file.",
+      "Added automatic checks for POS, Retail, chat, spreadsheets, suppliers, vouchers, imports, tracking and factory screens."
+    ]
+  },
+  {
+    "version": "3.43.0",
+    "date": "2026-12-23",
+    "changes": [
+      "My Settings has a Two-step sign-in card: set up an authenticator app, make new recovery codes, or turn it off, each after confirming your password.",
+      "Admins can reset another user's two-step sign-in from Settings → Users when they lose their phone.",
+      "Turning two-step sign-in off, making new recovery codes and an admin reset each send an account security alert."
     ]
   },
   {

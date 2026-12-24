@@ -1,4 +1,5 @@
 // Extracted from ./DeletedItems.tsx to keep that module under the source-size cap.
+import { useBulkDeleteMutation, usePermanentDeleteMutation } from "./useDeletedItemsDeletion";
 import { defined } from "@shared/defined";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
@@ -70,7 +71,7 @@ export function useDeletedItemsState() {
   const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
 
   const { data, isLoading, error } = useQuery<DeletedItemsResponse>({
-    queryKey: ["/api/deleted-items"],
+    queryKey: [API.deletedItems.root.path],
   });
 
   // Fetch journal entries for the selected voucher (to show accounts + descriptions)
@@ -91,10 +92,10 @@ export function useDeletedItemsState() {
 
   const restoreMutation = useMutation({
     mutationFn: async ({ type, id }: { type: string; id: number }) => {
-      return modeApiRequest("POST", `/api/deleted-items/${type}/${id}/restore`);
+      return modeApiRequest("POST", `${API.deletedItems.root.path}/${type}/${id}/restore`);
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/deleted-items"] });
+      void queryClient.invalidateQueries({ queryKey: [API.deletedItems.root.path] });
       void queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
       void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
       void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
@@ -123,31 +124,16 @@ export function useDeletedItemsState() {
 
   const permanentDeleteMutation = usePermanentDeleteMutation(modeApiRequest, toast, setConfirmDialog);
 
-  const bulkDeleteMutation = useMutation({
-    mutationFn: async (itemsToDelete: { type: string; id: number }[]) => {
-      await Promise.all(
-        itemsToDelete.map(({ type, id }) => modeApiRequest("DELETE", `/api/deleted-items/${type}/${id}/permanent`))
-      );
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/deleted-items"] });
-      setSelectedItems(new Set());
-      setShowBulkDeleteDialog(false);
-      toast({
-        title: "Permanently Deleted",
-        description: "All selected items have been permanently removed.",
-        variant: "destructive",
-      });
-    },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast({
-        title: "Delete failed",
-        description: error.message || "Failed to delete some items",
-        variant: "destructive",
-      });
-    },
+  const bulkDeleteMutation = useBulkDeleteMutation(modeApiRequest, toast, () => {
+    setSelectedItems(new Set());
+    setShowBulkDeleteDialog(false);
   });
+
+  // The count in the bulk dialog must be what is deleted, so a hidden item is never left selected.
+  const changeFilterType = (type: string) => {
+    setFilterType(type);
+    setSelectedItems(new Set());
+  };
 
   const itemKey = (item: DeletedItem) => `${item.type}-${item.id}`;
 
@@ -250,7 +236,7 @@ export function useDeletedItemsState() {
     selectedItems,
     setConfirmDialog,
     setDetailItem,
-    setFilterType,
+    setFilterType: changeFilterType,
     setSelectedItems,
     setShowBulkDeleteDialog,
     showBulkDeleteDialog,
@@ -258,35 +244,4 @@ export function useDeletedItemsState() {
     toggleItem,
     voucherEntries,
   };
-}
-
-function usePermanentDeleteMutation(
-  modeApiRequest: import("../../lib/factoryApiHelpers").RequestDelegate,
-  toast: ReturnType<typeof useToast>["toast"],
-  setConfirmDialog: React.Dispatch<
-    React.SetStateAction<{ open: boolean; action: "restore" | "delete"; item: DeletedItem | null }>
-  >
-) {
-  return useMutation({
-    mutationFn: async ({ type, id }: { type: string; id: number }) => {
-      return modeApiRequest("DELETE", `/api/deleted-items/${type}/${id}/permanent`);
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/deleted-items"] });
-      toast({
-        title: "Permanently Deleted",
-        description: "The item has been permanently removed.",
-        variant: "destructive",
-      });
-      setConfirmDialog({ open: false, action: "delete", item: null });
-    },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast({
-        title: "Delete failed",
-        description: error.message || "Failed to permanently delete item",
-        variant: "destructive",
-      });
-    },
-  });
 }

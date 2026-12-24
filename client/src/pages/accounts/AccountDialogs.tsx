@@ -10,35 +10,11 @@ import {
   DialogFooter,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { AccountDialogsProps } from "./accountTypes";
-import { Checkbox } from "@/components/ui/checkbox";
-import { EditAccountDialog } from "./EditAccountDialog";
 import { formatChatId, WhatsAppChatChoices } from "./WhatsAppChatChoices";
-import { AccountDialogsContent } from "./AccountDialogsContent";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export function AccountDialogs({
-  bankToEdit,
-  setBankToEdit,
-  bankForm,
-  onBankSubmit,
-  updateBankMutation,
-  deleteBankMutation,
-  handleDeleteBankAccount,
-  accountToEdit,
-  setAccountToEdit,
-  supplierToEdit,
-  setSupplierToEdit,
-  customerToEdit,
-  setCustomerToEdit,
-  employeeToEdit,
-  setEmployeeToEdit,
-  editForm,
-  onEditSubmit,
-  updateLedgerMutation,
-  handleDeleteAccount,
-  pendingDelete,
-  setPendingDelete,
   waRuleDialogOpen,
   setWaRuleDialogOpen,
   waChatSearch,
@@ -59,172 +35,132 @@ export function AccountDialogs({
   const selectedChatId = waRuleDraft.whatsappChatId;
   const selectedChat = filteredWaChats.find((chat) => chat.id === selectedChatId);
   return (
-    <>
-      <DeleteConfirmDialog
-        open={!!pendingDelete}
-        onOpenChange={(open) => !open && setPendingDelete(null)}
-        onConfirm={() => {
-          if (pendingDelete) {
-            pendingDelete();
-            setPendingDelete(null);
-          }
-        }}
-        title="Delete Account"
-        description="Are you sure you want to delete this account? This action cannot be undone."
-      />
+    <Dialog open={waRuleDialogOpen} onOpenChange={setWaRuleDialogOpen}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Send className="w-5 h-5" />
+            WhatsApp Auto-Statement
+          </DialogTitle>
+          <DialogDescription>Automatically send statements to WhatsApp when vouchers are posted.</DialogDescription>
+        </DialogHeader>
 
-      <Dialog open={waRuleDialogOpen} onOpenChange={setWaRuleDialogOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Send className="w-5 h-5" />
-              WhatsApp Auto-Statement
-            </DialogTitle>
-            <DialogDescription>Automatically send statements to WhatsApp when vouchers are posted.</DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-4 py-4">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="wa-enabled">Enable Rule</Label>
-              <Checkbox
-                id="wa-enabled"
-                checked={waRuleDraft.enabled}
-                onCheckedChange={(c) => setWaRuleDraft({ ...waRuleDraft, enabled: !!c })}
-              />
+        <div className="space-y-4 py-4">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="wa-enabled">Enable Rule</Label>
+            <Checkbox
+              id="wa-enabled"
+              checked={waRuleDraft.enabled}
+              onCheckedChange={(c) => setWaRuleDraft({ ...waRuleDraft, enabled: !!c })}
+            />
+          </div>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <Label>WhatsApp Chat</Label>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={waChatsLoading}
+                onClick={() => refetchWaChats()}
+              >
+                Refresh contacts
+              </Button>
             </div>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <Label>WhatsApp Chat</Label>
+            <SearchField
+              value={waChatSearch}
+              onValueChange={setWaChatSearch}
+              placeholder="Search name or phone number..."
+            />
+            {selectedChatId && (
+              <div className="flex items-center justify-between gap-2 rounded-md border p-2 text-sm">
+                <span className="min-w-0 break-words">
+                  Selected:{" "}
+                  {selectedChat
+                    ? `${selectedChat.contactName || selectedChat.name} (${formatChatId(selectedChatId)})`
+                    : formatChatId(selectedChatId)}
+                </span>
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="ghost"
                   size="sm"
-                  disabled={waChatsLoading}
-                  onClick={() => refetchWaChats()}
+                  onClick={() => setWaRuleDraft({ ...waRuleDraft, whatsappChatId: "" })}
                 >
-                  Refresh contacts
+                  Clear
                 </Button>
               </div>
-              <SearchField
-                value={waChatSearch}
-                onValueChange={setWaChatSearch}
-                placeholder="Search name or phone number..."
+            )}
+            <div className="border rounded-md max-h-48 overflow-y-auto mt-2">
+              <WhatsAppChatChoices
+                {...{ filteredWaChats, waChatSearch, waChatsLoading, waChatsError, waRuleDraft, setWaRuleDraft }}
               />
-              {selectedChatId && (
-                <div className="flex items-center justify-between gap-2 rounded-md border p-2 text-sm">
-                  <span className="min-w-0 break-words">
-                    Selected:{" "}
-                    {selectedChat
-                      ? `${selectedChat.contactName || selectedChat.name} (${formatChatId(selectedChatId)})`
-                      : formatChatId(selectedChatId)}
-                  </span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setWaRuleDraft({ ...waRuleDraft, whatsappChatId: "" })}
-                  >
-                    Clear
-                  </Button>
-                </div>
-              )}
-              <div className="border rounded-md max-h-48 overflow-y-auto mt-2">
-                <WhatsAppChatChoices
-                  {...{ filteredWaChats, waChatSearch, waChatsLoading, waChatsError, waRuleDraft, setWaRuleDraft }}
-                />
-              </div>
-              {manualChatId && !filteredWaChats.some((chat) => chat.id === manualChatId) && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => setWaRuleDraft({ ...waRuleDraft, whatsappChatId: manualChatId })}
-                >
-                  Use {formatChatId(manualChatId)}
-                </Button>
-              )}
-              <p className="text-xs text-muted-foreground">
-                If the contact is missing, enter its full number starting with + and the country code. Verify the
-                selected recipient before saving; statements contain account information.
-              </p>
             </div>
+            {manualChatId && !filteredWaChats.some((chat) => chat.id === manualChatId) && (
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                onClick={() => setWaRuleDraft({ ...waRuleDraft, whatsappChatId: manualChatId })}
+              >
+                Use {formatChatId(manualChatId)}
+              </Button>
+            )}
+            <p className="text-xs text-muted-foreground">
+              If the contact is missing, enter its full number starting with + and the country code. Verify the selected
+              recipient before saving; statements contain account information.
+            </p>
+          </div>
 
-            <div className="space-y-3 pt-2">
-              <Label>Trigger Events</Label>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="flex items-center gap-2">
-                  <Checkbox
-                    id="wa-payment"
-                    checked={waRuleDraft.sendOnPayment}
-                    onCheckedChange={(c) => setWaRuleDraft({ ...waRuleDraft, sendOnPayment: !!c })}
-                  />
-                  <Label htmlFor="wa-payment" className="font-normal">
-                    Payment
-                  </Label>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Checkbox
-                    id="wa-receipt"
-                    checked={waRuleDraft.sendOnReceipt}
-                    onCheckedChange={(c) => setWaRuleDraft({ ...waRuleDraft, sendOnReceipt: !!c })}
-                  />
-                  <Label htmlFor="wa-receipt" className="font-normal">
-                    Receipt
-                  </Label>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Checkbox
-                    id="wa-journal"
-                    checked={waRuleDraft.sendOnJournal}
-                    onCheckedChange={(c) => setWaRuleDraft({ ...waRuleDraft, sendOnJournal: !!c })}
-                  />
-                  <Label htmlFor="wa-journal" className="font-normal">
-                    Journal
-                  </Label>
-                </div>
+          <div className="space-y-3 pt-2">
+            <Label>Trigger Events</Label>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="wa-payment"
+                  checked={waRuleDraft.sendOnPayment}
+                  onCheckedChange={(c) => setWaRuleDraft({ ...waRuleDraft, sendOnPayment: !!c })}
+                />
+                <Label htmlFor="wa-payment" className="font-normal">
+                  Payment
+                </Label>
+              </div>
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="wa-receipt"
+                  checked={waRuleDraft.sendOnReceipt}
+                  onCheckedChange={(c) => setWaRuleDraft({ ...waRuleDraft, sendOnReceipt: !!c })}
+                />
+                <Label htmlFor="wa-receipt" className="font-normal">
+                  Receipt
+                </Label>
+              </div>
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="wa-journal"
+                  checked={waRuleDraft.sendOnJournal}
+                  onCheckedChange={(c) => setWaRuleDraft({ ...waRuleDraft, sendOnJournal: !!c })}
+                />
+                <Label htmlFor="wa-journal" className="font-normal">
+                  Journal
+                </Label>
               </div>
             </div>
           </div>
+        </div>
 
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setWaRuleDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              disabled={saveWaRuleMutation.isPending || (waRuleDraft.enabled && !waRuleDraft.whatsappChatId)}
-              onClick={() => saveWaRuleMutation.mutate(waRuleDraft)}
-            >
-              {saveWaRuleMutation.isPending && <Loader2 className="w-4 h-4 me-2 animate-spin" />}
-              Save Rule
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <AccountDialogsContent
-        bankForm={bankForm}
-        bankToEdit={bankToEdit}
-        deleteBankMutation={deleteBankMutation}
-        handleDeleteBankAccount={handleDeleteBankAccount}
-        onBankSubmit={onBankSubmit}
-        setBankToEdit={setBankToEdit}
-        updateBankMutation={updateBankMutation}
-      />
-
-      <EditAccountDialog
-        accountToEdit={accountToEdit}
-        supplierToEdit={supplierToEdit}
-        customerToEdit={customerToEdit}
-        employeeToEdit={employeeToEdit}
-        setAccountToEdit={setAccountToEdit}
-        setSupplierToEdit={setSupplierToEdit}
-        setCustomerToEdit={setCustomerToEdit}
-        setEmployeeToEdit={setEmployeeToEdit}
-        editForm={editForm}
-        onEditSubmit={onEditSubmit}
-        handleDeleteAccount={handleDeleteAccount}
-        updateLedgerMutation={updateLedgerMutation}
-      />
-    </>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setWaRuleDialogOpen(false)}>
+            Cancel
+          </Button>
+          <Button
+            disabled={saveWaRuleMutation.isPending || (waRuleDraft.enabled && !waRuleDraft.whatsappChatId)}
+            onClick={() => saveWaRuleMutation.mutate(waRuleDraft)}
+          >
+            {saveWaRuleMutation.isPending && <Loader2 className="w-4 h-4 me-2 animate-spin" />}
+            Save Rule
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -3,13 +3,31 @@ import { Form } from "@/components/ui/form";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import AccountSidebar from "@/components/AccountSidebar";
 import { PayFromAccountSheet } from "@/components/vouchers/PayFromAccountSheet";
-import { usePaymentReceiptTabModel } from "./PaymentReceiptTabModel";
+import { usePaymentReceiptTabModel, type PaymentReceiptTabModel } from "./PaymentReceiptTabModel";
 import { PaymentReceiptTabFields } from "./PaymentReceiptTabFields";
 import { PaymentReceiptHero, type PaymentReceiptTabProps } from "./PaymentReceiptHero";
 export type { PaymentReceiptTabProps } from "./PaymentReceiptHero";
 import { PaymentReceiptActionBar } from "./PaymentReceiptActionBar";
 import { submitWithoutBlankEntries } from "./submitWithoutBlankEntries";
 import { voidAsync } from "@/lib/voidAsync";
+
+/** The account list as a drawer on phones, for the entry rows. */
+function AccountsDrawer({ m }: { m: PaymentReceiptTabModel }) {
+  return (
+    <Sheet open={m.sheetOpen} onOpenChange={m.setSheetOpen}>
+      <SheetContent side="right" className="w-full sm:max-w-sm p-0 flex flex-col" data-testid="sheet-accounts-drawer">
+        <SheetHeader className="p-4 border-b shrink-0">
+          <SheetTitle className="text-base">
+            {m.activeTargetLabel ? `Accounts — ${m.activeTargetLabel}` : "Select Account"}
+          </SheetTitle>
+        </SheetHeader>
+        <div className="flex-1 overflow-hidden">
+          <AccountSidebar {...m.sidebarProps} />
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
 
 export function PaymentReceiptTab({
   form,
@@ -60,6 +78,7 @@ export function PaymentReceiptTab({
   onAccountSearchChange,
   effectiveDate,
   onEffectiveDateChange,
+  money,
 }: PaymentReceiptTabProps) {
   const m = usePaymentReceiptTabModel({
     form,
@@ -96,6 +115,7 @@ export function PaymentReceiptTab({
     fxSupplierEurBasis,
     fxSupplierBalanceLoading,
     effectiveDate,
+    money,
   });
 
   return (
@@ -175,19 +195,7 @@ export function PaymentReceiptTab({
       >
         <AccountSidebar {...m.sidebarProps} />
       </div>
-      {/* ── Mobile Account Drawer (Sheet) — entry rows ── */}
-      <Sheet open={m.sheetOpen} onOpenChange={m.setSheetOpen}>
-        <SheetContent side="right" className="w-full sm:max-w-sm p-0 flex flex-col" data-testid="sheet-accounts-drawer">
-          <SheetHeader className="p-4 border-b shrink-0">
-            <SheetTitle className="text-base">
-              {m.activeTargetLabel ? `Accounts — ${m.activeTargetLabel}` : "Select Account"}
-            </SheetTitle>
-          </SheetHeader>
-          <div className="flex-1 overflow-hidden">
-            <AccountSidebar {...m.sidebarProps} />
-          </div>
-        </SheetContent>
-      </Sheet>
+      <AccountsDrawer m={m} />
       {/* ── Mobile Pay From / Receive Into Sheet ── */}
       <PayFromAccountSheet
         open={m.payFromSheetOpen}

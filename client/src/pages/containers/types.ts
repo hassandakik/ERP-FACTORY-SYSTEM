@@ -11,28 +11,34 @@ import type {
   SpStockMovement,
 } from "@shared/schema";
 
-export interface SoldContainer {
-  containerId: number;
-  containerNumber: string;
-  supplierId: number;
-  status: string;
-  importDate: string;
-  itemsTotal: string;
-  chargesTotal: string;
-  grandTotal: string;
-  saleId: number;
-  customerId: number;
-  customerName: string;
-  saleDate: string;
-  containerCost: string;
-  commission: string;
-  commissionAccountId: number | null;
-  totalAmount: string;
-  notes: string | null;
-}
-
 /** Detail response of GET /api/containers/:id. */
-export interface LinkedContainerTrade { id:number; version:number; sourceCompanyId:number; destinationCompanyId:number; destinationPoId:number|null; destinationView:boolean; originKind?:string; saleAvailable?:boolean; correctionAvailable?:boolean; received:{id:number;postingDate:string;suspended?:boolean;lifecycleVersion?:number;locationId:number;landedCost?:string;localChargeTotal?:string;localChargeVoucherId?:number|null;localCharges?:{kind:"duties"|"transport"|"additional";description:string;amount:string;creditAccountId:number}[]}|null }
+export interface LinkedContainerTrade {
+  id: number;
+  version: number;
+  sourceCompanyId: number;
+  destinationCompanyId: number;
+  destinationPoId: number | null;
+  destinationView: boolean;
+  originKind?: string;
+  saleAvailable?: boolean;
+  correctionAvailable?: boolean;
+  received: {
+    id: number;
+    postingDate: string;
+    suspended?: boolean;
+    lifecycleVersion?: number;
+    locationId: number;
+    landedCost?: string;
+    localChargeTotal?: string;
+    localChargeVoucherId?: number | null;
+    localCharges?: {
+      kind: "duties" | "transport" | "additional";
+      description: string;
+      amount: string;
+      creditAccountId: number;
+    }[];
+  } | null;
+}
 export interface ContainerDetailData {
   container: Container;
   pos: (PurchaseOrder & { items: (POLineItem & { stockItemName?: string | null; stockItemCode?: string | null })[] })[];
@@ -62,22 +68,6 @@ export interface SpContainerDetail extends SpContainer {
  * does not check res.ok), so a `{ message }` error body is a valid result.
  */
 export type SpContainerDetailResponse = SpContainerDetail | { message: string };
-
-/** Response of POST /api/containers/sync-all-vouchers. */
-export interface ContainerSyncAllResponse {
-  scannedPOs: number;
-  scannedContainers: number;
-  updatedLocalVouchers: number;
-  updatedParentVouchers: number;
-  updatedFreightVouchers: number;
-  updatedContainerCharges: number;
-  updatedContainers: number;
-  skipped: unknown[];
-  notFoundParentVouchers: string[];
-  missingParentFreightAccount: string[];
-  errors: string[];
-  message: string;
-}
 
 /** Destination company names a Properties container was imported for (from its active intercompany trade). */
 export function containerDestinationNames(container: object): string[] {

@@ -6,6 +6,7 @@ import { parseMoneyInput } from "../../../../lib/money";
 import { requireAuth } from "../../../../auth";
 import { validateRequest } from "../../../../lib/validateRequest";
 import { repriceArticleInput } from "./registerOrderPricingRoutesSchemas";
+import { orderAnswer } from "../bookingInfo";
 export function registerArticleRepricing(app: Express) {
   app.patch(
     "/api/factory/customer-orders/:id/bales/reprice-article",
@@ -28,7 +29,7 @@ export function registerArticleRepricing(app: Express) {
         }
 
         const { result, updatedOrder } = await applyArticlePricing(companyId, orderId, articleCode, price);
-        res.json({ ...updatedOrder, ...result });
+        res.json(orderAnswer(req.session, { ...updatedOrder, ...result }));
       } catch (error: unknown) {
         pricingErrorResponse(res, error, "Error repricing article:");
       }

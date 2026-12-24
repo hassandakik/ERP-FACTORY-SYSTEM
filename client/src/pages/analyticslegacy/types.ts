@@ -5,7 +5,7 @@
  */
 
 import type { ReportContainer } from "./typesTypes";
-export type { ReportContainer, NetProfitAccount, NetProfitStatementData } from "./typesTypes";
+export type { ReportContainer, NetProfitAccount } from "./typesTypes";
 
 export // Type definitions
 interface Account {
@@ -35,14 +35,6 @@ export interface LocationSales {
   /** Frequency of uncovered USD transaction totals per target currency. */
   usdSales?: Record<"ZMW" | "CFA", Record<string, number>>;
   unresolvedLocalSales?: Partial<Record<"ZMW" | "CFA", number>>;
-}
-
-export interface FactorySalesByCustomer {
-  customerId: number | null;
-  customerName: string | null;
-  containers: number;
-  totalAmount: string;
-  paidAmount: string;
 }
 
 export interface FactoryPosCustomerSummary {
@@ -102,27 +94,6 @@ export interface FactoryCustomerOrderAnalytics {
   };
 }
 
-export interface FactoryContainerSalesData {
-  summary: {
-    count: number;
-    total: number;
-    paid: number;
-    outstanding: number;
-  };
-  rows: Array<{
-    id: number;
-    containerNumber?: string | null;
-    customerId: number | null;
-    customerName?: string | null;
-    invoiceNumber?: string | null;
-    saleDate: string;
-    containerStatus?: string | null;
-    paymentStatus: string;
-    totalAmount: string;
-    paidAmount: string;
-  }>;
-}
-
 export interface POSTransaction {
   id: number;
   voucherNumber: string;
@@ -141,38 +112,6 @@ export interface POSTransaction {
   items: unknown[];
 }
 
-export interface StockLocation {
-  locationId: number;
-  locationName: string;
-  quantity: number;
-  averageRate: number;
-  totalValue: number;
-}
-
-export interface StockMovementItem {
-  stockItemId: number;
-  stockItemCode: string;
-  stockItemName: string;
-  locations: StockLocation[];
-  totalQuantity: number;
-  totalValue: number;
-}
-
-export interface StockMovementData {
-  items: StockMovementItem[];
-  summary: {
-    totalItems: number;
-    grandTotalQuantity: number;
-    grandTotalValue: number;
-  };
-  filters: {
-    startDate: string | null;
-    endDate: string | null;
-    locationId: string | null;
-    stockGroupId: string | null;
-  };
-}
-
 export interface ContainerData {
   containers: ReportContainer[];
   summary: {
@@ -188,80 +127,5 @@ export interface ContainerData {
     endDate: string | null;
     supplierId: string | null;
     status: string | null;
-  };
-}
-
-export interface Location {
-  id: number;
-  code: string;
-  name: string;
-}
-
-export interface StockGroup {
-  id: number;
-  code: string;
-  name: string;
-}
-
-export interface Supplier {
-  id: number;
-  code: string;
-  legalName: string;
-}
-
-export interface OpeningStockGroup {
-  id: number;
-  code: string;
-  name: string;
-  opening: {
-    quantity: number;
-    rate: number;
-    value: number;
-  };
-  closing: {
-    quantity: number;
-    rate: number;
-    value: number;
-  };
-  itemCount: number;
-}
-
-export interface OpeningStockItem {
-  id: number;
-  code: string;
-  name: string;
-  uom: string;
-  opening: {
-    quantity: number;
-    rate: number;
-    value: number;
-  };
-  closing: {
-    quantity: number;
-    rate: number;
-    value: number;
-  };
-}
-
-export interface OpeningStockSummaryData {
-  stockGroups: OpeningStockGroup[];
-  grandTotal: {
-    opening: { quantity: number; value: number };
-    closing: { quantity: number; value: number };
-  };
-  filters: {
-    locationId: string | null;
-  };
-  notes?: {
-    opening: string;
-    closing: string;
-  };
-}
-
-export interface OpeningStockItemsData {
-  items: OpeningStockItem[];
-  totals: {
-    opening: { quantity: number; value: number };
-    closing: { quantity: number; value: number };
   };
 }

@@ -17,7 +17,6 @@ import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import { useDebounce } from "@/hooks/use-debounce";
 import { getDefaultPeriodValue, PeriodFilterValue } from "@/components/ui/period-filter";
-import { LedgerAccount, BankAccount } from "@shared/schema";
 import { Account } from "../accounts/accountTypes";
 import { API } from "@/lib/api/endpoints";
 
@@ -27,7 +26,6 @@ export function useAccountsLegacyDialogsState() {
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
-  const canCreateBankAccount = recordChanges.canCreate("POST", API.bankAccounts.list.path);
   const { formatDisplayDate } = useDateFormat();
   const { formatAmount, isMultiCurrency } = useCurrencyContext();
 
@@ -89,12 +87,6 @@ export function useAccountsLegacyDialogsState() {
     return getDefaultPeriodValue("all_time");
   });
 
-  const [accountToEdit, setAccountToEdit] = useState<LedgerAccount | null>(null);
-  const [supplierToEdit, setSupplierToEdit] = useState<Account | null>(null);
-  const [customerToEdit, setCustomerToEdit] = useState<Account | null>(null);
-  const [employeeToEdit, setEmployeeToEdit] = useState<Account | null>(null);
-  const [bankToEdit, setBankToEdit] = useState<BankAccount | null>(null);
-  const [pendingDelete, setPendingDelete] = useState<(() => void) | null>(null);
   const [alterSelectedAccount, setAlterSelectedAccount] = useState<Account | null>(null);
   const [findQuery, setFindQuery] = useView("findQuery", "");
   const debouncedFindQuery = useDebounce(findQuery, 350);
@@ -145,7 +137,6 @@ export function useAccountsLegacyDialogsState() {
     selectedCompany,
     toast,
     recordChanges,
-    canCreateBankAccount,
     formatDisplayDate,
     formatAmount,
     isMultiCurrency,
@@ -167,18 +158,6 @@ export function useAccountsLegacyDialogsState() {
     periodFilter,
     setPeriodFilter,
     onPeriodNavigate,
-    accountToEdit,
-    setAccountToEdit,
-    supplierToEdit,
-    setSupplierToEdit,
-    customerToEdit,
-    setCustomerToEdit,
-    employeeToEdit,
-    setEmployeeToEdit,
-    bankToEdit,
-    setBankToEdit,
-    pendingDelete,
-    setPendingDelete,
     alterSelectedAccount,
     setAlterSelectedAccount,
     findQuery,

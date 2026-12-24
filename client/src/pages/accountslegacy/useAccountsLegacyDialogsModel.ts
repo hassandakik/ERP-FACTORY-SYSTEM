@@ -4,8 +4,8 @@ import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { insertBankAccountSchema, updateLedgerAccountSchema } from "@shared/schema";
-import type { InsertBankAccount, UpdateLedgerAccount } from "@shared/schema";
+import { updateLedgerAccountSchema } from "@shared/schema";
+import type { UpdateLedgerAccount } from "@shared/schema";
 import { useAccountsLegacyDialogsState } from "./useAccountsLegacyDialogsState";
 import { API } from "@/lib/api/endpoints";
 
@@ -15,7 +15,6 @@ export function useAccountsLegacyDialogsModel() {
     selectedCompany,
     toast,
     recordChanges,
-    canCreateBankAccount,
     formatDisplayDate,
     formatAmount,
     isMultiCurrency,
@@ -37,18 +36,6 @@ export function useAccountsLegacyDialogsModel() {
     periodFilter,
     setPeriodFilter,
     onPeriodNavigate,
-    accountToEdit,
-    setAccountToEdit,
-    supplierToEdit,
-    setSupplierToEdit,
-    customerToEdit,
-    setCustomerToEdit,
-    employeeToEdit,
-    setEmployeeToEdit,
-    bankToEdit,
-    setBankToEdit,
-    pendingDelete,
-    setPendingDelete,
     alterSelectedAccount,
     setAlterSelectedAccount,
     findQuery,
@@ -72,9 +59,6 @@ export function useAccountsLegacyDialogsModel() {
   } = dialogsState;
 
   // Form instances are created before the mutations whose callbacks reset them.
-  const bankForm = useForm<Omit<InsertBankAccount, "companyId">>({
-    resolver: zodResolver(insertBankAccountSchema.omit({ companyId: true })),
-  });
   const editForm = useForm<Omit<UpdateLedgerAccount, "id" | "companyId">>({
     resolver: zodResolver(updateLedgerAccountSchema.omit({ id: true, companyId: true })),
   });
@@ -91,6 +75,7 @@ export function useAccountsLegacyDialogsModel() {
     },
     onSuccess: () => {
       toast({ title: "Account deleted" });
+      setEditDialogOpen(false);
       setAlterSelectedAccount(null);
       editForm.reset();
       void queryClient.invalidateQueries({ queryKey: [accountsListUrl] });
@@ -127,80 +112,10 @@ export function useAccountsLegacyDialogsModel() {
     },
   });
 
-  const updateBankMutation = useMutation({
-    mutationFn: async (data: { id: number } & Record<string, unknown>) => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      const { id, ...rest } = data;
-      const res = await apiRequest("PUT", `/api/bank-accounts/${id}`, rest);
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.message ?? "Update failed");
-      }
-      return res.json();
-    },
-    onSuccess: () => {
-      toast({ title: "Bank account updated" });
-      setBankToEdit(null);
-      bankForm.reset();
-      void queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [accountsListUrl] });
-    },
-    onError: (err: ClientErrorLike) => {
-      toast({ title: "Update failed", description: err?.message ?? "Unknown error", variant: "destructive" });
-    },
-  });
-
-  const deleteBankMutation = useMutation({
-    mutationFn: async (id: number) => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      const res = await apiRequest("DELETE", `/api/bank-accounts/${id}`);
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.message ?? "Delete failed");
-      }
-      return res.json();
-    },
-    onSuccess: () => {
-      toast({ title: "Bank account deleted" });
-      setBankToEdit(null);
-      bankForm.reset();
-      void queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [accountsListUrl] });
-    },
-    onError: (err: ClientErrorLike) => {
-      toast({ title: "Delete failed", description: err?.message ?? "Unknown error", variant: "destructive" });
-    },
-  });
-
-  const createBankMutation = useMutation({
-    mutationFn: async (data: Record<string, unknown>) => {
-      const res = await apiRequest("POST", API.bankAccounts.list.path, {
-        ...data,
-        companyId: selectedCompany?.id,
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.message ?? "Create failed");
-      }
-      return res.json();
-    },
-    onSuccess: () => {
-      toast({ title: "Bank account created" });
-      setBankToEdit(null);
-      bankForm.reset();
-      void queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [accountsListUrl] });
-    },
-    onError: (err: ClientErrorLike) => {
-      toast({ title: "Create failed", description: err?.message ?? "Unknown error", variant: "destructive" });
-    },
-  });
-
   return {
     selectedCompany,
     toast,
     recordChanges,
-    canCreateBankAccount,
     formatDisplayDate,
     formatAmount,
     isMultiCurrency,
@@ -222,18 +137,6 @@ export function useAccountsLegacyDialogsModel() {
     periodFilter,
     setPeriodFilter,
     onPeriodNavigate,
-    accountToEdit,
-    setAccountToEdit,
-    supplierToEdit,
-    setSupplierToEdit,
-    customerToEdit,
-    setCustomerToEdit,
-    employeeToEdit,
-    setEmployeeToEdit,
-    bankToEdit,
-    setBankToEdit,
-    pendingDelete,
-    setPendingDelete,
     alterSelectedAccount,
     setAlterSelectedAccount,
     findQuery,
@@ -254,12 +157,8 @@ export function useAccountsLegacyDialogsModel() {
     editDialogOpen,
     setEditDialogOpen,
     bulkDeleteMutation,
-    bankForm,
     editForm,
     deleteLedgerMutation,
     updateLedgerMutation,
-    updateBankMutation,
-    deleteBankMutation,
-    createBankMutation,
   };
 }

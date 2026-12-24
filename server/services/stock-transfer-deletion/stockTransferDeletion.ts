@@ -169,8 +169,7 @@ async function reverseAppliedTransfer(
       phase: "reverse",
       fromLocationId: destinationLocationId,
       toLocationId: item.sourceLocationId,
-      leg: { stockItemId: item.stockItemId, quantity, rate },
-      lineId: item.row.id,
+      leg: { stockItemId: item.stockItemId, quantity, rate, lineId: item.row.id },
     });
   }
 

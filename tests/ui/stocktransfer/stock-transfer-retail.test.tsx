@@ -168,6 +168,34 @@ describe("Retail stock transfer", () => {
     expect(page.writes()).toEqual([]);
   });
 
+  it.each([
+    [
+      "an archived variant",
+      respond(410, { message: "Archived", code: "RETAIL_VARIANT_INACTIVE" }),
+      /archived|Couldn't scan/,
+    ],
+    ["a sold-out variant", SOLD_OUT, "Out of stock at the selected source"],
+    ["a failed lookup", respond(500, { message: "Scanner service down" }), "Couldn't scan the item"],
+  ])("adds nothing for %s", async (_case, reply, message) => {
+    const page = openRetail((api) => api.get("/api/pos/retail/barcodes/:code", reply));
+    await pick(page, SHIRT);
+    await page.user.type(
+      screen.getByRole("textbox", { name: "Search retail variants or scan barcode" }),
+      `${SOLD_OUT.barcode}{Enter}`
+    );
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.getAllByTestId(/^retail-transfer-line-/)).toHaveLength(1);
+  });
+
+  it("keeps the lines and gives the reason when the server refuses the transfer", async () => {
+    const page = openRetail((api) => api.post(/transfer/, respond(409, { message: "Stock changed meanwhile" })));
+    await pick(page, SHIRT);
+    await chooseRetail(page, "Destination location", BRANCH.name);
+    await page.user.click(screen.getByTestId("retail-transfer-save"));
+    expect(await screen.findByText("Stock changed meanwhile")).toBeInTheDocument();
+    expect(screen.getByTestId("retail-transfer-line-1")).toHaveTextContent("Linen Shirt");
+  });
+
   it("searches the source's variants by name", async () => {
     const page = openRetail();
     await pick(page, SHIRT);

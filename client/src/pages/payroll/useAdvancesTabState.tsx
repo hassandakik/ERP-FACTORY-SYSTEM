@@ -227,7 +227,7 @@ export function AdvancesTabSection({
   return (
     <div className="flex items-center gap-2 flex-wrap">
       <Select value={workerFilter} onValueChange={setWorkerFilter}>
-        <SelectTrigger className="w-44" data-testid="select-worker-filter">
+        <SelectTrigger className="w-44" aria-label="Worker" data-testid="select-worker-filter">
           <SelectValue placeholder="All Workers" />
         </SelectTrigger>
         <SelectContent>
@@ -241,7 +241,7 @@ export function AdvancesTabSection({
       </Select>
 
       <Select value={statusFilter} onValueChange={setStatusFilter}>
-        <SelectTrigger className="w-40" data-testid="select-status-filter">
+        <SelectTrigger className="w-40" aria-label="Status" data-testid="select-status-filter">
           <SelectValue placeholder="All Status" />
         </SelectTrigger>
         <SelectContent>

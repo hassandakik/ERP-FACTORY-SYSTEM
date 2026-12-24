@@ -24,7 +24,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
-import type { Account, Location, OpeningStockItemsData, StockGroup, Supplier } from "./types";
+import type { Account } from "./types";
 import { API } from "@/lib/api/endpoints";
 
 export function useAnalyticsLegacyFilters() {
@@ -46,11 +46,7 @@ export function useAnalyticsLegacyFilters() {
   const [selectedLocationForDetails, setSelectedLocationForDetails] = useState<number | null>(null);
   const [expandedAccounts, setExpandedAccounts] = useState<Set<number>>(new Set());
 
-  // Report filters
-  const [reportStartDate, setReportStartDate] = useState("");
-  const [reportEndDate, setReportEndDate] = useState("");
-  const [reportLocationId, setReportLocationId] = useState("all");
-  const [reportStockGroupId, setReportStockGroupId] = useState("all");
+  // Container report filters
   const [reportSupplierIds, setReportSupplierIds] = useState<number[]>([]);
   const [reportContainerStatus, setReportContainerStatus] = useState("Offloaded");
   const [reportAllCompanies, setReportAllCompanies] = useState("all");
@@ -64,14 +60,6 @@ export function useAnalyticsLegacyFilters() {
       containerCompanyInitialized.current = true;
     }
   }, [selectedCompany?.id]);
-
-  // Opening Stock Summary state
-  const [openingStockLocationId, setOpeningStockLocationId] = useState("all");
-  const [expandedStockGroups, setExpandedStockGroups] = useState<Set<number>>(new Set());
-  const [stockGroupItems, setStockGroupItems] = useState<Map<number, OpeningStockItemsData>>(new Map());
-
-  // Net Profit Report state
-  const [expandedNetProfitSections, setExpandedNetProfitSections] = useState<Set<string>>(new Set());
 
   // Derive P&L and Balance date filters from the global period filter
   const plStartDate = periodFilter.fromDate;
@@ -113,51 +101,18 @@ export function useAnalyticsLegacyFilters() {
     },
   ];
 
-  // Clear cached items when location filter changes
-  const handleOpeningStockLocationChange = (newLocationId: string) => {
-    setOpeningStockLocationId(newLocationId);
-    setExpandedStockGroups(new Set());
-    setStockGroupItems(new Map());
-  };
-
-  // Fetch reference data — locations and stock groups are shared across sections.
-  // staleTime avoids redundant refetches when the user navigates between sections.
-  useQuery<Location[]>({
-    queryKey: [API.locations.list.path, selectedCompany?.id],
-    queryFn: async ({ queryKey }) => {
-      const response = await apiRequest("GET", queryKey[0] as string);
-      return response.json();
-    },
-    enabled: !!selectedCompany,
-    staleTime: 5 * 60 * 1000,
-  });
-  useQuery<StockGroup[]>({
-    queryKey: [API.stockGroups.list.path, selectedCompany?.id],
-    queryFn: async ({ queryKey }) => {
-      const response = await apiRequest("GET", queryKey[0] as string);
-      return response.json();
-    },
-    enabled: !!selectedCompany,
-    staleTime: 5 * 60 * 1000,
-  });
-  // Suppliers are only used in the Container Report filter — defer until that section opens.
-  useQuery<Supplier[]>({
-    queryKey: [API.suppliers.list.path],
-    queryFn: async () => {
-      const response = await apiRequest("GET", API.suppliers.list.path);
-      return response.json();
-    },
-    enabled: !!selectedCompany && activeSection === "containers",
-    staleTime: 5 * 60 * 1000,
-  });
-
   // Factory mode must use a factory-namespaced endpoint so account balances
   // follow the server-pinned factoryCompanyId instead of the shared ERP
   // currentCompanyId (which another browser tab can legitimately change).
   const analyticsAccountsPath = appMode === "factory" ? "/api/factory/analytics/accounts" : API.accounts.all.path;
 
   // Fetch all accounts (with optional date filter for balance sections).
-  const { data: accounts = [], isLoading: accountsLoading } = useQuery<Account[]>({
+  const {
+    data: accounts = [],
+    isLoading: accountsLoading,
+    isLoadingError: accountsFailed,
+    refetch: refetchAccounts,
+  } = useQuery<Account[]>({
     queryKey: [analyticsAccountsPath, selectedCompany?.id, balStartDate, balEndDate],
     queryFn: async () => {
       const params = new URLSearchParams({ profile: "analytics" });
@@ -198,14 +153,6 @@ export function useAnalyticsLegacyFilters() {
     setSelectedLocationForDetails,
     expandedAccounts,
     setExpandedAccounts,
-    reportStartDate,
-    setReportStartDate,
-    reportEndDate,
-    setReportEndDate,
-    reportLocationId,
-    setReportLocationId,
-    reportStockGroupId,
-    setReportStockGroupId,
     reportSupplierIds,
     setReportSupplierIds,
     reportContainerStatus,
@@ -214,15 +161,6 @@ export function useAnalyticsLegacyFilters() {
     setReportAllCompanies,
     containerPeriodFilter,
     setContainerPeriodFilter,
-    containerCompanyInitialized,
-    openingStockLocationId,
-    setOpeningStockLocationId,
-    expandedStockGroups,
-    setExpandedStockGroups,
-    stockGroupItems,
-    setStockGroupItems,
-    expandedNetProfitSections,
-    setExpandedNetProfitSections,
     plStartDate,
     plEndDate,
     balStartDate,
@@ -232,8 +170,9 @@ export function useAnalyticsLegacyFilters() {
     activeSection,
     setActiveSection,
     sidebarGroups,
-    handleOpeningStockLocationChange,
     accounts,
     accountsLoading,
+    accountsFailed,
+    refetchAccounts,
   };
 }

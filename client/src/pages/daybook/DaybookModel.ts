@@ -2,19 +2,15 @@ import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 // Extracted from ./Daybook.tsx: state, queries and handlers for Daybook.
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useMemo, useState } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { invalidateCompanyApiFamily } from "@/lib/frontendDataArchitecture";
 import { exportDaybookDetail, exportDaybookSummary } from "./exportDaybook";
 import { isGoldenCoastProgrammeVoucher, isVoucherMutationBlocked } from "@/lib/migratedVoucherGuard";
-import type { EditVoucherForm, Voucher, DaybookUser } from "./types";
+import type { Voucher, DaybookUser } from "./types";
 import {
   openDaybookVoucherEditor,
   useDaybookDeleteMutation,
   useDaybookLinkedVoucherIds,
 } from "./useDaybookIntercompany";
 import { useDaybookRows } from "./useDaybookRows";
-import { API } from "@/lib/api/endpoints";
 
 export function useDaybookModel({ user }: { user: { user?: DaybookUser | null }["user"] }) {
   const daybookRows = useDaybookRows(user);
@@ -79,19 +75,6 @@ export function useDaybookModel({ user }: { user: { user?: DaybookUser | null }[
     setDeleteDialogOpen: f.setDeleteDialogOpen,
   });
 
-  const editMutation = useMutation({
-    mutationFn: async ({ id, updates }: { id: number; updates: EditVoucherForm }) => {
-      if (!f.recordChanges.allowed) throw new Error(f.recordChanges.reason ?? "");
-      return apiRequest("PATCH", `/api/vouchers/${id}`, updates);
-    },
-    onSuccess: () => {
-      void invalidateCompanyApiFamily(queryClient, API.vouchers.root.path, f.selectedCompany?.id);
-      f.refreshBalances();
-      f.toast({ title: "Updated", description: "Voucher updated" });
-      f.setEditDialogOpen(false);
-    },
-  });
-
   const { handleExportToExcel, handleExportDetailedToExcel, runDaybookExport } = useDaybookExports(f, loadAllVouchers);
 
   return {
@@ -128,9 +111,6 @@ export function useDaybookModel({ user }: { user: { user?: DaybookUser | null }[
     setSelectedDialogRow: f.setSelectedDialogRow,
     viewProfitFilter: f.viewProfitFilter,
     setViewProfitFilter: f.setViewProfitFilter,
-    editDialogOpen: f.editDialogOpen,
-    setEditDialogOpen: f.setEditDialogOpen,
-    voucherToEdit: f.voucherToEdit,
     deleteDialogOpen: f.deleteDialogOpen,
     setDeleteDialogOpen: f.setDeleteDialogOpen,
     voucherToDelete: f.voucherToDelete,
@@ -153,9 +133,7 @@ export function useDaybookModel({ user }: { user: { user?: DaybookUser | null }[
     setExpandedCondensedGroups: f.setExpandedCondensedGroups,
     ledgerAccounts: f.ledgerAccounts,
     bankAccounts: f.bankAccounts,
-    suppliers: f.suppliers,
     employees: f.employees,
-    fixedAssets: f.fixedAssets,
     purchaseOrderData: f.purchaseOrderData,
     poSupplierBalance: f.poSupplierBalance,
     viewEntriesLoading: f.viewEntriesLoading,
@@ -170,11 +148,6 @@ export function useDaybookModel({ user }: { user: { user?: DaybookUser | null }[
     retryVoucherRevisions: f.retryVoucherRevisions,
     cashAccountBalance: f.cashAccountBalance,
     entryBalances: f.entryBalances,
-    entriesLoading: f.entriesLoading,
-    editForm: f.editForm,
-    editFields: f.editFields,
-    editAppend: f.editAppend,
-    editRemove: f.editRemove,
     accountNameCache,
     voucherPageResponse,
     daybookQueryUrl: daybookRows.queryUrl,
@@ -190,7 +163,6 @@ export function useDaybookModel({ user }: { user: { user?: DaybookUser | null }[
     handleView,
     handleEdit,
     deleteMutation,
-    editMutation,
     handleExportToExcel,
     handleExportDetailedToExcel,
     runDaybookExport,

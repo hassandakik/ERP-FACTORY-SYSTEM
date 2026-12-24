@@ -18,6 +18,7 @@ import { PaymentReceiptTab, type PaymentReceiptTabProps } from "@/components/vou
 import type { CombinedAccount } from "@/components/AccountAutocomplete";
 import type { Account } from "@/components/AccountSidebar";
 import type { VoucherFormData } from "@/pages/vouchers/voucherTypes";
+import { voucherMoney } from "@/pages/vouchers/voucherMoney";
 import { renderWithProviders, stubFetch } from "./helpers";
 
 beforeAll(() => stubFetch());
@@ -94,6 +95,7 @@ function Harness({ entries = [], notes = "", paymentAccountId = 0, onSubmit = vi
         fieldArray={fieldArray}
         entries={rows}
         total={total}
+        money={voucherMoney("USD", null)}
         paymentAccountId={watchedId}
         paymentAccountType={watchedId > 0 ? "ledger" : ""}
         paymentAccountName={watchedName}
@@ -154,7 +156,7 @@ describe("PaymentReceiptTab — FX wallet, USD payout at an agreed rate", () => 
     // One save label everywhere; the FX payout currency shows in the action bar total.
     expect(save).toHaveTextContent("Save Voucher");
     expect(screen.getByTestId("text-total-amount")).toHaveTextContent("USD 1140.00");
-    expect(screen.getByTestId("text-hero-total")).toHaveTextContent("$1140.00");
+    expect(screen.getByTestId("text-hero-total")).toHaveTextContent("USD 1140.00");
   });
 
   it("reports rate edits to the parent and blocks posting without a rate", async () => {
@@ -259,7 +261,7 @@ describe("PaymentReceiptTab — FX wallet, USD payout at an agreed rate", () => 
     expect(screen.queryByTestId("fx-payment-voucher")).not.toBeInTheDocument();
     expect(screen.getByTestId("card-selected-source")).toBeInTheDocument();
     expect(screen.getByTestId("button-save-voucher")).toHaveTextContent("Update Voucher");
-    expect(screen.getByTestId("text-total-amount")).toHaveTextContent("$1140.00");
+    expect(screen.getByTestId("text-total-amount")).toHaveTextContent("$ 1,140");
   });
 });
 

@@ -31,7 +31,6 @@ export function SupplierProformasSection({
   setFilterDestinationId,
   setPendingDelete,
   setRenameValue,
-  setRenamingId,
   setSelectedProformaId,
   starMutation,
   startRename,
@@ -52,7 +51,6 @@ export function SupplierProformasSection({
   | "setFilterDestinationId"
   | "setPendingDelete"
   | "setRenameValue"
-  | "setRenamingId"
   | "setSelectedProformaId"
   | "starMutation"
   | "startRename"
@@ -82,7 +80,7 @@ export function SupplierProformasSection({
           )}
           <div className="mb-3">
             <Select value={filterDestinationId} onValueChange={setFilterDestinationId}>
-              <SelectTrigger data-testid="filter-proforma-company">
+              <SelectTrigger aria-label="Destination company" data-testid="filter-proforma-company">
                 <SelectValue placeholder="Destination company" />
               </SelectTrigger>
               <SelectContent>
@@ -107,6 +105,7 @@ export function SupplierProformasSection({
                 {renamingId === p.id ? (
                   <Input
                     ref={renameInputRef}
+                    aria-label="Rename"
                     value={renameValue}
                     onChange={(e) => setRenameValue(e.target.value)}
                     onBlur={() => commitRename(p.id)}
@@ -114,10 +113,6 @@ export function SupplierProformasSection({
                       if (e.key === "Enter") {
                         e.preventDefault();
                         commitRename(p.id);
-                      }
-                      if (e.key === "Escape") {
-                        e.stopPropagation();
-                        setRenamingId(null);
                       }
                     }}
                     onClick={(e) => e.stopPropagation()}

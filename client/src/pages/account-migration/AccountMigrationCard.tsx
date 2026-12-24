@@ -88,7 +88,7 @@ export function AccountMigrationCard({
                 setPreview(null);
               }}
             >
-              <SelectTrigger data-testid="select-source-company">
+              <SelectTrigger aria-label="Source company" data-testid="select-source-company">
                 <SelectValue placeholder="Select company..." />
               </SelectTrigger>
               <SelectContent>

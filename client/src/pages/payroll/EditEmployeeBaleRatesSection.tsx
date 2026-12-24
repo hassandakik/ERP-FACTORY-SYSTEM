@@ -1,11 +1,10 @@
 // Extracted from ./EditEmployeeDialog.tsx
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { MapPin, Plus, X } from "lucide-react";
+import { MapPin, Plus } from "lucide-react";
 import { SectionTitle } from "./EditEmployeeSectionTitle";
 import type { EditEmployeeDialogProps } from "./EditEmployeeDialog";
+import { BaleRateRow } from "./BaleRateRow";
 import { BalePercentRatesEditor } from "./BalePercentRatesEditor";
 
 export function EditEmployeeBaleRatesSection({
@@ -27,6 +26,10 @@ export function EditEmployeeBaleRatesSection({
   setEditBalePctRates: EditEmployeeDialogProps["setEditBalePctRates"];
   editBalePctRates: EditEmployeeDialogProps["editBalePctRates"];
 }) {
+  const patchRow = (index: number, change: Partial<(typeof editBaleRates)[number]>) =>
+    setEditBaleRates((previous) =>
+      previous.map((row, rateIndex) => (rateIndex === index ? { ...row, ...change } : row))
+    );
   return (
     <section className="rounded-xl border bg-card p-5 shadow-xs">
       <SectionTitle
@@ -61,106 +64,21 @@ export function EditEmployeeBaleRatesSection({
                 No fixed bale rates configured.
               </div>
             )}
-            {editBaleRates.map((row, index) => {
-              const rowCompanyId = row.sourceCompanyId || "";
-              const locationsForRow = rowCompanyId
-                ? allCompanyLocations.filter((location) => String(location.companyId) === rowCompanyId)
-                : locations;
-
-              return (
-                <div
-                  key={`${rowCompanyId}-${row.locationId}-${index}`}
-                  className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_100px_36px] gap-2"
-                >
-                  {otherCompanies.length > 0 ? (
-                    <Select
-                      value={rowCompanyId || "__current__"}
-                      onValueChange={(value) =>
-                        setEditBaleRates((previous) =>
-                          previous.map((rateRow, rateIndex) =>
-                            rateIndex === index
-                              ? {
-                                  ...rateRow,
-                                  sourceCompanyId: value === "__current__" ? "" : value,
-                                  locationId: "",
-                                }
-                              : rateRow
-                          )
-                        )
-                      }
-                    >
-                      <SelectTrigger className="h-9 min-w-0 text-xs" data-testid={`select-bale-rate-company-${index}`}>
-                        <SelectValue placeholder={selectedCompany?.name || "Company"} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="__current__">{selectedCompany?.name || "This company"}</SelectItem>
-                        {otherCompanies.map((company) => (
-                          <SelectItem key={company.id} value={String(company.id)}>
-                            {company.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  ) : (
-                    <div className="flex h-9 min-w-0 items-center truncate rounded-md border bg-background px-3 text-xs text-muted-foreground">
-                      {selectedCompany?.name || "Company"}
-                    </div>
-                  )}
-
-                  <Select
-                    value={row.locationId}
-                    onValueChange={(value) =>
-                      setEditBaleRates((previous) =>
-                        previous.map((rateRow, rateIndex) =>
-                          rateIndex === index ? { ...rateRow, locationId: value } : rateRow
-                        )
-                      )
-                    }
-                  >
-                    <SelectTrigger className="h-9 min-w-0" data-testid={`select-bale-rate-location-${index}`}>
-                      <SelectValue placeholder="Location" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {locationsForRow.map((location) => (
-                        <SelectItem key={location.id} value={String(location.id)}>
-                          {location.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-
-                  <NumericInput
-                    min="0"
-                    step="0.01"
-                    placeholder="Rate"
-                    className="h-9 text-end"
-                    value={row.rate}
-                    onChange={(event) =>
-                      setEditBaleRates((previous) =>
-                        previous.map((rateRow, rateIndex) =>
-                          rateIndex === index ? { ...rateRow, rate: event.target.value } : rateRow
-                        )
-                      )
-                    }
-                    data-testid={`input-bale-rate-${index}`}
-                  />
-
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    className="h-9 w-9 text-muted-foreground hover:text-destructive"
-                    onClick={() =>
-                      setEditBaleRates((previous) => previous.filter((_, rateIndex) => rateIndex !== index))
-                    }
-                    aria-label="Remove bale rate"
-                    data-testid={`button-remove-bale-rate-${index}`}
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                </div>
-              );
-            })}
+            {editBaleRates.map((row, index) => (
+              <BaleRateRow
+                key={`${row.sourceCompanyId}-${row.locationId}-${index}`}
+                scope={{ allCompanyLocations, locations, otherCompanies, selectedCompany }}
+                place={row}
+                amount={row.rate}
+                placeholder="Rate"
+                testName="bale-rate"
+                index={index}
+                removeLabel="Remove bale rate"
+                onPlace={(place) => patchRow(index, place)}
+                onAmount={(rate) => patchRow(index, { rate })}
+                onRemove={() => setEditBaleRates((previous) => previous.filter((_, rateIndex) => rateIndex !== index))}
+              />
+            ))}
           </div>
         </div>
 

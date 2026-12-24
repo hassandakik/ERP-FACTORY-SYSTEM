@@ -1,8 +1,9 @@
 // Extracted from ./AgentCard.tsx to keep that module under the source-size cap.
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { clientReallocate } from "./helpers";
 import type { AgentDutySummary, ApiAllocatedRow, ApiAllocStatus } from "./types";
 import { useAgentCardData } from "./useAgentCardData";
+import { useAgentPrepaidGraduation } from "./useAgentPrepaidGraduation";
 
 export function useAgentCardState({
   agent,
@@ -174,24 +175,11 @@ export function useAgentCardState({
     [openAndPartial, enhancedCoveredIds]
   );
 
-  // ── Stale-ID graduation ───────────────────────────────────────────────────
-  const validTransitIdSet = useMemo(() => new Set(activePreviewRows.map((r) => r.id)), [activePreviewRows]);
-  useEffect(() => {
-    if (!isDbOverride || dbPrepaidIds.length === 0) return;
-    const staleIds = dbPrepaidIds.filter((id) => !validTransitIdSet.has(id));
-    if (staleIds.length === 0) return;
-    setPendingGraduationIds((prev) => [...new Set([...prev, ...staleIds])]);
-    setAllPrepaidMutation.mutate(dbPrepaidIds.filter((id) => validTransitIdSet.has(id)));
-  }, [dbPrepaidIds, isDbOverride, setAllPrepaidMutation, validTransitIdSet, setPendingGraduationIds]);
-  useEffect(() => {
-    if (pendingGraduationIds.length === 0) return;
-    const openPartialIdSet = new Set(allOpenPartial.map((r) => r.id));
-    const toPromote = pendingGraduationIds.filter((id) => openPartialIdSet.has(id));
-    if (toPromote.length === 0) return;
-    setPendingGraduationIds((prev) => prev.filter((id) => !openPartialIdSet.has(id)));
-    const existing = customOrder ?? allOpenPartial.map((r) => r.id);
-    saveOrder([...toPromote, ...existing.filter((id) => !toPromote.includes(id))]);
-  }, [allOpenPartial, customOrder, pendingGraduationIds, saveOrder, setPendingGraduationIds]);
+  useAgentPrepaidGraduation(
+    { activePreviewRows, allOpenPartial, dbPrepaidIds, customOrder, pendingGraduationIds, setPendingGraduationIds },
+    setAllPrepaidMutation.mutate,
+    saveOrder
+  );
 
   const confidenceBadge = {
     exact: { label: "Exact match", cls: "bg-success-soft text-emerald-200 border-success-soft-border" },
@@ -202,7 +190,8 @@ export function useAgentCardState({
   const displayBalance = hasAdjustments ? adjustedBalance : ledgerBalance;
   const containerCount = clearedRows.length + partialRows.length + openRows.length + activePreviewRows.length;
   const upcomingDuty = remainingTransitRows.reduce((sum, row) => sum + row.dutyFee, 0);
-  const resolveDisplayBalanceDrCr = (activeDisplayBalance: NonNullable<typeof displayBalance>) => activeDisplayBalance > 0 ? "Dr" : activeDisplayBalance < 0 ? "Cr" : "";
+  const resolveDisplayBalanceDrCr = (activeDisplayBalance: NonNullable<typeof displayBalance>) =>
+    activeDisplayBalance > 0 ? "Dr" : activeDisplayBalance < 0 ? "Cr" : "";
   const balanceKind = displayBalance === null ? "" : resolveDisplayBalanceDrCr(displayBalance);
   return {
     activePreviewRows,

@@ -50,7 +50,6 @@ export function useSupplierProformasState() {
     setNewLine,
     setPendingDelete,
     setRenameValue,
-    setRenamingId,
     setSelectedProformaId,
     setShowCreateDialog,
     showCreateDialog,
@@ -112,7 +111,6 @@ export function useSupplierProformasState() {
     setNewLine,
     setPendingDelete,
     setRenameValue,
-    setRenamingId,
     setSelectedProformaId,
     setShowCreateDialog,
     showCreateDialog,
@@ -130,10 +128,12 @@ export function SupplierProformasTableRowSection({
   setAddingLine,
   setNewLine,
 }: Pick<ReturnType<typeof useSupplierProformasState>, "addLineMutation" | "newLine" | "setAddingLine" | "setNewLine">) {
+  const total = calculateLineTotal(newLine.qty, newLine.pricePerBale).toFixed(2);
   return (
     <TableRow>
       <TableCell>
         <Input
+          aria-label="Barcode"
           value={newLine.barcode}
           onChange={(e) => setNewLine({ ...newLine, barcode: e.target.value })}
           placeholder="Barcode"
@@ -143,6 +143,7 @@ export function SupplierProformasTableRowSection({
       </TableCell>
       <TableCell>
         <Input
+          aria-label="Item Name"
           value={newLine.itemName}
           onChange={(e) => setNewLine({ ...newLine, itemName: e.target.value })}
           placeholder="Item Name"
@@ -152,6 +153,7 @@ export function SupplierProformasTableRowSection({
       </TableCell>
       <TableCell>
         <NumericInput
+          aria-label="Qty"
           value={newLine.qty}
           onChange={(e) => setNewLine({ ...newLine, qty: e.target.value })}
           className="h-8 text-xs w-16 text-end"
@@ -161,15 +163,14 @@ export function SupplierProformasTableRowSection({
       <TableCell>
         <NumericInput
           step="0.01"
+          aria-label="Price/Bale"
           value={newLine.pricePerBale}
           onChange={(e) => setNewLine({ ...newLine, pricePerBale: e.target.value })}
           className="h-8 text-xs w-20 text-end"
           data-testid="input-new-price"
         />
       </TableCell>
-      <TableCell className="text-end font-mono">
-        {calculateLineTotal(newLine.qty, newLine.pricePerBale).toFixed(2)}
-      </TableCell>
+      <TableCell className="text-end font-mono">{total}</TableCell>
       <TableCell className="text-end">
         <div className="flex items-center justify-end gap-1">
           <Button

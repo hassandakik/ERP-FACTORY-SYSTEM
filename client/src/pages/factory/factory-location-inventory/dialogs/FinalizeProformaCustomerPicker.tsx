@@ -23,7 +23,7 @@ export function FinalizeProformaCustomerPicker({
   showCreateCustomer: boolean;
   newCustomerName: string;
   setNewCustomerName: Dispatch<SetStateAction<string>>;
-  createCustomerMutation: UseMutationResult<Response, Error, { legalName: string }, unknown>;
+  createCustomerMutation: UseMutationResult<Pick<Customer, "id">, Error, { legalName: string }, unknown>;
   setShowCreateCustomer: Dispatch<SetStateAction<boolean>>;
   customerSearch: string;
   setCustomerSearch: Dispatch<SetStateAction<string>>;
@@ -92,7 +92,7 @@ function FinalizeProformaNewCustomerForm({
 }: {
   newCustomerName: string;
   setNewCustomerName: Dispatch<SetStateAction<string>>;
-  createCustomerMutation: UseMutationResult<Response, Error, { legalName: string }, unknown>;
+  createCustomerMutation: UseMutationResult<Pick<Customer, "id">, Error, { legalName: string }, unknown>;
   setShowCreateCustomer: Dispatch<SetStateAction<boolean>>;
 }) {
   return (
@@ -121,6 +121,7 @@ function FinalizeProformaNewCustomerForm({
           setShowCreateCustomer(false);
           setNewCustomerName("");
         }}
+        aria-label="Cancel new customer"
         data-testid="button-cancel-new-customer"
       >
         <X className="h-4 w-4" />

@@ -76,7 +76,7 @@ export default function ImportCycleDiagnostics() {
   const netBalance = m.data?.netImportCycleBalance || 0;
   const isBalanced = Math.abs(netBalance) < 0.01;
   const components = m.data?.components || ({} as ImportCycleData["components"]);
-  const issues = m.diagnosticsData?.issues || [];
+  const issues = m.diagnosticsQuery.data?.issues || [];
 
   const activeComponents = componentConfig.filter(
     (c) => c.inFormula && (components[c.key as keyof typeof components] || 0) !== 0

@@ -5,7 +5,7 @@ import { formatNumber } from "@/lib/format/numbers";
 
 export function useContainerDetailErpViewModel({ model }: { model: { model: Model }["model"] }) {
   // prettier-ignore
-  const { formatDisplayDate, containerId, showOffloadDialog, setShowOffloadDialog, showSellDialog, setShowSellDialog, pendingDelete, setPendingDelete, setLocation, formatAmount, isDeveloper, containerData, suppliers, customers, incomeAccounts, containerSale, docsData, showUploadDialog, setShowUploadDialog, uploadDocTypeId, setUploadDocTypeId, uploadFile, setUploadFile, fileInputRef, setShowPriceImportDialog, setPriceImportPreview, setPriceImportError, uploadDocMutation, handleExportContainer, handleExportContainerNoCost, backUrl, form, deletePOMutation, deleteContainerMutation, syncVoucherMutation, reverseOffloadMutation, sellContainerMutation, handleDeletePO, handleDeleteContainer, handleSellSubmit, handlePrint, saleCustomer, canChangeExistingRecords, canCreate } = model;
+  const { formatDisplayDate, containerId, showOffloadDialog, setShowOffloadDialog, showSellDialog, setShowSellDialog, pendingDelete, setPendingDelete, setLocation, formatAmount, isDeveloper, containerData, suppliers, customers, incomeAccounts, containerSale, setShowPriceImportDialog, setPriceImportPreview, setPriceImportError, handleExportContainer, handleExportContainerNoCost, backUrl, form, deletePOMutation, deleteContainerMutation, syncVoucherMutation, reverseOffloadMutation, sellContainerMutation, handleDeletePO, handleDeleteContainer, handleSellSubmit, handlePrint, saleCustomer, canChangeExistingRecords, canCreate } = model;
   // Properties owns the canonical physical container; receiving and sale are
   // intercompany workflows, not legacy ERP offload/sell/delete actions.
   const isPropertiesContainer = backUrl.startsWith("/properties");
@@ -27,18 +27,9 @@ export function useContainerDetailErpViewModel({ model }: { model: { model: Mode
     customers,
     incomeAccounts,
     containerSale,
-    docsData,
-    showUploadDialog,
-    setShowUploadDialog,
-    uploadDocTypeId,
-    setUploadDocTypeId,
-    uploadFile,
-    setUploadFile,
-    fileInputRef,
     setShowPriceImportDialog,
     setPriceImportPreview,
     setPriceImportError,
-    uploadDocMutation,
     handleExportContainer,
     handleExportContainerNoCost,
     backUrl,
@@ -56,7 +47,7 @@ export function useContainerDetailErpViewModel({ model }: { model: { model: Mode
     canChangeExistingRecords,
     canCreate,
     isPropertiesContainer,
-    linkedTrade:containerData?.linkedTrade,
+    linkedTrade: containerData?.linkedTrade,
   };
 }
 
@@ -69,10 +60,24 @@ export function deriveContainerErpView({
   containerData: NonNullable<ContainerDetailErpViewModel["containerData"]>;
   m: ContainerDetailErpViewModel;
 }) {
-  const { container, pos, charges:rawCharges } = containerData;
-  const linked=!!containerData.linkedTrade;
-  const fields=[["freight","Freight"],["surcharge","Surcharge"],["fumigation","Fumigation"],["documentCharges","Document Charges"],["discount","Discount"],["otherCharges","Other Charges"]] as const;
-  const charges=linked?fields.map(([key,chargeType])=>({chargeType,amount:(pos.reduce((sum,po)=>sum+Number(po[key]??0),0)*(key==="discount"?-1:1)).toFixed(2)})).filter(c=>Number(c.amount)!==0):rawCharges;
+  const { container, pos, charges: rawCharges } = containerData;
+  const linked = !!containerData.linkedTrade;
+  const fields = [
+    ["freight", "Freight"],
+    ["surcharge", "Surcharge"],
+    ["fumigation", "Fumigation"],
+    ["documentCharges", "Document Charges"],
+    ["discount", "Discount"],
+    ["otherCharges", "Other Charges"],
+  ] as const;
+  const charges = linked
+    ? fields
+        .map(([key, chargeType]) => ({
+          chargeType,
+          amount: (pos.reduce((sum, po) => sum + Number(po[key] ?? 0), 0) * (key === "discount" ? -1 : 1)).toFixed(2),
+        }))
+        .filter((c) => Number(c.amount) !== 0)
+    : rawCharges;
   // Display-only ordering, shared by desktop table and mobile item cards.
   // Lines imported by barcode store an empty item_name; show the linked stock
   // item's name (as the voucher does) so the row is never blank.
@@ -87,8 +92,10 @@ export function deriveContainerErpView({
   // Compute totals live from the actual PO and charges data so they are
   // always accurate, even when the stored container totals are stale.
   const itemsTotal = pos.reduce((sum: number, po) => sum + parseFloat(po.itemsTotal || "0"), 0);
-  const chargesTotal = linked?Number(container.chargesTotal??0):charges.reduce((sum: number, c) => sum + parseFloat(c.amount || "0"), 0);
-  const grandTotal = linked?Number(container.grandTotal??0):itemsTotal + chargesTotal;
+  const chargesTotal = linked
+    ? Number(container.chargesTotal ?? 0)
+    : charges.reduce((sum: number, c) => sum + parseFloat(c.amount || "0"), 0);
+  const grandTotal = linked ? Number(container.grandTotal ?? 0) : itemsTotal + chargesTotal;
 
   // Calculate total bales from all line items
   const totalBales = pos.reduce((total: number, po) => {

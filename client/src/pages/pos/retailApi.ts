@@ -9,7 +9,6 @@ import type {
   RetailCustomerSummary,
   RetailDiscountApprovalResponse,
   RetailPromotion,
-  RetailSellingSettings,
   RetailStockCountReport,
   RetailStockCountSession,
   RetailStockCountVarianceReport,
@@ -72,20 +71,6 @@ export async function requestRetailDiscountApproval(input: {
     orderDiscount: input.orderDiscount ?? undefined,
   });
   return json<RetailDiscountApprovalResponse>(response);
-}
-
-export async function fetchRetailSellingSettings(): Promise<RetailSellingSettings> {
-  const response = await apiRequest("GET", "/api/pos/retail/settings");
-  return json<RetailSellingSettings>(response);
-}
-
-export async function saveRetailSellingSettings(
-  patch: Partial<RetailSellingSettings>,
-  access?: WriteAccess
-): Promise<RetailSellingSettings> {
-  ensureWriteAllowed(access);
-  const response = await apiRequest("PUT", "/api/pos/retail/settings", patch);
-  return json<RetailSellingSettings>(response);
 }
 
 export async function searchRetailCustomers(search: string, limit = 20): Promise<RetailCustomerSummary[]> {
@@ -262,20 +247,6 @@ export async function transitionRetailStockCount(
 export async function fetchRetailStockCountVariance(id: number): Promise<RetailStockCountVarianceReport> {
   const response = await apiRequest("GET", `/api/pos/retail/stock-counts/${id}/variance`);
   return json<RetailStockCountVarianceReport>(response);
-}
-
-export async function fetchRetailStockCountReport(
-  params: {
-    locationId?: number;
-    status?: string;
-  } = {}
-): Promise<RetailStockCountReport> {
-  const query = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== null && String(value).trim() !== "") query.set(key, String(value));
-  }
-  const response = await apiRequest("GET", `/api/pos/retail/stock-counts/report?${query.toString()}`);
-  return json<RetailStockCountReport>(response);
 }
 
 /** CSV export URL for the stock-count history (server renders the file). */

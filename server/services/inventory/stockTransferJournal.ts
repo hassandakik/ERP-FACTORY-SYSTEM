@@ -11,6 +11,8 @@ export interface StockTransferJournalLeg {
   stockItemId: number;
   quantity: number;
   rate?: number | null;
+  /** The stored line, for callers that journal line by line: two lines may move one item from the same source. */
+  lineId?: number;
 }
 
 /**
@@ -45,8 +47,6 @@ export interface StockTransferLegEvidence {
   fromLocationId: number;
   toLocationId: number;
   leg: StockTransferJournalLeg;
-  /** The transfer line, for callers that journal stored lines one by one: two lines may move the same item from one source. */
-  lineId?: number;
 }
 
 /**
@@ -55,9 +55,9 @@ export interface StockTransferLegEvidence {
  * first and was never recorded.
  */
 function transferLegKey(input: StockTransferLegEvidence): string {
-  const { transferId, revision, phase, leg, fromLocationId, toLocationId, lineId } = input;
+  const { transferId, revision, phase, leg, fromLocationId, toLocationId } = input;
   const key = `${STOCK_TRANSFER_SOURCE_TYPE}:${transferId}:rev${revision}:${phase}:${leg.stockItemId}:${fromLocationId}:${toLocationId}`;
-  return lineId === undefined ? key : `${key}:line:${lineId}`;
+  return leg.lineId === undefined ? key : `${key}:line:${leg.lineId}`;
 }
 
 /** The journal movement of one leg, or null for a leg that moves nothing. */

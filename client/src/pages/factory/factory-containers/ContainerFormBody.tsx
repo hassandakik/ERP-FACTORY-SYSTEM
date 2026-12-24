@@ -48,7 +48,6 @@ export interface ContainerFormBodyProps {
   otherChargeLines: OtherChargeLine[];
   setOtherChargeLines: React.Dispatch<React.SetStateAction<OtherChargeLine[]>>;
   activeSuppliers: FactorySupplier[];
-  filteredSupplierList: FactorySupplier[];
   selectedSupplier: FactorySupplier | null;
   brokerMismatch: boolean | null | undefined;
   ledgerAccounts: ApiListRow[];
@@ -70,7 +69,6 @@ export function ContainerFormBody({
   otherChargeLines,
   setOtherChargeLines,
   activeSuppliers,
-  filteredSupplierList,
   selectedSupplier,
   brokerMismatch,
   ledgerAccounts,
@@ -181,7 +179,7 @@ export function ContainerFormBody({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="__none__">None</SelectItem>
-              {filteredSupplierList.map((s) => (
+              {activeSuppliers.map((s) => (
                 <SelectItem key={s.id} value={s.id.toString()}>
                   {s.name}
                   {s.parentId ? " (linked)" : ""}

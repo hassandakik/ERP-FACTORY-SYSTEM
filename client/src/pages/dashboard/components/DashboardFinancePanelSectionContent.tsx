@@ -100,7 +100,9 @@ export function DashboardFinancePanelSectionContent({
             </DialogHeader>
             <div className="space-y-4">
               <div>
-                <label className="text-sm font-medium mb-2 block">Account</label>
+                <label htmlFor="dashboard-cash-account" className="text-sm font-medium mb-2 block">
+                  Account
+                </label>
                 <Popover open={cashComboboxOpen} onOpenChange={setCashComboboxOpen}>
                   <PopoverTrigger asChild>
                     <Button
@@ -108,11 +110,11 @@ export function DashboardFinancePanelSectionContent({
                       role="combobox"
                       aria-expanded={cashComboboxOpen}
                       className="w-full justify-between"
+                      id="dashboard-cash-account"
                       data-testid="select-account"
                     >
-                      {selectedAccountId > 0
-                        ? availableCashAccounts.find((acc) => acc.accountId === selectedAccountId)?.name ||
-                          "Select account..."
+                      {selectedAccountId
+                        ? availableCashAccounts.find((acc) => acc.id === selectedAccountId)?.name || "Select account..."
                         : "Search accounts..."}
                       <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
@@ -128,14 +130,14 @@ export function DashboardFinancePanelSectionContent({
                               key={account.id}
                               value={account.name}
                               onSelect={() => {
-                                setSelectedAccountId(account.accountId);
+                                setSelectedAccountId(account.id);
                                 setCashComboboxOpen(false);
                               }}
                             >
                               <Check
                                 className={cn(
                                   "me-2 h-4 w-4",
-                                  selectedAccountId === account.accountId ? "opacity-100" : "opacity-0"
+                                  selectedAccountId === account.id ? "opacity-100" : "opacity-0"
                                 )}
                               />
                               {account.name}
@@ -149,15 +151,12 @@ export function DashboardFinancePanelSectionContent({
               </div>
               <Button
                 onClick={() => {
-                  if (selectedAccountId > 0) {
-                    const account = allAccounts.find((a) => a.accountId === selectedAccountId);
-                    addAccountMutation.mutate({
-                      accountType: account?.type.toLowerCase() || "ledger",
-                      accountId: selectedAccountId,
-                    });
+                  const account = allAccounts.find((a) => a.id === selectedAccountId);
+                  if (account) {
+                    addAccountMutation.mutate({ accountType: account.type, accountId: account.accountId });
                   }
                 }}
-                disabled={selectedAccountId === 0 || addAccountMutation.isPending}
+                disabled={!selectedAccountId || addAccountMutation.isPending}
                 className="w-full"
                 data-testid="button-save-cash-account"
               >

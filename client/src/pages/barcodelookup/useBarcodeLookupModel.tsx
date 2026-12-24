@@ -1,3 +1,4 @@
+import { lookupReferenceNumber } from "./lookupReferenceNumber";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
 import type { ReferenceLookupResult, ReturnToStockResult, SwapResult } from "./types";
@@ -159,7 +160,7 @@ export function useBarcodeLookupModel() {
       setShowSwapDialog(false);
       setSwapRef("");
       setSwapPreview(null);
-      const referenceNumber = referenceResult?.labelPrint?.referenceNumber;
+      const referenceNumber = lookupReferenceNumber(referenceResult);
       if (referenceNumber) referenceLookup.mutate(referenceNumber);
       const invoiceMessage = data.invoiceNumber
         ? ` Invoice ${data.invoiceNumber} updated to $${formatNumber(parseFloat(data.newGrandTotal || "0"), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`

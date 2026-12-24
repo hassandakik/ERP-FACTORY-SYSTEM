@@ -6,7 +6,6 @@ import { activeBaleProductColumns, hiddenBaleProductColumns } from "../baleProdu
 import { germanGoodsBaleBannerForCompany } from "@/lib/germanGoodsBaleLabels";
 import { AutomaticBaleLabelDesign } from "./AutomaticBaleLabelDesign";
 import { X } from "lucide-react";
-import { TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { useBaleProductsModel } from "../useBaleProductsModel";
 import { API } from "@/lib/api/endpoints";
 
@@ -162,15 +161,12 @@ export function useBaleProductsView1State({ model }: { model: Model }) {
     categories: model.categories,
     categoryMap: model.categoryMap,
     colorUpdateMutation: model.colorUpdateMutation,
-    condensedView: model.condensedView,
     designColors: model.designColors,
     distinctWeights: model.distinctWeights,
-    expandedGroups: model.expandedGroups,
     filterCategoryId: model.filterCategoryId,
     filterSource: model.filterSource,
     sources: model.sources,
     filterWeight: model.filterWeight,
-    groupedProducts: model.groupedProducts,
     hiddenProducts: displayedHiddenProducts,
     hiddenTotalCount: model.hiddenProducts?.length ?? 0,
     hiddenHeaders,
@@ -196,7 +192,6 @@ export function useBaleProductsView1State({ model }: { model: Model }) {
     showHidden: model.showHidden,
     showNoColor: model.showNoColor,
     showZeroPrice: model.showZeroPrice,
-    toggleGroup: model.toggleGroup,
     toggleSelectAll: model.toggleSelectAll,
     toggleSelectId: model.toggleSelectId,
   };
@@ -207,41 +202,4 @@ function buildOpenCreateDialog(
   setCreateDialogOpen: React.Dispatch<React.SetStateAction<boolean>>
 ) {
   return canCreate("POST", API.factory.baleProducts.path) ? () => setCreateDialogOpen(true) : undefined;
-}
-
-export function BaleProductsView1TableHeaderSection({
-  hideAvgRate,
-  hideSellingPriceBP,
-}: Pick<ReturnType<typeof useBaleProductsView1State>, "hideAvgRate" | "hideSellingPriceBP">) {
-  return (
-    <TableHeader className="sticky top-0 z-30 bg-muted dark:bg-card">
-      <TableRow className="border-b border-border bg-muted text-foreground hover:bg-muted dark:border-blue-300/20 dark:bg-card dark:text-blue-100 dark:hover:bg-card">
-        <TableHead className="w-8"></TableHead>
-        <TableHead className="w-8"></TableHead>
-        <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          Article Code
-        </TableHead>
-        <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Name</TableHead>
-        <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Category</TableHead>
-        <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Source</TableHead>
-        <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          Wt/Bale (kg)
-        </TableHead>
-        {!hideAvgRate && (
-          <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-            Prod. Price
-          </TableHead>
-        )}
-        {!hideSellingPriceBP && (
-          <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-            Sell Price
-          </TableHead>
-        )}
-        <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          Count
-        </TableHead>
-        <TableHead className="w-[60px]"></TableHead>
-      </TableRow>
-    </TableHeader>
-  );
 }

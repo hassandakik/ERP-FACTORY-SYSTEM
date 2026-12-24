@@ -2,7 +2,6 @@ import { useDraftChanges } from "@/hooks/use-draft-changes";
 import { useUnsavedEdits } from "@/hooks/use-unsaved-edits";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { AuthMe } from "@shared/apiTypes";
-import { InvoiceTemplate } from "./pos-components/InvoiceTemplate";
 import { PrintInvoiceDialog } from "./pos-components/PrintInvoiceDialog";
 import { LocationStockReportDialog } from "./pos-components/LocationStockReportDialog";
 import { canSeePosExcelFinancials } from "./hooks/posExcelPermissions";
@@ -118,7 +117,7 @@ export default function POS(props: { posUser?: AuthMe; editVoucherId?: string })
   const save = checkout.action;
   const sale = { posUser, editVoucherId, isSpCompany };
   useSaleGuard(session, cart, settlement, drafts, {
-    posted: Boolean(receipt.invoiceTemplateProps.savedSale),
+    posted: Boolean(receipt.savedSale),
     pending: save.pending,
   });
 
@@ -161,14 +160,6 @@ export default function POS(props: { posUser?: AuthMe; editVoucherId?: string })
             <PrintInvoiceDialog {...receipt.dialogProps} />
             <LocationStockReportDialog {...stockReport.dialogProps} />
             <PosStockPrintTemplate {...stockReport.templateProps} />
-            <InvoiceTemplate
-              {...receipt.invoiceTemplateProps}
-              printUserName={posUser?.fullName || session.authUser?.fullName || "User"}
-              selectedCompany={{ name: session.companyName }}
-              exchangeRate={currency.exchangeRate}
-              fmtPrint={(v) => String(v)}
-              fmtPrintCurrency={(v) => String(v)}
-            />
           </>
         }
       />

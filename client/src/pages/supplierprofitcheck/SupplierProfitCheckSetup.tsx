@@ -1,3 +1,4 @@
+import { HiddenFileInput } from "@/components/ui/hidden-file-input";
 import {
   BarChart2,
   CheckCircle,
@@ -26,7 +27,8 @@ import { voidAsync } from "@/lib/voidAsync";
 import { SavedProformaBanner } from "./SavedProformaBanner";
 export function SupplierProfitCheckSetup({ model, embedded = false }: { model: ProfitModel; embedded?: boolean }) {
   const saveStatus = renderAutosaveStatus(model);
-  const renderButton = () => model.loaded &&
+  const renderButton = () =>
+    model.loaded &&
     !model.savedProforma &&
     !(model.sourceType === "proforma" && model.proformaId) &&
     model.canCreate("POST", "/api/supplier-profit-check/save-proforma") && (
@@ -121,11 +123,10 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
           {headerActions}
         </PageHeader>
       )}
-      <input
+      <HiddenFileInput
         ref={model.importFileRef}
-        type="file"
+        aria-label="Import Excel"
         accept=".xlsx,.xls,.csv"
-        className="hidden"
         onChange={(event) => {
           const file = event.target.files?.[0];
           if (file) {
@@ -150,7 +151,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
                   model.setOtwContainerIds([]);
                 }}
               >
-                <SelectTrigger data-testid="select-supplier">
+                <SelectTrigger aria-label="Supplier" data-testid="select-supplier">
                   <SelectValue placeholder="Select supplier…" />
                 </SelectTrigger>
                 <SelectContent>
@@ -187,7 +188,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
                   model.setOtwContainerIds([]);
                 }}
               >
-                <SelectTrigger data-testid="select-source-type">
+                <SelectTrigger aria-label="Item Source" data-testid="select-source-type">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -204,7 +205,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
                   Select Proforma
                 </label>
                 <Select value={model.proformaId} onValueChange={model.setProformaId}>
-                  <SelectTrigger data-testid="select-proforma">
+                  <SelectTrigger aria-label="Select Proforma" data-testid="select-proforma">
                     <SelectValue placeholder="Select proforma…" />
                   </SelectTrigger>
                   <SelectContent>
@@ -231,7 +232,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
                   else model.setSelectedLocationId("");
                 }}
               >
-                <SelectTrigger data-testid="select-sell-price-source">
+                <SelectTrigger aria-label="Sell Price Source" data-testid="select-sell-price-source">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -252,7 +253,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
                   </div>
                 ) : (
                   <Select value={model.selectedLocationId} onValueChange={model.setSelectedLocationId}>
-                    <SelectTrigger data-testid="select-location-group">
+                    <SelectTrigger aria-label="Location Group" data-testid="select-location-group">
                       <SelectValue placeholder="Select group…" />
                     </SelectTrigger>
                     <SelectContent>

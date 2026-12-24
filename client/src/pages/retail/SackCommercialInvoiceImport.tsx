@@ -78,6 +78,28 @@ function SackInvoiceTable({
   );
 }
 
+function InvoiceSummary({ batch: { invoice, sacks } }: { batch: SackInvoiceBatch }) {
+  const { tNode } = useModuleTranslation(retailCatalog);
+  return (
+    <>
+      <p className="text-sm font-medium">
+        {tNode("retail.invoiceImport.separateSacks", {
+          reference: invoice.reference,
+          date: invoice.date,
+          count: sacks.length,
+        })}
+      </p>
+      <p className="text-sm">
+        {tNode("retail.invoiceImport.goodsChargesTotal", {
+          usd: usd(invoice.subtotal),
+          usd2: usd(invoice.charges),
+        })}{" "}
+        <strong>{usd(invoice.total)}</strong>
+      </p>
+    </>
+  );
+}
+
 /** The slice of the sack management model the invoice import reads and updates. */
 export type SackInvoiceImportModel = Pick<
   SackManagementModel,
@@ -86,7 +108,7 @@ export type SackInvoiceImportModel = Pick<
   Partial<Pick<SackManagementModel, "companyId" | "companies">>;
 
 export function SackCommercialInvoiceImport({ model }: { model: SackInvoiceImportModel }) {
-  const { t, tNode } = useModuleTranslation(retailCatalog);
+  const { t } = useModuleTranslation(retailCatalog);
 
   const [error, setError] = useState("");
   const [reading, setReading] = useState(false);
@@ -123,7 +145,6 @@ export function SackCommercialInvoiceImport({ model }: { model: SackInvoiceImpor
         }
     );
   }
-  const invoice = invoiceBatch?.invoice;
   return (
     <section className="space-y-2 rounded-md border p-3">
       <h4 className="font-medium">{t("retail.invoiceImport.title")}</h4>
@@ -132,6 +153,7 @@ export function SackCommercialInvoiceImport({ model }: { model: SackInvoiceImpor
         <Input
           type="file"
           accept=".xlsx"
+          aria-label={t("retail.invoiceImport.title")}
           className="max-w-sm"
           disabled={disabled || reading}
           onChange={(event) => {
@@ -152,22 +174,9 @@ export function SackCommercialInvoiceImport({ model }: { model: SackInvoiceImpor
           {error}
         </p>
       )}
-      {invoice && invoiceBatch && (
+      {invoiceBatch && (
         <>
-          <p className="text-sm font-medium">
-            {tNode("retail.invoiceImport.separateSacks", {
-              reference: invoice.reference,
-              date: invoice.date,
-              count: invoiceBatch.sacks.length,
-            })}
-          </p>
-          <p className="text-sm">
-            {tNode("retail.invoiceImport.goodsChargesTotal", {
-              usd: usd(invoice.subtotal),
-              usd2: usd(invoice.charges),
-            })}{" "}
-            <strong>{usd(invoice.total)}</strong>
-          </p>
+          <InvoiceSummary batch={invoiceBatch} />
           {source === "factory" ? (
             <p className="text-sm text-muted-foreground">{t("retail.invoiceImport.factoryScope")}</p>
           ) : (

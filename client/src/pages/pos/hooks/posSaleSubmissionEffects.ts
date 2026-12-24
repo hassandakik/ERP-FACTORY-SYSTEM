@@ -38,7 +38,9 @@ export function invalidatePosSaleQueries(
   if (isSpCompany) {
     void queryClient.invalidateQueries({ queryKey: [API.sp.stock.path] });
     void queryClient.invalidateQueries({ queryKey: [API.sp.goldenCoastCashTransferReadiness.path] });
-  } else invalidateLocationInventoryQueries(locationId);
+  }
+  // A Supplier Partner's POS reads the shop's quantities from the same inventory list.
+  invalidateLocationInventoryQueries(locationId);
   void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
   if (editVoucherId) void queryClient.invalidateQueries({ queryKey: [`${API.vouchers.root.path}/${editVoucherId}`] });
   if (isSpCompany) {

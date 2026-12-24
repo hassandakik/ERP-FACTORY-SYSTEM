@@ -1,0 +1,25 @@
+/** Printing of bale labels: the paper sheet in the chosen size and the sticker sheet. */
+import { getPaperFormat } from "@/components/LabelPrintSettings";
+import { routeBaleLabelJobs } from "@/lib/baleLabelPrinterRouting";
+import {
+  type A4DesignColor,
+  generateA5LabelsHtml,
+  generateCombinedLabelsHtml,
+  generateStickerLabelsHtml,
+  type LabelData,
+} from "@/lib/labelHtml";
+
+/** Prints both sheets of the labels, on the assigned printers or in browser windows. */
+export function printLabelSheets(
+  labels: LabelData[],
+  designColor: A4DesignColor | undefined,
+  options: Parameters<typeof routeBaleLabelJobs>[1]
+) {
+  const format = getPaperFormat();
+  const paperHtml = format === "A5" ? generateA5LabelsHtml : generateCombinedLabelsHtml;
+  const sheets = [
+    { format, render: () => paperHtml(labels, designColor) },
+    { format: "sticker" as const, render: () => generateStickerLabelsHtml(labels, designColor) },
+  ];
+  return routeBaleLabelJobs(labels.length ? sheets : [], options);
+}

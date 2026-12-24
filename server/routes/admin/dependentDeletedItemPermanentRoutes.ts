@@ -4,7 +4,10 @@ import { db } from "../../db";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { validateRequest } from "../../lib/validateRequest";
+import { writeAuditEvent } from "../../services/audit/auditService";
 import { permanentDeleteInput } from "./deleted-items/permanent-delete";
+import { PERMANENT_DELETE_ROLES, rowIdentifier, snapshotRow } from "./deleted-items/permanent-delete-helpers";
+import { apiError } from "@shared/i18n/serverMessages";
 import { customerOrders, factoryContainers, factoryMixBatches } from "@shared/schema";
 import {
   assertMixBatchNotConsumed,
@@ -15,7 +18,6 @@ import {
 } from "./dependentDeletedItemPermanentRoutesHelpers";
 
 const PERMANENT_DELETE_PATH = "/api/deleted-items/:type/:id/permanent";
-const HANDLED_TYPES = new Set<string>(["factoryContainer", "factoryMixBatch", "customerOrder"]);
 const PERMANENT_DELETE_LOCK_NAMESPACE = 20260729;
 
 /**
@@ -72,6 +74,222 @@ async function clearRemainingRestrictiveReferences(
   }
 }
 
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+type DeletedRow = Record<string, unknown>;
+type DeletionAudit = (row: DeletedRow | null, dependents?: Record<string, unknown>) => Promise<unknown>;
+
+/** Writes the row as it was, in the transaction that deletes it. */
+function deletionAudit(tx: Tx, session: Request["session"], tableName: string, itemId: number): DeletionAudit {
+  return (row, dependents = {}) =>
+    writeAuditEvent(
+      {
+        userId: session.userId ?? "unknown",
+        username: session.username || "unknown",
+        companyId: session.currentCompanyId,
+        action: "delete",
+        tableName,
+        recordId: itemId,
+        recordIdentifier: rowIdentifier(row),
+        changes: {
+          permanentDelete: { new: true },
+          row: { old: row },
+          ...Object.fromEntries(Object.entries(dependents).map(([key, value]) => [key, { old: value }])),
+        },
+      },
+      tx
+    );
+}
+
+async function removeFactoryContainer(tx: Tx, itemId: number, companyId: number, audit: DeletionAudit) {
+  const [target] = await tx
+    .select({ id: factoryContainers.id })
+    .from(factoryContainers)
+    .where(
+      and(
+        eq(factoryContainers.id, itemId),
+        eq(factoryContainers.companyId, companyId),
+        isNotNull(factoryContainers.deletedAt)
+      )
+    )
+    .limit(1);
+  if (!target) return false;
+  const row = await snapshotRow(tx, factoryContainers, itemId);
+
+  await tx.execute(
+    sql`DELETE FROM factory_container_receipts WHERE container_id = ${itemId} AND company_id = ${companyId}`
+  );
+  await tx.execute(sql`DELETE FROM factory_container_tracking_events WHERE container_id = ${itemId}`);
+  await tx.execute(sql`DELETE FROM factory_container_tracking_checks WHERE container_id = ${itemId}`);
+  await tx.execute(sql`DELETE FROM factory_waste_entries WHERE container_id = ${itemId} AND company_id = ${companyId}`);
+  await tx.execute(
+    sql`DELETE FROM factory_duty_audit_log WHERE container_id = ${itemId} AND company_id = ${companyId}`
+  );
+  await tx.execute(
+    sql`DELETE FROM factory_fx_allocations WHERE container_id = ${itemId} AND company_id = ${companyId}`
+  );
+  await tx.execute(
+    sql`DELETE FROM factory_container_commissions WHERE container_id = ${itemId} AND company_id = ${companyId}`
+  );
+  await tx.execute(sql`DELETE FROM factory_mix_batch_sources WHERE container_id = ${itemId}`);
+  const rawStock = executeRows<Record<string, unknown>>(
+    await tx.execute(
+      sql`DELETE FROM factory_raw_stock WHERE container_id = ${itemId} AND company_id = ${companyId} RETURNING *`
+    )
+  );
+  await tx.execute(
+    sql`DELETE FROM factory_offload_additional_charges WHERE container_id = ${itemId} AND company_id = ${companyId}`
+  );
+  await tx.execute(
+    sql`DELETE FROM factory_container_other_charges WHERE container_id = ${itemId} AND company_id = ${companyId}`
+  );
+  await tx.execute(
+    sql`DELETE FROM factory_container_profit_snapshots WHERE container_id = ${itemId} AND company_id = ${companyId}`
+  );
+
+  await clearRemainingRestrictiveReferences(tx, "factory_containers", itemId);
+
+  const removed = await tx
+    .delete(factoryContainers)
+    .where(
+      and(
+        eq(factoryContainers.id, itemId),
+        eq(factoryContainers.companyId, companyId),
+        isNotNull(factoryContainers.deletedAt)
+      )
+    )
+    .returning({ id: factoryContainers.id });
+  await audit(row, { rawStock });
+  return removed.length === 1;
+}
+
+async function removeMixBatch(tx: Tx, itemId: number, companyId: number, audit: DeletionAudit) {
+  const [target] = await tx
+    .select({ id: factoryMixBatches.id })
+    .from(factoryMixBatches)
+    .where(
+      and(
+        eq(factoryMixBatches.id, itemId),
+        eq(factoryMixBatches.companyId, companyId),
+        isNotNull(factoryMixBatches.deletedAt)
+      )
+    )
+    .limit(1);
+  if (!target) return false;
+  const row = await snapshotRow(tx, factoryMixBatches, itemId);
+
+  await assertMixBatchNotConsumed(tx, itemId);
+  const sources = executeRows<Record<string, unknown>>(
+    await tx.execute(sql`DELETE FROM factory_mix_batch_sources WHERE mix_batch_id = ${itemId} RETURNING *`)
+  );
+  await tx.execute(sql`DELETE FROM factory_daily_usages WHERE mix_batch_id = ${itemId} AND company_id = ${companyId}`);
+  await tx.execute(sql`
+    UPDATE factory_mix_batches
+    SET carry_forward_from_id = NULL
+    WHERE carry_forward_from_id = ${itemId} AND company_id = ${companyId}
+  `);
+  await tx.execute(sql`
+    UPDATE factory_pressing_batches
+    SET mix_batch_id = NULL
+    WHERE mix_batch_id = ${itemId} AND company_id = ${companyId}
+  `);
+  await tx.execute(sql`
+    UPDATE factory_bales
+    SET mix_batch_id = NULL
+    WHERE mix_batch_id = ${itemId} AND company_id = ${companyId}
+  `);
+  await tx.execute(sql`
+    UPDATE factory_waste_entries
+    SET mix_batch_id = NULL
+    WHERE mix_batch_id = ${itemId} AND company_id = ${companyId}
+  `);
+
+  await clearRemainingRestrictiveReferences(tx, "factory_mix_batches", itemId);
+
+  const removed = await tx
+    .delete(factoryMixBatches)
+    .where(
+      and(
+        eq(factoryMixBatches.id, itemId),
+        eq(factoryMixBatches.companyId, companyId),
+        isNotNull(factoryMixBatches.deletedAt)
+      )
+    )
+    .returning({ id: factoryMixBatches.id });
+  await audit(row, { sources });
+  return removed.length === 1;
+}
+
+async function removeCustomerOrder(tx: Tx, itemId: number, companyId: number, audit: DeletionAudit) {
+  const [target] = await tx
+    .select({ id: customerOrders.id })
+    .from(customerOrders)
+    .where(
+      and(eq(customerOrders.id, itemId), eq(customerOrders.companyId, companyId), isNotNull(customerOrders.deletedAt))
+    )
+    .limit(1);
+  if (!target) return false;
+  const row = await snapshotRow(tx, customerOrders, itemId);
+
+  await tx.execute(
+    sql`DELETE FROM factory_invoice_loading_bales WHERE invoice_id = ${itemId} AND company_id = ${companyId}`
+  );
+  await tx.execute(
+    sql`DELETE FROM factory_invoice_loading_sessions WHERE invoice_id = ${itemId} AND company_id = ${companyId}`
+  );
+  await tx.execute(sql`
+    DELETE FROM factory_shipping_container_documents
+    WHERE scr_id IN (
+      SELECT id FROM factory_shipping_container_rows
+      WHERE customer_order_id = ${itemId} AND company_id = ${companyId}
+    )
+  `);
+  await tx.execute(sql`
+    DELETE FROM factory_shipping_container_rows
+    WHERE customer_order_id = ${itemId} AND company_id = ${companyId}
+  `);
+  await tx.execute(sql`DELETE FROM customer_order_bale_removals WHERE order_id = ${itemId}`);
+  await tx.execute(sql`DELETE FROM customer_order_expected_lines WHERE order_id = ${itemId}`);
+  await tx.execute(sql`DELETE FROM customer_order_bales_history WHERE order_id = ${itemId}`);
+  const bales = executeRows<Record<string, unknown>>(
+    await tx.execute(sql`DELETE FROM customer_order_bales WHERE order_id = ${itemId} RETURNING *`)
+  );
+  const lines = executeRows<Record<string, unknown>>(
+    await tx.execute(sql`DELETE FROM customer_order_lines WHERE order_id = ${itemId} RETURNING *`)
+  );
+  const charges = executeRows<Record<string, unknown>>(
+    await tx.execute(sql`DELETE FROM customer_order_charges WHERE order_id = ${itemId} RETURNING *`)
+  );
+
+  await clearRemainingRestrictiveReferences(tx, "customer_orders", itemId);
+
+  const removed = await tx
+    .delete(customerOrders)
+    .where(
+      and(eq(customerOrders.id, itemId), eq(customerOrders.companyId, companyId), isNotNull(customerOrders.deletedAt))
+    )
+    .returning({ id: customerOrders.id });
+  await audit(row, { bales, lines, charges });
+  return removed.length === 1;
+}
+
+const REMOVERS: Record<string, { table: string; remove: typeof removeCustomerOrder }> = {
+  factoryContainer: { table: "factory_containers", remove: removeFactoryContainer },
+  factoryMixBatch: { table: "factory_mix_batches", remove: removeMixBatch },
+  customerOrder: { table: "customer_orders", remove: removeCustomerOrder },
+};
+
+/** The record to delete, or the refusal: only Admin and Owner may, as for every other type (permanentDeleteStep). */
+function deletionTarget(
+  req: Request
+): { itemId: number; companyId: number } | { status: number; body: { message: string } } {
+  if (!PERMANENT_DELETE_ROLES.has(req.user?.role ?? "")) return { status: 403, body: apiError("ROLE_FORBIDDEN") };
+  const itemId = Number.parseInt(req.params.id, 10);
+  if (!Number.isSafeInteger(itemId) || itemId <= 0) return { status: 400, body: { message: "Invalid item ID" } };
+  const companyId = req.session.currentCompanyId;
+  if (!companyId) return { status: 400, body: { message: "No company selected" } };
+  return { itemId, companyId };
+}
+
 /**
  * Handles permanent deletion for records whose dependent tables are not fully
  * represented by the older Deleted Items route. Register this route before
@@ -81,7 +299,7 @@ export function registerDependentDeletedItemPermanentRoutes(app: Express): void 
   app.delete(
     PERMANENT_DELETE_PATH,
     (req: Request, _res: Response, next: NextFunction) => {
-      if (!HANDLED_TYPES.has(req.params.type)) return next("route");
+      if (!Object.hasOwn(REMOVERS, req.params.type)) return next("route");
       return next();
     },
     requireAuth,
@@ -89,15 +307,9 @@ export function registerDependentDeletedItemPermanentRoutes(app: Express): void 
     validateRequest(permanentDeleteInput),
     async (req: Request, res: Response) => {
       const { type } = req.params;
-      const itemId = Number.parseInt(req.params.id, 10);
-      if (!Number.isSafeInteger(itemId) || itemId <= 0) {
-        return res.status(400).json({ message: "Invalid item ID" });
-      }
-
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
-      }
+      const target = deletionTarget(req);
+      if ("status" in target) return res.status(target.status).json(target.body);
+      const { itemId, companyId } = target;
 
       try {
         const deleted = await db.transaction(async (tx) => {
@@ -109,171 +321,8 @@ export function registerDependentDeletedItemPermanentRoutes(app: Express): void 
             sql`SELECT pg_advisory_xact_lock(${PERMANENT_DELETE_LOCK_NAMESPACE}::integer, ${companyId}::integer)`
           );
 
-          if (type === "factoryContainer") {
-            const [target] = await tx
-              .select({ id: factoryContainers.id })
-              .from(factoryContainers)
-              .where(
-                and(
-                  eq(factoryContainers.id, itemId),
-                  eq(factoryContainers.companyId, companyId),
-                  isNotNull(factoryContainers.deletedAt)
-                )
-              )
-              .limit(1);
-            if (!target) return false;
-
-            await tx.execute(
-              sql`DELETE FROM factory_container_receipts WHERE container_id = ${itemId} AND company_id = ${companyId}`
-            );
-            await tx.execute(sql`DELETE FROM factory_container_tracking_events WHERE container_id = ${itemId}`);
-            await tx.execute(sql`DELETE FROM factory_container_tracking_checks WHERE container_id = ${itemId}`);
-            await tx.execute(
-              sql`DELETE FROM factory_waste_entries WHERE container_id = ${itemId} AND company_id = ${companyId}`
-            );
-            await tx.execute(
-              sql`DELETE FROM factory_duty_audit_log WHERE container_id = ${itemId} AND company_id = ${companyId}`
-            );
-            await tx.execute(
-              sql`DELETE FROM factory_fx_allocations WHERE container_id = ${itemId} AND company_id = ${companyId}`
-            );
-            await tx.execute(
-              sql`DELETE FROM factory_container_commissions WHERE container_id = ${itemId} AND company_id = ${companyId}`
-            );
-            await tx.execute(sql`DELETE FROM factory_mix_batch_sources WHERE container_id = ${itemId}`);
-            await tx.execute(
-              sql`DELETE FROM factory_raw_stock WHERE container_id = ${itemId} AND company_id = ${companyId}`
-            );
-            await tx.execute(
-              sql`DELETE FROM factory_offload_additional_charges WHERE container_id = ${itemId} AND company_id = ${companyId}`
-            );
-            await tx.execute(
-              sql`DELETE FROM factory_container_other_charges WHERE container_id = ${itemId} AND company_id = ${companyId}`
-            );
-            await tx.execute(
-              sql`DELETE FROM factory_container_profit_snapshots WHERE container_id = ${itemId} AND company_id = ${companyId}`
-            );
-
-            await clearRemainingRestrictiveReferences(tx, "factory_containers", itemId);
-
-            const removed = await tx
-              .delete(factoryContainers)
-              .where(
-                and(
-                  eq(factoryContainers.id, itemId),
-                  eq(factoryContainers.companyId, companyId),
-                  isNotNull(factoryContainers.deletedAt)
-                )
-              )
-              .returning({ id: factoryContainers.id });
-            return removed.length === 1;
-          }
-
-          if (type === "factoryMixBatch") {
-            const [target] = await tx
-              .select({ id: factoryMixBatches.id })
-              .from(factoryMixBatches)
-              .where(
-                and(
-                  eq(factoryMixBatches.id, itemId),
-                  eq(factoryMixBatches.companyId, companyId),
-                  isNotNull(factoryMixBatches.deletedAt)
-                )
-              )
-              .limit(1);
-            if (!target) return false;
-
-            await assertMixBatchNotConsumed(tx, itemId);
-            await tx.execute(sql`DELETE FROM factory_mix_batch_sources WHERE mix_batch_id = ${itemId}`);
-            await tx.execute(
-              sql`DELETE FROM factory_daily_usages WHERE mix_batch_id = ${itemId} AND company_id = ${companyId}`
-            );
-            await tx.execute(sql`
-              UPDATE factory_mix_batches
-              SET carry_forward_from_id = NULL
-              WHERE carry_forward_from_id = ${itemId} AND company_id = ${companyId}
-            `);
-            await tx.execute(sql`
-              UPDATE factory_pressing_batches
-              SET mix_batch_id = NULL
-              WHERE mix_batch_id = ${itemId} AND company_id = ${companyId}
-            `);
-            await tx.execute(sql`
-              UPDATE factory_bales
-              SET mix_batch_id = NULL
-              WHERE mix_batch_id = ${itemId} AND company_id = ${companyId}
-            `);
-            await tx.execute(sql`
-              UPDATE factory_waste_entries
-              SET mix_batch_id = NULL
-              WHERE mix_batch_id = ${itemId} AND company_id = ${companyId}
-            `);
-
-            await clearRemainingRestrictiveReferences(tx, "factory_mix_batches", itemId);
-
-            const removed = await tx
-              .delete(factoryMixBatches)
-              .where(
-                and(
-                  eq(factoryMixBatches.id, itemId),
-                  eq(factoryMixBatches.companyId, companyId),
-                  isNotNull(factoryMixBatches.deletedAt)
-                )
-              )
-              .returning({ id: factoryMixBatches.id });
-            return removed.length === 1;
-          }
-
-          const [target] = await tx
-            .select({ id: customerOrders.id })
-            .from(customerOrders)
-            .where(
-              and(
-                eq(customerOrders.id, itemId),
-                eq(customerOrders.companyId, companyId),
-                isNotNull(customerOrders.deletedAt)
-              )
-            )
-            .limit(1);
-          if (!target) return false;
-
-          await tx.execute(
-            sql`DELETE FROM factory_invoice_loading_bales WHERE invoice_id = ${itemId} AND company_id = ${companyId}`
-          );
-          await tx.execute(
-            sql`DELETE FROM factory_invoice_loading_sessions WHERE invoice_id = ${itemId} AND company_id = ${companyId}`
-          );
-          await tx.execute(sql`
-            DELETE FROM factory_shipping_container_documents
-            WHERE scr_id IN (
-              SELECT id FROM factory_shipping_container_rows
-              WHERE customer_order_id = ${itemId} AND company_id = ${companyId}
-            )
-          `);
-          await tx.execute(sql`
-            DELETE FROM factory_shipping_container_rows
-            WHERE customer_order_id = ${itemId} AND company_id = ${companyId}
-          `);
-          await tx.execute(sql`DELETE FROM customer_order_bale_removals WHERE order_id = ${itemId}`);
-          await tx.execute(sql`DELETE FROM customer_order_expected_lines WHERE order_id = ${itemId}`);
-          await tx.execute(sql`DELETE FROM customer_order_bales_history WHERE order_id = ${itemId}`);
-          await tx.execute(sql`DELETE FROM customer_order_bales WHERE order_id = ${itemId}`);
-          await tx.execute(sql`DELETE FROM customer_order_lines WHERE order_id = ${itemId}`);
-          await tx.execute(sql`DELETE FROM customer_order_charges WHERE order_id = ${itemId}`);
-
-          await clearRemainingRestrictiveReferences(tx, "customer_orders", itemId);
-
-          const removed = await tx
-            .delete(customerOrders)
-            .where(
-              and(
-                eq(customerOrders.id, itemId),
-                eq(customerOrders.companyId, companyId),
-                isNotNull(customerOrders.deletedAt)
-              )
-            )
-            .returning({ id: customerOrders.id });
-          return removed.length === 1;
+          const { table, remove } = REMOVERS[type];
+          return remove(tx, itemId, companyId, deletionAudit(tx, req.session, table, itemId));
         });
 
         if (!deleted) {

@@ -40,11 +40,7 @@ export function VoucherSourceCard({
   const { formatAmount } = useCurrencyContext();
 
   const balColor = (v: number) =>
-    v < 0
-      ? "text-destructive-soft-foreground"
-      : v > 0
-        ? "text-success-soft-foreground"
-        : "text-muted-foreground";
+    v < 0 ? "text-destructive-soft-foreground" : v > 0 ? "text-success-soft-foreground" : "text-muted-foreground";
 
   const fmtCurr = (n: number, curr: string) =>
     curr !== "USD"
@@ -102,7 +98,7 @@ export function VoucherSourceCard({
           <div className="flex items-center gap-1.5 flex-wrap text-xs mt-1.5 font-mono tabular-nums">
             <span className="text-muted-foreground">Bal</span>
             <span className={cn(balColor(balance))}>{formatAmount(balance)}</span>
-            {total > 0 && (
+            {total > 0 && Number.isFinite(projected) && (
               <>
                 <span className="text-muted-foreground">→</span>
                 <span className={cn("font-semibold", balColor(projected))}>{formatAmount(projected)}</span>

@@ -138,12 +138,7 @@ export function BaleProductsView1Section({
               setSelectedIds(new Set());
             }}
           >
-            <SelectTrigger
-              className="h-9 w-40 rounded-xl border-border bg-white/90 text-sm shadow-sm dark:border-blue-300/20 dark:bg-card"
-              data-testid="select-filter-category"
-            >
-              <SelectValue placeholder="All categories" />
-            </SelectTrigger>
+            <FilterTrigger label="Category" name="category" placeholder="All categories" width="w-40" />
             <SelectContent>
               <SelectItem value="all">All categories</SelectItem>
               {categories.map((cat) => (
@@ -161,12 +156,7 @@ export function BaleProductsView1Section({
             setSelectedIds(new Set());
           }}
         >
-          <SelectTrigger
-            className="h-9 w-40 rounded-xl border-border bg-white/90 text-sm shadow-sm dark:border-blue-300/20 dark:bg-card"
-            data-testid="select-filter-source"
-          >
-            <SelectValue placeholder="All sources" />
-          </SelectTrigger>
+          <FilterTrigger label="Source" name="source" placeholder="All sources" width="w-40" />
           <SelectContent>
             <SelectItem value="all">All sources</SelectItem>
             <SelectItem value="source:">Unassigned source</SelectItem>
@@ -185,12 +175,7 @@ export function BaleProductsView1Section({
               setSelectedIds(new Set());
             }}
           >
-            <SelectTrigger
-              className="h-9 w-32 rounded-xl border-border bg-white/90 text-sm shadow-sm dark:border-blue-300/20 dark:bg-card"
-              data-testid="select-filter-weight"
-            >
-              <SelectValue placeholder="All weights" />
-            </SelectTrigger>
+            <FilterTrigger label="Weight" name="weight" placeholder="All weights" width="w-32" />
             <SelectContent>
               <SelectItem value="all">All weights</SelectItem>
               {distinctWeights.map((w) => (
@@ -208,64 +193,64 @@ export function BaleProductsView1Section({
             (showHidden && hiddenProducts && hiddenProducts.length > 0 ? 1 : 0);
           const hasAnyFilter = !hideSellingPriceBP || noColorCount > 0 || (hiddenProducts && hiddenProducts.length > 0);
           if (!hasAnyFilter) return null;
-          const renderDropdownMenuTrigger = () => <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                size="sm"
-                variant={activeFilterCount > 0 ? "default" : "outline"}
-                className="h-9 rounded-xl shadow-sm"
-                data-testid="button-filters-dropdown"
-              >
-                <AlertCircle className="h-3.5 w-3.5 me-1.5" />
-                Filters
-                {activeFilterCount > 0 && (
-                  <Badge variant="secondary" className="ms-1.5 px-1.5 py-0 text-xs no-default-active-elevate">
-                    {activeFilterCount}
-                  </Badge>
+          const renderDropdownMenuTrigger = () => (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  size="sm"
+                  variant={activeFilterCount > 0 ? "default" : "outline"}
+                  className="h-9 rounded-xl shadow-sm"
+                  data-testid="button-filters-dropdown"
+                >
+                  <AlertCircle className="h-3.5 w-3.5 me-1.5" />
+                  Filters
+                  {activeFilterCount > 0 && (
+                    <Badge variant="secondary" className="ms-1.5 px-1.5 py-0 text-xs no-default-active-elevate">
+                      {activeFilterCount}
+                    </Badge>
+                  )}
+                  <ChevronDown className="h-3 w-3 ms-1" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuLabel className="text-xs text-muted-foreground">Show in list</DropdownMenuLabel>
+                {renderPriceMenu(hideSellingPriceBP, setShowZeroPrice, setSelectedIds, showZeroPrice)}
+                {noColorCount > 0 && (
+                  <DropdownMenuItem
+                    onClick={() => {
+                      setShowNoColor((v) => !v);
+                      setSelectedIds(new Set());
+                    }}
+                    data-testid="menu-filter-no-color"
+                    className="flex items-center justify-between"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Palette className="h-4 w-4 text-muted-foreground" />
+                      No color ({noColorCount})
+                    </span>
+                    {showNoColor && <span className="text-xs text-primary font-medium">On</span>}
+                  </DropdownMenuItem>
                 )}
-                <ChevronDown className="h-3 w-3 ms-1" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-52">
-              <DropdownMenuLabel className="text-xs text-muted-foreground">Show in list</DropdownMenuLabel>
-              {renderPriceMenu(hideSellingPriceBP, setShowZeroPrice, setSelectedIds, showZeroPrice)}
-              {noColorCount > 0 && (
-                <DropdownMenuItem
-                  onClick={() => {
-                    setShowNoColor((v) => !v);
-                    setSelectedIds(new Set());
-                  }}
-                  data-testid="menu-filter-no-color"
-                  className="flex items-center justify-between"
-                >
-                  <span className="flex items-center gap-2">
-                    <Palette className="h-4 w-4 text-muted-foreground" />
-                    No color ({noColorCount})
-                  </span>
-                  {showNoColor && <span className="text-xs text-primary font-medium">On</span>}
-                </DropdownMenuItem>
-              )}
-              {hiddenProducts && hiddenProducts.length > 0 && (
-                <DropdownMenuItem
-                  onClick={() => {
-                    setShowHidden(!showHidden);
-                    setSelectedIds(new Set());
-                  }}
-                  data-testid="menu-filter-hidden"
-                  className="flex items-center justify-between"
-                >
-                  <span className="flex items-center gap-2">
-                    <EyeOff className="h-4 w-4 text-muted-foreground" />
-                    Hidden products ({hiddenProducts.length})
-                  </span>
-                  {showHidden && <span className="text-xs text-primary font-medium">On</span>}
-                </DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>;
-          return (
-            renderDropdownMenuTrigger()
+                {hiddenProducts && hiddenProducts.length > 0 && (
+                  <DropdownMenuItem
+                    onClick={() => {
+                      setShowHidden(!showHidden);
+                      setSelectedIds(new Set());
+                    }}
+                    data-testid="menu-filter-hidden"
+                    className="flex items-center justify-between"
+                  >
+                    <span className="flex items-center gap-2">
+                      <EyeOff className="h-4 w-4 text-muted-foreground" />
+                      Hidden products ({hiddenProducts.length})
+                    </span>
+                    {showHidden && <span className="text-xs text-primary font-medium">On</span>}
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
           );
+          return renderDropdownMenuTrigger();
         })()}
       </div>
     </div>
@@ -295,5 +280,17 @@ function renderPriceMenu(
         {showZeroPrice && <span className="text-xs text-primary font-medium">On</span>}
       </DropdownMenuItem>
     )
+  );
+}
+
+function FilterTrigger(props: { label: string; name: string; placeholder: string; width: string }) {
+  return (
+    <SelectTrigger
+      className={`h-9 ${props.width} rounded-xl border-border bg-white/90 text-sm shadow-sm dark:border-blue-300/20 dark:bg-card`}
+      aria-label={props.label}
+      data-testid={`select-filter-${props.name}`}
+    >
+      <SelectValue placeholder={props.placeholder} />
+    </SelectTrigger>
   );
 }

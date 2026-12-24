@@ -1,3 +1,4 @@
+import { ErrorState } from "@/components/ui/page-state";
 import { FreshStartPoEditor } from "./FreshStartPoEditor";
 import { FRESH_START_OTW_SOURCE_NAME } from "@shared/goldenCoastOtwSource";
 import { StockReportColumnControls, useStockReportColumnMenus } from "@/pages/stock-ledger/stockReportColumnMenus";
@@ -37,27 +38,20 @@ export function SpContainerDetailView() {
     spc,
     suppliers,
     toast,
+    loadFailed,
+    reload,
   } = useSpContainerDetailViewState();
 
   if (isLoading) {
-    return (
-      <div className="p-6 space-y-4" data-testid="sp-container-detail">
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-4 w-40" />
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
-          {[...Array(4)].map((_, i) => (
-            <Skeleton key={i} className="h-24 w-full" />
-          ))}
-        </div>
-      </div>
-    );
+    return <SpContainerSkeleton />;
   }
 
+  if (loadFailed) return <ErrorState onAction={reload} actionLabel="Try again" />;
   // The skeleton return above guarantees loading has finished here, so a
   // missing body or `{ message }` error body means the container is not an SP
   // container — fall back to the ERP detail page.
   if (!spc || "message" in spc) {
-    return <ContainerDetailERP />;
+    return <ContainerDetailERP id={id} forceErp />;
   }
 
   const discountFactor = 1 - parseFloat(spc.discountPct ?? "0") / 100;
@@ -150,10 +144,7 @@ export function SpContainerDetailView() {
         {/* Purchase order layout matches the ERP container view. Article codes remain in storage, not the table. */}
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Purchase Orders</h3>
-          {recordChanges.allowed && spc.status === "open" && spc.supplierId == null &&
-            spc.supplierName === FRESH_START_OTW_SOURCE_NAME && (
-              <FreshStartPoEditor key={spc.id} invoice={spc} />
-            )}
+          {recordChanges.allowed && isEditableFreshStart(spc) && <FreshStartPoEditor key={spc.id} invoice={spc} />}
         </div>
         <SpContainerDetailItemsTable
           spc={spc}
@@ -275,3 +266,22 @@ function SpInvoiceChargeTable({
     </div>
   );
 }
+
+function SpContainerSkeleton() {
+  return (
+    <div className="p-6 space-y-4" data-testid="sp-container-detail">
+      <Skeleton className="h-8 w-64" />
+      <Skeleton className="h-4 w-40" />
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
+        {[...Array(4)].map((_, i) => (
+          <Skeleton key={i} className="h-24 w-full" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+type SpContainer = Extract<NonNullable<ReturnType<typeof useSpContainerDetailViewState>["spc"]>, { status: unknown }>;
+
+const isEditableFreshStart = (spc: SpContainer) =>
+  spc.status === "open" && spc.supplierId == null && spc.supplierName === FRESH_START_OTW_SOURCE_NAME;

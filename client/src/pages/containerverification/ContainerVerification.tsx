@@ -1,5 +1,6 @@
+import { HiddenFileInput } from "@/components/ui/hidden-file-input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { ExternalLink, FileCheck, List } from "lucide-react";
 import { ExportButton } from "@/components/export/ReportExportMenu";
@@ -12,7 +13,7 @@ import type { LoadedItemDraft } from "./types";
 import { useContainerVerificationData } from "./useContainerVerificationData";
 import { useContainerVerificationComparison } from "./useContainerVerificationComparison";
 import { voidAsync } from "@/lib/voidAsync";
-import { VerificationProformaOptions } from "./VerificationProformaOptions";
+import { VerificationProformaOptions, VerificationSupplierOptions } from "./VerificationProformaOptions";
 
 function useContainerVerificationState() {
   const {
@@ -150,24 +151,9 @@ export default function ContainerVerification() {
     viewMode,
   } = useContainerVerificationState();
 
-  const renderSelectContent = () => <SelectContent>
-                  {selectedSupplierMissingFromList && (
-                    <SelectItem value={selectedSupplierId}>
-                      {selectedSupplier?.legalName ||
-                        selectedSupplier?.name ||
-                        selectedSupplier?.code ||
-                        `Supplier #${selectedSupplierId}`}
-                    </SelectItem>
-                  )}
-                  {suppliers.map((s) => (
-                    <SelectItem key={s.id} value={String(s.id)}>
-                      {s.legalName || s.code}
-                    </SelectItem>
-                  ))}
-                </SelectContent>;
   return (
     <div className="flex flex-col h-full overflow-y-auto sm:p-4 lg:p-6">
-      <input ref={fileInputRef} type="file" accept=".xlsx,.csv" className="hidden" onChange={handleFileImport} />
+      <HiddenFileInput ref={fileInputRef} aria-label="Import" accept=".xlsx,.csv" onChange={handleFileImport} />
 
       <PageHeader
         title="Container Verification"
@@ -200,17 +186,22 @@ export default function ContainerVerification() {
                   setVerificationResult(null);
                 }}
               >
-                <SelectTrigger data-testid="select-supplier">
+                <SelectTrigger aria-label="Supplier" data-testid="select-supplier">
                   <SelectValue placeholder="Select supplier" />
                 </SelectTrigger>
-                {renderSelectContent()}
+                <VerificationSupplierOptions
+                  suppliers={suppliers}
+                  isMissing={selectedSupplierMissingFromList}
+                  selectedId={selectedSupplierId}
+                  selected={selectedSupplier}
+                />
               </Select>
             </div>
             <div>
               <label className="text-xs font-medium mb-1 block">Proforma</label>
               <div className="flex items-center gap-2">
                 <Select value={selectedProformaId} onValueChange={setSelectedProformaId} disabled={!selectedSupplierId}>
-                  <SelectTrigger className="flex-1" data-testid="select-proforma">
+                  <SelectTrigger aria-label="Proforma" className="flex-1" data-testid="select-proforma">
                     <SelectValue placeholder={selectedSupplierId ? "Select proforma" : "Select a supplier first"} />
                   </SelectTrigger>
                   <VerificationProformaOptions {...{ proformas }} />

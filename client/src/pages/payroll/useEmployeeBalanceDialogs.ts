@@ -19,6 +19,15 @@ export interface EmployeeBalanceController {
   withdrawalDialogProps: WithdrawalDialogProps;
 }
 
+/** The account is always chosen afresh, never carried over from the previous withdrawal. */
+const blankWithdrawal = (): Partial<WithdrawalFormData> => ({
+  amount: "",
+  paymentAccountType: "cash",
+  paymentAccountId: "",
+  date: toIsoLocalDate(new Date()),
+  notes: "",
+});
+
 /** Single-employee salary deposit and withdrawal against the employee's balance account. */
 export function useEmployeeBalanceDialogs(
   env: PayrollActionEnv,
@@ -52,6 +61,7 @@ export function useEmployeeBalanceDialogs(
       setDepositDialogOpen(false);
       depositForm.reset();
     },
+    onError: env.showError("Save failed"),
   });
 
   const withdrawalMutation = useMutation({
@@ -75,6 +85,7 @@ export function useEmployeeBalanceDialogs(
       setWithdrawalDialogOpen(false);
       withdrawalForm.reset();
     },
+    onError: env.showError("Save failed"),
   });
 
   return {
@@ -85,13 +96,7 @@ export function useEmployeeBalanceDialogs(
     },
     openWithdrawal: (employee) => {
       setSelectedEmployee(employee);
-      withdrawalForm.reset({
-        amount: "",
-        paymentAccountType: "cash",
-        paymentAccountId: "",
-        date: toIsoLocalDate(new Date()),
-        notes: "",
-      });
+      withdrawalForm.reset(blankWithdrawal());
       setWithdrawalDialogOpen(true);
     },
     depositDialogProps: {

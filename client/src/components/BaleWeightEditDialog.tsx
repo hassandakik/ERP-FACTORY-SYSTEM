@@ -19,15 +19,17 @@ export interface WeightEditBale {
 
 const weightSchema = z.object({ weightKg: numberText({ positive: true }) });
 
+type WeightEditProps = { bale: WeightEditBale; onClose: () => void; onSuccess: () => void };
+
+/** Mounted per bale, so a correction starts empty and never from the weight typed for the bale before it. */
 export function BaleWeightEditDialog({
   bale,
-  onClose,
-  onSuccess,
-}: {
-  bale: WeightEditBale | null;
-  onClose: () => void;
-  onSuccess: () => void;
-}) {
+  ...rest
+}: Omit<WeightEditProps, "bale"> & { bale: WeightEditBale | null }) {
+  return bale ? <WeightEditForm key={bale.id} bale={bale} {...rest} /> : null;
+}
+
+function WeightEditForm({ bale, onClose, onSuccess }: WeightEditProps) {
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const form = useFormDialogForm(weightSchema, { weightKg: "" });
@@ -51,8 +53,6 @@ export function BaleWeightEditDialog({
       toast({ title: "Failed", description: e.message, variant: "destructive" });
     },
   });
-
-  if (!bale) return null;
 
   return (
     <FormDialog

@@ -54,6 +54,26 @@ export const ACCOUNT_SECURITY_EVENTS = {
     title: "Authenticator app set up",
     message: (username) => `An authenticator app was set up for two-step sign-in on ${username}.`,
   },
+  AUTHENTICATOR_REMOVED: {
+    kind: "authentication",
+    outcome: "allowed",
+    title: "Authenticator app removed",
+    message: (username) =>
+      `The authenticator app for two-step sign-in was removed from ${username}. If this was not you, change the password.`,
+  },
+  AUTHENTICATOR_RESET_BY_ADMIN: {
+    kind: "privileged-operation",
+    outcome: "allowed",
+    title: "Two-step sign-in reset by an admin",
+    message: (username) =>
+      `An admin removed the authenticator app from ${username}. A new one is set up at the next sign-in that needs it.`,
+  },
+  RECOVERY_CODES_REPLACED: {
+    kind: "authentication",
+    outcome: "allowed",
+    title: "Recovery codes replaced",
+    message: (username) => `New recovery codes were made for ${username}. The old ones no longer work.`,
+  },
   PASSKEY_ADDED: {
     kind: "authentication",
     outcome: "allowed",

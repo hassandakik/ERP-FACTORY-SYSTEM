@@ -12,6 +12,5 @@ export function useContainerPageContext() {
 
   const isProperties = selectedCompany?.companyType === "properties";
   const isSupplierPartner = selectedCompany?.companyType === "supplier_partner";
-  const isFactory = selectedCompany?.companyType === "factory" || selectedCompany?.companyType === "factory_v2";
-  return { formatDisplayDate, selectedCompany, formatAmount, setLocation, isProperties, isSupplierPartner, isFactory };
+  return { formatDisplayDate, selectedCompany, formatAmount, setLocation, isProperties, isSupplierPartner };
 }

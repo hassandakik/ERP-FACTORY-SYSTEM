@@ -5,6 +5,7 @@ import { parseId } from "../../../../lib/parseId";
 import type { Request, Response } from "express";
 import type Decimal from "decimal.js";
 import { db, type DbTransaction } from "../../../../db";
+import { orderAnswer } from "../bookingInfo";
 import { recalculateOrderTotals } from "../../helpers/_helpers";
 import { customerOrderBales, customerOrderCharges, customerOrderLines, customerOrders } from "@shared/schema";
 import { eq } from "drizzle-orm";
@@ -105,12 +106,13 @@ export async function repriceOrderTx(
   return { repriced: updates.length, skippedPosted };
 }
 
-export async function orderWithDetails(orderId: number, result: RepriceResult) {
+export async function orderWithDetails(orderId: number, result: RepriceResult, session: Request["session"]) {
   const [updatedOrder] = await db.select().from(customerOrders).where(eq(customerOrders.id, orderId));
   const updatedBales = await db.select().from(customerOrderBales).where(eq(customerOrderBales.orderId, orderId));
   const updatedLines = await db.select().from(customerOrderLines).where(eq(customerOrderLines.orderId, orderId));
   const updatedCharges = await db.select().from(customerOrderCharges).where(eq(customerOrderCharges.orderId, orderId));
-  return { ...updatedOrder, bales: updatedBales, lines: updatedLines, charges: updatedCharges, ...result };
+  const order = orderAnswer(session, updatedOrder);
+  return { ...order, bales: updatedBales, lines: updatedLines, charges: updatedCharges, ...result };
 }
 
 export function orderIdOf(req: Request, res: Response): { companyId: number; orderId: number } | null {

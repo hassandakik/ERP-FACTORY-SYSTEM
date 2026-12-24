@@ -90,14 +90,14 @@ export function useFactoryLocationInventoryCreateCustomer({
 >) {
   const createCustomerMutation = useRecordChangeMutation({
     mutationFn: async (data: { legalName: string }) => {
-      return await modeApiRequest("POST", API.factory.customers.path, data);
+      const response = await modeApiRequest("POST", API.factory.customers.path, data);
+      return (await response.json()) as Pick<Customer, "id">;
     },
-    onSuccess: (newCustomer: Response) => {
+    onSuccess: (newCustomer) => {
       toast({ title: "Customer created" });
       void queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
       void queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
-      const newCustomerId = "id" in newCustomer ? newCustomer.id : undefined;
-      setSelectedCustomerId(String(newCustomerId));
+      setSelectedCustomerId(String(newCustomer.id));
       setShowCreateCustomer(false);
       setNewCustomerName("");
     },

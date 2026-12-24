@@ -1,5 +1,9 @@
 // Extracted from ./InlineCells.tsx
+import { useToast } from "@/hooks/use-toast";
+import { getErrorDetails } from "@shared/errorUtils";
+import { trackingFieldLabel } from "./gitContainerTypes";
 import { useState } from "react";
+import { useEscapeBack } from "@/hooks/use-escape-back";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { CheckCircle2, XCircle } from "lucide-react";
@@ -10,10 +14,18 @@ import { invalidateApiFamily } from "@/lib/frontendDataArchitecture";
 // Shared mutation hook — invalidates the full containers list on success
 export function useInlinePatch(containerId: number) {
   const qc = useQueryClient();
+  const { toast } = useToast();
   return useMutation({
     mutationFn: (patch: Record<string, unknown>) => apiRequest("PATCH", gitTrackingPatchUrl(containerId), patch),
     onSuccess: () => invalidateApiFamily(qc, "/api/git/containers"),
+    onError: (error) =>
+      toast({ title: "Save failed", description: getErrorDetails(error).message, variant: "destructive" }),
   });
+}
+
+/** Escape gives up the edit. Without this the page-wide Escape blurs the field, and leaving a field saves it. */
+export function useCancelOnEscape(editing: boolean, cancel: () => void) {
+  useEscapeBack(editing ? cancel : null, { priority: "layer" });
 }
 
 export function InlineTextCell({
@@ -34,6 +46,7 @@ export function InlineTextCell({
   const [editing, setEditing] = useState(false);
   const [val, setVal] = useState(value ?? "");
   const mutation = useInlinePatch(id);
+  useCancelOnEscape(editing, () => setEditing(false));
   function save() {
     mutation.mutate({ [field]: val || null });
     setEditing(false);
@@ -42,17 +55,12 @@ export function InlineTextCell({
     return (
       <input
         type="text"
+        aria-label={trackingFieldLabel(field)}
         autoFocus
         value={val}
         onChange={(e) => setVal(uppercase ? e.target.value.toUpperCase() : e.target.value)}
         onBlur={save}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") save();
-          if (e.key === "Escape") {
-            setVal(value ?? "");
-            setEditing(false);
-          }
-        }}
+        onKeyDown={(e) => e.key === "Enter" && save()}
         onClick={(e) => e.stopPropagation()}
         style={{ width: width ?? "110px" }}
         className="h-7 rounded-md border border-input bg-background px-2 text-xs focus:outline-hidden focus:ring-1 focus:ring-ring"
@@ -104,6 +112,8 @@ export function InlineBoolCell({ id, field, value }: { id: number; field: string
         mutation.mutate(patch);
       }}
       disabled={mutation.isPending}
+      aria-label={trackingFieldLabel(field)}
+      aria-pressed={!!value}
       title={field === "docReceived" ? "Toggle docs and set Docs Sent date automatically" : "Click to toggle"}
       className="flex items-center justify-center"
     >

@@ -19,7 +19,6 @@ import { getPaperFormat } from "@/components/LabelPrintSettings";
 import { AdminAuthDialog } from "@/components/AdminAuthDialog";
 import { QUICK_CREATE_CATEGORY_TRIGGER, QUICK_CREATE_GRADE_TRIGGER } from "./stockEntryA11y";
 import type { FactoryBaleProduct, FactoryCategory } from "@shared/schema";
-import type { A4DesignColor } from "@/lib/labelHtml";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 interface CartItem {
@@ -223,56 +222,6 @@ export function QuickCreateProductDialog({
             data-testid="button-quick-create-submit"
           >
             {isPending ? "Creating..." : "Create & Add to Cart"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-export function DesignPickerDialog({
-  open,
-  onOpenChange,
-  designColors,
-  onSelect,
-  onNoDesign,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  designColors: { label: string; value: A4DesignColor; previewUrl: string }[];
-  onSelect: (color: A4DesignColor) => void;
-  onNoDesign: () => void;
-}) {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Choose Label Design</DialogTitle>
-          <DialogDescription>Select a brand color for the A4 label header banner.</DialogDescription>
-        </DialogHeader>
-        <div className="grid grid-cols-2 gap-3 py-2">
-          {designColors.map((opt) => (
-            <button
-              key={opt.value}
-              data-testid={`button-design-${opt.value}`}
-              className="flex flex-col items-center gap-2 p-3 rounded-md border hover-elevate cursor-pointer"
-              onClick={() => onSelect(opt.value)}
-            >
-              {opt.previewUrl ? (
-                <img src={opt.previewUrl} className="w-full h-16 rounded-md object-cover" alt={opt.label} />
-              ) : (
-                <span className="w-full h-16 rounded-md bg-muted flex items-center justify-center text-xs text-muted-foreground">No image uploaded</span>
-              )}
-              <span className="text-sm font-medium">{opt.label}</span>
-            </button>
-          ))}
-        </div>
-        <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button variant="secondary" data-testid="button-design-none" onClick={onNoDesign}>
-            No Design
           </Button>
         </DialogFooter>
       </DialogContent>

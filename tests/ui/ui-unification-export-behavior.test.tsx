@@ -321,7 +321,6 @@ describe("browser workbook export failures", () => {
     const { result } = renderHook(() =>
       useContainerImportExport({
         containers: [],
-        filteredOtwContainers: [],
         getSupplierName: () => "Supplier",
         formatDisplayDate: (date) => date,
         canExportCosts: true,

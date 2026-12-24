@@ -38,12 +38,12 @@ export function ChatbotSettingsCard({
       </label>
       <div className="relative">
         <input
+          id="github-token"
           type={showToken ? "text" : "password"}
           className="w-full h-9 rounded-md border border-border bg-background px-3 pe-9 text-sm font-mono focus:outline-hidden focus:ring-1 focus:ring-ring"
           placeholder={githubSettings?.hasToken ? "Enter new token to replace…" : "ghp_xxxxxxxxxxxx"}
           value={githubToken}
           onChange={(e) => setGithubToken(e.target.value)}
-          id="github-token"
           data-testid="input-github-token"
         />
         <button
@@ -66,28 +66,14 @@ export function ChatbotSettingsCard({
           <LoadingState />
         ) : (
           <>
-            {githubSettings?.configured && (
-              <div className="flex items-center gap-2 text-sm flex-wrap">
-                <Check className="h-4 w-4 text-success-soft-foreground shrink-0" />
-                <span className="font-mono text-muted-foreground truncate max-w-sm">{githubSettings.repoUrl}</span>
-                <Badge
-                  variant="outline"
-                  className={
-                    githubSettings.hasToken
-                      ? "bg-success-soft text-success-soft-foreground border-success-soft-border"
-                      : "bg-warning-soft text-warning-soft-foreground border-warning-soft-border"
-                  }
-                >
-                  {githubSettings.hasToken ? "Token configured" : "No token"}
-                </Badge>
-              </div>
-            )}
+            {githubSettings?.configured && <ConnectedRepository githubSettings={githubSettings} />}
 
             <div className="space-y-2">
               <label htmlFor="github-repo-url" className="text-xs font-medium text-muted-foreground">
                 Repository URL
               </label>
               <input
+                id="github-repo-url"
                 type="text"
                 className="w-full h-9 rounded-md border border-border bg-background px-3 text-sm font-mono focus:outline-hidden focus:ring-1 focus:ring-ring"
                 placeholder={
@@ -95,7 +81,6 @@ export function ChatbotSettingsCard({
                 }
                 value={githubRepoUrl}
                 onChange={(e) => setGithubRepoUrl(e.target.value)}
-                id="github-repo-url"
                 data-testid="input-github-repo-url"
               />
             </div>
@@ -135,5 +120,28 @@ function GithubCardHeader() {
         composed server-side when pushing.
       </CardDescription>
     </CardHeader>
+  );
+}
+
+function ConnectedRepository({
+  githubSettings,
+}: {
+  githubSettings: NonNullable<Parameters<typeof ChatbotSettingsCard>[0]["githubSettings"]>;
+}) {
+  return (
+    <div className="flex items-center gap-2 text-sm flex-wrap">
+      <Check className="h-4 w-4 text-success-soft-foreground shrink-0" />
+      <span className="font-mono text-muted-foreground truncate max-w-sm">{githubSettings.repoUrl}</span>
+      <Badge
+        variant="outline"
+        className={
+          githubSettings.hasToken
+            ? "bg-success-soft text-success-soft-foreground border-success-soft-border"
+            : "bg-warning-soft text-warning-soft-foreground border-warning-soft-border"
+        }
+      >
+        {githubSettings.hasToken ? "Token configured" : "No token"}
+      </Badge>
+    </div>
   );
 }

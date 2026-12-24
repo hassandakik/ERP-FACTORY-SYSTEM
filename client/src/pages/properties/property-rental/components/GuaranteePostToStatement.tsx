@@ -1,10 +1,7 @@
 // Extracted from ./GuaranteeForm.tsx
+import { LabelledInput, LabelledNumericInput, LabelledTextarea } from "@/components/ui/labelled-input";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { NumericInput } from "@/components/ui/numeric-input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import type { CashAccount } from "../types";
 import { AccountSearchSelect } from "./AccountSearchSelect";
 import type { Dispatch } from "react";
@@ -59,27 +56,25 @@ export function GuaranteePostToStatement({
         )}
       </p>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <Label>Amount ($)</Label>
-          <NumericInput
-            step="0.01"
-            value={postAmount}
-            onChange={(e) => setPostAmount(e.target.value)}
-            data-testid={`input-${testIdPrefix}-guarantee-post`}
-          />
-        </div>
-        <div>
-          <Label>Date</Label>
-          <Input
-            type="date"
-            value={postDate}
-            onChange={(e) => setPostDate(e.target.value)}
-            data-testid={`input-${testIdPrefix}-guarantee-date`}
-          />
-        </div>
+        <LabelledNumericInput
+          label="Amount ($)"
+          wrapperClassName=""
+          step="0.01"
+          value={postAmount}
+          onChange={(e) => setPostAmount(e.target.value)}
+          data-testid={`input-${testIdPrefix}-guarantee-post`}
+        />
+        <LabelledInput
+          label="Date"
+          wrapperClassName=""
+          type="date"
+          value={postDate}
+          onChange={(e) => setPostDate(e.target.value)}
+          data-testid={`input-${testIdPrefix}-guarantee-date`}
+        />
         <div className="sm:col-span-2">
-          <Label>{tenantPays ? "Cash account (paid from)" : "Account (where deposit is held)"}</Label>
           <AccountSearchSelect
+            label={tenantPays ? "Cash account (paid from)" : "Account (where deposit is held)"}
             accounts={cashAccounts}
             value={postAccountId}
             onChange={setPostAccountId}
@@ -87,15 +82,14 @@ export function GuaranteePostToStatement({
             testId={`select-${testIdPrefix}-guarantee-cash`}
           />
         </div>
-        <div className="sm:col-span-2">
-          <Label>Notes</Label>
-          <Textarea
-            rows={2}
-            value={postNotes}
-            onChange={(e) => setPostNotes(e.target.value)}
-            data-testid={`input-${testIdPrefix}-guarantee-notes`}
-          />
-        </div>
+        <LabelledTextarea
+          label="Notes"
+          wrapperClassName="sm:col-span-2"
+          rows={2}
+          value={postNotes}
+          onChange={(e) => setPostNotes(e.target.value)}
+          data-testid={`input-${testIdPrefix}-guarantee-notes`}
+        />
       </div>
       <div className="flex justify-end">
         <Button

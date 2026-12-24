@@ -1,5 +1,5 @@
 // Extracted from ./LocationMonthlySummaryCardContentSection.tsx: header, month rows and grand total of the summary table.
-import { hasActivity, type useLocationMonthlySummaryState } from "./useLocationMonthlySummaryState";
+import { hasActivity, periodYear, type useLocationMonthlySummaryState } from "./useLocationMonthlySummaryState";
 import { activationProps } from "@/lib/keyboardActivation";
 
 type SummaryState = ReturnType<typeof useLocationMonthlySummaryState>;
@@ -117,8 +117,7 @@ function MovementQty({
       className="underline decoration-dotted underline-offset-2 cursor-pointer hover:opacity-70 transition-opacity"
       onClick={(e) => {
         e.stopPropagation();
-        const y = new Date(detail.periodFilter.fromDate).getFullYear();
-        detail.setDetailYear(y);
+        detail.setDetailYear(periodYear(detail.periodFilter.fromDate));
         detail.setDetailMonth(month.month);
         detail.setDetailMonthName(month.monthName);
         detail.setDetailDirection(direction);

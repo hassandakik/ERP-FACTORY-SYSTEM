@@ -6,16 +6,11 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, PlusCircle } from "lucide-react";
+import { Plus } from "lucide-react";
 import type { RawStockRow } from "./RawStockTable";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 const DATE_INPUT = { type: "date", "aria-label": "Date" } as const;
-
-interface SupplierOption {
-  id: number;
-  name: string;
-}
 
 export interface StockAdjustmentPayload {
   type: string;
@@ -38,8 +33,6 @@ interface StockAdjustmentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   adjustingRow: RawStockRow | null;
-  isNewMaterial: boolean;
-  factorySuppliers: SupplierOption[];
   createAdjustmentMutation: MutationLike<StockAdjustmentPayload>;
   wrapAdminAction: (action: () => void, title: string) => void;
 }
@@ -48,8 +41,6 @@ export function StockAdjustmentDialog({
   open,
   onOpenChange,
   adjustingRow,
-  isNewMaterial,
-  factorySuppliers,
   createAdjustmentMutation,
   wrapAdminAction,
 }: StockAdjustmentDialogProps) {
@@ -60,8 +51,6 @@ export function StockAdjustmentDialog({
   const [adjNotes, setAdjNotes] = useState("");
   const [adjReference, setAdjReference] = useState("");
   const [adjDate, setAdjDate] = useState(() => toIsoLocalDate(new Date()));
-  const [adjMaterialLabel, setAdjMaterialLabel] = useState("");
-  const [adjSupplierId, setAdjSupplierId] = useState<string>("");
 
   // The "Update Cost per KG" type is retired (accounting audit phase 19 C):
   // supplier costs change through the reviewed bale re-cost only.
@@ -71,8 +60,8 @@ export function StockAdjustmentDialog({
       kg: adjKg,
       costPerKg: adjCostPerKg || "0",
       currencyCode: adjCurrency,
-      supplierId: isNewMaterial ? (adjSupplierId ? parseInt(adjSupplierId) : null) : (adjustingRow?.supplierId ?? null),
-      materialLabel: isNewMaterial ? adjMaterialLabel : adjustingRow?.supplierName,
+      supplierId: adjustingRow?.supplierId ?? null,
+      materialLabel: adjustingRow?.supplierName,
       notes: adjNotes,
       reference: adjReference,
       date: adjDate,
@@ -84,62 +73,29 @@ export function StockAdjustmentDialog({
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            {isNewMaterial ? <PlusCircle className="h-5 w-5" /> : <Plus className="h-5 w-5" />}
-            {isNewMaterial ? "New Manual Material" : `Adjust Stock: ${adjustingRow?.supplierName}`}
+            <Plus className="h-5 w-5" />
+            {`Adjust Stock: ${adjustingRow?.supplierName}`}
           </DialogTitle>
-          <DialogDescription>
-            {isNewMaterial ? "Add a new material source manually." : "Manually add or remove stock."}
-          </DialogDescription>
+          <DialogDescription>Manually add or remove stock.</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          {!isNewMaterial && (
-            <div className="space-y-1">
-              <Label>Adjustment Type</Label>
-              <Select
-                value={adjType}
-                onValueChange={(v) => {
-                  if (v === "ADD" || v === "REMOVE") setAdjType(v);
-                }}
-              >
-                <SelectTrigger aria-label="Adjustment Type">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ADD">Add Stock (+)</SelectItem>
-                  <SelectItem value="REMOVE">Remove Stock (-)</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-
-          {isNewMaterial && (
-            <>
-              <div className="space-y-1">
-                <Label>Material Label / Name</Label>
-                <Input
-                  value={adjMaterialLabel}
-                  onChange={(e) => setAdjMaterialLabel(e.target.value)}
-                  placeholder="e.g. Local Waste, Floor Sweep..."
-                />
-              </div>
-              <div className="space-y-1">
-                <Label>Supplier (optional)</Label>
-                <Select value={adjSupplierId} onValueChange={setAdjSupplierId}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select supplier..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">None / Manual</SelectItem>
-                    {factorySuppliers?.map((s) => (
-                      <SelectItem key={s.id} value={s.id.toString()}>
-                        {s.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </>
-          )}
+          <div className="space-y-1">
+            <Label>Adjustment Type</Label>
+            <Select
+              value={adjType}
+              onValueChange={(v) => {
+                if (v === "ADD" || v === "REMOVE") setAdjType(v);
+              }}
+            >
+              <SelectTrigger aria-label="Adjustment Type">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ADD">Add Stock (+)</SelectItem>
+                <SelectItem value="REMOVE">Remove Stock (-)</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
 
           <div className="space-y-1">
             <Label>Date</Label>
@@ -179,7 +135,7 @@ export function StockAdjustmentDialog({
               Cancel
             </Button>
             <Button
-              onClick={() => wrapAdminAction(handleSubmit, isNewMaterial ? "Add Material" : "Adjust Stock")}
+              onClick={() => wrapAdminAction(handleSubmit, "Adjust Stock")}
               disabled={createAdjustmentMutation.isPending}
             >
               {createAdjustmentMutation.isPending ? "Saving..." : "Save Adjustment"}

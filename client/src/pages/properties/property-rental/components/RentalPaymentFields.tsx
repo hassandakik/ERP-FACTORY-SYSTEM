@@ -3,11 +3,9 @@
  *
  * Extracted from PropertyRentalPage.tsx during the Phase 4 god-file split.
  */
+import { LabelledInput, LabelledNumericInput, LabelledTextarea } from "@/components/ui/labelled-input";
 import { API } from "@/lib/api/endpoints";
-import { Input } from "@/components/ui/input";
-import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import type { CashAccount, Contract, LedgerRow } from "../types";
 import { CURRENCIES, MONTH_NAMES, buildPaymentAllocations, fmtMoneyCurrency } from "../utils";
@@ -94,14 +92,14 @@ export function RentalPaymentFields({
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div>
-        <Label>
-          {apiBase === API.properties.rental.path
-            ? "Received into (Properties account)"
-            : outgoing
-              ? "Pay from"
-              : "Account"}
-        </Label>
         <AccountSearchSelect
+          label={
+            apiBase === API.properties.rental.path
+              ? "Received into (Properties account)"
+              : outgoing
+                ? "Pay from"
+                : "Account"
+          }
           accounts={cashAccounts}
           value={form.cashAccountId}
           onChange={(v) => setForm((f) => ({ ...f, cashAccountId: v }))}
@@ -109,15 +107,14 @@ export function RentalPaymentFields({
           testId={`select-${testIdPrefix}-cash-box`}
         />
       </div>
-      <div>
-        <Label>Payment Date</Label>
-        <Input
-          type="date"
-          value={form.paymentDate}
-          onChange={(e) => setForm((f) => ({ ...f, paymentDate: e.target.value }))}
-          data-testid={`input-${testIdPrefix}-payment-date`}
-        />
-      </div>
+      <LabelledInput
+        label="Payment Date"
+        wrapperClassName=""
+        type="date"
+        value={form.paymentDate}
+        onChange={(e) => setForm((f) => ({ ...f, paymentDate: e.target.value }))}
+        data-testid={`input-${testIdPrefix}-payment-date`}
+      />
       <RentalAmountFields
         form={form}
         setForm={setForm}
@@ -125,15 +122,14 @@ export function RentalPaymentFields({
         outgoing={outgoing}
         contract={contract}
       />
-      <div className="sm:col-span-2">
-        <Label>Notes</Label>
-        <Textarea
-          rows={2}
-          value={form.notes}
-          onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
-          data-testid={`input-${testIdPrefix}-payment-notes`}
-        />
-      </div>
+      <LabelledTextarea
+        label="Notes"
+        wrapperClassName="sm:col-span-2"
+        rows={2}
+        value={form.notes}
+        onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
+        data-testid={`input-${testIdPrefix}-payment-notes`}
+      />
       <ScheduleRentalPayment
         form={form}
         scheduleFuturePayment={scheduleFuturePayment}
@@ -175,28 +171,28 @@ function RentalAmountFields({
           </SelectContent>
         </Select>
       </div>
-      <div>
-        <Label>
-          {outgoing ? "Amount Paid" : "Amount Received"} ({form.currency})
-        </Label>
-        <NumericInput
-          step={form.currency === "CFA" ? "1" : "0.01"}
-          value={form.amount}
-          onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))}
-          data-testid={`input-${testIdPrefix}-payment-amount`}
-        />
-      </div>
+      <LabelledNumericInput
+        label={
+          <>
+            {outgoing ? "Amount Paid" : "Amount Received"} ({form.currency})
+          </>
+        }
+        wrapperClassName=""
+        step={form.currency === "CFA" ? "1" : "0.01"}
+        value={form.amount}
+        onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))}
+        data-testid={`input-${testIdPrefix}-payment-amount`}
+      />
       {form.currency !== "USD" && !outgoing && (
-        <div>
-          <Label>Exchange Rate (1 USD = ? {form.currency})</Label>
-          <NumericInput
-            step="0.000001"
-            min="0"
-            value={form.exchangeRate}
-            onChange={(e) => setForm((f) => ({ ...f, exchangeRate: e.target.value }))}
-            data-testid={`input-${testIdPrefix}-exchange-rate`}
-          />
-        </div>
+        <LabelledNumericInput
+          label={<>Exchange Rate (1 USD = ? {form.currency})</>}
+          wrapperClassName=""
+          step="0.000001"
+          min="0"
+          value={form.exchangeRate}
+          onChange={(e) => setForm((f) => ({ ...f, exchangeRate: e.target.value }))}
+          data-testid={`input-${testIdPrefix}-exchange-rate`}
+        />
       )}
     </>
   );

@@ -83,13 +83,5 @@ export function createStockEntryHistoryGroupBaleHelpers({
     return groupBaleQueries.get(groupKey(group))?.isLoading ?? false;
   }
 
-  async function fetchGroupsWithBales(): Promise<GroupRow[]> {
-    const fullParams = new URLSearchParams(params);
-    fullParams.delete("lite");
-    fullParams.delete("page");
-    fullParams.delete("limit");
-    return fetchAllStockEntryHistoryPages(fullParams);
-  }
-
-  return { getGroupBales, resolveGroupBaleIds, isGroupBalesLoading, fetchGroupsWithBales };
+  return { getGroupBales, resolveGroupBaleIds, isGroupBalesLoading };
 }
