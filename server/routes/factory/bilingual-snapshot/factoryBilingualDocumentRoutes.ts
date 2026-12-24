@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import type { Express, Request, Response } from "express";
 import { and, eq } from "drizzle-orm";
@@ -30,7 +31,7 @@ import {
 } from "../../../services/factoryDocumentLanguage";
 
 function companyIdFrom(req: Request): number | null {
-  const value = Number(req.session?.factoryCompanyId ?? req.session?.currentCompanyId);
+  const value = Number(resolveActiveCompanyId(req));
   return Number.isSafeInteger(value) && value > 0 ? value : null;
 }
 

@@ -9,10 +9,10 @@
  * period locks, internal sales/expenses and investment/equity eliminations
  * have been reviewed. Do not conflate this GL report with Group Net Position.
  */
+import { moneyString } from "../../../lib/money";
 import {
   loadConsolidationMemberBalances,
   decimal,
-  money,
   type ConsolidatedRow,
   type ConsolidatedCompany,
   type ConsolidationMemberScope,
@@ -133,29 +133,29 @@ export async function consolidatedAccountingReport(input: {
     pairs,
     eliminations: retained,
     totals: {
-      grossDebitUsd: money(gross.debit),
-      grossCreditUsd: money(gross.credit),
-      grossUnbalancedUsd: money(gross.debit.minus(gross.credit)),
-      eliminationDebitUsd: money(retained.reduce((n, e) => n.plus(e.amountUsd), decimal(0))),
-      eliminationCreditUsd: money(retained.reduce((n, e) => n.plus(e.amountUsd), decimal(0))),
-      adjustedDebitUsd: money(net.debit),
-      adjustedCreditUsd: money(net.credit),
-      adjustedUnbalancedUsd: money(net.debit.minus(net.credit)),
-      assetsUsd: money(summary.assets),
-      liabilitiesUsd: money(summary.liabilities),
-      equityUsd: money(summary.equity),
-      periodIncomeUsd: money(summary.income),
-      periodCostOfSalesUsd: money(summary.costOfSales),
-      periodOperatingExpensesUsd: money(summary.expenses),
-      periodResultBeforeInternalSalesEliminationUsd: money(
+      grossDebitUsd: moneyString(gross.debit),
+      grossCreditUsd: moneyString(gross.credit),
+      grossUnbalancedUsd: moneyString(gross.debit.minus(gross.credit)),
+      eliminationDebitUsd: moneyString(retained.reduce((n, e) => n.plus(e.amountUsd), decimal(0))),
+      eliminationCreditUsd: moneyString(retained.reduce((n, e) => n.plus(e.amountUsd), decimal(0))),
+      adjustedDebitUsd: moneyString(net.debit),
+      adjustedCreditUsd: moneyString(net.credit),
+      adjustedUnbalancedUsd: moneyString(net.debit.minus(net.credit)),
+      assetsUsd: moneyString(summary.assets),
+      liabilitiesUsd: moneyString(summary.liabilities),
+      equityUsd: moneyString(summary.equity),
+      periodIncomeUsd: moneyString(summary.income),
+      periodCostOfSalesUsd: moneyString(summary.costOfSales),
+      periodOperatingExpensesUsd: moneyString(summary.expenses),
+      periodResultBeforeInternalSalesEliminationUsd: moneyString(
         summary.income.minus(summary.costOfSales).minus(summary.expenses)
       ),
-      unmatchedIntercompanyUsd: money(unmatched),
+      unmatchedIntercompanyUsd: moneyString(unmatched),
     },
     certification: {
       historicalFxResolved: fxReady,
       unknownBalanceRows: unknownRows.length,
-      unknownAmountUsd: money(unresolved),
+      unknownAmountUsd: moneyString(unresolved),
       unpairedOrMismatchedPairs: pairs.filter((p) => p.status !== "matched").length,
       blockedEliminationPairs: blocked,
       bookBalanced: absolute(gross.debit.minus(gross.credit)).lte("0.01"),

@@ -1,4 +1,5 @@
 // Extracted from ./stockValuation.ts
+import { moneyString } from "../../../lib/money";
 import type Decimal from "decimal.js";
 
 export const STOCK_VALUATION_LOCATION_SCOPE = "ALL_NON_DELETED_LOCATIONS" as const;
@@ -68,8 +69,6 @@ export type Accumulator = {
   unitemized: Decimal;
 };
 
-export const money = (value: Decimal) => value.toDecimalPlaces(2).toFixed(2);
-
 export function finish(
   companyId: number,
   asOf: string | null,
@@ -80,19 +79,21 @@ export function finish(
     companyId,
     asOf,
     scope: STOCK_VALUATION_LOCATION_SCOPE,
-    total: money(acc.total),
-    subLedgerTotal: money(acc.total.plus(acc.shortage).plus(acc.shortRow).plus(acc.negative).plus(acc.unitemized)),
-    activeLocationValue: money(acc.active),
-    inactiveLocationValue: money(acc.inactive),
+    total: moneyString(acc.total),
+    subLedgerTotal: moneyString(
+      acc.total.plus(acc.shortage).plus(acc.shortRow).plus(acc.negative).plus(acc.unitemized)
+    ),
+    activeLocationValue: moneyString(acc.active),
+    inactiveLocationValue: moneyString(acc.inactive),
     locations,
     excluded: {
-      baleMirrorValue: money(acc.mirror),
-      deletedLocationValue: money(acc.deleted),
-      shortageValue: money(acc.shortage),
-      shortRowValue: money(acc.shortRow),
-      negativeValue: money(acc.negative),
+      baleMirrorValue: moneyString(acc.mirror),
+      deletedLocationValue: moneyString(acc.deleted),
+      shortageValue: moneyString(acc.shortage),
+      shortRowValue: moneyString(acc.shortRow),
+      negativeValue: moneyString(acc.negative),
       anomalousRows: acc.anomalousRows,
-      unitemizedMovementValue: money(acc.unitemized),
+      unitemizedMovementValue: moneyString(acc.unitemized),
     },
   };
 }

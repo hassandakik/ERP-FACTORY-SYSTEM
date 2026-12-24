@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { cascadeEditError } from "./cascadeEditValidation";
 import { inferBaleGrade } from "@shared/baleArticleCodes";
 import { resolveGradePrefix } from "./cascadeGrade";
@@ -27,7 +28,7 @@ export function registerFactoryProductCascadeRoutes(app: Express) {
     validateRequest(cascadeUpdateInput),
     async (req: Request, res: Response) => {
       try {
-        const resolveCompany = () => req.session.factoryCompanyId || req.session.currentCompanyId;
+        const resolveCompany = () => resolveActiveCompanyId(req);
         const companyId = resolveCompany();
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 

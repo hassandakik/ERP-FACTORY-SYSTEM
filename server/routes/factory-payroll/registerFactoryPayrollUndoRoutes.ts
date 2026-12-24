@@ -1,4 +1,5 @@
 // Extracted from ./update.ts
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import type { Database } from "../../db";
 import type { Express, Request, Response, RequestHandler } from "express";
 import { validateRequest } from "../../lib/validateRequest";
@@ -28,9 +29,7 @@ export function registerFactoryPayrollUndoRoutes(app: Express, requireAuth: Requ
     async (req: Request, res: Response) => {
       try {
         if (!checkFactoryAdmin(req, res)) return;
-        const companyId = req.query.companyId
-          ? parseOptionalId(req.query.companyId)
-          : req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = req.query.companyId ? parseOptionalId(req.query.companyId) : resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const id = parseId(req.params.id);

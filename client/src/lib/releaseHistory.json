@@ -1,5 +1,13 @@
 [
   {
+    "version": "3.43.1",
+    "date": "2026-12-24",
+    "changes": [
+      "Accounting services now share one rule for writing money amounts to the cent. Amounts are unchanged.",
+      "Factory and Properties pages now share one rule for which company a request belongs to. What you see is unchanged."
+    ]
+  },
+  {
     "version": "3.43.0",
     "date": "2026-12-23",
     "changes": [

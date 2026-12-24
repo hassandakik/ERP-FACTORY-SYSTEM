@@ -1,4 +1,5 @@
 // Extracted from ./bulk-and-pricing.ts
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -45,7 +46,7 @@ export function registerProformaBulkAndCatalogPricingRoutes(app: Express) {
     validateRequest(bulkCreateProformaInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const { customerId, name, destination: rawDestination, isActive, lines } = req.body;
@@ -128,7 +129,7 @@ export function registerProformaBulkAndCatalogPricingRoutes(app: Express) {
     validateRequest(replaceProformaLinesInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const { id } = validatedInput(req, replaceProformaLinesInput).params;
@@ -189,7 +190,7 @@ export function registerProformaBulkAndCatalogPricingRoutes(app: Express) {
     validateRequest(applyCatalogPricesInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const { id } = validatedInput(req, applyCatalogPricesInput).params;

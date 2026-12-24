@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { requireAuth } from "../../../../auth";
 import { getExportPriceVisibility } from "../../../../helpers/exportVisibility";
@@ -14,7 +15,7 @@ import { getSessionUserId } from "../../../../lib/requestContext";
 
 async function exportInvoiceExcel(req: Request, res: Response) {
   try {
-    const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+    const companyId = resolveActiveCompanyId(req);
     if (!companyId) return res.status(400).json({ message: "No company selected" });
 
     const orderId = parseId(req.params.id);

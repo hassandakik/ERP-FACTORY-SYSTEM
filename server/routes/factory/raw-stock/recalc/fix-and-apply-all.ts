@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { requireSessionUserId } from "../../../../lib/sessionUser";
 import { getErrorMessage } from "../../../../lib/httpHandlers";
@@ -46,7 +47,7 @@ export function registerRawStockRecalcApplyAllRoutes(app: Express) {
     requireRole(...ADMIN_ROLES),
     validateRequest(recalcFixSourceMismatchesInput),
     async (req: Request, res: Response) => {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       // DEFECT 13 FIX: Supplier-priced source rows must be corrected through Historical
       // Replay (timeline-based rates), not this endpoint (container rate). Route 410.
@@ -69,7 +70,7 @@ export function registerRawStockRecalcApplyAllRoutes(app: Express) {
     requireRole(...ADMIN_ROLES),
     validateRequest(recalcApplyAllSafeInput),
     async (req: Request, res: Response) => {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const { confirm, confirmationToken, includeHistoricalContainers, includeCompletedBatches } = req.body;

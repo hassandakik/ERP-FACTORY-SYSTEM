@@ -1,4 +1,5 @@
 // Extracted from ./registerRawStockAdjustmentDeleteRoute.ts
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import type { Express, Request, Response } from "express";
@@ -24,7 +25,7 @@ export function registerRawStockAdjustmentCreateRoute(app: Express) {
     validateRequest(createAdjustmentInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const { type, kg, costPerKg, currencyCode, supplierId, materialLabel, notes, reference, date, createVoucher } =
           req.body;

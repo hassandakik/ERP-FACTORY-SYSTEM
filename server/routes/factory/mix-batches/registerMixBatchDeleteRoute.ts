@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { hasMixDeletionDependencies } from "../../../services/factory/hasMixDeletionDependencies";
 // Extracted from ./finalize-delete.ts
 import type { Express, Request, Response } from "express";
@@ -28,7 +29,7 @@ export function registerMixBatchDeleteRoute(app: Express) {
     validateRequest(deleteMixBatchInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const id = parseId(req.params.id);

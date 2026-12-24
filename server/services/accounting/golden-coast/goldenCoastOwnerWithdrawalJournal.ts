@@ -1,3 +1,4 @@
+import { moneyString } from "../../../lib/money";
 import Decimal from "decimal.js";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { ledgerAccounts } from "@shared/schema";
@@ -24,10 +25,6 @@ export type GoldenCoastOwnerWithdrawalTransform = {
   hassanEquityAccountId?: number;
   clearingAccountId?: number;
 };
-
-function money(value: Decimal): string {
-  return value.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2);
-}
 
 function decimalAmount(value: unknown): Decimal | null {
   try {
@@ -158,7 +155,8 @@ export async function matchGoldenCoastOwnerWithdrawalJournal(input: {
   entries: ManualJournalEntryLike[];
 }): Promise<GoldenCoastOwnerWithdrawalMatch | null> {
   const { companyId, entries } = input;
-  const matchesIntegerCompanyIdEntries = () => !Number.isInteger(companyId) || companyId <= 0 || !Array.isArray(entries) || entries.length !== 2;
+  const matchesIntegerCompanyIdEntries = () =>
+    !Number.isInteger(companyId) || companyId <= 0 || !Array.isArray(entries) || entries.length !== 2;
   if (matchesIntegerCompanyIdEntries()) {
     return null;
   }
@@ -202,7 +200,7 @@ export async function matchGoldenCoastOwnerWithdrawalJournal(input: {
   if (!gcAmount || !hassanAmount || !gcAmount.gt(0) || !gcAmount.eq(hassanAmount)) return null;
 
   return {
-    amountUsd: money(gcAmount),
+    amountUsd: moneyString(gcAmount),
     gcSalesCashAccountId: Number(gcSalesCash.id),
     hassanEquityAccountId: Number(hassanEquity.id),
     gcEntry,
@@ -212,7 +210,7 @@ export async function matchGoldenCoastOwnerWithdrawalJournal(input: {
 
 /** The template's lines for a match, for the user to confirm (no account is created). */
 export function goldenCoastOwnerWithdrawalTemplatePreview(match: GoldenCoastOwnerWithdrawalMatch) {
-  const clearingAmount = money(new Decimal(match.amountUsd).times(2));
+  const clearingAmount = moneyString(new Decimal(match.amountUsd).times(2));
   return [
     { type: "DR" as const, accountId: match.hassanEquityAccountId, amount: match.amountUsd },
     { type: "DR" as const, accountId: match.gcSalesCashAccountId, amount: match.amountUsd },
@@ -228,7 +226,7 @@ export async function applyGoldenCoastOwnerWithdrawalTemplate(
   const { gcEntry, hassanEntry } = match;
   const clearing = await ensureClearingAccount(companyId);
   const amountUsd = match.amountUsd;
-  const clearingAmountUsd = money(new Decimal(amountUsd).times(2));
+  const clearingAmountUsd = moneyString(new Decimal(amountUsd).times(2));
   const narration = gcEntry.narration || hassanEntry.narration || "Golden Coast owner withdrawal";
 
   return {

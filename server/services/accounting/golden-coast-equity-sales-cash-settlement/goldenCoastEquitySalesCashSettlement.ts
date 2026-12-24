@@ -1,3 +1,4 @@
+import { moneyString } from "../../../lib/money";
 import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
@@ -7,7 +8,6 @@ import { GOLDEN_COAST_CUTOVER_DATE } from "../golden-coast/goldenCoastCutoverFif
 import {
   GOLDEN_COAST_EQUITY_SALES_CASH_CONFIRMATION,
   GoldenCoastEquitySalesCashError,
-  money,
   positiveMoney,
   balanceMoney,
   type GoldenCoastEquitySalesCashInput,
@@ -134,7 +134,7 @@ export function parseGoldenCoastEquitySalesCashInput(input: {
   return {
     companyId,
     settlementDate: settlementDate(raw.settlementDate),
-    amountUsd: money(positiveMoney(raw.amountUsd, "amountUsd")),
+    amountUsd: moneyString(positiveMoney(raw.amountUsd, "amountUsd")),
     clientRequestId: clientRequestId(raw.clientRequestId),
     reference: optionalText(raw.reference, "reference", 200),
     reason,
@@ -155,7 +155,7 @@ export function parseGoldenCoastEquitySalesCashInput(input: {
  * Pure so the rule can be tested directly rather than inferred from the route.
  */
 export function conservativeCreditBalanceUsd(datedUsd: string | number, allPostedUsd: string | number): string {
-  return money(Decimal.min(balanceMoney(datedUsd, "datedUsd"), balanceMoney(allPostedUsd, "allPostedUsd")));
+  return moneyString(Decimal.min(balanceMoney(datedUsd, "datedUsd"), balanceMoney(allPostedUsd, "allPostedUsd")));
 }
 
 function accountIds(accounts: GoldenCoastEquitySalesCashAccounts): GoldenCoastEquitySalesCashAccounts {
@@ -183,7 +183,7 @@ export function goldenCoastEquitySalesCashDigest(input: {
       JSON.stringify({
         companyId: input.settlement.companyId,
         settlementDate: input.settlement.settlementDate,
-        amountUsd: money(positiveMoney(input.settlement.amountUsd, "amountUsd")),
+        amountUsd: moneyString(positiveMoney(input.settlement.amountUsd, "amountUsd")),
         clientRequestId: input.settlement.clientRequestId,
         reference: input.settlement.reference,
         reason: input.settlement.reason,

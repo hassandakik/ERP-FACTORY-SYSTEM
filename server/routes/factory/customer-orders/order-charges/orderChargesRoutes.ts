@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import { getClientDate } from "../../../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../../db";
@@ -46,7 +47,7 @@ export function registerOrderChargesRoutes(app: Express) {
     validateRequest(updateChargeInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const { id: orderId, chargeId } = validatedInput(req, updateChargeInput).params;
@@ -159,7 +160,7 @@ export function registerOrderChargesRoutes(app: Express) {
     validateRequest(deleteChargeInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const { id: orderId, chargeId } = validatedInput(req, deleteChargeInput).params;

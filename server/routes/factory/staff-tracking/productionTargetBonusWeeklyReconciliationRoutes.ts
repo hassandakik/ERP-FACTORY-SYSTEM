@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { requireAuth } from "../../../auth";
@@ -24,7 +25,7 @@ function withinReconciliationRange(start: string, end: string): boolean {
 function readReconciliationRequest(req: Request): ReconciliationRequest {
   if (!["Admin", "Owner"].includes(String(req.session.currentRole || req.user?.role || "")))
     return { ok: false, status: 403, body: apiError("ADMIN_OR_OWNER_REQUIRED") };
-  const companyId = Number(req.session.factoryCompanyId || req.session.currentCompanyId);
+  const companyId = Number(resolveActiveCompanyId(req));
   if (!Number.isSafeInteger(companyId) || companyId <= 0)
     return { ok: false, status: 400, body: apiError("FACTORY_COMPANY_REQUIRED") };
   const start = req.query.start,

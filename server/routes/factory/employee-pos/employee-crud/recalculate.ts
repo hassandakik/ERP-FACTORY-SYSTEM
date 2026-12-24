@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import { hasRolePermissionIgnoringCase } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../../lib/httpHandlers";
@@ -40,7 +41,7 @@ export function registerFactoryEmployeeRecalculateRoutes(app: Express) {
     validateRequest(recalculateAllInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const role = (req.session.currentRole || req.session.role || "").toLowerCase();
@@ -102,7 +103,7 @@ export function registerFactoryEmployeeRecalculateRoutes(app: Express) {
     validateRequest(recalculateOneInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const empId = parseInt(req.params.id);
 
