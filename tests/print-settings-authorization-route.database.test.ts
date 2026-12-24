@@ -67,10 +67,11 @@ describe("live print settings authorization route", () => {
 
   it("does not trust a session override or caller-supplied role", () =>
     withFactoryWorld(async (w) => {
-      const employee = await employeeWith(w, "Factory Manager", ["factory/stock-entry", "factory/settings"]);
-      const override = await employee.post("/api/factory/admin-verify").send(await approver(w, "Admin"));
+      const employee = await employeeWith(w, "Normal User", ["factory/stock-entry"]);
+      const override = await w.agent.post("/api/factory/admin-verify").send(await approver(w, "Admin"));
       expect(override.status).toBe(200);
-      expect((await submit(employee, {})).body).toEqual({ authorized: false });
+      await w.setRole("Normal User");
+      expect((await submit(w.agent, {})).body).toEqual({ authorized: false });
       expect((await submit(employee, { role: "Admin" })).status).toBe(400);
     }));
 

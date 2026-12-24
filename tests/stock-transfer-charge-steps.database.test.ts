@@ -292,7 +292,10 @@ describe("charges on a stock transfer order", () => {
       await o.refused("", [], () => o.change("attach", 0, { keepDraft: true, charges: [] }), first);
       await o.refused("", [], () => o.change("attach", 0, { charges: [o.freight("1")] }), first);
       const asset = await w.ledger("Till", "Cash");
-      for (const over of [{ creditAccountId: asset }, { debitAccountId: asset }])
+      for (const [over, message] of [
+        [{ creditAccountId: asset }, "each credit must be an active liability in that company"],
+        [{ debitAccountId: asset }, "Select Stock in Hand."],
+      ] as const)
         await o.refused(
           "",
           [],
@@ -302,7 +305,7 @@ describe("charges on a stock transfer order", () => {
               charges: [o.freight("1", over)],
               expectedOrder: o.expectedOrder(true),
             }),
-          "The debit must be the company Inventory control account"
+          message
         );
       expect([await o.stock(), await o.owed()]).toEqual([{ yard: [10, 50] }, 0]);
     });

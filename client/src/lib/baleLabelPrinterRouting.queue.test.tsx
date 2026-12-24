@@ -2,35 +2,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { routeBaleLabelJobs, type LabelPrintJob } from "./baleLabelPrinterRouting";
 import { setLabelBannerCompanyScope } from "./labelBannerCompanyState";
-import { type LabelPdfPrintRequest } from "./zebraPrint";
+import * as baleLabelPdf from "./baleLabelPdf";
+import * as printWindow from "./baleLabelPrintWindow";
+import * as labelHtmlHelpers from "./labelHtmlHelpers";
+import * as zebraPrint from "./zebraPrint";
 
-const mocks = vi.hoisted(() => ({
-  validate: vi.fn(async (_names: string[]) => undefined),
-  build: vi.fn(async (html: string) => html),
-  submit: vi.fn(async (requests: LabelPdfPrintRequest[]) =>
-    Promise.allSettled(
-      requests.map(async (request) => {
-        request.beforeSend?.();
-      })
-    )
-  ),
-  writeSingle: vi.fn(),
-  writePair: vi.fn((paper: Window | null, sticker: Window | null) => !!(paper || sticker)),
-  mapping: { paper: "HP", sticker: "Zebra" },
-  mode: true,
-}));
-vi.mock("./zebraPrint", () => ({
-  getAssignedPrinter: (role: "paper" | "sticker") => mocks.mapping[role],
-  isDualPrinterMode: () => mocks.mode,
-  validateDualPrinters: mocks.validate,
-  printLabelPdfs: mocks.submit,
-}));
-vi.mock("./labelHtmlHelpers", () => ({ ensureLabelDesignSlotsForPrint: async () => undefined }));
-vi.mock("./baleLabelPdf", () => ({ buildBaleLabelPdf: mocks.build }));
-vi.mock("./baleLabelPrintWindow", () => ({
-  writeBaleLabelPair: mocks.writePair,
-  writeBaleLabelWindow: mocks.writeSingle,
-}));
+const mocks = {
+  validate: vi.spyOn(zebraPrint, "validateDualPrinters"),
+  build: vi.spyOn(baleLabelPdf, "buildBaleLabelPdf"),
+  submit: vi.spyOn(zebraPrint, "printLabelPdfs"),
+  writeSingle: vi.spyOn(printWindow, "writeBaleLabelWindow"),
+  writePair: vi.spyOn(printWindow, "writeBaleLabelPair"),
+};
 
 const jobs = (id: number): LabelPrintJob[] => [
   { format: "A4", render: () => id + ":paper" },
@@ -51,10 +34,24 @@ function gate() {
   return { promise, release };
 }
 beforeEach(() => {
-  vi.clearAllMocks();
+  toast.mockClear();
   setLabelBannerCompanyScope(1, 1, false);
-  mocks.mapping = { paper: "HP", sticker: "Zebra" };
-  mocks.mode = true;
+  vi.spyOn(zebraPrint, "getAssignedPrinter").mockImplementation((role) => (role === "paper" ? "HP" : "Zebra"));
+  vi.spyOn(zebraPrint, "isDualPrinterMode").mockReturnValue(true);
+  vi.spyOn(labelHtmlHelpers, "ensureLabelDesignSlotsForPrint").mockResolvedValue(undefined);
+  mocks.validate = vi.spyOn(zebraPrint, "validateDualPrinters").mockResolvedValue(undefined);
+  mocks.build = vi.spyOn(baleLabelPdf, "buildBaleLabelPdf").mockImplementation(async (html) => html);
+  mocks.submit = vi.spyOn(zebraPrint, "printLabelPdfs").mockImplementation((requests) =>
+    Promise.allSettled(
+      requests.map(async (request) => {
+        request.beforeSend?.();
+      })
+    )
+  );
+  mocks.writeSingle = vi.spyOn(printWindow, "writeBaleLabelWindow").mockReturnValue(undefined);
+  mocks.writePair = vi
+    .spyOn(printWindow, "writeBaleLabelPair")
+    .mockImplementation((paper, sticker) => !!(paper || sticker));
 });
 afterEach(() => {
   setLabelBannerCompanyScope(null, 2, false);
