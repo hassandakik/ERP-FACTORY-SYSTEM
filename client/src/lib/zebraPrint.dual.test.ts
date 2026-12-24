@@ -94,12 +94,12 @@ describe("QZ SHA256-to-RSA signature flow", () => {
     expect(qz.configs.create).toHaveBeenNthCalledWith(
       1,
       "HP",
-      expect.objectContaining({ size: { width: 210, height: 297 }, scaleContent: false })
+      expect.objectContaining({ size: { width: 210, height: 297 }, scaleContent: true, rasterize: false, orientation: "portrait" })
     );
     expect(qz.configs.create).toHaveBeenNthCalledWith(
       2,
       "Zebra",
-      expect.objectContaining({ size: { width: 76.2, height: 50.038 }, scaleContent: false })
+      expect.objectContaining({ size: { width: 76.2, height: 50.038 }, scaleContent: true, rasterize: false, orientation: "portrait" })
     );
     expect(qz.print).toHaveBeenCalledTimes(2);
     expect(signed.length).toBeGreaterThanOrEqual(3);
