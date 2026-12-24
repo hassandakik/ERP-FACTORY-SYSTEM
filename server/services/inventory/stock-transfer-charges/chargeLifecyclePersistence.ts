@@ -2,7 +2,8 @@ import { and, eq } from "drizzle-orm";
 import { stockTransferVouchers } from "@shared/schema";
 import { db } from "../../../db";
 import { stockChargeState } from "../stockTransferChargeLifecycleState";
-import { changeStockTransferChargeLifecycleTx, type LifecycleInput } from "./stockTransferChargeLifecycle";
+import type { LifecycleInput } from "./chargedOrder";
+import { changeStockTransferChargeLifecycleTx } from "./stockTransferChargeLifecycle";
 
 export function changeStockTransferChargeLifecycle(input: LifecycleInput) {
   return db.transaction((tx) => changeStockTransferChargeLifecycleTx(tx, input));

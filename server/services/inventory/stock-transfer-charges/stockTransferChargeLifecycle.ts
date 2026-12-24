@@ -1,5 +1,5 @@
 import { suspendChargeJournals } from "./suspendChargeJournals";
-import { and, eq, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { auditLog, companies, stockTransferVouchers, vouchers } from "@shared/schema";
 import type { DbTransaction } from "../../../db";
 import { HttpError } from "../../../lib/httpError";
