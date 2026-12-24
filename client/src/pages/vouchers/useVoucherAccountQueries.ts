@@ -28,7 +28,6 @@ export interface UseVoucherQueriesProps {
 export function useVoucherAccountQueries({
   selectedCompany,
   isFactoryCompany,
-  isPropertiesCompany,
   voucherIdToEdit,
   accountPickersNeeded,
   activeTab,
@@ -108,7 +107,7 @@ export function useVoucherAccountQueries({
   });
   const buildUseQueryInput = () => ({
     queryKey: [API.suppliers.list.path, selectedCompany?.id],
-    enabled: loadVoucherAccountData && accountPickersNeeded && !!selectedCompany && !isPropertiesCompany,
+    enabled: loadVoucherAccountData && accountPickersNeeded && !!selectedCompany,
     staleTime: 5 * 60 * 1000,
   });
   const { data: suppliers = [], isFetched: suppliersFetched } = useQuery<Supplier[]>(buildUseQueryInput());
