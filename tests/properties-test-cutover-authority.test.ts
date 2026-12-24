@@ -212,7 +212,12 @@ describe("Committed production historical receipt authority", () => {
       expect(hasCommittedHistoricalLifecycleAuthority(tx, linked.id)).toBe(false);
       await expect(run(await transaction(productionIdentity), { ...owner, actorRole: "Admin" })).rejects.toThrow();
       await expect(run(await transaction(productionIdentity), { ...owner, initiatingCompanyId: 1 })).rejects.toThrow();
-      await expect(run(await transaction(productionIdentity), owner, trade)).rejects.toThrow(/Lubumbashi/);
+      const otherPair = await transaction(productionIdentity);
+      await expect(
+        runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(13, [9], "authorized-companies"), () =>
+          withCommittedHistoricalLifecycleTx(otherPair, trade, owner, "initial-freight", work)
+        )
+      ).rejects.toThrow(/Lubumbashi/);
       await expect(run(await transaction(productionIdentity, false))).rejects.toThrow();
       await expect(run(await transaction(productionIdentity, true, false))).rejects.toThrow();
       await expect(run(await transaction({ ...productionIdentity, rlsRole: false }))).rejects.toThrow();
