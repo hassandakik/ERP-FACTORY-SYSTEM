@@ -19,7 +19,6 @@ import { shouldShowFactoryVoucherTab } from "./factoryVoucherPolicy";
 
 export interface VoucherWorkspaceShell {
   isPOS: boolean;
-  posLocationId: number | null | undefined;
   appMode: AppMode;
   isFactoryMode: boolean;
   modePrefix: string;
@@ -118,7 +117,6 @@ export function useVoucherWorkspaceShell(posUser: VouchersProps["posUser"]): Vou
 
   return {
     isPOS,
-    posLocationId: posUser?.assignedLocationId,
     appMode,
     isFactoryMode,
     modePrefix,

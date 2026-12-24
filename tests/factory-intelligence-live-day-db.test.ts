@@ -5,6 +5,8 @@ import { INTELLIGENCE_FEATURE_KEYS, normalizeSwitches } from "@shared/factoryInt
 import type { IntelligenceReport, OwnerDashboardReport } from "@shared/factoryIntelligence/report";
 import { dec } from "../server/services/factory-intelligence/decimal";
 import { classifyExpense, type ExpenseSuggestion } from "../server/services/factory-intelligence/expenseSetup";
+import { UNASSIGNED } from "../server/services/factory-intelligence/baleSql";
+import { report as buildReport } from "../server/services/factory-intelligence/reportBuilder";
 import { deadStockHeadline, productionHeadline } from "../server/services/factory-intelligence/headlines";
 import {
   comparisonName,
@@ -158,10 +160,34 @@ describe("before anything is configured", () => {
     expect(report.tables.map((table) => table.id)).not.toContain("week");
   });
 
-  it("names the breakdowns nobody records instead of showing them", async () => {
+  it("names the breakdowns nobody records instead of showing them", () => {
+    const breakdown = (id: string, label: string) => ({
+      id,
+      title: id,
+      columns: [{ id: "label", label, kind: "text" as const }],
+      rows: [{ key: "1", label: id === "grade" ? "A" : UNASSIGNED }],
+    });
+    const shown = buildReport(wednesday(), "expected-actual", {
+      kpis: [],
+      charts: [],
+      tables: [breakdown("machine", "Machine"), breakdown("grade", "Grade")],
+    });
+    expect(shown.notRecorded).toEqual(["machine"]);
+    expect(shown.tables.map((table) => table.id)).toEqual(["grade"]);
+  });
+
+  it("lists every item once, with its category and the bales of each worker", async () => {
     const report = await read("expected-actual", MARCH);
-    expect(report.notRecorded).toContain("machine");
-    expect(report.tables.map((table) => table.id)).not.toContain("machine");
+    const items = report.tables.find((table) => table.id === "item");
+    expect(items?.columns.slice(0, 3).map((column) => column.label)).toEqual(["Item", "Category", "Worker (bales)"]);
+    const keys = items?.rows.map((row) => row.key) ?? [];
+    expect(keys.length).toBeGreaterThan(0);
+    expect(new Set(keys).size).toBe(keys.length);
+    for (const row of items?.rows ?? []) {
+      const counted = [...String(row.workers ?? "").matchAll(/\((\d+)\)/g)].reduce((sum, [, n]) => sum + Number(n), 0);
+      expect(counted).toBe(Number(row.actual_bales));
+    }
+    expect(report.tables.map((table) => table.id)).not.toContain("worker");
   });
 
   it("plans for every company the reader can open, and for none they cannot", async () => {

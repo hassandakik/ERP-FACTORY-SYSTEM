@@ -3,7 +3,8 @@
     "version": "3.45.5",
     "date": "2026-12-24",
     "changes": [
-      "The Christmas header keeps its colours in the shared palette, so the style checks pass again. Nothing looks different."
+      "The Christmas header keeps its colours in the shared palette, so the style checks pass again. Nothing looks different.",
+      "The automatic tests follow the newest label, chatbot, linked trade and production pages, and the required test coverage is higher."
     ]
   },
   {

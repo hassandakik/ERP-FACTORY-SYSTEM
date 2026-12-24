@@ -22,7 +22,6 @@ export interface UseVoucherQueriesProps {
   accountPickersNeeded: boolean;
   activeTab: string;
   isPOS: boolean;
-  posLocationId?: number | null;
 }
 
 export function useVoucherAccountQueries({
@@ -32,7 +31,6 @@ export function useVoucherAccountQueries({
   accountPickersNeeded,
   activeTab,
   isPOS,
-  posLocationId,
 }: Pick<
   UseVoucherQueriesProps,
   | "selectedCompany"
@@ -42,7 +40,6 @@ export function useVoucherAccountQueries({
   | "accountPickersNeeded"
   | "activeTab"
   | "isPOS"
-  | "posLocationId"
 >) {
   const queryClient = useQueryClient();
   const [liveAccountSearch, setLiveAccountSearch] = useState("");
@@ -141,9 +138,6 @@ export function useVoucherAccountQueries({
     enabled: needsStockData,
   });
 
-  const posLocation = isPOS && posLocationId ? locations.find((l) => l.id === posLocationId) : null;
-  const posLocationName = posLocation?.name || "";
-
   const { data: myLocations = [] } = useQuery<{ id: number; name: string }[]>({
     queryKey: ["/api/my-locations"],
     enabled: isPOS,
@@ -174,8 +168,6 @@ export function useVoucherAccountQueries({
     customersFetched,
     stockItems,
     locations,
-    posLocation,
-    posLocationName,
     myLocations,
     employees,
   };

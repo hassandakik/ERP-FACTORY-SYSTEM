@@ -11,6 +11,7 @@ const status = {
   providerName: "Gemini",
   selectedProvider: "gemini",
   isAdminOrOwner: true,
+  canChangeProvider: true,
 };
 const message = (id: number, over: object = {}) => ({
   id,
