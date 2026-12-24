@@ -83,28 +83,6 @@ export function profitHeadline(
   };
 }
 
-export function laborHeadline(
-  context: ReportContext,
-  perKg: Amount,
-  previousPerKg: Amount,
-  previous: Dates | null
-): ReportHeadline {
-  const change = minus(perKg, previousPerKg);
-  return {
-    ...(change === null || change.isZero()
-      ? {}
-      : { tone: change.isNegative() ? ("good" as const) : ("warn" as const) }),
-    label: "Labor in every KG",
-    value: cell(perKg, "rate"),
-    kind: "rate",
-    text: sentence([
-      perKg === null ? "Nothing was produced to divide the labor by" : null,
-      against(context, perKg, previousPerKg, previous),
-      dayInProgress(context) ? "Today's pay is counted up to this minute" : null,
-    ]),
-  };
-}
-
 export function agingHeadline(total: { bales: string; over90: string; oldest: string | null }): ReportHeadline {
   const old = dec(total.over90);
   const share = ratio(old.times(100), dec(total.bales));

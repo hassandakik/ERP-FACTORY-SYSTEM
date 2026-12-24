@@ -1,5 +1,5 @@
 /**
- * The nine Factory owner-intelligence features. Each one is read-only analysis
+ * The eight Factory owner-intelligence features. Each one is read-only analysis
  * with its own switch, page key and API path segment; every switch starts OFF.
  */
 export const INTELLIGENCE_API_BASE = "/api/factory/intelligence-suite";
@@ -14,7 +14,6 @@ export const INTELLIGENCE_FEATURE_KEYS = [
   "live-profit",
   "expected-actual",
   "price-simulator",
-  "labor-cost",
   "stock-aging",
   "dead-stock",
   "production-planning",
@@ -41,7 +40,7 @@ function feature(
   parts: Pick<IntelligenceFeature, "label" | "flag" | "needsCosts" | "description"> & { route?: string }
 ): IntelligenceFeature {
   const { route = `/factory/intelligence/${key}`, ...rest } = parts;
-  return { key, ...rest, route, pageKey: route.slice(1), needsSelling: parts.needsCosts && key !== "labor-cost" };
+  return { key, ...rest, route, pageKey: route.slice(1), needsSelling: parts.needsCosts };
 }
 
 const FEATURE_BY_KEY: Record<IntelligenceFeatureKey, IntelligenceFeature> = {
@@ -72,12 +71,6 @@ const FEATURE_BY_KEY: Record<IntelligenceFeatureKey, IntelligenceFeature> = {
     flag: "priceSimulatorEnabled",
     needsCosts: true,
     description: "What-if prices, quantities and costs. Results stay in the simulator; actual prices never change.",
-  }),
-  "labor-cost": feature("labor-cost", {
-    label: "Labor Cost per KG",
-    flag: "laborCostPerKgEnabled",
-    needsCosts: true,
-    description: "Accrued and payroll labor cost against KG, bales and hours, by employee, department and period.",
   }),
   "stock-aging": feature("stock-aging", {
     label: "Stock Aging",

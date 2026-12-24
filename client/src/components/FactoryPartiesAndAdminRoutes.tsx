@@ -90,7 +90,6 @@ function ownerIntelligenceRoutes() {
       <Route path="/factory/intelligence/price-simulator">
         {() => <FactoryIntelligenceFeature feature="price-simulator" />}
       </Route>
-      <Route path="/factory/intelligence/labor-cost">{() => <FactoryIntelligenceFeature feature="labor-cost" />}</Route>
       <Route path="/factory/intelligence/stock-aging">
         {() => <FactoryIntelligenceFeature feature="stock-aging" />}
       </Route>

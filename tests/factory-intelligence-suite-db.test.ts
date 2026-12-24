@@ -112,12 +112,13 @@ describe("switches", () => {
     await fx.configure(["owner-dashboard"]);
     const alone = await read("owner-dashboard");
     expect(alone.kpi("kg")).toBe(1500);
-    for (const id of ["profit", "labor", "aging", "dead", "differences"])
+    for (const id of ["profit", "aging", "dead", "differences"])
       expect(alone.kpi(id)).toBeUndefined();
     await everything();
     const full = await read("owner-dashboard");
-    for (const id of ["profit", "labor", "aging", "dead", "differences"])
+    for (const id of ["profit", "aging", "dead", "differences"])
       expect(full.kpi(id)).toBeDefined();
+    expect(full.kpi("labor")).toBeUndefined();
     expect(full.body.alerts.map((alert) => alert.id)).toEqual(
       expect.arrayContaining(["below_target", "missing_prices"])
     );
@@ -132,7 +133,7 @@ describe("permissions", () => {
     body?: unknown
   ) => (await fx.call(who, method, path, body)).status;
 
-  it("gives the eight pages to granted employees only, and the owner dashboard to owners", async () => {
+  it("gives the seven pages to granted employees only, and the owner dashboard to owners", async () => {
     await everything();
     for (const { key } of INTELLIGENCE_FEATURES) {
       const owner = key === "owner-dashboard";
@@ -246,18 +247,6 @@ describe("figures", () => {
     });
   });
 
-  it("gives labor cost per KG from accrued salary, and drills down to the same bales", async () => {
-    const { kpi } = await read("labor-cost");
-    expect(kpi("total")).toBeCloseTo((260 / 31) * 2, 2);
-    expect(kpi("cost_kg")).toBeCloseTo(((260 / 31) * 2) / 1500, 4);
-    const bales = await fx.call<DetailPage>(
-      "owner",
-      "GET",
-      `/labor-cost/details?${MARCH}&worker=${fx.worker}&pageSize=7&page=2`
-    );
-    expect(bales.body).toMatchObject({ total: 30, page: 2, pageSize: 7 });
-    expect(bales.body.rows).toHaveLength(7);
-  });
 
   it("ages stock from the original production date and rebuilds a past day", async () => {
     const march = await read("stock-aging");
@@ -414,7 +403,7 @@ describe("saved work", () => {
   });
 });
 
-it("changes no business record: every other table is identical after using all nine features", async () => {
+it("changes no business record: every other table is identical after using all eight features", async () => {
   await everything();
   const before = await booksDigest();
   for (const key of INTELLIGENCE_FEATURE_KEYS)

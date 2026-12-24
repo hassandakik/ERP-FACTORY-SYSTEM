@@ -97,7 +97,6 @@ export const FACTORY_NAV_ICONS: Record<string, typeof Package> = {
   "factory/intelligence/live-profit": CircleDollarSign,
   "factory/intelligence/expected-actual": Target,
   "factory/intelligence/price-simulator": SlidersHorizontal,
-  "factory/intelligence/labor-cost": HardHat,
   "factory/intelligence/stock-aging": Hourglass,
   "factory/intelligence/dead-stock": PackageX,
   "factory/intelligence/production-planning": CalendarRange,

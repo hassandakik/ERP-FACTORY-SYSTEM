@@ -1,6 +1,6 @@
 # Factory owner intelligence
 
-Nine optional, read-only analysis features inside Factory Mode. Every feature has its own switch at
+Eight optional, read-only analysis features inside Factory Mode. Every feature has its own switch at
 **Factory → Settings → Factory Intelligence** (`/factory/intelligence-settings`), all OFF by default and stored
 per factory company. A switch takes effect at once, without a deployment or environment variable.
 
@@ -23,7 +23,6 @@ per factory company. A switch takes effect at once, without a deployment or envi
 | Live Factory Profit | `/factory/intelligence/live-profit` | `live-profit` |
 | Expected vs Actual Production | `/factory/intelligence/expected-actual` | `expected-actual` |
 | Price Simulator | `/factory/intelligence/price-simulator` | `price-simulator` |
-| Labor Cost per KG | `/factory/intelligence/labor-cost` | `labor-cost` |
 | Stock Aging | `/factory/intelligence/stock-aging` | `stock-aging` |
 | Dead Stock Detection | `/factory/intelligence/dead-stock` | `dead-stock` |
 | Smart Production Planning | `/factory/intelligence/production-planning` | `production-planning` |
@@ -39,10 +38,10 @@ any calculation. Saved settings, layouts and scenarios stay for the next time it
 ## Access
 
 - The Owner Control Dashboard opens for Owners and Developers. An Owner can also allow Admins.
-- The other eight are page permissions that nobody holds by default. Employees with full Factory access do not
+- The other seven are page permissions that nobody holds by default. Employees with full Factory access do not
   receive them either; an administrator grants each page.
-- Reports that need costs or selling prices refuse accounts whose cost or price fields are hidden. Labor,
-  aging, dead stock, targets and reconciliation leave out the hidden amounts instead.
+- Reports that need costs or selling prices refuse accounts whose cost or price fields are hidden.
+  Aging, dead stock, targets and reconciliation leave out the hidden amounts instead.
 - Targets, counts and stock reviews are shared data, so only Owners, Admins and Developers save them.
 - Planning reads destination companies only where the reader has access. Without a saved choice it covers all of those.
 
@@ -83,16 +82,15 @@ any calculation. Saved settings, layouts and scenarios stay for the next time it
 
 | Part | Delivered |
 | --- | --- |
-| Settings | Nine switches, enable all, disable all, reset, per-feature configuration, change history |
+| Settings | Eight switches, enable all, disable all, reset, per-feature configuration, change history |
 | 1 Owner dashboard | KPIs of core and enabled features, hourly and comparison charts, breakdowns, alerts, saved layout |
 | 2 Live profit | Full cost build-up, price basis, comparison with Production Profit, nine breakdowns, trends |
 | 3 Expected vs actual | Existing and analytical targets, time-adjusted expectation, usual yield by category |
 | 4 Price simulator | Scoped changes, cost and currency changes, target margin, saved and compared scenarios |
-| 5 Labor cost | Accrued and payroll basis, by employee, department, machine, day, week and month |
-| 6 Stock aging | Configurable age groups, breakdowns, bale list with history link |
-| 7 Dead stock | Configurable rules, reasons, suggested action, owner confirmation |
-| 8 Planning | Demand, transit, requirements, allocation, schedule, raw mix, items to check, saved plans |
-| 9 Reconciliation | Three flows, valuation lines, ledger comparison, record checks, counts, tolerances |
+| 5 Stock aging | Configurable age groups, breakdowns, bale list with history link |
+| 6 Dead stock | Configurable rules, reasons, suggested action, owner confirmation |
+| 7 Planning | Demand, transit, requirements, allocation, schedule, raw mix, items to check, saved plans |
+| 8 Reconciliation | Three flows, valuation lines, ledger comparison, record checks, counts, tolerances |
 | Shared | Date navigation, drill-down, column filters, Excel, PDF, print, refresh, full screen, phone, dark mode |
 
 ## Rollback

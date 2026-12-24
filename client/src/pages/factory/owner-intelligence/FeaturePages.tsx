@@ -121,14 +121,13 @@ const PAGES: Record<IntelligenceFeatureKey, ComponentType> = {
   "live-profit": LiveProfitPage,
   "expected-actual": plain("expected-actual"),
   "price-simulator": SimulatorPage,
-  "labor-cost": plain("labor-cost"),
   "stock-aging": plain("stock-aging"),
   "dead-stock": DeadStockPage,
   "production-planning": PlanningPage,
   "balance-control": ReconciliationPage,
 };
 
-/** One route component for all nine features; another company starts from its own layout, choices and figures. */
+/** One route component for all eight features; another company starts from its own layout, choices and figures. */
 export default function FeaturePage({ feature }: { feature: IntelligenceFeatureKey }) {
   const { companyId } = useSuiteCompany();
   const Page = PAGES[feature];

@@ -11,7 +11,6 @@ import { dashboardReport } from "../../../services/factory-intelligence/dashboar
 import { deadStockReport } from "../../../services/factory-intelligence/deadStockReport";
 import { detailPage } from "../../../services/factory-intelligence/detailRows";
 import { expectedReport } from "../../../services/factory-intelligence/expectedReport";
-import { laborReport } from "../../../services/factory-intelligence/laborReport";
 import { planningReport } from "../../../services/factory-intelligence/planningReport";
 import { liveProfitReport } from "../../../services/factory-intelligence/profitReport";
 import { reconciliationReport } from "../../../services/factory-intelligence/reconciliationReport";
@@ -74,7 +73,6 @@ const REPORTS: Record<
   "live-profit": liveProfitReport,
   "expected-actual": expectedReport,
   "price-simulator": simulatorReport,
-  "labor-cost": laborReport,
   "stock-aging": agingReport,
   "dead-stock": deadStockReport,
   "balance-control": reconciliationReport,

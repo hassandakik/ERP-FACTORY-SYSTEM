@@ -220,7 +220,6 @@ describe("assumptions per feature", () => {
     await page.user.click(within(sheet).getByRole("switch", { name: "Administrators may open this dashboard" }));
     type("Waste above %", "4", sheet);
     type(/^Raw material below/, "3000", sheet);
-    type(/^Labor per KG above/, "0.2", sheet);
     await finish(page);
     const saved = await savedConfig(page);
     expect(saved.planning).toEqual({
@@ -232,7 +231,7 @@ describe("assumptions per feature", () => {
       capacityKgPerDay: 8000,
     });
     expect(saved.reconciliation).toEqual({ kgTolerance: 2.5, balesTolerance: 1, valueTolerance: 0 });
-    expect(saved.alerts).toEqual({ wastePercent: 4, lowRawKg: 3000, laborPerKg: 0.2 });
+    expect(saved.alerts).toEqual({ wastePercent: 4, lowRawKg: 3000, laborPerKg: null });
     expect(saved.ownerDashboard).toEqual({ allowAdmins: true });
   });
 
@@ -265,7 +264,6 @@ describe("switches and saving", () => {
         "live-profit": true,
         "expected-actual": true,
         "price-simulator": true,
-        "labor-cost": true,
         "stock-aging": true,
         "dead-stock": true,
         "production-planning": true,

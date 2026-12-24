@@ -21,7 +21,6 @@ const SECTIONS: Record<IntelligenceFeatureKey, ComponentType<SectionProps>[]> = 
   "live-profit": [PricingSection, RawCostSection, ExpenseSection, LaborSection],
   "expected-actual": [TargetSection, ScheduleSection],
   "price-simulator": [PricingSection],
-  "labor-cost": [LaborSection],
   "stock-aging": [AgingSection],
   "dead-stock": [DeadStockSection],
   "production-planning": [PlanningSection],
