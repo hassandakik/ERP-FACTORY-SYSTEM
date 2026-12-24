@@ -1,5 +1,14 @@
 [
   {
+    "version": "3.42.3",
+    "date": "2026-12-24",
+    "changes": [
+      "Removing an item from a POS draft through the HMD connector works again.",
+      "Opening a container document whose file is missing now says so instead of downloading a broken file.",
+      "Added automatic checks for factory, retail, import and tracking screens."
+    ]
+  },
+  {
     "version": "3.42.2",
     "date": "2026-12-24",
     "changes": [

@@ -15310,6 +15310,112 @@
         }
       ],
       "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "bf47360750701d4da16b",
+      "path": "tests/factory-stock-query-and-deleted-records.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "s.customer_id",
+          "source": "id of the customer this test inserted.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "7b980b80cc8b43dfbb0b",
+      "path": "tests/production-value-report-and-bale-removal.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "e.ana",
+          "source": "id of the worker this test inserted.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "e36486dd199ca2c98618",
+      "path": "tests/production-value-report-and-bale-removal.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "e.hat",
+          "source": "id of the product this test inserted.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        },
+        {
+          "expression": "w.locationId",
+          "source": "id of the test world's own location.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "9f917efc36a2b5cde691",
+      "path": "tests/production-value-report-and-bale-removal.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "e.hats",
+          "source": "id of the category this test inserted.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "eeb1bf1a43c1b36db027",
+      "path": "tests/production-value-report-and-bale-removal.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "e.hats",
+          "source": "id of the category this test inserted.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        },
+        {
+          "expression": "e.shirts",
+          "source": "id of the category this test inserted.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "f0c0a4229d2a67ec46b3",
+      "path": "tests/retail-stock-count-steps.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "sorted",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "encodeURIComponent(JSON.stringify({ filters: {}, sort: { field, direction } }))",
+          "source": "encoded JSON of literal field and direction arguments at the callers below.",
+          "validation": "Part of the URL query string of an HTTP GET request; the string never reaches a database driver here."
+        }
+      ],
+      "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
     }
   ]
 }
