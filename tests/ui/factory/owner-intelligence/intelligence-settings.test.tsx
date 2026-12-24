@@ -134,7 +134,7 @@ describe("assumptions per feature", () => {
 
   it("production schedule: hours, breaks, working days and holidays", async () => {
     const page = open();
-    const sheet = await configure(page, "break-even");
+    const sheet = await configure(page, "expected-actual");
     type("Starts at", "06:30", sheet);
     type("Starts at", "", sheet);
     type("Ends at", "06:00", sheet);
@@ -151,7 +151,7 @@ describe("assumptions per feature", () => {
     await page.user.click(within(sheet).getAllByRole("button", { name: /^Remove / })[1]);
     await finish(page);
     expect(screen.getByText("The production day must end after it starts.")).toBeVisible();
-    type("Ends at", "16:00", await configure(page, "break-even"));
+    type("Ends at", "16:00", await configure(page, "expected-actual"));
     await finish(page);
     expect((await savedConfig(page)).schedule).toEqual({
       startMinute: 390,
@@ -165,7 +165,7 @@ describe("assumptions per feature", () => {
 
   it("keeps the last working day", async () => {
     const page = open(state({ schedule: { ...DEFAULT_INTELLIGENCE_CONFIG.schedule, workdays: [1] } }));
-    const monday = within(await configure(page, "break-even")).getByRole("checkbox", { name: "Monday" });
+    const monday = within(await configure(page, "expected-actual")).getByRole("checkbox", { name: "Monday" });
     await page.user.click(monday);
     expect(monday).toBeChecked();
   });
@@ -263,7 +263,6 @@ describe("switches and saving", () => {
       switches: normalizeSwitches({
         "owner-dashboard": true,
         "live-profit": true,
-        "break-even": true,
         "expected-actual": true,
         "price-simulator": true,
         "labor-cost": true,

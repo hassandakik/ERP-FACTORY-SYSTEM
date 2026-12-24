@@ -1,5 +1,5 @@
 /**
- * The ten Factory owner-intelligence features. Each one is read-only analysis
+ * The nine Factory owner-intelligence features. Each one is read-only analysis
  * with its own switch, page key and API path segment; every switch starts OFF.
  */
 export const INTELLIGENCE_API_BASE = "/api/factory/intelligence-suite";
@@ -12,7 +12,6 @@ export const OWNER_DASHBOARD_ADMIN_FLAG = "ownerControlDashboardAdmins";
 export const INTELLIGENCE_FEATURE_KEYS = [
   "owner-dashboard",
   "live-profit",
-  "break-even",
   "expected-actual",
   "price-simulator",
   "labor-cost",
@@ -60,12 +59,6 @@ const FEATURE_BY_KEY: Record<IntelligenceFeatureKey, IntelligenceFeature> = {
     needsCosts: true,
     description:
       "Estimated operating profit of production after material, labor, energy, packaging and indirect costs.",
-  }),
-  "break-even": feature("break-even", {
-    label: "Break-even Calculator",
-    flag: "breakEvenCalculatorEnabled",
-    needsCosts: true,
-    description: "The KG and bales needed to cover fixed costs, and when today's production should reach them.",
   }),
   "expected-actual": feature("expected-actual", {
     label: "Expected vs Actual Production",

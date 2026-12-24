@@ -1,10 +1,7 @@
 /** Owner Control Dashboard: figures and alerts of the other features, for the ones that are switched on. */
 import type Decimal from "decimal.js";
-import type { OwnerAlert } from "@shared/factoryIntelligence/report";
 import { addDays } from "@shared/factoryIntelligence/calendar";
 import { loadAging } from "./agingReport";
-import { breakEvenKpis } from "./breakEvenKpis";
-import { breakEvenContext, loadBreakEven } from "./breakEvenModel";
 import { isDead, loadStockItems } from "./deadStockReport";
 import { type Amount, dec, known, minus, ratio, spoken } from "./decimal";
 import { expensesConfigured } from "./expenseSetup";
@@ -46,36 +43,6 @@ export async function profitExtra(context: ReportContext): Promise<Extra> {
     ],
     alerts: [],
   };
-}
-
-export async function breakEvenExtra(request: ReportContext): Promise<Extra> {
-  const context = breakEvenContext(request);
-  const point = await loadBreakEven(context);
-  const href = routeOf("break-even");
-  const { achievementPercent, achievable, breakEvenKg } = point.result;
-  const alerts: OwnerAlert[] = [];
-  if (achievable === false)
-    alerts.push(
-      alert(context, {
-        id: "break_even_impossible",
-        severity: "critical",
-        title: "Break-even cannot be reached",
-        explanation: "The average value per KG does not exceed the variable cost per KG.",
-        href,
-      })
-    );
-  else if (achievementPercent?.lt(100) && expensesConfigured(context.config))
-    alerts.push(
-      alert(context, {
-        id: "break_even",
-        severity: "warning",
-        title: "Break-even is not reached yet",
-        explanation: `${spoken(achievementPercent, 1)}% of ${spoken(breakEvenKg)} KG.`,
-        href,
-      })
-    );
-  const achievement = breakEvenKpis(context, point).filter((entry) => entry.id === "achievement");
-  return { kpis: achievement.map(({ table: _table, ...entry }) => ({ ...entry, id: "break_even", href })), alerts };
 }
 
 export async function laborExtra(context: ReportContext, kg: Decimal): Promise<Extra> {

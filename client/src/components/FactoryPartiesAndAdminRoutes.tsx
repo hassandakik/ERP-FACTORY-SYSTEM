@@ -84,7 +84,6 @@ function ownerIntelligenceRoutes() {
       <Route path="/factory/intelligence/live-profit">
         {() => <FactoryIntelligenceFeature feature="live-profit" />}
       </Route>
-      <Route path="/factory/intelligence/break-even">{() => <FactoryIntelligenceFeature feature="break-even" />}</Route>
       <Route path="/factory/intelligence/expected-actual">
         {() => <FactoryIntelligenceFeature feature="expected-actual" />}
       </Route>

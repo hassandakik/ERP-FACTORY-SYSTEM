@@ -7,7 +7,6 @@ import type { IntelligenceReport } from "@shared/factoryIntelligence/report";
 import { parsePlanning, type PlanningScenario } from "@shared/factoryIntelligence/requests";
 import { validatedInput, validateRequest } from "../../../lib/validateRequest";
 import { agingReport } from "../../../services/factory-intelligence/agingReport";
-import { breakEvenReport } from "../../../services/factory-intelligence/breakEvenReport";
 import { dashboardReport } from "../../../services/factory-intelligence/dashboardReport";
 import { deadStockReport } from "../../../services/factory-intelligence/deadStockReport";
 import { detailPage } from "../../../services/factory-intelligence/detailRows";
@@ -73,7 +72,6 @@ const REPORTS: Record<
 > = {
   "owner-dashboard": dashboardReport,
   "live-profit": liveProfitReport,
-  "break-even": breakEvenReport,
   "expected-actual": expectedReport,
   "price-simulator": simulatorReport,
   "labor-cost": laborReport,

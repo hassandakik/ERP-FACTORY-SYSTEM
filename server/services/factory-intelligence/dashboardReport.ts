@@ -19,7 +19,7 @@ import { report, cell, col, rankChart } from "./reportBuilder";
 import { loadRawFlow } from "./reconciliationFlows";
 import { comparisonName, previousContext, type ReportContext } from "./reportContext";
 import { coreAlerts, coreKpis, type Extra, loadFloor, type Floor } from "./dashboardFloor";
-import { profitExtra, breakEvenExtra, laborExtra, agingExtra, deadExtra, reconciliationExtra } from "./dashboardExtras";
+import { profitExtra, laborExtra, agingExtra, deadExtra, reconciliationExtra } from "./dashboardExtras";
 
 const LIVE: { id: "category" | "item" | "machine" | "worker" | "department"; title: string }[] = [
   { id: "category", title: "Production by category" },
@@ -101,7 +101,6 @@ async function loadExtras(context: ReportContext, facts: ProductionFacts): Promi
   const lanes = await Promise.all([
     loadLane(context, [
       { feature: "live-profit", shown: money, load: () => profitExtra(context) },
-      { feature: "break-even", shown: money, load: () => breakEvenExtra(context) },
       { feature: "labor-cost", shown: context.costs, load: () => laborExtra(context, totalFact(facts).kg) },
       { feature: "stock-aging", load: () => agingExtra(context) },
       { feature: "dead-stock", load: () => deadExtra(context) },

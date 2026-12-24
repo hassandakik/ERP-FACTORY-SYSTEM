@@ -67,9 +67,8 @@ export function rankChart(id: string, title: string, kind: ValueKind, field: str
 
 /** The figures shown large next to the headline; the headline itself is not repeated. */
 const PRIMARY: Record<IntelligenceFeatureKey, readonly string[]> = {
-  "owner-dashboard": ["achievement", "profit", "break_even", "labor"],
+  "owner-dashboard": ["achievement", "profit", "labor"],
   "live-profit": ["value", "cost", "margin", "profit_kg"],
-  "break-even": ["achievement", "remaining_kg", "reach_time", "above"],
   "expected-actual": ["achievement", "variance", "forecast", "pressing"],
   "price-simulator": [],
   "labor-cost": ["total", "kg_person", "kg_hour", "value_share"],
@@ -107,7 +106,7 @@ function withoutEmptyBreakdowns({ from, to }: ReportContext, charts: ReportChart
   };
 }
 
-const SHOWS_EXPENSES = new Set<IntelligenceFeatureKey>(["live-profit", "break-even", "price-simulator"]);
+const SHOWS_EXPENSES = new Set<IntelligenceFeatureKey>(["live-profit", "price-simulator"]);
 
 export function report(
   context: ReportContext,
@@ -121,7 +120,7 @@ export function report(
   const primary = new Set(PRIMARY[feature]);
   const shows =
     SHOWS_EXPENSES.has(feature) ||
-    (feature === "owner-dashboard" && (context.switches["live-profit"] || context.switches["break-even"]));
+    (feature === "owner-dashboard" && context.switches["live-profit"]);
   return {
     feature,
     title: intelligenceFeature(feature).label,

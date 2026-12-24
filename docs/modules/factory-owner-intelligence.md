@@ -1,6 +1,6 @@
 # Factory owner intelligence
 
-Ten optional, read-only analysis features inside Factory Mode. Every feature has its own switch at
+Nine optional, read-only analysis features inside Factory Mode. Every feature has its own switch at
 **Factory → Settings → Factory Intelligence** (`/factory/intelligence-settings`), all OFF by default and stored
 per factory company. A switch takes effect at once, without a deployment or environment variable.
 
@@ -21,7 +21,6 @@ per factory company. A switch takes effect at once, without a deployment or envi
 | --- | --- | --- |
 | Owner Control Dashboard | `/factory/owner-control-dashboard` | `owner-dashboard` |
 | Live Factory Profit | `/factory/intelligence/live-profit` | `live-profit` |
-| Break-even Calculator | `/factory/intelligence/break-even` | `break-even` |
 | Expected vs Actual Production | `/factory/intelligence/expected-actual` | `expected-actual` |
 | Price Simulator | `/factory/intelligence/price-simulator` | `price-simulator` |
 | Labor Cost per KG | `/factory/intelligence/labor-cost` | `labor-cost` |
@@ -40,7 +39,7 @@ any calculation. Saved settings, layouts and scenarios stay for the next time it
 ## Access
 
 - The Owner Control Dashboard opens for Owners and Developers. An Owner can also allow Admins.
-- The other nine are page permissions that nobody holds by default. Employees with full Factory access do not
+- The other eight are page permissions that nobody holds by default. Employees with full Factory access do not
   receive them either; an administrator grants each page.
 - Reports that need costs or selling prices refuse accounts whose cost or price fields are hidden. Labor,
   aging, dead stock, targets and reconciliation leave out the hidden amounts instead.
@@ -56,11 +55,11 @@ any calculation. Saved settings, layouts and scenarios stay for the next time it
 - **Labor** is accrued from attendance, pay rates, overtime and bonuses, or read from payroll (a setting).
   Payments, advances and loans are not labor cost. Each bale is credited once, to the worker who finished it.
 - **Expenses** come from ledger accounts chosen in the settings, or from labeled assumptions. While none is
-  chosen, the profit and break-even pages say so and offer the accounts posted in the last 90 days, sorted into
+  chosen, the profit page says so and offers the accounts posted in the last 90 days, sorted into
   suggested, to decide and left out (payroll, raw material, corrections). Nothing counts until a person saves it.
   An account can count as posted, spread over its month, or as its average of the last 90 days per working day.
 - **Today** is a day in progress: salaries, expenses and targets count up to the current minute, and the
-  comparison is the last working day up to the same minute. Break-even charges the whole day. Piecework is not
+  comparison is the last working day up to the same minute. Piecework is not
   spread, because it is earned per bale.
 - **Factory target** is an analytical target, else the daily KG of the settings, else a typical day: the middle of
   the recent days of the same weekday. The hourly pressing targets cover only bales confirmed at a press, so they
@@ -84,17 +83,16 @@ any calculation. Saved settings, layouts and scenarios stay for the next time it
 
 | Part | Delivered |
 | --- | --- |
-| Settings | Ten switches, enable all, disable all, reset, per-feature configuration, change history |
+| Settings | Nine switches, enable all, disable all, reset, per-feature configuration, change history |
 | 1 Owner dashboard | KPIs of core and enabled features, hourly and comparison charts, breakdowns, alerts, saved layout |
 | 2 Live profit | Full cost build-up, price basis, comparison with Production Profit, nine breakdowns, trends |
-| 3 Break-even | Point, remaining, time to reach, forecast, schedule, history, cost curve, saved scenarios |
-| 4 Expected vs actual | Existing and analytical targets, time-adjusted expectation, usual yield by category |
-| 5 Price simulator | Scoped changes, cost and currency changes, target margin, saved and compared scenarios |
-| 6 Labor cost | Accrued and payroll basis, by employee, department, machine, day, week and month |
-| 7 Stock aging | Configurable age groups, breakdowns, bale list with history link |
-| 8 Dead stock | Configurable rules, reasons, suggested action, owner confirmation |
-| 9 Planning | Demand, transit, requirements, allocation, schedule, raw mix, items to check, saved plans |
-| 10 Reconciliation | Three flows, valuation lines, ledger comparison, record checks, counts, tolerances |
+| 3 Expected vs actual | Existing and analytical targets, time-adjusted expectation, usual yield by category |
+| 4 Price simulator | Scoped changes, cost and currency changes, target margin, saved and compared scenarios |
+| 5 Labor cost | Accrued and payroll basis, by employee, department, machine, day, week and month |
+| 6 Stock aging | Configurable age groups, breakdowns, bale list with history link |
+| 7 Dead stock | Configurable rules, reasons, suggested action, owner confirmation |
+| 8 Planning | Demand, transit, requirements, allocation, schedule, raw mix, items to check, saved plans |
+| 9 Reconciliation | Three flows, valuation lines, ledger comparison, record checks, counts, tolerances |
 | Shared | Date navigation, drill-down, column filters, Excel, PDF, print, refresh, full screen, phone, dark mode |
 
 ## Rollback
