@@ -5,6 +5,7 @@ import { sendHttpError } from "../../lib/httpHandlers";
 import { wantsContinuousChunk } from "./daybookPaginationRoutesHelpers";
 import { daybookDateRange } from "./daybookPaginationRoutesRequest";
 import { hasLinkedOffloadReadSchema } from "../../services/intercompany/linked-offload-read-model/linkedOffloadReadModel";
+import { visibleHistoricalPurchaseAdjustmentSql } from "../../services/intercompany/historicalPurchaseDaybook";
 import { visibleLinkedReceiptJournalSql } from "./linkedOffloadDaybookSql";
 import { daybookBaseCtes } from "./daybookPaginationRoutesSql";
 import {
@@ -81,7 +82,7 @@ async function handleDaybook(req: Request, res: Response) {
     filters.statusFilter !== "optional" &&
     (scope.ccRaw === undefined || scope.ccRaw === "all");
   const linkedSchema = await hasLinkedOffloadReadSchema();
-  if (linkedSchema) voucherConditions.push(visibleLinkedReceiptJournalSql);
+  if (linkedSchema) voucherConditions.push(visibleLinkedReceiptJournalSql, visibleHistoricalPurchaseAdjustmentSql);
   const includeLinkedOffloads = resolveScopePosOffloadConditions() && linkedSchema;
   const baseCtes = daybookBaseCtes(
     voucherConditions,
@@ -89,7 +90,9 @@ async function handleDaybook(req: Request, res: Response) {
     hideStockTransferAmountsParam,
     retailCte,
     receiptCte,
-    includeLinkedOffloads
+    includeLinkedOffloads,
+    linkedSchema,
+    filters.hideHistoricalOtw
   );
   const headers = parseDaybookHeaders(req.query.headerFilters);
   if (!headers) return res.status(400).json({ message: "Invalid Daybook column filters" });

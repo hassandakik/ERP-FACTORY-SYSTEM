@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.44.8",
+    "date": "2026-12-24",
+    "changes": [
+      "Historical linked PO cost revisions now display the revised total on the original purchase in Daybook and All Daybook. Their technical journals stay in the underlying ledgers and audit history."
+    ]
+  },
+  {
     "version": "3.44.7",
     "date": "2026-12-24",
     "changes": [

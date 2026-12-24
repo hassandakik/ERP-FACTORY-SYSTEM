@@ -3,7 +3,8 @@ import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { stockItems, stockAdjustmentVouchers, stockAdjustmentItems, purchaseOrders } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
+import { historicalLegacyPurchaseJoin } from "../../services/intercompany/historicalPurchaseDaybook";
 import { resolvePurchaseOrderDestination } from "../../services/intercompany/purchaseOrderDestination";
 import { toMoney } from "../../lib/money";
 import type { loadVoucherViewEntries, VoucherViewResponder } from "./loadVoucherViewEntries";
@@ -24,9 +25,12 @@ export async function loadVoucherViewLineItems(
   if (voucher.voucherType === "Purchase") {
     // Resolve only the purchase order linked to this voucher instead of loading
     // every purchase order for the company.
-    const purchaseOrder = await db.query.purchaseOrders.findFirst({
-      where: eq(purchaseOrders.voucherId, id),
+    const directPurchaseOrder = await db.query.purchaseOrders.findFirst({
+      where: and(eq(purchaseOrders.voucherId, id), eq(purchaseOrders.companyId, voucher.companyId)),
     });
+    // A historical migration preserved the old voucher and moved the PO link
+    // to the canonical conversion purchase. Resolve it for read-only details.
+    const purchaseOrder = directPurchaseOrder ?? (await historicalOriginalPurchaseOrder(id, voucher.companyId));
 
     if (purchaseOrder) {
       const lineItems = await storage.getLineItemsByPO(purchaseOrder.id);
@@ -64,14 +68,15 @@ export async function loadVoucherViewLineItems(
           isPurchaseItem: true,
         }));
         // SECURITY: Also redact ledger entries for POS users
-        const resolveRedactedEntries = () => isPOSUser
-          ? entries.map((entry: Record<string, unknown>) => ({
-              ...entry,
-              debitAmount: "0",
-              creditAmount: "0",
-              narration: entry.accountName || "Account entry",
-            }))
-          : entries;
+        const resolveRedactedEntries = () =>
+          isPOSUser
+            ? entries.map((entry: Record<string, unknown>) => ({
+                ...entry,
+                debitAmount: "0",
+                creditAmount: "0",
+                narration: entry.accountName || "Account entry",
+              }))
+            : entries;
         const redactedEntries = resolveRedactedEntries();
 
         // Add supplier entry and purchase order metadata
@@ -111,9 +116,8 @@ export async function loadVoucherViewLineItems(
   }
 
   // For Production/Consumption/Mixed vouchers, get stock adjustment items
-  const matchesVoucherType = () => voucher.voucherType === "Production" ||
-    voucher.voucherType === "Consumption" ||
-    voucher.voucherType === "Mixed";
+  const matchesVoucherType = () =>
+    voucher.voucherType === "Production" || voucher.voucherType === "Consumption" || voucher.voucherType === "Mixed";
   if (matchesVoucherType()) {
     const adjustmentVoucher = await db.query.stockAdjustmentVouchers.findFirst({
       where: eq(stockAdjustmentVouchers.voucherId, id),
@@ -131,10 +135,11 @@ export async function loadVoucherViewLineItems(
           const isProduction = voucher.voucherType === "Production" || (voucher.voucherType === "Mixed" && qty > 0);
           const adjustmentLabel =
             voucher.voucherType === "Mixed" ? (qty > 0 ? "Production" : "Consumption") : voucher.voucherType;
-          const resolveNarration = () => isPOSUser
+          const resolveNarration = () =>
+            isPOSUser
               ? `${adjustmentLabel} of ${Math.abs(qty)} x ${item.stockItemName || "Unknown Item"}`
               : `${adjustmentLabel} of ${Math.abs(qty)} x ${item.stockItemName || "Unknown Item"} @ $${item.rate}`;
-          const resolveDebitAmount = () => isPOSUser ? "0" : isProduction ? item.totalAmount : "0";
+          const resolveDebitAmount = () => (isPOSUser ? "0" : isProduction ? item.totalAmount : "0");
           return {
             id: item.id,
             voucherId: id,
@@ -174,4 +179,18 @@ function loadAdjustmentItems() {
     })
     .from(stockAdjustmentItems)
     .leftJoin(stockItems, eq(stockAdjustmentItems.stockItemId, stockItems.id));
+}
+
+async function historicalOriginalPurchaseOrder(voucherId: number, companyId: number) {
+  const result = await db.execute<{ id: number }>(sql`
+    SELECT DISTINCT linked.id FROM vouchers v
+    CROSS JOIN LATERAL (SELECT po.id ${sql.raw(historicalLegacyPurchaseJoin)}) linked
+    WHERE v.id = ${voucherId} AND v.company_id = ${companyId}
+      AND v.voucher_type = 'Purchase' AND v.currency = 'USD'
+      AND NOT v.optional AND v.deleted_at IS NULL
+  `);
+  if (result.rows.length !== 1) return undefined;
+  return db.query.purchaseOrders.findFirst({
+    where: and(eq(purchaseOrders.id, result.rows[0].id), eq(purchaseOrders.companyId, companyId)),
+  });
 }
