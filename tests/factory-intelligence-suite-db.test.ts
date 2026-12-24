@@ -112,12 +112,10 @@ describe("switches", () => {
     await fx.configure(["owner-dashboard"]);
     const alone = await read("owner-dashboard");
     expect(alone.kpi("kg")).toBe(1500);
-    for (const id of ["profit", "aging", "dead", "differences"])
-      expect(alone.kpi(id)).toBeUndefined();
+    for (const id of ["profit", "aging", "dead", "differences"]) expect(alone.kpi(id)).toBeUndefined();
     await everything();
     const full = await read("owner-dashboard");
-    for (const id of ["profit", "aging", "dead", "differences"])
-      expect(full.kpi(id)).toBeDefined();
+    for (const id of ["profit", "aging", "dead", "differences"]) expect(full.kpi(id)).toBeDefined();
     expect(full.kpi("labor")).toBeUndefined();
     expect(full.body.alerts.map((alert) => alert.id)).toEqual(
       expect.arrayContaining(["below_target", "missing_prices"])
@@ -248,7 +246,6 @@ describe("figures", () => {
       status: "No target",
     });
   });
-
 
   it("ages stock from the original production date and rebuilds a past day", async () => {
     const march = await read("stock-aging");
@@ -394,7 +391,9 @@ describe("saved work", () => {
     const first = await fx.call<{ id: number }>("owner", "POST", path, { name: "Material up", payload });
     expect(first.status).toBe(201);
     expect((await fx.call("owner", "POST", path, { name: "material UP", payload })).status).toBe(409);
-    expect((await fx.call("owner", "POST", "/production-planning/scenarios", { name: "Wrong page", payload })).status).toBe(400);
+    expect(
+      (await fx.call("owner", "POST", "/production-planning/scenarios", { name: "Wrong page", payload })).status
+    ).toBe(400);
     expect((await fx.call("owner", "PUT", `${path}/${first.body.id}`, { name: "Material +5%" })).status).toBe(200);
     await fx.configure([]);
     expect((await fx.call("owner", "GET", path)).status).toBe(403);

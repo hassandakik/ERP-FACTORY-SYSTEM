@@ -53,7 +53,8 @@ export async function generateAccountStatementPdf(opts: StatementPdfOptions): Pr
     boldFont,
     normalFont,
     containsArabic,
-    shapeText,
+    arabicLayout,
+    drawText,
     LM,
     USABLE,
     colDefs,
@@ -70,7 +71,7 @@ export async function generateAccountStatementPdf(opts: StatementPdfOptions): Pr
     doc.rect(LM, y, USABLE, HDR_H).fill("#1F3864");
     doc.fillColor("#ffffff").font(boldFont).fontSize(FONT_SIZE);
     colDefs.forEach((col) => {
-      doc.text(shapeText(col.label), col.x + 2, y + 4, { width: col.w - 4, align: col.align });
+      drawText(col.label, col.x + 2, y + 4, col.w - 4, col.align, boldFont);
     });
     doc.fillColor("#000000").font(normalFont).fontSize(FONT_SIZE);
   };
@@ -86,7 +87,9 @@ export async function generateAccountStatementPdf(opts: StatementPdfOptions): Pr
     colDefs.forEach((col, i) => {
       const v = vals[i];
       if (!v) return;
-      const h = doc.heightOfString(v, { width: col.w - 4 }) + 6;
+      const h = (hasArabicFont && containsArabic(v)
+        ? arabicLayout(v, col.w - 4, col.align)
+        : doc.font(normalFont).heightOfString(v, { width: col.w - 4 })) + 6;
       if (h > maxH) maxH = h;
     });
     return maxH;
@@ -100,13 +103,8 @@ export async function generateAccountStatementPdf(opts: StatementPdfOptions): Pr
     colDefs.forEach((col, i) => {
       const v = vals[i];
       if (v) {
-        const cellHasAr = !isRTL && hasArabicFont && containsArabic(v);
-        const cellFont = cellHasAr ? "Arabic" : bold ? boldFont : normalFont;
-        const cellAlign = cellHasAr ? "right" : col.align;
-        doc
-          .font(cellFont)
-          .fontSize(FONT_SIZE)
-          .text(shapeText(v), col.x + 2, y + 3, { width: col.w - 4, align: cellAlign });
+        doc.fontSize(FONT_SIZE);
+        drawText(v, col.x + 2, y + 3, col.w - 4, col.align, bold ? boldFont : normalFont);
       }
     });
   };
@@ -172,22 +170,22 @@ export async function generateAccountStatementPdf(opts: StatementPdfOptions): Pr
       (c) => c.label === t.colParticulars || c.label === "PARTICULARS" || c.label === "LIBELLÉ" || c.label === "البيان"
     );
     if (partCol)
-      doc.text(shapeText(label), partCol.x + 2, y + 4.5, { width: partCol.w - 4, align: isRTL ? "right" : "left" });
+      drawText(label, partCol.x + 2, y + 4.5, partCol.w - 4, isRTL ? "right" : "left", navy ? boldFont : normalFont);
     // debit
     const drCol = colDefs.find(
       (c) => c.label === t.colDebit || c.label === "DEBIT" || c.label === "DÉBIT" || c.label === "مدين"
     );
-    if (drCol && debit) doc.text(shapeText(debit), drCol.x + 2, y + 4.5, { width: drCol.w - 4, align: "right" });
+    if (drCol && debit) drawText(debit, drCol.x + 2, y + 4.5, drCol.w - 4, "right", navy ? boldFont : normalFont);
     // credit
     const crCol = colDefs.find(
       (c) => c.label === t.colCredit || c.label === "CREDIT" || c.label === "CRÉDIT" || c.label === "دائن"
     );
-    if (crCol && credit) doc.text(shapeText(credit), crCol.x + 2, y + 4.5, { width: crCol.w - 4, align: "right" });
+    if (crCol && credit) drawText(credit, crCol.x + 2, y + 4.5, crCol.w - 4, "right", navy ? boldFont : normalFont);
     // balance
     const balCol = colDefs.find(
       (c) => c.label === t.colBalance || c.label === "BALANCE" || c.label === "SOLDE" || c.label === "الرصيد"
     );
-    if (balCol && balance) doc.text(shapeText(balance), balCol.x + 2, y + 4.5, { width: balCol.w - 4, align: "right" });
+    if (balCol && balance) drawText(balance, balCol.x + 2, y + 4.5, balCol.w - 4, "right", navy ? boldFont : normalFont);
     doc.fillColor("#000000");
   };
 
