@@ -13,6 +13,7 @@ import {
   type GoldenCoastEquitySalesCashPlan,
 } from "./goldenCoastEquitySalesCashSettlementHelpers";
 import { sha256Hex } from "../../../lib/sha256";
+import { limitedTextCheck, positiveIdCheck } from "../../../lib/requiredValue";
 export {
   GOLDEN_COAST_EQUITY_SALES_CASH_CONFIRMATION,
   GoldenCoastEquitySalesCashError,
@@ -56,22 +57,9 @@ export interface GoldenCoastEquitySalesCashAccounts {
   freshStartEquityAccountId: number;
 }
 
-function positiveId(value: unknown, field: string): number {
-  const id = Number(value);
-  if (!Number.isInteger(id) || id <= 0) {
-    throw new GoldenCoastEquitySalesCashError(`${field} must be a positive integer`);
-  }
-  return id;
-}
+const positiveId = positiveIdCheck((message) => new GoldenCoastEquitySalesCashError(message));
 
-function requiredText(value: unknown, field: string, maxLength: number): string {
-  const text = typeof value === "string" ? value.trim() : "";
-  if (!text) throw new GoldenCoastEquitySalesCashError(`${field} is required`);
-  if (text.length > maxLength) {
-    throw new GoldenCoastEquitySalesCashError(`${field} must be at most ${maxLength} characters`);
-  }
-  return text;
-}
+const requiredText = limitedTextCheck((message) => new GoldenCoastEquitySalesCashError(message));
 
 function optionalText(value: unknown, field: string, maxLength: number): string | null {
   if (value == null || value === "") return null;

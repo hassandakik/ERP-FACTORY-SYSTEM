@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.45.9",
+    "date": "2026-12-24",
+    "changes": [
+      "Maintenance: the checks that an id or a required text was given now come from one shared place in 31 accounting, stock and Factory files. Nothing you see changes."
+    ]
+  },
+{
   "version": "3.45.8",
   "date": "2026-12-24",
   "changes": [

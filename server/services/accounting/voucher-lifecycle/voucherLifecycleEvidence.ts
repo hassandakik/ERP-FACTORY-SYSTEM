@@ -1,4 +1,5 @@
 import type { LifecycleResult, LifecycleVoucherSnapshot } from "./voucherLifecycleService";
+import { requiredTextCheck } from "../../../lib/requiredValue";
 
 export class VoucherLifecycleError extends Error {
   constructor(
@@ -10,11 +11,9 @@ export class VoucherLifecycleError extends Error {
   }
 }
 
-export function required(value: unknown, field: string): string {
-  const text = String(value ?? "").trim();
-  if (!text) throw new VoucherLifecycleError("VOUCHER_LIFECYCLE_INPUT_REQUIRED", `${field} is required`);
-  return text;
-}
+export const required = requiredTextCheck(
+  (message) => new VoucherLifecycleError("VOUCHER_LIFECYCLE_INPUT_REQUIRED", message)
+);
 
 export function positiveId(value: number): boolean {
   return Number.isSafeInteger(value) && value > 0;
