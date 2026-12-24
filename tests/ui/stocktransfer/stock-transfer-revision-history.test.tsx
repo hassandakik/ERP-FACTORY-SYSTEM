@@ -165,4 +165,24 @@ describe("a transfer line without a rate", () => {
     await saveTransfer(page);
     await waitFor(() => expect(page.writes().at(-1)?.body).toMatchObject({ items: [{ quantity: "2", rate }] }));
   });
+
+  it("is sent at zero when the source's stock cannot be read", async () => {
+    const page = openTransferForm(
+      {},
+      {
+        api: (a) => {
+          a.get("/api/locations/:id/inventory", [
+            { stockItemId: RICE.id, stockItemName: RICE.name, stockItemCode: RICE.code, quantity: "40" },
+          ]);
+          a.post("/api/stock-transfers", { id: 1 });
+          a.post("/api/vouchers", { id: 2 });
+        },
+      }
+    );
+    await chooseDestination(page, BRANCH.name);
+    await fillRow(page, 0, WAREHOUSE.name, RICE.name, "2");
+    page.api.get("/api/locations/:id/inventory", respond(500, { message: "Not available" }));
+    await saveTransfer(page);
+    await waitFor(() => expect(page.writes().at(-1)?.body).toMatchObject({ items: [{ quantity: "2", rate: "0" }] }));
+  });
 });

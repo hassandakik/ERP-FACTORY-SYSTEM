@@ -3265,6 +3265,11 @@
     "fr": "Impossible de charger les scans de pressage"
   },
   {
+    "en": "Failed to load daily production summary",
+    "ar": "تعذّر تحميل ملخص الإنتاج اليومي",
+    "fr": "Impossible de charger le résumé de production du jour"
+  },
+  {
     "en": "Could not load pressing filter options",
     "ar": "تعذّر تحميل خيارات تصفية الكبس",
     "fr": "Impossible de charger les options de filtre du pressage"

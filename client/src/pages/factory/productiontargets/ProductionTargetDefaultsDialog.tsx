@@ -128,6 +128,7 @@ export function ProductionTargetDefaultsDialog({
                     </TableCell>
                     <TableCell>
                       <Input
+                        aria-label={`${tr("category")} ${row.name}`}
                         value={draftDefaults[row.personId]?.category ?? row.defaultCategory ?? row.category}
                         disabled={isLoading || saveMutation.isPending}
                         onChange={(event) =>
@@ -135,10 +136,8 @@ export function ProductionTargetDefaultsDialog({
                             ...current,
                             [row.personId]: {
                               category: event.target.value,
-                              targetBales:
-                                current[row.personId]?.targetBales !== undefined
-                                  ? current[row.personId].targetBales
-                                  : (row.defaultTargetBales ?? null),
+                              targetBales: (current[row.personId] ?? { targetBales: row.defaultTargetBales ?? null })
+                                .targetBales,
                             },
                           }))
                         }
@@ -148,6 +147,7 @@ export function ProductionTargetDefaultsDialog({
                     </TableCell>
                     <TableCell>
                       <NumericInput
+                        aria-label={`${tr("dailyDefaultTarget")} ${row.name}`}
                         min="0"
                         step="1"
                         value={draftDefaults[row.personId]?.targetBales ?? ""}

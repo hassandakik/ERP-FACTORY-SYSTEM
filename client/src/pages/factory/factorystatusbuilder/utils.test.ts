@@ -37,7 +37,6 @@ function sheet(overrides: Partial<StatusBuilderSheet> = {}): StatusBuilderSheet 
       { id: "r1", label: "Line 1", cells: [{ value: 10 }, { value: 4 }, { value: null }] },
       { id: "r2", label: "Line 2", cells: [{ value: 5 }, { value: 5 }, { value: null }] },
     ],
-    lockedColumns: [],
     dirty: false,
     footerMode: "diff",
     ...overrides,
