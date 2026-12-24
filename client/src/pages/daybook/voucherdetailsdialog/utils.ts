@@ -27,6 +27,21 @@ export function isSingleAmountVoucherType(voucherType: string | undefined): bool
   return SINGLE_AMOUNT_VOUCHER_TYPES.includes(voucherType ?? "");
 }
 
+/** A sale's stock lines, in the order listed, narrowed to those that made a gain, a loss or neither. */
+export function salesLines(
+  entries: ViewVoucherEntry[],
+  profitFilter: "all" | "gain" | "loss" | "even" = "all"
+): ViewVoucherEntry[] {
+  return entries.filter((entry) => {
+    if (!entry.isStockItem && !entry.stockItemId) return false;
+    if (profitFilter === "all") return true;
+    const profit = parseFloat(entry.profit || "0");
+    if (profitFilter === "gain") return profit > 0.01;
+    if (profitFilter === "loss") return profit < -0.01;
+    return Math.abs(profit) <= 0.01;
+  });
+}
+
 /**
  * Builds the entry display-name resolver. The lookup order is unchanged from
  * the original dialog: server-provided account name first, then employee,

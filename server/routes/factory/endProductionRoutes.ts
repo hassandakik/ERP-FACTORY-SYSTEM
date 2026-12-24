@@ -20,7 +20,7 @@ import { validateRequest, type RequestSchemas } from "../../lib/validateRequest"
 
 // Both routes read an optional date (falls back to X-Client-Date) and a PDF
 // language from the body or the query string.
-// Callers: client/src/pages/stockentryhistory/useStockEntryHistoryMutations.ts sends { date }.
+// The manual send has no client caller at present; it accepts { date }.
 const productionDateInput = {
   query: z.strictObject({ lang: z.string().optional() }),
   body: z.union([

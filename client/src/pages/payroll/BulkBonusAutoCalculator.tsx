@@ -1,17 +1,9 @@
 // Extracted from ./BulkBonusDialog.tsx
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { encodeLocationOption } from "./payrollUtils";
 import { Loader2, RefreshCw } from "lucide-react";
+import { SellingLocationOptions } from "./PayrollFields";
 import type { BulkDialogsProps } from "./BulkDialogsTypes";
 import type { BulkBonusAutoCalc } from "./useBulkBonus";
 
@@ -57,12 +49,14 @@ export function BulkBonusAutoCalculator({
             <Input
               type="date"
               className="h-8 w-36 text-sm"
+              aria-label="Start date"
               value={bulkBonusAutoStart}
               onChange={(e) => setBulkBonusAutoStart(e.target.value)}
             />
             <Input
               type="date"
               className="h-8 w-36 text-sm"
+              aria-label="End date"
               value={bulkBonusAutoEnd}
               onChange={(e) => setBulkBonusAutoEnd(e.target.value)}
             />
@@ -86,31 +80,15 @@ export function BulkBonusAutoCalculator({
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs text-muted-foreground whitespace-nowrap">Sales % location:</span>
         <Select value={bulkBonusAutoPctLocationId} onValueChange={setBulkBonusAutoPctLocationId}>
-          <SelectTrigger className="h-7 text-xs w-44" data-testid="select-bulk-bonus-pct-location">
+          <SelectTrigger
+            className="h-7 text-xs w-44"
+            aria-label="Sales % location:"
+            data-testid="select-bulk-bonus-pct-location"
+          >
             <SelectValue placeholder="Select for % bonus" />
           </SelectTrigger>
           <SelectContent>
-            <SelectGroup>
-              <SelectLabel>This Company</SelectLabel>
-              {locations.map((loc) => (
-                // The company is part of the value so the sales total
-                // is read from the company that actually sells at the
-                // location, not from whoever owns the location row.
-                <SelectItem key={loc.id} value={encodeLocationOption(loc.id, loc.companyId)}>
-                  {loc.name}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-            {allCompanyLocations.length > 0 && (
-              <SelectGroup>
-                <SelectLabel>Other Companies</SelectLabel>
-                {allCompanyLocations.map((loc) => (
-                  <SelectItem key={`oc-${loc.companyId}-${loc.id}`} value={encodeLocationOption(loc.id, loc.companyId)}>
-                    {loc.name} ({loc.companyName})
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            )}
+            <SellingLocationOptions locations={locations} allCompanyLocations={allCompanyLocations} />
           </SelectContent>
         </Select>
         {bulkBonusAutoPctLocationId && (

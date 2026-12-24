@@ -195,6 +195,38 @@ describe("opening a template", () => {
     expect(screen.getByRole("button", { name: "A1 title" })).toHaveTextContent("Rent roll");
   });
 
+  it("ignores the answer of a save that arrives after another version was opened", async () => {
+    const template = twoVersions();
+    let finishSave: () => void = () => undefined;
+    const page = await openEditor(template, {
+      api: (api) =>
+        api.post("/api/report-builder/templates/save", async () => {
+          await new Promise<void>((resolve) => (finishSave = resolve));
+          return {
+            companyId: 1,
+            id: uuid(103),
+            templateId: uuid(1),
+            versionNo: 3,
+            state: "draft",
+            definitionVersion: 1,
+            createdBy: "test-user",
+            createdAt: STAMP,
+            publishedAt: null,
+          };
+        }),
+    });
+    await click(page, "Add worksheet");
+    await click(page, "Save draft");
+    const versions = screen.getByLabelText("Template version");
+    fireEvent.change(versions, { target: { value: uuid(101) } });
+    await click(page, "Confirm", await screen.findByRole("alertdialog"));
+    await waitFor(() => expect(versions).toHaveValue(uuid(101)));
+    await settled();
+    finishSave();
+    expect(await screen.findByRole("option", { name: "Version 3 · draft" })).toBeInTheDocument();
+    expect(versions).toHaveValue(uuid(101));
+  });
+
   it("treats a saved draft as the open version, which is not published", async () => {
     const template = rent();
     template.versions[0].state = "published";

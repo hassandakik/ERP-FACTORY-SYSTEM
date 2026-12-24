@@ -66,7 +66,7 @@ export async function generateContainersPdf(): Promise<ContainersPdfResult> {
      FROM containers c
      JOIN companies co ON co.id = c.company_id
      LEFT JOIN suppliers s ON s.id = c.supplier_id
-     WHERE c.status NOT IN ('Delivered','Closed','Cancelled','Offloaded')
+     WHERE UPPER(c.status) NOT IN ('DELIVERED','CLOSED','CANCELLED','OFFLOADED')
        AND c.deleted_at IS NULL
      ORDER BY co.name, c.shop_name NULLS LAST, c.container_number`
   );
@@ -216,7 +216,7 @@ function renderPdf(grouped: { companyName: string; items: Row[] }[], totalRows: 
         ensureSpace(ROW_H);
         const row = group.items[i];
         globalIdx++;
-        const resolveBg = () => i % 2 === 0 ? CLR_BG : CLR_ROW_ALT;
+        const resolveBg = () => (i % 2 === 0 ? CLR_BG : CLR_ROW_ALT);
         const bg = resolveBg();
         doc.rect(MARGIN, y, CONTENT_W, ROW_H).fill(bg);
         const cells: Record<string, string> = getCells(globalIdx, row);
@@ -225,7 +225,7 @@ function renderPdf(grouped: { companyName: string; items: Row[] }[], totalRows: 
           const val = cells[col.key] ?? "—";
           const align = col.align ?? "left";
           const isDelay = col.key === "delayed" && row.daysDelayed && row.daysDelayed > 0;
-          const resolveColor = () => isDelay ? CLR_DELAYED : CLR_TEXT;
+          const resolveColor = () => (isDelay ? CLR_DELAYED : CLR_TEXT);
           const color = resolveColor();
           const tx = align === "center" ? cx + col.w / 2 : cx + 3;
           doc.font("Helvetica").fontSize(FS_ROW).fillColor(color);

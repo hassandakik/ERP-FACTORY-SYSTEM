@@ -186,7 +186,7 @@ export async function recordFactoryMixMonitorFailure(companyId: number): Promise
     await client.query("SELECT pg_advisory_xact_lock(hashtext('factory_mix_monitor_v1'), $1::integer)", [companyId]);
     await client.query(
       "INSERT INTO factory_alerts(company_id,type,severity,title,message,entity_type,entity_id,is_read) " +
-        "SELECT $1,$2,'warning','Factory mix integrity scan failed',$3,$4,$1,false " +
+        "SELECT $1::integer,$2::varchar,'warning','Factory mix integrity scan failed',$3,$4::varchar,$1::integer,false " +
         "WHERE NOT EXISTS(SELECT 1 FROM factory_alerts WHERE company_id=$1 AND type=$2 " +
         "AND entity_type=$4 AND entity_id=$1 AND is_read=false)",
       [

@@ -1,6 +1,7 @@
 // Extracted from ./useContainerFormDialogState.ts
+import { getErrorDetails } from "@shared/errorUtils";
 import { useEffect, useRef, useState } from "react";
-import { useToast } from "@/hooks/use-toast";
+import { toast as showToast, useToast } from "@/hooks/use-toast";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { useAdminOverride } from "@/hooks/use-admin-override";
 import {
@@ -24,11 +25,10 @@ export function useContainerFormDialogFormState(editingContainer: ContainerFormD
   // Hydrating an edit happens after the first render. The FX effect must not
   // apply the previous (usually USD/auto) state over that stored manual rate.
   const skipFxEffectForEditId = useRef<number | null>(null);
-  const [otherChargeLines, setOtherChargeLines] = useState<OtherChargeLine[]>([]);
+  const { otherChargeLines, setOtherChargeLines, otherChargesLoaded } = useOtherChargeLines(editingContainer);
 
   const resetForm = () => {
     setFormData(BLANK_FORM);
-    setOtherChargeLines([]);
     setCurrency("USD");
     setFxRate("1");
     setFxRateSource("auto");
@@ -76,36 +76,6 @@ export function useContainerFormDialogFormState(editingContainer: ContainerFormD
   }, [editingContainer]);
 
   useEffect(() => {
-    if (!editingContainer) {
-      setOtherChargeLines([]);
-      return;
-    }
-    const containerCcy = (editingContainer as { currencyCode?: string | null }).currencyCode || "USD";
-    factoryApiRequest("GET", `/api/factory/containers/${editingContainer.id}/other-charges`)
-      .then((res) => (res.ok ? res.json() : []))
-      .then(
-        (
-          charges: {
-            amount?: string | null;
-            currencyCode?: string | null;
-            ledgerAccountId?: number | null;
-            description?: string | null;
-          }[]
-        ) => {
-          setOtherChargeLines(
-            charges.map((c) => ({
-              amount: stripTrailingZeros(c.amount),
-              currencyCode: c.currencyCode || containerCcy,
-              ledgerAccountId: c.ledgerAccountId ? String(c.ledgerAccountId) : "",
-              narration: c.description || "",
-            }))
-          );
-        }
-      )
-      .catch(() => setOtherChargeLines([]));
-  }, [editingContainer]);
-
-  useEffect(() => {
     // On the render where editingContainer changes, currency and fxRateSource
     // still belong to the previous form. The initialization effect above has
     // just loaded the persisted FX fields; do not overwrite them with USD=1
@@ -146,7 +116,7 @@ export function useContainerFormDialogFormState(editingContainer: ContainerFormD
       : `/api/factory/fx-rates/latest/${currency}`;
     let cancelled = false;
     factoryApiRequest("GET", lookupPath)
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => res.json())
       .then((data) => {
         if (cancelled) return;
         setFxRate(data?.rate ? String(data.rate) : "");
@@ -178,7 +148,56 @@ export function useContainerFormDialogFormState(editingContainer: ContainerFormD
     fxEffectiveDate,
     fxIsSuggestion,
     otherChargeLines,
+    otherChargesLoaded,
     setOtherChargeLines,
     resetForm,
   };
+}
+
+type StoredCharge = {
+  amount?: string | null;
+  currencyCode?: string | null;
+  ledgerAccountId?: number | null;
+  description?: string | null;
+};
+
+/**
+ * The container's other-charge lines. Saving replaces every stored line, so the form
+ * may only be saved once `otherChargesLoaded` says the stored lines are in it.
+ */
+function useOtherChargeLines(editingContainer: ContainerFormDialogProps["editingContainer"]) {
+  const [otherChargeLines, setOtherChargeLines] = useState<OtherChargeLine[]>([]);
+  const [otherChargesLoaded, setOtherChargesLoaded] = useState(false);
+  useEffect(() => {
+    setOtherChargeLines([]);
+    setOtherChargesLoaded(false);
+    if (!editingContainer) return;
+    let cancelled = false;
+    factoryApiRequest("GET", `/api/factory/containers/${editingContainer.id}/other-charges`)
+      .then((res) => res.json())
+      .then((charges: StoredCharge[]) => {
+        if (cancelled) return;
+        setOtherChargeLines(
+          charges.map((c) => ({
+            amount: stripTrailingZeros(c.amount),
+            currencyCode: c.currencyCode || editingContainer.currencyCode || "USD",
+            ledgerAccountId: c.ledgerAccountId ? String(c.ledgerAccountId) : "",
+            narration: c.description || "",
+          }))
+        );
+        setOtherChargesLoaded(true);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        showToast({
+          title: "Failed to load charges",
+          description: getErrorDetails(err).message,
+          variant: "destructive",
+        });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [editingContainer]);
+  return { otherChargeLines, setOtherChargeLines, otherChargesLoaded };
 }

@@ -37,7 +37,7 @@ export function GITContainersPopoverSection({
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-52 p-2">
+      <PopoverContent aria-label="Show / Hide Columns" align="end" className="w-52 p-2">
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 px-1">
           Show / Hide Columns
         </p>
@@ -161,11 +161,7 @@ export function GITContainersSection({
         value={totalTransport}
         icon={<Truck className="h-4 w-4 text-muted-foreground" />}
       />
-      <SummaryCard
-        label="Duty"
-        value={totalDuty}
-        icon={<DollarSign className="h-4 w-4 text-muted-foreground" />}
-      />
+      <SummaryCard label="Duty" value={totalDuty} icon={<DollarSign className="h-4 w-4 text-muted-foreground" />} />
     </div>
   );
 }

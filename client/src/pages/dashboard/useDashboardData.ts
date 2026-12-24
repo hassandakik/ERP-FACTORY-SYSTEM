@@ -146,7 +146,7 @@ export function useDashboardData() {
         queryKey: ["/api/dashboard-cash-accounts", selectedCompany?.id],
       });
       model.setIsAddDialogOpen(false);
-      model.setSelectedAccountId(0);
+      model.setSelectedAccountId("");
       toast({ title: "Added", description: "Account added to dashboard" });
     },
     onError: (error: unknown) => {
@@ -255,7 +255,8 @@ export function useDashboardData() {
 function useDashboardControls() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isAddPayableDialogOpen, setIsAddPayableDialogOpen] = useState(false);
-  const [selectedAccountId, setSelectedAccountId] = useState<number>(0);
+  // The list key: ledger and bank accounts share numeric ids.
+  const [selectedAccountId, setSelectedAccountId] = useState("");
   const [selectedPayableAccountId, setSelectedPayableAccountId] = useState<number>(0);
   const [payableComboboxOpen, setPayableComboboxOpen] = useState(false);
   const [cashComboboxOpen, setCashComboboxOpen] = useState(false);

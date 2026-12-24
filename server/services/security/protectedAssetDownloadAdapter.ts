@@ -67,6 +67,13 @@ function sendDownloadRefusal(error: unknown, res: Response, next: NextFunction) 
   return next(error);
 }
 
+/** The refusal is JSON: without clearing them it would go out under the document's own type and name. */
+function refuseMissingFile(res: Response) {
+  res.removeHeader("Content-Type");
+  res.removeHeader("Content-Disposition");
+  return res.status(404).json({ message: "Not found" });
+}
+
 /**
  * Serves container documents through the Program 3 protected-asset boundary.
  * Other legacy upload folders are delegated to the existing route.
@@ -128,7 +135,7 @@ export function createContainerDocumentDownloadHandler(db: Pick<Database, "selec
       res.setHeader("Cache-Control", "private, no-store");
 
       if (fs.existsSync(diskPath)) return res.sendFile(diskPath);
-      if (!asset.fileData) return res.status(404).json({ message: "Not found" });
+      if (!asset.fileData) return refuseMissingFile(res);
       return res.send(Buffer.from(asset.fileData, "base64"));
     } catch (error) {
       return sendDownloadRefusal(error, res, next);

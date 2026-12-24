@@ -3,8 +3,6 @@
  *
  * Extracted from BaleProducts.tsx during the Phase 4 god-file split.
  */
-import type { FactoryBaleProduct } from "@shared/schema";
-
 export interface ImportPreviewRow {
   articleCode: string;
   name: string;
@@ -16,11 +14,4 @@ export interface ImportPreviewRow {
   productionPrice?: number | string;
   sellingPrice?: number | string;
   active?: boolean;
-}
-
-export interface GroupedProduct {
-  articleCode: string;
-  name: string;
-  count: number;
-  items: FactoryBaleProduct[];
 }

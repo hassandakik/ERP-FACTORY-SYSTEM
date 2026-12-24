@@ -55,6 +55,8 @@ export interface AdditionalCharge {
   currencyCode: string;
   fxRate: string;
   fxRateLoading: boolean;
+  /** The rate could not be loaded, so the user types it. */
+  fxRateManual: boolean;
   ledgerAccountId: string;
 }
 
@@ -101,12 +103,14 @@ export interface OffloadFormFields {
   freightCurrencyCode: string;
   freightFxRate: string;
   freightFxRateLoading: boolean;
+  freightFxRateManual: boolean;
   freightFromContainer: boolean;
   otherCharges: string;
   otherChargesAccountId: string;
   otherChargesCurrencyCode: string;
   otherChargesFxRate: string;
   otherChargesFxRateLoading: boolean;
+  otherChargesFxRateManual: boolean;
   otherChargesFromContainer: boolean;
   commissionFromContainer: boolean;
   containerCommissionCcy: string;

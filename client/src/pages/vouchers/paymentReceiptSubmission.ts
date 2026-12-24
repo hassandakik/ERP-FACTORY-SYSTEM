@@ -1,5 +1,6 @@
 // Pre-submit rules for a Payment/Receipt voucher, kept pure so they can be tested apart
 // from the form.
+import { draftInCurrency } from "./voucherMoney";
 import type { toast as showToast } from "@/hooks/use-toast";
 import type { VoucherFormData } from "./voucherTypes";
 
@@ -51,9 +52,9 @@ export function checkPaymentReceiptSubmission(options: {
 }
 
 /** The form values a saved draft restores (its date string becomes a Date again). */
-export function restoredDraftValues(data: unknown): VoucherFormData | null {
+export function restoredDraftValues(data: unknown, currency = "USD"): VoucherFormData | null {
   if (!data) return null;
-  const draft = data as object & { voucherDate: string | number | Date };
+  const draft = draftInCurrency(data as object & { voucherDate: string | number | Date }, currency);
   return { ...draft, voucherDate: draft.voucherDate ? new Date(draft.voucherDate) : new Date() } as VoucherFormData;
 }
 

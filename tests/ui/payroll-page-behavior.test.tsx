@@ -351,7 +351,7 @@ describe("ERP payroll page behavior", () => {
     await waitFor(() =>
       expect(harness.apiRequest).toHaveBeenCalledWith(
         "POST",
-        "/api/factory/workers/2/deductions",
+        "/api/payroll/workers/2/deductions",
         expect.objectContaining({ amount: "25", reason: "uniform" })
       )
     );

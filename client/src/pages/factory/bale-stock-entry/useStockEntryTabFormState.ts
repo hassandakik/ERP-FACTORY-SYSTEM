@@ -73,7 +73,8 @@ export function useStockEntryTabFormState() {
   const appMode = useAppMode();
   const modeApiRequest = getApiRequest(appMode);
   const { selectedCompany } = useCompany();
-  const { colors: designColors } = useLabelDesignColors();
+  // Loading the designs also tells the label printer which banner images were uploaded.
+  useLabelDesignColors();
 
   const { data: baleProducts } = useQuery<FactoryBaleProduct[]>({
     queryKey: ["/api/factory/bale-products?profile=picker"],
@@ -218,7 +219,6 @@ export function useStockEntryTabFormState() {
     baleProducts,
     cart,
     confirmDialogOpen,
-    designColors,
     entryDate,
     filteredWorkers,
     locations,

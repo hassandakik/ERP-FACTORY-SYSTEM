@@ -106,7 +106,10 @@ export function money(value: Decimal): string {
 
 export function isoDate(value: unknown, label: string): string {
   const text = requiredText(value, label, 10);
-  if (!ISO_DATE_PATTERN.test(text) || Number.isNaN(Date.parse(`${text}T00:00:00Z`))) {
+  const parsed = new Date(`${text}T00:00:00Z`);
+  // Date.parse rolls 31 September over to 1 October; the text must name the day it parses to.
+  const real = ISO_DATE_PATTERN.test(text) && !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(text);
+  if (!real) {
     throw new GoldenCoastPhase8Error(`${label} must be an ISO calendar date (YYYY-MM-DD)`);
   }
   if (text < GOLDEN_COAST_CUTOVER_DATE) {

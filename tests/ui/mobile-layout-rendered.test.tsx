@@ -93,13 +93,7 @@ describe("Factory floor on phones", () => {
       lastOffloaded: "2026-11-01",
     };
     renderWithProviders(
-      <RawStockTable
-        rawStock={[row]}
-        onAdjust={vi.fn()}
-        onDeduct={vi.fn()}
-        onAddToBatch={vi.fn()}
-        onNewMaterial={vi.fn()}
-      />
+      <RawStockTable rawStock={[row]} onAdjust={vi.fn()} onDeduct={vi.fn()} onAddToBatch={vi.fn()} />
     );
     for (const id of ["button-adjust-mobile-5", "button-deduct-mobile-5", "button-batch-mobile-5"]) {
       expect(screen.getByTestId(id)).toBeInTheDocument();

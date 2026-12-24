@@ -12,6 +12,7 @@ export interface MultiOption {
 }
 
 export function MultiFilterSelect({
+  label,
   allLabel,
   options,
   selected,
@@ -19,6 +20,7 @@ export function MultiFilterSelect({
   testId,
   searchable = false,
 }: {
+  label: string;
   allLabel: string;
   options: MultiOption[];
   selected: string[];
@@ -53,30 +55,15 @@ export function MultiFilterSelect({
           variant="outline"
           size="sm"
           className="h-8 text-xs w-full justify-between font-normal px-2"
+          aria-label={`${label}: ${triggerLabel}`}
           data-testid={testId}
         >
           <span className="truncate">{triggerLabel}</span>
           <ChevronDown className="h-3 w-3 shrink-0 ms-1 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-56 p-1" align="start">
-        {searchable && (
-          <div className="flex items-center gap-1 px-1 pb-1 border-b mb-1">
-            <Search className="h-3 w-3 text-muted-foreground shrink-0" />
-            <input
-              autoFocus
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search..."
-              className="flex-1 text-xs bg-transparent outline-hidden placeholder:text-muted-foreground py-1"
-            />
-            {query && (
-              <button onClick={() => setQuery("")} className="text-muted-foreground hover:text-foreground">
-                <X className="h-3 w-3" />
-              </button>
-            )}
-          </div>
-        )}
+      <PopoverContent aria-label={label} className="w-56 p-1" align="start">
+        {searchable && <FilterSearch label={label} query={query} setQuery={setQuery} />}
         <div className="max-h-56 overflow-y-auto">
           {visibleOptions.length === 0 ? (
             <p className="text-xs text-muted-foreground text-center py-3">No results</p>
@@ -89,7 +76,9 @@ export function MultiFilterSelect({
                   {...activationProps(() => toggle(opt.value), { role: null })}
                 >
                   <Checkbox
+                    aria-label={opt.label}
                     checked={selected.includes(opt.value)}
+                    onClick={(event) => event.stopPropagation()}
                     onCheckedChange={() => toggle(opt.value)}
                     className="h-3 w-3 shrink-0"
                   />
@@ -115,3 +104,35 @@ export function MultiFilterSelect({
     </Popover>
   );
 }
+
+function FilterSearch({ label, query, setQuery }: { label: string; query: string; setQuery: (query: string) => void }) {
+  return (
+    <div className="flex items-center gap-1 px-1 pb-1 border-b mb-1">
+      <Search className="h-3 w-3 text-muted-foreground shrink-0" />
+      <input
+        autoFocus
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Search..."
+        aria-label={label}
+        className="flex-1 text-xs bg-transparent outline-hidden placeholder:text-muted-foreground py-1"
+      />
+      {query && (
+        <button
+          type="button"
+          aria-label="Clear search"
+          onClick={() => setQuery("")}
+          className="text-muted-foreground hover:text-foreground"
+        >
+          <X className="h-3 w-3" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** The fixed choices, a divider, and then one choice per value. */
+export const withDivider = (fixed: MultiOption[], values: string[]) => [
+  ...fixed,
+  ...values.map((value, index) => ({ label: value, value, dividerBefore: index === 0 })),
+];

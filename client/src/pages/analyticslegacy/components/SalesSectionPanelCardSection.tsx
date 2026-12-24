@@ -6,42 +6,13 @@ import { Button } from "@/components/ui/button";
 import { useSalesSectionPanelState } from "./useSalesSectionPanelState";
 import { CustomerOrderAnalyticsTable } from "./CustomerOrderAnalyticsTable";
 
-export function SalesSectionPanelCardSection({
-  expandedOrderCustomers,
-  factoryCustomerOrderAnalytics,
-  factoryCustomerOrderAnalyticsError,
-  factoryOrderDestination,
-  factoryOrderIncludeCharges,
-  factoryOrderPage,
-  factoryOrderStatus,
-  formatAmount,
-  formatDisplayDate,
-  loadingFactoryCustomerOrders,
-  navigate,
-  setFactoryOrderDestination,
-  setFactoryOrderIncludeCharges,
-  setFactoryOrderPage,
-  setFactoryOrderStatus,
-  toggleOrderCustomer,
-}: Pick<
-  ReturnType<typeof useSalesSectionPanelState>,
-  | "expandedOrderCustomers"
-  | "factoryCustomerOrderAnalytics"
-  | "factoryCustomerOrderAnalyticsError"
-  | "factoryOrderDestination"
-  | "factoryOrderIncludeCharges"
-  | "factoryOrderPage"
-  | "factoryOrderStatus"
-  | "formatAmount"
-  | "formatDisplayDate"
-  | "loadingFactoryCustomerOrders"
-  | "navigate"
-  | "setFactoryOrderDestination"
-  | "setFactoryOrderIncludeCharges"
-  | "setFactoryOrderPage"
-  | "setFactoryOrderStatus"
-  | "toggleOrderCustomer"
->) {
+type SalesState = ReturnType<typeof useSalesSectionPanelState>;
+
+export function SalesSectionPanelCardSection(state: SalesState) {
+  const { factoryCustomerOrderAnalytics, factoryOrderDestination, factoryOrderIncludeCharges, factoryOrderStatus } =
+    state;
+  const { setFactoryOrderDestination, setFactoryOrderIncludeCharges, setFactoryOrderPage, setFactoryOrderStatus } =
+    state;
   return (
     <Card className="p-4 md:p-6">
       <div className="flex flex-col gap-3 mb-4 sm:flex-row sm:items-start sm:justify-between">
@@ -61,7 +32,11 @@ export function SalesSectionPanelCardSection({
               setFactoryOrderPage(1);
             }}
           >
-            <SelectTrigger className="w-full sm:w-[190px]" data-testid="select-factory-order-status">
+            <SelectTrigger
+              className="w-full sm:w-[190px]"
+              data-testid="select-factory-order-status"
+              aria-label="Status"
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -79,7 +54,11 @@ export function SalesSectionPanelCardSection({
               setFactoryOrderPage(1);
             }}
           >
-            <SelectTrigger className="w-full sm:w-[180px]" data-testid="select-factory-order-destination">
+            <SelectTrigger
+              className="w-full sm:w-[180px]"
+              data-testid="select-factory-order-destination"
+              aria-label="Destination"
+            >
               <SelectValue placeholder="All destinations" />
             </SelectTrigger>
             <SelectContent>
@@ -107,13 +86,13 @@ export function SalesSectionPanelCardSection({
         </div>
       </div>
 
-      {loadingFactoryCustomerOrders ? (
+      {state.loadingFactoryCustomerOrders ? (
         <div className="space-y-3">
           {[1, 2, 3, 4].map((i) => (
             <Skeleton key={i} className="h-14 w-full" />
           ))}
         </div>
-      ) : factoryCustomerOrderAnalyticsError ? (
+      ) : state.factoryCustomerOrderAnalyticsError ? (
         <div className="rounded-md border border-destructive/40 bg-destructive/5 p-4 text-sm">
           <div className="font-medium text-destructive">Could not load customer order analytics</div>
           <div className="mt-1 text-muted-foreground">
@@ -123,17 +102,7 @@ export function SalesSectionPanelCardSection({
       ) : !factoryCustomerOrderAnalytics ? (
         <p className="text-sm text-muted-foreground text-center py-8">Customer order analytics are unavailable</p>
       ) : (
-        <CustomerOrderAnalyticsTable
-          factoryCustomerOrderAnalytics={factoryCustomerOrderAnalytics}
-          factoryOrderIncludeCharges={factoryOrderIncludeCharges}
-          formatAmount={formatAmount}
-          expandedOrderCustomers={expandedOrderCustomers}
-          toggleOrderCustomer={toggleOrderCustomer}
-          formatDisplayDate={formatDisplayDate}
-          navigate={navigate}
-          setFactoryOrderPage={setFactoryOrderPage}
-          factoryOrderPage={factoryOrderPage}
-        />
+        <CustomerOrderAnalyticsTable {...state} factoryCustomerOrderAnalytics={factoryCustomerOrderAnalytics} />
       )}
     </Card>
   );

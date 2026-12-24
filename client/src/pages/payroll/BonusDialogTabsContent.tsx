@@ -1,18 +1,11 @@
 // Extracted from ./BonusDialog.tsx
+import { SellingLocationOptions } from "./PayrollFields";
 import type { Dispatch, SetStateAction } from "react";
 import type { Employee } from "@shared/schema";
 import type { PayrollCompanyLocation, PayrollLocation } from "./payrollContracts";
 import type { BaleBonusRow, SalesPreview } from "./payrollTypes";
 import { TabsContent } from "@/components/ui/tabs";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
@@ -23,7 +16,6 @@ import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { formatNumber } from "@/lib/formatNumber";
 import { getThisMonthRange } from "./payrollSchemas";
-import { encodeLocationOption } from "./payrollUtils";
 
 export interface BonusDialogProps {
   open: boolean;
@@ -104,58 +96,58 @@ export function BonusDialogTabsContent({
   | "setBonusSalesStart"
 > &
   Pick<ReturnType<typeof useCurrencyContext>, "formatAmount">) {
-  const renderSeparator = (activeBonusSalesPreview: NonNullable<typeof bonusSalesPreview>) => <div className="rounded-md border bg-muted/30 p-4 space-y-2 text-sm">
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Period</span>
-            <span className="font-medium font-mono text-xs">
-              {(() => {
-                const r =
-                  bonusSalesPeriod === "thisMonth"
-                    ? getThisMonthRange()
-                    : { start: bonusSalesStart, end: bonusSalesEnd };
-                return `${r.start} – ${r.end}`;
-              })()}
-            </span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Location</span>
-            <span className="font-medium">{activeBonusSalesPreview.locationName}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Bales Sold</span>
-            <span className="font-medium font-mono">
-              {formatNumber(parseFloat(activeBonusSalesPreview.totalQuantity || "0"))}
-            </span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Total Sales</span>
-            <span className="font-medium font-mono">
-              {formatAmount(parseFloat(activeBonusSalesPreview.totalSalesAmount || "0"))}
-            </span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Rate</span>
-            <span className="font-medium">{bonusSalesCustomPct}%</span>
-          </div>
-          <Separator />
-          <div className="flex justify-between text-xs text-muted-foreground">
-            <span>Formula</span>
-            <span className="font-mono">
-              {formatAmount(parseFloat(activeBonusSalesPreview.totalSalesAmount || "0"))} × {bonusSalesCustomPct}% ={" "}
-              {formatAmount(
-                (parseFloat(activeBonusSalesPreview.totalSalesAmount || "0") * parseFloat(bonusSalesCustomPct || "0")) / 100
-              )}
-            </span>
-          </div>
-          <div className="flex justify-between text-base font-semibold">
-            <span>Bonus Amount</span>
-            <span className="text-success-soft-foreground font-mono">
-              {formatAmount(
-                (parseFloat(activeBonusSalesPreview.totalSalesAmount || "0") * parseFloat(bonusSalesCustomPct || "0")) / 100
-              )}
-            </span>
-          </div>
-        </div>;
+  const renderSeparator = (activeBonusSalesPreview: NonNullable<typeof bonusSalesPreview>) => (
+    <div className="rounded-md border bg-muted/30 p-4 space-y-2 text-sm">
+      <div className="flex justify-between">
+        <span className="text-muted-foreground">Period</span>
+        <span className="font-medium font-mono text-xs">
+          {(() => {
+            const r =
+              bonusSalesPeriod === "thisMonth" ? getThisMonthRange() : { start: bonusSalesStart, end: bonusSalesEnd };
+            return `${r.start} – ${r.end}`;
+          })()}
+        </span>
+      </div>
+      <div className="flex justify-between">
+        <span className="text-muted-foreground">Location</span>
+        <span className="font-medium">{activeBonusSalesPreview.locationName}</span>
+      </div>
+      <div className="flex justify-between">
+        <span className="text-muted-foreground">Bales Sold</span>
+        <span className="font-medium font-mono">
+          {formatNumber(parseFloat(activeBonusSalesPreview.totalQuantity || "0"))}
+        </span>
+      </div>
+      <div className="flex justify-between">
+        <span className="text-muted-foreground">Total Sales</span>
+        <span className="font-medium font-mono">
+          {formatAmount(parseFloat(activeBonusSalesPreview.totalSalesAmount || "0"))}
+        </span>
+      </div>
+      <div className="flex justify-between">
+        <span className="text-muted-foreground">Rate</span>
+        <span className="font-medium">{bonusSalesCustomPct}%</span>
+      </div>
+      <Separator />
+      <div className="flex justify-between text-xs text-muted-foreground">
+        <span>Formula</span>
+        <span className="font-mono">
+          {formatAmount(parseFloat(activeBonusSalesPreview.totalSalesAmount || "0"))} × {bonusSalesCustomPct}% ={" "}
+          {formatAmount(
+            (parseFloat(activeBonusSalesPreview.totalSalesAmount || "0") * parseFloat(bonusSalesCustomPct || "0")) / 100
+          )}
+        </span>
+      </div>
+      <div className="flex justify-between text-base font-semibold">
+        <span>Bonus Amount</span>
+        <span className="text-success-soft-foreground font-mono">
+          {formatAmount(
+            (parseFloat(activeBonusSalesPreview.totalSalesAmount || "0") * parseFloat(bonusSalesCustomPct || "0")) / 100
+          )}
+        </span>
+      </div>
+    </div>
+  );
   return (
     <TabsContent value="sales" className="space-y-4 mt-4">
       {selectedEmployee?.salesBonusPct == null || parseFloat(selectedEmployee.salesBonusPct) === 0 ? (
@@ -177,6 +169,7 @@ export function BonusDialogTabsContent({
             setBonusSalesCustomPct(e.target.value);
             setBonusSalesPreview(null);
           }}
+          aria-label="Bonus Rate (%)"
           data-testid="input-sales-bonus-pct"
         />
         <p className="text-xs text-muted-foreground">Total sales × this % = bonus</p>
@@ -191,28 +184,11 @@ export function BonusDialogTabsContent({
             setBonusSalesPreview(null);
           }}
         >
-          <SelectTrigger data-testid="select-sales-location">
+          <SelectTrigger aria-label="Location" data-testid="select-sales-location">
             <SelectValue placeholder="Select location" />
           </SelectTrigger>
           <SelectContent>
-            <SelectGroup>
-              <SelectLabel>This Company</SelectLabel>
-              {locations.map((loc) => (
-                <SelectItem key={loc.id} value={encodeLocationOption(loc.id, loc.companyId)}>
-                  {loc.name}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-            {allCompanyLocations.length > 0 && (
-              <SelectGroup>
-                <SelectLabel>Other Companies</SelectLabel>
-                {allCompanyLocations.map((loc) => (
-                  <SelectItem key={`oc-${loc.companyId}-${loc.id}`} value={encodeLocationOption(loc.id, loc.companyId)}>
-                    {loc.name} ({loc.companyName})
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            )}
+            <SellingLocationOptions locations={locations} allCompanyLocations={allCompanyLocations} />
           </SelectContent>
         </Select>
       </div>
@@ -254,6 +230,7 @@ export function BonusDialogTabsContent({
                 setBonusSalesStart(e.target.value);
                 setBonusSalesPreview(null);
               }}
+              aria-label="Start date"
               data-testid="input-sales-start"
             />
             <Input
@@ -263,6 +240,7 @@ export function BonusDialogTabsContent({
                 setBonusSalesEnd(e.target.value);
                 setBonusSalesPreview(null);
               }}
+              aria-label="End date"
               data-testid="input-sales-end"
             />
           </div>
@@ -280,9 +258,7 @@ export function BonusDialogTabsContent({
         {bonusSalesLoading ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <RefreshCw className="h-4 w-4 me-2" />}
         Calculate Bonus
       </Button>
-      {bonusSalesPreview && (
-        renderSeparator(bonusSalesPreview)
-      )}
+      {bonusSalesPreview && renderSeparator(bonusSalesPreview)}
     </TabsContent>
   );
 }

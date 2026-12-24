@@ -1,8 +1,7 @@
 import { Fragment, type ReactNode } from "react";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Skeleton } from "@/components/ui/skeleton";
-import { FileText, ChevronRight, ChevronDown } from "lucide-react";
-import { EmptyState } from "@/components/ui/empty-state";
+import { TableCell, TableRow } from "@/components/ui/table";
+import { ChevronRight, ChevronDown } from "lucide-react";
+import { activationProps } from "@/lib/keyboardActivation";
 import { drCrClass } from "@/lib/formatNumber";
 
 import type { Account, NetProfitAccount } from "./types";
@@ -44,23 +43,18 @@ function childAccountsByParent(childrenList: NetProfitAccount[]) {
 }
 
 /**
- * The three account-table renderers used by the Analytics panels.
+ * The two account-table renderers used by the Analytics panels.
  *
  * Split out of useAnalyticsLegacy because that hook reached 902 lines — two over
  * the repository limit — and a split that creates a new god file has not
  * actually split anything.
  */
 export function useAccountRenderers(deps: {
-  accountsLoading: boolean;
-  appMode: string;
   expandedAccounts: Set<number>;
-  navigate: (to: string) => void;
   goToStatement: (accountId: number, customerId?: number, accountType?: string) => void;
   toggleAccount: (id: number) => void;
-  totalExpenses: number;
-  totalIncome: number;
 }) {
-  const { accountsLoading, expandedAccounts, goToStatement, toggleAccount } = deps;
+  const { expandedAccounts, goToStatement, toggleAccount } = deps;
   const renderNetProfitAccountsList = (accts: NetProfitAccount[]) => {
     const payrollParentIds = new Set(accts.filter((a) => keepsZeroBalanceChildren(a.name)).map((a) => a.id));
     const activityAccounts = accts.filter((a) => Number(a.debit) !== 0 || Number(a.credit) !== 0);
@@ -104,10 +98,9 @@ export function useAccountRenderers(deps: {
         <Fragment key={acc.id}>
           <TableRow
             className="hover-elevate cursor-pointer"
-            onClick={() => {
-              if (hasKids) toggleAccount(acc.id);
-              else goToStatement(acc.id, undefined, "ledger");
-            }}
+            {...activationProps(() => (hasKids ? toggleAccount(acc.id) : goToStatement(acc.id, undefined, "ledger")), {
+              role: null,
+            })}
           >
             <TableCell className="text-sm font-medium">
               <div className="flex items-center gap-2">
@@ -133,7 +126,7 @@ export function useAccountRenderers(deps: {
               <TableRow
                 key={child.id}
                 className="hover-elevate cursor-pointer"
-                onClick={() => goToStatement(child.id, undefined, "ledger")}
+                {...activationProps(() => goToStatement(child.id, undefined, "ledger"), { role: null })}
               >
                 <TableCell className="ps-8 text-sm text-muted-foreground hover:underline">{child.name}</TableCell>
                 <TableCell
@@ -180,11 +173,13 @@ export function useAccountRenderers(deps: {
           <TableRow
             data-testid={`row-account-${account.id}`}
             className="hover-elevate cursor-pointer font-medium"
-            onClick={() =>
-              hasChildren
-                ? toggleAccount(account.accountId)
-                : goToStatement(account.accountId, account.customerId, account.type)
-            }
+            {...activationProps(
+              () =>
+                hasChildren
+                  ? toggleAccount(account.accountId)
+                  : goToStatement(account.accountId, account.customerId, account.type),
+              { role: null }
+            )}
           >
             <TableCell
               className={depth > 0 ? "ps-8" : "font-medium"}
@@ -215,64 +210,5 @@ export function useAccountRenderers(deps: {
     return <>{parentAccounts.map((account) => renderRow(account, 0, new Set()))}</>;
   };
 
-  const renderPLAccountTable = (accountList: Account[], showTotal: boolean = true) => {
-    if (accountsLoading) {
-      return (
-        <div className="space-y-2">
-          {[1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-12 w-full" />
-          ))}
-        </div>
-      );
-    }
-
-    if (accountList.length === 0) {
-      return (
-        <EmptyState
-          icon={FileText}
-          title="No accounts in this category"
-          description="Once you add accounts, they will appear here."
-        />
-      );
-    }
-
-    const total = accountList.reduce((sum, account) => sum + debitSignedBalance(account), 0);
-
-    return (
-      <div className="rounded-md border table-responsive">
-        <Table mobileLayout="cards">
-          <TableHeader className="sticky top-0 z-30 bg-background">
-            <TableRow>
-              <TableHead>Account Name</TableHead>
-              <TableHead className="text-end">Amount</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {accountList.map((account) => (
-              <TableRow
-                key={account.id}
-                className="hover-elevate cursor-pointer"
-                onClick={() => goToStatement(account.accountId, account.customerId, account.type)}
-              >
-                <TableCell className="hover:underline">{account.name}</TableCell>
-                <TableCell className={`text-end font-mono ${drCrClass(debitSignedBalance(account) < 0 ? "Cr" : "Dr")}`}>
-                  {formatSignedSmartCurrency(debitSignedBalance(account))}
-                </TableCell>
-              </TableRow>
-            ))}
-            {showTotal && (
-              <TableRow className="font-semibold bg-muted/50">
-                <TableCell>Total</TableCell>
-                <TableCell className={`text-end font-mono ${drCrClass(total < 0 ? "Cr" : "Dr")}`}>
-                  {formatSignedSmartCurrency(total)}
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
-    );
-  };
-
-  return { renderNetProfitAccountsList, renderHierarchicalAccounts, renderPLAccountTable };
+  return { renderNetProfitAccountsList, renderHierarchicalAccounts };
 }

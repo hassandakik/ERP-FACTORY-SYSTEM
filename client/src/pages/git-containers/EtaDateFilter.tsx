@@ -1,11 +1,10 @@
+import { EtaDateRow } from "./EtaDateFilterRow";
 import { useState, useMemo } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { EtaFilterValue } from "./gitContainerTypes";
-import { activationProps } from "@/lib/keyboardActivation";
 
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -162,8 +161,6 @@ export function EtaDateFilter({ value, onChange, allEtaDates, hasContainersWithN
     return `${sd.length} date${sd.length !== 1 ? "s" : ""}${suffix}`;
   }, [value]);
 
-  const isActive = value !== "ALL";
-
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -172,8 +169,9 @@ export function EtaDateFilter({ value, onChange, allEtaDates, hasContainersWithN
           size="sm"
           className={cn(
             "h-8 text-xs w-full justify-between font-normal px-2",
-            isActive && "border-primary/60 bg-primary/5"
+            value !== "ALL" && "border-primary/60 bg-primary/5"
           )}
+          aria-label={`ETA: ${label}`}
           data-testid={testId ?? "select-filter-eta"}
         >
           <span className="truncate">{label}</span>
@@ -181,14 +179,14 @@ export function EtaDateFilter({ value, onChange, allEtaDates, hasContainersWithN
         </Button>
       </PopoverTrigger>
 
-      <PopoverContent className="w-52 p-1" align="start" sideOffset={4}>
+      <PopoverContent aria-label="ETA" className="w-52 p-1" align="start" sideOffset={4}>
         {/* ── Select All ── */}
-        <Row checked={toRadix(overallState())} label="(Select All)" onClick={toggleAll} />
+        <EtaDateRow checked={toRadix(overallState())} label="(Select All)" onClick={toggleAll} />
 
         <div className="border-t my-1" />
 
         {/* ── No ETA ── */}
-        {hasContainersWithNoEta && <Row checked={includeNoEta} label="(No ETA)" onClick={toggleNoEta} />}
+        {hasContainersWithNoEta && <EtaDateRow checked={includeNoEta} label="(No ETA)" onClick={toggleNoEta} />}
 
         {/* ── Year / Month / Day tree ── */}
         <div className="max-h-64 overflow-y-auto">
@@ -197,7 +195,7 @@ export function EtaDateFilter({ value, onChange, allEtaDates, hasContainersWithN
             const yExpanded = expandedYears.has(year);
             return (
               <div key={year}>
-                <Row
+                <EtaDateRow
                   checked={toRadix(ys)}
                   label={year}
                   onClick={() => toggleYear(year)}
@@ -216,7 +214,7 @@ export function EtaDateFilter({ value, onChange, allEtaDates, hasContainersWithN
                       const monthName = MONTH_NAMES[parseInt(month) - 1];
                       return (
                         <div key={month}>
-                          <Row
+                          <EtaDateRow
                             checked={toRadix(ms)}
                             label={monthName}
                             onClick={() => toggleMonth(year, month)}
@@ -227,7 +225,7 @@ export function EtaDateFilter({ value, onChange, allEtaDates, hasContainersWithN
                           />
                           {mExpanded &&
                             tree[year][month].map((day) => (
-                              <Row
+                              <EtaDateRow
                                 key={day}
                                 checked={daySelected(`${year}-${month}-${day}`)}
                                 label={day}
@@ -244,55 +242,5 @@ export function EtaDateFilter({ value, onChange, allEtaDates, hasContainersWithN
         </div>
       </PopoverContent>
     </Popover>
-  );
-}
-
-// ── Internal row component ───────────────────────────────────────────────────
-function Row({
-  checked,
-  label,
-  onClick,
-  depth = 0,
-  expandable = false,
-  expanded = false,
-  onToggleExpand,
-}: {
-  checked: boolean | "indeterminate";
-  label: string;
-  onClick: () => void;
-  depth?: number;
-  expandable?: boolean;
-  expanded?: boolean;
-  onToggleExpand?: () => void;
-}) {
-  return (
-    <div
-      className="flex items-center gap-1.5 py-[5px] rounded-xs cursor-pointer hover:bg-muted/60 select-none text-xs"
-      style={{ paddingLeft: `${6 + depth * 14}px`, paddingRight: "6px" }}
-      {...activationProps(onClick, { role: null })}
-    >
-      {/* Expand/collapse chevron */}
-      {expandable ? (
-        <button
-          className="shrink-0 text-muted-foreground hover:text-foreground"
-          onClick={(e) => {
-            e.stopPropagation();
-            onToggleExpand?.();
-          }}
-        >
-          {expanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3 rtl:-scale-x-100" />}
-        </button>
-      ) : (
-        <span className="w-3 shrink-0" />
-      )}
-
-      <Checkbox
-        checked={checked}
-        className="h-3.5 w-3.5 shrink-0"
-        onClick={(e) => e.stopPropagation()}
-        onCheckedChange={onClick}
-      />
-      <span className="truncate leading-none">{label}</span>
-    </div>
   );
 }

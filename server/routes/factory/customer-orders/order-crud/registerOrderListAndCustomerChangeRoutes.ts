@@ -14,7 +14,7 @@ import { requireAuth } from "../../../../auth";
 import { customerOrders, customerProformas, customers } from "@shared/schema";
 import { and, desc, eq, gte, isNull, lte, sql } from "drizzle-orm";
 import { setListPaginationHeaders } from "../../../../lib/listPagination";
-import { canViewBookingInfo } from "../bookingInfo";
+import { canViewBookingInfo, orderAnswer } from "../bookingInfo";
 import { z } from "zod";
 import {
   emptyQuery,
@@ -117,7 +117,7 @@ export function registerOrderListAndCustomerChangeRoutes(app: Express) {
             }
           );
         });
-        res.json(updated);
+        res.json(orderAnswer(req.session, updated));
       } catch (error: unknown) {
         if (error instanceof TripFinancialPostingError) {
           return res.status(error.status).json({ code: error.code, message: error.message });

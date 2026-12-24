@@ -1,6 +1,9 @@
 // Extracted from ./UnifiedAccountingRollout.tsx
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import type { Readiness } from "@/pages/unified-accounting-rollout/UnifiedAccountingRolloutTypes";
+import { ErrorState, LoadingState } from "@/components/ui/page-state";
+import { TabsContent } from "@/components/ui/tabs";
+import type { useUnifiedAccountingRolloutState } from "./useUnifiedAccountingRolloutState";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function UnifiedAccountingReadinessCard({ d }: { d: Readiness }) {
@@ -89,5 +92,27 @@ export function UnifiedAccountingReadinessCard({ d }: { d: Readiness }) {
         </p>
       </CardContent>
     </Card>
+  );
+}
+
+/** The panel of the open tab until the readiness it reads from is there. */
+export function ReadinessPending({
+  tab,
+  readiness,
+}: Pick<ReturnType<typeof useUnifiedAccountingRolloutState>, "tab" | "readiness">) {
+  return (
+    <TabsContent value={tab}>
+      {readiness.isLoading && (
+        <LoadingState title="Loading current company trial balance, policy and metadata controls" />
+      )}
+      {readiness.isError && (
+        <ErrorState
+          title="Could not load release readiness"
+          description={readiness.error.message}
+          actionLabel="Retry"
+          onAction={() => void readiness.refetch()}
+        />
+      )}
+    </TabsContent>
   );
 }

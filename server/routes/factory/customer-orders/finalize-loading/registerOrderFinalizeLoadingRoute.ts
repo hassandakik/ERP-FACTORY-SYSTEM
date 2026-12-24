@@ -8,6 +8,7 @@ import { parseFinalizeLoadingRequest } from "./parseFinalizeLoadingRequest";
 import { finalizeOrderLoading } from "./finalizeOrderLoading";
 import { z } from "zod";
 import { emptyQuery, idParams, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
+import { orderAnswer } from "../bookingInfo";
 
 // createContinuation is the legacy name of createCarryoverProforma that an
 // older bundle or the offline queue may still send. Step 1 keeps its date and
@@ -106,10 +107,12 @@ function sendFinalizedLoadingResponse(
     });
   }
 
-  res.json({
-    ...finalized.updated,
-    ...(finalized.carriedOverProforma ? { carriedOverProforma: finalized.carriedOverProforma } : {}),
-    ...(finalized.nextLoading ? { nextLoading: finalized.nextLoading } : {}),
-  });
+  res.json(
+    orderAnswer(req.session, {
+      ...finalized.updated,
+      ...(finalized.carriedOverProforma ? { carriedOverProforma: finalized.carriedOverProforma } : {}),
+      ...(finalized.nextLoading ? { nextLoading: finalized.nextLoading } : {}),
+    })
+  );
   return {};
 }

@@ -2,16 +2,14 @@ import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { StockReportColumnControls, useStockReportColumnMenus } from "@/pages/stock-ledger/stockReportColumnMenus";
 import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { OffloadDialog } from "@/components/OffloadDialog";
-import { ContainerDetailDialog1 } from "./ContainerDetailDialog1";
 import { ContainerDetailPriceImportDialog } from "./ContainerDetailPriceImportDialog";
 import type { useContainerDetailModel } from "../useContainerDetailModel";
 import { Link } from "wouter";
-import { ContainerDetailFreightDialog } from "./ContainerDetailFreightDialog";
 import { useContainerDetailErpViewModel, deriveContainerErpView } from "./ContainerDetailErpViewModel";
 import { ContainerErpSellDialog } from "./ContainerErpSellDialog";
 import { ContainerErpPurchaseOrders } from "./ContainerErpPurchaseOrders";
 import { ContainerErpHeader } from "./ContainerErpHeader";
-import { ContainerSoldCard, LinkedReceivedCostCard, ContainerUploadDocDialog } from "./ContainerDetailErpSections";
+import { ContainerSoldCard, LinkedReceivedCostCard } from "./ContainerDetailErpSections";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export type Model = ReturnType<typeof useContainerDetailModel>;
@@ -125,11 +123,6 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
 
       <ContainerErpSellDialog m={m} v={v} />
 
-      <ContainerUploadDocDialog m={m} />
-
-      <ContainerDetailFreightDialog model={model} isPropertiesContainer={m.isPropertiesContainer} />
-
-      <ContainerDetailDialog1 model={model} />
       <DeleteConfirmDialog
         open={!!m.pendingDelete}
         onOpenChange={(open) => {

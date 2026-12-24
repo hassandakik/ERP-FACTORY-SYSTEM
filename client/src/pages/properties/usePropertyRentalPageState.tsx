@@ -17,7 +17,7 @@ import { PropertyRentalHeaderActions } from "./PropertyRentalHeaderActions";
 import { usePropertyRentalPageUiState } from "./usePropertyRentalPageUiState";
 import { usePropertyRentalOverview } from "./usePropertyRentalOverview";
 import { usePropertyRentalUnitSelection } from "./usePropertyRentalUnitSelection";
-import { usePostDueRent } from "./usePostDueRent";
+import { usePostDueRent, useRunMonthlyRent } from "./usePostDueRent";
 
 /** Where the completed historical reconciliation disagrees with the account balances or the unit guarantees. */
 function reconciliationMismatches(
@@ -94,13 +94,13 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
     contractTotalsAvailable
       ? formatMoneyDisplay(amount, { currency: localCurrencyView ? currencyState.selectedCurrency : "USD" })
       : "Currency conversion unavailable — see contracts";
-  const resolvePaidValue = () => localCurrencyView && !showHistoricalPaid && !usesRentExpensePaidBasis
-    ? summaryMoney(totals.totalPaid)
-    : paidFigure.amount === null
-      ? includeHistoricalPayments(showHistoricalPaid, usesRentExpensePaidBasis)
-      : formatMoneyDisplay(paidFigure.amount, { currency: paidFigure.currency });
-  const paidValue =
-    resolvePaidValue();
+  const resolvePaidValue = () =>
+    localCurrencyView && !showHistoricalPaid && !usesRentExpensePaidBasis
+      ? summaryMoney(totals.totalPaid)
+      : paidFigure.amount === null
+        ? includeHistoricalPayments(showHistoricalPaid, usesRentExpensePaidBasis)
+        : formatMoneyDisplay(paidFigure.amount, { currency: paidFigure.currency });
+  const paidValue = resolvePaidValue();
   const guaranteeValue = showHistoricalPaid
     ? guaranteeReady
       ? formatMoneyDisplay(summaryGuarantee, { currency: "USD" })
@@ -111,13 +111,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
     contractTotalsAreUsd,
     nativeTotals.totalGuarantee
   );
-  const runMonthly = useMutation({
-    mutationFn: () => apiRequest("POST", apiBase + "/run-monthly"),
-    onSuccess: () => {
-      toast({ title: "Monthly ledger updated" });
-      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
-    },
-  });
+  const runMonthly = useRunMonthlyRent(apiBase, toast);
 
   // Wave 18 A: the units page no longer posts on load. Due scheduled payments and
   // accruals post from the daily job; Admin/Owner can post them now (same code

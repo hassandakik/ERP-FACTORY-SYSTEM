@@ -19,3 +19,32 @@ export function VerificationProformaOptions({
     </SelectContent>
   );
 }
+
+type SupplierNames = { legalName?: string | null; name?: string | null; code?: string | null };
+
+/** The suppliers to choose from, with the container's own supplier when the list does not hold it. */
+export function VerificationSupplierOptions({
+  suppliers,
+  isMissing,
+  selectedId,
+  selected,
+}: Pick<ReturnType<typeof useContainerVerificationData>, "suppliers"> & {
+  isMissing: boolean;
+  selectedId: string;
+  selected: SupplierNames | null | undefined;
+}) {
+  return (
+    <SelectContent>
+      {isMissing && (
+        <SelectItem value={selectedId}>
+          {selected?.legalName || selected?.name || selected?.code || `Supplier #${selectedId}`}
+        </SelectItem>
+      )}
+      {suppliers.map((s) => (
+        <SelectItem key={s.id} value={String(s.id)}>
+          {s.legalName || s.code}
+        </SelectItem>
+      ))}
+    </SelectContent>
+  );
+}

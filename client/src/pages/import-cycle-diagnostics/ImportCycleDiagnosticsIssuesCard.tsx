@@ -1,6 +1,7 @@
 // Extracted from ./ImportCycleDiagnostics.tsx
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { ErrorState } from "@/components/ui/page-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle, AlertTriangle, Info, Wrench } from "lucide-react";
 import type { useImportCycleDiagnosticsModel } from "./ImportCycleDiagnosticsModel";
@@ -13,33 +14,25 @@ export function ImportCycleDiagnosticsIssuesCard({
   m: ReturnType<typeof useImportCycleDiagnosticsModel>;
   issues: DiagnosticIssue[];
 }) {
+  const { data, isLoading, isError, refetch } = m.diagnosticsQuery;
   return (
     <Card data-testid="card-diagnostics">
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-base">
           <Wrench className="h-4 w-4 text-warning-soft-foreground" />
           Potential Issues
-          {m.diagnosticsData?.summary && (
-            <div className="flex gap-1.5 ms-1">
-              {m.diagnosticsData.summary.criticalCount > 0 && (
-                <Badge variant="destructive">{m.diagnosticsData.summary.criticalCount} Critical</Badge>
-              )}
-              {m.diagnosticsData.summary.warningCount > 0 && (
-                <Badge variant="outline" className="status-warning">
-                  {m.diagnosticsData.summary.warningCount} Warning
-                </Badge>
-              )}
-            </div>
-          )}
+          {data?.summary && <IssueCounts summary={data.summary} />}
         </CardTitle>
         <CardDescription>Automatically detected sources of imbalance</CardDescription>
       </CardHeader>
       <CardContent>
-        {m.diagnosticsLoading ? (
+        {isLoading ? (
           <div className="space-y-3">
             <Skeleton className="h-20" />
             <Skeleton className="h-20" />
           </div>
+        ) : isError ? (
+          <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
         ) : issues.length === 0 ? (
           <div className="text-sm text-muted-foreground p-4 bg-muted rounded-md">
             No specific issues detected. Review the component breakdown below to identify the source manually.
@@ -88,5 +81,18 @@ export function ImportCycleDiagnosticsIssuesCard({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function IssueCounts({ summary }: { summary: { criticalCount: number; warningCount: number } }) {
+  return (
+    <div className="flex gap-1.5 ms-1">
+      {summary.criticalCount > 0 && <Badge variant="destructive">{summary.criticalCount} Critical</Badge>}
+      {summary.warningCount > 0 && (
+        <Badge variant="outline" className="status-warning">
+          {summary.warningCount} Warning
+        </Badge>
+      )}
+    </div>
   );
 }

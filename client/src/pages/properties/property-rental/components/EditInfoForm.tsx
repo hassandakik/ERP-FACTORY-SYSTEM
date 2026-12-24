@@ -1,3 +1,4 @@
+import { LabelledInput, LabelledNumericInput } from "@/components/ui/labelled-input";
 import type { ClientErrorLike } from "@/lib/clientError";
 /**
  * EditInfoForm — extracted sub-component.
@@ -8,8 +9,6 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -95,84 +94,79 @@ function EditInfoForm({
   const contractChanged = contractTenant() || linkedCompanyId !== (contract.linkedCompanyId ?? null);
   const unitChanged = hasUnitChanged(unitNumber, unit, dimensions);
 
-  const renderButton = () => <Button
-            onClick={() => saveUnit.mutate()}
-            disabled={!unitChanged || !unitNumber || saveUnit.isPending}
-            data-testid={`button-${testIdPrefix}-save-unit`}
-          >
-            {saveUnit.isPending ? "Saving…" : "Save Unit Info"}
-          </Button>;
+  const renderButton = () => (
+    <Button
+      onClick={() => saveUnit.mutate()}
+      disabled={!unitChanged || !unitNumber || saveUnit.isPending}
+      data-testid={`button-${testIdPrefix}-save-unit`}
+    >
+      {saveUnit.isPending ? "Saving…" : "Save Unit Info"}
+    </Button>
+  );
   return (
     <div className="space-y-5 pt-3">
       <div className="space-y-3">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Unit</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <Label>Unit Name</Label>
-            <Input
-              value={unitNumber}
-              onChange={(e) => setUnitNumber(e.target.value.toUpperCase())}
-              data-testid={`input-${testIdPrefix}-edit-unit-number`}
-            />
-          </div>
-          <div>
-            <Label>Dimensions</Label>
-            <Input
-              value={dimensions}
-              onChange={(e) => setDimensions(e.target.value)}
-              placeholder="e.g. 35 X 12"
-              data-testid={`input-${testIdPrefix}-edit-dimensions`}
-            />
-          </div>
+          <LabelledInput
+            label="Unit Name"
+            wrapperClassName=""
+            value={unitNumber}
+            onChange={(e) => setUnitNumber(e.target.value.toUpperCase())}
+            data-testid={`input-${testIdPrefix}-edit-unit-number`}
+          />
+          <LabelledInput
+            label="Dimensions"
+            wrapperClassName=""
+            value={dimensions}
+            onChange={(e) => setDimensions(e.target.value)}
+            placeholder="e.g. 35 X 12"
+            data-testid={`input-${testIdPrefix}-edit-dimensions`}
+          />
         </div>
-        <div className="flex justify-end">
-          {renderButton()}
-        </div>
+        <div className="flex justify-end">{renderButton()}</div>
       </div>
       <div className="border-t pt-4 space-y-3">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Contract</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <Label>Tenant Name *</Label>
-            <Input
-              value={tenantName}
-              onChange={(e) => setTenantName(e.target.value)}
-              data-testid={`input-${testIdPrefix}-edit-tenant`}
-            />
-          </div>
-          <div>
-            <Label>Start Date *</Label>
-            <Input
-              type="date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              data-testid={`input-${testIdPrefix}-edit-start-date`}
-            />
+          <LabelledInput
+            label="Tenant Name *"
+            wrapperClassName=""
+            value={tenantName}
+            onChange={(e) => setTenantName(e.target.value)}
+            data-testid={`input-${testIdPrefix}-edit-tenant`}
+          />
+          <LabelledInput
+            label="Start Date *"
+            wrapperClassName=""
+            type="date"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+            data-testid={`input-${testIdPrefix}-edit-start-date`}
+          >
             {startDate && (
               <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
                 <CalendarDays className="h-3 w-3 shrink-0" />
                 Charges on the {billingDayLabel(startDate)}
               </p>
             )}
-          </div>
-          <div>
-            <Label>Guarantee Amount</Label>
-            <NumericInput
-              step="0.01"
-              value={guaranteeAmount}
-              onChange={(e) => setGuaranteeAmount(e.target.value)}
-              data-testid={`input-${testIdPrefix}-edit-guarantee`}
-            />
-          </div>
-          <div>
-            <Label>Guarantee Period</Label>
-            <Input
-              value={guaranteePeriod}
-              onChange={(e) => setGuaranteePeriod(e.target.value)}
-              placeholder="e.g. 3 MONTHS"
-              data-testid={`input-${testIdPrefix}-edit-guarantee-period`}
-            />
-          </div>
+          </LabelledInput>
+          <LabelledNumericInput
+            label="Guarantee Amount"
+            wrapperClassName=""
+            step="0.01"
+            value={guaranteeAmount}
+            onChange={(e) => setGuaranteeAmount(e.target.value)}
+            data-testid={`input-${testIdPrefix}-edit-guarantee`}
+          />
+          <LabelledInput
+            label="Guarantee Period"
+            wrapperClassName=""
+            value={guaranteePeriod}
+            onChange={(e) => setGuaranteePeriod(e.target.value)}
+            placeholder="e.g. 3 MONTHS"
+            data-testid={`input-${testIdPrefix}-edit-guarantee-period`}
+          />
         </div>
         {(unitType === "WAREHOUSE" || (unitType === "SHOP" && apiBase === "/api/factory/rental")) && (
           <div className="flex items-center gap-3 rounded-md border p-3 bg-violet-50 dark:bg-violet-950/20 mt-2">
@@ -206,7 +200,7 @@ function EditInfoForm({
             onValueChange={(v) => setLinkedCompanyId(v === "none" ? null : Number(v))}
             data-testid={`select-${testIdPrefix}-linked-company`}
           >
-            <SelectTrigger className="w-full">
+            <SelectTrigger className="w-full" aria-label="Share with Company">
               <SelectValue placeholder="No sharing" />
             </SelectTrigger>
             <SelectContent>

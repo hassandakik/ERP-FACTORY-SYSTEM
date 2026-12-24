@@ -9,24 +9,16 @@ import { ContainerDetailDialog } from "./ContainerDetailDialog";
 import { PostOffloadDialog } from "./PostOffloadDialog";
 import { BulkDeleteDialog, SingleDeleteDialog, ReverseOffloadDialog } from "./ContainerDialogs";
 import { useFactoryContainersState } from "./useFactoryContainersState";
-import { FactoryContainersDialogSection } from "./FactoryContainersDialogSection";
 
 export default function FactoryContainers() {
   const {
     bulkDeleteOpen,
     containers,
-    createOpen,
     editingContainer,
     expandedSuppliers,
-    fileInputRef,
     filteredContainers,
     fmtOtwKg,
-    handleFileSelect,
     hasActiveFilters,
-    importMutation,
-    importOpen,
-    importPreview,
-    importResult,
     error,
     isError,
     isFetching,
@@ -47,13 +39,9 @@ export default function FactoryContainers() {
     searchQuery,
     selectedIds,
     setBulkDeleteOpen,
-    setCreateOpen,
     setEditingContainer,
     setExpandedSuppliers,
     setFilter,
-    setImportOpen,
-    setImportPreview,
-    setImportResult,
     setPendingDeleteId,
     setPostOffloadContainer,
     setReversingContainer,
@@ -185,14 +173,11 @@ export default function FactoryContainers() {
 
       {/* ── Dialogs ───────────────────────────────────────────────────────── */}
       <ContainerFormDialog
-        open={createOpen || !!editingContainer}
+        open={!!editingContainer}
         editingContainer={editingContainer}
         suppliers={suppliers}
         ledgerAccounts={ledgerAccounts}
-        onClose={() => {
-          setCreateOpen(false);
-          setEditingContainer(null);
-        }}
+        onClose={() => setEditingContainer(null)}
       />
 
       <ContainerDetailDialog
@@ -222,19 +207,6 @@ export default function FactoryContainers() {
       <SingleDeleteDialog containerId={pendingDeleteId} onClose={() => setPendingDeleteId(null)} />
 
       <ReverseOffloadDialog container={reversingContainer} onClose={() => setReversingContainer(null)} />
-
-      {/* ── Import Dialog ─────────────────────────────────────────────────── */}
-      <FactoryContainersDialogSection
-        fileInputRef={fileInputRef}
-        handleFileSelect={handleFileSelect}
-        importMutation={importMutation}
-        importOpen={importOpen}
-        importPreview={importPreview}
-        importResult={importResult}
-        setImportOpen={setImportOpen}
-        setImportPreview={setImportPreview}
-        setImportResult={setImportResult}
-      />
     </div>
   );
 }

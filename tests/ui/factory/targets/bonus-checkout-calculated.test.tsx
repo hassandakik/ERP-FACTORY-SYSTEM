@@ -62,6 +62,8 @@ const beaPayment: PaymentRow = {
   voucherId: 900,
 };
 
+const PREVIEW = { from: "2026-11-16", to: "2026-11-18", method: "standard", currency: "USD" };
+
 beforeEach(pinClock);
 afterEach(() => vi.useRealTimers());
 
@@ -73,7 +75,7 @@ function mount(options: Partial<RenderPageOptions> = {}): RenderedPage {
     ...rest,
     api: (fake) => {
       fake.get(BONUSES, { canDecide: true, rows: [] });
-      fake.get(CHECKOUT, { from: "2026-11-16", to: "2026-11-18", method: "standard", currency: "USD", offers });
+      fake.get(CHECKOUT, { ...PREVIEW, offers });
       fake.get(ACCOUNTS, accounts);
       fake.get(`${BONUSES}/payments`, { payments: [beaPayment] });
       fake.get(MANUAL, { payments: [] });
@@ -103,6 +105,16 @@ async function reviewAli(page: RenderedPage) {
 }
 
 describe("Calculated production bonuses", () => {
+  it("keeps a linked teammate in view when searching for one of the pair", async () => {
+    const team = [offer(1, "Ali", { linkGroupId: 7 }), offer(2, "Bea", { linkGroupId: 7 }), offer(3, "Cid")];
+    const page = mount({ api: (fake) => fake.get(CHECKOUT, { ...PREVIEW, offers: team }) });
+    await calculated(page);
+    await page.user.type(screen.getByPlaceholderText("Search workers..."), "bea");
+    await waitFor(() => expect(sheet().queryByRole("checkbox", { name: "Select bonus Cid" })).not.toBeInTheDocument());
+    expect(sheet().getByRole("checkbox", { name: "Select bonus Ali" })).toBeInTheDocument();
+    expect(sheet().getByRole("checkbox", { name: "Select bonus Bea" })).toBeInTheDocument();
+  });
+
   it("reviews and posts every ready day of the ticked worker with its token", async () => {
     const page = mount({ api: (fake) => fake.post(`${CHECKOUT}/pay`, { posted: 2, replayed: 0 }) });
     const dialog = await reviewAli(page);

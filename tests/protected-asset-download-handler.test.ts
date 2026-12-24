@@ -39,6 +39,7 @@ const doc = (over: Record<string, unknown> = {}) => ({
 
 interface DownloadResponse {
   setHeader(name: string, value: number | string | readonly string[]): DownloadResponse;
+  removeHeader(name: string): void;
   status(code: number): DownloadResponse;
   json(body: unknown): DownloadResponse;
   send(body: unknown): DownloadResponse;
@@ -57,6 +58,9 @@ async function call(
     sentFile: undefined as string | undefined,
   };
   const res: DownloadResponse = {
+    removeHeader(name) {
+      delete recorded.headers[name];
+    },
     setHeader(name, value) {
       recorded.headers[name] = String(value);
       return res;
@@ -141,6 +145,8 @@ describe("container document download handler", () => {
     docs = [doc({ fileData: null })];
     const { res } = await call({ folder: "container-docs", filename: "bill.pdf" }, session());
     expect([res.statusCode, res.body]).toEqual([404, { message: "Not found" }]);
+    expect(res.headers).not.toHaveProperty("Content-Type");
+    expect(res.headers).not.toHaveProperty("Content-Disposition");
   });
 
   it("hides missing documents and other companies' documents as 404", async () => {

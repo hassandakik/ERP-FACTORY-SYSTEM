@@ -226,8 +226,9 @@ export function FiscalCloseReviewCardSectionContent({
   return (
     <div className="grid gap-3 sm:grid-cols-3">
       <div>
-        <Label>Period begins</Label>
+        <Label htmlFor="review-period-start">Period begins</Label>
         <Input
+          id="review-period-start"
           type="date"
           value={start}
           onChange={(v) => {
@@ -237,8 +238,9 @@ export function FiscalCloseReviewCardSectionContent({
         />
       </div>
       <div>
-        <Label>Period ends</Label>
+        <Label htmlFor="review-period-end">Period ends</Label>
         <Input
+          id="review-period-end"
           type="date"
           value={end}
           onChange={(v) => {

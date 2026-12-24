@@ -144,4 +144,60 @@ describe("uploaded workbook parsing", () => {
       expect(excelSerialDateParts(serial)).toEqual({ y: legacy.y, m: legacy.m, d: legacy.d });
     }
   });
+
+  it("reads Macintosh 1904 dates, true/false and date headings, and cells Excel marks as errors", async () => {
+    const wb = new ExcelJS.Workbook();
+    wb.properties.date1904 = true;
+    const ws = wb.addWorksheet("S");
+    ws.addRow([true, false, new Date(Date.UTC(2026, 1, 7)), "Error"]);
+    ws.getCell("C1").numFmt = "yyyy-mm-dd";
+    ws.addRow([1, 2, null, null]);
+    ws.getCell("C2").value = new Date(Date.UTC(2026, 1, 8));
+    ws.getCell("C2").numFmt = "yyyy-mm-dd";
+    ws.getCell("D2").value = { error: "#N/A" };
+    ws.getCell("D3").value = { error: "#NULL!" };
+    ws.getCell("D4").value = 7;
+    const buffer = Buffer.from(await wb.xlsx.writeBuffer());
+    const read = async (cellDates: boolean) =>
+      sheetRowsAsObjects((await readUploadedWorkbook(buffer, { cellDates })).sheets.get("S"));
+    const day = new Date(Date.UTC(2026, 1, 8));
+    // The empty "#NULL!" row is skipped; the serial counts days from 1904.
+    expect(await read(true)).toEqual([{ TRUE: 1, FALSE: 2, "2026-02-07": day }, { Error: 7 }]);
+    const [first] = await read(false);
+    expect(first).toEqual({ TRUE: 1, FALSE: 2, [String(46060 - 1462)]: 46061 - 1462 });
+  });
+
+  it("answers a missing sheet with no rows", () => {
+    expect(sheetRowsAsObjects(undefined)).toEqual([]);
+    expect(sheetRowsAsArrays(undefined)).toEqual([]);
+  });
+
+  it("refuses a damaged directory, too many parts, too wide a sheet and a file without a workbook", async () => {
+    const edited = async (change: (buffer: Buffer, end: number) => void) => {
+      const buffer = await excelJsWorkbook();
+      change(buffer, buffer.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06])));
+      return readUploadedWorkbook(buffer);
+    };
+    await expect(edited((buffer, end) => buffer.writeUInt32LE(0, buffer.readUInt32LE(end + 16)))).rejects.toMatchObject(
+      {
+        statusCode: 400,
+        message: "The .xlsx file is damaged.",
+      }
+    );
+    await expect(edited((buffer, end) => buffer.writeUInt16LE(10_001, end + 10))).rejects.toMatchObject({
+      statusCode: 413,
+      message: "The workbook has too many parts.",
+    });
+    const wide = new ExcelJS.Workbook();
+    wide.addWorksheet("S").addRow(new Array(2_001).fill("x"));
+    await expect(readUploadedWorkbook(Buffer.from(await wide.xlsx.writeBuffer()))).rejects.toMatchObject({
+      statusCode: 413,
+      message: "A sheet has more than 100000 rows or 2000 cells in a row.",
+    });
+    // The first part's data is gone, but the directory is whole.
+    await expect(edited((buffer) => buffer.fill(0xff, 60, 400))).rejects.toMatchObject({
+      statusCode: 400,
+      message: "The .xlsx file could not be read. Open it in Excel, save it as .xlsx and upload it again.",
+    });
+  });
 });

@@ -1,10 +1,10 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { NumericInput } from "@/components/ui/numeric-input";
 import { Button } from "@/components/ui/button";
-import { BadgeDollarSign, BriefcaseBusiness, Save } from "lucide-react";
+import { BriefcaseBusiness, Save } from "lucide-react";
 import { EditEmployeeBaleRatesSection } from "./EditEmployeeBaleRatesSection";
+import { EditEmployeeSalesBonusSection } from "./EditEmployeeSalesBonusSection";
 import { SectionTitle } from "./EditEmployeeSectionTitle";
 import { EditEmployeeDetailsFields, type EditEmployeeDialogProps } from "./EditEmployeeDetailsFields";
 import { voidAsync } from "@/lib/voidAsync";
@@ -16,6 +16,7 @@ export function EditEmployeeDialog({
   setEditingEmployee,
   editEmployeeForm,
   editEmployeeMutation,
+  detailsLoaded,
   employeeGroups,
   otherCompanies,
   selectedCompany,
@@ -121,92 +122,12 @@ export function EditEmployeeDialog({
                 </div>
               </section>
 
-              <section className="rounded-xl border bg-card p-5 shadow-xs">
-                <SectionTitle
-                  icon={BadgeDollarSign}
-                  title="Sales bonus"
-                  description="Optional percentage bonus based on sales from a selected company and location."
-                />
-
-                <div className="mt-5">
-                  <FormField
-                    control={editEmployeeForm.control}
-                    name="salesBonusPct"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Sales Bonus %</FormLabel>
-                        <div className="grid grid-cols-1 gap-3 md:grid-cols-[180px_1fr_1fr]">
-                          <FormControl>
-                            <NumericInput
-                              min="0"
-                              step="0.0001"
-                              placeholder="e.g. 0.2"
-                              {...field}
-                              value={field.value || ""}
-                              className="h-10"
-                              data-testid="input-edit-sales-bonus-pct"
-                            />
-                          </FormControl>
-
-                          {otherCompanies.length > 0 ? (
-                            <FormField
-                              control={editEmployeeForm.control}
-                              name="salesBonusPctSourceCompanyId"
-                              render={({ field: sourceCompanyField }) => (
-                                <Select
-                                  value={sourceCompanyField.value || "__current__"}
-                                  onValueChange={(value) => {
-                                    sourceCompanyField.onChange(value === "__current__" ? "" : value);
-                                    editEmployeeForm.setValue("salesBonusPctLocationId", "");
-                                  }}
-                                >
-                                  <SelectTrigger className="h-10" data-testid="select-edit-bonus-pct-source-company">
-                                    <SelectValue placeholder={selectedCompany?.name || "This company"} />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    <SelectItem value="__current__">
-                                      {selectedCompany?.name || "This company"}
-                                    </SelectItem>
-                                    {otherCompanies.map((company) => (
-                                      <SelectItem key={company.id} value={String(company.id)}>
-                                        {company.name}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                              )}
-                            />
-                          ) : (
-                            <div className="flex h-10 items-center rounded-md border bg-muted/30 px-3 text-sm text-muted-foreground">
-                              {selectedCompany?.name || "This company"}
-                            </div>
-                          )}
-
-                          <FormField
-                            control={editEmployeeForm.control}
-                            name="salesBonusPctLocationId"
-                            render={({ field: locationField }) => (
-                              <Select value={locationField.value || ""} onValueChange={locationField.onChange}>
-                                <SelectTrigger className="h-10" data-testid="select-edit-bonus-pct-location">
-                                  <SelectValue placeholder="Select location" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {pctLocations.map((location) => (
-                                    <SelectItem key={location.id} value={String(location.id)}>
-                                      {location.name}
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                            )}
-                          />
-                        </div>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-              </section>
+              <EditEmployeeSalesBonusSection
+                editEmployeeForm={editEmployeeForm}
+                otherCompanies={otherCompanies}
+                selectedCompany={selectedCompany}
+                pctLocations={pctLocations}
+              />
 
               <EditEmployeeBaleRatesSection
                 setEditBaleRates={setEditBaleRates}
@@ -226,7 +147,11 @@ export function EditEmployeeDialog({
                 <Button type="button" variant="outline" onClick={closeDialog} disabled={editEmployeeMutation.isPending}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={editEmployeeMutation.isPending} data-testid="button-save-employee">
+                <Button
+                  type="submit"
+                  disabled={editEmployeeMutation.isPending || !detailsLoaded}
+                  data-testid="button-save-employee"
+                >
                   <Save className="me-2 h-4 w-4" />
                   {editEmployeeMutation.isPending ? "Saving…" : "Save"}
                 </Button>

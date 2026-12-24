@@ -19,6 +19,14 @@ import { locationColumns } from "./stockItemDetailColumnHeaders";
 import { FilteredNote, MobileFilters, NoMatches } from "./stock-ledger/columnFilterParts";
 export type { DatePreset, Sale, InventoryLocation } from "./useStockItemDetailStateTypes";
 
+/** The same day in an earlier month, or that month's last day when it is shorter (31 March → 28 February). */
+function monthsBefore(date: Date, months: number): Date {
+  const lastDay = new Date(date.getFullYear(), date.getMonth() - months + 1, 0);
+  return date.getDate() < lastDay.getDate()
+    ? new Date(date.getFullYear(), date.getMonth() - months, date.getDate())
+    : lastDay;
+}
+
 function getPresetDates(preset: DatePreset): { from: string; to: string } {
   const now = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -39,16 +47,10 @@ function getPresetDates(preset: DatePreset): { from: string; to: string } {
         from: fmt(new Date(now.getFullYear(), now.getMonth(), 1)),
         to: fmt(new Date(now.getFullYear(), now.getMonth() + 1, 0)),
       };
-    case "last-1-month": {
-      const d = new Date(now);
-      d.setMonth(d.getMonth() - 1);
-      return { from: fmt(d), to: today };
-    }
-    case "last-6-months": {
-      const d = new Date(now);
-      d.setMonth(d.getMonth() - 6);
-      return { from: fmt(d), to: today };
-    }
+    case "last-1-month":
+      return { from: fmt(monthsBefore(now, 1)), to: today };
+    case "last-6-months":
+      return { from: fmt(monthsBefore(now, 6)), to: today };
     case "this-year":
       return { from: fmt(new Date(now.getFullYear(), 0, 1)), to: today };
     default:

@@ -57,60 +57,54 @@ export function AICommandCenterSection({
   | "tab"
   | "tasksQuery"
 >) {
-  const renderTaskHeader = (task: NonNullable<typeof activeTask>) => <CardHeader className="pb-3 flex flex-row items-start justify-between gap-3 flex-wrap">
-    <div className="min-w-0 flex-1">
-      <div className="flex items-center gap-2 flex-wrap mb-1">
-        <Badge variant="secondary" className="text-xs">
-          {formatTaskType(task.taskType)}
-        </Badge>
-        {statusCfg && (
-          <Badge variant={statusCfg.variant} className="text-xs gap-1">
-            {statusCfg.icon}
-            {statusCfg.label}
+  const renderTaskHeader = (task: NonNullable<typeof activeTask>) => (
+    <CardHeader className="pb-3 flex flex-row items-start justify-between gap-3 flex-wrap">
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2 flex-wrap mb-1">
+          <Badge variant="secondary" className="text-xs">
+            {formatTaskType(task.taskType)}
           </Badge>
+          {statusCfg && (
+            <Badge variant={statusCfg.variant} className="text-xs gap-1">
+              {statusCfg.icon}
+              {statusCfg.label}
+            </Badge>
+          )}
+        </div>
+        <p className="text-sm text-muted-foreground leading-snug line-clamp-2">{task.userInstruction}</p>
+        {plan?.description && <p className="text-xs text-muted-foreground/70 mt-1 italic">{plan.description}</p>}
+      </div>
+
+      <div className="flex gap-2 shrink-0">
+        {(task.status === "planned" || task.status === "running") && (
+          <Button
+            size="sm"
+            onClick={() => runTask.mutate(task.id)}
+            disabled={runTask.isPending}
+            data-testid="button-run-task"
+            className="gap-1.5"
+          >
+            {runTask.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
+            Run
+          </Button>
+        )}
+        {!["completed", "failed", "cancelled"].includes(task.status) && (
+          <Button
+            aria-label="Cancel"
+            size="sm"
+            variant="outline"
+            onClick={voidAsync(async () => {
+              if (await confirmDestructive("Confirm")) cancelTask.mutate(task.id);
+            })}
+            disabled={cancelTask.isPending}
+            data-testid="button-cancel-task"
+          >
+            <Ban className="h-3.5 w-3.5" />
+          </Button>
         )}
       </div>
-      <p className="text-sm text-muted-foreground leading-snug line-clamp-2">
-        {task.userInstruction}
-      </p>
-      {plan?.description && (
-        <p className="text-xs text-muted-foreground/70 mt-1 italic">{plan.description}</p>
-      )}
-    </div>
-
-    <div className="flex gap-2 shrink-0">
-      {(task.status === "planned" || task.status === "running") && (
-        <Button
-          size="sm"
-          onClick={() => runTask.mutate(task.id)}
-          disabled={runTask.isPending}
-          data-testid="button-run-task"
-          className="gap-1.5"
-        >
-          {runTask.isPending ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <Play className="h-3.5 w-3.5" />
-          )}
-          Run
-        </Button>
-      )}
-      {!["completed", "failed", "cancelled"].includes(task.status) && (
-        <Button
-          aria-label="Cancel"
-          size="sm"
-          variant="outline"
-          onClick={voidAsync(async () => {
-            if (await confirmDestructive("Confirm")) cancelTask.mutate(task.id);
-          })}
-          disabled={cancelTask.isPending}
-          data-testid="button-cancel-task"
-        >
-          <Ban className="h-3.5 w-3.5" />
-        </Button>
-      )}
-    </div>
-  </CardHeader>;
+    </CardHeader>
+  );
   return (
     <div className="lg:col-span-3 p-5 overflow-auto">
       <Tabs value={tab} onValueChange={setTab}>

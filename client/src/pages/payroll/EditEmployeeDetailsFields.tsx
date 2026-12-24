@@ -26,6 +26,8 @@ export interface EditEmployeeDialogProps {
   setEditingEmployee: (employee: Employee | null) => void;
   editEmployeeForm: UseFormReturn<EmployeeFormData>;
   editEmployeeMutation: PayrollMutation<EmployeeFormData>;
+  /** False until the group and both rate lists have arrived; saving replaces them. */
+  detailsLoaded: boolean;
   employeeGroups: EmployeeGroup[];
   otherCompanies: Company[];
   selectedCompany: ReturnType<typeof useCompany>["selectedCompany"];
@@ -35,7 +37,7 @@ export interface EditEmployeeDialogProps {
   setEditBaleRates: Dispatch<SetStateAction<BaleRateDraft[]>>;
   editBalePctRates: BalePctRateDraft[];
   setEditBalePctRates: Dispatch<SetStateAction<BalePctRateDraft[]>>;
-  pctLocations: PayrollCompanyLocation[];
+  pctLocations: PayrollLocation[];
 }
 
 export function EditEmployeeDetailsFields({
@@ -97,16 +99,16 @@ export function EditEmployeeDetailsFields({
           render={({ field }) => (
             <FormItem>
               <FormLabel>Monthly Salary ({editEmployeeForm.watch("salaryCurrency") ?? "USD"})</FormLabel>
-                  <SalaryCurrencySelector
-                    currency={editEmployeeForm.watch("salaryCurrency") ?? "USD"}
-                    rate={editEmployeeForm.watch("salaryExchangeRate")}
-                    amount={field.value ?? ""}
-                    onChange={(currency, rate, amount) => {
-                      editEmployeeForm.setValue("salaryCurrency", currency);
-                      editEmployeeForm.setValue("salaryExchangeRate", rate);
-                      field.onChange(amount);
-                    }}
-                  />
+              <SalaryCurrencySelector
+                currency={editEmployeeForm.watch("salaryCurrency") ?? "USD"}
+                rate={editEmployeeForm.watch("salaryExchangeRate")}
+                amount={field.value ?? ""}
+                onChange={(currency, rate, amount) => {
+                  editEmployeeForm.setValue("salaryCurrency", currency);
+                  editEmployeeForm.setValue("salaryExchangeRate", rate);
+                  field.onChange(amount);
+                }}
+              />
               <FormControl>
                 <NumericInput
                   min="0"

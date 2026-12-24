@@ -1,9 +1,8 @@
+import { LabelledInput, LabelledTextarea } from "@/components/ui/labelled-input";
 import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { useForm } from "react-hook-form";
 // Extracted from ./SupplierProformasSection.tsx
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { useSupplierProformasState } from "./useSupplierProformasState";
 
 type CreateProps = Pick<
@@ -56,28 +55,26 @@ export function SupplierProformasDialogSection({
       }}
     >
       <div className="space-y-4">
-        <div>
-          <label className="text-sm font-medium mb-1 block">Reference *</label>
-          <Input
-            value={createRef}
-            onChange={(e) => setCreateRef(e.target.value)}
-            placeholder="e.g. PF-2026-001"
-            data-testid="input-proforma-ref"
-          />
-        </div>
-        <div>
-          <label className="text-sm font-medium mb-1 block">Notes</label>
-          <Textarea
-            value={createNotes}
-            onChange={(e) => setCreateNotes(e.target.value)}
-            placeholder="Optional notes..."
-            data-testid="input-proforma-notes"
-          />
-        </div>
+        <LabelledInput
+          wrapperClassName="space-y-1"
+          label="Reference *"
+          value={createRef}
+          onChange={(e) => setCreateRef(e.target.value)}
+          placeholder="e.g. PF-2026-001"
+          data-testid="input-proforma-ref"
+        />
+        <LabelledTextarea
+          wrapperClassName="space-y-1"
+          label="Notes"
+          value={createNotes}
+          onChange={(e) => setCreateNotes(e.target.value)}
+          placeholder="Optional notes..."
+          data-testid="input-proforma-notes"
+        />
         <div>
           <label className="text-sm font-medium mb-1 block">Destination company *</label>
           <Select value={createDestinationId || String(ownerCompanyId ?? "")} onValueChange={setCreateDestinationId}>
-            <SelectTrigger data-testid="select-proforma-destination">
+            <SelectTrigger aria-label="Destination company" data-testid="select-proforma-destination">
               <SelectValue placeholder="Select destination" />
             </SelectTrigger>
             <SelectContent>

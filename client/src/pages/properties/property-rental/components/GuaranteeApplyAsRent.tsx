@@ -1,10 +1,9 @@
 // Extracted from ./GuaranteeForm.tsx
+import { LabelledInput, LabelledTextarea } from "@/components/ui/labelled-input";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import type { Contract } from "../types";
 import { fmtMoneyCurrency } from "../utils";
 import type { Dispatch } from "react";
@@ -62,7 +61,7 @@ export function GuaranteeApplyAsRent({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <div className="flex items-center justify-between mb-1">
-            <Label>Amount</Label>
+            <Label htmlFor={`${testIdPrefix}-guarantee-rent-amount`}>Amount</Label>
             {remainingForRent > 0 && (
               <button
                 type="button"
@@ -75,6 +74,7 @@ export function GuaranteeApplyAsRent({
             )}
           </div>
           <NumericInput
+            id={`${testIdPrefix}-guarantee-rent-amount`}
             step="0.01"
             min="0.01"
             max={remainingForRent}
@@ -88,26 +88,24 @@ export function GuaranteeApplyAsRent({
             </p>
           )}
         </div>
-        <div>
-          <Label>Apply from date</Label>
-          <Input
-            type="date"
-            value={rentDate}
-            onChange={(e) => setRentDate(e.target.value)}
-            className="mt-1"
-            data-testid={`input-${testIdPrefix}-guarantee-rent-date`}
-          />
-        </div>
-        <div className="sm:col-span-2">
-          <Label>Notes (optional)</Label>
-          <Textarea
-            rows={2}
-            value={rentNotes}
-            onChange={(e) => setRentNotes(e.target.value)}
-            placeholder="e.g. Applied to cover arrears on departure"
-            data-testid={`input-${testIdPrefix}-guarantee-rent-notes`}
-          />
-        </div>
+        <LabelledInput
+          label="Apply from date"
+          wrapperClassName=""
+          type="date"
+          value={rentDate}
+          onChange={(e) => setRentDate(e.target.value)}
+          className="mt-1"
+          data-testid={`input-${testIdPrefix}-guarantee-rent-date`}
+        />
+        <LabelledTextarea
+          label="Notes (optional)"
+          wrapperClassName="sm:col-span-2"
+          rows={2}
+          value={rentNotes}
+          onChange={(e) => setRentNotes(e.target.value)}
+          placeholder="e.g. Applied to cover arrears on departure"
+          data-testid={`input-${testIdPrefix}-guarantee-rent-notes`}
+        />
       </div>
       <div className="flex justify-end">
         <Button

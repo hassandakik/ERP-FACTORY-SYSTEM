@@ -40,7 +40,7 @@ export function CostCenterHistoricalContent({
   return (
     <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2">
       <div className="space-y-1">
-        <Label>Historical Source</Label>
+        <Label htmlFor="historical-cc-source">Historical Source</Label>
         <Select
           value={kind}
           onValueChange={(v) => {
@@ -49,7 +49,7 @@ export function CostCenterHistoricalContent({
             setSelectedAccounts([]);
           }}
         >
-          <SelectTrigger aria-label="Historical Source">
+          <SelectTrigger id="historical-cc-source" aria-label="Historical Source">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

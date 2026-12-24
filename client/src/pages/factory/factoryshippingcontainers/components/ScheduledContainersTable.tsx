@@ -11,6 +11,9 @@ import { Check, ChevronDown, ChevronRight, Loader2, Plus, Trash2, X } from "luci
 import { useScheduledContainersTableState } from "./useScheduledContainersTableState";
 import { ScheduledContainersTableTableRow } from "./ScheduledContainersTableTableRow";
 
+/** The column heading names an edit field that has no placeholder of its own. */
+const editCell = (label: string) => ({ "aria-label": label, className: "h-7 text-xs" });
+
 export function ScheduledContainersTable() {
   const model = useScheduledContainersTableState();
   const { editing } = model;
@@ -25,36 +28,34 @@ export function ScheduledContainersTable() {
     "Scheduled container filters"
   );
   const shown = canFilter ? rules.filteredRows : model.activeRows;
-  const renderChevronRight = () => <div className={`flex items-center justify-between px-4 py-3 bg-muted/20 ${model.expanded ? "border-b" : ""}`}>
-          <button
-            type="button"
-            className="flex flex-1 items-center gap-2 text-start text-sm font-medium text-muted-foreground hover:text-foreground"
-            onClick={() => model.setExpanded((value) => !value)}
-            aria-expanded={model.expanded}
-            data-testid="button-toggle-scheduled"
-          >
-            {model.expanded ? (
-              <ChevronDown className="h-4 w-4" />
-            ) : (
-              <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
-            )}
-            <span>Scheduled Containers</span>
-            <span className="text-xs text-muted-foreground">({model.activeRows.length})</span>
-          </button>
-          {model.canAddRow && (
-            <Button
-              size="sm"
-              onClick={() => {
-                model.setExpanded(true);
-                model.setAdding(true);
-              }}
-              disabled={model.adding}
-              data-testid="button-add-scheduled"
-            >
-              <Plus className="h-3.5 w-3.5 me-1" /> Add Row
-            </Button>
-          )}
-        </div>;
+  const renderChevronRight = () => (
+    <div className={`flex items-center justify-between px-4 py-3 bg-muted/20 ${model.expanded ? "border-b" : ""}`}>
+      <button
+        type="button"
+        className="flex flex-1 items-center gap-2 text-start text-sm font-medium text-muted-foreground hover:text-foreground"
+        onClick={() => model.setExpanded((value) => !value)}
+        aria-expanded={model.expanded}
+        data-testid="button-toggle-scheduled"
+      >
+        {model.expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
+        <span>Scheduled Containers</span>
+        <span className="text-xs text-muted-foreground">({model.activeRows.length})</span>
+      </button>
+      {model.canAddRow && (
+        <Button
+          size="sm"
+          onClick={() => {
+            model.setExpanded(true);
+            model.setAdding(true);
+          }}
+          disabled={model.adding}
+          data-testid="button-add-scheduled"
+        >
+          <Plus className="h-3.5 w-3.5 me-1" /> Add Row
+        </Button>
+      )}
+    </div>
+  );
   return (
     <div className="space-y-3">
       <div className="rounded-md border overflow-hidden">
@@ -101,7 +102,7 @@ export function ScheduledContainersTable() {
                               value={editing.date}
                               onChange={(e) => model.setEditing({ ...editing, date: e.target.value })}
                               onKeyDown={model.handleEditKey}
-                              className="h-7 text-xs"
+                              {...editCell("Date")}
                               data-testid={`input-scheduled-date-${row.id}`}
                             />
                           </TableCell>
@@ -121,7 +122,7 @@ export function ScheduledContainersTable() {
                               value={editing.scheduledContainers}
                               onChange={(e) => model.setEditing({ ...editing, scheduledContainers: e.target.value })}
                               onKeyDown={model.handleEditKey}
-                              className="h-7 text-xs"
+                              {...editCell("Scheduled Containers")}
                               data-testid={`input-scheduled-count-${row.id}`}
                             />
                           </TableCell>

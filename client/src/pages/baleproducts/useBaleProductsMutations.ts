@@ -12,7 +12,6 @@ import { clientLog } from "@/lib/clientLog";
 export function useBaleProductsMutations({
   activeProducts,
   categoryMap,
-  editForm,
   editingProduct,
   hideAvgRate,
   hideSellingPriceBP,
@@ -28,7 +27,6 @@ export function useBaleProductsMutations({
   Awaited<ReturnType<typeof useBaleProductsState>>,
   | "activeProducts"
   | "categoryMap"
-  | "editForm"
   | "editingProduct"
   | "hideAvgRate"
   | "hideSellingPriceBP"
@@ -211,20 +209,6 @@ export function useBaleProductsMutations({
     },
   });
 
-  const handleEditSubmit = () => {
-    if (!editForm.name.trim()) return;
-    editProductMutation.mutate({
-      name: editForm.name.trim(),
-      articleCode: editForm.articleCode.trim(),
-      weightPerBaleKg: editForm.weightPerBaleKg ? parseFloat(editForm.weightPerBaleKg) : null,
-      categoryId: editForm.categoryId ? parseInt(editForm.categoryId) : null,
-      source: editForm.source.trim() || null,
-      description: editForm.description.trim(),
-      sellingPrice: editForm.sellingPrice,
-      labelDesignColor: editForm.labelDesignColor || null,
-    });
-  };
-
   const handleExportExcel = async (priceType: "selling" | "production") => {
     if (priceType === "selling" && hideSellingPriceBP) {
       toast({ title: "Selling price is hidden for your account", variant: "destructive" });
@@ -269,7 +253,6 @@ export function useBaleProductsMutations({
     colorUpdateMutation,
     deleteProductMutation,
     editProductMutation,
-    handleEditSubmit,
     handleExportExcel,
     handleExportNoPrices,
     importMutation,

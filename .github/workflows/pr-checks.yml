@@ -679,9 +679,9 @@ jobs:
       pull-requests: read
 
     runs-on: ubuntu-26.04
-    # The 805-file frontend suite with coverage takes about 30 minutes of test
-    # time on a hosted runner, so 35 minutes cancelled it mid-run.
-    timeout-minutes: 60
+    # The frontend suite with coverage takes 40 to 60 minutes on a hosted runner,
+    # so a 60-minute limit cancelled runs with no failing test.
+    timeout-minutes: 90
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/heliumdb
       PGSSLMODE: disable

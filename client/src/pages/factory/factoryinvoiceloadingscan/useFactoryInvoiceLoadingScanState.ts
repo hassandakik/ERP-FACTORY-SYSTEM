@@ -4,6 +4,17 @@ import { translateCameraScanMessage } from "@/i18n/mobileCameraScanTranslations"
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useFactoryInvoiceLoadingScanData } from "./useFactoryInvoiceLoadingScanData";
 
+/**
+ * Leaves a session that was just completed or cancelled. The summary read before
+ * it was resumed still calls it open, and would resume it again, so it is dropped.
+ */
+function leaveClosedSession(invoiceId: number | null, setActiveSessionId: (id: number | null) => void) {
+  const summaryKey = `/api/factory/invoices/${invoiceId}/loading-summary`;
+  queryClient.removeQueries({ queryKey: [summaryKey, null], exact: true });
+  setActiveSessionId(null);
+  void queryClient.invalidateQueries({ queryKey: [summaryKey] });
+}
+
 export function useFactoryInvoiceLoadingScanState() {
   const factoryInvoiceLoadingScanData = useFactoryInvoiceLoadingScanData();
   const {
@@ -99,8 +110,7 @@ export function useFactoryInvoiceLoadingScanState() {
       return res.json();
     },
     onSuccess: () => {
-      setActiveSessionId(null);
-      void queryClient.invalidateQueries({ queryKey: [`/api/factory/invoices/${invoiceId}/loading-summary`] });
+      leaveClosedSession(invoiceId, setActiveSessionId);
       toast({ title: "Completed", description: "Loading session completed successfully." });
     },
     onError: (err) => {
@@ -114,8 +124,7 @@ export function useFactoryInvoiceLoadingScanState() {
       return res.json();
     },
     onSuccess: () => {
-      setActiveSessionId(null);
-      void queryClient.invalidateQueries({ queryKey: [`/api/factory/invoices/${invoiceId}/loading-summary`] });
+      leaveClosedSession(invoiceId, setActiveSessionId);
       toast({ title: "Cancelled", description: "Loading session cancelled." });
     },
     onError: (err) => {

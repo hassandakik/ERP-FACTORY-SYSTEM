@@ -6,67 +6,8 @@ import { useAnalyticsLegacyFilters } from "./useAnalyticsLegacyFilters";
 import { toIsoLocalDate } from "@/lib/format/dates";
 export function useAnalyticsLegacySalesData() {
   const filterState = useAnalyticsLegacyFilters();
-  const {
-    formatDisplayDate,
-    appMode,
-    modeApiRequest,
-    selectedCompany,
-    toast,
-    formatAmount,
-    navigate,
-    myErpPages,
-    selectedPeriod,
-    setSelectedPeriod,
-    rangeStart,
-    setRangeStart,
-    rangeEnd,
-    setRangeEnd,
-    detailsPeriod,
-    setDetailsPeriod,
-    periodFilter,
-    setPeriodFilter,
-    selectedLocationForDetails,
-    setSelectedLocationForDetails,
-    expandedAccounts,
-    setExpandedAccounts,
-    reportStartDate,
-    setReportStartDate,
-    reportEndDate,
-    setReportEndDate,
-    reportLocationId,
-    setReportLocationId,
-    reportStockGroupId,
-    setReportStockGroupId,
-    reportSupplierIds,
-    setReportSupplierIds,
-    reportContainerStatus,
-    setReportContainerStatus,
-    reportAllCompanies,
-    setReportAllCompanies,
-    containerPeriodFilter,
-    setContainerPeriodFilter,
-    containerCompanyInitialized,
-    openingStockLocationId,
-    setOpeningStockLocationId,
-    expandedStockGroups,
-    setExpandedStockGroups,
-    stockGroupItems,
-    setStockGroupItems,
-    expandedNetProfitSections,
-    setExpandedNetProfitSections,
-    plStartDate,
-    plEndDate,
-    balStartDate,
-    balEndDate,
-    expandedCustomerRows,
-    setExpandedCustomerRows,
-    activeSection,
-    setActiveSection,
-    sidebarGroups,
-    handleOpeningStockLocationChange,
-    accounts,
-    accountsLoading,
-  } = filterState;
+  const { selectedCompany, selectedPeriod, rangeStart, rangeEnd, detailsPeriod, selectedLocationForDetails } =
+    filterState;
 
   // Fetch sales data
   const getDateRange = () => {
@@ -91,7 +32,12 @@ export function useAnalyticsLegacySalesData() {
   };
 
   const dateRange = getDateRange();
-  const { data: salesData = [], isLoading: salesLoading } = useQuery<LocationSales[]>({
+  const {
+    data: salesData = [],
+    isLoading: salesLoading,
+    isLoadingError: salesFailed,
+    refetch: refetchSales,
+  } = useQuery<LocationSales[]>({
     queryKey: ["/api/financial/sales", selectedCompany?.id, dateRange],
     queryFn: async () => {
       const params = new URLSearchParams(dateRange as Record<string, string>);
@@ -124,8 +70,19 @@ export function useAnalyticsLegacySalesData() {
   };
 
   const detailsDateRange = getDetailsDateRange();
-  const { data: transactions = [], isLoading: transactionsLoading } = useQuery<POSTransaction[]>({
-    queryKey: ["/api/financial/sales", selectedCompany?.id, selectedLocationForDetails, "transactions", detailsDateRange],
+  const {
+    data: transactions = [],
+    isLoading: transactionsLoading,
+    isLoadingError: transactionsFailed,
+    refetch: refetchTransactions,
+  } = useQuery<POSTransaction[]>({
+    queryKey: [
+      "/api/financial/sales",
+      selectedCompany?.id,
+      selectedLocationForDetails,
+      "transactions",
+      detailsDateRange,
+    ],
     queryFn: async () => {
       const params = new URLSearchParams(detailsDateRange as Record<string, string>);
       const response = await fetch(`/api/financial/sales/${selectedLocationForDetails}/transactions?${params}`, {
@@ -137,83 +94,15 @@ export function useAnalyticsLegacySalesData() {
     enabled: !!selectedLocationForDetails,
   });
 
-  // Fetch stock movement report
-  const buildStockMovementUrl = () => {
-    const params = new URLSearchParams();
-    if (reportStartDate) params.append("startDate", reportStartDate);
-    if (reportEndDate) params.append("endDate", reportEndDate);
-    if (reportLocationId && reportLocationId !== "all") params.append("locationId", reportLocationId);
-    if (reportStockGroupId && reportStockGroupId !== "all") params.append("stockGroupId", reportStockGroupId);
-    return `/api/reports/stock-movement?${params}`;
-  };
   return {
-    accounts,
-    accountsLoading,
-    activeSection,
-    appMode,
-    balEndDate,
-    balStartDate,
-    buildStockMovementUrl,
-    containerCompanyInitialized,
-    containerPeriodFilter,
-    dateRange,
-    detailsDateRange,
-    detailsPeriod,
-    expandedAccounts,
-    expandedCustomerRows,
-    expandedNetProfitSections,
-    expandedStockGroups,
-    formatAmount,
-    formatDisplayDate,
-    getDateRange,
-    getDetailsDateRange,
-    handleOpeningStockLocationChange,
-    modeApiRequest,
-    myErpPages,
-    navigate,
-    openingStockLocationId,
-    periodFilter,
-    plEndDate,
-    plStartDate,
-    rangeEnd,
-    rangeStart,
-    reportAllCompanies,
-    reportContainerStatus,
-    reportEndDate,
-    reportLocationId,
-    reportStartDate,
-    reportStockGroupId,
-    reportSupplierIds,
+    ...filterState,
     salesData,
     salesLoading,
-    selectedCompany,
-    selectedLocationForDetails,
-    selectedPeriod,
-    setActiveSection,
-    setContainerPeriodFilter,
-    setDetailsPeriod,
-    setExpandedAccounts,
-    setExpandedCustomerRows,
-    setExpandedNetProfitSections,
-    setExpandedStockGroups,
-    setOpeningStockLocationId,
-    setPeriodFilter,
-    setRangeEnd,
-    setRangeStart,
-    setReportAllCompanies,
-    setReportContainerStatus,
-    setReportEndDate,
-    setReportLocationId,
-    setReportStartDate,
-    setReportStockGroupId,
-    setReportSupplierIds,
-    setSelectedLocationForDetails,
-    setSelectedPeriod,
-    setStockGroupItems,
-    sidebarGroups,
-    stockGroupItems,
-    toast,
+    salesFailed,
+    refetchSales,
     transactions,
     transactionsLoading,
+    transactionsFailed,
+    refetchTransactions,
   };
 }

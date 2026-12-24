@@ -81,8 +81,8 @@ export function EndContractForm({
         />
       </div>
       <div className="sm:col-span-2">
-        <Label>{tenantPays ? "Cash account (received back into)" : "Cash account (paid out from)"}</Label>
         <AccountSearchSelect
+          label={tenantPays ? "Cash account (received back into)" : "Cash account (paid out from)"}
           accounts={cashAccounts}
           value={refundAccountId}
           onChange={setRefundAccountId}

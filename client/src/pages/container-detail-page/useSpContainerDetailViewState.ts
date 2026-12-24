@@ -5,7 +5,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
 import { z } from "zod";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { queryClient } from "@/lib/queryClient";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -16,11 +16,6 @@ import { API } from "@/lib/api/endpoints";
 export function fmt2(v: number | string | null | undefined) {
   const n = parseFloat(String(v ?? "0"));
   return isNaN(n) ? "$0.00" : formatUsd(n, 2);
-}
-
-export function fmt4(v: number | string | null | undefined) {
-  const n = parseFloat(String(v ?? "0"));
-  return isNaN(n) ? "$0.0000" : formatUsd(n, 4);
 }
 
 const editSchema = z.object({
@@ -37,6 +32,25 @@ const editSchema = z.object({
 
 type EditForm = z.infer<typeof editSchema>;
 
+const BLANK_CONTAINER: EditForm = {
+  supplierId: undefined,
+  supplierName: "",
+  containerNumber: "",
+  invoiceNumber: "",
+  invoiceDate: "",
+  invoiceTotalUsd: "",
+  discountPct: "0",
+  freightEstimateUsd: "0",
+  notes: "",
+};
+
+async function readSpContainer(id: string | undefined) {
+  const res = await fetch(`/api/sp/containers/${id}`, { credentials: "include" });
+  // Only "not found" means the container may be an ordinary one; any other refusal is a failed load.
+  if (!res.ok && res.status !== 404) throw res;
+  return res.json();
+}
+
 export function useSpContainerDetailViewState() {
   const { id } = useParams<{ id: string }>();
   const [showOffloadDialog, setShowOffloadDialog] = useState(false);
@@ -45,11 +59,12 @@ export function useSpContainerDetailViewState() {
   const recordChanges = useExistingRecordChangeAccess();
   const { formatDisplayDate } = useDateFormat();
 
-  const { data: spc, isLoading } = useQuery<SpContainerDetailResponse>({
+  const container = useQuery<SpContainerDetailResponse>({
     queryKey: [`/api/sp/containers/${id}`],
-    queryFn: () => apiRequest("GET", `/api/sp/containers/${id}`).then((r) => r.json()),
+    queryFn: () => readSpContainer(id),
     enabled: !!id,
   });
+  const spc = container.data;
 
   const { data: suppliers = [] } = useQuery<{ id: number; legalName: string; code: string }[]>({
     queryKey: [API.suppliers.list.path],
@@ -57,17 +72,7 @@ export function useSpContainerDetailViewState() {
 
   const editForm = useForm<EditForm>({
     resolver: zodResolver(editSchema),
-    defaultValues: {
-      supplierId: undefined,
-      supplierName: "",
-      containerNumber: "",
-      invoiceNumber: "",
-      invoiceDate: "",
-      invoiceTotalUsd: "",
-      discountPct: "0",
-      freightEstimateUsd: "0",
-      notes: "",
-    },
+    defaultValues: BLANK_CONTAINER,
   });
 
   const editMutation = useMutation({
@@ -112,11 +117,13 @@ export function useSpContainerDetailViewState() {
     setShowEditDialog(true);
   };
   return {
+    loadFailed: container.isError && !spc,
+    reload: () => void container.refetch(),
     editForm,
     editMutation,
     formatDisplayDate,
     id,
-    isLoading,
+    isLoading: container.isLoading,
     openEdit,
     recordChanges,
     setShowEditDialog,

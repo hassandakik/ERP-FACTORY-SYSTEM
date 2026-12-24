@@ -41,7 +41,7 @@ export function FactoryPosSalesCard({
             }
             rowProps={(row, idx) => ({
               className: "cursor-pointer hover:bg-muted/50",
-              "data-testid": `row-pos-customer-${row.customerId ?? idx}`,
+              "data-testid": `row-pos-customer-${row.customerId ?? `walk-in-${idx}`}`,
             })}
             footerRows={
               factoryPosSummary.grand && (
@@ -91,7 +91,7 @@ function customerColumns(
                 customerName: row.customerName || "Walk-in / Cash",
               });
             }}
-            data-testid={`button-pos-customer-${row.customerId ?? idx}`}
+            data-testid={`button-pos-customer-${row.customerId ?? `walk-in-${idx}`}`}
           >
             {row.customerName || "Walk-in / Cash"}
           </button>

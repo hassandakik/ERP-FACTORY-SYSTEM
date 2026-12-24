@@ -15,6 +15,7 @@ export function paymentReceiptTabProps(kind: PaymentReceiptKind, editor: Payment
     fieldArray: editor.fieldArray,
     entries: editor.entries,
     total: editor.total,
+    money: editor.money,
     paymentAccountId: paymentAccount.id,
     paymentAccountType: paymentAccount.type,
     paymentAccountName: paymentAccount.name,
@@ -64,19 +65,24 @@ export function PaymentReceiptVoucherPanel({
   isFactoryCompany: boolean;
 }) {
   const { rate } = editor;
-  // A payment shows the currency it posts in (a historical voucher keeps its own).
-  const barCurrency = kind === "payment" ? rate.postingCurrency : rate.selectedCurrency;
-  const barRate = kind === "payment" && rate.postingCurrency === "ZMW" ? rate.postingRate : rate.transactionRate;
+  // The bar shows the currency the voucher posts in (a historical voucher keeps its own).
+  const barRate = rate.postingCurrency === "ZMW" ? rate.postingRate : rate.transactionRate;
   return (
     <div className="space-y-4">
       {editor.intercompanyDetails}
-      {kind === "payment" && isFactoryCompany && <FxWalletFundingPanel accounts={editor.accounts.all} editId={editor.editVoucherId} requestPickers={editor.accounts.requestPickers} />}
+      {kind === "payment" && isFactoryCompany && (
+        <FxWalletFundingPanel
+          accounts={editor.accounts.all}
+          editId={editor.editVoucherId}
+          requestPickers={editor.accounts.requestPickers}
+        />
+      )}
       <PaymentDraftAndRateBar
         draftAge={editor.draft.age}
         draftLabel={kind === "payment" ? "Unsaved payment draft found" : "Unsaved receipt draft found"}
         onRestoreDraft={editor.draft.restore}
         onDiscardDraft={editor.draft.discard}
-        selectedCurrency={barCurrency}
+        selectedCurrency={rate.postingCurrency}
         transactionRate={barRate}
         setTransactionRate={rate.setTransactionRate}
       />

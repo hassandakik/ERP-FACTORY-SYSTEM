@@ -211,6 +211,7 @@ function assertCoverage(summary) {
     console.error("Merged backend coverage is below the configured floor:\n" + failures.map((line) => ` - ${line}`).join("\n"));
     process.exit(1);
   }
+  console.log("Merged backend coverage: " + metricNames.map((metric) => metric + " " + summary.total[metric].pct + "%").join(", "));
   console.log(`Merged backend coverage passed ${metricNames.length} global and ${Object.keys(config.perFile).length * metricNames.length} per-file thresholds.`);
 }
 

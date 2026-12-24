@@ -1,5 +1,5 @@
 import { formatMoneyDisplay } from "@/lib/moneyDisplay";
-import { calculateZmwSaleAmounts, resolvePostedZmwUnitPrices, resolveZmwUnitPrice } from "@shared/posZmwMoney";
+import { calculateZmwSaleAmounts, resolveZmwUnitPrice } from "@shared/posZmwMoney";
 
 export interface PosZmwVoucherDisplay {
   currency?: string | null;
@@ -26,27 +26,6 @@ export function recordedPosZmwAmount(voucher: PosZmwVoucherDisplay | null | unde
   const native = fromEntry ?? voucher.nativeZmwTotal;
   const numeric = native == null ? Number.NaN : Number(native);
   return Number.isFinite(numeric) ? numeric : null;
-}
-
-/**
- * Kwacha unit price of each sale line at the voucher's locked rate, checked
- * against the posted Kwacha total; null when the voucher is not a Kwacha sale.
- */
-export function postedPosZmwUnitPrices(
-  voucher: PosZmwVoucherDisplay | null | undefined,
-  items: ReadonlyArray<{ quantity: string | number; sellingPrice: string | number }>
-): number[] | null {
-  const rate = lockedZmwRate(voucher);
-  if (rate == null) return null;
-  try {
-    return resolvePostedZmwUnitPrices(
-      items.map((item) => ({ quantity: item.quantity, rate: item.sellingPrice })),
-      rate,
-      recordedPosZmwAmount(voucher)
-    ).map((unit) => unit.toNumber());
-  } catch {
-    return null; // a line that is not a valid sale line: the per-line formatters handle it
-  }
 }
 
 /** Prefer the entry's actual native cash/receivable debit, never a current FX quote. */

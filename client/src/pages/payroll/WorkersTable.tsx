@@ -2,11 +2,12 @@ import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { NumericInput } from "@/components/ui/numeric-input";
-import { AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { PayAmountInput } from "./PayrollFields";
 import { getEmpAvatarColor, getEmpInitials } from "./payrollSchemas";
 import { WorkerRowActions, type PayrollWorker, type WorkersTableProps } from "./WorkerRowActions";
+
+const fullName = (worker: PayrollWorker) => [worker.firstName, worker.lastName].filter(Boolean).join(" ");
 
 export function WorkersTable({
   workers,
@@ -47,21 +48,18 @@ export function WorkersTable({
             const advanceInfo = worker.advanceInfo ?? { total: 0, count: 0 };
             const deductionInfo = worker.deductionInfo ?? { total: 0, count: 0 };
             const monthlySalary = parseFloat(worker.monthlySalary || "0");
-            const paymentAmount = parseFloat(workerPayments[worker.id]?.amount || "0");
             const isSelected = workerPayments[worker.id]?.selected || false;
-            const hasNegativePayment = paymentAmount < 0;
             const initials = getEmpInitials(worker.firstName, worker.lastName);
             const avatarColor = getEmpAvatarColor(`${worker.firstName}${worker.lastName}`);
 
-            const renderBadge = () => <div className="mt-1 flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
-              <span className="truncate">{worker.code || "No code"}</span>
-              <Badge
-                variant={worker.active === false ? "secondary" : "outline"}
-                className="h-5 px-1.5 text-[11px]"
-              >
-                {worker.active === false ? "Inactive" : "Active"}
-              </Badge>
-            </div>;
+            const renderBadge = () => (
+              <div className="mt-1 flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+                <span className="truncate">{worker.code || "No code"}</span>
+                <Badge variant={worker.active === false ? "secondary" : "outline"} className="h-5 px-1.5 text-[11px]">
+                  {worker.active === false ? "Inactive" : "Active"}
+                </Badge>
+              </div>
+            );
             return (
               <div
                 key={worker.id}
@@ -74,6 +72,7 @@ export function WorkersTable({
                 <Checkbox
                   checked={isSelected}
                   onCheckedChange={() => actions.toggleWorker(worker.id)}
+                  aria-label={`Select ${fullName(worker)}`}
                   data-testid={`checkbox-worker-${worker.id}`}
                 />
 
@@ -88,7 +87,7 @@ export function WorkersTable({
                       className="block max-w-full truncate text-start text-sm font-semibold hover:underline"
                       data-testid={`link-worker-statement-${worker.id}`}
                     >
-                      {[worker.firstName, worker.lastName].filter(Boolean).join(" ")}
+                      {fullName(worker)}
                     </button>
                     {renderBadge()}
                   </div>
@@ -117,16 +116,13 @@ export function WorkersTable({
                   {deductionInfo.total > 0 ? formatAmount(deductionInfo.total) : "—"}
                 </p>
 
-                <div className="flex items-center gap-1.5">
-                  <NumericInput
-                    step="0.01"
-                    value={workerPayments[worker.id]?.amount || "0"}
-                    onChange={(event) => actions.updateAmount(worker.id, event.target.value)}
-                    className={cn("h-8 w-28 text-end font-mono text-xs", hasNegativePayment && "border-destructive")}
-                    data-testid={`input-amount-${worker.id}`}
-                  />
-                  {hasNegativePayment && <AlertCircle className="h-3.5 w-3.5 shrink-0 text-destructive" />}
-                </div>
+                <PayAmountInput
+                  amount={workerPayments[worker.id]?.amount}
+                  onAmount={(amount) => actions.updateAmount(worker.id, amount)}
+                  name={fullName(worker)}
+                  className="h-8 text-xs"
+                  testId={`input-amount-${worker.id}`}
+                />
 
                 {renderActions(worker)}
               </div>
@@ -140,44 +136,44 @@ export function WorkersTable({
           const advanceInfo = worker.advanceInfo ?? { total: 0, count: 0 };
           const deductionInfo = worker.deductionInfo ?? { total: 0, count: 0 };
           const monthlySalary = parseFloat(worker.monthlySalary || "0");
-          const paymentAmount = parseFloat(workerPayments[worker.id]?.amount || "0");
           const isSelected = workerPayments[worker.id]?.selected || false;
-          const hasNegativePayment = paymentAmount < 0;
           const initials = getEmpInitials(worker.firstName, worker.lastName);
           const avatarColor = getEmpAvatarColor(`${worker.firstName}${worker.lastName}`);
 
-          const renderSalary = () => <div className="grid grid-cols-1 gap-3 rounded-xl bg-muted/20 p-3 min-[400px]:grid-cols-3">
-            <div>
-              <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Salary</p>
-              <p className="mt-1 font-mono text-sm font-medium">
-                {selectedCurrency === "ZMW" && worker.monthlySalaryZmw != null
-                  ? formatTransactionAmount(worker.monthlySalaryZmw, "ZMW")
-                  : formatAmount(monthlySalary)}
-              </p>
+          const renderSalary = () => (
+            <div className="grid grid-cols-1 gap-3 rounded-xl bg-muted/20 p-3 min-[400px]:grid-cols-3">
+              <div>
+                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Salary</p>
+                <p className="mt-1 font-mono text-sm font-medium">
+                  {selectedCurrency === "ZMW" && worker.monthlySalaryZmw != null
+                    ? formatTransactionAmount(worker.monthlySalaryZmw, "ZMW")
+                    : formatAmount(monthlySalary)}
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Advances</p>
+                <p
+                  className={cn(
+                    "mt-1 font-mono text-sm",
+                    advanceInfo.total > 0 ? "text-destructive" : "text-muted-foreground"
+                  )}
+                >
+                  {advanceInfo.total > 0 ? formatAmount(advanceInfo.total) : "—"}
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Deductions</p>
+                <p
+                  className={cn(
+                    "mt-1 font-mono text-sm",
+                    deductionInfo.total > 0 ? "text-warning-soft-foreground" : "text-muted-foreground"
+                  )}
+                >
+                  {deductionInfo.total > 0 ? formatAmount(deductionInfo.total) : "—"}
+                </p>
+              </div>
             </div>
-            <div>
-              <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Advances</p>
-              <p
-                className={cn(
-                  "mt-1 font-mono text-sm",
-                  advanceInfo.total > 0 ? "text-destructive" : "text-muted-foreground"
-                )}
-              >
-                {advanceInfo.total > 0 ? formatAmount(advanceInfo.total) : "—"}
-              </p>
-            </div>
-            <div>
-              <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Deductions</p>
-              <p
-                className={cn(
-                  "mt-1 font-mono text-sm",
-                  deductionInfo.total > 0 ? "text-warning-soft-foreground" : "text-muted-foreground"
-                )}
-              >
-                {deductionInfo.total > 0 ? formatAmount(deductionInfo.total) : "—"}
-              </p>
-            </div>
-          </div>;
+          );
           return (
             <div
               key={worker.id}
@@ -189,6 +185,7 @@ export function WorkersTable({
                   checked={isSelected}
                   onCheckedChange={() => actions.toggleWorker(worker.id)}
                   className="mt-2"
+                  aria-label={`Select ${fullName(worker)}`}
                   data-testid={`checkbox-worker-mobile-${worker.id}`}
                 />
                 <Avatar className="h-10 w-10 shrink-0">
@@ -200,7 +197,7 @@ export function WorkersTable({
                     onClick={() => actions.openStatement(worker)}
                     className="block max-w-full wrap-break-word text-start font-semibold hover:underline"
                   >
-                    {[worker.firstName, worker.lastName].filter(Boolean).join(" ")}
+                    {fullName(worker)}
                   </button>
                   <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
                     <span>{worker.code || "No code"}</span>
@@ -220,16 +217,13 @@ export function WorkersTable({
                   <p className="text-xs font-medium text-muted-foreground">Pay amount (USD)</p>
                   <p className="text-[11px] text-muted-foreground">Amount used for this payment run</p>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <NumericInput
-                    step="0.01"
-                    value={workerPayments[worker.id]?.amount || "0"}
-                    onChange={(event) => actions.updateAmount(worker.id, event.target.value)}
-                    className={cn("h-9 w-28 text-end font-mono text-sm", hasNegativePayment && "border-destructive")}
-                    data-testid={`input-amount-mobile-${worker.id}`}
-                  />
-                  {hasNegativePayment && <AlertCircle className="h-3.5 w-3.5 text-destructive" />}
-                </div>
+                <PayAmountInput
+                  amount={workerPayments[worker.id]?.amount}
+                  onAmount={(amount) => actions.updateAmount(worker.id, amount)}
+                  name={fullName(worker)}
+                  className="h-9 text-sm"
+                  testId={`input-amount-mobile-${worker.id}`}
+                />
               </div>
 
               {/* Row actions get their own footer so the worker's name is never squeezed. */}

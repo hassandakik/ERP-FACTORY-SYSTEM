@@ -6,6 +6,7 @@ import type { ClientErrorLike } from "@/lib/clientError";
  */
 import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { isApiError } from "@/lib/api/request";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { downloadFromUrl } from "@/lib/exportFile";
 import { useToast } from "@/hooks/use-toast";
@@ -83,11 +84,10 @@ export function DocumentsModal({
 
   const deleteMutation = useMutation({
     mutationFn: async (docId: number) => {
-      const resp = await apiRequest("DELETE", `${LIST_KEY}/${rowId}/documents/${docId}`, undefined);
-      if (!resp.ok && resp.status !== 404) {
-        const err = await resp.json().catch(() => ({ message: "Delete failed" }));
-        throw new Error(err.message || "Delete failed");
-      }
+      await apiRequest("DELETE", `${LIST_KEY}/${rowId}/documents/${docId}`, undefined).catch((error: unknown) => {
+        // Already deleted elsewhere: the result the user asked for.
+        if (!isApiError(error) || error.status !== 404) throw error;
+      });
       return { deletedId: docId };
     },
     onSuccess: ({ deletedId }) => {

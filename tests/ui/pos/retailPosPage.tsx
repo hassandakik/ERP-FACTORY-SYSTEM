@@ -24,8 +24,11 @@ export async function scanFieldFocused(): Promise<void> {
 
 export async function addToSale(page: RenderedPage, label: RegExp, times = 1): Promise<void> {
   const button = await screen.findByRole("button", { name: label });
-  for (let i = 0; i < times; i += 1) await page.user.click(button);
-  await scanFieldFocused();
+  for (let i = 0; i < times; i += 1) {
+    await page.user.click(button);
+    // Every pick refocuses the scan field a moment later; one still pending would close the next menu.
+    await scanFieldFocused();
+  }
 }
 
 export async function chooseTender(page: RenderedPage, name: string): Promise<void> {

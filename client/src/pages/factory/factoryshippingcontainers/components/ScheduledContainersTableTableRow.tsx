@@ -6,6 +6,8 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import { Check, X } from "lucide-react";
 import { useScheduledContainersTableState } from "./useScheduledContainersTableState";
 
+const newDateField = { "aria-label": "Date", "data-testid": "input-new-scheduled-date" };
+
 export function ScheduledContainersTableTableRow({
   addMutation,
   handleAddKey,
@@ -26,7 +28,7 @@ export function ScheduledContainersTableTableRow({
           onKeyDown={handleAddKey}
           className="h-7 text-xs"
           autoFocus
-          data-testid="input-new-scheduled-date"
+          {...newDateField}
         />
       </TableCell>
       <TableCell>

@@ -22,6 +22,31 @@ function positiveRate(value: string | null | undefined): number | null {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 }
 
+/** A foreign-currency amount that has no exchange rate yet. */
+function lacksRate(amount: string, currency: string, rate: string): boolean {
+  return parseFloat(amount || "0") > 0 && currency !== "USD" && positiveRate(rate) === null;
+}
+
+/** True while a charge cannot be converted to USD, so the offload must not be posted. */
+export function chargeRateMissing(
+  fields: Pick<
+    OffloadFormFields,
+    | "freight"
+    | "freightCurrencyCode"
+    | "freightFxRate"
+    | "otherCharges"
+    | "otherChargesCurrencyCode"
+    | "otherChargesFxRate"
+    | "additionalCharges"
+  >
+): boolean {
+  return (
+    lacksRate(fields.freight, fields.freightCurrencyCode, fields.freightFxRate) ||
+    lacksRate(fields.otherCharges, fields.otherChargesCurrencyCode, fields.otherChargesFxRate) ||
+    fields.additionalCharges.some((charge) => lacksRate(charge.amount, charge.currencyCode, charge.fxRate))
+  );
+}
+
 /**
  * Resolve the material FX rate that will be posted for a first offload.
  *
@@ -56,7 +81,8 @@ export function resolveOffloadMaterialFxRate(fields: OffloadFormFields): string 
     if (rate) return String(rate);
   }
 
-  const matchesFieldsCommissionPersonName = () => fields.commissionPersonName.trim() &&
+  const matchesFieldsCommissionPersonName = () =>
+    fields.commissionPersonName.trim() &&
     parseFloat(fields.commissionRate || "0") > 0 &&
     fields.containerCommissionCcy.toUpperCase() === containerCcy;
   if (matchesFieldsCommissionPersonName()) {
@@ -98,8 +124,10 @@ export interface EstimatedAvgCostKgInputs {
   costPerKg: string;
   fxRateToUsd: string;
   freight: string;
+  freightCurrencyCode: string;
   freightFxRate: string;
   otherCharges: string;
+  otherChargesCurrencyCode: string;
   otherChargesFxRate: string;
   commissionPersonName: string;
   commissionRate: string;
@@ -180,6 +208,8 @@ export function computeEstimatedAvgCostKg(inputs: EstimatedAvgCostKgInputs): num
   const receivedKg = parseFloat(inputs.actualReceivedKg || "0");
   const container = inputs.selectedContainer;
   if (!receivedKg || !inputs.selectedContainerId || !container) return null;
+  // No estimate while a charge has no rate: counting it as USD would be wrong.
+  if (chargeRateMissing(inputs)) return null;
 
   const valuationKg = resolveFactoryOffloadValuationKg({
     totalKg: container.totalKg,

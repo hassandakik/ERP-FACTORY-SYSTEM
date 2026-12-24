@@ -33,6 +33,7 @@ import {
   type RequestSchemas,
 } from "../../../../lib/validateRequest";
 import { voidAsync } from "@shared/voidAsync";
+import { orderAnswer } from "../bookingInfo";
 
 // The pending-invoice page sends { approved: true, notes? }.
 const verifyOrderInput = {
@@ -124,7 +125,7 @@ export function registerOrderVerifyRoutes(app: Express) {
             amountCurrency: verifyTotalValue,
             amountUsd: verifyTotalValue,
           });
-          res.json(updated);
+          res.json(orderAnswer(req.session, updated));
 
           // Fire-and-forget: send the Commercial Invoice Excel file to the location's
           // WhatsApp group chat. Runs after the response so it never blocks the API.
@@ -177,7 +178,7 @@ export function registerOrderVerifyRoutes(app: Express) {
             })
             .where(eq(customerOrders.id, orderId))
             .returning();
-          res.json(updated);
+          res.json(orderAnswer(req.session, updated));
         }
       } catch (error: unknown) {
         logger.error("Error verifying order:", { error: error });
@@ -243,7 +244,7 @@ export function registerOrderVerifyRoutes(app: Express) {
           }
         }
 
-        res.json(updated);
+        res.json(orderAnswer(req.session, updated));
       } catch (error: unknown) {
         logger.error("Error returning order to loading:", { error: error });
         res.status(400).json({ message: getErrorMessage(error) });
