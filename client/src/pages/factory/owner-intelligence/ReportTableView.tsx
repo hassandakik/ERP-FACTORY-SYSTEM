@@ -224,7 +224,7 @@ function RowsButton({ table, all, onToggle }: { table: ReportTable; all: boolean
 const leadsSomewhere = (table: ReportTable) =>
   !!table.detail || table.rows.some((row) => typeof row.table === "string");
 
-function profitTotals(rows: readonly ReportRow[], visible: readonly ReportColumn[], format: CellFormat, short: boolean) {
+function profitTotals(rows: readonly ReportRow[], visible: readonly ReportColumn[], format: CellFormat, short: boolean, period?: ReportRow) {
   const sum = (key: string, scale = 1) => {
     let total = 0;
     for (const row of rows) {
@@ -239,7 +239,7 @@ function profitTotals(rows: readonly ReportRow[], visible: readonly ReportColumn
   const kg = sum("kg", 1000);
   const profit = value === null || material === null ? null : (value - material) / 100;
   const total: ReportRow = {
-    label: short ? `Total (all ${rows.length})` : "Total",
+    label: "Total",
     bales: sum("bales"),
     kg: kg === null ? null : kg / 1000,
     value: value === null ? null : value / 100,
@@ -247,6 +247,8 @@ function profitTotals(rows: readonly ReportRow[], visible: readonly ReportColumn
     profit,
     profit_kg: profit !== null && kg ? (profit * 1000) / kg : null,
     unpriced: sum("unpriced"),
+    ...period,
+    ...(short ? { label: `Total (all ${rows.length})` } : {}),
   };
   return Object.fromEntries(visible.map(({ id, kind }) => [id, id in total ? format.cell(total[id], kind) : ""]));
 }
@@ -294,7 +296,10 @@ export function ReportTableView({ table, scope, visible, onRow, action }: Props)
       <ExcelDataTable
         columns={columns}
         filteredFooters={showProfitTotal
-          ? (rows) => profitTotals(short ? table.rows : rows, visible, format, short)
+          ? (rows) => profitTotals(
+              short ? table.rows : rows, visible, format, short,
+              short || rows.length === table.rows.length ? table.total : undefined
+            )
           : undefined}
         rows={short ? table.rows.slice(0, SHORT_ROWS) : table.rows}
         maxHeight={all ? "70vh" : undefined}
