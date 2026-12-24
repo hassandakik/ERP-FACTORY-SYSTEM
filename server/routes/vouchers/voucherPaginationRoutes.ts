@@ -11,7 +11,7 @@ import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { vouchers } from "@shared/schema";
 import { parseMoneyInput } from "../../lib/money";
-import { parsePositiveInt } from "../../lib/listPagination";
+import { parseListPagination, wantsListPagination } from "../../lib/listPagination";
 import { withStockTransferNarrations } from "../../services/inventory/stockTransferNarration";
 import { withPosZmwNativeTotals } from "../../services/pos/posVoucherNativeTotals";
 import { withPropertiesRentalTenantNames } from "../../services/rental/rentalVoucherTenantRead";
@@ -21,33 +21,8 @@ import {
 } from "../../services/accounting/operationalCorrectionVisibility";
 import { operationalHistoricalSupplierExclusionSql } from "../../services/accounting/internalHistoricalSupplierRoutineVisibility";
 
-const DEFAULT_PAGE_SIZE = 100;
-const MAX_PAGE_SIZE = 250;
+const PAGE_SIZES = { defaultPageSize: 100, maxPageSize: 250 };
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-
-function wantsStructuredPagination(req: Request): boolean {
-  return (
-    req.query.pagination === "1" ||
-    req.query.page !== undefined ||
-    req.query.limit !== undefined ||
-    req.query.pageSize !== undefined ||
-    req.query.offset !== undefined
-  );
-}
-
-function parsePagination(req: Request): {
-  page: number;
-  limit: number;
-  offset: number;
-} {
-  const limit = Math.min(MAX_PAGE_SIZE, parsePositiveInt(req.query.limit ?? req.query.pageSize, DEFAULT_PAGE_SIZE));
-  if (req.query.offset !== undefined) {
-    const offset = Math.max(0, Number.parseInt(String(req.query.offset), 10) || 0);
-    return { page: Math.floor(offset / limit) + 1, limit, offset };
-  }
-  const page = parsePositiveInt(req.query.page, 1);
-  return { page, limit, offset: (page - 1) * limit };
-}
 
 function normalizeDate(value: unknown): string | undefined {
   return typeof value === "string" && ISO_DATE.test(value) ? value : undefined;
@@ -65,7 +40,7 @@ export function registerVoucherPaginationRoutes(app: Express): void {
   app.get("/api/vouchers", requireAuth, async (req: Request, res: Response, next: NextFunction) => {
     // Compatibility callers still depend on the complete legacy array. Only
     // explicit pagination requests are intercepted by this native SQL reader.
-    if (!wantsStructuredPagination(req)) return next();
+    if (!wantsListPagination(req.query)) return next();
 
     try {
       const companyId = req.session.currentCompanyId;
@@ -147,7 +122,7 @@ export function registerVoucherPaginationRoutes(app: Express): void {
           }
         }
 
-        const { page, limit, offset } = parsePagination(req);
+        const { page, limit, offset } = parseListPagination(req.query, PAGE_SIZES);
         const where = and(...conditions);
         const dateSort = sql`COALESCE(${vouchers.effectiveDate}, ${vouchers.voucherDate})`;
         const ascending = req.query.sortOrder === "asc";

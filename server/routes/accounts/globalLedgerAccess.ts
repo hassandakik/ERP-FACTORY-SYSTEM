@@ -21,12 +21,6 @@ import { defined } from "@shared/defined";
 // Access checks shared by the Global Ledger routes: canonical membership of the
 // active company, and request-local source-company scoping for each target.
 
-export function positiveId(value: unknown): number | null {
-  if (typeof value !== "string" || !/^[1-9]\d*$/.test(value)) return null;
-  const number = Number(value);
-  return Number.isSafeInteger(number) ? number : null;
-}
-
 export function canManagePins(req: Request): boolean {
   const role = req._activeCompanyPermissionContext?.role;
   return (

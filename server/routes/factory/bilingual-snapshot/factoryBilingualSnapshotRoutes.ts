@@ -1,3 +1,4 @@
+import { parseId } from "../../../lib/parseId";
 import type { Express, NextFunction, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { requireAuth } from "../../../auth";
@@ -49,11 +50,6 @@ const backfillInput = {
     .optional(),
 } satisfies RequestSchemas;
 
-function positiveId(value: unknown): number | null {
-  const id = Number(value);
-  return Number.isSafeInteger(id) && id > 0 ? id : null;
-}
-
 /**
  * Metadata-only writes do not create or rename product snapshots. Running a
  * full-company snapshot backfill after these requests used to turn a one-row
@@ -85,7 +81,7 @@ function scopeFromRequest(req: Request, payload: unknown, requestPath: string): 
   const resolveResponseRecord = () =>
     payload && typeof payload === "object" && !Array.isArray(payload) ? (payload as Record<string, unknown>) : null;
   const responseRecord = resolveResponseRecord();
-  const responseId = positiveId(responseRecord?.id);
+  const responseId = parseId(responseRecord?.id);
   // The compact bale-scan response tells us exactly which two snapshot rows
   // changed. Keep this synchronous post-write work row-scoped instead of
   // replaying every order-linked snapshot target before acknowledging a scan.
@@ -99,8 +95,8 @@ function scopeFromRequest(req: Request, payload: unknown, requestPath: string): 
       responseRecord.line && typeof responseRecord.line === "object" && !Array.isArray(responseRecord.line)
         ? (responseRecord.line as Record<string, unknown>)
         : null;
-    const orderBaleId = positiveId(baleRecord?.id);
-    const orderLineId = positiveId(lineRecord?.id);
+    const orderBaleId = parseId(baleRecord?.id);
+    const orderLineId = parseId(lineRecord?.id);
     if (orderBaleId || orderLineId) {
       return {
         ...(orderBaleId ? { orderBaleId } : {}),
@@ -118,7 +114,7 @@ async function populateAfterSuccessfulWrite(req: Request, payload: unknown, requ
 
   const productMatch = requestPath.match(/^\/bale-products\/(\d+)/);
   if (productMatch) {
-    const productId = positiveId(productMatch[1]);
+    const productId = parseId(productMatch[1]);
     if (productId) {
       await propagateFactoryArabicCatalogChange(companyId, productId);
       return;
@@ -274,7 +270,7 @@ function matchPathRule(requestPath: string, responseId: number | null) {
 
   for (const rule of pathRules) {
     const match = requestPath.match(rule.pattern);
-    const id = positiveId(match?.[1]);
+    const id = parseId(match?.[1]);
     if (id) return { [rule.key]: id } as FactoryBilingualSnapshotScope;
   }
 

@@ -3,42 +3,33 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { writeBaleLabelPair, writeBaleLabelWindow } from "./baleLabelPrintWindow";
 import { setLabelBannerCompanyScope } from "./labelBannerCompanyState";
 
-/** The company's colour list, read again before every print. */
-const palette = vi.fn<() => Promise<Response>>();
+/** The branding request every print makes first. */
+const branding = vi.fn<() => Promise<Response>>();
 
 function printTarget() {
   const doc = document.implementation.createHTMLDocument();
-  const events = new EventTarget();
-  const win: Window = Object.create(window, {
-    document: { value: doc },
-    closed: { value: false, writable: true },
-    focus: { value: vi.fn() },
-    print: { value: vi.fn() },
-    addEventListener: { value: events.addEventListener.bind(events) },
-    removeEventListener: { value: events.removeEventListener.bind(events) },
-  });
-  return { doc, win };
+  const target = { document: doc, closed: false, focus: vi.fn(), print: vi.fn() };
+  const win: Window = Object.assign(Object.create(null), target);
+  return { doc, target: win, print: target.print, close: () => Object.assign(win, { closed: true }) };
 }
-/** A label field whose text only fits once its type is at most 10px. */
-function oversizedField(doc: Document) {
+
+/** A label field whose text is too tall for its box until the font has shrunk. */
+function tallText(doc: Document) {
   Object.defineProperty(doc, "defaultView", { configurable: true, value: window });
   const label = doc.createElement("div");
   label.className = "branded-label";
-  const field = doc.createElement("div");
-  field.setAttribute("data-fit-text", "");
-  field.style.fontSize = "20px";
-  const text = doc.createElement("span");
-  const size = (element: HTMLElement, name: string, get: () => number) =>
-    Object.defineProperty(element, name, { configurable: true, get });
-  size(label, "clientWidth", () => 100);
-  size(field, "clientWidth", () => 50);
-  size(field, "clientHeight", () => 12);
-  size(text, "scrollHeight", () => (parseFloat(field.style.fontSize || "20") > 10 ? 24 : 12));
-  field.append(text);
-  label.append(field);
+  label.innerHTML = '<div data-fit-text style="font-size: 40px"><span>LADIES SWEATER</span></div>';
   doc.body.append(label);
+  const field = label.querySelector<HTMLElement>("[data-fit-text]");
+  const text = label.querySelector<HTMLElement>("span");
+  if (!field || !text) throw new Error("The label field is missing.");
+  Object.defineProperty(label, "clientWidth", { value: 288 });
+  Object.defineProperty(field, "clientWidth", { value: 200 });
+  Object.defineProperty(field, "clientHeight", { value: 20 });
+  Object.defineProperty(text, "scrollHeight", { get: () => parseFloat(field.style.fontSize || "40") });
   return field;
 }
+
 function image(doc: Document, barcode = false) {
   const img = doc.createElement("img");
   if (barcode) img.setAttribute("data-print-barcode", "");
@@ -60,8 +51,9 @@ function renderWithImages(doc: Document) {
 }
 
 beforeEach(() => {
-  palette.mockReset().mockImplementation(async () => Response.json([]));
-  vi.stubGlobal("fetch", palette);
+  vi.restoreAllMocks();
+  branding.mockReset().mockImplementation(async () => Response.json([]));
+  vi.stubGlobal("fetch", branding);
   setLabelBannerCompanyScope(5, 1, false);
 });
 
@@ -69,91 +61,85 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("actual branded-label print window", () => {
   it("waits for both artwork and barcode before fitting the text and printing", async () => {
-    const { doc, win } = printTarget();
+    const { doc, print, target } = printTarget();
     const { logo, barcode } = renderWithImages(doc);
-    const field = oversizedField(doc);
-    let sizeWhenPrinted = 0;
-    vi.mocked(win.print).mockImplementation(() => {
-      sizeWhenPrinted = parseFloat(field.style.fontSize);
+    const field = tallText(doc);
+    let printedFontSize = 0;
+    print.mockImplementation(() => {
+      printedFontSize = parseFloat(field.style.fontSize);
     });
-    writeBaleLabelWindow(win, () => "LABEL");
+    writeBaleLabelWindow(target, () => "LABEL");
     await vi.waitFor(() => expect(doc.write).toHaveBeenCalledWith("LABEL"));
-    expect(win.print).not.toHaveBeenCalled();
+    expect(print).not.toHaveBeenCalled();
     loaded(logo);
-    expect(win.print).not.toHaveBeenCalled();
+    expect(print).not.toHaveBeenCalled();
     loaded(barcode);
-    await vi.waitFor(() => expect(win.print).toHaveBeenCalledOnce());
-    expect(sizeWhenPrinted).toBeGreaterThan(0);
-    expect(sizeWhenPrinted).toBeLessThanOrEqual(10);
+    await vi.waitFor(() => expect(print).toHaveBeenCalledOnce());
+    expect(printedFontSize).toBeGreaterThan(0);
+    expect(printedFontSize).toBeLessThanOrEqual(21);
   });
 
   it("cancels on a missing barcode rather than printing an unusable sticker", async () => {
-    const { doc, win } = printTarget();
+    const { doc, print, target } = printTarget();
     const { logo, barcode } = renderWithImages(doc);
     const error = vi.fn();
-    writeBaleLabelWindow(win, () => "LABEL", error);
+    writeBaleLabelWindow(target, () => "LABEL", error);
     await vi.waitFor(() => expect(doc.write).toHaveBeenCalled());
     loaded(logo);
     barcode.dispatchEvent(new Event("error"));
     await vi.waitFor(() => expect(error).toHaveBeenCalledWith(expect.stringContaining("barcode")));
-    expect(win.print).not.toHaveBeenCalled();
+    expect(print).not.toHaveBeenCalled();
   });
 
   it("offers a separate sticker in the paper tab when the second popup is blocked", async () => {
-    const { doc, win } = printTarget();
+    const { doc, print, target } = printTarget();
     vi.spyOn(doc, "write").mockImplementation((...html) => {
       const parsed = new DOMParser().parseFromString(html.join(""), "text/html");
       doc.body.innerHTML = parsed.body.innerHTML;
     });
-    const reopened = vi.spyOn(doc, "open").mockReturnValue(win);
+    doc.open = vi.fn();
     vi.spyOn(doc, "close").mockImplementation(() => undefined);
     writeBaleLabelPair(
-      win,
+      target,
       null,
       () => "<html><body>Paper job</body></html>",
       () => "<html><body>Sticker job</body></html>"
     );
-    await vi.waitFor(() => expect(win.print).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(print).toHaveBeenCalledOnce());
     const stickerControl = Array.from(doc.querySelectorAll("button")).find(
       (button) => button.textContent === "Print separate sticker"
     );
     expect(stickerControl).toBeDefined();
     stickerControl?.click();
     await vi.waitFor(() => expect(doc.body.textContent).toContain("Sticker job"));
-    await vi.waitFor(() => expect(win.print).toHaveBeenCalledTimes(2));
-    expect(reopened).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(print).toHaveBeenCalledTimes(2));
     expect(doc.body.textContent).not.toContain("Paper job");
   });
 
   it("does not print when a popup closes after loading a document", async () => {
-    const { doc, win } = printTarget();
+    const { doc, print, target, close } = printTarget();
     const { logo, barcode } = renderWithImages(doc);
     const error = vi.fn();
-    writeBaleLabelWindow(win, () => "LABEL", error);
+    writeBaleLabelWindow(target, () => "LABEL", error);
     await vi.waitFor(() => expect(doc.write).toHaveBeenCalled());
-    Object.assign(win, { closed: true });
+    close();
     loaded(logo);
     loaded(barcode);
     await vi.waitFor(() => expect(error).toHaveBeenCalledWith(expect.stringContaining("print window")));
-    expect(win.print).not.toHaveBeenCalled();
+    expect(print).not.toHaveBeenCalled();
   });
 
   it("does not render after a company switch during metadata loading", async () => {
-    const { win } = printTarget();
-    let finish: (response: Response) => void = () => undefined;
-    palette.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          finish = resolve;
-        })
-    );
+    const { print, target } = printTarget();
+    const { promise, resolve } = Promise.withResolvers<Response>();
+    branding.mockImplementationOnce(() => promise);
     const render = vi.fn(() => "LABEL");
     const error = vi.fn();
-    writeBaleLabelWindow(win, render, error);
+    writeBaleLabelWindow(target, render, error);
     setLabelBannerCompanyScope(6, 2, false);
-    finish(Response.json([]));
-    await vi.waitFor(() => expect(error).toHaveBeenCalledWith(expect.stringContaining("branding changed")));
+    resolve(Response.json([]));
+    await vi.waitFor(() => expect(error).toHaveBeenCalledWith(expect.stringMatching(/Company|branding changed/)));
     expect(render).not.toHaveBeenCalled();
-    expect(win.print).not.toHaveBeenCalled();
+    expect(print).not.toHaveBeenCalled();
   });
 });

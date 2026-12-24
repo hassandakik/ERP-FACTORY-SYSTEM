@@ -127,7 +127,7 @@ describe("Reprint labels", () => {
     await page.user.click(screen.getByTestId("button-print-selected"));
     await screen.findByTestId("button-design-cancel");
     await page.user.click(screen.getByTestId("button-design-blue"));
-    expect(await screen.findByText("Please allow pop-ups to print labels")).toBeInTheDocument();
+    expect(await screen.findByText("Print popups blocked")).toBeInTheDocument();
   });
 
   it("sends labels to the Zebra printer, or to the browser on A5 when it cannot be reached", async () => {

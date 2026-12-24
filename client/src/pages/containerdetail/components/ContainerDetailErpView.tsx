@@ -1,6 +1,6 @@
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { StockReportColumnControls, useStockReportColumnMenus } from "@/pages/stock-ledger/stockReportColumnMenus";
-import { DeleteConfirmDialog } from "@/components/ConfirmationDialog";
+import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { OffloadDialog } from "@/components/OffloadDialog";
 import { ContainerDetailDialog1 } from "./ContainerDetailDialog1";
 import { ContainerDetailPriceImportDialog } from "./ContainerDetailPriceImportDialog";

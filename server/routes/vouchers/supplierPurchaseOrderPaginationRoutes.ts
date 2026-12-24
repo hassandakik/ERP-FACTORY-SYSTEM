@@ -1,4 +1,4 @@
-import type { Express, Request } from "express";
+import type { Express } from "express";
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
@@ -12,34 +12,9 @@ import {
 import { resolveSupplierDestinations } from "../../services/intercompany/supplierDestinationRead";
 import { companies, containers, purchaseOrders } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
-import { parsePositiveInt } from "../../lib/listPagination";
+import { parseListPagination, wantsListPagination } from "../../lib/listPagination";
 
-const DEFAULT_PAGE_SIZE = 100;
-const MAX_PAGE_SIZE = 250;
-
-function wantsStructuredPagination(req: Request): boolean {
-  return (
-    req.query.pagination === "1" ||
-    req.query.page !== undefined ||
-    req.query.limit !== undefined ||
-    req.query.pageSize !== undefined ||
-    req.query.offset !== undefined
-  );
-}
-
-function parsePagination(req: Request): {
-  page: number;
-  limit: number;
-  offset: number;
-} {
-  const limit = Math.min(MAX_PAGE_SIZE, parsePositiveInt(req.query.limit ?? req.query.pageSize, DEFAULT_PAGE_SIZE));
-  if (req.query.offset !== undefined) {
-    const offset = Math.max(0, Number.parseInt(String(req.query.offset), 10) || 0);
-    return { page: Math.floor(offset / limit) + 1, limit, offset };
-  }
-  const page = parsePositiveInt(req.query.page, 1);
-  return { page, limit, offset: (page - 1) * limit };
-}
+const PAGE_SIZES = { defaultPageSize: 100, maxPageSize: 250 };
 
 export function registerSupplierPurchaseOrderPaginationRoutes(app: Express): void {
   app.get("/api/suppliers/:supplierId/purchase-orders", requireAuth, async (req, res) => {
@@ -70,9 +45,9 @@ export function registerSupplierPurchaseOrderPaginationRoutes(app: Express): voi
         .limit(1);
       if (!supplier) return res.status(404).json({ message: "Supplier not found" });
 
-      const { page, limit, offset } = parsePagination(req);
+      const { page, limit, offset } = parseListPagination(req.query, PAGE_SIZES);
       const condition = and(eq(purchaseOrders.supplierId, supplierId), inArray(purchaseOrders.companyId, companyIds));
-      const structured = wantsStructuredPagination(req);
+      const structured = wantsListPagination(req.query);
       const selectOrders = () =>
         db
           .select({

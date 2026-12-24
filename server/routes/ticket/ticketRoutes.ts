@@ -1,3 +1,4 @@
+import { parseId } from "../../lib/parseId";
 import { Readable } from "node:stream";
 import type { Express, Request, Response } from "express";
 import multer from "multer";
@@ -27,7 +28,7 @@ import {
 } from "../../lib/validateRequest";
 
 const createTicketInput = { body: ticketCreateSchema } satisfies RequestSchemas;
-// positiveId (Number()) keeps its own id check, so the id stays a string here.
+// parseId (Number()) keeps its own id check, so the id stays a string here.
 const ticketCommentInput = {
   params: stringIdParams,
   // postTicketComment keeps its own TICKET_INVALID_COMMENT check (type, trim, length).
@@ -46,11 +47,6 @@ const uploadTicketEvidence = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: MAX_TICKET_ATTACHMENT_BYTES, files: 1, fields: 0 },
 }).single("file");
-
-function positiveId(raw: string): number {
-  const id = Number(raw);
-  return Number.isSafeInteger(id) && id > 0 ? id : NaN;
-}
 
 async function actorForTicket(req: Request) {
   const ctx = await getActiveCompanyPermissionContext(req);
@@ -144,7 +140,7 @@ export function registerTicketRoutes(app: Express) {
   // Phase 3: comments and evidence. Every read/write re-checks the active company and ticket membership.
   app.get("/api/tickets/:id/conversation", ...page, async (req: Request, res: Response) => {
     try {
-      const id = positiveId(req.params.id);
+      const id = parseId(req.params.id);
       if (!id) return res.status(400).json({ message: "Invalid ticket ID" });
       return res.json(await getTicketConversation(await actorForTicket(req), id));
     } catch (error) {
@@ -159,7 +155,7 @@ export function registerTicketRoutes(app: Express) {
     validateRequest(ticketCommentInput),
     async (req: Request, res: Response) => {
       try {
-        const id = positiveId(req.params.id);
+        const id = parseId(req.params.id);
         if (!id) return res.status(400).json({ message: "Invalid ticket ID" });
         const comment = await postTicketComment(await actorForTicket(req), id, req.body?.body);
         return res.status(201).json({ comment });
@@ -185,7 +181,7 @@ export function registerTicketRoutes(app: Express) {
     validateRequest(ticketAttachmentInput),
     async (req: Request, res: Response) => {
       try {
-        const id = positiveId(req.params.id);
+        const id = parseId(req.params.id);
         if (!id) return res.status(400).json({ message: "Invalid ticket ID" });
         if (!req.file) return res.status(400).json({ message: "File is required" });
         const attachment = await attachTicketEvidence(await actorForTicket(req), id, req.file);
@@ -198,8 +194,8 @@ export function registerTicketRoutes(app: Express) {
 
   app.get("/api/tickets/:id/attachments/:attachmentId", ...page, async (req: Request, res: Response) => {
     try {
-      const id = positiveId(req.params.id),
-        attachmentId = positiveId(req.params.attachmentId);
+      const id = parseId(req.params.id),
+        attachmentId = parseId(req.params.attachmentId);
       if (!id || !attachmentId) return res.status(400).json({ message: "Invalid attachment" });
       const file = await getTicketEvidence(await actorForTicket(req), id, attachmentId);
       const asciiName =
@@ -240,7 +236,7 @@ export function registerTicketRoutes(app: Express) {
       validateRequest(ticketTransitionInput),
       async (req: Request, res: Response) => {
         try {
-          const id = positiveId(req.params.id);
+          const id = parseId(req.params.id);
           if (!id) return res.status(400).json({ message: "Invalid ticket ID" });
           const resolutionNote = req.body.resolutionNote?.slice(0, 10000);
           const reason = req.body.reason?.slice(0, 10000);

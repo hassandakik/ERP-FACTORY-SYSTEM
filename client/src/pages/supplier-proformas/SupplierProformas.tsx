@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Plus, Download } from "lucide-react";
-import { DeleteConfirmDialog } from "@/components/ConfirmationDialog";
+import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { PageHeader } from "@/components/PageHeader";
 import { calculateLineTotal, parseFiniteNumber } from "./useSupplierProformasData";
 import { useSupplierProformasState } from "./useSupplierProformasState";

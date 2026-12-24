@@ -1,3 +1,4 @@
+import { isRecord } from "@shared/typeGuards";
 import { currentEmployeeSalaryUsd } from "@shared/nativeEmployeeSalary";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useMemo } from "react";
@@ -13,10 +14,6 @@ import type {
 } from "./payrollContracts";
 import { API } from "@/lib/api/endpoints";
 import { fetchLedgerPickerAccounts, fetchPayrollBonusLocationRows } from "@/lib/api/payrollReads";
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
 
 export type PayrollBonusLocation = PayrollCompanyLocation & { hasSales: boolean };
 
@@ -94,7 +91,10 @@ export function usePayrollDirectory(): PayrollDirectory {
     enabled: !!selectedCompany,
   });
 
-  const employees = useMemo(() => employeeRows.map(row => ({ ...row, monthlySalary: currentEmployeeSalaryUsd(row, exchangeRate) })), [employeeRows, exchangeRate]);
+  const employees = useMemo(
+    () => employeeRows.map((row) => ({ ...row, monthlySalary: currentEmployeeSalaryUsd(row, exchangeRate) })),
+    [employeeRows, exchangeRate]
+  );
 
   const { data: bankAccounts = [], isLoading: bankAccountsLoading } = useQuery<AccountOption[]>({
     queryKey: [API.bankAccounts.list.path],
