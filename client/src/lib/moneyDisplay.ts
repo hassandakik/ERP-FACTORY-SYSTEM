@@ -6,7 +6,7 @@
  * conversion, and only when the business operation explicitly calls for it.
  */
 import { getCurrencyDisplayMetadata, normalizeAccountingCurrencyAlias } from "@shared/currencyCatalog";
-import { formatFixed, formatNumber, numberFormatter } from "@/lib/format/numbers";
+import { formatNumber, numberFormatter } from "@/lib/format/numbers";
 
 export interface MoneyDisplayOptions {
   currency: string;
@@ -76,7 +76,7 @@ export function formatUsdOrZero(amount: number | string | null | undefined, frac
     currency: "USD",
     minimumFractionDigits: fractionDigits,
     maximumFractionDigits: fractionDigits,
-    placeholder: `$${formatFixed(0, fractionDigits)}`,
+    placeholder: formatUsd(0, fractionDigits),
   });
 }
 
