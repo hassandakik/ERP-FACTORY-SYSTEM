@@ -11,6 +11,7 @@ import { AdvancedRestrictions } from "./AdvancedRestrictions";
 import { IndividualAccessCard } from "./IndividualAccessCard";
 import type { SettingsUserRow } from "../settingsTypes";
 import type { Company } from "@shared/schema";
+import { ResetTwoFactorButton } from "./ResetTwoFactorButton";
 
 interface UserManagementFormProps {
   user: SettingsUserRow;
@@ -253,7 +254,10 @@ function UserAccountCard({
           />
         </div>
 
-        <UserPasswordReset newPassword={newPassword} setNewPassword={setNewPassword} />
+        <div className="flex flex-wrap items-start gap-2">
+          <UserPasswordReset newPassword={newPassword} setNewPassword={setNewPassword} />
+          <ResetTwoFactorButton userId={user.id} username={user.username} />
+        </div>
 
         {!isPrivileged && (
           <div className="pt-1">
