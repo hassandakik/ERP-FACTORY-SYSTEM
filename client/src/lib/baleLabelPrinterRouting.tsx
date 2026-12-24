@@ -141,6 +141,18 @@ function showBlockedFallbacks(scope: Scope, notify: Toast): void {
 
 const workstationQueue = createOrderedLabelPrintQueue<PreparedLabelBatch>();
 
+/** The assigned printers and the fast formats qualified for them, as they are now. */
+function workstationSnapshot() {
+  const [paperPrinter, stickerPrinter] = [services.getAssignedPrinter("paper"), services.getAssignedPrinter("sticker")];
+  return {
+    paperPrinter,
+    stickerPrinter,
+    nativeSticker: Boolean(stickerPrinter && getNativeStickerPrinter() === stickerPrinter),
+    hybridA4: Boolean(paperPrinter && getHybridA4Printer() === paperPrinter),
+  };
+}
+const WORKSTATION_KEYS = ["paperPrinter", "stickerPrinter", "nativeSticker", "hybridA4"] as const;
+
 /** Successful direct printing creates no windows. Browser mode opens immediately;
  * direct failures open only unsent jobs, with a manual retry if popups are blocked. */
 export function routeBaleLabelJobs(jobs: LabelPrintJob[], options: PrintOptions = {}): void {
@@ -173,18 +185,12 @@ export function routeBaleLabelJobs(jobs: LabelPrintJob[], options: PrintOptions 
   closePreOpened(options.preOpened);
   // Snapshot the workstation mapping at click time, rather than silently
   // changing destinations if settings are edited while the job is queued.
-  const [paperPrinter, stickerPrinter] = [services.getAssignedPrinter("paper"), services.getAssignedPrinter("sticker")];
-  const nativeSticker = Boolean(stickerPrinter && getNativeStickerPrinter() === stickerPrinter);
-  const hybridA4 = Boolean(paperPrinter && getHybridA4Printer() === paperPrinter);
+  const snapshot = workstationSnapshot();
+  const { paperPrinter, stickerPrinter, nativeSticker, hybridA4 } = snapshot;
   const assertDirectCurrent = () => {
     assertCurrent();
-    if (
-      !services.isDualPrinterMode() ||
-      paperPrinter !== services.getAssignedPrinter("paper") ||
-      stickerPrinter !== services.getAssignedPrinter("sticker") ||
-      nativeSticker !== Boolean(stickerPrinter && getNativeStickerPrinter() === stickerPrinter) ||
-      hybridA4 !== Boolean(paperPrinter && getHybridA4Printer() === paperPrinter)
-    )
+    const now = workstationSnapshot();
+    if (!services.isDualPrinterMode() || WORKSTATION_KEYS.some((key) => snapshot[key] !== now[key]))
       throw new Error("Print workstation settings changed. Use the manual print fallback.");
   };
   let branding: Promise<void> | undefined;
