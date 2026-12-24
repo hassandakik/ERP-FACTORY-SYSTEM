@@ -14,7 +14,7 @@ const harness = vi.hoisted(() => ({
   fetchSupplierPartnerAccountingContext: vi.fn(),
   buildSaleAccountingLines: vi.fn(),
   postErpVoucherTx: vi.fn(),
-  lockAndDeductInventoryForSaleItem: vi.fn(),
+  lockAndDeductInventoryForSaleItems: vi.fn(),
   lockAndFindExistingPosSaleTx: vi.fn(),
   getShiftById: vi.fn(),
   getLocationById: vi.fn(),
@@ -47,7 +47,7 @@ vi.mock("../server/services/accounting/erp-voucher-posting/erpVoucherPosting", (
   postErpVoucherTx: harness.postErpVoucherTx,
 }));
 vi.mock("../server/services/pos/deductSaleInventory", () => ({
-  lockAndDeductInventoryForSaleItem: harness.lockAndDeductInventoryForSaleItem,
+  lockAndDeductInventoryForSaleItems: harness.lockAndDeductInventoryForSaleItems,
 }));
 vi.mock("../server/services/pos/posSaleIdempotency", () => ({
   lockAndFindExistingPosSaleTx: harness.lockAndFindExistingPosSaleTx,

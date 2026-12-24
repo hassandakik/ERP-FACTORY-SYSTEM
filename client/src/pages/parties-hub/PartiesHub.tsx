@@ -10,10 +10,11 @@ import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { canAccessErpFeature, type ErpFeatureAccess } from "@/app/erpAccess";
 import { RestrictedTabsState } from "@/components/RestrictedTabsState";
 import { PageHeader } from "@/components/PageHeader";
+import { partiesHubTabImports } from "./partiesHubTabImports";
 
-const Suppliers = lazy(() => import("@/pages/suppliers/Suppliers"));
-const Customers = lazy(() => import("@/pages/parties-hub/Customers"));
-const SupplierProfitCheck = lazy(() => import("@/pages/supplierprofitcheck/SupplierProfitCheck"));
+const Suppliers = lazy(partiesHubTabImports.suppliers);
+const Customers = lazy(partiesHubTabImports.customers);
+const SupplierProfitCheck = lazy(partiesHubTabImports["profit-check"]);
 
 const TABS = [
   { key: "suppliers", label: "Suppliers", icon: Truck, featureKey: "suppliers" as const },

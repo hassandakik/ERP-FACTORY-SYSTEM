@@ -4,13 +4,14 @@ import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { Package, Search, Ship, Truck } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
+import { stockHubTabImports } from "@/pages/stock-hub/stockHubTabImports";
 // Load only the selected Stock tab. These screens have sizable independent
 // import, Excel, container and inventory dependencies; downloading all four
 // before the first tab renders delays Properties and ERP navigation.
-const StockItems = lazy(() => import("@/pages/stock-hub/StockItems"));
-const StockQuery = lazy(() => import("@/pages/StockQuery"));
-const OffloadItemSearch = lazy(() => import("@/pages/stock-hub/OffloadItemSearch"));
-const StockOTW = lazy(() => import("@/pages/stockotw/StockOTW"));
+const StockItems = lazy(stockHubTabImports.items);
+const StockQuery = lazy(stockHubTabImports.query);
+const OffloadItemSearch = lazy(stockHubTabImports.offload);
+const StockOTW = lazy(stockHubTabImports.otw);
 import { canAccessErpFeature, type ErpFeatureAccess } from "@/app/erpAccess";
 import { RestrictedTabsState } from "@/components/RestrictedTabsState";
 

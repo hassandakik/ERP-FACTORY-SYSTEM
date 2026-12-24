@@ -4,14 +4,32 @@
  * Each export is a React.lazy() component; import them where needed.
  */
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
+import { importWithOpenTab } from "@/lib/openTabImport";
+import { trackingHubTabImports } from "@/pages/hub/trackingHubTabImports";
+import { stockHubTabImports } from "@/pages/stock-hub/stockHubTabImports";
+import { salesToolsHubTabImports } from "@/pages/sales-tools-hub/salesToolsHubTabImports";
+import { partiesHubTabImports } from "@/pages/parties-hub/partiesHubTabImports";
+import { payrollHubSectionImports } from "@/pages/factory/payroll-hub/payrollHubSectionImports";
 
 // ── Core ERP pages ────────────────────────────────────────────────────────────
 export const Dashboard = lazy(() => import("@/pages/dashboard/Dashboard"));
 export const ContainersOTW = lazy(() => import("@/pages/git-containers/GITContainers"));
-export const TrackingHub = lazy(() => import("@/pages/hub/TrackingHub"));
+export const TrackingHub = lazy(
+  importWithOpenTab(() => import("@/pages/hub/TrackingHub"), {
+    keys: ["section", "tab"],
+    imports: trackingHubTabImports,
+    defaultTab: "containers-otw",
+  })
+);
 export const ContainersPage = lazy(() => import("@/pages/containers-page/ContainersPage"));
 export const InventoryHub = lazy(() => import("@/pages/InventoryHub"));
-export const StockHub = lazy(() => import("@/pages/StockHub"));
+export const StockHub = lazy(
+  importWithOpenTab(() => import("@/pages/StockHub"), {
+    keys: ["tab"],
+    imports: stockHubTabImports,
+    defaultTab: "items",
+  })
+);
 export const Accounts = lazy(() => import("@/pages/accounts/Accounts"));
 export const AccountingToolbox = lazy(() => import("@/pages/AccountingToolbox"));
 export const AccountingOpenItems = lazy(() => import("@/pages/accounting-open-items/AccountingOpenItems"));
@@ -50,15 +68,27 @@ export const AICommandCenter = lazy(() => import("@/pages/ai-command-center/AICo
 export const ContainerDetailPage = lazy(() => import("@/pages/container-detail-page/ContainerDetailPage"));
 export const LocationInventory = lazy(() => import("@/pages/LocationInventory"));
 export const Settings = lazy(() => import("@/pages/settings/Settings"));
-// Old /vouchers/:id/edit (and Factory/Properties) links redirect to the Daybook voucher editor.
-export const LegacyVoucherEditRedirect = lazy(() => import("@/pages/daybook/LegacyVoucherEditRedirect"));
+// Old /vouchers/:id/edit (and Factory/Properties) links redirect to the Daybook voucher editor. It only
+// navigates away, so it ships with the routes instead of costing a download before the redirect can start.
+export { default as LegacyVoucherEditRedirect } from "@/pages/daybook/LegacyVoucherEditRedirect";
 export const Payroll = lazy(() => import("@/pages/payroll/Payroll"));
 export const ImportStockItems = lazy(() => import("@/pages/ImportStockItems"));
 export const StockItemDetail = lazy(() => import("@/pages/StockItemDetail"));
 export const SalesReport = lazy(() => import("@/pages/sales-report/SalesReport"));
 export const CompanyTransfer = lazy(() => import("@/pages/company-transfer/CompanyTransfer"));
-export const SalesToolsHub = lazy(() => import("@/pages/sales-tools-hub/SalesToolsHub"));
-export const PartiesHub = lazy(() => import("@/pages/parties-hub/PartiesHub"));
+export const SalesToolsHub = lazy(
+  importWithOpenTab(() => import("@/pages/sales-tools-hub/SalesToolsHub"), {
+    keys: ["tab"],
+    imports: salesToolsHubTabImports,
+  })
+);
+export const PartiesHub = lazy(
+  importWithOpenTab(() => import("@/pages/parties-hub/PartiesHub"), {
+    keys: ["tab"],
+    imports: partiesHubTabImports,
+    defaultTab: "suppliers",
+  })
+);
 export const EditSupplier = lazy(() => import("@/pages/edit-supplier/EditSupplier"));
 export const SupplierProformas = lazy(() => import("@/pages/supplier-proformas/SupplierProformas"));
 export const SupplierProfitCheck = lazy(() => import("@/pages/supplierprofitcheck/SupplierProfitCheck"));
@@ -179,7 +209,12 @@ export const WipersReEntry = lazy(() => import("@/pages/factory/wipersreentry/Wi
 export const FactoryWorkersHub = lazy(() => import("@/pages/factory/workers-hub/FactoryWorkersHub"));
 export const FactoryWorkerDetail = lazy(() => import("@/pages/factory/factoryworkerdetail/FactoryWorkerDetail"));
 export const FactoryEmployeeDetail = lazy(() => import("@/pages/factory/employee-detail/FactoryEmployeeDetail"));
-export const FactoryPayrollHub = lazy(() => import("@/pages/factory/payroll-hub/FactoryPayrollHub"));
+export const FactoryPayrollHub = lazy(
+  importWithOpenTab(() => import("@/pages/factory/payroll-hub/FactoryPayrollHub"), {
+    keys: ["section"],
+    imports: payrollHubSectionImports,
+  })
+);
 export const FactorySheetsAndSacks = lazy(() => import("@/pages/factory/factorysheetsandsacks/FactorySheetsAndSacks"));
 export const FactoryBrokerVisualStatement = lazy(
   () => import("@/pages/factory/broker-visual-statement/FactoryBrokerVisualStatement")

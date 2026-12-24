@@ -123,6 +123,8 @@ export async function customerMemoRows(executor: Executor, query: MemoQuery): Pr
   const chargeNumberMatches = knownAt
     ? sql`(${numberMatches("cv", chargeNumber, false)} OR (${numberMatches("cv", chargeNumber, true)}))`
     : numberMatches("cv", chargeNumber, false);
+  const postedCharge = sql`cv.company_id = co.company_id
+                    AND ${cvNotDeleted} AND cv.optional = false${bookedBy("cv", asOf, knownAt)}`;
   const invoiceDate = sql`COALESCE(co.finalized_at, co.created_at)::date`;
   // A finalized Factory multi-truck invoice ALREADY reached the ledger through
   // the original FDTR receivables and the FDINV clearing transfer. It does NOT
@@ -150,25 +152,23 @@ export async function customerMemoRows(executor: Executor, query: MemoQuery): Pr
              COALESCE(co.invoice_number, 'Order #' || co.id::text) AS reference, co.id AS source_id,
              ${invoiceDate}::text AS date,
              (COALESCE(co.grand_total, 0) - COALESCE((
-                SELECT SUM(ch.amount) FROM customer_order_charges ch
-                  JOIN vouchers cv ON cv.company_id = co.company_id
-                                  AND ${cvNotDeleted} AND cv.optional = false${bookedBy("cv", asOf, knownAt)}
-                                  AND (
-                                    cv.id = ch.voucher_id
-                                    OR (
-                                      ch.voucher_id IS NULL
-                                      AND (
-                                        ${chargeNumberMatches}
-                                      )
-                                      AND EXISTS (
-                                        SELECT 1 FROM voucher_entries ve
-                                         WHERE ve.voucher_id = cv.id
-                                           AND ve.customer_id = co.customer_id
-                                           AND ABS(COALESCE(ve.debit_amount, 0) - COALESCE(ve.credit_amount, 0) - ch.amount) < 0.005
-                                      )
-                                    )
-                                  )
-                 WHERE ch.order_id = co.id
+                -- A charge's voucher is found by its link, else by its number among
+                -- the customer's vouchers of that amount. Two branches, because one
+                -- OR across them reads every company voucher for each charge.
+                SELECT SUM(posted.amount) FROM (
+                  SELECT ch.amount FROM customer_order_charges ch
+                    JOIN vouchers cv ON cv.id = ch.voucher_id AND ${postedCharge}
+                   WHERE ch.order_id = co.id
+                  UNION ALL
+                  SELECT ch.amount FROM customer_order_charges ch
+                   CROSS JOIN LATERAL (
+                       SELECT DISTINCT ve.voucher_id FROM voucher_entries ve
+                        WHERE ve.customer_id = co.customer_id
+                          AND ABS(COALESCE(ve.debit_amount, 0) - COALESCE(ve.credit_amount, 0) - ch.amount) < 0.005
+                    ) owned
+                    JOIN vouchers cv ON cv.id = owned.voucher_id AND ${chargeNumberMatches} AND ${postedCharge}
+                   WHERE ch.order_id = co.id AND ch.voucher_id IS NULL
+                ) posted
              ), 0))::text AS native,
              UPPER(COALESCE(b.currency, 'USD')) AS currency,
              co.grand_total::text AS extra

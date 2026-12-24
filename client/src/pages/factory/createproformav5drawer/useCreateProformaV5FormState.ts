@@ -2,10 +2,17 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import type { BaleProduct, FactoryCustomer, Props } from "./types";
+import type { BaleProduct, Props } from "./types";
 import { clearDraft, loadDraft } from "./utils";
-import { normalizeFactoryPriceCode, applyFactoryPriceSuggestions, resolveFactoryBalePrice } from "@shared/factoryPriceFallback";
-import { API } from "@/lib/api/endpoints";
+import {
+  normalizeFactoryPriceCode,
+  applyFactoryPriceSuggestions,
+  resolveFactoryBalePrice,
+} from "@shared/factoryPriceFallback";
+import {
+  proformaCustomersQuery,
+  proformaProductsQuery,
+} from "../stock-allocation-v5-proforma/proformaReferenceQueries";
 
 export function useCreateProformaV5FormState(
   articleRows: {
@@ -92,25 +99,9 @@ export function useCreateProformaV5FormState(
     });
   }, [containerCount]);
 
-  const customersQuery = useQuery<FactoryCustomer[]>({
-    queryKey: [API.factory.customers.path],
-    queryFn: async () => {
-      const res = await fetch(API.factory.customers.path, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to load customers");
-      return res.json();
-    },
-    enabled: open,
-  });
+  const customersQuery = useQuery({ ...proformaCustomersQuery(), enabled: open });
 
-  const productsQuery = useQuery<BaleProduct[]>({
-    queryKey: [API.factory.baleProducts.path],
-    queryFn: async () => {
-      const res = await fetch(API.factory.baleProducts.path, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to load products");
-      return res.json();
-    },
-    enabled: open,
-  });
+  const productsQuery = useQuery({ ...proformaProductsQuery(), enabled: open });
 
   // Price suggestions belong to the selected customer AND destination.
   // Never fall back to another destination's agreed price list.
@@ -145,7 +136,9 @@ export function useCreateProformaV5FormState(
     // Wait for this destination's agreement before displaying a catalog fallback.
     // Submitting earlier remains safe because the server also resolves prices.
     if (customerId && destination.trim() && !customerPriceListQuery.isSuccess) return;
-    const agreements = new Map((customerPriceListQuery.data ?? []).map((r) => [normalizeFactoryPriceCode(r.article_code), r.price_per_bale]));
+    const agreements = new Map(
+      (customerPriceListQuery.data ?? []).map((r) => [normalizeFactoryPriceCode(r.article_code), r.price_per_bale])
+    );
     const products = new Map<string, BaleProduct>();
     for (const product of productsQuery.data) {
       products.set(normalizeFactoryPriceCode(product.code), product);
@@ -156,7 +149,10 @@ export function useCreateProformaV5FormState(
       const key = normalizeFactoryPriceCode(row.articleCode);
       const product = products.get(key);
       const price = resolveFactoryBalePrice({
-        agreedPrice: agreements.get(key) ?? agreements.get(normalizeFactoryPriceCode(product?.articleCode)) ?? agreements.get(normalizeFactoryPriceCode(product?.code)),
+        agreedPrice:
+          agreements.get(key) ??
+          agreements.get(normalizeFactoryPriceCode(product?.articleCode)) ??
+          agreements.get(normalizeFactoryPriceCode(product?.code)),
         sellingPrice: product?.sellingPrice,
       });
       if (price) suggestions[row.articleCode] = price;
@@ -164,7 +160,15 @@ export function useCreateProformaV5FormState(
     const previousSuggestions = lastSuggestedPricesRef.current;
     setSellingPrices((prev) => applyFactoryPriceSuggestions(prev, previousSuggestions, suggestions));
     lastSuggestedPricesRef.current = suggestions;
-  }, [open, productsQuery.data, customerPriceListQuery.data, customerPriceListQuery.isSuccess, articleRows, customerId, destination]);
+  }, [
+    open,
+    productsQuery.data,
+    customerPriceListQuery.data,
+    customerPriceListQuery.isSuccess,
+    articleRows,
+    customerId,
+    destination,
+  ]);
   return {
     toast,
     qc,
@@ -217,4 +221,3 @@ export function useCreateProformaV5FormState(
     customerPriceListQuery,
   };
 }
-

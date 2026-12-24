@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { db } from "../server/db";
-import { lockAndDeductInventoryForSaleItem } from "../server/services/pos/deductSaleInventory";
+import { lockAndDeductInventoryForSaleItems } from "../server/services/pos/deductSaleInventory";
 
 async function shelf(world: FactoryWorld, quantity: number) {
   const stockItemId = await world.one(
@@ -25,28 +25,30 @@ async function shelf(world: FactoryWorld, quantity: number) {
 
 function sale(world: FactoryWorld, stockItemId: number, saleQty: number, canSellNegativeStock: boolean) {
   return db.transaction((tx) =>
-    lockAndDeductInventoryForSaleItem(
-      tx,
-      world.locationId,
-      world.locationId,
-      {
-        item: { stockItemId, quantity: saleQty, rate: 5 },
-        inventoryRecord: {
-          id: 0,
-          locationId: world.locationId,
-          stockItemId,
-          quantity: "1",
-          averageRate: "2",
-          itemName: "Last unit",
-        },
-        currentQty: 1,
-        saleQty,
-        newQty: 1 - saleQty,
-        currentRate: 2,
-      },
+    lockAndDeductInventoryForSaleItems(tx, {
+      locationId: world.locationId,
+      companyId: world.companyId,
       canSellNegativeStock,
-      world.companyId
-    )
+      lines: [
+        {
+          validatedItem: {
+            item: { stockItemId, quantity: saleQty, rate: 5 },
+            inventoryRecord: {
+              id: 0,
+              locationId: world.locationId,
+              stockItemId,
+              quantity: "1",
+              averageRate: "2",
+              itemName: "Last unit",
+            },
+            currentQty: 1,
+            saleQty,
+            newQty: 1 - saleQty,
+            currentRate: 2,
+          },
+        },
+      ],
+    })
   );
 }
 

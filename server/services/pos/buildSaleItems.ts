@@ -8,7 +8,7 @@
  */
 import { db } from "../../db";
 import { inventory, stockItems } from "@shared/schema";
-import { eq, and } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { HandlerErrorResult, PosSaleItemInput, ValidatedInventoryItem } from "./posSaleTypes";
 import { MoneyDecimal, parseMoneyInput } from "../../lib/money";
 
@@ -76,19 +76,29 @@ export async function validateInventoryAvailability(
 ): Promise<ValidatedInventoryItem[]> {
   const inventoryValidation: ValidatedInventoryItem[] = [];
 
+  const records = items.length
+    ? await db
+        .select({
+          id: inventory.id,
+          locationId: inventory.locationId,
+          stockItemId: inventory.stockItemId,
+          quantity: inventory.quantity,
+          averageRate: inventory.averageRate,
+          itemName: stockItems.name,
+        })
+        .from(inventory)
+        .leftJoin(stockItems, eq(stockItems.id, inventory.stockItemId))
+        .where(
+          and(
+            eq(inventory.locationId, locationId),
+            inArray(inventory.stockItemId, [...new Set(items.map((item) => item.stockItemId))])
+          )
+        )
+    : [];
+  const recordByItem = new Map(records.map((record) => [record.stockItemId, record]));
+
   for (const item of items) {
-    const [inventoryRecord] = await db
-      .select({
-        id: inventory.id,
-        locationId: inventory.locationId,
-        stockItemId: inventory.stockItemId,
-        quantity: inventory.quantity,
-        averageRate: inventory.averageRate,
-        itemName: stockItems.name,
-      })
-      .from(inventory)
-      .leftJoin(stockItems, eq(stockItems.id, inventory.stockItemId))
-      .where(and(eq(inventory.locationId, locationId), eq(inventory.stockItemId, item.stockItemId)));
+    const inventoryRecord = recordByItem.get(Number(item.stockItemId));
 
     if (!inventoryRecord) {
       throw new Error(`Inventory not found for item ${item.stockItemId} at location ${locationId}`);

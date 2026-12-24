@@ -3,15 +3,14 @@ import { eq } from "drizzle-orm";
 import type Decimal from "decimal.js";
 import { db, type DbTransaction } from "../../db";
 import { assertNoBaleMirrorMovementTx } from "../accounting/perpetualInventory/cutoverRefusal";
-import {
-  moveTransferLegConservedTx,
-  postTransferResidualTx,
-  recordTransferValueMovedTx,
-} from "../inventory/conservedStockTransfer";
+import { postTransferResidualTx, recordTransferValueMovedTx } from "../inventory/conservedStockTransfer";
 import { reversalDate } from "../inventory/value-exact-reversal/valueExactReversal";
 import { stockTransferNarrationTx } from "../inventory/stockTransferNarration";
 import { stockTransferItems, stockTransferVouchers, vouchers } from "@shared/schema";
-import { journalStockTransferLeg, nextStockTransferRevision } from "../inventory/stockTransferJournal";
+import { openInventoryBatchTx } from "../inventory/stock-batch/openInventoryBatch";
+import { openStockMovementBatchTx } from "../inventory/stock-batch/stockMovementBatch";
+import { moveTransferLegInBatch, transferLegRowKeys } from "../inventory/stock-batch/transferLegBatch";
+import { nextStockTransferRevision, stockTransferLegMovement } from "../inventory/stockTransferJournal";
 import { assertTransferNotAlreadyPostedTx } from "../inventory/transferCanonicalAlreadyPostedGuard";
 import { lineAmount, MoneyDecimal, toMoney } from "../../lib/money";
 import {
@@ -54,9 +53,18 @@ export async function validateAndApplyItems(
   // corresponding source receipt or correction has been entered in the ERP.
   const relievedByGroup = new Map<string, Decimal>();
   const deltas: Decimal[] = [];
+  const inventoryRows = await openInventoryBatchTx(tx, {
+    companyId,
+    keys: transferLegRowKeys(items, destinationLocationId),
+    createMissing: true,
+  });
+  const evidence = await openStockMovementBatchTx(tx, {
+    companyId,
+    stockItemIds: items.map((item) => item.stockItemId),
+    locationIds: [destinationLocationId, ...items.map((item) => item.sourceLocationId)],
+  });
   for (const item of items) {
-    const moved = await moveTransferLegConservedTx(tx, {
-      companyId,
+    const moved = moveTransferLegInBatch(inventoryRows, {
       sourceLocationId: item.sourceLocationId,
       destinationLocationId,
       stockItemId: item.stockItemId,
@@ -66,8 +74,9 @@ export async function validateAndApplyItems(
     relievedByGroup.set(`${item.sourceLocationId}:${item.stockItemId}`, moved.relieved);
     deltas.push(moved.sourceDelta, moved.destinationDelta);
 
-    if (journal) {
-      await journalStockTransferLeg(tx, {
+    const movement =
+      journal &&
+      stockTransferLegMovement({
         companyId,
         transferId: journal.transferId,
         revision: journal.revision,
@@ -76,8 +85,10 @@ export async function validateAndApplyItems(
         toLocationId: destinationLocationId,
         leg: item,
       });
-    }
+    if (movement) evidence.stage(movement);
   }
+  await inventoryRows.flush();
+  await evidence.flush();
   return { relievedByGroup, deltas };
 }
 

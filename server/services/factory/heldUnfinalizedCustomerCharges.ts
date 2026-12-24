@@ -48,7 +48,7 @@ export async function loadHeldChargeSnapshot(
     ? sql`AND ${netPositionVoucherEntryKnown(sql`ve.created_at`, sql`ve.voucher_id`, knownAt)}`
     : sql``;
 
-  const result = await db.execute(sql`
+  const result = await db.execute<HeldChargeRow & Record<string, unknown>>(sql`
     WITH unfinalized_orders AS (
       SELECT id, customer_id, UPPER(BTRIM(COALESCE(container_number, ''))) AS container_number
         FROM customer_orders
@@ -61,6 +61,9 @@ export async function loadHeldChargeSnapshot(
        WHERE v.company_id = ${companyId} AND ${visibleVoucher}
          AND v.optional = false AND LOWER(v.voucher_type) = 'journal'
          ${dateCut}
+         -- Only vouchers of an unfinalized order are held: with no such order,
+         -- the company's journals are not read at all.
+         AND EXISTS (SELECT 1 FROM unfinalized_orders)
     ), pre_vouchers AS (
       -- The order of every CHARGE-PRE-{order}-{charge} voucher, parsed once
       -- and joined by equality rather than matched per order.
@@ -128,13 +131,19 @@ export async function loadHeldChargeSnapshot(
      GROUP BY m.customer_id, m.voucher_id
   `);
 
+  return heldSnapshot(result.rows);
+}
+
+interface HeldChargeRow {
+  customer_id: number | string;
+  voucher_id: number | string;
+  amount: string;
+}
+
+function heldSnapshot(rows: readonly HeldChargeRow[]): HeldChargeSnapshot {
   const held = new Map<number, Decimal>();
   const voucherIds = new Set<number>();
-  for (const row of result.rows as Array<{
-    customer_id: number | string;
-    voucher_id: number | string;
-    amount: string;
-  }>) {
+  for (const row of rows) {
     const customerId = Number(row.customer_id);
     const voucherId = Number(row.voucher_id);
     const value = toMoney(row.amount);
