@@ -15,6 +15,7 @@ import {
   editPostedFactoryVoucherTx,
   sendVoucherCorrectionRefusal,
 } from "../../../services/factory/factoryVoucherCorrection";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { voucherFxRate } from "./daybookEditPolicy";
 
 // entryId may be negative (a voucher-backed synthetic row); the handler parses it.
@@ -248,14 +249,16 @@ export function registerDaybookEntryEditRoutes(app: Express) {
     }
   );
 
-  app.get("/api/factory/daybook/:entryId/edits", requireAuth, sendEntryEdits);
+  app.get("/api/factory/daybook/:entryId/edits", requireAuth, (req: Request, res: Response) =>
+    sendEntryEdits(req, res)
+  );
 }
 
 /** One entry's edit history, read only through the company the entry belongs to. */
 async function sendEntryEdits(req: Request, res: Response) {
   try {
     const entryId = Number(req.params.entryId);
-    const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+    const companyId = resolveActiveCompanyId(req);
     if (!companyId) return res.status(400).json({ message: "No company selected" });
     const edits = await db
       .select(getTableColumns(factoryDaybookEntryEdits))
