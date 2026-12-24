@@ -46,6 +46,7 @@ export interface InvoiceDetail {
   chargeType: string;
   faceAmount: string;
   evidenceReference: string;
+  creditorAccountId?: number | null;
   version: number;
   allocations: Array<{
     tradeId: number;

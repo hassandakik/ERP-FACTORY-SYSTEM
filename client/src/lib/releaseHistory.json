@@ -1,9 +1,16 @@
 [
   {
-    "version": "3.44.2",
+    "version": "3.44.3",
     "date": "2026-12-24",
     "changes": [
       "Editing, suspending, revising or deleting a stock transfer that takes one item from several locations now records every movement in the stock journal, so the transfer can be posted again."
+    ]
+  },
+  {
+    "version": "3.44.2",
+    "date": "2026-12-24",
+    "changes": [
+      "Add freight to an open linked Properties container, select the freight creditor, and synchronize destination landed costs and intercompany balances without crediting the goods supplier."
     ]
   },
   {

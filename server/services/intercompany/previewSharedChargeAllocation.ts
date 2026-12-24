@@ -36,6 +36,7 @@ export type ConfirmSharedChargeInput = {
   sourceCompanyId: number;
   invoiceKey: string;
   chargeType: ChargeField;
+  creditorAccountId?: number;
   faceAmount: string;
   evidenceReference: string;
   postingDate: string;
@@ -95,6 +96,10 @@ export function assertInvoiceInput(input: ConfirmSharedChargeInput) {
     input.sourceCompanyId <= 0 ||
     !/^[A-Za-z0-9._/:-]{3,120}$/.test(input.invoiceKey) ||
     !FIELDS.has(input.chargeType) ||
+    (input.creditorAccountId !== undefined &&
+      (input.chargeType !== "freight" ||
+        !Number.isSafeInteger(input.creditorAccountId) ||
+        input.creditorAccountId <= 0)) ||
     !input.evidenceReference?.trim() ||
     input.evidenceReference.trim().length < 3 ||
     input.evidenceReference.length > 500 ||
