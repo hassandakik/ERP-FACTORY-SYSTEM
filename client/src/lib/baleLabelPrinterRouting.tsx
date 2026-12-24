@@ -3,17 +3,18 @@ import { toast as defaultToast } from "@/hooks/use-toast";
 import { labelBannerCompanyScope } from "./labelBannerCompanyState";
 import { ensureLabelDesignSlotsForPrint } from "./labelHtmlHelpers";
 import { writeBaleLabelPair, writeBaleLabelWindow } from "./baleLabelPrintWindow";
-import { getAssignedPrinter, isDualPrinterMode, printLabelRequests, validateDualPrinters } from "./zebraPrint";
+import {
+  getAssignedPrinter,
+  isDualPrinterMode,
+  printLabelRequests,
+  validateDualPrinters,
+} from "./zebraPrint";
 
 import { createOrderedLabelPrintQueue } from "./baleLabelPrintQueue";
 import { getHybridA4Printer, getNativeStickerPrinter } from "./baleLabelFastPrintSettings";
 import {
-  directLabelFailure,
-  prepareDirectLabelJobs,
-  submitPreparedLabelJobs,
-  type DirectDeps,
-  type LabelPrintJob,
-  type PreparedLabelBatch,
+  directLabelFailure, prepareDirectLabelJobs, submitPreparedLabelJobs,
+  type DirectDeps, type LabelPrintJob, type PreparedLabelBatch,
 } from "./baleLabelDirectJobs";
 export { executeDirectLabelJobs } from "./baleLabelDirectJobs";
 export type { DirectResult, LabelPrintJob } from "./baleLabelDirectJobs";
@@ -47,13 +48,13 @@ function openBrowserJobs(
       w2 = open(sticker);
     const pendingWindow = w1 ?? w2;
     if (!manual) {
-      if (!services.writeBaleLabelPair(w1, w2, paper.render, sticker.render, onError)) failed.push(paper, sticker);
+      if (!writeBaleLabelPair(w1, w2, paper.render, sticker.render, onError)) failed.push(paper, sticker);
     } else if (pendingWindow) {
       // Uncertain printer acknowledgment: show both pending jobs for human
       // inspection, but never auto-print a possible duplicate.
       const first = w1 ? paper : sticker,
         second = w1 ? sticker : paper;
-      services.writeBaleLabelWindow(pendingWindow, first.render, onError, {
+      writeBaleLabelWindow(pendingWindow, first.render, onError, {
         autoPrint: false,
         current: {
           label: first.format === "sticker" ? "Print separate sticker" : "Print paper label",
@@ -64,42 +65,19 @@ function openBrowserJobs(
           render: second.render,
         },
       });
-      if (w1 && w2 && w1 !== w2) services.writeBaleLabelWindow(w2, sticker.render, onError, { autoPrint: false });
+      if (w1 && w2 && w1 !== w2) writeBaleLabelWindow(w2, sticker.render, onError, { autoPrint: false });
     } else failed.push(paper, sticker);
   }
   for (const job of jobs) {
     if (paper && sticker && (job === paper || job === sticker)) continue;
     const win = open(job);
-    if (win) services.writeBaleLabelWindow(win, job.render, onError, { autoPrint: !manual });
+    if (win) writeBaleLabelWindow(win, job.render, onError, { autoPrint: !manual });
     else failed.push(job);
   }
   return failed;
 }
 
 type BlockedBatch = { jobs: LabelPrintJob[]; manual: boolean };
-
-/** What routing needs from the printers, the label designs and the print windows. */
-const defaultServices = {
-  getAssignedPrinter,
-  isDualPrinterMode,
-  validateDualPrinters,
-  printLabelRequests,
-  ensureLabelDesignSlotsForPrint,
-  loadPdf: (): Promise<Pick<typeof import("./baleLabelPdf"), "buildBaleLabelPdf" | "buildNativeStickerZpl">> =>
-    import("./baleLabelPdf"),
-  writeBaleLabelPair,
-  writeBaleLabelWindow,
-};
-export type LabelPrintingServices = typeof defaultServices;
-let services: LabelPrintingServices = defaultServices;
-
-/** Replaces some printing services for one test; returns the function that restores them. */
-export function _testOnly_setLabelPrintingServices(overrides: Partial<LabelPrintingServices>): () => void {
-  services = { ...defaultServices, ...overrides };
-  return () => {
-    services = defaultServices;
-  };
-}
 type Scope = ReturnType<typeof labelBannerCompanyScope>;
 let blockedFallbacks: { scope: Scope; batches: BlockedBatch[] } | undefined;
 
@@ -117,22 +95,18 @@ function showBlockedFallbacks(scope: Scope, notify: Toast): void {
   if (!state.batches.length) return;
   notify({
     title: "Print popups blocked",
-    description:
-      state.batches.length + " batch(es) waiting for manual fallback. No stock or scan assignment will be recreated.",
+    description: state.batches.length + " batch(es) waiting for manual fallback. No stock or scan assignment will be recreated.",
     variant: "destructive",
     duration: 60000,
     action: (
-      <ToastAction
-        altText="Open remaining print windows"
-        onClick={() => {
-          if (scope !== labelBannerCompanyScope() || scope.transitioning || state !== blockedFallbacks) return;
-          const batch = state.batches.shift();
-          if (!batch) return;
-          const blocked = openBrowserJobs(batch.jobs, notify, null, batch.manual);
-          if (blocked.length) state.batches.unshift({ jobs: blocked, manual: batch.manual });
-          showBlockedFallbacks(scope, notify);
-        }}
-      >
+      <ToastAction altText="Open remaining print windows" onClick={() => {
+        if (scope !== labelBannerCompanyScope() || scope.transitioning || state !== blockedFallbacks) return;
+        const batch = state.batches.shift();
+        if (!batch) return;
+        const blocked = openBrowserJobs(batch.jobs, notify, null, batch.manual);
+        if (blocked.length) state.batches.unshift({ jobs: blocked, manual: batch.manual });
+        showBlockedFallbacks(scope, notify);
+      }}>
         Open print fallback
       </ToastAction>
     ),
@@ -140,18 +114,6 @@ function showBlockedFallbacks(scope: Scope, notify: Toast): void {
 }
 
 const workstationQueue = createOrderedLabelPrintQueue<PreparedLabelBatch>();
-
-/** The assigned printers and the fast formats qualified for them, as they are now. */
-function workstationSnapshot() {
-  const [paperPrinter, stickerPrinter] = [services.getAssignedPrinter("paper"), services.getAssignedPrinter("sticker")];
-  return {
-    paperPrinter,
-    stickerPrinter,
-    nativeSticker: Boolean(stickerPrinter && getNativeStickerPrinter() === stickerPrinter),
-    hybridA4: Boolean(paperPrinter && getHybridA4Printer() === paperPrinter),
-  };
-}
-const WORKSTATION_KEYS = ["paperPrinter", "stickerPrinter", "nativeSticker", "hybridA4"] as const;
 
 /** Successful direct printing creates no windows. Browser mode opens immediately;
  * direct failures open only unsent jobs, with a manual retry if popups are blocked. */
@@ -178,30 +140,34 @@ export function routeBaleLabelJobs(jobs: LabelPrintJob[], options: PrintOptions 
     closePreOpened(options.preOpened);
     return;
   }
-  if (!services.isDualPrinterMode()) {
+  if (!isDualPrinterMode()) {
     fallback(jobs, options.preOpened);
     return;
   }
   closePreOpened(options.preOpened);
   // Snapshot the workstation mapping at click time, rather than silently
   // changing destinations if settings are edited while the job is queued.
-  const snapshot = workstationSnapshot();
-  const { paperPrinter, stickerPrinter, nativeSticker, hybridA4 } = snapshot;
+  const paperPrinter = getAssignedPrinter("paper"),
+    stickerPrinter = getAssignedPrinter("sticker");
+  const nativeSticker = Boolean(stickerPrinter && getNativeStickerPrinter() === stickerPrinter);
+  const hybridA4 = Boolean(paperPrinter && getHybridA4Printer() === paperPrinter);
   const assertDirectCurrent = () => {
     assertCurrent();
-    const now = workstationSnapshot();
-    if (!services.isDualPrinterMode() || WORKSTATION_KEYS.some((key) => snapshot[key] !== now[key]))
+    if (!isDualPrinterMode() || paperPrinter !== getAssignedPrinter("paper") ||
+        stickerPrinter !== getAssignedPrinter("sticker") ||
+        nativeSticker !== Boolean(stickerPrinter && getNativeStickerPrinter() === stickerPrinter) ||
+        hybridA4 !== Boolean(paperPrinter && getHybridA4Printer() === paperPrinter))
       throw new Error("Print workstation settings changed. Use the manual print fallback.");
   };
   let branding: Promise<void> | undefined;
   const deps: DirectDeps = {
     assertCurrent: assertDirectCurrent,
     printer: (job) => (job.format === "sticker" ? stickerPrinter : paperPrinter),
-    validate: (printers) => services.validateDualPrinters(printers, true),
+    validate: printers => validateDualPrinters(printers, true),
     build: async (job) => {
       const [, { buildBaleLabelPdf, buildNativeStickerZpl }] = await Promise.all([
-        (branding ??= services.ensureLabelDesignSlotsForPrint()),
-        services.loadPdf(),
+        branding ??= ensureLabelDesignSlotsForPrint(),
+        import("./baleLabelPdf"),
       ]);
       assertDirectCurrent();
       const html = job.render();
@@ -215,14 +181,13 @@ export function routeBaleLabelJobs(jobs: LabelPrintJob[], options: PrintOptions 
         ? buildBaleLabelPdf(html, job.format, assertDirectCurrent, { hybridA4: true })
         : buildBaleLabelPdf(html, job.format, assertDirectCurrent);
     },
-    submitAll: (requests) => services.printLabelRequests(requests),
+    submitAll: printLabelRequests,
   };
   const prepare = () => prepareDirectLabelJobs(jobs, deps);
   const finish = async (prepared: PromiseSettledResult<PreparedLabelBatch>) => {
-    const result =
-      prepared.status === "fulfilled"
-        ? await submitPreparedLabelJobs(prepared.value, deps)
-        : directLabelFailure(jobs, prepared.reason);
+    const result = prepared.status === "fulfilled"
+      ? await submitPreparedLabelJobs(prepared.value, deps)
+      : directLabelFailure(jobs, prepared.reason);
     try {
       assertCurrent();
     } catch {

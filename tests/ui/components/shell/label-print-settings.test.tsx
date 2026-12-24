@@ -3,7 +3,6 @@ import { screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getPaperFormat, LabelPrintSettings } from "@/components/LabelPrintSettings";
 import { getPrinterName, getPrintMode } from "@/lib/zebraPrint";
-import { API } from "@/lib/api/endpoints";
 import { renderPage } from "../../pageHarness";
 
 let printers: string[];
@@ -34,11 +33,12 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 async function settings() {
-  // An Admin (the harness default) opens Print Settings once the server confirms it.
   const page = renderPage(<LabelPrintSettings />, {
-    api: (api) => api.post(API.factory.printSettingsAuthorize.path, { authorized: true }),
+    // The settings open only once the server confirms the signed-in Admin may change them.
+    api: (api) => api.post("/api/factory/print-settings-authorize", { authorized: true }),
   });
   await page.user.click(screen.getByRole("button", { name: "Print Settings" }));
+  await screen.findByRole("dialog", { name: "Label Print Settings" });
   const pick = async (box: string, option: string | RegExp) => {
     await page.user.click(await screen.findByRole("combobox", { name: box }));
     await page.user.click(await screen.findByRole("option", { name: option }));

@@ -8,7 +8,9 @@ import { emptyQuery, validateRequest } from "../../../lib/validateRequest";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getActiveCompanyPermissionContext } from "../../../services/security/activeCompanyPermissionContext";
-import { findPrintSettingsApprover } from "../../../services/factory/printSettingsApprover";
+import { chooseActiveCompanyRole } from "../../../services/security/activeCompanyPermissionPolicy";
+import { findPrintSettingsApprover, readApproverRoles } from "../../../services/security/printSettingsApprover";
+import { verifyLoginPassword } from "../../helpers/passwordHelpers";
 
 const input = {
   query: emptyQuery,
@@ -42,15 +44,20 @@ export function registerPrintSettingsAuthorizationRoutes(app: Express) {
         const { username, password } = req.body;
         if (!username || !password) return res.json({ authorized: false });
 
-        const approverId = await findPrintSettingsApprover(context.companyId, username, password);
-        if (approverId) {
-          logger.info("Factory print settings authorized", {
-            userId: context.userId,
-            companyId: context.companyId,
-            approverId,
-          });
-          // No session mutation, impersonation, cookie, or general Factory admin override.
-          return res.json({ authorized: true });
+        const approver = await findPrintSettingsApprover(username);
+        const passwordValid = await verifyLoginPassword(password, approver?.password);
+        if (approver?.active && passwordValid) {
+          const roles = await readApproverRoles(approver.id);
+          const role = chooseActiveCompanyRole(context.companyId, roles)?.role;
+          if (hasRolePermission(role, "company.privileged")) {
+            logger.info("Factory print settings authorized", {
+              userId: context.userId,
+              companyId: context.companyId,
+              approverId: approver.id,
+            });
+            // No session mutation, impersonation, cookie, or general Factory admin override.
+            return res.json({ authorized: true });
+          }
         }
         return res
           .status(403)

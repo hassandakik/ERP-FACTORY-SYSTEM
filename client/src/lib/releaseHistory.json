@@ -1,13 +1,29 @@
 [
   {
+    "version": "3.45.4",
+    "date": "2026-12-24",
+    "changes": [
+      "Fixed the Christmas sleigh and countdown tests to follow the new sky lane and shared scene.",
+      "Fixed lint errors in the hybrid A4 label test.",
+      "Documentation index: classified and linked the linked-freight guide, and linked the QZ printing guides."
+    ]
+  },
+  {
+    "version": "3.45.3",
+    "date": "2026-12-24",
+    "changes": [
+      "Broker visual statement and linked supplier totals no longer count freight you paid yourself as owed to the supplier. They now match the supplier balance.",
+      "Undoing a charge added after a container was received now lowers the raw stock cost again.",
+      "Restoring a cancelled loading is refused when one of its bales is already on another order, and the message names the bale.",
+      "Charges can be added again to a stock transfer order that went back to draft and had its charges removed.",
+      "An undone late container charge no longer counts in supplier balances, statements, the settlement page or the raw material reconciliation."
+    ]
+  },
+  {
     "version": "3.45.2",
     "date": "2026-12-24",
     "changes": [
-      "Print Settings: the approver check now lives in a Factory service, and its tests run against the real database.",
-      "Label printing tests run the real print queue and routing, replacing only QZ Tray, PDF building and print windows.",
-      "Fixed three Label Print Settings tests broken by the Print Settings lock, and the test type-check and lint errors from the latest printing and freight changes.",
-      "Printer qualification panel split into smaller parts with the same behaviour, now covered by tests.",
-      "Recorded security reviews for the new Daybook purchase SQL fragments, and classified and linked the linked-freight and QZ printing guides."
+      "Editing, suspending, revising or deleting a stock transfer that takes one item from several locations now records every movement in the stock journal, so the transfer can be posted again."
     ]
   },
   {

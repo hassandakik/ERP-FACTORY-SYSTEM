@@ -1,26 +1,21 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { _testOnly_setLabelPrintingServices, routeBaleLabelJobs, type LabelPrintJob } from "./baleLabelPrinterRouting";
+import { routeBaleLabelJobs, type LabelPrintJob } from "./baleLabelPrinterRouting";
 import { setLabelBannerCompanyScope } from "./labelBannerCompanyState";
-import { setAssignedPrinter, setPrintMode, type LabelPrintRequest } from "./zebraPrint";
+import * as baleLabelPdf from "./baleLabelPdf";
+import * as printWindow from "./baleLabelPrintWindow";
+import * as labelHtmlHelpers from "./labelHtmlHelpers";
+import * as zebraPrint from "./zebraPrint";
 import { enableQualifiedPrinter } from "./baleLabelFastPrintSettings";
 import { QUALIFICATION_ORDER, type QualificationSample } from "./qzPrinterQualification";
 
 const mocks = {
-  validate: vi.fn(async (_names: string[]) => undefined),
-  build: vi.fn(async (html: string, _format?: string, _guard?: () => void, _options?: { hybridA4?: boolean }) => html),
-  native: vi.fn(async (_html: string, _guard: () => void): Promise<string | null> => null),
-  submit: vi.fn(async (requests: LabelPrintRequest[]) =>
-    Promise.allSettled(
-      requests.map(async (request) => {
-        request.beforeSend?.();
-      })
-    )
-  ),
-  writeSingle: vi.fn(),
-  writePair: vi.fn((paper: Window | null, sticker: Window | null) => !!(paper || sticker)),
+  build: vi.spyOn(baleLabelPdf, "buildBaleLabelPdf"),
+  native: vi.spyOn(baleLabelPdf, "buildNativeStickerZpl"),
+  submit: vi.spyOn(zebraPrint, "printLabelRequests"),
+  writeSingle: vi.spyOn(printWindow, "writeBaleLabelWindow"),
+  writePair: vi.spyOn(printWindow, "writeBaleLabelPair"),
 };
-let restoreServices: () => void = () => undefined;
 
 const jobs = (id: number): LabelPrintJob[] => [
   { format: "A4", render: () => id + ":paper" },
@@ -41,24 +36,28 @@ function gate() {
   return { promise, release };
 }
 beforeEach(() => {
-  vi.clearAllMocks();
+  toast.mockClear();
   localStorage.clear();
   setLabelBannerCompanyScope(1, 1, false);
-  setPrintMode("QZ_DUAL");
-  setAssignedPrinter("paper", "HP");
-  setAssignedPrinter("sticker", "Zebra");
-  // QZ Tray, PDF building and print windows are replaced; queueing, routing and fallback are real.
-  restoreServices = _testOnly_setLabelPrintingServices({
-    validateDualPrinters: mocks.validate,
-    printLabelRequests: mocks.submit,
-    ensureLabelDesignSlotsForPrint: async () => undefined,
-    loadPdf: async () => ({ buildBaleLabelPdf: mocks.build, buildNativeStickerZpl: mocks.native }),
-    writeBaleLabelPair: mocks.writePair,
-    writeBaleLabelWindow: mocks.writeSingle,
-  });
+  vi.spyOn(zebraPrint, "getAssignedPrinter").mockImplementation((role) => (role === "paper" ? "HP" : "Zebra"));
+  vi.spyOn(zebraPrint, "isDualPrinterMode").mockReturnValue(true);
+  vi.spyOn(zebraPrint, "validateDualPrinters").mockResolvedValue(undefined);
+  vi.spyOn(labelHtmlHelpers, "ensureLabelDesignSlotsForPrint").mockResolvedValue(undefined);
+  mocks.build = vi.spyOn(baleLabelPdf, "buildBaleLabelPdf").mockImplementation(async (html) => html);
+  mocks.native = vi.spyOn(baleLabelPdf, "buildNativeStickerZpl").mockResolvedValue(null);
+  mocks.submit = vi.spyOn(zebraPrint, "printLabelRequests").mockImplementation((requests) =>
+    Promise.allSettled(
+      requests.map(async (request) => {
+        request.beforeSend?.();
+      })
+    )
+  );
+  mocks.writeSingle = vi.spyOn(printWindow, "writeBaleLabelWindow").mockReturnValue(undefined);
+  mocks.writePair = vi
+    .spyOn(printWindow, "writeBaleLabelPair")
+    .mockImplementation((paper, sticker) => !!(paper || sticker));
 });
 afterEach(() => {
-  restoreServices();
   setLabelBannerCompanyScope(null, 2, false);
   vi.restoreAllMocks();
 });

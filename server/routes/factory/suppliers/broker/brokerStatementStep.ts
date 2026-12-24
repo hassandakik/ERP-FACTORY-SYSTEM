@@ -20,6 +20,7 @@ import { eq, and, sql, inArray, isNull } from "drizzle-orm";
 import { voucherEntryCurrencyColumns } from "../../../../services/factory/voucherEntryCurrency";
 import type { DatabaseOrTransaction } from "../../../../db";
 import type { FactoryNetPositionAsOf } from "@shared/factoryNetPositionAsOf";
+import { standingOffloadCharges } from "../../../../services/factory/post-offload-charge/standingCharges";
 
 export async function brokerStatementStep({
   options,
@@ -199,7 +200,7 @@ export async function brokerStatementStep({
       .from(factoryOffloadAdditionalCharges)
       .where(
         and(
-          eq(factoryOffloadAdditionalCharges.companyId, companyId),
+          standingOffloadCharges(companyId, knownAt),
           sql`${factoryOffloadAdditionalCharges.supplierId} = ANY(${sqlArray(allSupplierIds)})`,
           !knownAt && asOf ? sql`DATE(${factoryOffloadAdditionalCharges.createdAt}) <= ${asOf}::date` : undefined,
           recorded(sql`${factoryOffloadAdditionalCharges.createdAt}`)

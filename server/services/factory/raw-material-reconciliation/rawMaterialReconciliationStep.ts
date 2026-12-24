@@ -17,6 +17,7 @@ import { toMoney } from "../../../lib/money";
 import { amountOf, plus, minus, times, EPS } from "./rawMaterialReconciliationHelpers";
 import type { KgSummary, SupplierCurrencyExposureRow, UnresolvedFxRow } from "./rawMaterialReconciliation";
 import { defined } from "@shared/defined";
+import { standingOffloadCharges } from "../post-offload-charge/standingCharges";
 
 export async function rawMaterialReconciliationStep({ companyId }: { companyId: number }) {
   // ── 1. Received / used / reserved / free kg, negative stock ──────────────
@@ -125,12 +126,7 @@ export async function rawMaterialReconciliationStep({ companyId }: { companyId: 
   const nonUsdCharges = await db
     .select()
     .from(factoryOffloadAdditionalCharges)
-    .where(
-      and(
-        eq(factoryOffloadAdditionalCharges.companyId, companyId),
-        ne(factoryOffloadAdditionalCharges.currencyCode, "USD")
-      )
-    );
+    .where(and(standingOffloadCharges(companyId), ne(factoryOffloadAdditionalCharges.currencyCode, "USD")));
   for (const oc of nonUsdCharges) {
     const { looksSet } = resolveStoredFxRate(oc.currencyCode, oc.fxRateToUsd, oc.fxRateConfirmed);
     const container = allContainersById.get(oc.containerId);

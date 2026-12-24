@@ -13337,11 +13337,6 @@
           "validation": "The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL."
         },
         {
-          "expression": "voucherAmount",
-          "source": "buildCte default \"v.total_amount\" or the globalDaybookFeed.ts caller",
-          "validation": "Either the literal column v.total_amount or COALESCE over revisedImportedPurchaseAmountSql and historicalPurchaseDaybookAmountSql, both static module constants with no request input."
-        },
-        {
           "expression": "voucherWhere.join(\" AND \")",
           "source": "globalDaybookFeed.ts buildCte arguments and linkedReceiptEffectiveSql in server/routes/global/allDaybookCte.ts (buildCte)",
           "validation": "The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL."
@@ -13360,9 +13355,14 @@
           "expression": "linkedOffloadUnion(linkedDate, linkedWhere)",
           "source": "server/routes/global/allDaybookCte.ts linkedOffloadUnion",
           "validation": "The union takes only the fixed date expression and parameterized linked predicates from globalDaybookFeed. It uses the module-owned effective receipt SQL."
+        },
+        {
+          "expression": "voucherAmount",
+          "source": "globalDaybookFeed.ts passes historicalPurchaseDaybookAmountSql (server/services/intercompany/historicalPurchaseDaybook.ts) or the literal v.total_amount; from 3.45.1 wrapped in COALESCE with revisedImportedPurchaseAmountSql, a constant in server/services/intercompany/importedPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
         }
       ],
-      "reason": "The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL. Non-linked rows expose a typed NULL journal ID. No new dynamic values are used. Re-reviewed 2026-12-24 (3.45.2): the operational Daybook purchase amount and visibility fragments added by the linked-freight work are static module constants from historicalPurchaseDaybook.ts and importedPurchaseDaybook.ts; no new request value reaches the text."
+      "reason": "The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL. Non-linked rows expose a typed NULL journal ID. No new dynamic values are used. The displayed purchase amount is one of the fixed expressions in server/services/intercompany/historicalPurchaseDaybook.ts."
     },
     {
       "id": "b26adf48a0a1127dccf9",
@@ -13941,14 +13941,9 @@
           "validation": "a `$n` placeholder"
         },
         {
-          "expression": "amount",
-          "source": "daybookBaseCtes local built from includeHistoricalPurchases and preferOriginalHistoricalPurchase booleans",
-          "validation": "Chooses between the literal v.total_amount and static constants from historicalPurchaseDaybook.ts and importedPurchaseDaybook.ts; no request value is interpolated."
-        },
-        {
           "expression": "voucherWhere.join(\" AND \")",
-          "source": "voucherConditions from daybookPaginationRoutes.ts, with the literal v.total_amount in amount filters replaced by the static amount expression",
-          "validation": "Search, amounts, types and locations stay bound placeholders; only the column expression in front of the bound amount comparison changes, to static SQL."
+          "source": "voucherConditions built in daybookPaginationRoutes.ts: literals, a numeric constant, operationalHistoricalSupplierExclusionSql and bind() placeholders",
+          "validation": "search, amounts, types and locations are bound values"
         },
         {
           "expression": "offloadConditions.join(\" AND \")",
@@ -13974,9 +13969,14 @@
           "expression": "groupedLinkedOffloadDaybookRows",
           "source": "server/routes/voucher/linkedOffloadDaybookSql.ts groupedLinkedOffloadDaybookRows",
           "validation": "Fixed SELECT over combined and linked_offload_rows with constant JSON keys, no interpolated input and matching company and receipt journal IDs."
+        },
+        {
+          "expression": "amount",
+          "source": "one of two constants in server/services/intercompany/historicalPurchaseDaybook.ts, or the literal v.total_amount, chosen by a boolean; from 3.45.1 wrapped in COALESCE with revisedImportedPurchaseAmountSql, a constant in server/services/intercompany/importedPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
         }
       ],
-      "reason": "Reviewed 2026-12-01: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text, including the optional retail transfer and zero-value supplier receipt CTEs; request values are bound parameters. Re-reviewed 2026-12-11: the added ERP_POS_CORRECTION totalAmount branch is literal SQL with no new dynamic input. Linked receipts use a static same-company anti-join. Re-reviewed 2026-12-21: the Golden Coast offload CTEs come from gcDaybookCtes, whose only inputs are the same reviewed conditions and placeholder. Re-reviewed 2026-12-21 (v3.24.10): the cancelled-offload CTE is a static server constant. Re-reviewed 2026-12-24 (3.45.2): the operational Daybook purchase amount and visibility fragments added by the linked-freight work are static module constants from historicalPurchaseDaybook.ts and importedPurchaseDaybook.ts; no new request value reaches the text."
+      "reason": "Reviewed 2026-12-01: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text, including the optional retail transfer and zero-value supplier receipt CTEs; request values are bound parameters. Re-reviewed 2026-12-11: the added ERP_POS_CORRECTION totalAmount branch is literal SQL with no new dynamic input. Linked receipts use a static same-company anti-join. Re-reviewed 2026-12-21: the Golden Coast offload CTEs come from gcDaybookCtes, whose only inputs are the same reviewed conditions and placeholder. Re-reviewed 2026-12-21 (v3.24.10): the cancelled-offload CTE is a static server constant. The displayed purchase amount is one of the fixed expressions in server/services/intercompany/historicalPurchaseDaybook.ts."
     },
     {
       "id": "fdbcaeeb7926898e9c12",
@@ -15437,11 +15437,48 @@
       "dynamicInputs": [
         {
           "expression": "historicalLegacyPurchaseJoin",
-          "source": "Exported module constant in server/services/intercompany/historicalPurchaseDaybook.ts",
-          "validation": "Static SQL text (a FROM/JOIN over intercompany trades, revisions and purchase orders) built only from other constants in the same file; it has no interpolated input and no request value reaches it."
+          "source": "server-owned constant in server/services/intercompany/historicalPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
         }
       ],
-      "reason": "sql.raw inserts one static module constant into a drizzle sql template; the voucher id and company id stay bound parameters of that template. Re-reviewed 2026-12-24 (3.45.2): the operational Daybook purchase amount and visibility fragments added by the linked-freight work are static module constants from historicalPurchaseDaybook.ts and importedPurchaseDaybook.ts; no new request value reaches the text."
+      "reason": "The raw part is a constant join. The voucher and company ids beside it are bound parameters."
+    },
+    {
+      "id": "ce3040988ee89d132516",
+      "path": "tests/historical-purchase-daybook.node.test.mjs",
+      "kind": "query-text",
+      "context": "visible",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "historicalPurchaseDaybookAmountSql",
+          "source": "server-owned constant in server/services/intercompany/historicalPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
+        },
+        {
+          "expression": "visibleHistoricalPurchaseAdjustmentSql",
+          "source": "server-owned constant in server/services/intercompany/historicalPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
+        }
+      ],
+      "reason": "A test runs the constant daybook expressions against fixture rows. Nothing external reaches the text."
+    },
+    {
+      "id": "89d2f2f3a11f752bf69d",
+      "path": "tests/historical-purchase-daybook.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "historicalOriginalPurchaseDaybookAmountSql",
+          "source": "server-owned constant in server/services/intercompany/historicalPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
+        }
+      ],
+      "reason": "A test runs the constant daybook expression against fixture rows. Nothing external reaches the text."
     },
     {
       "id": "5c0f8a7d8ad730edb6f0",
@@ -15453,74 +15490,37 @@
       "dynamicInputs": [
         {
           "expression": "revisedHistoricalSourcePurchaseSql",
-          "source": "Exported module constant in server/services/intercompany/importedPurchaseDaybook.ts",
-          "validation": "Static SQL text (an EXISTS predicate over completed trade revisions) built only from other constants in the same file; it has no interpolated input and no request value reaches it."
+          "source": "server-owned constant in server/services/intercompany/importedPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
         }
       ],
-      "reason": "The module-level Daybook exclusion predicate is fixed text with fixed posting source types; its only interpolation is a static constant. Re-reviewed 2026-12-24 (3.45.2): the operational Daybook purchase amount and visibility fragments added by the linked-freight work are static module constants from historicalPurchaseDaybook.ts and importedPurchaseDaybook.ts; no new request value reaches the text."
-    },
-    {
-      "id": "ce3040988ee89d132516",
-      "path": "tests/historical-purchase-daybook.node.test.mjs",
-      "kind": "query-text",
-      "context": "visible",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "historicalPurchaseDaybookAmountSql",
-          "source": "Exported module constant in server/services/intercompany/historicalPurchaseDaybook.ts",
-          "validation": "Static SQL text (the operational Daybook purchase amount CASE) built only from other constants in the same file; it has no interpolated input and no request value reaches it."
-        },
-        {
-          "expression": "visibleHistoricalPurchaseAdjustmentSql",
-          "source": "Exported module constant in server/services/intercompany/historicalPurchaseDaybook.ts",
-          "validation": "Static SQL text (the visibility NOT EXISTS predicate) built only from other constants in the same file; it has no interpolated input and no request value reaches it."
-        }
-      ],
-      "reason": "Test query against a throwaway database exercising the production fragments imported unchanged; nothing from outside the test reaches the text."
-    },
-    {
-      "id": "89d2f2f3a11f752bf69d",
-      "path": "tests/historical-purchase-daybook.node.test.mjs",
-      "kind": "query-text",
-      "context": "<module>",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "historicalOriginalPurchaseDaybookAmountSql",
-          "source": "Exported module constant in server/services/intercompany/historicalPurchaseDaybook.ts",
-          "validation": "Static SQL text (the original-purchase Daybook amount CASE) built only from other constants in the same file; it has no interpolated input and no request value reaches it."
-        }
-      ],
-      "reason": "Test query against a throwaway database exercising the production fragment imported unchanged; the voucher id is a literal in the test."
+      "reason": "The Daybook filter text includes one constant predicate. No request value is part of it."
     },
     {
       "id": "97b3053f69ad2a51c881",
       "path": "tests/imported-purchase-daybook.node.test.mjs",
       "kind": "query-text",
       "context": "<module>",
-      "classification": "trusted-sql-fragment",
+      "classification": "test-fixture",
       "userControlled": "no",
       "dynamicInputs": [
         {
           "expression": "revisedImportedPurchaseAmountSql",
-          "source": "Exported module constant in server/services/intercompany/importedPurchaseDaybook.ts",
-          "validation": "Static SQL text (the revised imported purchase amount CASE) built only from other constants in the same file; it has no interpolated input and no request value reaches it."
+          "source": "server-owned constant in server/services/intercompany/importedPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
         },
         {
           "expression": "revisedHistoricalSourcePurchaseSql",
-          "source": "Exported module constant in server/services/intercompany/importedPurchaseDaybook.ts",
-          "validation": "Static SQL text (an EXISTS predicate over completed trade revisions) built only from other constants in the same file; it has no interpolated input and no request value reaches it."
+          "source": "server-owned constant in server/services/intercompany/importedPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
         },
         {
           "expression": "visibleImportedPurchaseAdjustmentSql",
-          "source": "Exported module constant in server/services/intercompany/importedPurchaseDaybook.ts",
-          "validation": "Static SQL text (the visibility NOT predicate) built only from other constants in the same file; it has no interpolated input and no request value reaches it."
+          "source": "server-owned constant in server/services/intercompany/importedPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
         }
       ],
-      "reason": "Test query against a throwaway database exercising the production fragments imported unchanged; nothing from outside the test reaches the text."
+      "reason": "A test runs the constant daybook expressions against fixture rows. Nothing external reaches the text."
     }
   ]
 }
