@@ -1,5 +1,6 @@
 import { AlertTriangle, DollarSign, Layers, TrendingUp } from "lucide-react";
 import { StatCard } from "@/components/StatCard";
+import { formatCount } from "@/lib/format";
 import type { FactoryLocationInventoryModel } from "./BreakdownStatCard";
 import type { createFactoryLocationProductMetrics } from "./productMetrics";
 
@@ -18,9 +19,7 @@ export function InventoryValueCards({ inventory, metrics }: InventoryValueCardsP
           className="inventory-stat-card"
           icon={<AlertTriangle className="h-4 w-4 text-amber-400" />}
           title="Lost Bales"
-          value={inventory.activeInventoryData
-            .reduce((sum, product) => sum + (product.lostCount ?? 0), 0)
-            .toLocaleString()}
+          value={formatCount(inventory.activeInventoryData.reduce((sum, product) => sum + (product.lostCount ?? 0), 0))}
           hint="Included in total bales and values; not available for loading"
           tone="warning"
         />
