@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { factoryApiRequest } from "@/lib/factoryApi";
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
 
 /** The container's own rate for a charge in the container's currency; "1" on a foreign container means none was recorded. */
 export function containerChargeRate(currency: string, containerCurrency: string, containerRate: string): string {
@@ -11,7 +12,7 @@ export function containerChargeRate(currency: string, containerCurrency: string,
 /** Today's USD value of one unit of a currency, or `fallback` when it cannot be loaded. */
 export async function loadChargeRate(currency: string, fallback: string): Promise<string> {
   try {
-    const response = await factoryApiRequest("GET", `/api/factory/fx-rates/latest/${currency}`);
+    const response = await factoryApiRequest("GET", erpEndpoints.fxRateLatest(currency));
     const data = response.ok ? await response.json() : null;
     return Number(data?.rate) > 0 ? String(data.rate) : fallback;
   } catch {

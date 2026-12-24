@@ -1,4 +1,5 @@
 // Extracted from ./JournalEntriesEditor.tsx to keep that module under the source-size cap.
+import { balanceAfterLine } from "../voucherMoney";
 import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -59,8 +60,7 @@ export function JournalEntriesMobileCards({
       {journalFields.map((field, index) => {
         const entry = journalEntries[index];
         const currentBalance = entry?.accountId > 0 ? getAccountBalance(entry.accountType, entry.accountId) : 0;
-        const entryAmount = money.toUsd(parseFloat(entry?.amount || "0"));
-        const projectedBalance = entry?.type === "DR" ? currentBalance + entryAmount : currentBalance - entryAmount;
+        const projectedBalance = balanceAfterLine(currentBalance, entry, money);
         return (
           <div
             key={field.id}

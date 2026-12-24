@@ -3,7 +3,7 @@ import { searchAny } from "@shared/searchNormalization";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { parseDateLocal } from "@/components/vouchers/PrintTemplate";
 import type { CombinedAccount } from "@/components/AccountAutocomplete";
-import type { JournalFormData, JournalVoucherEntry } from "./types";
+import type { JournalVoucherEntry, JournalVoucherToEdit } from "./types";
 import { typedAmount, typedEntries } from "../voucherMoney";
 import { emptyJournal, useJournalFormState } from "./useJournalFormState";
 import { rememberHydratedVoucherVersion } from "@/lib/voucherEditVersion";
@@ -209,19 +209,7 @@ export function useJournalAccountSidebar({
       }
       return account("ledger", 0);
     };
-    const formEntries: JournalFormData["entries"] = entries.map((entry: JournalVoucherEntry) => {
-      const { accountType, accountId, accountName } = resolveAccount(entry);
-      const debit = typedAmount(entry, "debit", voucherToEdit);
-      const isDebit = parseFloat(debit) > 0;
-      return {
-        type: isDebit ? "DR" : "CR",
-        accountType,
-        accountId,
-        accountName,
-        amount: String(parseFloat(isDebit ? debit : typedAmount(entry, "credit", voucherToEdit)) || 0),
-        narration: entry.narration || "",
-      };
-    });
+    const formEntries = entries.map((entry) => ({ ...resolveAccount(entry), ...typedLine(entry, voucherToEdit) }));
     if (formEntries.some((entry) => entry.accountId > 0 && entry.accountName === "")) return;
     const buildResetInput = () => ({
       voucherDate: parseDateLocal(voucherToEdit.voucherDate),
@@ -273,6 +261,17 @@ export function useJournalAccountSidebar({
     setShowCreateAccountModal,
     showAccountSidebar,
     showCreateAccountModal,
+  };
+}
+
+/** The side and amount of a saved line as they were typed. */
+function typedLine(entry: JournalVoucherEntry, voucher: JournalVoucherToEdit) {
+  const debit = parseFloat(typedAmount(entry, "debit", voucher)) || 0;
+  const amount = debit > 0 ? debit : parseFloat(typedAmount(entry, "credit", voucher)) || 0;
+  return {
+    type: debit > 0 ? ("DR" as const) : ("CR" as const),
+    amount: String(amount),
+    narration: entry.narration || "",
   };
 }
 

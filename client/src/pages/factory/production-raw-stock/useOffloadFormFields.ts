@@ -1,8 +1,8 @@
 // Extracted from ./useOffloadFormState.ts
 import { useEffect, useMemo, useRef, useState } from "react";
-import { containerChargeRate, loadChargeRate } from "./useChargeRate";
+import { useAdditionalCharges } from "./useAdditionalCharges";
 import { computeEstimatedAvgCostKg, computePartialReceiptInfo, computeReceiptValue } from "./offloadFormCalculations";
-import type { AdditionalCharge, MixBatchAllocation, OffloadContainer, OffloadFormFields } from "./offloadDialogTypes";
+import type { MixBatchAllocation, OffloadContainer, OffloadFormFields } from "./offloadDialogTypes";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 export function useOffloadFormFields(open: boolean, availableContainers: OffloadContainer[]) {
@@ -47,54 +47,9 @@ export function useOffloadFormFields(open: boolean, availableContainers: Offload
   const [dutyAccountId, setDutyAccountId] = useState("");
   const [dutyPending, setDutyPending] = useState(false);
   const [dutyNotes] = useState("");
-  const [additionalCharges, setAdditionalCharges] = useState<AdditionalCharge[]>([]);
+  const extraCharges = useAdditionalCharges(currencyCode, fxRateToUsd);
+  const { additionalCharges } = extraCharges;
   const [mixBatchAllocations] = useState<MixBatchAllocation[]>([]);
-
-  // ── Additional charge helpers ──────────────────────────────────────────────
-  const handleAddAdditionalCharge = () => {
-    setAdditionalCharges((prev) => [
-      ...prev,
-      {
-        id: Date.now().toString(),
-        description: "",
-        amount: "",
-        currencyCode: "USD",
-        fxRate: "1",
-        fxRateLoading: false,
-        fxRateManual: false,
-        ledgerAccountId: "",
-      },
-    ]);
-  };
-
-  const handleRemoveAdditionalCharge = (id: string) => {
-    setAdditionalCharges((prev) => prev.filter((c) => c.id !== id));
-  };
-
-  const handleUpdateAdditionalCharge = (id: string, field: string, value: string) => {
-    if (field === "currencyCode") {
-      const patch = (rate: Pick<AdditionalCharge, "fxRate" | "fxRateLoading" | "fxRateManual">) =>
-        setAdditionalCharges((prev) =>
-          prev.map((c) =>
-            c.id === id && (rate.fxRateLoading || c.currencyCode === value) ? { ...c, currencyCode: value, ...rate } : c
-          )
-        );
-      if (value === "USD") {
-        setAdditionalCharges((prev) =>
-          prev.map((c) =>
-            c.id === id ? { ...c, currencyCode: "USD", fxRate: "1", fxRateLoading: false, fxRateManual: false } : c
-          )
-        );
-        return;
-      }
-      patch({ fxRate: "", fxRateLoading: true, fxRateManual: false });
-      void loadChargeRate(value, containerChargeRate(value, currencyCode, fxRateToUsd)).then((fxRate) =>
-        patch({ fxRate, fxRateLoading: false, fxRateManual: !fxRate })
-      );
-      return;
-    }
-    setAdditionalCharges((prev) => prev.map((c) => (c.id === id ? { ...c, [field]: value } : c)));
-  };
 
   const selectedContainer = useMemo(() => {
     return availableContainers.find((c) => c.id.toString() === selectedContainerId);
@@ -238,10 +193,7 @@ export function useOffloadFormFields(open: boolean, availableContainers: Offload
     setDutyAmount,
     setDutyAccountId,
     setDutyPending,
-    setAdditionalCharges,
-    handleAddAdditionalCharge,
-    handleRemoveAdditionalCharge,
-    handleUpdateAdditionalCharge,
+    ...extraCharges,
     selectedContainer,
     isSubsequentReceipt,
     partialReceiptInfo,

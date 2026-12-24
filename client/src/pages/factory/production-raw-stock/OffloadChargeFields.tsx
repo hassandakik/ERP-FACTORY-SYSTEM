@@ -24,6 +24,23 @@ const DUTY_INPUT = { type: "number", "aria-label": "Duty Amount (USD)" };
 const DUTY_PENDING = { "aria-label": "Duty Payment Pending" };
 const REMOVE_CHARGE = { className: "h-8 w-8 text-muted-foreground hover:text-destructive", "aria-label": "Remove" };
 
+function CurrencySelect(props: { value: string; onChange: (currency: string) => void; disabled?: boolean }) {
+  return (
+    <Select value={props.value} onValueChange={props.onChange} disabled={props.disabled}>
+      <SelectTrigger {...CURRENCY_TRIGGER}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {CURRENCY_OPTIONS.map((code) => (
+          <SelectItem key={code} value={code}>
+            {code}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
 interface OffloadChargeFieldsProps {
   fields: OffloadFormFields;
   setFreight: (value: string) => void;
@@ -80,22 +97,11 @@ export function OffloadChargeFields({
             </div>
             <div className="space-y-2">
               <Label>Currency</Label>
-              <Select
+              <CurrencySelect
                 value={fields.freightCurrencyCode}
-                onValueChange={setFreightCurrencyCode}
+                onChange={setFreightCurrencyCode}
                 disabled={fields.freightFromContainer}
-              >
-                <SelectTrigger {...CURRENCY_TRIGGER}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {CURRENCY_OPTIONS.map((code) => (
-                    <SelectItem key={code} value={code}>
-                      {code}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              />
             </div>
           </div>
           <ChargeRateNote
@@ -132,22 +138,11 @@ export function OffloadChargeFields({
             </div>
             <div className="space-y-2">
               <Label>Currency</Label>
-              <Select
+              <CurrencySelect
                 value={fields.otherChargesCurrencyCode}
-                onValueChange={setOtherChargesCurrencyCode}
+                onChange={setOtherChargesCurrencyCode}
                 disabled={fields.otherChargesFromContainer}
-              >
-                <SelectTrigger {...CURRENCY_TRIGGER}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {CURRENCY_OPTIONS.map((code) => (
-                    <SelectItem key={code} value={code}>
-                      {code}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              />
             </div>
           </div>
           <ChargeRateNote
@@ -197,21 +192,10 @@ export function OffloadChargeFields({
                         value={charge.description}
                         onChange={(e) => handleUpdateAdditionalCharge(charge.id, "description", e.target.value)}
                       />
-                      <Select
+                      <CurrencySelect
                         value={charge.currencyCode}
-                        onValueChange={(v) => handleUpdateAdditionalCharge(charge.id, "currencyCode", v)}
-                      >
-                        <SelectTrigger {...CURRENCY_TRIGGER}>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {CURRENCY_OPTIONS.map((code) => (
-                            <SelectItem key={code} value={code}>
-                              {code}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                        onChange={(v) => handleUpdateAdditionalCharge(charge.id, "currencyCode", v)}
+                      />
                       <Button
                         type="button"
                         variant="ghost"

@@ -84,6 +84,8 @@ export interface PaymentReceiptEditor {
   output: {
     printRef: RefObject<HTMLDivElement | null>;
     print: () => void;
+    /** Amounts as the printed voucher shows them. */
+    formatAmount: VoucherMoney["format"];
     exportVoucher: (detailed: boolean) => void;
   };
   createAccount: {

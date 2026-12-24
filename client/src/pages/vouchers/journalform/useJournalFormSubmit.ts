@@ -1,3 +1,4 @@
+import { currencyCell } from "../voucherMoney";
 // Extracted from ./useJournalFormModel.tsx to keep that module under the source-size cap.
 import { useMutation } from "@tanstack/react-query";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
@@ -29,7 +30,6 @@ export function useJournalFormSubmit({
   money,
   postingRate,
   selectedCompany,
-  selectedCurrency,
   setLocation,
   setWaPendingPrompt,
   toast,
@@ -47,7 +47,6 @@ export function useJournalFormSubmit({
   | "money"
   | "postingRate"
   | "selectedCompany"
-  | "selectedCurrency"
   | "setLocation"
   | "setWaPendingPrompt"
   | "toast"
@@ -65,7 +64,7 @@ export function useJournalFormSubmit({
         entries: formData.entries.filter((entry) => entry.accountId > 0),
         notes: formData.notes,
         optional: formData.optional,
-        currency: selectedCurrency,
+        currency: money.currency,
         exchangeRate: postingRate ? postingRate.toString() : undefined,
         effectiveDate: journalEffectiveDate || null,
       };
@@ -162,7 +161,6 @@ export function useJournalFormSubmit({
   const handleExportJournalVoucher = async (detailed: boolean) => {
     const { utils, writeFile } = await import("@/lib/excelHelper");
     const formData = journalForm.getValues();
-    const currencyCell = money.currency === "USD" ? {} : { Currency: money.currency };
     const voucherDate = formData.voucherDate
       ? format(formData.voucherDate, "yyyy-MM-dd")
       : format(new Date(), "yyyy-MM-dd");
@@ -184,7 +182,7 @@ export function useJournalFormSubmit({
           Account: entry.accountName || "",
           "Account Type": entry.accountType || "",
           Amount: parseFloat(entry.amount).toFixed(2),
-          ...currencyCell,
+          ...currencyCell(money.currency),
           Notes: formData.notes || "",
           Optional: formData.optional ? "Yes" : "No",
         }))
@@ -208,7 +206,7 @@ export function useJournalFormSubmit({
         Date: voucherDate,
         "Total Debit": totalDr.toFixed(2),
         "Total Credit": totalCr.toFixed(2),
-        ...currencyCell,
+        ...currencyCell(money.currency),
         "Number of Entries": validEntries.length,
         Notes: formData.notes || "",
         Optional: formData.optional ? "Yes" : "No",
@@ -243,7 +241,7 @@ export function useJournalFormSubmit({
       });
       return;
     }
-    if (selectedCurrency === "ZMW" && (!postingRate || !Number.isFinite(postingRate) || postingRate <= 0)) {
+    if (money.currency === "ZMW" && (!postingRate || !Number.isFinite(postingRate) || postingRate <= 0)) {
       toast({
         title: "Approved historical USD/ZMW rate required",
         description: "Select a voucher date with an approved exchange rate before posting or editing.",

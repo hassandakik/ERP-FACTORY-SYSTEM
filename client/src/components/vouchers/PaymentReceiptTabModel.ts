@@ -20,6 +20,15 @@ function usdText(money: VoucherMoney, amount: string): string {
   return Number.isFinite(usd) ? String(usd) : "";
 }
 
+/** The source account's balance after save: an edit first takes back what the voucher had posted. */
+function projectedBalance(balance: number, total: number, original: number, isPayment: boolean): number {
+  return isPayment ? balance + original - total : balance - original + total;
+}
+
+function shareOfBalance(balance: number, total: number): number {
+  return total > 0 ? Math.min(100, (total / Math.max(Math.abs(balance), total)) * 100) : 0;
+}
+
 export function usePaymentReceiptTabModel({
   form,
   entries,
@@ -205,26 +214,11 @@ export function usePaymentReceiptTabModel({
     (isFxPayment && !fxOptionalDraft && unavailableWallet());
   const saveDisabled = resolveSaveDisabled();
   const totalLabel = total > 0 ? money.format(total) : "—";
-  // Projected balance after save.
-  // Payment edit: undo the original deduction, apply the new one.
-  // Receipt edit: undo the original addition, apply the new one.
-  const resolveProjected = () =>
-    isPayment
-      ? isEditMode
-        ? accountBalance + originalTotal - usdTotal
-        : accountBalance - usdTotal
-      : isEditMode
-        ? accountBalance - originalTotal + usdTotal
-        : accountBalance + usdTotal;
-  const projected = resolveProjected();
+  const projected = projectedBalance(accountBalance, usdTotal, isEditMode ? originalTotal : 0, isPayment);
 
   // How much of the source account this voucher consumes, purely as a visual cue.
   // Capped at 100% so a voucher larger than the balance simply fills the bar.
-  const meterPct = (() => {
-    if (!(usdTotal > 0)) return 0;
-    const capacity = Math.max(Math.abs(accountBalance), usdTotal);
-    return Math.min(100, (usdTotal / capacity) * 100);
-  })();
+  const meterPct = shareOfBalance(accountBalance, usdTotal);
 
   // When the Pay From / Receive Into field is active, restrict the sidebar and autocomplete to
   // Cash / Bank / Loans ledger accounts + bank accounts only.

@@ -1,4 +1,4 @@
-import { offloadCommission, chargeAmount, ownChargeRate } from "./offloadCurrencyAmounts";
+import { offloadCommission, offloadCharge } from "./offloadCurrencyAmounts";
 import Decimal from "decimal.js";
 
 import { toMoney } from "../../../lib/money";
@@ -40,23 +40,12 @@ export async function computeOffloadCosting(ctx: OffloadCostingContext): Promise
   const { commTotalVal, commCurrencyForUsd, commFxRateForUsd, commInsertValues } = commissionResult;
   const resolveFreightCcy = () => reqFreightCurrencyCode || currencyCode;
   const freightCcy = resolveFreightCcy();
-  const freight = chargeAmount(
-    freightCcy,
-    ownChargeRate(reqFreightFxRate, freightCcy, ctx, freightVal),
-    freightVal,
-    "Freight"
-  );
+  const freight = offloadCharge(ctx, freightCcy, reqFreightFxRate, freightVal, "Freight");
   if (!freight.ok) return freight;
   const { fxRate: freightFxRateVal, usd: freightUsd } = freight;
   const resolveOcCcy = () => reqOtherChargesCurrencyCode || currencyCode;
   const ocCcy = resolveOcCcy();
-  const resolveOther = () =>
-    chargeAmount(
-      ocCcy,
-      ownChargeRate(reqOtherChargesFxRate, ocCcy, ctx, otherChargesVal),
-      otherChargesVal,
-      "Other charges"
-    );
+  const resolveOther = () => offloadCharge(ctx, ocCcy, reqOtherChargesFxRate, otherChargesVal, "Other charges");
   const other = resolveOther();
   if (!other.ok) return other;
   const { fxRate: ocFxRateVal, usd: ocUsd } = other;

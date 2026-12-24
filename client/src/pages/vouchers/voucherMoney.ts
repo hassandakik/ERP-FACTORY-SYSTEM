@@ -87,3 +87,18 @@ export function draftInCurrency<T extends object>(draft: T, currency: string): O
   if (amountCurrency === currency || !values.entries) return values;
   return { ...values, entries: values.entries.map((entry) => ({ ...entry, amount: "" })) };
 }
+
+/** The export cell naming the currency of the amounts; dollar vouchers have none. */
+export function currencyCell(currency: string): { Currency?: string } {
+  return currency === "USD" ? {} : { Currency: currency };
+}
+
+/** An account's USD balance once a journal line is posted; NaN while the line has no rate. */
+export function balanceAfterLine(
+  balance: number,
+  line: { type: string; amount: string } | undefined,
+  money: VoucherMoney
+) {
+  const amount = money.toUsd(parseFloat(line?.amount || "0"));
+  return line?.type === "DR" ? balance + amount : balance - amount;
+}

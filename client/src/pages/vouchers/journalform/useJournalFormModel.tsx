@@ -1,4 +1,3 @@
-import { draftInCurrency } from "../voucherMoney";
 import { type KeyboardEvent } from "react";
 import type { JournalFormData, JournalFormProps } from "./types";
 import { emptyJournal, useJournalFormState } from "./useJournalFormState";
@@ -108,7 +107,6 @@ export function useJournalFormModel(props: JournalFormProps) {
       money,
       postingRate,
       selectedCompany,
-      selectedCurrency,
       setLocation,
       setWaPendingPrompt,
       toast,
@@ -125,7 +123,6 @@ export function useJournalFormModel(props: JournalFormProps) {
       journalDraft,
       journalFields,
       journalForm,
-      money,
       setActiveJournalRowState,
       setCreateAccountContext,
       setJournalAccountSearchTermState,
@@ -195,7 +192,6 @@ function useJournalFormRowActions({
   journalDraft,
   journalFields,
   journalForm,
-  money,
   setActiveJournalRowState,
   setCreateAccountContext,
   setJournalAccountSearchTermState,
@@ -210,7 +206,6 @@ function useJournalFormRowActions({
   | "journalDraft"
   | "journalFields"
   | "journalForm"
-  | "money"
   | "setActiveJournalRowState"
   | "setCreateAccountContext"
   | "setJournalAccountSearchTermState"
@@ -289,9 +284,8 @@ function useJournalFormRowActions({
   };
 
   const restoreJournalDraft = () => {
-    const data = journalDraft?.data;
-    if (typeof data === "object" && data !== null) {
-      const draft = draftInCurrency(data as Partial<JournalFormData> & { voucherDate?: string | Date }, money.currency);
+    if (journalDraft) {
+      const draft = journalDraft as Partial<JournalFormData> & { voucherDate?: string | Date };
       const rawDate = draft.voucherDate;
       const voucherDate = rawDate instanceof Date ? rawDate : rawDate ? new Date(rawDate) : new Date();
       journalForm.reset({ ...emptyJournal(), ...draft, voucherDate });

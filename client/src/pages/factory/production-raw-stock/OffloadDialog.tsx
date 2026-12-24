@@ -11,10 +11,27 @@ import { Plus, Info, Lock, ChevronsUpDown, Check } from "lucide-react";
 import { buildOffloadPayload, chargeRateMissing } from "./offloadFormCalculations";
 import { useOffloadFormState } from "./useOffloadFormState";
 import { OffloadChargeFields } from "./OffloadChargeFields";
-import type { OffloadDialogProps } from "./offloadDialogTypes";
+import type { OffloadDialogProps, OffloadFormFields } from "./offloadDialogTypes";
 
 const CONTAINER_COMBO = { role: "combobox", "aria-label": "Select Container" } as const;
 const OFFLOAD_DATE = { type: "date", "aria-label": "Offload Date" } as const;
+
+/** Says when the commission's currency has no rate; the server looks it up again on save. */
+function CommissionRateWarning({ fields }: { fields: OffloadFormFields }) {
+  const unpriced =
+    fields.commissionFromContainer &&
+    fields.containerCommissionCcy !== "USD" &&
+    fields.containerCommissionCcy !== fields.currencyCode &&
+    !fields.commissionFxRateLoading &&
+    !(parseFloat(fields.commissionFxRate) > 0);
+  if (!unpriced) return null;
+  return (
+    <div className="rounded-md border border-warning-soft-border bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground">
+      Could not fetch the {fields.containerCommissionCcy}/USD exchange rate automatically. The offload will be validated
+      by the server — if it fails, check that an exchange rate is configured for {fields.containerCommissionCcy}.
+    </div>
+  );
+}
 
 export function OffloadDialog({
   open,
@@ -66,18 +83,6 @@ export function OffloadDialog({
     offloadMutation.mutate(payload);
   };
 
-  const resolveCommissionFromContainer = () =>
-    fields.commissionFromContainer &&
-    fields.containerCommissionCcy !== "USD" &&
-    fields.containerCommissionCcy !== fields.currencyCode &&
-    !fields.commissionFxRateLoading &&
-    !(parseFloat(fields.commissionFxRate) > 0) && (
-      <div className="rounded-md border border-warning-soft-border bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground">
-        Could not fetch the {fields.containerCommissionCcy}/USD exchange rate automatically. The offload will be
-        validated by the server — if it fails, check that an exchange rate is configured for{" "}
-        {fields.containerCommissionCcy}.
-      </div>
-    );
   const renderButton = () => (
     <Button
       onClick={() => wrapAdminAction(handleSubmit, "Offload Container")}
@@ -273,7 +278,7 @@ export function OffloadDialog({
 
           {/* Warning: commission FX rate couldn't be resolved — user can still submit;
               server will validate and return an error if the rate is truly missing. */}
-          {resolveCommissionFromContainer()}
+          <CommissionRateWarning fields={fields} />
 
           {estimatedAvgCostKg !== null && estimatedAvgCostKg > 0 && (
             <div className="rounded-md border border-success-soft-border bg-success-soft px-4 py-3 flex items-center justify-between">

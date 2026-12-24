@@ -1,5 +1,6 @@
 // Posting a Payment/Receipt voucher: intercompany pairing, FX-wallet settlement, the save
 // mutation and the submit rules, plus print and export.
+import { voucherMoney, walletMoney } from "./voucherMoney";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { format } from "date-fns";
 import { useReactToPrint } from "react-to-print";
@@ -132,6 +133,9 @@ export function usePaymentReceiptPosting(input: PaymentReceiptPostingInput): Pic
         }),
     });
 
+  const { currency, format: formatAmount } = isWalletPayment
+    ? walletMoney(wallet.fxPayoutCurrency)
+    : voucherMoney(f.postingCurrency, f.postingRate);
   return {
     paymentPayFromAccounts: wallet.paymentPayFromAccounts,
     fx: {
@@ -150,14 +154,9 @@ export function usePaymentReceiptPosting(input: PaymentReceiptPostingInput): Pic
     output: {
       printRef: input.printRef,
       print: handlePrint,
+      formatAmount,
       exportVoucher: (detailed) =>
-        void exportVoucherHelper({
-          formData: form.getValues(),
-          activeTab,
-          toast,
-          detailed,
-          currency: isWalletPayment ? wallet.fxPayoutCurrency : f.postingCurrency,
-        }),
+        void exportVoucherHelper({ formData: form.getValues(), activeTab, toast, detailed, currency }),
     },
   };
 }
