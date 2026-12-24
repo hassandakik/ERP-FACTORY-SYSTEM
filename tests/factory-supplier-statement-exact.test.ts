@@ -99,7 +99,7 @@ describe("factory supplier statement", () => {
     await handler(
       {
         session: { factoryCompanyId: 7 },
-        originalUrl: "/api/factory/suppliers/5/statement",
+        originalUrl: "/api/factory/suppliers/1/statement",
         params: { id: "1" },
         query: {},
       },
