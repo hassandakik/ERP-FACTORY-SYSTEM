@@ -17,6 +17,7 @@ import {
 } from "@shared/schema";
 import { eq, and, sql, inArray, isNull } from "drizzle-orm";
 import { entryStoredUsdAmounts, voucherEntryCurrencyColumns } from "../../../../services/factory/voucherEntryCurrency";
+import { standingOffloadCharges } from "../../../../services/factory/post-offload-charge/standingCharges";
 
 export async function loadSupplierBalanceInputs(req: Request, res: Response) {
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
@@ -69,7 +70,7 @@ export async function loadSupplierBalanceInputs(req: Request, res: Response) {
     .from(factoryOffloadAdditionalCharges)
     .where(
       and(
-        eq(factoryOffloadAdditionalCharges.companyId, companyId),
+        standingOffloadCharges(companyId),
         sql`${factoryOffloadAdditionalCharges.supplierId} = ANY(${sqlArray(supplierIds)})`
       )
     );

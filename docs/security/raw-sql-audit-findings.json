@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 10503,
+    "scannedFiles": 10509,
     "perRoot": {
-      "server": 5304,
+      "server": 5308,
       "shared": 368,
       "scripts": 405,
       "migrations": 209,
-      "tests": 4214
+      "tests": 4216
     },
     "totalSites": 1653,
     "byCategory": {
@@ -21,11 +21,10 @@
     },
     "byDisposition": {
       "auto-verified": 787,
-      "reviewed": 859,
-      "UNRESOLVED": 7
+      "reviewed": 866
     },
     "userControlledValidated": 2,
-    "unresolved": 7
+    "unresolved": 0
   },
   "findings": [
     {
@@ -8622,32 +8621,44 @@
       "context": "buildCte",
       "dynamicInputs": [
         {
-          "expression": "importedPo"
+          "expression": "importedPo",
+          "source": "globalDaybookFeed.ts buildCte arguments and linkedReceiptEffectiveSql in server/routes/global/allDaybookCte.ts (buildCte)",
+          "validation": "The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL."
         },
         {
-          "expression": "voucherAmount"
+          "expression": "voucherWhere.join(\" AND \")",
+          "source": "globalDaybookFeed.ts buildCte arguments and linkedReceiptEffectiveSql in server/routes/global/allDaybookCte.ts (buildCte)",
+          "validation": "The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL."
         },
         {
-          "expression": "voucherWhere.join(\" AND \")"
+          "expression": "offloadTotalAmount",
+          "source": "globalDaybookFeed.ts getGlobalDaybookFeed offloadTotalAmount constant",
+          "validation": "A fixed module-level COALESCE(SUM(coi.total_value)) subquery over container_offload_items correlated on co.id. It takes no request input."
         },
         {
-          "expression": "offloadTotalAmount"
+          "expression": "offloadWhere.join(\" AND \")",
+          "source": "globalDaybookFeed.ts buildCte arguments and linkedReceiptEffectiveSql in server/routes/global/allDaybookCte.ts (buildCte)",
+          "validation": "The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL."
         },
         {
-          "expression": "offloadWhere.join(\" AND \")"
+          "expression": "linkedOffloadUnion(linkedDate, linkedWhere)",
+          "source": "server/routes/global/allDaybookCte.ts linkedOffloadUnion",
+          "validation": "The union takes only the fixed date expression and parameterized linked predicates from globalDaybookFeed. It uses the module-owned effective receipt SQL."
         },
         {
-          "expression": "linkedOffloadUnion(linkedDate, linkedWhere)"
+          "expression": "voucherAmount",
+          "source": "globalDaybookFeed.ts passes historicalPurchaseDaybookAmountSql (server/services/intercompany/historicalPurchaseDaybook.ts) or the literal v.total_amount; from 3.45.1 wrapped in COALESCE with revisedImportedPurchaseAmountSql, a constant in server/services/intercompany/importedPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "no",
+      "validation": "The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL. / The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL. / A fixed module-level COALESCE(SUM(coi.total_value)) subquery over container_offload_items correlated on co.id. It takes no request input. / The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL. / The union takes only the fixed date expression and parameterized linked predicates from globalDaybookFeed. It uses the module-owned effective receipt SQL. / module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL. Non-linked rows expose a typed NULL journal ID. No new dynamic values are used. The displayed purchase amount is one of the fixed expressions in server/services/intercompany/historicalPurchaseDaybook.ts."
     },
     {
       "findingId": "RSQL-0374",
@@ -10951,17 +10962,19 @@
       "context": "historicalOriginalPurchaseOrder",
       "dynamicInputs": [
         {
-          "expression": "historicalLegacyPurchaseJoin"
+          "expression": "historicalLegacyPurchaseJoin",
+          "source": "server-owned constant in server/services/intercompany/historicalPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "no",
+      "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "The raw part is a constant join. The voucher and company ids beside it are bound parameters."
     },
     {
       "findingId": "RSQL-0482",
@@ -10997,17 +11010,19 @@
       "context": "<module>",
       "dynamicInputs": [
         {
-          "expression": "revisedHistoricalSourcePurchaseSql"
+          "expression": "revisedHistoricalSourcePurchaseSql",
+          "source": "server-owned constant in server/services/intercompany/importedPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "no",
+      "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "The Daybook filter text includes one constant predicate. No request value is part of it."
     },
     {
       "findingId": "RSQL-0484",
@@ -11320,44 +11335,64 @@
       "context": "daybookBaseCtes",
       "dynamicInputs": [
         {
-          "expression": "gcDaybookCtes(voucherConditions, hideStockTransferAmountsParam)"
+          "expression": "gcDaybookCtes(voucherConditions, hideStockTransferAmountsParam)",
+          "source": "server/routes/voucher/goldenCoastDaybookSql.ts gcDaybookCtes, reviewed in its own entry",
+          "validation": "code-owned CTE text over the same reviewed voucherConditions and the bind(isPos) placeholder"
         },
         {
-          "expression": "gcCancelledOffloadVoucherIdsSql"
+          "expression": "gcCancelledOffloadVoucherIdsSql",
+          "source": "server-owned constant in server/routes/voucher/goldenCoastDaybookSql.ts",
+          "validation": "static SQL with no interpolation; company is the bound $1 placeholder"
         },
         {
-          "expression": "hideStockTransferAmountsParam"
+          "expression": "hideStockTransferAmountsParam",
+          "source": "only caller passes bind(isPos) (daybookPaginationRoutes.ts:147)",
+          "validation": "a `$n` placeholder"
         },
         {
-          "expression": "amount"
+          "expression": "voucherWhere.join(\" AND \")",
+          "source": "voucherConditions built in daybookPaginationRoutes.ts: literals, a numeric constant, operationalHistoricalSupplierExclusionSql and bind() placeholders",
+          "validation": "search, amounts, types and locations are bound values"
         },
         {
-          "expression": "voucherWhere.join(\" AND \")"
+          "expression": "offloadConditions.join(\" AND \")",
+          "source": "three string literals in daybookPaginationRoutes.ts",
+          "validation": "fixed SQL with fixed placeholders"
         },
         {
-          "expression": "offloadConditions.join(\" AND \")"
+          "expression": "retailTransferCte",
+          "source": "only caller passes retailTransferDaybookCte(...) (daybookPaginationRoutes.ts:152-157) or undefined",
+          "validation": "code-owned CTE text reviewed in its own entry; values are bound"
         },
         {
-          "expression": "retailTransferCte"
+          "expression": "retailReceiptCte",
+          "source": "only caller passes retailSupplierReceiptDaybookCteForUser(voucherConditions, current, bind) (daybookPaginationRoutes.ts:155-156) or undefined",
+          "validation": "code-owned CTE text reviewed in its own entries (retailSupplierReceiptDaybookSql.ts); its values are bound"
         },
         {
-          "expression": "retailReceiptCte"
+          "expression": "linkedOffloadDaybookCte",
+          "source": "Server-owned constant in linkedOffloadDaybookSql.ts",
+          "validation": "Static SQL only; selection uses a server schema probe and values in the CTE are the existing bound company and date placeholders."
         },
         {
-          "expression": "linkedOffloadDaybookCte"
+          "expression": "groupedLinkedOffloadDaybookRows",
+          "source": "server/routes/voucher/linkedOffloadDaybookSql.ts groupedLinkedOffloadDaybookRows",
+          "validation": "Fixed SELECT over combined and linked_offload_rows with constant JSON keys, no interpolated input and matching company and receipt journal IDs."
         },
         {
-          "expression": "groupedLinkedOffloadDaybookRows"
+          "expression": "amount",
+          "source": "one of two constants in server/services/intercompany/historicalPurchaseDaybook.ts, or the literal v.total_amount, chosen by a boolean; from 3.45.1 wrapped in COALESCE with revisedImportedPurchaseAmountSql, a constant in server/services/intercompany/importedPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "indirect-validated",
+      "validation": "code-owned CTE text over the same reviewed voucherConditions and the bind(isPos) placeholder / static SQL with no interpolation; company is the bound $1 placeholder / a `$n` placeholder / search, amounts, types and locations are bound values / fixed SQL with fixed placeholders / code-owned CTE text reviewed in its own entry; values are bound / code-owned CTE text reviewed in its own entries (retailSupplierReceiptDaybookSql.ts); its values are bound / Static SQL only; selection uses a server schema probe and values in the CTE are the existing bound company and date placeholders. / Fixed SELECT over combined and linked_offload_rows with constant JSON keys, no interpolated input and matching company and receipt journal IDs. / module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "Reviewed 2026-12-01: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text, including the optional retail transfer and zero-value supplier receipt CTEs; request values are bound parameters. Re-reviewed 2026-12-11: the added ERP_POS_CORRECTION totalAmount branch is literal SQL with no new dynamic input. Linked receipts use a static same-company anti-join. Re-reviewed 2026-12-21: the Golden Coast offload CTEs come from gcDaybookCtes, whose only inputs are the same reviewed conditions and placeholder. Re-reviewed 2026-12-21 (v3.24.10): the cancelled-offload CTE is a static server constant. The displayed purchase amount is one of the fixed expressions in server/services/intercompany/historicalPurchaseDaybook.ts."
     },
     {
       "findingId": "RSQL-0494",
@@ -29242,20 +29277,24 @@
       "context": "visible",
       "dynamicInputs": [
         {
-          "expression": "historicalPurchaseDaybookAmountSql"
+          "expression": "historicalPurchaseDaybookAmountSql",
+          "source": "server-owned constant in server/services/intercompany/historicalPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
         },
         {
-          "expression": "visibleHistoricalPurchaseAdjustmentSql"
+          "expression": "visibleHistoricalPurchaseAdjustmentSql",
+          "source": "server-owned constant in server/services/intercompany/historicalPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "no",
+      "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated / module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:test-fixture",
+      "reason": "A test runs the constant daybook expressions against fixture rows. Nothing external reaches the text."
     },
     {
       "findingId": "RSQL-1316",
@@ -29267,17 +29306,19 @@
       "context": "<module>",
       "dynamicInputs": [
         {
-          "expression": "historicalOriginalPurchaseDaybookAmountSql"
+          "expression": "historicalOriginalPurchaseDaybookAmountSql",
+          "source": "server-owned constant in server/services/intercompany/historicalPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "no",
+      "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:test-fixture",
+      "reason": "A test runs the constant daybook expression against fixture rows. Nothing external reaches the text."
     },
     {
       "findingId": "RSQL-1317",
@@ -29571,23 +29612,29 @@
       "context": "<module>",
       "dynamicInputs": [
         {
-          "expression": "revisedImportedPurchaseAmountSql"
+          "expression": "revisedImportedPurchaseAmountSql",
+          "source": "server-owned constant in server/services/intercompany/importedPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
         },
         {
-          "expression": "revisedHistoricalSourcePurchaseSql"
+          "expression": "revisedHistoricalSourcePurchaseSql",
+          "source": "server-owned constant in server/services/intercompany/importedPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
         },
         {
-          "expression": "visibleImportedPurchaseAdjustmentSql"
+          "expression": "visibleImportedPurchaseAdjustmentSql",
+          "source": "server-owned constant in server/services/intercompany/importedPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "no",
+      "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated / module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated / module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:test-fixture",
+      "reason": "A test runs the constant daybook expressions against fixture rows. Nothing external reaches the text."
     },
     {
       "findingId": "RSQL-1330",
@@ -35861,7 +35908,7 @@
       "findingId": "RSQL-1621",
       "id": "cac235878d54636773dc",
       "path": "tests/stock-transfer-charge-steps.database.test.ts",
-      "line": 263,
+      "line": 285,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "<module>",

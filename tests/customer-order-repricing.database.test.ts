@@ -196,6 +196,35 @@ describe("cancelling and restoring a loading", () => {
       expect((await cancel(w, MISSING)).status).toBe(404);
     }));
 
+  it("refuses to restore a loading whose bale went onto another order, and names the bale", () =>
+    withFactoryWorld(async (w) => {
+      const { orderId, customerId, bales } = await loadingWithBales(w, ["10.00", "20.00"]);
+      await w.q(`UPDATE customer_orders SET loading_started_at = now() WHERE id = $1`, [orderId]);
+      expect((await cancel(w, orderId)).status).toBe(200);
+      const other = await w.one(
+        `INSERT INTO customer_orders (company_id, customer_id, order_date, status)
+         VALUES ($1, $2, '2026-06-04', 'LOADING') RETURNING id`,
+        [w.companyId, customerId]
+      );
+      await w.q(
+        `INSERT INTO customer_order_bales (order_id, bale_id, bale_reference, location_id, weight, article_code, bale_name, price_used)
+         SELECT $1, bale_id, bale_reference, location_id, weight, article_code, bale_name, price_used
+           FROM customer_order_bales WHERE order_id = $2 AND bale_id = $3`,
+        [other, orderId, bales[1].baleId]
+      );
+      const res = await restore(w, orderId);
+      expect(res.status).toBe(409);
+      expect(res.body.message).toBe(`Cannot restore: bale ${bales[1].reference} is already on order #${other}`);
+      expect(await statusOf(w, bales[0].baleId)).toBe("IN_STOCK");
+      expect(await w.q(`SELECT status FROM customer_orders WHERE id = $1`, [orderId])).toEqual([
+        { status: "CANCELLED" },
+      ]);
+
+      expect((await cancel(w, other)).status).toBe(200);
+      expect((await restore(w, orderId)).body.status).toBe("LOADING");
+      expect(await statusOf(w, bales[1].baleId)).toBe("RESERVED_FOR_ORDER");
+    }));
+
   it("detaches and archives the bales of a proforma loading, and refuses once it awaits verification", () =>
     withFactoryWorld(async (w) => {
       const { orderId, customerId, bales } = await loadingWithBales(w, ["10.00"]);

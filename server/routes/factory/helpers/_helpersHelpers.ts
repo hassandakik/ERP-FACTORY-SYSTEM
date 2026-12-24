@@ -10,7 +10,7 @@ import {
   factoryContainerCommissions,
   factoryOffloadAdditionalCharges,
 } from "@shared/schema";
-import { eq, and } from "drizzle-orm";
+import { eq, and, isNull } from "drizzle-orm";
 import { resolveStoredFxRate, UnresolvedExchangeRateError } from "../../../services/factory/currencyConversion";
 import type { DbTransaction } from "../../../db";
 import type Decimal from "decimal.js";
@@ -94,7 +94,8 @@ export async function recalculateContainerCostsInner(
     .where(
       and(
         eq(factoryOffloadAdditionalCharges.containerId, containerId),
-        eq(factoryOffloadAdditionalCharges.companyId, companyId)
+        eq(factoryOffloadAdditionalCharges.companyId, companyId),
+        isNull(factoryOffloadAdditionalCharges.deletedAt)
       )
     );
   const additionalTotal = sumMoney(
@@ -171,9 +172,8 @@ export async function recalculateContainerCostsInner(
         .where(eq(factoryMixBatchSources.mixBatchId, batchId));
       const batchTotalCost = sumMoney(allSrc.map((r) => r.totalCost));
       const batchTotalWeight = sumMoney(allSrc.map((r) => r.weightKg));
-      const resolveBatchCostPerKg = () => batchTotalWeight.greaterThan(0)
-        ? batchTotalCost.dividedBy(batchTotalWeight)
-        : new MoneyDecimal(0);
+      const resolveBatchCostPerKg = () =>
+        batchTotalWeight.greaterThan(0) ? batchTotalCost.dividedBy(batchTotalWeight) : new MoneyDecimal(0);
       const batchCostPerKg = resolveBatchCostPerKg();
       await tx
         .update(factoryMixBatches)

@@ -78,6 +78,41 @@ async function group(w: FactoryWorld) {
 type Section = { currencyCode: string; netBalance: string; rows: { type: string; ref: string; amount: number }[] };
 
 describe("a broker's group of suppliers", () => {
+  it("does not count freight the factory paid itself as owed to a supplier", () =>
+    withFactoryWorld(async (w) => {
+      await factoryRate(w, "AUD", "0.5");
+      const g = await group(w);
+      const read = async () => {
+        const visual = await ok(w, "get", `/api/factory/suppliers/${g.broker}/broker-visual-statement`);
+        const statement = await ok(w, "get", `/api/factory/suppliers/${g.broker}/statement`);
+        const bob = statement.linkedSupplierGroups.find(
+          (linked: { supplierId: number }) => linked.supplierId === g.bob
+        );
+        const { totalValue, containers } = bob.currencyGroups[0];
+        const paid = (rows: { containerNumber: string }[]) => rows.find((row) => row.containerNumber === "B1");
+        return {
+          credit: visual.creditByCurrency,
+          shown: paid(visual.containers),
+          totalValue,
+          linked: paid(containers),
+        };
+      };
+      // Bob: goods 400 and 20, and the 30 of freight Bob paid.
+      expect(await read()).toMatchObject({
+        credit: { AUD: 1950 },
+        shown: { freightAmount: 30 },
+        totalValue: "450.00",
+        linked: { freight: "30.00", value: "430.00" },
+      });
+      await w.q("UPDATE factory_containers SET freight_paid_by = $1 WHERE id = $2", ["own", g.third]);
+      expect(await read()).toMatchObject({
+        credit: { AUD: 1920 },
+        shown: { freightAmount: 0 },
+        totalValue: "420.00",
+        linked: { freight: "0.00", value: "400.00" },
+      });
+    }));
+
   it("reads as one statement per currency, with every transfer, payment and charge", () =>
     withFactoryWorld(async (w) => {
       await factoryRate(w, "AUD", "0.5");

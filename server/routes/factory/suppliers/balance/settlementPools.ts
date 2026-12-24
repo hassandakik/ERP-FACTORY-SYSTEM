@@ -24,6 +24,7 @@ import {
   computeSettlementCurrencyGroups,
   type ContainerCommissionRow,
 } from "./computeSettlementCurrencyGroups";
+import { standingOffloadCharges } from "../../../../services/factory/post-offload-charge/standingCharges";
 export { buildSettlementStatementRow, computeSettlementCurrencyGroups } from "./computeSettlementCurrencyGroups";
 export type { SettlementCurrencyGroupInput, SettlementStatementRow } from "./computeSettlementCurrencyGroups";
 
@@ -100,7 +101,7 @@ export async function loadSupplierSettlementReport(companyId: number, options: S
     .from(factoryOffloadAdditionalCharges)
     .where(
       and(
-        eq(factoryOffloadAdditionalCharges.companyId, companyId),
+        standingOffloadCharges(companyId, knownAt),
         sql`${factoryOffloadAdditionalCharges.supplierId} IS NOT NULL`,
         knownAt
           ? netPositionRecordedThrough(
