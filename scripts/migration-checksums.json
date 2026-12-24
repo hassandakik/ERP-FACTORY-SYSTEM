@@ -432,6 +432,10 @@
     {
       "id": "0108_factory_read_and_line_lookup_indexes",
       "checksum": "485a92018911c05599b5612c56a93f347158c8d8941afe1bdb28c9e991b45930"
+    },
+    {
+      "id": "0109_shared_freight_creditor",
+      "checksum": "fc12b33241fa8d610e41b405ec25f8fc4787b74522342b424a181015bfa0caf2"
     }
   ]
 }

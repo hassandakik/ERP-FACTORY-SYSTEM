@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { executeDirectLabelJobs, routeBaleLabelJobs, type LabelPrintJob } from "./baleLabelPrinterRouting";
 import { isAllowedQzMessage, LABEL_PRINT_MM, setPrintMode, setAssignedPrinter, getAssignedPrinter, type LabelPdfPrintRequest } from "./zebraPrint";
 import { setLabelBannerCompanyScope } from "./labelBannerCompanyState";
+import { prepareDirectLabelJobs, submitPreparedLabelJobs } from "./baleLabelDirectJobs";
 
 const jobs: LabelPrintJob[] = [{ format: "A4", render: () => "paper" }, { format: "sticker", render: () => "sticker" }];
 function harness() {
@@ -86,6 +87,28 @@ describe("dual workstation printer routing", () => {
     deps.assertCurrent.mockImplementationOnce(() => { throw new Error("company changed"); });
     const result = await executeDirectLabelJobs(jobs, deps);
     expect(result.sent).toEqual([]);
+    expect(deps.submitAll).not.toHaveBeenCalled();
+  });
+  it("does not falsely confirm a missing QZ acknowledgement or retry it", async () => {
+    const { deps } = harness();
+    deps.submitAll.mockImplementationOnce(async requests => {
+      requests.forEach(request => request.beforeSend?.());
+      return [{ status: "fulfilled", value: undefined }];
+    });
+    expect(await executeDirectLabelJobs(jobs, deps)).toMatchObject({
+      sent: [jobs[0]], pending: [jobs[1]], uncertain: true,
+    });
+    expect(deps.submitAll).toHaveBeenCalledOnce();
+  });
+  it("blocks a queued submission when the current workstation or company changed", async () => {
+    const { deps } = harness();
+    let allowed = true;
+    deps.assertCurrent.mockImplementation(() => { if (!allowed) throw new Error("Company or workstation changed"); });
+    const prepared = await prepareDirectLabelJobs(jobs, deps);
+    allowed = false;
+    expect(await submitPreparedLabelJobs(prepared, deps)).toMatchObject({
+      sent: [], pending: jobs, uncertain: false,
+    });
     expect(deps.submitAll).not.toHaveBeenCalled();
   });
   it("retains independent local printer selections and exact sizes", () => {
