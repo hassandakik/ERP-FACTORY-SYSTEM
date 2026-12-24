@@ -68,7 +68,7 @@ export function rankChart(id: string, title: string, kind: ValueKind, field: str
 /** The figures shown large next to the headline; the headline itself is not repeated. */
 const PRIMARY: Record<IntelligenceFeatureKey, readonly string[]> = {
   "owner-dashboard": ["achievement", "profit", "break_even", "labor"],
-  "live-profit": ["value", "cost", "margin", "profit_kg"],
+  "live-profit": ["bales", "kg", "value", "material", "profit", "profit_kg"],
   "break-even": ["achievement", "remaining_kg", "reach_time", "above"],
   "expected-actual": ["achievement", "variance", "forecast", "pressing"],
   "price-simulator": [],
