@@ -19,7 +19,7 @@ import type { Express, Request, Response } from "express";
 import { z } from "zod";
 import { requireAuth, requireRole } from "../../auth";
 import { logger } from "../../lib/logger";
-import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { loginFailureLockout } from "../../security/loginFailureLockout";
 import { generateTotpSecret, totpProvisioningUri, verifyTotp } from "../../security/totp";
 import {
@@ -48,6 +48,7 @@ import { limitTwoFactorAttempts, TWO_FACTOR_ISSUER } from "./twoFactorRoutes";
 export const TWO_FACTOR_SETUP_TTL_MS = 10 * 60 * 1000;
 
 const noBody = { query: emptyQuery, body: z.union([z.undefined(), z.strictObject({})]) } satisfies RequestSchemas;
+const adminResetInput = { ...noBody, params: z.strictObject({ userId: stringParam }) } satisfies RequestSchemas;
 const codeInput = { query: emptyQuery, body: z.strictObject({ code: z.string().max(32) }) } satisfies RequestSchemas;
 const removeInput = {
   query: emptyQuery,
@@ -242,7 +243,7 @@ export function registerTwoFactorAccountRoutes(app: Express) {
     requireAuth,
     requireRole("Admin"),
     requireFreshPasswordProof,
-    validateRequest(noBody),
+    validateRequest(adminResetInput),
     forAccount("admin reset", adminReset)
   );
 }
