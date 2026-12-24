@@ -129,4 +129,21 @@ describe("Supplier categories", () => {
     await page.user.click(await screen.findByRole("option", { name: "Cyprus" }));
     expect(await screen.findByText("Supplier is locked")).toBeInTheDocument();
   });
+
+  it("keeps the name being typed, and the category, when a rename or delete is refused", async () => {
+    const { dialog, page } = await openCategories({
+      api: (api) => {
+        api.patch("/api/factory/supplier-categories/:id", respond(409, { message: "Name already used" }));
+        api.delete("/api/factory/supplier-categories/:id", respond(409, { message: "Category has suppliers" }));
+      },
+    });
+    await page.user.click(within(dialog).getByTestId("button-rename-category-11"));
+    await page.user.type(within(dialog).getByTestId("input-rename-category-11"), "n{Enter}");
+    expect(await screen.findByText("Name already used")).toBeInTheDocument();
+    expect(within(dialog).getByTestId("input-rename-category-11")).toHaveValue("Australian");
+    await page.user.click(within(dialog).getByTestId("button-delete-category-10"));
+    await page.user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }));
+    expect(await screen.findByText("Category has suppliers")).toBeInTheDocument();
+    expect(dialog).toHaveTextContent("Cyprus2 suppliers");
+  });
 });

@@ -171,6 +171,42 @@ describe("Mix integrity audits", () => {
     expect(monitor).toHaveTextContent("Critical findings2Warnings5Evidence reviews7Unread monitor alerts3");
   });
 
+  it("replaces the monitor status on refresh, and keeps the last one when the refresh fails", async () => {
+    let reply: object = MONITOR;
+    const page = openAudits((request) => (request.query.get("profile") === "integrity-monitor" ? reply : MIX_BATCHES));
+    const monitor = await screen.findByTestId("mix-phase7-monitor-status");
+    await within(monitor).findByText("Critical findings");
+    reply = { ...MONITOR, summary: { ...MONITOR.summary, critical: 0 } };
+    await page.user.click(screen.getByTestId("button-refresh-mix-integrity-status"));
+    await waitFor(() => expect(monitor).toHaveTextContent("Critical findings0"));
+    reply = respond(503, { message: "Busy" });
+    await page.user.click(screen.getByTestId("button-refresh-mix-integrity-status"));
+    expect(await within(monitor).findByText("Could not retrieve Factory mix monitor status.")).toBeInTheDocument();
+    expect(monitor).toHaveTextContent("Critical findings0");
+  });
+
+  it("does not ask again while a scheduled status check is still running, nor after leaving", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    try {
+      let answer: (value: object) => void = () => undefined;
+      const statusCalls: string[] = [];
+      const page = openAudits((request) => {
+        if (request.query.get("profile") !== "integrity-monitor") return MIX_BATCHES;
+        statusCalls.push(request.url);
+        return new Promise<object>((resolve) => (answer = resolve));
+      });
+      await waitFor(() => expect(statusCalls).toHaveLength(1));
+      vi.advanceTimersByTime(300_000);
+      expect(statusCalls).toHaveLength(1);
+      page.unmount();
+      answer(MONITOR);
+      vi.advanceTimersByTime(600_000);
+      expect(statusCalls).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("refuses a monitor refresh that answers for another company", async () => {
     let calls = 0;
     const page = openAudits((request) => {

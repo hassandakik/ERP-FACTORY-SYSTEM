@@ -3,6 +3,7 @@ import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { useAdminOverride } from "@/hooks/use-admin-override";
@@ -52,9 +53,8 @@ export function useSupplierCategoriesData(open: { open: boolean; onClose: () => 
     onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
   });
 
-  const renameMutation = useMutation({
+  const renameMutation = useRecordChangeMutation({
     mutationFn: async ({ id, name }: { id: number; name: string }) => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await fetch(`/api/factory/supplier-categories/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -72,9 +72,8 @@ export function useSupplierCategoriesData(open: { open: boolean; onClose: () => 
     onError: (e: ClientErrorLike) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useRecordChangeMutation({
     mutationFn: async (id: number) => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await fetch(`/api/factory/supplier-categories/${id}`, {
         method: "DELETE",
         credentials: "include",
@@ -91,9 +90,8 @@ export function useSupplierCategoriesData(open: { open: boolean; onClose: () => 
     onError: (e: ClientErrorLike) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
   });
 
-  const assignMutation = useMutation({
+  const assignMutation = useRecordChangeMutation({
     mutationFn: async ({ supplierId, categoryId }: { supplierId: number; categoryId: number | null }) => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await fetch(`/api/factory/suppliers/${supplierId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
