@@ -183,8 +183,7 @@ export function trimBaleLabelArtwork(doc: Document): void {
       // border; keep white details enclosed inside the logo itself.
       const pixels = output.getImageData(0, 0, cropped.width, cropped.height);
       const { width: w, height: h } = cropped;
-      const visited = new Uint8Array(w * h);
-      const queue = new Int32Array(w * h);
+      const [visited, queue] = [new Uint8Array(w * h), new Int32Array(w * h)];
       let [read, write] = [0, 0];
       const visit = (index: number) => {
         if (visited[index]) return;
