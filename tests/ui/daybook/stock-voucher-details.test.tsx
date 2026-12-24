@@ -125,6 +125,25 @@ describe("Daybook stock voucher details", () => {
     expect(view.writes()).toEqual([]);
   });
 
+  it("lists the charges added to a transfer's stock value", async () => {
+    const transferCosts = {
+      base: "666",
+      extra: "30",
+      perBale: "2",
+      charges: [
+        { description: "Freight", creditor: "Zambezi Haulage", amountUsd: "20" },
+        { description: "Loading", amountUsd: "10" },
+      ],
+    };
+    const [first, ...rest] = TRANSFER_LINES;
+    const { dialog } = await openDetails(TRANSFER, [{ ...first, transferCosts }, ...rest], transferDetail);
+    const costs = defined(within(dialog).getByText("Original stock value").closest("section"), "transfer charges");
+    expect(costs).toHaveTextContent("Original stock value$ 666");
+    expect(costs).toHaveTextContent("Freight · Zambezi Haulage+$ 20");
+    expect(costs).toHaveTextContent("Loading+$ 10");
+    expect(costs).toHaveTextContent("Added to Stock in Hand ($ 2 per bale)+$ 30");
+  });
+
   it("explains a revision-history failure and retries it", async () => {
     let calls = 0;
     const { view, dialog } = await openDetails(TRANSFER, TRANSFER_LINES, (api) => {

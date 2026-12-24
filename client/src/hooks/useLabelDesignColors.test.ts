@@ -13,8 +13,10 @@ const fixture = vi.hoisted(() => ({
   loading: false,
   refetch: vi.fn(),
   setBannerTimestamps: vi.fn(),
+  warm: vi.fn(),
 }));
 
+vi.mock("@/lib/baleLabelWarmup", () => ({ warmFactoryLabelPrinting: fixture.warm }));
 vi.mock("@/contexts/CompanyContext", () => ({
   useOptionalCompany: () => fixture.company,
 }));
@@ -29,6 +31,7 @@ vi.mock("@/lib/labelHtml", () => ({
   setBannerTimestamps: fixture.setBannerTimestamps,
 }));
 
+import { setLabelBannerCompanyScope } from "@/lib/labelBannerCompanyState";
 import { useLabelDesignColors } from "./useLabelDesignColors";
 
 function getQuery(): NonNullable<typeof fixture.query> {
@@ -136,6 +139,44 @@ describe("useLabelDesignColors", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ json: vi.fn().mockResolvedValue({ error: "unexpected" }) }));
     const values = await getQuery().queryFn();
     expect(values).toEqual([expect.objectContaining({ value: "blue", isDefault: true })]);
+    expect(fixture.setBannerTimestamps).not.toHaveBeenCalled();
+  });
+
+  it("prepares label printing only for the settled company of a screen that is still open", async () => {
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+    fixture.company = { selectedCompany: { id: 7 } };
+    try {
+      setLabelBannerCompanyScope(8, 1, false);
+      renderHook(() => useLabelDesignColors(true));
+      setLabelBannerCompanyScope(7, 2, true);
+      renderHook(() => useLabelDesignColors(true));
+      setLabelBannerCompanyScope(7, 3, false);
+      renderHook(() => useLabelDesignColors(true)).unmount();
+      await settle();
+      expect(fixture.warm).not.toHaveBeenCalled();
+
+      renderHook(() => useLabelDesignColors(true));
+      await vi.waitFor(() => expect(fixture.warm).toHaveBeenCalledTimes(1));
+
+      // Preparing is optional: a failure must not reach the screen.
+      fixture.warm.mockImplementationOnce(() => {
+        throw new Error("no printer");
+      });
+      const { result } = renderHook(() => useLabelDesignColors(true));
+      await vi.waitFor(() => expect(fixture.warm).toHaveBeenCalledTimes(2));
+      await settle();
+      expect(result.current.colors).toHaveLength(1);
+    } finally {
+      setLabelBannerCompanyScope(null, 4, false);
+    }
+  });
+
+  it("discards colours that arrive after the company changed", async () => {
+    readColors();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ json: vi.fn().mockResolvedValue([]) }));
+    const loading = getQuery().queryFn();
+    setLabelBannerCompanyScope(null, 5, false);
+    await expect(loading).rejects.toThrow("Company changed while loading label banners");
     expect(fixture.setBannerTimestamps).not.toHaveBeenCalled();
   });
 
