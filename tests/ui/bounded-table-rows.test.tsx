@@ -1,6 +1,6 @@
 import React from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { useBoundedTableRows } from "../../client/src/hooks/useBoundedTableRows";
 
 function Harness({ count = 500 }: { count?: number }) {
@@ -27,6 +27,11 @@ function Harness({ count = 500 }: { count?: number }) {
     </div>
   );
 }
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe("useBoundedTableRows", () => {
   it("keeps the initial DOM bounded while preserving the full scroll height", async () => {
@@ -75,5 +80,40 @@ describe("useBoundedTableRows", () => {
 
     act(() => window.dispatchEvent(new Event("afterprint")));
     await waitFor(() => expect(screen.queryByTestId("row-179")).toBeNull());
+  });
+
+  it("follows the page when the table scrolls with it, and stops when it closes", async () => {
+    const observed: Element[] = [];
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe = (element: Element) => observed.push(element);
+        disconnect = disconnect;
+      }
+    );
+    const { unmount } = render(
+      <main id="main-content">
+        <div data-page-scroll="true" data-testid="page">
+          <Harness />
+        </div>
+      </main>
+    );
+    const main = screen.getByRole("main");
+    const scroller = screen.getByTestId("scroller");
+    expect(observed).toEqual([screen.getByTestId("page"), main]);
+
+    scroller.style.setProperty("--workspace-page-table", "1");
+    vi.spyOn(scroller, "getBoundingClientRect").mockReturnValue(new DOMRect(0, -10_000, 300, 20_000));
+    fireEvent.scroll(main);
+    await waitFor(() => expect(screen.getByTestId("row-250")).toBeTruthy());
+    expect(screen.queryByTestId("row-0")).toBeNull();
+
+    const cancelled = vi.spyOn(window, "cancelAnimationFrame");
+    fireEvent.scroll(main);
+    fireEvent.scroll(main);
+    unmount();
+    expect(cancelled).toHaveBeenCalledTimes(1);
+    expect(disconnect).toHaveBeenCalled();
   });
 });
