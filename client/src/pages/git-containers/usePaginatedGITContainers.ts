@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useInfiniteQuery, type InfiniteData } from "@tanstack/react-query";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useDebounce } from "@/hooks/use-debounce";
 import {
   canonicalApiUrl,
   canonicalSetValues,
@@ -87,7 +87,7 @@ function keepScopeRows<T>(scope: unknown) {
 }
 
 export function usePaginatedGITContainers(filters: PaginatedContainerFilters) {
-  const debouncedSearch = useDebouncedValue(filters.search, 300);
+  const debouncedSearch = useDebounce(filters.search, 300);
   const handledSnapshotError = useRef<unknown>(null);
   const queryUrl = useMemo(() => {
     const etaDates = filters.etaFilter === "ALL" ? undefined : compactSet(filters.etaFilter.selectedDates);

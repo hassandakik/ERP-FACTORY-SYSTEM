@@ -41,6 +41,11 @@ describe("branded bale label design", () => {
     expect(doc.body.textContent).not.toContain("PIECES");
   });
 
+  it("draws a white panel when the brand has no color", () => {
+    const doc = parse(generateBrandedBaleLabelHtml(label, { category: "" }));
+    expect(doc.querySelector(".brand-panel")?.getAttribute("style")).toContain("#FFFFFF");
+  });
+
   it("does not synthesize a wordmark when artwork is missing", () => {
     const doc = parse(generateBrandedBaleLabelHtml(label, { category: "", colorHex: "#FFFFFF" }));
     expect(doc.querySelector(".brand-panel")?.textContent).toBe("");

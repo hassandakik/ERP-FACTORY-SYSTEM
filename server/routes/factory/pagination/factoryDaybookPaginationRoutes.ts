@@ -1,3 +1,4 @@
+import { wantsListPagination } from "../../../lib/listPagination";
 import type { Express, NextFunction, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { factoryDaybookEntriesRelation } from "../../../services/factory/ledgerDerivedDaybook";
@@ -9,16 +10,12 @@ import { BONUS_VOUCHER_EXCLUSIONS_SQL_TEXT } from "../shared/bonusDaybookVoucher
 import { buildPaginationIntegrityConditions } from "../../../services/factory/daybook-source-integrity/daybookSourceIntegrity";
 import { LIST_PAGE_DEFAULT_LIMIT, sendLegacyListPage } from "../../../lib/sqlListPage";
 import { operationalHistoricalSupplierExclusionSql } from "../../../services/accounting/internalHistoricalSupplierRoutineVisibility";
-import {
-  factoryDaybookRequestStep1,
-  sendFactoryDaybookPage,
-  wantsPagination,
-} from "./factoryDaybookPaginationRoutesHelpers";
+import { factoryDaybookRequestStep1, sendFactoryDaybookPage } from "./factoryDaybookPaginationRoutesHelpers";
 
 export function registerFactoryDaybookPaginationRoutes(app: Express): void {
   app.get("/api/factory/daybook", requireAuth, async (req: Request, res: Response, next: NextFunction) => {
     const optionsOnly = req.query.filterOptions === "true";
-    const paginated = wantsPagination(req);
+    const paginated = wantsListPagination(req.query);
     // Preserve the legacy array response while using the identical live projection.
     if (isUnscopedLegacyRequest(req, paginated, optionsOnly)) return next();
 

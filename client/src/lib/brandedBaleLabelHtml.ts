@@ -12,7 +12,8 @@ import {
 /** Display-only branding; never used to derive a bale or Priority Scan identity. */
 export interface BaleLabelBranding {
   category: string;
-  colorHex: string;
+  /** Missing on a brand that has no color yet; the panel is then white. */
+  colorHex?: string;
   artworkUrl?: string;
 }
 

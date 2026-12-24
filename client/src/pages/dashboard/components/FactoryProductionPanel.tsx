@@ -1,4 +1,4 @@
-import { KPICard } from "@/components/KPICard";
+import { StatCard } from "@/components/StatCard";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Layers, Package, Scale, X } from "lucide-react";
@@ -19,7 +19,7 @@ export function FactoryProductionPanel({ dashboard }: FactoryProductionPanelProp
     <div className="space-y-3 sm:space-y-4">
       <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Production Today</h3>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <KPICard
+        <StatCard
           title="Opening Stock"
           value={factoryKPIs ? `${parseFloat(factoryKPIs.openingStockKg).toLocaleString()} kg` : "Loading..."}
           change="Raw stock at start of today"
@@ -27,7 +27,7 @@ export function FactoryProductionPanel({ dashboard }: FactoryProductionPanelProp
           icon={Package}
           data-testid="kpi-opening-stock"
         />
-        <KPICard
+        <StatCard
           title="Closing Stock"
           value={factoryKPIs ? `${parseFloat(factoryKPIs.closingStockKg).toLocaleString()} kg` : "Loading..."}
           change="Current remaining raw stock"
@@ -35,7 +35,7 @@ export function FactoryProductionPanel({ dashboard }: FactoryProductionPanelProp
           icon={Scale}
           data-testid="kpi-closing-stock"
         />
-        <KPICard
+        <StatCard
           title="Bales Pressed Today"
           value={factoryKPIs ? String(factoryKPIs.balesPressedToday) : "Loading..."}
           change={factoryKPIs ? `${parseFloat(factoryKPIs.totalBaleWeightToday).toLocaleString()} kg total` : ""}
@@ -44,7 +44,7 @@ export function FactoryProductionPanel({ dashboard }: FactoryProductionPanelProp
           onClick={() => setBalesExpanded((v) => !v)}
           data-testid="kpi-bales-pressed"
         />
-        <KPICard
+        <StatCard
           title="Categories Today"
           value={factoryKPIs ? String(factoryKPIs.categories.length) : "Loading..."}
           change={factoryKPIs ? `${factoryKPIs.balesPressedToday} bales across categories` : ""}

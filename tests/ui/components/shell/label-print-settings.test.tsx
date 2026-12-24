@@ -14,11 +14,10 @@ beforeEach(() => {
   connected = true;
   printed = [];
   vi.stubGlobal("qz", {
-    api: { setSha256Type: vi.fn() },
-    security: { setCertificatePromise: vi.fn(), setSignaturePromise: vi.fn() },
+    api: { setSha256Type: () => undefined },
+    security: { setCertificatePromise: () => undefined, setSignaturePromise: () => undefined },
     websocket: {
       isActive: () => false,
-      disconnect: async () => undefined,
       connect: async () => {
         if (!connected) throw new Error("refused");
       },

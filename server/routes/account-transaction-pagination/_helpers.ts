@@ -3,7 +3,7 @@ import { flagFutureDated, statementWindow } from "../helpers/statementWindow";
 import { presentAccountMigrationStatementRow } from "../../lib/accountMigrationStatementNarration";
 import { summarizeAccountStatementCurrency } from "../../services/accounting/account/accountStatementCurrency";
 import { toMoney } from "../../lib/money";
-import { parsePositiveInt } from "../../lib/listPagination";
+import { parseListPagination } from "../../lib/listPagination";
 import type {
   AccountKind,
   DateContext,
@@ -28,40 +28,18 @@ export type {
   StatementPage,
 } from "./_helpersTypes";
 
-export const DEFAULT_PAGE_SIZE = 100;
-export const MAX_PAGE_SIZE = 250;
+export const PAGE_SIZES = { defaultPageSize: 100, maxPageSize: 250 };
 export const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function wantsContinuous(req: Request): boolean {
   return req.query.continuous === "1" || typeof req.query.cursor === "string";
 }
 
-export function wantsPagination(req: Request): boolean {
-  return (
-    wantsContinuous(req) ||
-    req.query.pagination === "1" ||
-    req.query.page !== undefined ||
-    req.query.limit !== undefined ||
-    req.query.pageSize !== undefined ||
-    req.query.offset !== undefined
-  );
-}
-
-export function parsePagination(req: Request): Pagination {
-  const limit = Math.min(MAX_PAGE_SIZE, parsePositiveInt(req.query.limit ?? req.query.pageSize, DEFAULT_PAGE_SIZE));
-  if (req.query.offset !== undefined) {
-    const offset = Math.max(0, Number.parseInt(String(req.query.offset), 10) || 0);
-    return { page: Math.floor(offset / limit) + 1, limit, offset };
-  }
-  const page = parsePositiveInt(req.query.page, 1);
-  return { page, limit, offset: (page - 1) * limit };
-}
-
 export function parseContinuousWindow(req: Request): ContinuousWindow | undefined {
   if (!wantsContinuous(req)) return undefined;
   const token = typeof req.query.cursor === "string" && req.query.cursor.trim() ? req.query.cursor.trim() : undefined;
   return {
-    limit: Math.min(MAX_PAGE_SIZE, parsePositiveInt(req.query.limit ?? req.query.pageSize, DEFAULT_PAGE_SIZE)),
+    limit: parseListPagination(req.query, PAGE_SIZES).limit,
     token,
   };
 }

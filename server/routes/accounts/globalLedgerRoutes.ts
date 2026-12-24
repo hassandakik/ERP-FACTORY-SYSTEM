@@ -1,3 +1,4 @@
+import { parseStrictId } from "../../lib/parseId";
 import type { Express, Request, Response } from "express";
 import { requireAuth } from "../../auth";
 import { storage } from "../../storage";
@@ -21,7 +22,7 @@ import {
 } from "./accountTransactionRoutesHandlers";
 import { handleGetAccountsCustomerIdTransactions } from "./accountTransactionRoutesCustomer";
 import { defined } from "@shared/defined";
-import { accessibleFromActive, canManagePins, deny, fail, positiveId, withSource } from "./globalLedgerAccess";
+import { accessibleFromActive, canManagePins, deny, fail, withSource } from "./globalLedgerAccess";
 
 const statementHandlers = new Map<string, (req: Request, res: Response) => Promise<unknown>>([
   ["ledger", readAgentLedgerTransactions],
@@ -182,7 +183,7 @@ export function registerGlobalLedgerRoutes(app: Express) {
   app.get("/api/global-ledger/:targetId/accounts", requireAuth, async (req, res) => {
     res.setHeader("Cache-Control", "private, no-store");
     try {
-      const targetId = positiveId(req.params.targetId);
+      const targetId = parseStrictId(req.params.targetId);
       if (!targetId) return res.status(400).json({ message: "Invalid company." });
       const accessible = await accessibleFromActive(req);
       if (!accessible) return deny(res);
@@ -199,9 +200,9 @@ export function registerGlobalLedgerRoutes(app: Express) {
   app.get("/api/global-ledger/:targetId/:type/:id/transactions", requireAuth, async (req, res) => {
     res.setHeader("Cache-Control", "private, no-store");
     try {
-      const targetId = positiveId(req.params.targetId);
+      const targetId = parseStrictId(req.params.targetId);
       const handler = statementHandlers.get(req.params.type);
-      if (!targetId || !positiveId(req.params.id) || !handler)
+      if (!targetId || !parseStrictId(req.params.id) || !handler)
         return res.status(400).json({ message: "Invalid account." });
       const allowedKeys = new Set([
         "startDate",

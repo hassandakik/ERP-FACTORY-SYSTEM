@@ -285,7 +285,7 @@ describe("REF SAC labels", () => {
     vi.stubGlobal("qz", {
       api: { setSha256Type: vi.fn() },
       security: { setCertificatePromise: vi.fn(), setSignaturePromise: vi.fn() },
-      websocket: { isActive: () => true, disconnect: vi.fn(async () => undefined) },
+      websocket: { isActive: () => true, disconnect: vi.fn().mockResolvedValue(undefined) },
       configs: { create: (name: string) => name },
       print,
     });

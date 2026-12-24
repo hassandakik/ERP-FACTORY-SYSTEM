@@ -87,15 +87,15 @@ function openBrowserJobs(
   if (paper && sticker) {
     const w1 = open(paper),
       w2 = open(sticker);
-    const firstWindow = w1 || w2;
+    const pendingWindow = w1 ?? w2;
     if (!manual) {
       if (!writeBaleLabelPair(w1, w2, paper.render, sticker.render, onError)) failed.push(paper, sticker);
-    } else if (firstWindow) {
+    } else if (pendingWindow) {
       // Uncertain printer acknowledgment: show both pending jobs for human
       // inspection, but never auto-print a possible duplicate.
       const first = w1 ? paper : sticker,
         second = w1 ? sticker : paper;
-      writeBaleLabelWindow(firstWindow, first.render, onError, {
+      writeBaleLabelWindow(pendingWindow, first.render, onError, {
         autoPrint: false,
         current: {
           label: first.format === "sticker" ? "Print separate sticker" : "Print paper label",

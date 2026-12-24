@@ -1,16 +1,17 @@
 // Extracted from ./factoryStockAllocationV5PaginationRoutes.ts to keep that module under the source-size cap.
+import { wantsListPagination } from "../../../lib/listPagination";
 import { normalizeSearchText } from "@shared/searchNormalization";
 import type { Express, NextFunction, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { requireAuth } from "../../../auth";
 import { pool } from "../../../db";
-import { ACTIVE_ORDER_STATUSES, wantsPagination } from "./factoryStockAllocationV5PaginationRoutesTypes";
+import { ACTIVE_ORDER_STATUSES } from "./factoryStockAllocationV5PaginationRoutesTypes";
 import * as steps from "./registerFactoryStockAllocationV5PaginationRoutesHelpers";
 import { addActiveStockFilter } from "./addActiveStockFilter";
 
 export function registerFactoryStockAllocationV5PaginationRoutes(app: Express): void {
   app.get("/api/factory/v5/stock-allocation", requireAuth, async (req: Request, res: Response, next: NextFunction) => {
-    if (!wantsPagination(req)) return next();
+    if (!wantsListPagination(req.query)) return next();
 
     try {
       const step1 = steps.stockAllocationV5RequestStep1(req, res);

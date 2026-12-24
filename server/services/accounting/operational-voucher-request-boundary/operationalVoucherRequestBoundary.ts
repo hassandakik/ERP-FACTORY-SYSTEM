@@ -1,3 +1,4 @@
+import { isRecord } from "@shared/typeGuards";
 import { createHash } from "node:crypto";
 import type { Express, NextFunction, Request, Response } from "express";
 import { sql } from "drizzle-orm";
@@ -10,13 +11,8 @@ import {
   CONCURRENT_REPLAY_WAIT_MS,
   CONCURRENT_REPLAY_POLL_MS,
   PHASE4_OPERATIONAL_POST_PATHS,
-  type JsonRecord,
   type StoredOperationalRequest,
 } from "./operationalVoucherRequestBoundaryModel";
-
-function isRecord(value: unknown): value is JsonRecord {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
 
 function rowsFromExecute<T>(result: unknown): T[] {
   if (Array.isArray(result)) return result as T[];

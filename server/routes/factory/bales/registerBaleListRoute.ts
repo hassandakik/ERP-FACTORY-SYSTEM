@@ -1,4 +1,5 @@
 // Extracted from ./registerBaleBulkUpdateRoutes.ts
+import { parseListPagination, wantsListPagination } from "../../../lib/listPagination";
 import { normalizeSearchText } from "@shared/searchNormalization";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
@@ -7,13 +8,7 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { baleLabelPrints, factoryBaleProducts, factoryBales, factoryMixBatches } from "@shared/schema";
 import { eq, inArray, not, sql } from "drizzle-orm";
-import {
-  markSqlPaginated,
-  parseListPagination,
-  sendLegacyListPage,
-  sendStructuredListPage,
-  wantsListPagination,
-} from "../../../lib/sqlListPage";
+import { markSqlPaginated, sendLegacyListPage, sendStructuredListPage, SQL_LIST_PAGE } from "../../../lib/sqlListPage";
 import {
   baleHistoryFacet,
   readBaleHistoryRows,
@@ -238,5 +233,5 @@ function getPage(pageQ: string | import("qs").ParsedQs | (string | import("qs").
 }
 
 function getList(page: number | null, req: Request) {
-  return page === null && wantsListPagination(req.query) ? parseListPagination(req.query) : null;
+  return page === null && wantsListPagination(req.query) ? parseListPagination(req.query, SQL_LIST_PAGE) : null;
 }

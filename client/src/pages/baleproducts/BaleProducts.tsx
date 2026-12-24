@@ -1,6 +1,6 @@
 import { HiddenFileInput } from "@/components/ui/hidden-file-input";
 import { useState } from "react";
-import { DeleteConfirmDialog } from "@/components/ConfirmationDialog";
+import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { PageHeader } from "@/components/PageHeader";
 import { Plus, Package, ChevronDown, Layers3, Archive, Tags, Palette } from "lucide-react";
 import {
