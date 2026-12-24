@@ -1,9 +1,16 @@
 [
   {
-    "version": "3.44.8",
+    "version": "3.44.9",
     "date": "2026-12-24",
     "changes": [
       "Maintenance: the \"No company selected\" reply, the fingerprints used to spot changed data, and the choice of company in 99 more places on Factory pages now each come from one shared place. Nothing you see changes."
+    ]
+  },
+  {
+    "version": "3.44.8",
+    "date": "2026-12-24",
+    "changes": [
+      "Historical linked PO cost revisions now display the revised total on the original purchase in Daybook and All Daybook. Their technical journals stay in the underlying ledgers and audit history."
     ]
   },
   {

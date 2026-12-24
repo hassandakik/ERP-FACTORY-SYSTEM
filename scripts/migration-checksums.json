@@ -440,6 +440,10 @@
     {
       "id": "0110_transfer_cost_entries",
       "checksum": "c361b3d7a79cba1d8e89d1ce1dcffa0462ef0b52df4d005d988f8795fe17f2b3"
+    },
+    {
+      "id": "0111_consolidate_kolwezi_transfer_charges",
+      "checksum": "cabdbe04620925e4d3e190408d857a13a289844ab3002dbfa65574da17655633"
     }
   ]
 }
