@@ -1,9 +1,9 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 10512,
+    "scannedFiles": 10509,
     "perRoot": {
-      "server": 5309,
+      "server": 5306,
       "shared": 368,
       "scripts": 405,
       "migrations": 209,
@@ -26909,7 +26909,7 @@
       "findingId": "RSQL-1211",
       "id": "baab9eaff01a6fec0112",
       "path": "tests/factory-intelligence-suite-db.test.ts",
-      "line": 323,
+      "line": 322,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "<module>",

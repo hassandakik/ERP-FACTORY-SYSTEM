@@ -112,12 +112,10 @@ describe("switches", () => {
     await fx.configure(["owner-dashboard"]);
     const alone = await read("owner-dashboard");
     expect(alone.kpi("kg")).toBe(1500);
-    for (const id of ["profit", "aging", "dead", "differences"])
-      expect(alone.kpi(id)).toBeUndefined();
+    for (const id of ["profit", "aging", "dead", "differences"]) expect(alone.kpi(id)).toBeUndefined();
     await everything();
     const full = await read("owner-dashboard");
-    for (const id of ["profit", "aging", "dead", "differences"])
-      expect(full.kpi(id)).toBeDefined();
+    for (const id of ["profit", "aging", "dead", "differences"]) expect(full.kpi(id)).toBeDefined();
     expect(full.kpi("labor")).toBeUndefined();
     expect(full.body.alerts.map((alert) => alert.id)).toEqual(
       expect.arrayContaining(["below_target", "missing_prices"])
@@ -200,23 +198,53 @@ describe("permissions", () => {
 describe("figures", () => {
   beforeAll(everything);
 
-  it("calculates production profit and reconciles it with the Overview", async () => {
-    const { kpi, body, row } = await read("live-profit");
+  it("calculates profit as value minus the material inside the bales, in the figures and in every total", async () => {
+    const { kpi, body } = await read("live-profit");
     // 20 shirts at 100 and 8 trousers at 80; the 2 hats have no price and are reported, not counted as zero.
-    expect(kpi("value")).toBe(2640);
-    const labor = Number(row("costs", (line) => line.line === "Direct labor")?.amount);
-    expect(labor).toBeCloseTo((260 / 31) * 2, 2);
-    expect(kpi("operating")).toBeCloseTo(2640 - 1500 - 20 - 200 - labor, 2);
+    expect([kpi("bales"), kpi("kg"), kpi("value"), kpi("material"), kpi("profit")]).toEqual([
+      30, 1500, 2640, 1500, 1140,
+    ]);
+    expect(kpi("profit_kg")).toBeCloseTo(1140 / 1500, 4);
     expect(body.warnings.map((warning) => warning.code)).toContain("missing_prices");
-    const steps = body.tables.find((table) => table.id === "overview")?.rows.map((line) => Number(line.amount)) ?? [];
-    expect(steps[0]).toBe(1140);
-    expect(steps.slice(0, -1).reduce((sum, step) => sum + step, 0)).toBeCloseTo(steps.at(-1) ?? 0, 2);
+    for (const id of ["item", "category", "destination"]) {
+      const table = body.tables.find((entry) => entry.id === id);
+      expect(table?.total).toMatchObject({ bales: 30, value: 2640, material: 1500, profit: 1140 });
+      expect(table?.columns.map((column) => column.id)).not.toContain("cost");
+      for (const line of table?.rows ?? [])
+        if (line.value !== null) expect(line.profit).toBeCloseTo(Number(line.value) - Number(line.material), 2);
+    }
+  });
+
+  it("still shares labor, waste and expenses over the days", async () => {
+    const { body } = await read("live-profit");
+    const days = body.tables.find((table) => table.id === "day")?.rows ?? [];
+    const cost = days.reduce((sum, line) => sum + Number(line.cost), 0);
+    expect(cost).toBeCloseTo(1500 + 20 + 200 + (260 / 31) * 2, 1);
+  });
+
+  it("counts each finalized container once, on the day it was finalized", async () => {
+    const [order] = await query<{ id: number }>(
+      sql`SELECT id FROM customer_orders WHERE company_id = ${fx.companyId} AND destination = 'Lubumbashi'`
+    );
+    const containers = async (search?: string) =>
+      (await read("live-profit", search)).row("destination", (line) => line.label === "Lubumbashi")?.containers;
+    expect(await containers()).toBe(0);
+    try {
+      await query(sql`UPDATE customer_orders SET container_number = ' mscu1 ' WHERE id = ${order.id}`);
+      expect(await containers()).toBe(1);
+      expect(await containers("from=2026-03-05&to=2026-03-05")).toBe(1);
+      expect(await containers("from=2026-03-06&to=2026-03-31")).toBeUndefined();
+      await query(sql`UPDATE customer_orders SET status = 'DRAFT' WHERE id = ${order.id}`);
+      expect(await containers()).toBe(0);
+    } finally {
+      await query(sql`UPDATE customer_orders SET container_number = NULL, status = 'FINALIZED' WHERE id = ${order.id}`);
+    }
   });
 
   it("shows a loss-free empty day without inventing values", async () => {
     const { kpi } = await read("live-profit", "from=2026-01-05&to=2026-01-05");
-    expect(kpi("value")).toBe(0);
-    expect(kpi("margin")).toBeNull();
+    expect([kpi("value"), kpi("material"), kpi("profit")]).toEqual([0, 0, 0]);
+    expect(kpi("profit_kg")).toBeNull();
   });
 
   it("compares output with targets and honours a stored analytical target", async () => {
@@ -246,7 +274,6 @@ describe("figures", () => {
       status: "No target",
     });
   });
-
 
   it("ages stock from the original production date and rebuilds a past day", async () => {
     const march = await read("stock-aging");
@@ -392,7 +419,9 @@ describe("saved work", () => {
     const first = await fx.call<{ id: number }>("owner", "POST", path, { name: "Material up", payload });
     expect(first.status).toBe(201);
     expect((await fx.call("owner", "POST", path, { name: "material UP", payload })).status).toBe(409);
-    expect((await fx.call("owner", "POST", "/production-planning/scenarios", { name: "Wrong page", payload })).status).toBe(400);
+    expect(
+      (await fx.call("owner", "POST", "/production-planning/scenarios", { name: "Wrong page", payload })).status
+    ).toBe(400);
     expect((await fx.call("owner", "PUT", `${path}/${first.body.id}`, { name: "Material +5%" })).status).toBe(200);
     await fx.configure([]);
     expect((await fx.call("owner", "GET", path)).status).toBe(403);

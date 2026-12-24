@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DEFAULT_INTELLIGENCE_CONFIG as defaults } from "@shared/factoryIntelligence/config";
 import { INTELLIGENCE_FEATURE_KEYS, normalizeSwitches } from "@shared/factoryIntelligence/features";
-import type { IntelligenceReport, OwnerDashboardReport } from "@shared/factoryIntelligence/report";
+import type { IntelligenceReport } from "@shared/factoryIntelligence/report";
 import { dec } from "../server/services/factory-intelligence/decimal";
 import { classifyExpense, type ExpenseSuggestion } from "../server/services/factory-intelligence/expenseSetup";
 import { UNASSIGNED } from "../server/services/factory-intelligence/baleSql";
@@ -15,6 +15,7 @@ import {
   previousContext,
   type ReportContext,
 } from "../server/services/factory-intelligence/reportContext";
+import { loadProfitModel } from "../server/services/factory-intelligence/profitModel";
 import { forgetReports } from "../server/services/factory-intelligence/reportCache";
 import type { FactoryTarget } from "../server/services/factory-intelligence/targetPlan";
 import { createIntelligenceFixture, type IntelligenceFixture } from "./helpers/factoryIntelligenceFixture";
@@ -118,31 +119,27 @@ describe("before anything is configured", () => {
   }, 60_000);
   afterAll(() => fx?.cleanup());
 
-  it("never calls costs covered while factory expenses are missing", async () => {
-    expect((await read("live-profit", MARCH)).headline?.label).toBe("Estimated profit before factory expenses");
-    const { body } = await fx.call<OwnerDashboardReport>("owner", "GET", `/owner-dashboard/report?${MARCH}`);
-    expect(body.alerts.map((alert) => alert.id)).not.toContain("below_break_even");
+  it("asks for the factory expenses while they are missing", async () => {
+    const report = await read("live-profit", MARCH);
+    expect(report.setup).toBe("expenses");
+    expect(report.warnings.map((warning) => warning.code)).toContain("missing_costs");
   });
 
   it("lists the posted expense accounts and counts the chosen ones", async () => {
     const { body } = await fx.call<{ expenses: ExpenseSuggestion[] }>("owner", "GET", "/settings/options");
     // The only posting is of March 2026, so whether it is recent depends on the day this runs.
     for (const account of body.expenses) expect(account).toMatchObject({ kind: "electricity", choice: "suggested" });
-    await fx.configure(INTELLIGENCE_FEATURE_KEYS, (config) => {
-      config.expenses.allocation = "recent_average";
-      config.expenses.rules = [
-        { accountId: fx.electricity, kind: "electricity", behaviour: "variable", variablePercent: 100 },
-      ];
-    });
-    const report = await read("live-profit", "from=2026-03-10&to=2026-03-10");
-    expect(report.setup).toBeUndefined();
-    const electricity = report.tables
-      .find((table) => table.id === "costs")
-      ?.rows.find((row) => row.line === "Electricity");
+    const config = structuredClone(defaults);
+    config.expenses.allocation = "recent_average";
+    config.expenses.rules = [
+      { accountId: fx.electricity, kind: "electricity", behaviour: "variable", variablePercent: 100 },
+    ];
+    const day = { from: "2026-03-10", to: "2026-03-10", today: "2026-04-01" };
+    const model = await loadProfitModel(wednesday({ companyId: fx.companyId, config, ...day }));
+    const electricity = Number(model.totals.parts.find((part) => part.kind === "electricity")?.amount);
     // 200 posted on 3 March, over the working days of the 90 days to 10 March (1 day of them is asked for).
-    expect(Number(electricity?.amount)).toBeGreaterThan(200 / 90);
-    expect(Number(electricity?.amount)).toBeLessThan(200 / 60);
-    await fx.configure(INTELLIGENCE_FEATURE_KEYS);
+    expect(electricity).toBeGreaterThan(200 / 90);
+    expect(electricity).toBeLessThan(200 / 60);
   });
 
   it("compares a day with a typical day when no target is set", async () => {
