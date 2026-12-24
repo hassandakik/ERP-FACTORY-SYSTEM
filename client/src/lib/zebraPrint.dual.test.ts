@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { webcrypto } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { isAllowedQzMessage, listPrinters, printLabelPdf, printLabelPdfs, setPrintMode, validateDualPrinters } from "./zebraPrint";
+import { isAllowedQzMessage, listPrinters, printLabelPdf, printLabelPdfs, setPrintMode, validateDualPrinters, preloadQzTray, warmDualPrinterConnection, setAssignedPrinter } from "./zebraPrint";
+import { setLabelBannerCompanyScope } from "./labelBannerCompanyState";
 
 /** Just enough IndexedDB to hold the one workstation credential. */
 function credentialStore(credential: unknown) {
@@ -225,5 +226,59 @@ describe("same-origin QZ library loading", () => {
       spy.mockRestore();
       requested.forEach(script => script.remove());
     }
+  });
+});
+
+describe("early signed QZ discovery", () => {
+  beforeEach(() => {
+    setLabelBannerCompanyScope(123, 1, false);
+    setAssignedPrinter("paper", "HP");
+    setAssignedPrinter("sticker", "Zebra");
+  });
+  afterEach(() => { setLabelBannerCompanyScope(null, 2, false); setPrintMode("BROWSER"); });
+  it("preloads only the SDK, then shares the explicit print-intent discovery", async () => {
+    const { qz, signed } = fakeQz();
+    Object.assign(window, { qz });
+    await preloadQzTray();
+    expect(qz.websocket.connect).not.toHaveBeenCalled();
+    expect(qz.printers.find).not.toHaveBeenCalled();
+    let release!: () => void;
+    const find = qz.printers.find.getMockImplementation()!;
+    qz.printers.find.mockImplementationOnce(async () => {
+      await new Promise<void>(resolve => { release = resolve; });
+      return find();
+    });
+    warmDualPrinterConnection();
+    await vi.waitFor(() => expect(qz.printers.find).toHaveBeenCalledTimes(1));
+    warmDualPrinterConnection();
+    const validation = validateDualPrinters(["HP", "Zebra"], true);
+    release();
+    await validation;
+    expect(qz.websocket.connect).toHaveBeenCalledTimes(1);
+    expect(qz.printers.find).toHaveBeenCalledTimes(1);
+    expect(signed).toHaveLength(1);
+    expect(qz.print).not.toHaveBeenCalled();
+  });
+  it("uses one failed discovery for fallback rather than immediately repeating trust prompts", async () => {
+    const { qz } = fakeQz();
+    Object.assign(window, { qz });
+    qz.websocket.connect.mockRejectedValueOnce(new Error("trust denied"));
+    warmDualPrinterConnection();
+    await expect(validateDualPrinters(["HP", "Zebra"], true)).rejects.toThrow("trust denied");
+    expect(qz.websocket.connect).toHaveBeenCalledTimes(1);
+    expect(qz.print).not.toHaveBeenCalled();
+    await validateDualPrinters(["HP", "Zebra"], true);
+    expect(qz.websocket.connect).toHaveBeenCalledTimes(2);
+  });
+  it("does not start discovery in manual mode or with incomplete assignments", async () => {
+    const { qz } = fakeQz();
+    Object.assign(window, { qz });
+    setPrintMode("BROWSER");
+    warmDualPrinterConnection();
+    setPrintMode("QZ_DUAL");
+    setAssignedPrinter("sticker", "");
+    warmDualPrinterConnection();
+    await Promise.resolve();
+    expect(qz.websocket.connect).not.toHaveBeenCalled();
   });
 });

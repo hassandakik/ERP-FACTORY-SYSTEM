@@ -87,7 +87,7 @@ function baleSelectionActions(setSelectedIds: Dispatch<SetStateAction<Set<number
 
 export function useFactoryReprintLabelsState() {
   const { toast } = useToast();
-  const { colors } = useLabelDesignColors();
+  const { colors } = useLabelDesignColors(true);
   const appMode = useAppMode();
   const modeApiRequest = getApiRequest(appMode);
   // Each reprint is recorded against the bale, so read-only roles cannot reprint.

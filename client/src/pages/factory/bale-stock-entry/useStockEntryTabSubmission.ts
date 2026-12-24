@@ -1,3 +1,4 @@
+import { warmLabelPrintIntent } from "@/lib/baleLabelWarmup";
 import { balePrefix } from "@shared/baleArticleCodes";
 import { useCompany } from "@/contexts/CompanyContext";
 // Extracted from ./StockEntryTab.tsx to keep that module under the source-size cap.
@@ -73,6 +74,9 @@ export function useStockEntryTabSubmission({
       if (cart.length > MAX_ITEMS_PER_ENTRY) {
         throw new Error(tr("factory.stockEntry.baleLimit"));
       }
+      // The user has committed the stock-entry-and-print action; connect QZ
+      // while the server creates bales. No print job is submitted here.
+      warmLabelPrintIntent();
       const response = await modeApiRequest("POST", "/api/factory/stock-entry", {
         erpLocationId: parseInt(selectedLocationId),
         items: cart.map((item) => ({

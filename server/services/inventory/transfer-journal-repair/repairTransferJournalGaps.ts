@@ -1,5 +1,5 @@
 /**
- * Adds the journal movements that transfer edits before 3.44.3 left out.
+ * Adds the journal movements that transfer edits before 3.44.5 left out.
  *
  * Only journal rows are written: stock, values and vouchers do not change. The
  * repair refuses as a whole unless every transfer still lacks exactly the
@@ -34,7 +34,7 @@ import type { TransferJournalGap } from "./transferJournalGaps";
 const ACTOR = {
   userId: "system",
   username: "transfer-journal-repair",
-  reason: "Movement left out when an item was taken from several locations (fixed in 3.44.3)",
+  reason: "Movement left out when an item was taken from several locations (fixed in 3.44.5)",
 };
 
 /** Nothing was written; `reason` says what no longer matches the review. */

@@ -1,10 +1,23 @@
 [
   {
-    "version": "3.44.3",
+    "version": "3.44.5",
     "date": "2026-12-24",
     "changes": [
       "Editing, suspending, revising or deleting a stock transfer that takes one item from several locations now records every movement in the stock journal, so the transfer can be posted again."
     ]
+  },
+  {
+    "version": "3.44.4",
+    "date": "2026-12-24",
+    "changes": [
+      "Factory QZ Tray printing prepares the next label batch while the current batch is sent to the A4 and sticker printers, without lowering print quality.",
+      "Label artwork and barcodes are prepared earlier; blocked manual print fallbacks remain available and uncertain jobs are never automatically reprinted."
+    ]
+  },
+  {
+    "version": "3.44.3",
+    "date": "2026-12-24",
+    "changes": ["Factory Print Settings require an Admin, Owner or Developer; other users need verified privileged credentials to open them. Normal label printing is unchanged."]
   },
   {
     "version": "3.44.2",

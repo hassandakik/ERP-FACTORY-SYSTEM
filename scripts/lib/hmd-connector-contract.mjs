@@ -114,6 +114,11 @@ export function verifyAccountTwoFactorDelta(review,earlier,read){
   return verifyReviewedRouteDelta(review,earlier,read,{pattern:ACCOUNT_TWO_FACTOR_ID,additions:6,guardChanges:0});
 }
 
+// The workstation credential check is never a connector action: no tool exposes passwords or approval.
+export function verifyPrintSettingsAuthorizationDelta(review,earlier,read){
+  return verifyReviewedRouteDelta(review,earlier,read,{pattern:/^POST \/api\/factory\/print-settings-authorize#1$/,additions:1,guardChanges:0});
+}
+
 function verifyReviewedRouteDelta(review,earlier,read,scope){
   assert.equal(review.enabled,false);
   assert.ok(earlier.length>0&&earlier.every(older=>older.base===review.base),"Reviewed deltas use different ERP bases");

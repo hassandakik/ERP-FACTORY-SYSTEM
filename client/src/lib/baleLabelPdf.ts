@@ -3,6 +3,7 @@ import { prepareBaleLabelAssets } from "./baleLabelPrintWindow";
 import { LABEL_PRINT_MM, type PixelPrintFormat } from "./zebraPrint";
 import { cacheLabelArtwork, getCachedLabelArtwork } from "./baleLabelArtwork";
 import { buildOpaquePngLabelPdf } from "./baleLabelRasterPdf";
+import { cacheBarcodePng, getCachedBarcodePng } from "./baleLabelBarcodeAssets";
 
 const RASTER_DPI = 300;
 const CSS_DPI = 96;
@@ -17,7 +18,8 @@ function embeddedImage(image: HTMLImageElement): string {
   // (or the original uploaded JPEG); don't encode their pixels a second time.
   if (/^data:image\/(?:png|jpe?g);base64,/i.test(source)) return source;
   const isLogo = image.classList.contains("brand-artwork");
-  const cached = isLogo ? getCachedLabelArtwork(source, "embed") : undefined;
+  const isBarcode = image.hasAttribute("data-print-barcode");
+  const cached = isLogo ? getCachedLabelArtwork(source, "embed") : isBarcode ? getCachedBarcodePng(source, image.naturalWidth, image.naturalHeight) : undefined;
   if (cached) return cached;
   const canvas = document.createElement("canvas");
   canvas.width = image.naturalWidth;
@@ -28,6 +30,7 @@ function embeddedImage(image: HTMLImageElement): string {
     ctx.drawImage(image, 0, 0);
     const png = canvas.toDataURL("image/png");
     if (isLogo) cacheLabelArtwork(source, "embed", png);
+    else if (isBarcode) cacheBarcodePng(source, image.naturalWidth, image.naturalHeight, png);
     return png;
   } finally {
     canvas.width = 0;

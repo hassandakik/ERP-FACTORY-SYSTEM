@@ -157,6 +157,9 @@ let paletteRequest: { scope: ReturnType<typeof labelBannerCompanyScope>; promise
 // In-memory base64 cache: slug → data URL. Avoids slow image fetch in print window.
 export const _bannerBase64Cache: Record<string, string> = {};
 
+const pendingBannerFetches = new Map<string, { scope: ReturnType<typeof labelBannerCompanyScope>; url: string; promise: Promise<string | undefined> }>();
+const BANNER_CACHE_MAX_CHARS = 16 * 1024 * 1024;
+const BANNER_CACHE_MAX_ENTRIES = 24;
 let bannerScope: ReturnType<typeof labelBannerCompanyScope> | undefined;
 function resetBannerCacheAfterCompanySwitch() {
   const scope = labelBannerCompanyScope();
@@ -166,6 +169,7 @@ function resetBannerCacheAfterCompanySwitch() {
   missingBanners = new Set();
   designSlots = undefined;
   paletteRequest = undefined;
+  pendingBannerFetches.clear();
   for (const slug of Object.keys(_bannerBase64Cache)) delete _bannerBase64Cache[slug];
 }
 
@@ -184,31 +188,84 @@ export function _getBannerNetworkUrl(design: string): string {
   return getLabelBannerImageUrl(design, _bannerTimestamps[design]);
 }
 
-export function _prefetchBanner(slug: string): void {
+function rememberBanner(slug: string, data: string) {
+  if (data.length > BANNER_CACHE_MAX_CHARS) return;
+  delete _bannerBase64Cache[slug];
+  _bannerBase64Cache[slug] = data;
+  const keys = Object.keys(_bannerBase64Cache);
+  let chars = keys.reduce((total, key) => total + _bannerBase64Cache[key].length, 0);
+  while (keys.length > BANNER_CACHE_MAX_ENTRIES || chars > BANNER_CACHE_MAX_CHARS) {
+    const oldest = keys.shift();
+    if (oldest === undefined) break;
+    chars -= _bannerBase64Cache[oldest].length;
+    delete _bannerBase64Cache[oldest];
+  }
+}
+
+function fetchBannerForPrint(slug: string): Promise<string | undefined> {
   resetBannerCacheAfterCompanySwitch();
-  if (labelBannerCompanyScope().transitioning || missingBanners.has(slug) || _bannerBase64Cache[slug]) return;
   const scope = labelBannerCompanyScope();
+  if (scope.transitioning || missingBanners.has(slug)) return Promise.resolve(undefined);
+  const cached = _bannerBase64Cache[slug];
+  if (cached) return Promise.resolve(cached);
   const url = _getBannerNetworkUrl(slug);
-  fetch(url, { credentials: "include" })
-    .then((r) => (r.ok ? r.blob() : Promise.reject()))
-    .then((blob) => (blob.type.startsWith("image/") ? blob : Promise.reject()))
-    .then(
-      (blob) =>
-        new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onloadend = () => resolve(reader.result as string);
-          reader.onerror = reject;
-          reader.readAsDataURL(blob);
-        })
-    )
-    .then((b64) => {
+  const pending = pendingBannerFetches.get(slug);
+  if (pending?.scope === scope && pending.url === url) return pending.promise;
+  const promise = (async () => {
+    try {
+      const response = await fetch(url, { credentials: "include" });
+      if (!response.ok) return;
+      const blob = await response.blob();
+      if (!blob.type.startsWith("image/") || blob.size > BANNER_CACHE_MAX_CHARS * .75) return;
+      const b64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Label artwork was not decoded."));
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
       // A replaced/reverted banner may have finished its older fetch late.
-      if (scope === labelBannerCompanyScope() && !missingBanners.has(slug) && _getBannerNetworkUrl(slug) === url)
-        _bannerBase64Cache[slug] = b64;
-    })
-    .catch(() => {
-      // Banner prefetch is a cache warm-up; labels fall back to the network URL.
-    });
+      if (scope !== labelBannerCompanyScope() || scope.transitioning || missingBanners.has(slug) ||
+          _getBannerNetworkUrl(slug) !== url) return;
+      rememberBanner(slug, b64);
+      return _bannerBase64Cache[slug];
+    } catch {
+      // Warm-up is best effort. Real printing still loads the original URL.
+      return undefined;
+    }
+  })();
+  pendingBannerFetches.set(slug, { scope, url, promise });
+  void promise.then(() => {
+    if (pendingBannerFetches.get(slug)?.promise === promise) pendingBannerFetches.delete(slug);
+  });
+  return promise;
+}
+
+export function _prefetchBanner(slug: string): void {
+  void fetchBannerForPrint(slug);
+}
+
+/** Only prefetch a versioned, known uploaded banner in the current company.
+ * A stale design-query row cannot warm a replaced logo. */
+export function prefetchVersionedLabelBanner(slug: string, timestamp: number): Promise<string | undefined> {
+  resetBannerCacheAfterCompanySwitch();
+  const scope = labelBannerCompanyScope();
+  if (!scope.companyId || scope.transitioning || !Number.isFinite(timestamp) || timestamp <= 0 ||
+      _bannerTimestamps[slug] !== timestamp || missingBanners.has(slug)) return Promise.resolve(undefined);
+  return fetchBannerForPrint(slug);
+}
+
+export function currentVersionedLabelBanners(): Array<{ slug: string; timestamp: number }> {
+  resetBannerCacheAfterCompanySwitch();
+  if (!labelBannerCompanyScope().companyId || labelBannerCompanyScope().transitioning) return [];
+  return Object.entries(_bannerTimestamps).flatMap(([slug, timestamp]) =>
+    typeof timestamp === "number" && timestamp > 0 && Number.isFinite(timestamp) && !missingBanners.has(slug)
+      ? [{ slug, timestamp }] : []);
+}
+
+export function isCurrentVersionedLabelBanner(slug: string, timestamp: number): boolean {
+  resetBannerCacheAfterCompanySwitch();
+  return !labelBannerCompanyScope().transitioning && !!labelBannerCompanyScope().companyId &&
+    !missingBanners.has(slug) && _bannerTimestamps[slug] === timestamp;
 }
 
 export function setBannerTimestamps(

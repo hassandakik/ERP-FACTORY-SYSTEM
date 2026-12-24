@@ -30,7 +30,7 @@ export function useBalesHistoryUiState() {
   const [exportFrom, setExportFrom] = useState("");
   const [exportTo, setExportTo] = useState("");
   const [exportLoading, setExportLoading] = useState(false);
-  const { colors: designColors } = useLabelDesignColors();
+  const { colors: designColors } = useLabelDesignColors(true);
 
   const [searchTerm, setSearchTerm] = useView("searchTerm", "");
   const [batchFilter] = useState("all");

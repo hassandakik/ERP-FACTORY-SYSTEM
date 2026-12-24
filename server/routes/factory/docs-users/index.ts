@@ -6,6 +6,7 @@
  * handler serves a request - config/route-manifest.json pins the result.
  */
 import type { Express } from "express";
+import { registerPrintSettingsAuthorizationRoutes } from "./printSettingsAuthorizationRoutes";
 import { registerFactoryDocsRoutes } from "./docsRoutes";
 import { registerFactoryFreightRoutes } from "./freightRoutes";
 import { registerFactoryDaybookEditRoutes } from "./daybookEditRoutes";
@@ -18,6 +19,7 @@ import { registerFactoryBaleRelabelRoutes } from "./baleRelabelRoutes";
 
 export function registerFactoryDocsUsersRoutes(app: Express) {
   registerFactoryDocsRoutes(app);
+  registerPrintSettingsAuthorizationRoutes(app);
   registerFactoryFreightRoutes(app);
   registerFactoryDaybookEditRoutes(app);
   registerFactoryUsersAccessRoutes(app);
