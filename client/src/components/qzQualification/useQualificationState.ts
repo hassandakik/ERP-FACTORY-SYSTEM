@@ -34,6 +34,14 @@ export type QualificationProps = {
   setBusy: (busy: boolean) => void;
 };
 
+/** What the operator confirms by hand: a compatible printer, the scanned barcode and the print quality. */
+function useOperatorInput() {
+  const [compatible, setCompatible] = useState(false);
+  const [scanned, setScanned] = useState("");
+  const [quality, setQuality] = useState(false);
+  return { compatible, setCompatible, scanned, setScanned, quality, setQuality };
+}
+
 /** What one printer comparison holds: the run and label in progress, and what the operator entered. */
 export function useQualificationState(props: QualificationProps) {
   const { format, printer, setBusy } = props;
@@ -42,13 +50,11 @@ export function useQualificationState(props: QualificationProps) {
       ? readPrinterQualification(format, printer)
       : null
   );
-  const [compatible, setCompatible] = useState(false);
+  const input = useOperatorInput();
   const [initializing, setInitializing] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [samples, setSamples] = useState<QualificationSample[]>([]);
   const [trial, setTrial] = useState<Trial | null>(null);
-  const [scanned, setScanned] = useState("");
-  const [quality, setQuality] = useState(false);
   const [error, setError] = useState("");
   const ownership = useRef(false);
   const current = useRef<Session | null>(null);
@@ -68,8 +74,8 @@ export function useQualificationState(props: QualificationProps) {
     setSamples([]);
     setError("");
     setInitializing(false);
-    setScanned("");
-    setQuality(false);
+    input.setScanned("");
+    input.setQuality(false);
     if (ownership.current) {
       ownership.current = false;
       setBusy(false);
@@ -93,11 +99,10 @@ export function useQualificationState(props: QualificationProps) {
   }
   return {
     ...props,
+    ...input,
     sticker,
     saved,
     setSaved,
-    compatible,
-    setCompatible,
     initializing,
     setInitializing,
     session,
@@ -106,10 +111,6 @@ export function useQualificationState(props: QualificationProps) {
     setSamples,
     trial,
     setTrial,
-    scanned,
-    setScanned,
-    quality,
-    setQuality,
     error,
     setError,
     ownership,

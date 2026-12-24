@@ -3,7 +3,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { evaluatePrinterQualification } from "@/lib/qzPrinterQualification";
 import { voidAsync } from "@/lib/voidAsync";
-import { enable, markOutput, record, start } from "./qualificationActions";
+import { enable, markOutput, record, start, startBlocked } from "./qualificationActions";
 import type { Qualification, Trial } from "./useQualificationState";
 
 export function IntroStep({ q }: { q: Qualification }) {
@@ -31,14 +31,7 @@ export function IntroStep({ q }: { q: Qualification }) {
         Warm up using the standard test above. Keep this PC and printer idle; compare four test labels and scan each
         one. No stock records are created.
       </p>
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={
-          q.busy || !q.credential || !q.printer || !q.other || q.printer === q.other || (q.sticker && !q.compatible)
-        }
-        onClick={voidAsync(() => start(q))}
-      >
+      <Button size="sm" variant="outline" disabled={startBlocked(q)} onClick={voidAsync(() => start(q))}>
         {q.saved ? "Retest speed and quality" : "Compare print speed and quality"}
       </Button>
       {q.saved && (

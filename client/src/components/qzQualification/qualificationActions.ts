@@ -164,7 +164,7 @@ export function markOutput(q: Qualification) {
     assertCurrent(q, run);
     q.updateTrial({ ...active, outputMs: performance.now() - active.started });
   } catch (cause) {
-    q.setErrormessageOf(cause, "Test invalidated.");
+    q.setError(messageOf(cause, "Test invalidated."));
   }
 }
 
@@ -191,7 +191,7 @@ export function record(q: Qualification) {
     q.setScanned("");
     q.setQuality(false);
   } catch (cause) {
-    q.setErrormessageOf(cause, "Test invalidated.");
+    q.setError(messageOf(cause, "Test invalidated."));
   }
 }
 
@@ -214,6 +214,6 @@ export function enable(q: Qualification) {
       description: "Qualified for this browser and selected printer. Manual fallback remains available.",
     });
   } catch (cause) {
-    q.setErrormessageOf(cause, "Cannot save qualification.");
+    q.setError(messageOf(cause, "Cannot save qualification."));
   }
 }
