@@ -163,7 +163,11 @@ describe("a shared invoice", () => {
       },
     });
     await preview(page);
+    expect(await screen.findByLabelText("Shared amount for MSCU1")).toBeInTheDocument();
+    // Another kind of charge may be split differently, so its proposal is asked for again.
     await choose(page, await screen.findByLabelText("Charge type"), "Surcharge");
+    expect(screen.queryByLabelText("Shared amount for MSCU1")).not.toBeInTheDocument();
+    await page.user.click(button("Preview proportional allocation"));
     fill(await screen.findByLabelText("Verified invoice document / evidence"), " Scan 9 ");
     fill(await screen.findByLabelText("Shared amount for MSCU1"), "50.00");
     const confirm = button("Confirm and post shared invoice");
@@ -173,6 +177,7 @@ describe("a shared invoice", () => {
     await page.user.click(confirm);
     expect(await screen.findByText("Shared invoice confirmed")).toBeInTheDocument();
     expect(page.sent("POST", `${BASE}/shared-charges/preview`)).toEqual([
+      { sourceCompanyId: 9, tradeIds: [11, 12], amount: "90.00" },
       { sourceCompanyId: 9, tradeIds: [11, 12], amount: "90.00" },
     ]);
     expect(page.sent("POST", `${BASE}/shared-charges/confirm`)).toEqual([

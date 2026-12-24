@@ -70,6 +70,8 @@ const REVIEWED_UNGUARDED_ROUTES: Record<string, string> = {
     "Bale-label print preparation (Automatic Priority Printing); owned by the Factory label-printing pages in the backend access boundary, like /api/bale-label-prints. Not an invoice print.",
   "POST /api/factory/customer-orders/loading-list/automatic-print-preflight":
     "Single-bale form of the label print preparation above; same Factory page boundary. Not an invoice print.",
+  "POST /api/factory/print-settings-authorize":
+    "Answers whether the printer settings may be opened (#4232): the caller's own privileged role, or the rate-limited credentials of an active user who is privileged in the active company. It prints nothing, writes nothing and changes no session.",
   "POST /api/factory/customer-orders/:id/container-extra-items/import":
     "Admin/Owner/Developer-only upload of validated workbook rows into one customer order's container extra items (same in-handler role gate as its GET/PUT/DELETE siblings); not a bulk company data import.",
   "GET /api/tickets/export":

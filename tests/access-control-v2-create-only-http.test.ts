@@ -20,6 +20,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import * as schema from "@shared/schema";
 import { db, pool } from "../server/db";
 import { CREATE_ONLY_VERIFIED_CREATE_SIGNATURES } from "../shared/createOnlyRolePolicy";
+import { isPrintSettingsAuthorization } from "../shared/printSettingsAuthorization";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 
 const CREATE_ONLY_PREFIX = "corolehttp";
@@ -85,6 +86,8 @@ function writeRoutes(): Array<{ method: string; path: string }> {
     if (
       VERIFIED.has(`${method} ${routePath}`) ||
       PERSONAL_NOTIFICATION_WRITES.has(`${method} ${routePath}`) ||
+      // Only answers whether the printer settings may be opened; it writes nothing.
+      isPrintSettingsAuthorization(method, routePath) ||
       LIFECYCLE.some((pattern) => pattern.test(routePath))
     )
       continue;

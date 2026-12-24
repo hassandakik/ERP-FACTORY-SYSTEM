@@ -1,11 +1,16 @@
 /** The page entry (main.tsx): recovering once from files a new release removed, and handing on service worker news. */
 import { act, waitFor } from "@testing-library/react";
+import { createRoot, type Root } from "react-dom/client";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const worker = new EventTarget();
 const register = vi.fn().mockRejectedValueOnce(new Error("old browser")).mockResolvedValue({});
 const update = vi.fn(async () => undefined);
 const postMessage = vi.fn((_message: unknown, [port]: MessagePort[]) => port.postMessage("done"));
+
+// The page entry keeps its root to itself; watching render() on the shared class finds it.
+const rootClass: Root = Object.getPrototypeOf(createRoot(document.createElement("div")));
+let app: Root | undefined;
 
 const rejection = (reason: unknown) => {
   const event = new Event("unhandledrejection", { cancelable: true });
@@ -27,16 +32,22 @@ beforeAll(async () => {
   document.body.innerHTML = '<div id="root"></div>';
   vi.useFakeTimers({ toFake: ["setTimeout"], shouldAdvanceTime: true });
   sessionStorage.setItem("swReload:/login", "1");
+  const render = vi.spyOn(rootClass, "render");
   await act(async () => {
     await import("@/main");
   });
+  [app] = render.mock.contexts as Root[];
+  render.mockRestore();
   await act(() => vi.advanceTimersByTimeAsync(10_500));
   vi.useRealTimers();
 });
 beforeEach(() => {
   sessionStorage.clear();
 });
-afterAll(() => {
+afterAll(async () => {
+  // Close the app, or React's remaining work runs after this file's page is gone.
+  expect(app).toBeDefined();
+  await act(async () => app?.unmount());
   Reflect.deleteProperty(navigator, "serviceWorker");
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();

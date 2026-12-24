@@ -16,7 +16,6 @@ export function useVoucherQueries({
   accountPickersNeeded,
   activeTab,
   isPOS,
-  posLocationId,
 }: UseVoucherQueriesProps) {
   const {
     liveAccountSearch,
@@ -39,8 +38,6 @@ export function useVoucherQueries({
     customersFetched,
     stockItems,
     locations,
-    posLocation,
-    posLocationName,
     myLocations,
     employees,
   } = useVoucherAccountQueries({
@@ -51,7 +48,6 @@ export function useVoucherQueries({
     accountPickersNeeded,
     activeTab,
     isPOS,
-    posLocationId,
   });
 
   const { data: fixedAssets = [] } = useQuery<FixedAsset[]>({
@@ -195,8 +191,6 @@ export function useVoucherQueries({
     factorySuppliersList,
     stockItems,
     locations,
-    posLocation,
-    posLocationName,
     myLocations,
     sidebarAccounts,
     sidebarAccountsError,
