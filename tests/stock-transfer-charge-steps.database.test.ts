@@ -232,10 +232,15 @@ describe("charges on a stock transfer order", () => {
         attach,
         "Stock Transfer Order not found"
       );
-      const transfer = (set: string, message: string) =>
-        o.refused(`UPDATE stock_transfer_vouchers SET ${set} WHERE id = $1`, [o.transferId], attach, message);
-      await transfer("workflow_origin = 'stock_transfer'", "This is not a charged Stock Transfer Order");
-      await transfer("inventory_applied = true", "The order changed or already has charges");
+      const transfer = (statement: string, message: string) => o.refused(statement, [o.transferId], attach, message);
+      await transfer(
+        "UPDATE stock_transfer_vouchers SET workflow_origin = 'stock_transfer' WHERE id = $1",
+        "This is not a charged Stock Transfer Order"
+      );
+      await transfer(
+        "UPDATE stock_transfer_vouchers SET inventory_applied = true WHERE id = $1",
+        "The order changed or already has charges"
+      );
       const line = (sql: string, message: string) => o.refused(sql, [o.transferId], attach, message);
       await line("DELETE FROM stock_transfer_items WHERE transfer_id = $1", "This order has no stock lines");
       await line(

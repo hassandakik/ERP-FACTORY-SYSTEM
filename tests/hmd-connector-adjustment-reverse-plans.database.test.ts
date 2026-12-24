@@ -134,19 +134,25 @@ describe("planning the reversal of a stock adjustment for the connector", () => 
       expect(
         await codeAfter("UPDATE companies SET company_type = 'supplier_partner' WHERE id = $1", [w.companyId])
       ).toBe("unsupported_workflow");
-      const voucher = (set: string) => codeAfter(`UPDATE vouchers SET ${set} WHERE id = $1`, [voucherId]);
-      expect(await voucher("deleted_at = now()")).toBe("invalid_state");
-      expect(await voucher("optional = true")).toBe("invalid_state");
-      expect(await voucher("voucher_type = 'Journal'")).toBe("invalid_state");
-      expect(await voucher("source_module = 'ERP_MANAGEMENT_REVERSAL'")).toBe("invalid_state");
-      const line = (set: string) =>
-        codeAfter(`UPDATE stock_adjustment_items SET ${set} WHERE adjustment_id = $1 AND stock_item_id = $2`, [
-          adjustmentId,
-          items[0],
-        ]);
-      expect(await line("value_moved = NULL")).toBe("unverified_valuation");
-      expect(await line("quantity = 11")).toBe("dependent_movements");
-      expect(await line("value_moved = 51")).toBe("dependent_movements");
+      const voucher = (statement: string) => codeAfter(statement, [voucherId]);
+      expect(await voucher("UPDATE vouchers SET deleted_at = now() WHERE id = $1")).toBe("invalid_state");
+      expect(await voucher("UPDATE vouchers SET optional = true WHERE id = $1")).toBe("invalid_state");
+      expect(await voucher("UPDATE vouchers SET voucher_type = 'Journal' WHERE id = $1")).toBe("invalid_state");
+      expect(await voucher("UPDATE vouchers SET source_module = 'ERP_MANAGEMENT_REVERSAL' WHERE id = $1")).toBe(
+        "invalid_state"
+      );
+      const line = (statement: string) => codeAfter(statement, [adjustmentId, items[0]]);
+      expect(
+        await line(
+          "UPDATE stock_adjustment_items SET value_moved = NULL WHERE adjustment_id = $1 AND stock_item_id = $2"
+        )
+      ).toBe("unverified_valuation");
+      expect(
+        await line("UPDATE stock_adjustment_items SET quantity = 11 WHERE adjustment_id = $1 AND stock_item_id = $2")
+      ).toBe("dependent_movements");
+      expect(
+        await line("UPDATE stock_adjustment_items SET value_moved = 51 WHERE adjustment_id = $1 AND stock_item_id = $2")
+      ).toBe("dependent_movements");
       expect(
         await codeAfter("UPDATE stock_adjustment_items SET stock_item_id = $2 WHERE adjustment_id = $1", [
           adjustmentId,

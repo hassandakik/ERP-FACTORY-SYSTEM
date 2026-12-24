@@ -116,24 +116,31 @@ describe("the payment of a closed sale", () => {
         isCreditSale: false,
         payment: { ledgerAccountId: s.cash, bankAccountId: null, customerId: null },
       });
-      const set = (id: number, column: string, value: unknown) => () =>
-        w.q(`UPDATE voucher_entries SET ${column} = $1 WHERE id = $2`, [value, id]);
+      const set = (id: number, statement: string, value: unknown) => () => w.q(statement, [value, id]);
       const notClear = "Sale has no unambiguous USD payment and revenue pair";
       const mixed = "Sale contains ambiguous financial lines";
       expect(
         await s.refusal(() => s.entry(s.sale, { ledger_account_id: s.cash, debit_amount: 1, credit_amount: 0 }))
       ).toBe(notClear);
-      expect(await s.refusal(set(s.debit, "debit_amount", 19))).toBe(notClear);
-      expect(await s.refusal(set(s.debit, "transaction_currency", "ZMW"))).toBe(notClear);
+      expect(await s.refusal(set(s.debit, "UPDATE voucher_entries SET debit_amount = $1 WHERE id = $2", 19))).toBe(
+        notClear
+      );
+      expect(
+        await s.refusal(set(s.debit, "UPDATE voucher_entries SET transaction_currency = $1 WHERE id = $2", "ZMW"))
+      ).toBe(notClear);
       const supplier = await s.insert("suppliers", {
         company_id: w.companyId,
         code: `${w.tag}P`,
         legal_name: "P",
         email: "p@example.com",
       });
-      expect(await s.refusal(set(s.credit, "supplier_id", supplier))).toBe(notClear);
+      expect(
+        await s.refusal(set(s.credit, "UPDATE voucher_entries SET supplier_id = $1 WHERE id = $2", supplier))
+      ).toBe(notClear);
       const customer = await s.insert("customers", { company_id: w.companyId, code: `${w.tag}K`, legal_name: "K" });
-      expect(await s.refusal(set(s.credit, "customer_id", customer))).toBe(mixed);
+      expect(
+        await s.refusal(set(s.credit, "UPDATE voucher_entries SET customer_id = $1 WHERE id = $2", customer))
+      ).toBe(mixed);
       await expect(readClosedPosPriceState(db, s.voucher, [{ ...s.original[0], totalSales: "19.00" }])).rejects.toThrow(
         "Original sale lines do not equal posted revenue"
       );
