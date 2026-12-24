@@ -110,6 +110,9 @@ export function QzPrinterQualification({ format, printer, other, credential, bus
     } finally { if (ownership.current) setInitializing(false); }
   }
 
+  // Read through a function: the trial changes while a print is awaited.
+  const currentTrial = () => pending.current;
+
   async function sendTest() {
     const run = current.current;
     if (!run || pending.current || error || run.samples.length >= QUALIFICATION_ORDER.length) return;
@@ -145,7 +148,7 @@ export function QzPrinterQualification({ format, printer, other, credential, bus
       const [result] = await printLabelRequests([request]);
       if (!result || result.status !== "fulfilled") throw result?.status === "rejected" ? result.reason : new Error("QZ did not acknowledge the test.");
       guard();
-      const active = pending.current;
+      const active = currentTrial();
       if (!active || active.reference !== reference || !active.submitted) throw new Error("Test submission was not confirmed.");
       updateTrial({ ...active, acknowledgeMs: performance.now() - active.started });
     } catch (cause) {

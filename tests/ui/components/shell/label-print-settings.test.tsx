@@ -33,8 +33,12 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 async function settings() {
-  const page = renderPage(<LabelPrintSettings />);
+  const page = renderPage(<LabelPrintSettings />, {
+    // The settings open only once the server confirms the signed-in Admin may change them.
+    api: (api) => api.post("/api/factory/print-settings-authorize", { authorized: true }),
+  });
   await page.user.click(screen.getByRole("button", { name: "Print Settings" }));
+  await screen.findByRole("dialog", { name: "Label Print Settings" });
   const pick = async (box: string, option: string | RegExp) => {
     await page.user.click(await screen.findByRole("combobox", { name: box }));
     await page.user.click(await screen.findByRole("option", { name: option }));
