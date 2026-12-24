@@ -5,7 +5,8 @@
  * refusal keeps the dialog open.
  */
 import { screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { clearAllToasts } from "@/hooks/use-toast";
 import { ProductionTargetDefaultsDialog } from "@/pages/factory/productiontargets/ProductionTargetDefaultsDialog";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
 import { FACTORY_AXE } from "../invoices/factoryTestKit";
@@ -53,6 +54,9 @@ const names = () =>
   screen
     .getAllByTestId(/^input-production-default-category-/)
     .map((input) => within(input.closest("tr") as HTMLElement).getAllByRole("cell")[0].firstElementChild?.textContent);
+
+// Escape goes to a message on screen before the dialog, and messages outlive a test.
+afterEach(() => clearAllToasts());
 
 describe("Fixed targets", () => {
   it("fills in the saved target, else the row's default, else the day's category without a target", async () => {
