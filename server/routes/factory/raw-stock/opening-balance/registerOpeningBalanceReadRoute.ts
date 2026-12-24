@@ -1,7 +1,7 @@
 // Extracted from ./crud.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../../lib/parseId";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
@@ -55,7 +55,7 @@ export function registerOpeningBalanceReadRoute(app: Express) {
       res.json({ ...row, remainingKg: toMoney(row.receivedKg).minus(toMoney(row.usedKg)).toFixed(3) });
     } catch (error: unknown) {
       logger.error("Error fetching opening balance record:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

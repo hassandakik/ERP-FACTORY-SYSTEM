@@ -1,6 +1,6 @@
 // Extracted from ./intercompanyNotificationRoutes.ts to keep that module under the source-size cap.
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
 import {
@@ -100,7 +100,7 @@ export function registerIntercompanyRequestRoutes(app: Express) {
 
       res.json(enriched);
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -168,7 +168,7 @@ export function registerIntercompanyRequestRoutes(app: Express) {
 
         res.json({ success: true });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

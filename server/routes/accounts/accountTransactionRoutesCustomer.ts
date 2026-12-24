@@ -1,6 +1,6 @@
 // Extracted from ./accountTransactionRoutes.ts
 import type { Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { toMoney } from "../../lib/money";
 import { eq } from "drizzle-orm";
 import { db } from "../../db";
@@ -43,7 +43,13 @@ export async function readAgentLedgerTransactionsStep1(args: {
     const projected = await projectCustomerStatementLines(companyId, owner.id, lines, rawStart, effectiveEndDate);
     return {
       done: true as const,
-      value: statementResponse(await enrichCustomerLedgerDestinations(companyId, owner.id, projected.rows.map(row => ({ ...row, entryId: row.id }))), {
+      value: statementResponse(
+        await enrichCustomerLedgerDestinations(
+          companyId,
+          owner.id,
+          projected.rows.map((row) => ({ ...row, entryId: row.id }))
+        ),
+        {
           preNetBalance: toMoney(preNetBalance).minus(projected.heldBefore).toNumber(),
           asOfDate,
           startDate: rawStart ?? null,
@@ -53,7 +59,8 @@ export async function readAgentLedgerTransactionsStep1(args: {
             ...notInLedger,
             rows: await enrichCustomerLedgerDestinations(companyId, owner.id, notInLedger.rows),
           },
-        }),
+        }
+      ),
     };
   }
   return { done: false as const };
@@ -90,28 +97,34 @@ export const handleGetAccountsCustomerIdTransactions = async (req: Request, res:
     // `notInLedger` and never added to the rows or preNetBalance.
     return await sendAgentStatementHistory(req, res, companyId, "customer", customerId, async () => {
       const window = { companyId, customerId, from: rawStart ?? null, to: effectiveEndDate };
-    const [mapped, preNetBalance, notInLedger] = await Promise.all([
-      loadCustomerLedgerLines(db, window),
-      customerLedgerNetBefore(db, companyId, customerId, rawStart),
-      loadCustomerNotInLedger(db, window),
-    ]);
+      const [mapped, preNetBalance, notInLedger] = await Promise.all([
+        loadCustomerLedgerLines(db, window),
+        customerLedgerNetBefore(db, companyId, customerId, rawStart),
+        loadCustomerNotInLedger(db, window),
+      ]);
 
-    const projected = await projectCustomerStatementLines(companyId, customerId, mapped, rawStart, effectiveEndDate);
-    return       statementResponse(await enrichCustomerLedgerDestinations(companyId, customerId, projected.rows.map(row => ({ ...row, entryId: row.id }))), {
-        preNetBalance: toMoney(preNetBalance).minus(projected.heldBefore).toNumber(),
-        asOfDate,
-        startDate: rawStart ?? null,
-        endDate: effectiveEndDate,
-        customerId,
-        notInLedger: {
-          ...notInLedger,
-          rows: await enrichCustomerLedgerDestinations(companyId, customerId, notInLedger.rows),
-        },
-      })
-    ;
-  });
-    } catch (error: unknown) {
+      const projected = await projectCustomerStatementLines(companyId, customerId, mapped, rawStart, effectiveEndDate);
+      return statementResponse(
+        await enrichCustomerLedgerDestinations(
+          companyId,
+          customerId,
+          projected.rows.map((row) => ({ ...row, entryId: row.id }))
+        ),
+        {
+          preNetBalance: toMoney(preNetBalance).minus(projected.heldBefore).toNumber(),
+          asOfDate,
+          startDate: rawStart ?? null,
+          endDate: effectiveEndDate,
+          customerId,
+          notInLedger: {
+            ...notInLedger,
+            rows: await enrichCustomerLedgerDestinations(companyId, customerId, notInLedger.rows),
+          },
+        }
+      );
+    });
+  } catch (error: unknown) {
     if (sendAgentStatementHistoryError(res, error)) return;
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 };

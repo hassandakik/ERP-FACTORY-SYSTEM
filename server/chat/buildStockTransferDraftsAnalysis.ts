@@ -1,9 +1,13 @@
 // Extracted from ./buildStockTransferDrafts.ts
+import { utcToday } from "../lib/dateUtils";
 import { db } from "../db";
 import * as schema from "@shared/schema";
 import { and, eq, isNull } from "drizzle-orm";
 import { type AIProvider, callAIWithFallback } from "./aiProviders";
-import { buildStockTransferSuggestionContext, matchLocationByName } from "../services/stock-transfer-analysis/stockTransferAnalysis";
+import {
+  buildStockTransferSuggestionContext,
+  matchLocationByName,
+} from "../services/stock-transfer-analysis/stockTransferAnalysis";
 import type { StockTransferChatDraft } from "./stockTransferDraftsTypes";
 
 /**
@@ -26,7 +30,7 @@ export async function buildStockTransferDraftsAnalysis(args: {
     .where(and(eq(schema.locations.companyId, companyId), isNull(schema.locations.deletedAt)))
     .limit(50);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = utcToday();
   const analysisPrompt = `You are a stock-transfer analysis request parser.
 User message: "${userMessage}"
 Today: ${today}
@@ -79,13 +83,10 @@ If this is not a two-location stock-transfer analysis request, respond with exac
       const dateFromObj = new Date();
       dateFromObj.setDate(dateFromObj.getDate() - (days - 1));
       const dateFrom = dateFromObj.toISOString().slice(0, 10);
-      const resolveAggressiveness = () => [
-        "conservative",
-        "normal",
-        "aggressive",
-      ].includes(parsedAnalysis.aggressiveness)
-        ? parsedAnalysis.aggressiveness
-        : "normal";
+      const resolveAggressiveness = () =>
+        ["conservative", "normal", "aggressive"].includes(parsedAnalysis.aggressiveness)
+          ? parsedAnalysis.aggressiveness
+          : "normal";
       const aggressiveness: "conservative" | "normal" | "aggressive" = resolveAggressiveness();
       const ctx = await buildStockTransferSuggestionContext(
         companyId,

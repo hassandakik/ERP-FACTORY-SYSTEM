@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { db } from "../../../../db";
 import { sendBoundedList } from "../../../../lib/sqlListPage";
 import { requireAuth } from "../../../../auth";
@@ -46,7 +46,7 @@ export function registerFactoryEmployeeCrudRoutes(app: Express) {
         count: async () => (await db.select({ n: count() }).from(employees).where(scope))[0]?.n ?? 0,
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -73,7 +73,7 @@ export function registerFactoryEmployeeCrudRoutes(app: Express) {
         currentBalance: ledgerAmounts.get(emp.id)?.currentBalance ?? "0.00",
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -134,7 +134,7 @@ export function registerFactoryEmployeeCrudRoutes(app: Express) {
 
         res.status(201).json(emp);
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -176,7 +176,7 @@ export function registerFactoryEmployeeCrudRoutes(app: Express) {
         if (!updated) return res.status(404).json({ message: "Employee not found" });
         res.json(updated);
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -203,7 +203,7 @@ export function registerFactoryEmployeeCrudRoutes(app: Express) {
         if (!deleted) return res.status(404).json({ message: "Employee not found" });
         res.json({ message: "Employee deleted successfully" });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -261,7 +261,7 @@ function registerEmployeeStatementRoute(app: Express) {
 
       res.json({ employee: emp, rows });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

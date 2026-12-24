@@ -1,6 +1,6 @@
 // Extracted from ./statement-pdf.ts
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { requireAuth } from "../../../auth";
 import { writeStatementCustomerLegalName } from "./writeStatementCustomerLegalName";
@@ -126,7 +126,7 @@ export function registerFactoryCustomerStatementPdfRoutes(app: Express) {
       const matchesParamAbsBfRunning = () => dateFromParam && Math.abs(bfRunning) > 0.005;
       if (matchesParamAbsBfRunning()) {
         const bfAbs = Math.abs(bfRunning);
-        const resolveBfSide = () => bfRunning >= 0 ? "Dr" : "Cr";
+        const resolveBfSide = () => (bfRunning >= 0 ? "Dr" : "Cr");
         const bfSide = resolveBfSide();
         const bfRowH = MIN_ROW + ROW_PAD * 2;
         ensureSpace(bfRowH);
@@ -284,7 +284,7 @@ export function registerFactoryCustomerStatementPdfRoutes(app: Express) {
       doc.end();
     } catch (error: unknown) {
       logger.error("Error exporting customer statement PDF:", { error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

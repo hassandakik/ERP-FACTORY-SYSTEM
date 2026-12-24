@@ -21,8 +21,8 @@ The check, the guide, and a module map that is tested against the real folders.
 | Done | Summary cards, print windows | 15 cards and 7 windows left on purpose | The cards left are thin wrappers around `StatCard`, a list panel and a row of small counters. The windows left print labels and receipts, which keep their own layout. |
 | Done | Number display: plain, fixed-decimal, quantity, kg and US dollar amounts | 40 copies removed | `lib/format` has `formatFixed`, `formatQuantity` and `formatKg`; `lib/moneyDisplay` has `formatUsdOrZero`. |
 | 4 | Dates, and numbers that show blanks or signs their own way | 78 in 68 files | Low to medium. Dates: some screens ignore the user's date format on purpose. Numbers: many hide zeros. Then retire `lib/formatNumber`. |
-| 5 | Error replies | 1,564 in 820 files | Medium. The browser reads some codes and messages. One route folder per PR. |
-| 6 | Server dates | 106 in 94 files | Medium. Decide per use: the user's date, the company's date, or a plain UTC stamp. |
+| 5 | Error replies | 372 in 230 files | Medium. The identical replies are done. Those left add their own text or code, which some screens read, or sit in files that must be split first. |
+| 6 | Server dates | 9 in 8 files | Low. The rest are done. Two of these files are pinned by the HMD connector audit and stay; the others must be split first. Still open for the owner: some automatic vouchers are dated by the UTC day. |
 | 7 | Company selection | 541 in 336 files | High. The shared version also looks at the URL. One route group per PR, with company-isolation tests. |
 | 8 | Money | 77 files | High. Copies differ in rounding and in how they treat bad input. One module per PR, comparing results. |
 

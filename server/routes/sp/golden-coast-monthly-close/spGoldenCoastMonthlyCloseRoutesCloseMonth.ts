@@ -5,7 +5,7 @@ import Decimal from "decimal.js";
 import { spProfitSplits } from "@shared/schema";
 import { isDeveloperForProfitCorrection } from "../shared/spProfitManualCorrections";
 import { db } from "../../../db";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { postBalancedVoucherTx } from "../../../services/accounting/centralPostingEngine";
 import {
@@ -100,7 +100,7 @@ export async function closeMonth(req: Request, res: Response): Promise<void> {
   } catch (error: unknown) {
     logger.error("Golden Coast Phase 11 monthly close failed", { error });
     if (respondKnownError(res, error)) return;
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 

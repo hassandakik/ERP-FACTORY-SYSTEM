@@ -1,13 +1,18 @@
+import { utcToday } from "../../../lib/dateUtils";
 import { sql } from "drizzle-orm";
 import { db, type DatabaseOrTransaction } from "../../../db";
-import { projectCutoverOtw,type CutoverOtwRow } from "./propertiesCutoverOtwProjection";
+import { projectCutoverOtw, type CutoverOtwRow } from "./propertiesCutoverOtwProjection";
 
 /** Tenant-specific valuation only; no parent membership widening or statement
  * details are returned. All values come from immutable enrollment, trade,
  * original manifest, revision and receipt/cancellation identities. */
-export async function readPropertiesCutoverOtw(companyId:number,asOf:string|null,executor:DatabaseOrTransaction=db){
-  const day=asOf??new Date().toISOString().slice(0,10);
-  const result=await executor.execute<CutoverOtwRow>(sql`
+export async function readPropertiesCutoverOtw(
+  companyId: number,
+  asOf: string | null,
+  executor: DatabaseOrTransaction = db
+) {
+  const day = asOf ?? utcToday();
+  const result = await executor.execute<CutoverOtwRow>(sql`
     SELECT t.id AS "tradeId",t.physical_container_id AS "containerId",
       t.source_company_id AS "sourceCompanyId",t.destination_company_id AS "destinationCompanyId",
       t.state,b.origin_kind AS "originKind",b.state AS "batchState",e.effective_date::text AS "cutoverDate",
@@ -53,5 +58,5 @@ export async function readPropertiesCutoverOtw(companyId:number,asOf:string|null
       AND t.state IN ('active','canceled')
     ORDER BY t.id
   `);
-  return projectCutoverOtw(companyId,day,result.rows);
+  return projectCutoverOtw(companyId, day, result.rows);
 }

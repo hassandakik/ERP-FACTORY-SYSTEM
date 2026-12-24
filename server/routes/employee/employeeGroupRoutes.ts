@@ -5,7 +5,7 @@
  * employeeRoutes.ts as a sub-registrar.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { and, eq } from "drizzle-orm";
 import { db } from "../../db";
 import { storage } from "../../storage";
@@ -62,7 +62,7 @@ export function registerEmployeeGroupRoutes(app: Express) {
       );
       res.json(groupsWithMembers);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -122,7 +122,7 @@ export function registerEmployeeGroupRoutes(app: Express) {
 
       res.json(await storage.getEmployeeGroupMembers(groupId, companyId, "Worker"));
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

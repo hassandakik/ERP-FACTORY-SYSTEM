@@ -3,7 +3,7 @@ import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { factoryContainers, factoryRawStock, factorySuppliers } from "@shared/schema";
 import { requireAuth } from "../../../auth";
 import { db } from "../../../db";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { isCompanyIsolationError, resolveRequestCompanyId } from "../../../services/security/requestCompanyScope";
 import { apiError } from "@shared/i18n/serverMessages";
@@ -126,7 +126,7 @@ export function registerRawStockAvailableContainerRoutes(app: Express): void {
         res.status(403).json(apiError("ROLE_FORBIDDEN"));
         return;
       }
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

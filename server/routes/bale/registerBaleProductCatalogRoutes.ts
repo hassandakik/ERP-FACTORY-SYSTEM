@@ -1,6 +1,6 @@
 // Extracted from ./baleProductRoutes.ts
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { storage } from "../../storage";
 import { requireAuth, requireNonPOS } from "../../auth";
@@ -44,7 +44,7 @@ export function registerBaleProductCatalogRoutes(app: Express) {
       const categories = await storage.getAllBaleProductCategories(companyId);
       res.json(categories);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -123,7 +123,7 @@ export function registerBaleProductCatalogRoutes(app: Express) {
       res.json(products);
     } catch (error: unknown) {
       logger.error("Error fetching bale products:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -148,7 +148,7 @@ export function registerBaleProductCatalogRoutes(app: Express) {
       res.json(product);
     } catch (error: unknown) {
       logger.error("Error fetching bale product:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -260,7 +260,7 @@ export function registerBaleProductCatalogRoutes(app: Express) {
         res.json({ success: true });
       } catch (error: unknown) {
         logger.error("Error deleting bale product:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

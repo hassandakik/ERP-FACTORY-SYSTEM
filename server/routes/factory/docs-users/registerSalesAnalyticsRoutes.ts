@@ -1,6 +1,6 @@
 // Extracted from ./analyticsRoutes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { containerSales, customers, factoryContainers, factoryPosSales } from "@shared/schema";
@@ -46,7 +46,7 @@ export function registerSalesAnalyticsRoutes(app: Express) {
 
       res.json(rows);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -95,7 +95,7 @@ export function registerSalesAnalyticsRoutes(app: Express) {
         grand: grand ?? { sales: 0, totalAmount: "0", depositAmount: "0", cashSales: "0", creditSales: "0" },
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -137,7 +137,7 @@ export function registerSalesAnalyticsRoutes(app: Express) {
 
       res.json({ rows, summary: { total, paid, outstanding: total - paid, count: rows.length } });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

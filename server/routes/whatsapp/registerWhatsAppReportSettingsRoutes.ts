@@ -1,6 +1,6 @@
 // Extracted from ./registerWhatsAppReportTriggerRoutes.ts
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { requireAuth, requireRole } from "../../auth";
 import { pool } from "../../db";
 import { z } from "zod";
@@ -73,7 +73,7 @@ export function registerWhatsAppReportSettingsRoutes(app: Express) {
         lastSentAt: row.last_sent_at ?? null,
       });
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -111,7 +111,7 @@ export function registerWhatsAppReportSettingsRoutes(app: Express) {
         );
         res.json({ message: "Saved" });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -152,7 +152,7 @@ export function registerWhatsAppReportSettingsRoutes(app: Express) {
         lastSentAt: row.last_sent_at ?? null,
       });
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -189,7 +189,7 @@ export function registerWhatsAppReportSettingsRoutes(app: Express) {
         );
         res.json({ message: "Saved" });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

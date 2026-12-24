@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { db } from "../../../../db";
 import { sendBoundedList } from "../../../../lib/sqlListPage";
 import { requireAuth } from "../../../../auth";
@@ -41,7 +41,7 @@ export function registerPosSalesReadRoutes(app: Express) {
         .orderBy(asc(ledgerAccounts.name));
       return res.json(accounts);
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 
@@ -62,7 +62,7 @@ export function registerPosSalesReadRoutes(app: Express) {
         count: async () => (await db.select({ n: count() }).from(factoryPosSales).where(scope))[0]?.n ?? 0,
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -80,7 +80,7 @@ export function registerPosSalesReadRoutes(app: Express) {
       const items = await db.select().from(factoryPosSaleItems).where(eq(factoryPosSaleItems.saleId, saleId));
       res.json({ ...sale, items });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

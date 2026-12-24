@@ -15,7 +15,7 @@ import { z } from "zod";
 
 import { requireAuth, requireRole } from "../../auth";
 import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { logger } from "../../lib/logger";
 import { perpetualReadinessReport } from "../../services/accounting/perpetualInventory/readiness";
@@ -71,7 +71,7 @@ export function registerPerpetualReadinessRoutes(app: Express) {
         res.json(await perpetualReadinessReport(companyId, effectiveFrom));
       } catch (error: unknown) {
         logger.error("Error building the perpetual inventory readiness report:", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -87,7 +87,7 @@ export function registerPerpetualReadinessRoutes(app: Express) {
         res.json(await planReadinessResolution(companyId));
       } catch (error: unknown) {
         logger.error("Error previewing the inventory readiness resolution:", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -128,7 +128,7 @@ export function registerPerpetualReadinessRoutes(app: Express) {
         const closed = closedPeriodErrorResponse(error);
         if (closed) return res.status(closed.status).json(closed.body);
         logger.error("Error applying the inventory readiness resolution:", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

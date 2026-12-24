@@ -14,7 +14,7 @@
 import { assertCompanyAccess } from "../../security/companyAccessBoundary";
 import { strictIds } from "../helpers/companyOwnership";
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { requireAuth } from "../../auth";
 import { pool } from "../../db";
 import { requireExportAccess } from "../../lib/permissionMiddleware";
@@ -167,7 +167,7 @@ function registerWhatsAppRecipientRoutes(app: Express) {
           error: err,
         });
         logger.error("[WhatsApp] send-stock-report error:", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

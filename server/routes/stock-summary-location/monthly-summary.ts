@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { eq, and } from "drizzle-orm";
 import { db } from "../../db";
@@ -203,7 +203,7 @@ export function registerLocationMonthlySummaryRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Location stock item monthly summary error:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

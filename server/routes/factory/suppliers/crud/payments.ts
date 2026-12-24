@@ -6,7 +6,7 @@
  */
 import type { Express, Request, Response } from "express";
 import { parseId, parseOptionalId } from "../../../../lib/parseId";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { getClientDate } from "../../../../lib/dateUtils";
 import { db } from "../../../../db";
@@ -34,7 +34,10 @@ import {
 } from "../../../../services/accounting/durableFinancialOperation";
 import { postFactoryVoucherTx } from "../../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { FactoryFxRateRequiredError, factoryDocumentRate } from "../../../../services/factory/factoryDocumentFxRate";
-import { retireVouchersTx, sessionRetirementActor } from "../../../../services/accounting/voucher-retirement/voucherRetirement";
+import {
+  retireVouchersTx,
+  sessionRetirementActor,
+} from "../../../../services/accounting/voucher-retirement/voucherRetirement";
 import { createSupplierPaymentInput, deleteSupplierPaymentInput } from "./paymentsHelpers";
 
 export function registerFactorySupplierPaymentRoutes(app: Express) {
@@ -67,7 +70,7 @@ export function registerFactorySupplierPaymentRoutes(app: Express) {
       res.json(payments);
     } catch (error: unknown) {
       logger.error("Error fetching supplier payments:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -260,7 +263,7 @@ export function registerFactorySupplierPaymentRoutes(app: Express) {
         res.json({ message: "Payment deleted" });
       } catch (error: unknown) {
         logger.error("Error deleting supplier payment:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

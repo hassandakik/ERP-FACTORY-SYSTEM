@@ -2,7 +2,7 @@ import type { Express, Request, Response } from "express";
 import { requireAuth } from "../../../../auth";
 import { getExportPriceVisibility } from "../../../../helpers/exportVisibility";
 import { contentDisposition } from "../../../../lib/contentDisposition";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { parseId } from "../../../../lib/parseId";
 import {
@@ -56,7 +56,7 @@ export function registerOrderPdfRoutes(app: Express) {
       res.end(buffer);
     } catch (error: unknown) {
       logger.error("Error exporting canonical order PDF:", { error });
-      if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
+      if (!res.headersSent) sendHttpError(res, error);
     }
   });
 }

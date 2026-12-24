@@ -1,7 +1,7 @@
 // Extracted from ./registerPostOffloadChargeUpdateRoute.ts
 import { parseId } from "../../../lib/parseId";
 import { parseMoneyInput } from "../../../lib/money";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
@@ -87,7 +87,7 @@ export function registerPostOffloadChargeMaintenanceRoutes(app: Express) {
         });
       } catch (error: unknown) {
         logger.error("Error undoing post-offload charge:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -148,7 +148,7 @@ export function registerPostOffloadChargeMaintenanceRoutes(app: Express) {
         });
       } catch (error: unknown) {
         logger.error("Error rebuilding legacy post-offload charge:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -170,7 +170,7 @@ export function registerPostOffloadChargeMaintenanceRoutes(app: Express) {
       res.json(logs);
     } catch (error: unknown) {
       logger.error("Error fetching duty audit log:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

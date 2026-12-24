@@ -6,7 +6,7 @@
  */
 import type { Express } from "express";
 import { z } from "zod";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { emptyBody, emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { db } from "../../db";
 import { storage } from "../../storage";
@@ -220,7 +220,7 @@ export function registerLedgerAccountDeleteRoutes(app: Express) {
 
         res.json({ deleted: deleted.length, skipped: skipped.length, skippedDetails: skipped });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

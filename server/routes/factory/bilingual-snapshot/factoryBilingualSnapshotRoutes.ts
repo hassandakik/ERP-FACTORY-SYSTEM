@@ -3,7 +3,7 @@ import type { Express, NextFunction, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { requireAuth } from "../../../auth";
 import { db } from "../../../db";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { requireActionAccess } from "../../../lib/permissionMiddleware";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
@@ -195,7 +195,7 @@ export function registerFactoryBilingualSnapshotRoutes(app: Express): void {
         return res.json(await buildFactoryBilingualSnapshotPlan(companyId));
       } catch (error) {
         logger.error("Failed to diagnose Factory bilingual snapshots", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );
@@ -251,7 +251,7 @@ export function registerFactoryBilingualSnapshotRoutes(app: Express): void {
         return res.json({ dryRun: false, ...result });
       } catch (error) {
         logger.error("Failed to backfill Factory bilingual snapshots", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );

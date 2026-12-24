@@ -4,7 +4,7 @@ import type { Express, Request, Response, RequestHandler } from "express";
 import { validateRequest } from "../../lib/validateRequest";
 import { factoryPayrollActionInput } from "./factoryPayrollWriteSchemas";
 import { logAudit } from "../helpers/auditHelpers";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { parseId, parseOptionalId } from "../../lib/parseId";
 import { checkFactoryAdmin } from "../factory/helpers/_helpers";
@@ -143,7 +143,7 @@ export function registerFactoryPayrollUndoRoutes(app: Express, requireAuth: Requ
         res.json({ message: "Payroll undone successfully", previousStatus: existing.status });
       } catch (error: unknown) {
         logger.error("Error undoing payroll", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

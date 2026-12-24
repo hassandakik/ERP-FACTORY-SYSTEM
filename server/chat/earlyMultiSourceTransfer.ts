@@ -172,7 +172,15 @@ export async function tryBuildEarlyMultiSourceTargetTransfer(
   const sourcesLabel = usableSources.map((s) => s.name).join("/");
   const draftWord = draftsPayload.length > 1 ? "drafts" : "draft";
 
-  const responseText = describeShortfall({ ctx, targetQty, missingNote, optional, draftWord, destination, sourcesLabel });
+  const responseText = describeShortfall({
+    ctx,
+    targetQty,
+    missingNote,
+    optional,
+    draftWord,
+    destination,
+    sourcesLabel,
+  });
 
   if (draftsPayload.length === 1) {
     return { response: responseText, suggestions, provider: usedProvider, stockTransferDraft: draftsPayload[0] };

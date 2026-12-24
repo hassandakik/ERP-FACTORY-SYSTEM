@@ -1,6 +1,6 @@
 // Extracted from ./spContainerRoutes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { requireSpCompany } from "../spHelpers";
@@ -13,7 +13,10 @@ import { supplierService } from "../../suppliers/supplierService";
 import { buildSpContainerExcelImport, SP_CONTAINER_EXCEL_IMPORT_PARSE_PATH } from "@shared/spContainerExcelImport";
 import { isFreshStartOtwCompany, validateSpExcelImport } from "./spContainerRoutesValidateSpExcelImport";
 import { validateRequest } from "../../../lib/validateRequest";
-import { parseSpContainerExcelInput, validateSpContainerImportInput } from "../request-schemas/spContainerRequestSchemas";
+import {
+  parseSpContainerExcelInput,
+  validateSpContainerImportInput,
+} from "../request-schemas/spContainerRequestSchemas";
 import { registerSpContainerListRoutes } from "./registerSpContainerListRoutes";
 import { registerSpContainerCreateRoutes } from "./registerSpContainerCreateRoutes";
 
@@ -70,7 +73,7 @@ export function registerSpContainerImportValidateRoutes(app: Express) {
         res.json({ fileName: req.file.originalname, rowCount: rawData.length, freshStartOtwSource, containers });
       } catch (error: unknown) {
         logger.error("SP container Excel import parse failed", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -88,7 +91,7 @@ export function registerSpContainerImportValidateRoutes(app: Express) {
         const freshStartOtw = await isFreshStartOtwCompany(companyId);
         res.json(await validateSpExcelImport(companyId, req.body, db, true, freshStartOtw));
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

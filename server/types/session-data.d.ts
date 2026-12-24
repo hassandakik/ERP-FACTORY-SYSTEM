@@ -38,6 +38,15 @@ declare module "express-session" {
       enrollmentSecret?: string;
     };
     /**
+     * An authenticator being set up from My Settings
+     * (server/routes/auth/twoFactorAccountRoutes.ts): the sealed secret
+     * offered, until the first code from the app confirms it.
+     */
+    twoFactorSetup?: {
+      secret: string;
+      startedAt: number;
+    };
+    /**
      * Named security permissions cached on the session by
      * hydrateSessionNamedPermissions, together with the company they were
      * loaded for. Both are written by that function and read by every named

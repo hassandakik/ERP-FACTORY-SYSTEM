@@ -5,6 +5,7 @@
  * purchase-order object regardless of layout or column names. Extracted from
  * chatService.ts; behaviour is unchanged.
  */
+import { utcToday } from "../lib/dateUtils";
 import { logger } from "../lib/logger";
 import { getSelectedAIProvider, getAvailableProviders, callAIWithFallback } from "./aiProviders";
 
@@ -28,7 +29,7 @@ export async function extractPOFromText(rawText: string): Promise<ExtractedPurch
   const available = getAvailableProviders();
   if (!available.length) return null;
 
-  const today = new Date().toISOString().split("T")[0];
+  const today = utcToday();
   const systemPrompt = `You are a data extraction assistant. Extract purchase order data from the provided text and return ONLY valid JSON with no markdown, no explanation.
 
 Required JSON structure:

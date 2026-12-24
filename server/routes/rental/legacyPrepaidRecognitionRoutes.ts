@@ -16,7 +16,7 @@ import { requireAuth, requireRole } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { applyReviewedPlanInput } from "./rentalWriteRouteSchemas";
 import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import {
   LegacyPrepaidRefusal,
@@ -43,7 +43,7 @@ export function registerLegacyPrepaidRecognitionRoutes(
       res.json(await planLegacyPrepaidRecognition(companyId, module, shopExpenseAccountName));
     } catch (error: unknown) {
       logger.error(`GET ${planRoute} error`, { error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -75,7 +75,7 @@ export function registerLegacyPrepaidRecognitionRoutes(
         const closed = closedPeriodErrorResponse(error);
         if (closed) return res.status(closed.status).json(closed.body);
         logger.error(`POST ${applyRoute} error`, { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

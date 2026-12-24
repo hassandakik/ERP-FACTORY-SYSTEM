@@ -1,7 +1,7 @@
 // Extracted from ./recalculate.ts
 import type { Request, Response } from "express";
 import { requireSessionUserId } from "../../../../lib/sessionUser";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { db } from "../../../../db";
 import { checkFactoryAdmin } from "../../helpers/_helpers";
@@ -229,7 +229,7 @@ export async function recalculateOpeningBalanceUsedKg(req: Request, res: Respons
     });
   } catch (error: unknown) {
     logger.error("Error recalculating raw stock used:", { error: error });
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 

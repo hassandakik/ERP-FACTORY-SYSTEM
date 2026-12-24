@@ -10,7 +10,7 @@ import { requireFactoryReportReadAccess } from "../../../services/security/facto
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { parseId } from "../../../lib/parseId";
 import { db } from "../../../db";
@@ -212,7 +212,7 @@ export function registerFactoryMixBatchReadRoutes(app: Express) {
       res.json(enriched.map((row) => maskMixCosts(row, reportAccess.visibility.costs)));
     } catch (error: unknown) {
       logger.error("Error fetching mix batches:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -233,7 +233,7 @@ export function registerFactoryMixBatchReadRoutes(app: Express) {
       res.json(result.rows);
     } catch (error: unknown) {
       logger.error("Error fetching historical mix batch cost sources:", { error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -260,7 +260,7 @@ export function registerFactoryMixBatchReadRoutes(app: Express) {
       res.json(maskMixCosts({ ...batch, remainingKg }, reportAccess.visibility.costs));
     } catch (error: unknown) {
       logger.error("Error fetching mix batch:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

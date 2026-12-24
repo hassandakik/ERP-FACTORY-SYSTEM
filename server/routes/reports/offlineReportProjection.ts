@@ -1,6 +1,6 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { hasCompanyFeaturePermissions } from "../../lib/permissionMiddleware";
 import { retailAllowedLocationIds } from "../pos/retailLocationAccess";
 import { getPosTransferScopes, isStockTransferVoucherType } from "../../services/pos/posDaybookTransferAccess";
@@ -104,7 +104,7 @@ export async function posDaybookProjection(req: Request, res: Response) {
 export function sendContextError(res: Response, error: unknown) {
   if (error instanceof ActiveCompanyPermissionContextError)
     return res.status(error.status).json({ message: error.message, code: error.code });
-  return res.status(500).json({ message: getErrorMessage(error) });
+  return sendHttpError(res, error);
 }
 
 export async function voucherHistoryHandler(req: Request, res: Response) {

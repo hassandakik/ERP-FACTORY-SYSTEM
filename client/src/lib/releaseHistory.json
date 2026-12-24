@@ -1,6 +1,6 @@
 [
   {
-    "version": "3.43.0",
+    "version": "3.44.0",
     "date": "2026-12-24",
     "changes": [
       "Factory Intelligence pages open with one clear figure, a short explanation and progress to the goal, with fewer large cards, ranked bars and tables in tabs.",
@@ -8,6 +8,25 @@
       "Today is compared with the last working day at the same time, and pay and expenses count only up to now.",
       "Profit and break-even say when factory expenses are missing, and owners can choose the expense accounts in one step.",
       "Smart Production Planning covers all companies you can open until you choose some, and breakdowns nobody records are no longer shown as empty charts."
+    ]
+  },
+  {
+    "version": "3.43.0",
+    "date": "2026-12-23",
+    "changes": [
+      "My Settings has a Two-step sign-in card: set up an authenticator app, make new recovery codes, or turn it off, each after confirming your password.",
+      "Admins can reset another user's two-step sign-in from Settings → Users when they lose their phone.",
+      "Turning two-step sign-in off, making new recovery codes and an admin reset each send an account security alert."
+    ]
+  },
+  {
+    "version": "3.42.4",
+    "date": "2026-12-24",
+    "changes": [
+      "Failed Factory requests now give a clear reason: a duplicate or a closed accounting period is named as such, instead of a generic server error.",
+      "Offline work is retried by itself when the database was only busy.",
+      "Failed requests in the rest of the system now give a clear reason too: a duplicate or a closed accounting period is named as such, instead of a generic server error.",
+      "Employee advance repayments, own-account freight payments, shipping container rows, AI stock transfers and the Factory daybook now use your local date for today, so late-evening or early-morning work no longer lands on the wrong day."
     ]
   },
   {

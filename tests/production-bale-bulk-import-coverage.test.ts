@@ -77,13 +77,13 @@ describe("PATCH /api/production-bales/bulk-status", () => {
       ]);
     }));
 
-  it("answers 500 when the id list cannot be cast", () =>
+  it("answers 400 when the id list cannot be cast", () =>
     withFactoryWorld(async (w) => {
       await w.q(`SAVEPOINT bulk_cast`);
       const res = await w.agent.patch("/api/production-bales/bulk-status").send({ ids: ["abc"], status: "SOLD" });
       await w.q(`ROLLBACK TO SAVEPOINT bulk_cast`);
-      // parseInt("abc") is NaN; Postgres rejects it and the handler reports a 500.
-      expect(res.status).toBe(500);
+      // parseInt("abc") is NaN; Postgres rejects it as bad input, not a server fault.
+      expect(res.status).toBe(400);
     }));
 });
 

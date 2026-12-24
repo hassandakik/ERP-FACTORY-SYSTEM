@@ -1,6 +1,6 @@
 // Extracted from ./silent-transfer.ts
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { inventoryQuantity, subtractInventoryValues, toInventoryDecimal } from "../../lib/inventoryMath";
 import { parseMoneyInput } from "../../lib/money";
 import { logger } from "../../lib/logger";
@@ -40,7 +40,7 @@ export function registerSilentTransferUploadRoutes(app: Express) {
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       res.send(buffer);
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -172,7 +172,7 @@ export function registerSilentTransferUploadRoutes(app: Express) {
         });
       } catch (err: unknown) {
         logger.error("Silent transfer parse error:", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

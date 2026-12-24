@@ -6,7 +6,7 @@
  */
 import { hasRolePermissionIgnoringCase } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
@@ -89,7 +89,7 @@ export function registerFactoryEmployeeRecalculateRoutes(app: Express) {
         res.json({ updated: results.length, employees: results });
       } catch (error: unknown) {
         logger.error("Error recalculating employee balances:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -131,7 +131,7 @@ export function registerFactoryEmployeeRecalculateRoutes(app: Express) {
         });
       } catch (error: unknown) {
         logger.error("Error recalculating employee balance:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

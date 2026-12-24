@@ -1,6 +1,6 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { type Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
@@ -59,7 +59,7 @@ export function registerPosShiftRoutes(app: Express): void {
       const shift = await storage.getCurrentShift(userId, locationId);
       res.json(shift || null);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -87,7 +87,7 @@ export function registerPosShiftRoutes(app: Express): void {
       }
       res.json(shifts);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -113,7 +113,7 @@ export function registerPosShiftRoutes(app: Express): void {
 
       res.json(shift);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -191,7 +191,7 @@ export function registerPosShiftRoutes(app: Express): void {
 
       res.json(shift);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -235,7 +235,7 @@ export function registerPosShiftRoutes(app: Express): void {
       });
       res.json(closedShift);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

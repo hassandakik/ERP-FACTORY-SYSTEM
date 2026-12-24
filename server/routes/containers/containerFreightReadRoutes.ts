@@ -1,7 +1,7 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { activeLinkedReceipt } from "../../services/intercompany/activeLinkedReceipt";
 import { parseId } from "../../lib/parseId";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import type { Express } from "express";
 import { db } from "../../db";
@@ -211,7 +211,7 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
       res.json(buildPoLinkedEditItemsResponse());
     } catch (error: unknown) {
       logger.error("Get PO error:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

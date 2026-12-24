@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { sendBoundedList } from "../../../lib/sqlListPage";
 import { db } from "../../../db";
@@ -105,7 +105,7 @@ export function registerFactoryCustomerCrudRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Error fetching factory customers:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

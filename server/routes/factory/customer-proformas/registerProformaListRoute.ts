@@ -3,7 +3,7 @@ import { requireFactoryReportReadAccess } from "../../../services/security/facto
 // Extracted from ./proformas.ts
 import type { Express, Request, Response } from "express";
 import { parseOptionalId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { resultRows } from "../../../lib/queryResult";
 import { db } from "../../../db";
@@ -204,7 +204,7 @@ export function registerProformaListRoute(app: Express) {
       );
     } catch (error: unknown) {
       logger.error("Error fetching customer proformas:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

@@ -6,7 +6,7 @@
  */
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../../lib/parseId";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { db, type DbTransaction } from "../../../../db";
 import { requireAuth } from "../../../../auth";
@@ -74,7 +74,7 @@ function registerOpeningBalanceUpdateRoute(app: Express) {
         res.json({ message: "Opening balance deleted. Linked bales remain intact." });
       } catch (error: unknown) {
         logger.error("Error deleting opening balance:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

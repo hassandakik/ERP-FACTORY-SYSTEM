@@ -7,7 +7,7 @@
  * used for mix-batch and bale-export routes; behaviour is unchanged.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { and, desc, eq, count } from "drizzle-orm";
 import { db } from "../../../db";
 import { sendBoundedList } from "../../../lib/sqlListPage";
@@ -94,7 +94,7 @@ export function registerFactoryFxRatesRoutes(app: Express) {
           )[0]?.n ?? 0,
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -115,7 +115,7 @@ export function registerFactoryFxRatesRoutes(app: Express) {
         res.status(404).json({ message: getErrorMessage(err) });
       }
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -228,7 +228,7 @@ export function registerFactoryFxRatesRoutes(app: Express) {
         if (!result) return res.status(404).json({ message: "Rate not found or already removed" });
         return res.json({ ok: true, ...result });
       } catch (error: unknown) {
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );
@@ -253,7 +253,7 @@ export function registerFactoryFxRatesRoutes(app: Express) {
         );
         res.json({ ok: true, ...result });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

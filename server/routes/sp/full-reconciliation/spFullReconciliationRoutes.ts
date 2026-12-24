@@ -1,6 +1,6 @@
 import type { Express, Request, Response } from "express";
 import { requireAuth, requireRole } from "../../../auth";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { requireSpCompany } from "../spHelpers";
 import { buildFullReconciliation } from "./buildFullReconciliation";
 
@@ -20,7 +20,7 @@ export function registerSpFullReconciliationRoutes(app: Express): void {
         if (!companyId) return;
         res.json(await buildFullReconciliation(companyId));
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -54,7 +54,7 @@ export function registerSpFullReconciliationRoutes(app: Express): void {
         res.setHeader("Content-Disposition", `attachment; filename=sp-reconciliation-${companyId}.csv`);
         res.send(csv);
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

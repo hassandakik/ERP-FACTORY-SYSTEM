@@ -39,9 +39,6 @@ vi.mock("../server/db", () => ({
   },
 }));
 vi.mock("../server/lib/logger", () => ({ logger: { error: vi.fn() } }));
-vi.mock("../server/lib/httpHandlers", () => ({
-  getErrorMessage: (error: Error) => error.message,
-}));
 vi.mock("drizzle-orm", () => ({
   eq: (field: unknown, value: unknown) => ({ field, value }),
   and: (...clauses: unknown[]) => clauses,

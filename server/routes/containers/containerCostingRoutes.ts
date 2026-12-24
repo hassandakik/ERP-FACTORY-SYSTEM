@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { emptyQuery, idParams, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import type { Express } from "express";
 import { db } from "../../db";
@@ -110,7 +110,7 @@ export function registerContainerCostingRoutes(app: Express) {
         res.json({ preview });
       } catch (error: unknown) {
         logger.error("Error in container price-import preview:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -194,7 +194,7 @@ export function registerContainerCostingRoutes(app: Express) {
         res.json({ success: true, updated });
       } catch (error: unknown) {
         logger.error("Error in container price-import apply:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

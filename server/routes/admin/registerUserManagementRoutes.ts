@@ -1,7 +1,7 @@
 // Extracted from ./userManagementRoutes.ts to keep that module under the source-size cap.
 import { customFinancialFields, canSeeStockCost } from "@shared/customFinancialFields";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import type { Express, Response } from "express";
 import { db } from "../../db";
 import { storage } from "../../storage";
@@ -109,7 +109,7 @@ export function registerUserManagementRoutes(app: Express) {
         withEntriesCount: accountsWithUsage.filter((a) => a.usageCount > 0).length,
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -136,7 +136,7 @@ export function registerUserManagementRoutes(app: Express) {
       const pageKeys = await storage.getErpUserPageAccess(companyId, req.params.userId);
       res.json({ pageKeys });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -181,7 +181,7 @@ export function registerUserManagementRoutes(app: Express) {
         if (!assigned) return res.status(404).json({ message: "User is not assigned to this company" });
         res.json({ message: "Page access updated", pageKeys });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -200,7 +200,7 @@ export function registerUserManagementRoutes(app: Express) {
       const fields = await storage.getErpUserHiddenCostFields(req.params.userId);
       res.json({ hiddenCostFields: fields });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -238,7 +238,7 @@ export function registerUserManagementRoutes(app: Express) {
         if (!assigned) return res.status(404).json({ message: "User is not assigned to this company" });
         res.json({ message: "ERP cost field restrictions updated", hiddenCostFields });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -251,7 +251,7 @@ export function registerUserManagementRoutes(app: Express) {
       if (!companyId || !role || !userId) return res.status(400).json({ message: "No company or role selected" });
       await sendMyErpPages(res, companyId, role, userId);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

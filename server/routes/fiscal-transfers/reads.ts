@@ -6,7 +6,7 @@
  */
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
@@ -80,7 +80,7 @@ async function listStockTransfers(req: Request, res: Response) {
 
     res.json(result);
   } catch (error: unknown) {
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 
@@ -135,7 +135,7 @@ export function registerStockTransferReadRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("[Stock Transfer GET] Error:", { error: getErrorMessage(error) });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

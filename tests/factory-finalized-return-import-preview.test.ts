@@ -25,9 +25,6 @@ vi.mock("../server/auth", () => ({
 }));
 vi.mock("../server/db", () => ({ db: { execute: h.execute } }));
 vi.mock("../server/lib/logger", () => ({ logger: { error: vi.fn() } }));
-vi.mock("../server/lib/httpHandlers", () => ({
-  getErrorMessage: (error: unknown) => (error instanceof Error ? error.message : String(error)),
-}));
 
 import { registerFinalizedReturnImportPreview } from "../server/routes/factory/customer-orders/bale-scanning/finalized-return-import-preview";
 import type { Request, Response } from "express";

@@ -1,5 +1,5 @@
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
 import { sql } from "drizzle-orm";
@@ -38,7 +38,7 @@ export function registerSpAliasRoutes(app: Express) {
       `);
       res.json(resultRows(rows));
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -61,7 +61,7 @@ export function registerSpAliasRoutes(app: Express) {
     } catch (error: unknown) {
       if ((error as { code?: string }).code === "23505")
         return res.status(400).json({ message: "Alias code already exists for this company" });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -78,7 +78,7 @@ export function registerSpAliasRoutes(app: Express) {
         );
         res.json({ ok: true });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

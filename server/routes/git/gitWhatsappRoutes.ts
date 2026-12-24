@@ -4,8 +4,9 @@
  * Registered by ./index.ts in the same order as the original single file;
  * Express resolves first-match, so that order is behaviour.
  */
+import { utcToday } from "../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireAuth, requireRole } from "../../auth";
 import { z } from "zod";
@@ -48,7 +49,7 @@ export function registerGitWhatsappRoutes(app: Express) {
         waEnabled: main?.enabled ?? false,
       });
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -64,7 +65,7 @@ export function registerGitWhatsappRoutes(app: Express) {
         await updateContainersWaSettings(String(groupChatId), Boolean(scheduleEnabled), Number(scheduleHour));
         res.json({ ok: true });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -94,7 +95,7 @@ export function registerGitWhatsappRoutes(app: Express) {
           return res.status(400).json({ message: "WhatsApp sending is disabled." });
         }
 
-        const today = new Date().toISOString().substring(0, 10);
+        const today = utcToday();
 
         const prepareImage = async () => {
           let buffer: Buffer;
@@ -158,7 +159,7 @@ export function registerGitWhatsappRoutes(app: Express) {
         res.json({ ok: true, message: "Sent to WhatsApp group." });
       } catch (err: unknown) {
         logger.error("[ContainersWA] send error:", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

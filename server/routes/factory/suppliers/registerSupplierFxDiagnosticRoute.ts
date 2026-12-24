@@ -1,6 +1,6 @@
 // Extracted from ./fxDiagnosticRoutes.ts
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { and, eq, ne } from "drizzle-orm";
 import { db } from "../../../db";
@@ -89,25 +89,25 @@ export function registerSupplierFxDiagnosticRoute(app: Express) {
         let commissionsScanned = 0;
         const updateUnresolved = () => {
           for (const c of nonUsdContainers) {
-          containersScanned++;
-          const { looksSet } = resolveStoredFxRate(c.currencyCode, c.fxRateToUsd, c.fxRateConfirmed);
-          if (!looksSet) {
-            unresolved.push({
-              source: "container",
-              id: c.id,
-              containerId: c.id,
-              containerNumber: c.containerNumber,
-              supplierId: c.supplierId,
-              supplierName: c.supplierId ? supplierNameById.get(c.supplierId) || null : null,
-              status: c.status,
-              currencyCode: c.currencyCode,
-              storedFxRateToUsd: c.fxRateToUsd,
-              fxRateConfirmed: !!c.fxRateConfirmed,
-              amountNative: c.ratePerKg && c.totalKg ? String(lineAmount(c.ratePerKg, c.totalKg).toNumber()) : null,
-              description: `Container ${c.containerNumber}`,
-            });
+            containersScanned++;
+            const { looksSet } = resolveStoredFxRate(c.currencyCode, c.fxRateToUsd, c.fxRateConfirmed);
+            if (!looksSet) {
+              unresolved.push({
+                source: "container",
+                id: c.id,
+                containerId: c.id,
+                containerNumber: c.containerNumber,
+                supplierId: c.supplierId,
+                supplierName: c.supplierId ? supplierNameById.get(c.supplierId) || null : null,
+                status: c.status,
+                currencyCode: c.currencyCode,
+                storedFxRateToUsd: c.fxRateToUsd,
+                fxRateConfirmed: !!c.fxRateConfirmed,
+                amountNative: c.ratePerKg && c.totalKg ? String(lineAmount(c.ratePerKg, c.totalKg).toNumber()) : null,
+                description: `Container ${c.containerNumber}`,
+              });
+            }
           }
-        }
         };
         updateUnresolved();
 
@@ -195,7 +195,7 @@ export function registerSupplierFxDiagnosticRoute(app: Express) {
         });
       } catch (error: unknown) {
         logger.error("Error running factory FX diagnostic:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

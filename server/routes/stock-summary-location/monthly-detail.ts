@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { eq, and, or, isNull, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { MoneyDecimal, toMoney } from "../../lib/money";
@@ -119,7 +119,7 @@ export function registerLocationMonthlyDetailRoutes(app: Express) {
       for (const r of transferRows) {
         const qty = toMoney(r.qty);
         const val = toMoney(r.totalAmount);
-        const resolveRate = () => qty.greaterThan(0) ? val.dividedBy(qty).toNumber() : 0;
+        const resolveRate = () => (qty.greaterThan(0) ? val.dividedBy(qty).toNumber() : 0);
         const entry = {
           date: r.date,
           reference: r.ref,
@@ -165,9 +165,9 @@ export function registerLocationMonthlyDetailRoutes(app: Express) {
           value: val.toNumber(),
         });
         const entry = resolveEntry();
-        const matchesAdjustmentProductionSignedQty = () => r.adjustmentType === "Production" || signedQty.greaterThan(0);
-        if (matchesAdjustmentProductionSignedQty())
-          inTx.push({ ...entry, type: `Adjustment (${r.adjustmentType})` });
+        const matchesAdjustmentProductionSignedQty = () =>
+          r.adjustmentType === "Production" || signedQty.greaterThan(0);
+        if (matchesAdjustmentProductionSignedQty()) inTx.push({ ...entry, type: `Adjustment (${r.adjustmentType})` });
         else outTx.push({ ...entry, type: `Adjustment (${r.adjustmentType})` });
       }
       // ── Credit / Debit Notes ─────────────────────────────────────────────────
@@ -210,7 +210,7 @@ export function registerLocationMonthlyDetailRoutes(app: Express) {
       ) => new Date(a.date).getTime() - new Date(b.date).getTime();
       res.json({ inTransactions: inTx.sort(byDate), outTransactions: outTx.sort(byDate) });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

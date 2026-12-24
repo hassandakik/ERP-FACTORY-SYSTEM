@@ -41,6 +41,7 @@
  * (ledgerBalancesByCode). The report lists factory invoices that carry no
  * ledger journal. It is read-only: a difference is shown, never posted.
  */
+import { utcToday } from "../../../lib/dateUtils";
 import type Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 
@@ -129,11 +130,11 @@ async function goodsInTransitAsOf(executor: DatabaseOrTransaction, companyId: nu
 export async function reconcilePerpetualInventory(
   executor: DatabaseOrTransaction,
   companyId: number,
-  asOf: string = new Date().toISOString().slice(0, 10)
+  asOf: string = utcToday()
 ): Promise<PerpetualInventoryReconciliation> {
   const cutover = await getInventoryCutover(executor, companyId);
   const supplierPartner = await isSupplierPartnerCompany(executor, companyId);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = utcToday();
   const factory = await factoryStockValuation(executor, companyId);
   const factoryHistorical = asOf < today;
   const factoryBasis = factoryHistorical

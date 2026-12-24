@@ -1,5 +1,5 @@
 import { parseId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../db";
@@ -105,7 +105,7 @@ function registerRawStockReceiptEditRoutes(app: Express) {
         res.json({ success: true });
       } catch (error: unknown) {
         logger.error("Error deleting batch source:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -165,7 +165,7 @@ function registerRawStockReceiptEditRoutes(app: Express) {
         res.json({ success: true });
       } catch (error: unknown) {
         logger.error("Error deleting raw stock receipt:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -212,7 +212,7 @@ function registerRawStockReceiptEditRoutes(app: Express) {
         res.json({ success: true });
       } catch (error: unknown) {
         logger.error("Error updating raw stock receipt:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -259,7 +259,7 @@ function registerRawStockReceiptEditRoutes(app: Express) {
       res.json(enriched);
     } catch (error: unknown) {
       logger.error("Error fetching factory raw stock by container:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

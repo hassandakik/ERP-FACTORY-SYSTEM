@@ -32,7 +32,8 @@ export async function getTwoFactorEnrollment(userId: string, pool?: StorePool): 
  * Saves a first confirmed enrolment and its recovery codes, in one transaction.
  * False when the account already has one: a second sign-in that started
  * setting up at the same time must not replace the authenticator (and the
- * recovery codes) the first one just saved. Resetting is the admin script.
+ * recovery codes) the first one just saved. Removing it is DELETE /api/auth/2fa
+ * (the user) or DELETE /api/admin/users/:userId/two-factor (an admin).
  */
 export async function saveTwoFactorEnrollment(
   input: { userId: string; secretCiphertext: string; confirmedStep: number; recoveryCodeHashes: string[] },
@@ -104,4 +105,52 @@ export async function resetTwoFactor(userId: string, pool?: StorePool): Promise<
   await db.query(`DELETE FROM user_two_factor_recovery_codes WHERE user_id = $1`, [userId]);
   const { rowCount } = await db.query(`DELETE FROM user_two_factor WHERE user_id = $1`, [userId]);
   return (rowCount ?? 0) > 0;
+}
+
+export interface TwoFactorStatus {
+  enabledAt: Date;
+  recoveryCodesRemaining: number;
+}
+
+/** When the account set up its authenticator, and how many recovery codes are left; null when none. */
+export async function getTwoFactorStatus(userId: string, pool?: StorePool): Promise<TwoFactorStatus | null> {
+  const { rows } = await (pool ?? (await appPool())).query<{ enabled_at: Date; remaining: string }>(
+    `SELECT t.enabled_at,
+            (SELECT count(*) FROM user_two_factor_recovery_codes c WHERE c.user_id = t.user_id AND c.used_at IS NULL)
+              AS remaining
+       FROM user_two_factor t WHERE t.user_id = $1`,
+    [userId]
+  );
+  return rows[0] ? { enabledAt: rows[0].enabled_at, recoveryCodesRemaining: Number(rows[0].remaining) } : null;
+}
+
+/**
+ * Replaces every recovery code of an enrolled account in one transaction, so
+ * the old set stops working at the moment the new one is saved. False when
+ * the account has no authenticator (it was removed meanwhile).
+ */
+export async function replaceRecoveryCodes(userId: string, codeHashes: string[], pool?: StorePool): Promise<boolean> {
+  const client = await (pool ?? (await appPool())).connect();
+  try {
+    await client.query("BEGIN");
+    const enrolled = await client.query(`SELECT 1 FROM user_two_factor WHERE user_id = $1 FOR UPDATE`, [userId]);
+    if ((enrolled.rowCount ?? 0) !== 1) {
+      await client.query("ROLLBACK");
+      return false;
+    }
+    await client.query(`DELETE FROM user_two_factor_recovery_codes WHERE user_id = $1`, [userId]);
+    for (const hash of codeHashes) {
+      await client.query(`INSERT INTO user_two_factor_recovery_codes (user_id, code_hash) VALUES ($1, $2)`, [
+        userId,
+        hash,
+      ]);
+    }
+    await client.query("COMMIT");
+    return true;
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
 }

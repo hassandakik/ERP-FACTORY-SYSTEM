@@ -1,6 +1,6 @@
 // Extracted from ./invoicing.ts
 import type { Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { parseId } from "../../../lib/parseId";
 import { sql, eq, and } from "drizzle-orm";
@@ -155,6 +155,6 @@ export async function handleGetDispatchBatchInvoicePreview(req: Request, res: Re
       canGenerate: parseInt(totals?.totalBales || "0") > 0 && loadingRides.length === 0,
     });
   } catch (err: unknown) {
-    res.status(500).json({ message: getErrorMessage(err) });
+    sendHttpError(res, err);
   }
 }

@@ -1,4 +1,5 @@
 // Extracted from ./buildSmartTransferPreview.ts
+import { utcToday } from "../../lib/dateUtils";
 import { and, eq, gte, inArray, isNull, lte } from "drizzle-orm";
 import { db } from "../../db";
 import { inventory, salesItems, stockItems, vouchers } from "@shared/schema";
@@ -27,7 +28,7 @@ export async function loadSmartTransferPreviewInputs(
 
   const includeOtw = options.includeOtw !== false;
   const targetCoverageDays = Math.min(180, Math.max(1, wholeNonNegative(options.targetCoverageDays ?? 21)));
-  const asOfDate = options.asOfDate ?? new Date().toISOString().slice(0, 10);
+  const asOfDate = options.asOfDate ?? utcToday();
   const stockGroupIds = uniquePositiveIds(options.stockGroupIds);
   const categoryIds = uniquePositiveIds(options.categoryIds);
 

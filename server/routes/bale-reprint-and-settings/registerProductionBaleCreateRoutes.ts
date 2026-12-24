@@ -1,6 +1,6 @@
 // Extracted from ./registerProductionBaleFinalizeRoutes.ts
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { storage } from "../../storage";
 import { requireAuth, requireNonPOS } from "../../auth";
@@ -71,7 +71,7 @@ export function registerProductionBaleCreateRoutes(app: Express) {
       res.json({ barcode });
     } catch (error: unknown) {
       logger.error("Error generating barcode:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -127,7 +127,7 @@ export function registerProductionBaleCreateRoutes(app: Express) {
       res.json({ dataUrl });
     } catch (error: unknown) {
       logger.error("Error generating barcode:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -157,7 +157,7 @@ export function registerProductionBaleCreateRoutes(app: Express) {
       res.send(png);
     } catch (error: unknown) {
       logger.error("Error generating barcode image:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -179,7 +179,7 @@ export function registerProductionBaleCreateRoutes(app: Express) {
         res.json({ success: true });
       } catch (error: unknown) {
         logger.error("Error deleting production bale:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

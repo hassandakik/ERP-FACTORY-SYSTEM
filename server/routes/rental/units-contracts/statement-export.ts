@@ -8,7 +8,7 @@ import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financi
  */
 import type { RentalRoutesContext } from "./_helpers";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { buildSafeFilename, contentDisposition } from "../../../lib/contentDisposition";
 import type ExcelJS from "exceljs";
@@ -173,7 +173,7 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
       for (const row of ledger) {
         const resolveIsFutureRow = () => row.year > nowYear || (row.year === nowYear && row.month > nowMonth);
         const isFutureRow = resolveIsFutureRow();
-        const resolveExp = () => isFutureRow ? 0 : fmtNum(row.expectedAmount);
+        const resolveExp = () => (isFutureRow ? 0 : fmtNum(row.expectedAmount));
         const exp = resolveExp();
         const paid = fmtNum(row.paidAmount);
         const out = exp - paid;
@@ -193,7 +193,7 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
         r.getCell(3).alignment = { horizontal: "right" };
         r.getCell(4).numFmt = moneyFmt;
         r.getCell(4).alignment = { horizontal: "right" };
-        const resolveArgb = () => out > 0 ? "FFCC0000" : out < 0 ? "FF006600" : "FF666666";
+        const resolveArgb = () => (out > 0 ? "FFCC0000" : out < 0 ? "FF006600" : "FF666666");
         r.getCell(4).font = { ...bodyFont, color: { argb: resolveArgb() } };
         r.getCell(5).font = { ...bodyFont, color: { argb: "FF666666" } };
         r.height = 15;
@@ -272,7 +272,7 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
       res.end(xlsBuffer);
     } catch (e: unknown) {
       logger.error(`${tag} statement export:`, { error: e });
-      if (!res.headersSent) res.status(500).json({ message: getErrorMessage(e) });
+      if (!res.headersSent) sendHttpError(res, e);
     }
   });
 }

@@ -1,6 +1,6 @@
 // Extracted from ./accountStatementRoutes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { assertValidPdfBuffer, validateStatementDateRange } from "../../lib/accountStatementExportSafety";
 import { and, desc, eq, isNotNull, type SQL } from "drizzle-orm";
@@ -69,7 +69,7 @@ export function registerAccountDeletedVoucherRoutes(app: Express) {
 
       res.json(results);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }
@@ -124,7 +124,7 @@ export function registerAccountStatementPdfRoutes(app: Express) {
         return;
       }
       logger.error("Statement PDF error:", { error: err });
-      if (!res.headersSent) res.status(500).json({ message: getErrorMessage(err) });
+      if (!res.headersSent) sendHttpError(res, err);
     }
   });
 }

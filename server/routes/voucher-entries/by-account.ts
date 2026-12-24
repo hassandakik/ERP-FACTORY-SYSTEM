@@ -6,7 +6,7 @@ import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";
+import { errorStatus, getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { requireAuth, requireNonPOS, requireRole } from "../../auth";
 import { vouchers, voucherEntries, ledgerAccounts, customers } from "@shared/schema";
@@ -119,7 +119,7 @@ export function registerVoucherEntryByAccountRoutes(app: Express) {
         hasPreviousPage: page > 1 && totalPages > 0,
       });
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 

@@ -1,5 +1,5 @@
 // Extracted from ./orderPricingRoutes.ts to keep that module under the source-size cap.
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { parseId } from "../../../../lib/parseId";
 import type { Request, Response } from "express";
@@ -48,7 +48,7 @@ export function pricingErrorResponse(res: Response, error: unknown, label: strin
   if (error instanceof PostingValidationError)
     return res.status(400).json({ message: error.message, code: error.code });
   logger.error(label, { error: error });
-  return res.status(500).json({ message: getErrorMessage(error) });
+  return sendHttpError(res, error);
 }
 
 /** A new price for a bale when it is positive and differs from the current one. */
@@ -82,8 +82,11 @@ export async function repriceOrderTx(
   if (orderBales.length === 0 && articleCode === undefined) throw new PricingHttpError(400, emptyMessage);
   const selected = articleCode === undefined ? orderBales : orderBales.filter((b) => b.articleCode === articleCode);
   const dispatch = await dispatchPricingScopeTx(tx, companyId, orderId);
-  const locked = dispatch && (dispatch.locked || order.invoiceNumber ||
-    !["DRAFT", "LOADING", "PENDING_VERIFICATION", "VERIFIED"].includes(order.status));
+  const locked =
+    dispatch &&
+    (dispatch.locked ||
+      order.invoiceNumber ||
+      !["DRAFT", "LOADING", "PENDING_VERIFICATION", "VERIFIED"].includes(order.status));
   const editable = locked ? [] : selected.filter((b) => !dispatch?.postedPrices.has(b.baleId));
   const skippedPosted = selected.length - editable.length;
   if (dispatch && editable.length === 0) return { repriced: 0, skippedPosted };

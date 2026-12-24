@@ -134,22 +134,31 @@ export function translateDatabaseError(error: unknown): HttpError | null {
   }
 }
 
+/** A deadlock, serialization failure or lock timeout: nothing was saved, and the same request can succeed later. */
+export function isTemporaryDatabaseError(error: unknown): boolean {
+  const code = databaseErrorLike(error)?.code;
+  return code === "40001" || code === "40P01" || code === "55P03";
+}
+
 /** The part of an Express response that `sendHttpError` writes to. */
 export interface HttpErrorResponse {
   status(code: number): { json(body: unknown): unknown };
 }
 
+/**
+ * Answers a failed request: the status and code an HttpError carries, 409 with
+ * its code for a closed period, a plain message for a database refusal, and 500
+ * for anything else. A temporary database error answers 503, not 409, because
+ * the offline queue retries 5xx by itself but holds a 409 for a person.
+ */
 export function sendHttpError(response: HttpErrorResponse, error: unknown): void {
-  if (error instanceof HttpError) {
-    response.status(error.statusCode).json(httpErrorBody(error));
-    return;
-  }
-
-  const translated = translateDatabaseError(error);
+  const known = error instanceof HttpError || closedPeriodErrorResponse(error);
+  const translated = known ? null : translateDatabaseError(error);
   if (translated) {
-    response.status(translated.statusCode).json({ message: translated.message });
+    const status = isTemporaryDatabaseError(error) ? 503 : translated.statusCode;
+    response.status(status).json({ message: translated.message });
     return;
   }
 
-  response.status(500).json({ message: getErrorMessage(error) });
+  response.status(errorStatus(error)).json(errorBody(error));
 }

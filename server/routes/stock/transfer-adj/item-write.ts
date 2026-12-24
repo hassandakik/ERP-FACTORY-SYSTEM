@@ -11,7 +11,7 @@ import { offlineEdgeText } from "../../../i18n/offlineEdgeMessages";
 import { isPhase9LanPrimary } from "../../../edge/posOutbox";
 import { pcLocalEntryMode } from "../../../offline/pcLocal/pcCapture";
 import type { Express, Request } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { storage } from "../../../storage";
 import { requireAuth, requireNonPOS } from "../../../auth";
@@ -242,5 +242,5 @@ function readStockItemScope(req: HttpRequest) {
 function sendItemUpdateError(res: import("express").Response, error: unknown) {
   if (error instanceof RequestRefusal) return res.status(error.status).json(error.body);
   if (sendStockItemEditRefusal(res, error)) return;
-  res.status(500).json({ message: getErrorMessage(error) });
+  sendHttpError(res, error);
 }

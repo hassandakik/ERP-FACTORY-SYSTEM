@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response, RequestHandler } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { eq } from "drizzle-orm";
 import { db } from "../../db";
 import { parseId } from "../../lib/parseId";
@@ -68,7 +68,7 @@ export function registerContainerLoadedItemCrudRoutes(app: Express, requireAuth:
         .where(eq(supplierContainerLoadedItems.containerId, containerId));
       res.json(await withStockItemNames(companyId, items));
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -102,7 +102,7 @@ export function registerContainerLoadedItemCrudRoutes(app: Express, requireAuth:
           .returning();
         res.json(item);
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -137,7 +137,7 @@ export function registerContainerLoadedItemCrudRoutes(app: Express, requireAuth:
           .returning();
         res.json(updated);
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -162,7 +162,7 @@ export function registerContainerLoadedItemCrudRoutes(app: Express, requireAuth:
         await db.delete(supplierContainerLoadedItems).where(eq(supplierContainerLoadedItems.id, itemId));
         res.json({ success: true });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

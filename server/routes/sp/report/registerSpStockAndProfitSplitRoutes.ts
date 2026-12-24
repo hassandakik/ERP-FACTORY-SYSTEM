@@ -1,6 +1,6 @@
 // Extracted from ./spReportRoutes.ts
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { sql, eq, asc, desc } from "drizzle-orm";
@@ -82,7 +82,7 @@ export function registerSpStockAndProfitSplitRoutes(app: Express) {
 
       res.json(result);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -172,7 +172,7 @@ export function registerSpStockAndProfitSplitRoutes(app: Express) {
 
       res.json({ rows, paymentsTotal, remainingPayable: payableBalance });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -191,7 +191,7 @@ export function registerSpStockAndProfitSplitRoutes(app: Express) {
 
       res.json(splits);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -238,7 +238,7 @@ export function registerSpStockAndProfitSplitRoutes(app: Express) {
         if ((error as { code?: string }).code === "23505") {
           return res.status(400).json({ message: `Profit split for ${req.body.periodMonth} already exists` });
         }
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

@@ -1,6 +1,6 @@
 // Extracted from ./registerIntercompanyRequestRoutes.ts
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import {
@@ -84,7 +84,7 @@ export function registerIntercompanyApprovalRoutes(app: Express) {
 
       res.json(enriched);
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -153,10 +153,9 @@ export function registerIntercompanyApprovalRoutes(app: Express) {
           .where(eq(ledgerAccounts.id, link.destLedgerAccountId));
         // Use provided description or fall back to "Received from [CR] into [DR]"
         const matchesCustomDescription = () => customDescription && customDescription.trim();
-        const resolvedDescription =
-          matchesCustomDescription()
-            ? customDescription.trim()
-            : `Received from ${crAccount?.name ?? "IC account"} into ${chosenAccount.name}`;
+        const resolvedDescription = matchesCustomDescription()
+          ? customDescription.trim()
+          : `Received from ${crAccount?.name ?? "IC account"} into ${chosenAccount.name}`;
 
         const destCompanyId = link.destCompanyId;
         const approvedAt = new Date();
@@ -220,7 +219,7 @@ export function registerIntercompanyApprovalRoutes(app: Express) {
           return res.status(409).json({ message: "This request has already been processed by another user." });
         }
         logger.error("[IC approve]", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

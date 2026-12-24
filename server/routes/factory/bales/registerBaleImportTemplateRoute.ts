@@ -1,6 +1,6 @@
 // Extracted from ./balesImportRoutes.ts
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { requireAuth } from "../../../auth";
 
@@ -39,7 +39,7 @@ export function registerBaleImportTemplateRoute(app: Express) {
       res.send(csv);
     } catch (error: unknown) {
       logger.error("Error generating template:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

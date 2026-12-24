@@ -1,6 +1,6 @@
 // Extracted from ./rentalPaymentsAccrualRoutes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
 import { logger } from "../../lib/logger";
 import { getCompanyId, type RentalModule } from "./shared";
@@ -12,10 +12,7 @@ import { createPaymentInput, rentalActionInput } from "./rentalWriteRouteSchemas
 import { and, eq, isNull } from "drizzle-orm";
 import { ledgerAccounts, propertyContracts, propertyUnits } from "@shared/schema";
 import { getClientDate } from "../../lib/dateUtils";
-import {
-  PROPERTIES_RENT_CASH_CODE,
-  propertiesRentCashboxSetupValues,
-} from "../../services/rental/rentalCashboxPolicy";
+import { PROPERTIES_RENT_CASH_CODE, propertiesRentCashboxSetupValues } from "../../services/rental/rentalCashboxPolicy";
 
 /** The signed-in user, as the actor of an audited rental posting (phase 19 B). */
 export function requestActor(req: Request): { userId: string; username: string } {
@@ -68,7 +65,7 @@ function sendCreatePaymentError(res: Response, e: unknown, tag: string) {
   if ([400, 409].includes((e as { status?: number }).status ?? 0))
     return res.status((e as { status: number }).status).json({ message: getErrorMessage(e) });
   logger.error(`${tag} payments:`, { error: e });
-  return res.status(500).json({ message: getErrorMessage(e) });
+  return sendHttpError(res, e);
 }
 
 export function registerRentalPaymentRoutes(
@@ -163,7 +160,8 @@ export function registerRentalPaymentRoutes(
         }
         if (!contract) return res.status(404).json({ message: "Contract not found" });
         // A Properties reference must not create a second receipt or payment for Factory rent.
-        const hasRecordInternalFactoryLease = () => module === "PROPERTIES" && isSharedPayment && contract.module === "FACTORY" && contract.isInternal;
+        const hasRecordInternalFactoryLease = () =>
+          module === "PROPERTIES" && isSharedPayment && contract.module === "FACTORY" && contract.isInternal;
         if (hasRecordInternalFactoryLease()) {
           return res.status(403).json({ message: "Record internal Factory lease payments in Factory Rentals." });
         }

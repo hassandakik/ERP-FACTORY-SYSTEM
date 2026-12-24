@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -83,7 +83,7 @@ export function registerFactoryCustomerProformaTransferRoutes(app: Express) {
         res.json({ ...updated, targetCustomerName: targetCustomer.legalName });
       } catch (error: unknown) {
         logger.error("Error transferring proforma:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -114,7 +114,7 @@ export function registerFactoryCustomerProformaTransferRoutes(app: Express) {
           .returning();
         res.json(updated);
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

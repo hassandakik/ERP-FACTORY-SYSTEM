@@ -1,6 +1,6 @@
 import { Express } from "express";
 import type { Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -117,7 +117,7 @@ export function registerProductionPlannerRoutes(app: Express) {
       });
     } catch (e: unknown) {
       logger.error("[ProductionPlanner] GET error:", { error: getErrorMessage(e) });
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 
@@ -165,7 +165,7 @@ export function registerProductionPlannerRoutes(app: Express) {
         res.json({ message: "Plan saved successfully" });
       } catch (e: unknown) {
         logger.error("[ProductionPlanner] POST error:", { error: getErrorMessage(e) });
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -214,7 +214,7 @@ export function registerProductionPlannerRoutes(app: Express) {
       });
     } catch (e: unknown) {
       logger.error("[ProductionPlanner] copy-previous error:", { error: getErrorMessage(e) });
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 
@@ -250,7 +250,7 @@ export function registerProductionPlannerRoutes(app: Express) {
       res.json(map);
     } catch (e: unknown) {
       logger.error("[ProductionPlanner] worker-targets error:", { error: getErrorMessage(e) });
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 
@@ -278,7 +278,7 @@ export function registerProductionPlannerRoutes(app: Express) {
 
         res.json({ message: "Plan deleted" });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );

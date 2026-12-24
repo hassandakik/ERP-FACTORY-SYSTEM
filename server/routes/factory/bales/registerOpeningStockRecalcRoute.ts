@@ -1,6 +1,6 @@
 // Extracted from ./balesImportRoutes.ts
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db, type DatabaseOrTransaction } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -113,7 +113,7 @@ export function registerOpeningStockRecalcRoute(app: Express) {
         res.json(stats);
       } catch (error: unknown) {
         logger.error("Error recalculating opening stock:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

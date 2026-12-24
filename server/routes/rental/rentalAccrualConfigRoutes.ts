@@ -1,9 +1,10 @@
+import { utcToday } from "../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
 import {
   RentalAutoTransferScopeError,
   runWithAutoTransferCounterparties,
 } from "../../services/rental/autoTransferScope";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import {
   HADI_HISTORICAL_ACCRUAL_GUARD,
   isHadiProtectedRentMonth,
@@ -132,7 +133,7 @@ function registerRentalAccrualReversalRoutes(
           const { voucher: v } = await postErpVoucherTx(tx, {
             companyId,
             voucherType: "Journal",
-            voucherDate: new Date().toISOString().slice(0, 10),
+            voucherDate: utcToday(),
             description: narration,
             lines: [
               { ledgerAccountId: liabilityAccountId, debit: amount, narration },
@@ -155,7 +156,7 @@ function registerRentalAccrualReversalRoutes(
         res.json({ ok: true, reversalVoucherId });
       } catch (e: unknown) {
         logger.error(`${tag} reverse-accrual:`, { error: e });
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -202,7 +203,7 @@ function registerRentalAccrualReversalRoutes(
 
       res.json(enriched);
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 
@@ -271,7 +272,7 @@ function registerRentalAccrualReversalRoutes(
         res.status(201).json(created);
       } catch (e: unknown) {
         if (e instanceof RentalAutoTransferScopeError) return res.status(e.status).json({ message: e.message });
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );

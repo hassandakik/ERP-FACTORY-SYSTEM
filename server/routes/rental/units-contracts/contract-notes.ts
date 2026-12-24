@@ -6,7 +6,7 @@
  */
 import type { RentalRoutesContext } from "./_helpers";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { getCompanyId } from "../shared";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -47,7 +47,7 @@ export function registerRentalContractNoteRoutes(app: Express, ctx: RentalRoutes
           .where(eq(propertyContracts.id, id));
         res.json({ ok: true });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -82,7 +82,7 @@ export function registerRentalContractNoteRoutes(app: Express, ctx: RentalRoutes
           .where(eq(propertyContracts.id, id));
         res.json({ ok: true });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );

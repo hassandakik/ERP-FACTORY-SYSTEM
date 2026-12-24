@@ -1,3 +1,4 @@
+import { utcToday } from "../../lib/dateUtils";
 import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { and, eq, inArray, isNull } from "drizzle-orm";
@@ -108,7 +109,7 @@ export async function planAdjustmentReverseDetailed(
   request: AdjustmentReverseRequest,
   lock = false
 ) {
-  if (request.businessDate !== new Date().toISOString().slice(0, 10)) {
+  if (request.businessDate !== utcToday()) {
     return { status: "blocked" as const, code: "invalid_period" as const };
   }
   const tx = asTransaction(context);

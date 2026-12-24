@@ -6,7 +6,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
 import { getClientDate } from "../../lib/dateUtils";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { enforcePosCapabilityScope } from "../../middleware/posCapabilityScope";
 import { enforcePosOperationalPermissionScope } from "../../middleware/posOperationalPermissionScope";
@@ -172,7 +172,7 @@ async function sendPosInvoiceFast(req: Request, res: Response): Promise<void> {
       return;
     }
     const resolveVoucherClient = () => voucher.voucherDate ?? getClientDate(req);
-    const dateStr = (resolveVoucherClient()).replace(/[^0-9-]/g, "");
+    const dateStr = resolveVoucherClient().replace(/[^0-9-]/g, "");
     let customerName: string | null = null;
     if (voucher.isCreditSale) {
       const [customerEntry] = await db
@@ -226,7 +226,7 @@ async function sendPosInvoiceFast(req: Request, res: Response): Promise<void> {
     res.json({ success: true, deliveryMode: result.mode, deliveryStatus: "accepted" });
   } catch (error: unknown) {
     logger.error("[WA fast invoice] failed", { error });
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 

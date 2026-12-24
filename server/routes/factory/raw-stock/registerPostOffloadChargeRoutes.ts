@@ -2,7 +2,7 @@ import { chargeAccounting, loadChargeContainer } from "./postOffloadChargeChecks
 // Extracted from ./rawStockContainerRoutes.ts to keep that module under the source-size cap.
 import { parseId } from "../../../lib/parseId";
 import { toMoney } from "../../../lib/money";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../db";
@@ -175,7 +175,7 @@ export function registerPostOffloadChargeRoutes(app: Express) {
         });
       } catch (error: unknown) {
         logger.error("Error adding post-offload charges:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -203,7 +203,7 @@ export function registerPostOffloadChargeRoutes(app: Express) {
       res.json(rows);
     } catch (error: unknown) {
       logger.error("Error fetching post-offload charge history:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

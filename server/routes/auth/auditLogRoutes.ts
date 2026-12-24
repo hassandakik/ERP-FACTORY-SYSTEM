@@ -4,7 +4,7 @@ import type { Express } from "express";
 
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireExportAccess } from "../../lib/permissionMiddleware";
 import { auditLog, companies, factoryUserProfiles, stockTransferRevisionItems, users } from "@shared/schema";
@@ -210,7 +210,7 @@ export function registerAuthAuditLogRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Error fetching audit logs:", { error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

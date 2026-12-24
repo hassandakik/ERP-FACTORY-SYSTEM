@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { storage } from "../../../storage";
 import { requireAuth } from "../../../auth";
 import {} from "@shared/schema";
@@ -46,7 +46,7 @@ export function registerStockItemHistoryRoutes(app: Express) {
 
       res.json(transactions);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -90,7 +90,7 @@ export function registerStockItemHistoryRoutes(app: Express) {
         inventoryLocations,
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -123,7 +123,7 @@ export function registerStockItemHistoryRoutes(app: Express) {
 
       res.json(voucherHistory);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

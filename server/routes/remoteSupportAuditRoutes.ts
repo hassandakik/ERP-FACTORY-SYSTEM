@@ -4,7 +4,7 @@ import { and, desc, eq, gte, lte, or, sql } from "drizzle-orm";
 import { auditLog } from "@shared/schema";
 import { requireAuth } from "../auth";
 import { db } from "../db";
-import { getErrorMessage } from "../lib/httpHandlers";
+import { sendHttpError } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
 import { requireActionAccess } from "../lib/permissionMiddleware";
 import { getSessionCompanyId } from "../lib/requestContext";
@@ -87,7 +87,7 @@ export function registerRemoteSupportAuditRoutes(app: Express): void {
       });
     } catch (error) {
       logger.error("[RemoteSupport] failed to fetch permanent audit history", { error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

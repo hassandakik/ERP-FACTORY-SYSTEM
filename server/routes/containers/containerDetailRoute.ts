@@ -3,7 +3,7 @@ import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { RequestHandler } from "express";
 import type { Container } from "@shared/schema";
 import { parseId } from "../../lib/parseId";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { storage } from "../../storage";
 import { testCutoverTarget } from "../../services/intercompany/propertiesTestCutoverAuthority";
 import { hasIntercompanyTradesTable } from "../../lib/intercompanyTradeAvailability";
@@ -165,17 +165,19 @@ export const getContainerDetail: RequestHandler = async (req, res, next) => {
       container: visibleContainer(container, pos, evidence, destinationView),
       pos: posWithItems,
       charges,
-        // Only ordinary, own-company, prepared USD receipts get this
-        // precondition. The server verifies it again while holding write locks.
-        ...(process.env.OFFLINE_BROWSER_SYNC_ENABLED === "1" && !trade && !destinationView &&
-          hasRolePermission(req.session.currentRole, "system.admin")
-            ? { offlineReceivingFingerprint: browserReceivingFingerprint(companyId, container, posWithItems, charges) }
-            : {}),
+      // Only ordinary, own-company, prepared USD receipts get this
+      // precondition. The server verifies it again while holding write locks.
+      ...(process.env.OFFLINE_BROWSER_SYNC_ENABLED === "1" &&
+      !trade &&
+      !destinationView &&
+      hasRolePermission(req.session.currentRole, "system.admin")
+        ? { offlineReceivingFingerprint: browserReceivingFingerprint(companyId, container, posWithItems, charges) }
+        : {}),
 
       offloadId,
       ...(trade ? { linkedTrade: linkedTradeView(trade, evidence, destinationView) } : {}),
     });
   } catch (error: unknown) {
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 };

@@ -16,7 +16,7 @@ import { isPhase9LanPrimary } from "../../../edge/posOutbox";
 import { capturePhase9StockItemCreateTx, nextPhase9LanStockItemIdTx } from "../../../edge/stockOutbox";
 import { stockItemCreateEvidence } from "../../../services/inventory/stockItemLifecycleCapture";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { storage } from "../../../storage";
 import { masterDataDbErrorResponse } from "../../../lib/masterDataDbError";
@@ -169,7 +169,7 @@ async function listStockItems(req: Request, res: Response) {
       totalPages: Math.ceil(total / pageSizeNum),
     });
   } catch (error: unknown) {
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 

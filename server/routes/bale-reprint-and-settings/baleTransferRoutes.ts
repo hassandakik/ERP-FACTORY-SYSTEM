@@ -6,7 +6,7 @@
  * unchanged.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { sendBoundedList } from "../../lib/sqlListPage";
 import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
@@ -64,7 +64,7 @@ export function registerBaleTransferRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Error fetching bale transfers:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -99,7 +99,7 @@ export function registerBaleTransferRoutes(app: Express) {
         res.json({ success: true, transfer: updated });
       } catch (error: unknown) {
         logger.error("Error completing bale transfer:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -144,7 +144,7 @@ export function registerBaleTransferRoutes(app: Express) {
         res.json({ success: true });
       } catch (error: unknown) {
         logger.error("Error deleting bale transfer:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -197,7 +197,7 @@ export function registerBaleTransferRoutes(app: Express) {
 
         res.json({ success: true });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
