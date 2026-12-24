@@ -20,9 +20,9 @@ import { inArray, sql } from "drizzle-orm";
 import { inventoryNegativeLayers } from "@shared/schema";
 import type { DbTransaction } from "../../../db";
 import { QTY_DP, provisionalLayerRate, type AdjustInventoryResult } from "../../../inventoryHelperCreateNegativeLayer";
+import { writeInventoryBalances } from "../../../inventoryHelperHelpers";
 import { consumeNegativeLayers } from "../../../inventoryHelperReceiptOutcome";
 import { logger } from "../../../lib/logger";
-import { resultRows } from "../../../lib/queryResult";
 import type { LockedInventoryRow } from "../../../storage/inventoryRowLock";
 import { leavesNoShortage, warnResolvedLayers } from "../clearResolvedNegativeLayers";
 import {
@@ -130,26 +130,7 @@ export class InventoryBatch {
       throw new Error("inventory-batch-unmoved-placeholder");
     }
     if (moved.length === 0) return;
-    const balances = moved.map(({ id, quantity, average_rate, total_value }) => ({
-      id,
-      quantity,
-      average_rate,
-      total_value,
-    }));
-    const written = await this.tx.execute(sql`
-      UPDATE inventory AS i
-      SET quantity     = b.quantity,
-          average_rate = b.average_rate,
-          total_value  = b.total_value,
-          last_updated = NOW()
-      FROM jsonb_to_recordset(${JSON.stringify(balances)}::jsonb)
-        AS b(id int, quantity numeric, average_rate numeric, total_value numeric)
-      WHERE i.id = b.id AND i.company_id = ${this.companyId}
-      RETURNING i.id
-    `);
-    if (resultRows(written).length !== moved.length) {
-      throw new Error("inventory-batch-row-not-written");
-    }
+    await writeInventoryBalances(this.tx, this.companyId, moved);
   }
 
   private layersOf(key: StockRowKey): BatchLayer[] {

@@ -1,17 +1,12 @@
 /** Locks the stock rows a document moves and starts its inventory batch. */
 import { asc } from "drizzle-orm";
 
-import { inventory, inventoryNegativeLayers } from "@shared/schema";
+import { inventoryNegativeLayers } from "@shared/schema";
 import type { DbTransaction } from "../../../db";
+import { createEmptyInventoryRows } from "../../../inventoryHelperHelpers";
 import { lockInventoryRows } from "../../../storage/inventoryRowLock";
 import { InventoryBatch, type BatchLayer, type BatchRow } from "./inventoryBatch";
-import {
-  sortedStockRowKeys,
-  statementChunks,
-  stockRowKey,
-  stockRowKeyCondition,
-  type StockRowKey,
-} from "./stockRowKeys";
+import { sortedStockRowKeys, stockRowKey, stockRowKeyCondition, type StockRowKey } from "./stockRowKeys";
 
 /**
  * Locks the rows a document moves and their shortage layers.
@@ -33,7 +28,7 @@ export async function openInventoryBatchTx(
 
   const missing = ordered.filter((key) => !rows.has(stockRowKey(key.locationId, key.stockItemId)));
   if (createMissing && missing.length > 0) {
-    for (const placeholder of await insertPlaceholderRows(tx, companyId, missing)) {
+    for (const placeholder of await createEmptyInventoryRows(tx, companyId, missing)) {
       rows.set(stockRowKey(placeholder.locationId, placeholder.stockItemId), {
         id: placeholder.id,
         quantity: "0",
@@ -52,19 +47,6 @@ export async function openInventoryBatchTx(
     );
   }
   return new InventoryBatch(tx, companyId, rows, await lockNegativeLayers(tx, ordered));
-}
-
-async function insertPlaceholderRows(tx: DbTransaction, companyId: number, keys: readonly StockRowKey[]) {
-  const created = [];
-  for (const chunk of statementChunks(keys)) {
-    const inserted = await tx
-      .insert(inventory)
-      .values(chunk.map(({ locationId, stockItemId }) => ({ companyId, locationId, stockItemId })))
-      .onConflictDoNothing({ target: [inventory.locationId, inventory.stockItemId] })
-      .returning({ id: inventory.id, locationId: inventory.locationId, stockItemId: inventory.stockItemId });
-    created.push(...inserted);
-  }
-  return created;
 }
 
 async function lockNegativeLayers(tx: DbTransaction, keys: readonly StockRowKey[]): Promise<Map<string, BatchLayer[]>> {

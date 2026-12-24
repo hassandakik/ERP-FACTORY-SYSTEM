@@ -1,10 +1,13 @@
 // Extracted from ./inventoryHelper.ts
 import type Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
+import { inventory } from "@shared/schema";
+import type { DbTransaction } from "./db";
 import { logger } from "./lib/logger";
-import { firstRow } from "./lib/queryResult";
+import { firstRow, resultRows } from "./lib/queryResult";
 import { createNegativeLayer, type InventoryRow, type TxOrDb } from "./inventoryHelperCreateNegativeLayer";
 import { planExactReversal, type ExactReversalResult } from "./services/inventory/stock-batch/inventoryMovementPlan";
+import { statementChunks, type StockRowKey } from "./services/inventory/stock-batch/stockRowKeys";
 export type { ExactReversalResult } from "./services/inventory/stock-batch/inventoryMovementPlan";
 
 /**
@@ -72,4 +75,46 @@ export async function reverseInventoryByExactValue(
   `);
 
   return plan.result;
+}
+
+/** Claims stock rows that do not exist yet, empty. A row another document created first is left to it. */
+export async function createEmptyInventoryRows(tx: DbTransaction, companyId: number, keys: readonly StockRowKey[]) {
+  const created = [];
+  for (const chunk of statementChunks(keys)) {
+    const inserted = await tx
+      .insert(inventory)
+      .values(chunk.map(({ locationId, stockItemId }) => ({ companyId, locationId, stockItemId })))
+      .onConflictDoNothing({ target: [inventory.locationId, inventory.stockItemId] })
+      .returning({ id: inventory.id, locationId: inventory.locationId, stockItemId: inventory.stockItemId });
+    created.push(...inserted);
+  }
+  return created;
+}
+
+/** Writes the balances an inventory batch planned for rows it holds locked, all of them or none. */
+export async function writeInventoryBalances(
+  tx: DbTransaction,
+  companyId: number,
+  rows: readonly InventoryRow[]
+): Promise<void> {
+  const balances = rows.map(({ id, quantity, average_rate, total_value }) => ({
+    id,
+    quantity,
+    average_rate,
+    total_value,
+  }));
+  const written = await tx.execute(sql`
+    UPDATE inventory AS i
+    SET quantity     = b.quantity,
+        average_rate = b.average_rate,
+        total_value  = b.total_value,
+        last_updated = NOW()
+    FROM jsonb_to_recordset(${JSON.stringify(balances)}::jsonb)
+      AS b(id int, quantity numeric, average_rate numeric, total_value numeric)
+    WHERE i.id = b.id AND i.company_id = ${companyId}
+    RETURNING i.id
+  `);
+  if (resultRows(written).length !== rows.length) {
+    throw new Error("inventory-batch-row-not-written");
+  }
 }

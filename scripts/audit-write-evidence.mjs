@@ -46,7 +46,6 @@ const STOCK_BALANCE_HELPER_MODULES = new Set([
   "server/services/inventory/creditNoteInventory.ts",
   // The batched form of adjustInventory. Its callers are measured through
   // openInventoryBatchTx above.
-  "server/services/inventory/stock-batch/inventoryBatch.ts",
   "server/services/inventory/stock-batch/openInventoryBatch.ts",
   // The named non-movement balance operations (valuation overwrite, stock-item
   // merge and unmerge). They change rows without moving units; the overwrite
