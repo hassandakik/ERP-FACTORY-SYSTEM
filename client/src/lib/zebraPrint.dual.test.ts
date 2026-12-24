@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { webcrypto } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { isAllowedQzMessage, listPrinters, printLabelPdf, setPrintMode, validateDualPrinters } from "./zebraPrint";
+import { isAllowedQzMessage, listPrinters, printLabelPdf, printLabelPdfs, setPrintMode, validateDualPrinters } from "./zebraPrint";
 
 /** Just enough IndexedDB to hold the one workstation credential. */
 function credentialStore(credential: unknown) {
@@ -109,6 +109,48 @@ describe("QZ SHA256-to-RSA signature flow", () => {
       expect(await webcrypto.subtle.verify("RSASSA-PKCS1-v1_5", verifyKey, bytes, Buffer.from(digest))).toBe(true);
     }
   });
+  it("reuses recent discovery, keeps the same connection, and refreshes on an explicit scan", async () => {
+    const { qz } = fakeQz();
+    Object.assign(window, { qz });
+    await validateDualPrinters(["HP", "Zebra"], true);
+    await validateDualPrinters(["HP", "Zebra"], true);
+    expect(qz.printers.find).toHaveBeenCalledTimes(1);
+    expect(qz.websocket.connect).toHaveBeenCalledTimes(1);
+    await validateDualPrinters(["HP", "Zebra"]);
+    expect(qz.printers.find).toHaveBeenCalledTimes(2);
+    await qz.websocket.disconnect();
+    await validateDualPrinters(["HP", "Zebra"], true);
+    expect(qz.printers.find).toHaveBeenCalledTimes(3);
+  });
+
+  it("overlaps signed paper and sticker submissions without losing either authorization", async () => {
+    const { qz, signed } = fakeQz();
+    Object.assign(window, { qz });
+    const originalPrint = qz.print.getMockImplementation()!;
+    let releasePaper!: () => void;
+    qz.print.mockImplementationOnce(async (config, data) => {
+      await new Promise<void>(resolve => { releasePaper = resolve; });
+      await originalPrint(config, data);
+    }).mockImplementationOnce(async (config, data) => {
+      await originalPrint(config, data);
+      throw new Error("sticker failed after submission");
+    });
+    let finished = false;
+    const running = printLabelPdfs([
+      { printer: "HP", format: "A4", pdf: "JVBERi0=" },
+      { printer: "Zebra", format: "sticker", pdf: "JVBERi0y" },
+    ]).then(result => { finished = true; return result; });
+    await vi.waitFor(() => expect(qz.print).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(signed).toHaveLength(1));
+    expect(finished).toBe(false);
+    releasePaper();
+    const result = await running;
+    expect(result.map(item => item.status)).toEqual(["fulfilled", "rejected"]);
+    expect(signed).toHaveLength(2);
+    for (const { digest, signature } of signed)
+      expect(await webcrypto.subtle.verify("RSASSA-PKCS1-v1_5", verifyKey, Buffer.from(signature, "base64"), Buffer.from(digest))).toBe(true);
+  });
+
 });
 
 describe("QZ label printing refusals", () => {
