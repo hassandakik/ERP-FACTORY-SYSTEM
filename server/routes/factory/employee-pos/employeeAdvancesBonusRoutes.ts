@@ -20,6 +20,7 @@ import { registerEmployeeBonusRoutes } from "./registerEmployeeBonusRoutes";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 // The handlers parse ids with parseInt and amounts with parseMoneyInput and
 // answer their own 400s for missing fields, so those stay optional here.
@@ -59,7 +60,7 @@ export function registerEmployeeAdvancesBonusRoutes(app: Express) {
     validateRequest(createWorkerBonusInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.currentCompanyId || req.session.factoryCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
         const { workerId, bonusDate, amount, notes } = req.body;
         if (!workerId || !bonusDate || !amount)
@@ -92,7 +93,7 @@ export function registerEmployeeAdvancesBonusRoutes(app: Express) {
     validateRequest(payWorkerBonusInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.currentCompanyId || req.session.factoryCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
         const { cashAccountId, paidDate } = req.body;
         if (!cashAccountId) return res.status(400).json({ message: "cashAccountId required" });
@@ -182,7 +183,7 @@ export function registerEmployeeAdvancesBonusRoutes(app: Express) {
     validateRequest(deleteWorkerBonusInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.currentCompanyId || req.session.factoryCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
         const id = parseInt(req.params.id);
 
