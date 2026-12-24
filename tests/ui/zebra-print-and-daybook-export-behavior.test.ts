@@ -101,6 +101,21 @@ describe("QZ Tray printing", () => {
     await expect(zebra.listPrinters()).rejects.toThrow(message);
   });
 
+  it("gives up on a script that never answers, and tries again next time", async () => {
+    vi.useFakeTimers();
+    try {
+      const failed = expect(zebra.listPrinters()).rejects.toThrow("QZ Tray library timed out");
+      await vi.advanceTimersByTimeAsync(8000);
+      await failed;
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(document.head.querySelector("script")).toBeNull();
+
+    onScript("load");
+    await expect(zebra.listPrinters()).resolves.toEqual(["ZD420", "Office"]);
+  });
+
   it("connects a closed socket, and explains a connection failure", async () => {
     const qz = fakeQz(false);
     (window as QzWindow).qz = qz;

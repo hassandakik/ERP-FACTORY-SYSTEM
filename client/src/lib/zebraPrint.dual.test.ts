@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { webcrypto } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { listPrinters, printLabelPdf, setPrintMode, validateDualPrinters } from "./zebraPrint";
+import { isAllowedQzMessage, listPrinters, printLabelPdf, setPrintMode, validateDualPrinters } from "./zebraPrint";
 
 /** Just enough IndexedDB to hold the one workstation credential. */
 function credentialStore(credential: unknown) {
@@ -108,5 +108,43 @@ describe("QZ SHA256-to-RSA signature flow", () => {
       const bytes = Buffer.from(signature, "base64");
       expect(await webcrypto.subtle.verify("RSASSA-PKCS1-v1_5", verifyKey, bytes, Buffer.from(digest))).toBe(true);
     }
+  });
+});
+
+describe("QZ label printing refusals", () => {
+  it("names an assigned printer that is missing or not configured", async () => {
+    Object.assign(window, { qz: fakeQz().qz });
+    await expect(validateDualPrinters(["HP", "Gone"])).rejects.toThrow("Assigned printer is missing: Gone");
+    await expect(validateDualPrinters([""])).rejects.toThrow("Assigned printer is missing: not configured");
+  });
+
+  it("needs the workstation certificate before it contacts a printer", async () => {
+    const { qz } = fakeQz();
+    Object.assign(window, { qz });
+    vi.stubGlobal("indexedDB", credentialStore(undefined));
+    await expect(printLabelPdf("HP", "A4", "JVBERi0=")).rejects.toThrow("Set up a trusted workstation signing");
+    expect(qz.websocket.connect).not.toHaveBeenCalled();
+  });
+
+  it("signs only a fresh request to print the chosen label on the chosen printer", () => {
+    const job = { printer: "HP", data: "JVBERi0=" };
+    const item = { type: "pixel", format: "pdf", flavor: "base64", data: job.data };
+    const message = (params: object, call = "print", timestamp = Date.now()) =>
+      JSON.stringify({ call, params, timestamp });
+
+    expect(isAllowedQzMessage(message({ printer: "HP", data: [item] }), job)).toBe(true);
+    expect(isAllowedQzMessage(message({ printer: { name: "HP" }, data: [item] }), job)).toBe(true);
+
+    expect(isAllowedQzMessage(message({ printer: "Other", data: [item] }), job)).toBe(false);
+    expect(isAllowedQzMessage(message({ printer: "HP", data: [{ ...item, data: "other" }] }), job)).toBe(false);
+    expect(isAllowedQzMessage(message({ printer: "HP", data: [item, item] }), job)).toBe(false);
+    expect(isAllowedQzMessage(message({ printer: { name: "HP", file: "/tmp/x" }, data: [item] }), job)).toBe(false);
+    expect(isAllowedQzMessage(message({ printer: "HP", data: [item] }), null)).toBe(false);
+    expect(isAllowedQzMessage(message({ printer: "HP", data: [item] }, "print", Date.now() - 180_000), job)).toBe(
+      false
+    );
+    expect(isAllowedQzMessage(message({}, "file.read"), job, true)).toBe(false);
+    expect(isAllowedQzMessage(message({}, "printers.find"), null)).toBe(false);
+    expect(isAllowedQzMessage("not json", job)).toBe(false);
   });
 });
