@@ -5,6 +5,7 @@ import { factoryContainers, factoryMixBatches, factoryMixBatchSources } from "@s
 import { type DatabaseOrTransaction, db } from "../../../db";
 import { parseId } from "../../../lib/parseId";
 import { resolveOptionalFinancialOperationKey } from "../../../services/accounting/financialOperationRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export const REVERSAL_STATUS_MESSAGE = "Only OFFLOADED or PARTIALLY_RECEIVED containers can be reversed";
 
@@ -73,7 +74,7 @@ export async function findConsumingMixBatchCodes(
 export async function validateReverseOffloadRequest(req: Request, res: Response) {
   // factoryCompanyId is not declared on SessionData; the cast stays until it is.
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   const containerId = parseId(req.params.id);
 

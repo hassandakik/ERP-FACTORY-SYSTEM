@@ -27,6 +27,7 @@ import { normFactoryEntry } from "../../services/factory/factoryVoucherEntryAmou
 import { FactoryFxRateRequiredError, factoryDocumentRate } from "../../services/factory/factoryDocumentFxRate";
 import { registerOffloadRepairAndListRoutes } from "./registerOffloadRepairAndListRoutes";
 import { registerOffloadDiagnosticsRoutes } from "./registerOffloadDiagnosticsRoutes";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const backfillPostOffloadVouchersInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
@@ -49,7 +50,7 @@ function registerOffloadDetailRoutes(app: Express) {
     validateRequest(backfillPostOffloadVouchersInput),
     async (req, res) => {
       const selectedCompanyId = req.session.currentCompanyId;
-      if (!selectedCompanyId) return res.status(400).json({ message: "No company selected" });
+      if (!selectedCompanyId) return sendNoCompanySelected(res);
       // Company 12's June POC backfill ran already and produced a duplicate
       // charge #64. The October correction was later retired. Never replay
       // that one-time route: use a separately approved source-specific repair.

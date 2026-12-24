@@ -34,6 +34,7 @@ import { isFactorySessionLocation } from "../../helpers/companyOwnership";
 import { adminOrOwner } from "./productImportRoutesAdminOrOwner";
 import { registerProductExcelImportRoute } from "./registerProductExcelImportRoute";
 import { registerBaleImportValidationRoute } from "./registerBaleImportValidationRoute";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // The settings screen posts the file and an optional locationId form field.
 const baleImportExcelInput = {
@@ -62,7 +63,7 @@ function registerBaleExcelImportRoute(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 

@@ -15,6 +15,7 @@ import { updateFactoryPayroll } from "../../services/payroll/factoryPayrollUpdat
 import { PayrollServiceError } from "../../services/payroll/payrollServiceError";
 import { registerFactoryPayrollUndoRoutes } from "./registerFactoryPayrollUndoRoutes";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerFactoryPayrollUpdateRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
   app.patch(
@@ -26,7 +27,7 @@ export function registerFactoryPayrollUpdateRoutes(app: Express, requireAuth: Re
         const id = parseId(req.params.id);
         if (id === null) return res.status(400).json({ message: "Invalid id" });
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const updated = await updateFactoryPayroll(db, {
           id,
           companyId,

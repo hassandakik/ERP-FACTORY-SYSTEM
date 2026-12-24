@@ -14,6 +14,7 @@ import { sql } from "drizzle-orm";
 import { sqlArray } from "../../../lib/sqlArray";
 import { resultRows } from "../../../lib/queryResult";
 import { toMoney } from "../../../lib/money";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerV5LocationSummaryRoutes(app: Express) {
   // ── GET /api/factory/v5/location-summary ──────────────────────────────────
@@ -28,7 +29,7 @@ export function registerV5LocationSummaryRoutes(app: Express) {
   app.get("/api/factory/v5/location-summary", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const locationId = parseInt(String(req.query.locationId));
       if (!locationId || isNaN(locationId))

@@ -11,6 +11,7 @@ import { supplierProformas, supplierProformaLines, suppliers } from "@shared/sch
 import { toMoney } from "../../lib/money";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 /** Source proformas have no currency code; preserve neutral amount formatting. */
 function applyProformaFormats(ws: ExcelJS.Worksheet): void {
@@ -29,7 +30,7 @@ export function registerSupplierProformaExportRoutes(app: Express, requireAuth: 
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const proformaId = parseId(req.params.proformaId);
         const sid = parseId(req.params.supplierId);
         if (!proformaId || !sid) return res.status(400).json({ message: "Invalid id" });

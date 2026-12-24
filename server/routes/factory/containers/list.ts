@@ -13,12 +13,13 @@ import { requireAuth } from "../../../auth";
 import { factorySuppliers, factoryContainers, ledgerAccounts } from "@shared/schema";
 import { eq, and, asc, desc, sql, isNull } from "drizzle-orm";
 import { ledgerPostingLeafCondition } from "../../../services/accounting/postableLedgerAccountPolicy";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryContainerListRoutes(app: Express) {
   app.get("/api/factory/containers", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const results = await db
         .select({
@@ -149,7 +150,7 @@ export function registerFactoryContainerListRoutes(app: Express) {
   app.get("/api/factory/containers/account-options", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const rows = await db
         .select({
@@ -195,7 +196,7 @@ export function registerFactoryContainerListRoutes(app: Express) {
   app.get("/api/factory/containers/:id", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const id = parseInt(req.params.id, 10);
       if (isNaN(id)) return res.status(400).json({ message: "Invalid id" });
       const [row] = await db

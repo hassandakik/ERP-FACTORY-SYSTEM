@@ -21,6 +21,7 @@ import {
 } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { writeAuditEvent } from "../../../services/audit";
 import { companyClosedThrough, isDateInClosedPeriod } from "../../../services/accounting/scheduledPostingScope";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const reassignInput = {
   query: emptyQuery,
@@ -37,7 +38,7 @@ export function registerOrphanedRecordRoutes(app: Express) {
   app.get("/api/orphaned-records", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       // Find vouchers that have a locationId but the location is deleted or no longer exists
       const orphanedVouchers = await db
@@ -109,7 +110,7 @@ export function registerOrphanedRecordRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { voucherIds, newLocationId } = req.body;
 
@@ -205,7 +206,7 @@ export function registerOrphanedRecordRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         logger.info("[DELETE-ALL] Starting delete-all for companyId:", { companyId: companyId });
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         // Find all orphaned vouchers (those with deleted or non-existent locations)
         // Must match the exact same query as GET /api/orphaned-records (NO deletedAt filter!)

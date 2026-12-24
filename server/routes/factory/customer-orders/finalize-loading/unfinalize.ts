@@ -38,6 +38,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 const forceSyncBaleStatusInput = { params: idParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
@@ -57,7 +58,7 @@ export function registerOrderUnfinalizeRoutes(app: Express) {
       try {
         const session = req.session;
         const companyId = session.factoryCompanyId || session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const role = (session.currentRole || session.role || "").toLowerCase();
         if (!hasRolePermissionIgnoringCase(role, "company.privileged")) {
@@ -114,7 +115,7 @@ export function registerOrderUnfinalizeRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const orderId = validatedInput(req, unfinalizeInput).params.id;
 

@@ -36,6 +36,7 @@ import {
   type RequestSchemas,
 } from "../../../../lib/validateRequest";
 import { orderAnswer } from "../bookingInfo";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 // source=dispatch-reconciliation is still read so the handler can answer its
 // USE_ATOMIC_DISPATCH_RECONCILIATION refusal.
@@ -64,7 +65,7 @@ export function registerOrderBaleDeleteRoute(app: Express) {
           });
         }
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { id: orderId, baleId } = validatedInput(req, removeOrderBaleInput).params;
 

@@ -10,6 +10,7 @@ import { eq, and } from "drizzle-orm";
 import { parseMoneyInput } from "../../lib/money";
 import { z } from "zod";
 import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const numberOrString = z.union([z.number(), z.string()]);
 
@@ -128,7 +129,7 @@ export function registerPosShiftRoutes(app: Express): void {
       }
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const { locationId, cashAccountId, openingCash, posStation } = req.body;

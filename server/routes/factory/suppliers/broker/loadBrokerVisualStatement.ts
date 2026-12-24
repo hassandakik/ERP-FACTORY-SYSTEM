@@ -11,10 +11,11 @@ import {
 } from "@shared/schema";
 import { eq, and, sql, inArray, isNull } from "drizzle-orm";
 import { toMoney } from "../../../../lib/money";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export async function loadBrokerVisualStatement(req: Request, res: Response) {
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
   const brokerId = parseId(req.params.id);
   if (brokerId === null) return { done: true as const, value: res.status(400).json({ message: "Invalid id" }) };
   const from: string | undefined = req.query.from as string | undefined;

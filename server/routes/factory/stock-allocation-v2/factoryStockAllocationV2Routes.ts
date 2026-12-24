@@ -13,6 +13,7 @@ import {
   type ArticleCountRow,
   type ProductNameRow,
 } from "./registerStockAllocationV2OverviewRoute";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 /** An active loading order row. */
 type LoadingOrderRow = {
@@ -52,7 +53,7 @@ export function registerFactoryStockAllocationV2Routes(app: Express) {
   app.get("/api/factory/v2/stock-allocation/loading-mode", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const freeStockRaw = await db.execute(
         sql`SELECT article_code as "articleCode", COUNT(*)::int as count

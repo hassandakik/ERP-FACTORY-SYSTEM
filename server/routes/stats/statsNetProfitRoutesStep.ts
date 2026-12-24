@@ -11,6 +11,7 @@ import { storage } from "../../storage";
 import { isInventoryValuationOnlyAccount } from "../../lib/inventoryPnlAccounts";
 import { minusMoney, roundCents, toMoney } from "../../lib/money";
 import type { Request, Response } from "express";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 function loadNetProfitPartiesAndSettings(
   companyId: number,
@@ -43,7 +44,7 @@ export async function statsNetProfitRoutesStep({
 }) {
   const companyId = req.session.currentCompanyId;
   if (!companyId) {
-    return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+    return { done: true as const, value: sendNoCompanySelected(res) };
   }
 
   // Balance-sheet "as of" date — cumulative approach (everything up to toDate)

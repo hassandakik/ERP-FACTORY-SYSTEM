@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { db, pool } from "../../db";
 import { sql } from "drizzle-orm";
 import { runWithPinnedDbClient } from "../../lib/pinnedDbClient";
@@ -9,6 +8,7 @@ import { HttpError } from "../../lib/httpError";
 import { writeAuditEvent } from "../audit";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { CanonicalErpPosition } from "../../helpers/readCanonicalErpNetPosition";
+import { sha256Hex } from "../../lib/sha256";
 
 function canonical(value: unknown): unknown {
   if (Array.isArray(value))
@@ -34,9 +34,7 @@ export function managementSnapshotHash(report: CanonicalErpPosition): string {
     stockAdjustmentNet: report.stockAdjustmentNet,
     notInLedger: report.notInLedger,
   };
-  return createHash("sha256")
-    .update(JSON.stringify(canonical(data)))
-    .digest("hex");
+  return sha256Hex(JSON.stringify(canonical(data)));
 }
 function assertDate(value: string) {
   if (

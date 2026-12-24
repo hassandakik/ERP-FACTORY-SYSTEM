@@ -32,6 +32,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // ids stays optional so the handler keeps its "No container IDs provided" answer.
 const bulkDeleteContainersInput = {
@@ -51,7 +52,7 @@ export function registerFactoryContainerDeleteRoutes(app: Express) {
       try {
         if (!checkFactoryAdmin(req, res)) return;
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { ids } = req.body as { ids: number[] };
         if (!Array.isArray(ids) || ids.length === 0)
@@ -102,7 +103,7 @@ export function registerFactoryContainerDeleteRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { id } = validatedInput(req, deleteContainerInput).params;
 

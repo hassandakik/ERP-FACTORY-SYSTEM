@@ -6,12 +6,13 @@ import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { locations } from "@shared/schema";
 import { sendBufferFast } from "./whatsappFastSendRoutesSendBufferFast";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export async function sendUploadedPdfFast(req: Request, res: Response): Promise<void> {
   try {
     const companyId = req.session.currentCompanyId;
     if (!companyId) {
-      res.status(400).json({ message: "No company selected" });
+      sendNoCompanySelected(res);
       return;
     }
 

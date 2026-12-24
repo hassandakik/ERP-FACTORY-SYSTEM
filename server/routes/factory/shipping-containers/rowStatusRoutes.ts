@@ -19,6 +19,7 @@ import { eq, and } from "drizzle-orm";
 import { getCompanyId } from "./_helpers";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import * as schemas from "./shippingContainerRouteSchemas";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerShippingContainerRowStatusRoutes(app: Express) {
   // ── POST mark as done ─────────────────────────────────────────────────────────
@@ -29,7 +30,7 @@ export function registerShippingContainerRowStatusRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { id } = validatedInput(req, schemas.markShippingRowDoneInput).params;
 
@@ -72,7 +73,7 @@ export function registerShippingContainerRowStatusRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { id } = validatedInput(req, schemas.shippingRowNoBodyInput).params;
 
@@ -104,7 +105,7 @@ export function registerShippingContainerRowStatusRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { id } = validatedInput(req, schemas.shippingRowNoBodyInput).params;
 

@@ -46,7 +46,6 @@
  *   and left for a reviewed manual entry.
  */
 import { moneyString } from "../../../lib/money";
-import { createHash } from "node:crypto";
 
 import { sql } from "drizzle-orm";
 
@@ -64,6 +63,7 @@ import {
   type BackfillReversalPlan,
 } from "./deriveBackfillReversalPlanBody";
 import { defined } from "@shared/defined";
+import { sha256Hex } from "../../../lib/sha256";
 export {
   BACKFILL_REVERSAL_OFFSET_CODES,
   BACKFILL_REVERSAL_MIN_REASON,
@@ -94,7 +94,7 @@ async function derivePlan(
   options: BackfillReversalOptions
 ): Promise<BackfillReversalPlan> {
   const { body } = await deriveBackfillReversalPlanBody(executor, companyId, options);
-  return { ...body, planHash: createHash("sha256").update(JSON.stringify(body)).digest("hex") };
+  return { ...body, planHash: sha256Hex(JSON.stringify(body)) };
 }
 
 /** Read-only plan for the company. */

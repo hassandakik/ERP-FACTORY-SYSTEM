@@ -12,10 +12,11 @@ import { projectCustomerStatementLines } from "../factory/customers-core/heldUnf
 import { projectExportCurrencyRow } from "../../services/accounting/exportCurrency";
 import type { AccountStatementEntryRow } from "../../storage/accounting/vouchers";
 import type { Request, Response } from "express";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export async function accountStatementRoutesStep({ req, res }: { req: Request; res: Response }) {
   const companyId = req.session.currentCompanyId as number;
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   const resolved = await resolveStatementExport(req, res, companyId);
   if (resolved.done) return resolved;

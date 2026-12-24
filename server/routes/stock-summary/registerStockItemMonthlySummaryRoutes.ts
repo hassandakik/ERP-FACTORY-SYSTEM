@@ -22,6 +22,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, sumMoney, toMoney } from "../../lib/money";
 import { buildMonthNames } from "./buildMonthNames";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export const ZERO = new MoneyDecimal(0);
 
@@ -35,7 +36,7 @@ export function registerStockItemMonthlySummaryRoutes(app: Express) {
       const companyId = req.session.currentCompanyId;
 
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       if (!(await requireErpFinancialReportAccess(req, res, "stock", true))) return;

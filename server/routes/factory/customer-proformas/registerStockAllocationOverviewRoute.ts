@@ -9,6 +9,7 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { customerProformas, customerProformaLines, customers, proformaStockReservations } from "@shared/schema";
 import { eq, sql, inArray } from "drizzle-orm";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 type ProformaLineRow = {
   id: number;
@@ -25,7 +26,7 @@ export function registerStockAllocationOverviewRoute(app: Express) {
   app.get("/api/factory/stock-allocation", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       // 1. All proformas for this company
       const allProformas = await db

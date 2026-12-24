@@ -14,6 +14,7 @@ import {
 } from "@shared/schema";
 import type { Request, Response } from "express";
 import { effectiveBaleStatus } from "../../services/factory/baleCurrentOrderState";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export type BaleLookupInfo = Pick<
   typeof factoryBales.$inferSelect,
@@ -75,7 +76,7 @@ async function getCompanyFactoryBaleProductByArticleCode(articleCode: string | n
 export async function baleLookupRoutesStep({ req, res }: { req: Request; res: Response }) {
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
   if (!companyId) {
-    return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+    return { done: true as const, value: sendNoCompanySelected(res) };
   }
 
   const referenceNumber = decodeURIComponent(req.params.referenceNumber).trim().toUpperCase();

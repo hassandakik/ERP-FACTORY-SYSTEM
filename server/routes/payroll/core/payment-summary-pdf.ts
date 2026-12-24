@@ -16,6 +16,7 @@ import { factoryWorkers, factoryPayrolls, companies } from "@shared/schema";
 import { getFactoryCompanyId } from "./_helpers";
 import { minusMoney, plusMoney, toMoney } from "../../../lib/money";
 import { getProductionBonusTotalsForPayrollIds } from "../../../services/payroll/productionBonusPayrollService";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerPayrollPaymentSummaryPdfRoutes(app: Express) {
   app.post(
@@ -25,7 +26,7 @@ export function registerPayrollPaymentSummaryPdfRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getFactoryCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { payrollIds } = req.body;
         if (!payrollIds?.length) return res.status(400).json({ message: "payrollIds required" });
 

@@ -14,6 +14,7 @@ import {
   replaceNamedPermissions,
 } from "../../services/security/namedPermissionService";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 function activeCompany(req: Request): number | null {
   const value = req.session.currentCompanyId;
@@ -49,7 +50,7 @@ export function registerSecurityPermissionRoutes(app: Express) {
   app.get("/api/admin/users/:userId/security-permissions", ...guards, async (req, res) => {
     try {
       const companyId = activeCompany(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const permissions = await loadNamedPermissions(db, req.params.userId, companyId);
       res.json({ userId: req.params.userId, companyId, permissions });
     } catch (error: unknown) {

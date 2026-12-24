@@ -18,6 +18,7 @@ import {
   type PositionNameRow,
 } from "./productionPositionPlannerRoutesHelpers";
 import { buildPlannerResponse } from "./productionPositionPlannerRoutesParts";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // validateEntries and the date check keep their own messages; this fixes the shape.
 const plannerNumber = z.union([z.number(), z.string()]);
@@ -44,7 +45,7 @@ export function registerProductionPositionPlannerRoutes(app: Express) {
     try {
       const companyId = companyIdFor(req);
       const date = String(req.params.date ?? "");
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       if (!DATE_RE.test(date)) return res.status(400).json({ message: "Date must be YYYY-MM-DD" });
       res.json(await buildPlannerResponse(companyId, date));
     } catch (error: unknown) {
@@ -62,7 +63,7 @@ export function registerProductionPositionPlannerRoutes(app: Express) {
         if (!checkFactoryAdmin(req, res)) return;
         const companyId = companyIdFor(req);
         const date = String(req.params.date ?? "");
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!DATE_RE.test(date)) return res.status(400).json({ message: "Date must be YYYY-MM-DD" });
         const entries = validateEntries(req.body?.entries);
         const notes = typeof req.body?.notes === "string" ? req.body.notes.slice(0, 5000) : null;
@@ -151,7 +152,7 @@ export function registerProductionPositionPlannerRoutes(app: Express) {
       try {
         const companyId = companyIdFor(req);
         const date = String(req.params.date ?? "");
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!DATE_RE.test(date)) return res.status(400).json({ message: "Date must be YYYY-MM-DD" });
 
         const previousResult = await db.execute<RawQueryRow<PlanRow>>(sql`

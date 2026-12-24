@@ -7,11 +7,11 @@
  * fiscal-lock bypass. A reviewed close verifies evidence under the writer's
  * exclusive per-company advisory lock to avoid time-of-check/time-of-use races.
  */
-import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../../db";
 import { resultRows } from "../../../lib/queryResult";
 import { OPENING_BALANCE_LOCK_TABLES, openingBalanceLockTriggerName } from "./openingBalanceLock";
+import { sha256Hex } from "../../../lib/sha256";
 
 export type ReviewKind = "ACCOUNTING" | "OWNER";
 export interface Reviewer {
@@ -134,7 +134,7 @@ export function positive(v: number, name: string) {
   return v;
 }
 export function hashes(evidence: unknown) {
-  return createHash("sha256").update(JSON.stringify(evidence)).digest("hex");
+  return sha256Hex(JSON.stringify(evidence));
 }
 export async function signoffRowsTx(
   tx: DbTransaction,

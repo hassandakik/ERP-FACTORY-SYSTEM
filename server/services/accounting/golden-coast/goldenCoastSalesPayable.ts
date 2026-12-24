@@ -1,8 +1,8 @@
-import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import type { CentralPostingRequest, PostingActor } from "../centralPostingEngine";
 import { buildGenericVoucherPostingRequest } from "../genericVoucherPosting";
+import { sha256Hex } from "../../../lib/sha256";
 
 /**
  * Phase 15 makes GC Sales Cash one canonical credit-normal liability.
@@ -85,20 +85,17 @@ export function goldenCoastPhase15SalesPayableDigest(input: GoldenCoastPhase15Sa
   if (freshStartEquityAccountId === gcSalesCashAccountId) {
     throw new GoldenCoastPhase15SalesPayableError("Fresh Start Equity and GC Sales Cash must be different accounts");
   }
-  return createHash("sha256")
-    .update(
-      JSON.stringify({
-        companyId,
-        saleDate: requiredText(input.saleDate, "saleDate", 10),
-        amountUsd: positiveMoney(input.amountUsd),
-        clientRequestId: requiredText(input.clientRequestId, "clientRequestId", 64),
-        saleDigest: requiredText(input.saleDigest, "saleDigest", 64),
-        freshStartEquityAccountId,
-        gcSalesCashAccountId,
-      })
-    )
-    .digest("hex")
-    .slice(0, 32);
+  return sha256Hex(
+    JSON.stringify({
+      companyId,
+      saleDate: requiredText(input.saleDate, "saleDate", 10),
+      amountUsd: positiveMoney(input.amountUsd),
+      clientRequestId: requiredText(input.clientRequestId, "clientRequestId", 64),
+      saleDigest: requiredText(input.saleDigest, "saleDigest", 64),
+      freshStartEquityAccountId,
+      gcSalesCashAccountId,
+    })
+  ).slice(0, 32);
 }
 
 export function goldenCoastPhase15IdempotencyKey(companyId: number, clientRequestId: string): string {

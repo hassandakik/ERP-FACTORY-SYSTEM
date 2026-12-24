@@ -14,7 +14,7 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { storedFiles } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { isPhase9LanPrimary } from "../../../edge/posOutbox";
 import { pcLocalEntryMode } from "../../../offline/pcLocal/pcCapture";
 import {
@@ -26,6 +26,8 @@ import { PHASE9_ATTACHMENT_MAX_BYTES } from "../../../edge/attachmentEnvelope.mj
 import { z } from "zod";
 import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { registerFileFolderRoutes, deleteByIdInput } from "./registerFileFolderRoutes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { sha256Hex } from "../../../lib/sha256";
 
 /** Multipart form fields (strings after multer); the file itself is req.file. */
 const uploadFileInput = {
@@ -58,7 +60,7 @@ export function registerFileRoutes(app: Express) {
     async (req: import("express").Request, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!companyId) return res.status(400).json({ message: "No company context" });
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
         const { description, folderId } = req.body;
@@ -101,7 +103,7 @@ export function registerFileRoutes(app: Express) {
               fileType: (file.mimetype || "application/octet-stream").slice(0, 255),
               fileSize: file.size,
               description: typeof description === "string" && description ? description.slice(0, 1000) : null,
-              sha256: createHash("sha256").update(file.buffer).digest("hex"),
+              sha256: sha256Hex(file.buffer),
               uploadedOn: utcToday(),
             });
           }
@@ -117,7 +119,7 @@ export function registerFileRoutes(app: Express) {
   app.patch("/api/files/:id", requireAuth, validateRequest(updateFileInput), async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const fileId = parseInt(req.params.id);
       const { displayName, folderId } = req.body;
       const updates: PgUpdateSetSource<typeof storedFiles> = {};
@@ -163,7 +165,7 @@ export function registerFileRoutes(app: Express) {
   app.get("/api/files/:id/download", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const fileId = parseInt(req.params.id);
       const [file] = await db
         .select()
@@ -184,7 +186,7 @@ export function registerFileRoutes(app: Express) {
   app.get("/api/files/:id/preview", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const fileId = parseInt(req.params.id);
       const [file] = await db
         .select()
@@ -204,7 +206,7 @@ export function registerFileRoutes(app: Express) {
   app.delete("/api/files/:id", requireAuth, validateRequest(deleteByIdInput), async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const fileId = parseInt(req.params.id);
       const [deleted] = await db
         .delete(storedFiles)

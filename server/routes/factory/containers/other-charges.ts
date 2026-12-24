@@ -33,12 +33,13 @@ import {
 } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryContainerOtherChargesRoutes(app: Express) {
   app.get("/api/factory/containers/:id/other-charges", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const containerId = parseId(req.params.id);
       if (containerId === null) return res.status(400).json({ message: "Invalid id" });
       const charges = await db
@@ -64,7 +65,7 @@ export function registerFactoryContainerOtherChargesRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const containerId = validatedInput(req, syncOtherChargesInput).params.id;
         const { charges } = req.body as { charges?: OtherChargeInput[]; isCreate?: boolean };
         if (charges !== undefined && !Array.isArray(charges)) {

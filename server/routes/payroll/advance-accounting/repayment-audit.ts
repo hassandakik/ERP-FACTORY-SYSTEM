@@ -16,13 +16,14 @@ import { factoryWorkers, factoryWorkerAdvances, factoryAdvanceRepayments, vouche
 import { getFactoryCompanyId } from "./_helpers";
 import { toMoney } from "../../../lib/money";
 import { registerAdvanceRepaymentVoucherRoutes } from "./registerAdvanceRepaymentVoucherRoutes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerAdvanceRepaymentAuditRoutes(app: Express) {
   // GET /api/factory/advances/repayment-audit — find salary deduction advances missing cash vouchers
   app.get("/api/factory/advances/repayment-audit", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.query.companyId ? parseOptionalId(req.query.companyId) : getFactoryCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       // 1. All salary_deduction advances
       const allAdvances = await db

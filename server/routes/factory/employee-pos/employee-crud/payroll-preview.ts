@@ -14,6 +14,7 @@ import { eq, and, sql } from "drizzle-orm";
 import { sqlArray } from "../../../../lib/sqlArray";
 import { MoneyDecimal, toMoney } from "../../../../lib/money";
 import { toFiniteNumber, toPositiveInteger } from "@shared/typeGuards";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 /**
  * Outstanding advance balance per employee. `SUM(numeric)` comes back as a
@@ -31,7 +32,7 @@ export function registerFactoryEmployeePayrollPreviewRoutes(app: Express) {
   app.get("/api/factory/employee-payroll-preview", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const { startDate, endDate } = req.query as { startDate?: string; endDate?: string };
       if (!startDate || !endDate) return res.status(400).json({ message: "startDate and endDate are required" });
 

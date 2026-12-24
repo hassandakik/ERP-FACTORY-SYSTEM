@@ -20,6 +20,7 @@ import { propertyUnits, propertyContracts, propertyPayments } from "@shared/sche
 import { parseId } from "../../../lib/parseId";
 import { loadFormerRentalStatement } from "../../../services/rental/formerTenantReads";
 import { sendFormerRentalWorkbook } from "./formerTenantExport";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // This statement's existing monetary columns report USD.
 const moneyFmt = excelNumberFormat("money", { currencyCode: "USD" });
@@ -30,7 +31,7 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
   app.get(`${urlPrefix}/units/:id/statement/export`, requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const unitId = parseId(req.params.id);
       if (unitId === null) return res.status(400).json({ message: "Invalid id" });
 

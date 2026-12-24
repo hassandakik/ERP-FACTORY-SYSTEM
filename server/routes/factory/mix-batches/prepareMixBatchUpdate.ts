@@ -14,6 +14,7 @@ import {
 import { prepareMixSourceEditReview } from "../../../services/factory/mix-batch-edit-review/mixBatchEditReview";
 import { getSessionUserId } from "../../../lib/requestContext";
 import { defined } from "@shared/defined";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export class CompletedMixBatchSourceEditError extends Error {
   readonly code = "MIX_BATCH_COMPLETED_SOURCE_EDIT_REQUIRES_REVIEW";
@@ -26,7 +27,7 @@ export class CompletedMixBatchSourceEditError extends Error {
 
 export async function prepareMixBatchUpdate(req: Request, res: Response) {
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   const id = parseId(req.params.id);
 

@@ -4,6 +4,7 @@ import { pool } from "../../db";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { parseId } from "../../lib/parseId";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 async function guardPurchaseOrderEdit(req: Request, res: Response, next: NextFunction): Promise<void> {
   const purchaseOrderId = parseId(req.params.id);
@@ -14,7 +15,7 @@ async function guardPurchaseOrderEdit(req: Request, res: Response, next: NextFun
 
   const companyId = Number(req.session?.currentCompanyId);
   if (!Number.isInteger(companyId) || companyId <= 0) {
-    res.status(400).json({ message: "No company selected" });
+    sendNoCompanySelected(res);
     return;
   }
 

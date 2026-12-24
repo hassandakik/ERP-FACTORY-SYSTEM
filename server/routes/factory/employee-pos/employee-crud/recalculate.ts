@@ -23,6 +23,7 @@ import {
   validateRequest,
   type RequestSchemas,
 } from "../../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 const recalculateAllInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 const recalculateOneInput = {
@@ -42,7 +43,7 @@ export function registerFactoryEmployeeRecalculateRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const role = (req.session.currentRole || req.session.role || "").toLowerCase();
         if (!hasRolePermissionIgnoringCase(role, "company.privileged")) {
@@ -104,7 +105,7 @@ export function registerFactoryEmployeeRecalculateRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const empId = parseInt(req.params.id);
 
         const [emp] = await db

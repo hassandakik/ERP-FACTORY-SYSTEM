@@ -9,13 +9,14 @@ import { loadWorkerPayInputs } from "../../../services/payroll/loadWorkerPayInpu
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { getFactoryCompanyId } from "./_helpers";
 import { computeWorkerPayAmounts } from "./workerPayAmounts";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerWorkerAmountDueRoutes(app: Express) {
   // GET /api/factory/workers/amount-due
   app.get("/api/factory/workers/amount-due", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.query.companyId ? parseOptionalId(req.query.companyId) : getFactoryCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const todayStr = getClientDate(req);
       const workers = await loadWorkerPayInputs(companyId, todayStr);

@@ -19,6 +19,7 @@ import {
   stockAdjustmentItems,
   creditNoteItems,
 } from "@shared/schema";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerLocationMonthlyDetailRoutes(app: Express) {
   // Per-month drill-down: individual transactions for a stock item at a location
@@ -32,7 +33,7 @@ export function registerLocationMonthlyDetailRoutes(app: Express) {
       const year = parseInt(req.query.year as string);
       const month = parseInt(req.query.month as string);
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const hasInvalidYearMonth = () => !year || !month || month < 1 || month > 12;
       if (hasInvalidYearMonth()) return res.status(400).json({ message: "Invalid year/month" });
       const inTx = [];

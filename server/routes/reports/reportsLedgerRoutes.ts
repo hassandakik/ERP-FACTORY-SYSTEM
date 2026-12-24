@@ -10,6 +10,7 @@ import { monthlyStatementAccountIds } from "./reportsLedgerRoutesMonthlyStatemen
 import { ledgerVoucherDateRange } from "./ledgerVoucherDateRange";
 import { registerLedgerMonthlySummaryRoutes } from "./registerLedgerMonthlySummaryRoutes";
 import { registerOfflineLedgerPosReportRoutes } from "./offlineLedgerPosReportRoutes";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const monthNames = [
   "",
@@ -34,7 +35,7 @@ export function registerReportsLedgerRoutes(app: Express) {
   app.get("/api/reports/ledger-vouchers/:accountId/:year/:month", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const accountId = Number(req.params.accountId);
       const year = Number(req.params.year);

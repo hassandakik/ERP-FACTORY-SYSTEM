@@ -17,6 +17,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { ADMIN_ROLES, positiveRequestAmount } from "./registerContainerDutyConfirmRoute";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { legacyRebuildPostOffloadChargeInput, undoPostOffloadChargeInput } from "./containerChargeRouteSchemas";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerPostOffloadChargeMaintenanceRoutes(app: Express) {
   // ── DELETE /api/factory/containers/:id/post-offload-charges/:chargeId ────────
@@ -29,7 +30,7 @@ export function registerPostOffloadChargeMaintenanceRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { id: containerId, chargeId } = validatedInput(req, undoPostOffloadChargeInput).params;
 
         const { expectedVersion, undoDate, legacyBaselineRate } = req.body || {};
@@ -103,7 +104,7 @@ export function registerPostOffloadChargeMaintenanceRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { id: containerId, chargeId } = validatedInput(req, legacyRebuildPostOffloadChargeInput).params;
 
         const { legacyBaselineRate, expectedVersion } = req.body || {};
@@ -157,7 +158,7 @@ export function registerPostOffloadChargeMaintenanceRoutes(app: Express) {
   app.get("/api/factory/containers/:id/duty-audit-log", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const containerId = parseId(req.params.id);
 

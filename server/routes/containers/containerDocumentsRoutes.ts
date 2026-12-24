@@ -25,6 +25,7 @@ import { createWorkbook, aoaToSheet, writeWorkbook } from "../../excelHelper";
 import { canExportErpCosts } from "../../helpers/exportVisibility";
 import { loadContainersExportDetails } from "../../storage/containers-store/loadContainersExportDetails";
 import { appendOffloadWorksheetRows } from "./appendOffloadWorksheetRows";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 async function loadOffloadStockRows(offloadStockIds: number[]) {
   return offloadStockIds.length > 0
@@ -44,7 +45,7 @@ export function registerContainerDocumentsRoutes(app: Express) {
   app.get("/api/containers/:id/export", requireAuth, requireNonPOS, async (req, res) => {
     try {
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const containerId = parseId(req.params.id);
@@ -200,7 +201,7 @@ export function registerContainerDocumentsRoutes(app: Express) {
   app.get("/api/containers/export-all", requireAuth, requireNonPOS, async (req, res) => {
     try {
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const includeCosts = await canExportErpCosts(req, "container_costs");

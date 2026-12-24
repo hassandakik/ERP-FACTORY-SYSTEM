@@ -21,6 +21,7 @@ import {
   containerFreight,
   customerOrderBales,
 } from "@shared/schema";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const cents = (value: MoneyInput): number => toMoney(value).toDecimalPlaces(2).toNumber();
 
@@ -28,7 +29,7 @@ export function registerFactoryProfitabilityRoutes(app: Express, requireAuth: Re
   app.get("/api/factory/profitability/bales", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const from = req.query.from as string;
       const to = req.query.to as string;
@@ -103,7 +104,7 @@ export function registerFactoryProfitabilityRoutes(app: Express, requireAuth: Re
   app.get("/api/factory/profitability/containers", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const from = req.query.from as string;
       const to = req.query.to as string;

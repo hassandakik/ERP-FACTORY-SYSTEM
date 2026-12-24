@@ -29,6 +29,7 @@ import { daybookColumnContract } from "@shared/daybookColumnHeaders";
 import { retailTransferDaybookCteForUser } from "./retailTransferDaybookSql";
 import { retailSupplierReceiptDaybookCteForUser } from "./retailSupplierReceiptDaybookSql";
 import { visibleDaybookChargeSql } from "../../services/intercompany/retiredLocalChargeDaybook";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 /** The retail transfer and supplier receipt CTEs, for non-POS users without a cost-center filter. */
 function daybookRetailCtes(scope: DaybookScope, voucherConditions: string[], bind: DaybookBind) {
@@ -59,7 +60,7 @@ function invalidDaybookFacetRequest(query: Request["query"]) {
 
 async function handleDaybook(req: Request, res: Response) {
   const companyId = req.session.currentCompanyId;
-  if (!companyId) return res.status(400).json({ message: "No company selected" });
+  if (!companyId) return sendNoCompanySelected(res);
 
   const { startDate, endDate } = daybookDateRange(req);
   const values: unknown[] = [companyId, startDate, endDate];

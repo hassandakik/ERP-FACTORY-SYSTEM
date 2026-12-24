@@ -11,6 +11,7 @@ import { resultRows } from "../../../lib/queryResult";
 import { toMoney } from "../../../lib/money";
 import type { WasteLedgerBaleRow } from "./registerBaleLedgerRoute";
 import { registerWasteDispatchBaleHistoryRoutes } from "./registerWasteDispatchBaleHistoryRoutes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerBaleLedgerDetailsRoute(app: Express) {
   // Lazy-loaded bale-level detail for a single section + product row of the Bale Ledger.
@@ -18,7 +19,7 @@ export function registerBaleLedgerDetailsRoute(app: Express) {
   app.get("/api/factory/bale-ledger/details", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const section = String(req.query.section || "");
       // A query parameter is only a string when it appears once; anything else

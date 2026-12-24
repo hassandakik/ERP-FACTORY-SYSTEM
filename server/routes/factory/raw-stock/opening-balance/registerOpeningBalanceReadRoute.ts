@@ -10,6 +10,7 @@ import { factoryContainers, factoryRawStock, factorySuppliers } from "@shared/sc
 import { and, eq } from "drizzle-orm";
 import { toMoney } from "../../../../lib/money";
 import { registerOpeningBalanceCreateRoute } from "./registerOpeningBalanceCreateRoute";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export function registerOpeningBalanceReadRoute(app: Express) {
   registerOpeningBalanceCreateRoute(app);
@@ -18,7 +19,7 @@ export function registerOpeningBalanceReadRoute(app: Express) {
   app.get("/api/factory/raw-stock/opening-balance/:id", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const id = parseId(req.params.id);
 

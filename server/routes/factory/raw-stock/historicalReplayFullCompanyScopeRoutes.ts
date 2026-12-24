@@ -7,6 +7,7 @@ import {
   type ReplayQueryExecutor,
 } from "../../../services/factory/historicalCostReplay";
 import { readPrepareScopeInput } from "./historicalReplayPrepareScopeInput";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const APPLY_PATH = "/api/factory/raw-stock/recalc/historical-replay/apply";
 const ADMIN_ROLES = ["Admin", "Developer"] as const;
@@ -29,7 +30,7 @@ export function registerHistoricalReplayFullCompanyScopeRoutes(app: Express): vo
     const requestedSupplierIds = input.supplierIds;
 
     const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
 
     try {
       const preview = await previewHistoricalCostReplayWithExecutor(pool as ReplayQueryExecutor, companyId);

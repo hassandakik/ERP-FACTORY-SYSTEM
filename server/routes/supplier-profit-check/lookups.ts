@@ -8,13 +8,14 @@ import type { Express, Request, Response, RequestHandler } from "express";
 import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { pool } from "../../db";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerSupplierProfitLookupRoutes(app: Express, requireAuth: RequestHandler) {
   // ── GET location groups (master locations with configured price groups) ──
   app.get("/api/supplier-profit-check/location-groups", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const result = await pool.query(
         `
@@ -38,7 +39,7 @@ export function registerSupplierProfitLookupRoutes(app: Express, requireAuth: Re
   app.get("/api/supplier-profit-check/otw-containers", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const supplierId = req.query.supplierId;
       if (!supplierId) return res.status(400).json({ message: "supplierId required" });

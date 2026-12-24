@@ -22,13 +22,14 @@ import fs from "fs";
 import { toMoney } from "../../../lib/money";
 import { registerProformaPdfExportRoute } from "./registerProformaPdfExportRoute";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryCustomerProformaExportRoutes(app: Express) {
   app.get("/api/factory/customer-proformas/:id/export/excel", requireAuth, async (req: Request, res: Response) => {
     try {
       const resolveCompanyId = () => resolveActiveCompanyId(req);
       const companyId = resolveCompanyId();
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const id = parseId(req.params.id);
 
       if (id === null) return res.status(400).json({ message: "Invalid id" });

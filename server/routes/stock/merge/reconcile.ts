@@ -12,6 +12,7 @@ import { requireAuth, requireNonPOS } from "../../../auth";
 import { stockItems, stockItemCodeAliases, stockItemMergeLogs, poLineItems } from "@shared/schema";
 import { eq, and, sql, isNull } from "drizzle-orm";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const reconcileInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
@@ -27,7 +28,7 @@ export function registerStockItemReconcileRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         let totalFixed = 0;
 

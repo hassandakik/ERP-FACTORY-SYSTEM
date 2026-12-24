@@ -13,10 +13,11 @@ import { buildFactoryCustomerStatement } from "./statementRows";
 import path from "path";
 import fs from "fs";
 import type { Request, Response } from "express";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export async function statementPdfStep({ req, res }: { req: Request; res: Response }) {
   const companyId = getCompanyId(req);
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
   const customerId = parseInt(req.params.id);
   if (isNaN(customerId))
     return { done: true as const, value: res.status(400).json({ message: "Invalid customer ID" }) };

@@ -1,6 +1,5 @@
 // Extracted from ./goldenCoastContainerOffload.ts to keep that module under the source-size cap.
 import { moneyString } from "../../../lib/money";
-import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import { GOLDEN_COAST_CUTOVER_DATE } from "../golden-coast/goldenCoastCutoverFifo";
@@ -11,6 +10,7 @@ import type {
   GoldenCoastPhase8ContainerInput,
   GoldenCoastPhase8FundingPlan,
 } from "./parseGoldenCoastContainerInputTypes";
+import { sha256Hex } from "../../../lib/sha256";
 export type {
   GoldenCoastPhase8ErrorCode,
   GoldenCoastPhase8PostingAccount,
@@ -135,7 +135,7 @@ export function postingAccount(value: unknown, label: string): GoldenCoastPhase8
 }
 
 export function digest(value: unknown): string {
-  return createHash("sha256").update(JSON.stringify(value)).digest("hex");
+  return sha256Hex(JSON.stringify(value));
 }
 
 export function accountTarget(account: GoldenCoastPhase8PostingAccount): Record<string, number> {

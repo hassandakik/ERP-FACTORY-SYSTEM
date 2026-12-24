@@ -15,6 +15,7 @@ import { PostingValidationError } from "../../../../services/accounting/centralP
 import { closedPeriodErrorResponse } from "../../../../lib/closedPeriodError";
 import { lockCustomerOrderTx, syncOrderTotalsTx } from "../shared/orderChargeLedger";
 import { dispatchPricingScopeTx } from "../../../../services/factory/dispatchPricingScope";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 /**
  * Phase 22 (C), F13/PE10 and DI7: every re-pricing runs in one transaction —
@@ -118,7 +119,7 @@ export async function orderWithDetails(orderId: number, result: RepriceResult, s
 export function orderIdOf(req: Request, res: Response): { companyId: number; orderId: number } | null {
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
   if (!companyId) {
-    res.status(400).json({ message: "No company selected" });
+    sendNoCompanySelected(res);
     return null;
   }
   const orderId = parseId(req.params.id);

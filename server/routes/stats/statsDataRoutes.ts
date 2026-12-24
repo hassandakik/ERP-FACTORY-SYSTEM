@@ -28,6 +28,7 @@ import {
   effectiveSalesPriceLocation,
 } from "./registerStatsMonthlyDataRoutes";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 /** Opening stock, stock received, note and adjustment nets and sales totals of the company's real vouchers. */
 async function loadCogsReconciliationTotals(companyId: number) {
@@ -171,7 +172,7 @@ export function registerStatsDataRoutes(app: Express) {
   app.get("/api/sales-report/cogs-reconciliation", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       if (!(await requireErpFinancialReportAccess(req, res, "sales", true))) return;
       const row = await loadCogsReconciliationTotals(companyId);

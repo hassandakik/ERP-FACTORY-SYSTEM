@@ -21,6 +21,7 @@ import {
   CustomDeleteWindowRefusal,
 } from "../../../services/security/customBusinessActionGate";
 import { getSessionUserId } from "../../../lib/requestContext";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerMixBatchDeleteRoute(app: Express) {
   app.delete(
@@ -30,7 +31,7 @@ export function registerMixBatchDeleteRoute(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseId(req.params.id);
 

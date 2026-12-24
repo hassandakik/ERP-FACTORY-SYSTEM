@@ -21,6 +21,7 @@ import {
 import { getCompanyId } from "./_helpers";
 import { FactoryInvoiceRateRefusalError } from "../../../services/accounting/perpetualInventory/factoryInvoice";
 import { handleGetDispatchBatchInvoicePreview } from "./invoicingPreview";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const generateInvoiceInput = {
   params: idParams,
@@ -44,7 +45,7 @@ export function registerDispatchInvoiceRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { params, body } = validatedInput(req, generateInvoiceInput);
         const batchId = params.id;
         const { invoiceDate } = body;

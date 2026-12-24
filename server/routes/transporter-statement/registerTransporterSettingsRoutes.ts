@@ -7,6 +7,7 @@ import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { parseId } from "../../lib/parseId";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // Shapes only; the handlers parse the ids and value ranges themselves.
 export const accountParams = z.strictObject({ accountId: stringParam });
@@ -30,7 +31,7 @@ export function registerTransporterSettingsRoutes(app: Express) {
   app.get("/api/transporter-statement/transporters", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const result = await db.execute(sql`
         SELECT DISTINCT
@@ -64,7 +65,7 @@ export function registerTransporterSettingsRoutes(app: Express) {
   app.get("/api/transporter-statement/:accountId/settings", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const accountId = parseId(req.params.accountId);
       if (accountId === null) return res.status(400).json({ message: "Invalid account ID" });
 
@@ -88,7 +89,7 @@ export function registerTransporterSettingsRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const accountId = parseId(req.params.accountId);
         if (accountId === null) return res.status(400).json({ message: "Invalid account ID" });
 
@@ -121,7 +122,7 @@ export function registerTransporterSettingsRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const entryId = parseId(req.params.entryId);
         if (entryId === null) return res.status(400).json({ message: "Invalid entry ID" });
 

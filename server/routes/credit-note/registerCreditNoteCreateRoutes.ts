@@ -12,6 +12,7 @@ import { capturePcCreditNoteCreateTx } from "../../services/inventory/creditNote
 import { validateRequest } from "../../lib/validateRequest";
 import { createCreditNoteInput } from "./creditNoteRouteSchemas";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerCreditNoteCreateRoutes(app: Express) {
   app.post(
@@ -22,7 +23,7 @@ export function registerCreditNoteCreateRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const actor = { userId: getSessionUserId(req), username: req.session.username || "unknown" };
         const noteType = req.body?.noteType;
         const voucher = await db.transaction(async (tx) => {

@@ -1,11 +1,12 @@
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { randomBytes, timingSafeEqual } from "node:crypto";
+import { sha256Hex } from "../../lib/sha256";
 
 export function createDeviceCredential(): string {
   return randomBytes(32).toString("hex");
 }
 
 export function hashDeviceCredential(credential: string): string {
-  return createHash("sha256").update(credential, "utf8").digest("hex");
+  return sha256Hex(credential);
 }
 
 export function attendanceBearer(authorization: unknown): string | null {

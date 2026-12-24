@@ -12,6 +12,7 @@ import { employeeBalePctRates, employeeBaleRates, locations, salesItems, voucher
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { sumMoney, toMoney } from "../../lib/money";
 import type Decimal from "decimal.js";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 /**
  * Decides which company's sales feed a "% of sales" bonus for a picked location.
@@ -242,7 +243,7 @@ export function registerPayrollBonusCalculationRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { startDate, endDate, pctLocationId, pctSourceCompanyId } = req.body;
         if (!startDate || !endDate) return res.status(400).json({ message: "startDate and endDate are required" });
 

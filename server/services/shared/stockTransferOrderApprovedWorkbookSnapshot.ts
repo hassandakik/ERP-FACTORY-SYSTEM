@@ -3,13 +3,13 @@
  * all Stock Transfer Order approvals. Any post-approval edits must never
  * change the file destined for the original approving group and destination.
  */
-import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../db";
 import {
   StockTransferOrderApprovalError,
   stockTransferOrderIntegerIdArray,
 } from "../stock-transfer-order-whats-app-approval-batch/stockTransferOrderWhatsAppApprovalBatch";
+import { sha256Hex } from "../../lib/sha256";
 
 export type ApprovedOrderNoCostRow = {
   stockItemName: string;
@@ -70,7 +70,7 @@ function canonical(value: unknown): string {
   return JSON.stringify(value);
 }
 export function snapshotSha256(snapshot: ApprovedOrderNoCostSnapshot): string {
-  return createHash("sha256").update(canonical(snapshot)).digest("hex");
+  return sha256Hex(canonical(snapshot));
 }
 
 export async function freezeApprovedStockTransferOrderWorkbookTx(

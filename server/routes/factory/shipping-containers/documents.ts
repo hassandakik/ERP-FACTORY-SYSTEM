@@ -22,6 +22,7 @@ import { respondWithSavedShippingContainerDocument } from "./documentsSteps";
 import * as queries from "./documentsQueries";
 import { apiError } from "@shared/i18n/serverMessages";
 import { storedUploadExtension } from "../../../security/uploadedFileResponse";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerShippingContainerDocumentRoutes(app: Express) {
   registerShippingContainerDocumentListRoute(app);
@@ -35,7 +36,7 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { id } = validatedInput(req, schemas.uploadShippingRowDocumentInput).params;
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
@@ -83,7 +84,7 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { id, docId } = validatedInput(req, schemas.deleteShippingRowDocumentInput).params;
 
@@ -115,7 +116,7 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
   app.get("/api/factory/shipping-container-docs/:filename", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const filename = req.params.filename;
 
@@ -170,7 +171,7 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { id } = validatedInput(req, schemas.uploadShippingInvoiceInput).params;
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 
@@ -219,7 +220,7 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { id } = validatedInput(req, schemas.shippingRowNoBodyInput).params;
 
         const [row] = await queries.selectOwnedShippingInvoiceFileName(companyId, id);
@@ -253,7 +254,7 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
   app.get("/api/factory/shipping-invoice-docs/:filename", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const filename = req.params.filename;
 
       // Path traversal guard (applied before any I/O)

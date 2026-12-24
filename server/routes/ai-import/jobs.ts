@@ -16,6 +16,7 @@ import { readExcel, sheetToJson } from "../../excelHelper";
 import { aiImportJobs, aiImportRows } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { assertJobOwnership, validateRows } from "./_helpers";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerAiImportJobRoutes(app: Express) {
   // POST /api/ai-import/upload
@@ -30,7 +31,7 @@ export function registerAiImportJobRoutes(app: Express) {
         const companyId = req.session.currentCompanyId;
         const userId = req.session.userId;
 
-        if (!companyId || !userId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId || !userId) return sendNoCompanySelected(res);
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 
         const importType = String(req.body.importType ?? "").trim();
@@ -95,7 +96,7 @@ export function registerAiImportJobRoutes(app: Express) {
   app.get("/api/ai-import/jobs/:id", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const jobId = parseInt(req.params.id);
       if (isNaN(jobId)) return res.status(400).json({ message: "Invalid job id" });
@@ -111,7 +112,7 @@ export function registerAiImportJobRoutes(app: Express) {
   app.get("/api/ai-import/jobs/:id/rows", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const jobId = parseInt(req.params.id);
       if (isNaN(jobId)) return res.status(400).json({ message: "Invalid job id" });
@@ -140,7 +141,7 @@ export function registerAiImportJobRoutes(app: Express) {
   app.post("/api/ai-import/jobs/:id/validate", requireAuth, validateRequest(jobActionInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const jobId = parseInt(req.params.id);
       if (isNaN(jobId)) return res.status(400).json({ message: "Invalid job id" });

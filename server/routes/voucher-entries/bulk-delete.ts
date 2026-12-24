@@ -33,6 +33,7 @@ import { deleteRetailSystemVoucherTx } from "../../services/retail/retail-vouche
 import { sessionRetirementActor } from "../../services/accounting/voucher-retirement/voucherRetirement";
 import { syncPurchaseOrderGitForVoucherTx } from "../../services/accounting/perpetualInventory/stockReceipts";
 import { syncFactoryInvoiceForChargeVoucherTx } from "../../services/accounting/perpetualInventory/factoryInvoice";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // Ids arrive as numbers or numeric strings; the loop below parses each one.
 const bulkDeleteInput = {
@@ -54,7 +55,7 @@ export function registerVoucherBulkDeleteRoutes(app: Express) {
         const { voucherIds } = validatedInput(req, bulkDeleteInput).body;
 
         if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const currentCompanyId = req.session.currentCompanyId;

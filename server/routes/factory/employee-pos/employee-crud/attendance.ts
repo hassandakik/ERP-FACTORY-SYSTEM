@@ -17,6 +17,7 @@ import { logAudit } from "../../../helpers/auditWriteAdapter";
 import { inArray } from "drizzle-orm";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 // The handler answers its own 400s for the batch size, statuses, dates and
 // duplicates; requireAttendanceEditApproval reads the step-up credentials.
@@ -42,7 +43,7 @@ export function registerFactoryEmployeeAttendanceRoutes(app: Express) {
   app.get("/api/factory/employee-attendance", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const { date } = req.query as { date?: string };
       if (!date) return res.status(400).json({ message: "date is required" });
 
@@ -95,7 +96,7 @@ export function registerFactoryEmployeeAttendanceRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { records, adminUsername, adminPassword } = (req.body ?? {}) as {
           records: Array<{ employeeId: number; attendanceDate: string; status: string; notes?: string }>;
           adminUsername?: string;
@@ -187,7 +188,7 @@ export function registerFactoryEmployeeAttendanceRoutes(app: Express) {
   app.get("/api/factory/employee-attendance/employee/:id", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const empId = parseInt(req.params.id);
       if (isNaN(empId)) return res.status(400).json({ message: "Invalid employee ID" });
       const { startDate, endDate } = req.query as { startDate?: string; endDate?: string };

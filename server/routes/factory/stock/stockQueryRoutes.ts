@@ -16,12 +16,13 @@ import { resultRows } from "../../../lib/queryResult";
 import { getAuthoritativeAvailableStockSnapshot } from "../../../services/factory/authoritativeAvailableStock";
 import { buildArticleCodeStockCountRecord } from "../../../services/factory/authoritativeStockPatch";
 import { availableBaleStockRows, parseArticleCodesQuery, parseLocationIdQuery } from "./stockQueryRouteHelpers";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryStockQueryRoutes(app: Express) {
   app.get("/api/factory/stock-entry/in-stock", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const { locationId } = req.query;
       // Ground Scan must compare physical scans with available stock only.
@@ -107,7 +108,7 @@ export function registerFactoryStockQueryRoutes(app: Express) {
   app.get("/api/factory/stock-entry/in-stock-locations", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const groundScan = req.query.groundScan === "1";
       const groundScanFilter = groundScan
@@ -164,7 +165,7 @@ export function registerFactoryStockQueryRoutes(app: Express) {
   app.get("/api/factory/bale-stock-list", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const articleCode = ((req.query.articleCode as string) || "").trim();
       if (!articleCode) return res.status(400).json({ message: "articleCode is required" });
@@ -257,7 +258,7 @@ export function registerFactoryStockQueryRoutes(app: Express) {
   app.get("/api/factory/bale-stock-count", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const articleCodes = parseArticleCodesQuery(req.query.articleCodes);
       if (articleCodes.length === 0) return res.json({});

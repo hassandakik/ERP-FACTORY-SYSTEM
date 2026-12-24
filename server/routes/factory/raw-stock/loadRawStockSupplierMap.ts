@@ -9,10 +9,11 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import type Decimal from "decimal.js";
 import { toMoney } from "../../../lib/money";
 import { ZERO, amountOrZero, type SupplierStock } from "./rawStockReceiptRoutesTypes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export async function loadRawStockSupplierMap(req: Request, res: Response) {
   const companyId = getCompanyId(req);
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   // Pre-fetch all suppliers with their category info for this company
   const supplierRows = await db

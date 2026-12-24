@@ -1,5 +1,4 @@
 import { moneyString } from "../../../lib/money";
-import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import type { CentralPostingRequest, PostingActor } from "../centralPostingEngine";
@@ -13,6 +12,7 @@ import {
   type GoldenCoastEquitySalesCashInput,
   type GoldenCoastEquitySalesCashPlan,
 } from "./goldenCoastEquitySalesCashSettlementHelpers";
+import { sha256Hex } from "../../../lib/sha256";
 export {
   GOLDEN_COAST_EQUITY_SALES_CASH_CONFIRMATION,
   GoldenCoastEquitySalesCashError,
@@ -178,20 +178,17 @@ export function goldenCoastEquitySalesCashDigest(input: {
   accounts: GoldenCoastEquitySalesCashAccounts;
 }): string {
   const accounts = accountIds(input.accounts);
-  return createHash("sha256")
-    .update(
-      JSON.stringify({
-        companyId: input.settlement.companyId,
-        settlementDate: input.settlement.settlementDate,
-        amountUsd: moneyString(positiveMoney(input.settlement.amountUsd, "amountUsd")),
-        clientRequestId: input.settlement.clientRequestId,
-        reference: input.settlement.reference,
-        reason: input.settlement.reason,
-        ...accounts,
-      })
-    )
-    .digest("hex")
-    .slice(0, 32);
+  return sha256Hex(
+    JSON.stringify({
+      companyId: input.settlement.companyId,
+      settlementDate: input.settlement.settlementDate,
+      amountUsd: moneyString(positiveMoney(input.settlement.amountUsd, "amountUsd")),
+      clientRequestId: input.settlement.clientRequestId,
+      reference: input.settlement.reference,
+      reason: input.settlement.reason,
+      ...accounts,
+    })
+  ).slice(0, 32);
 }
 
 export function goldenCoastEquitySalesCashIdempotencyKey(companyId: number, requestId: string): string {

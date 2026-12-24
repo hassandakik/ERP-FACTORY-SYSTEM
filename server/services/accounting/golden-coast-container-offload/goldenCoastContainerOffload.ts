@@ -1,5 +1,4 @@
 import { moneyString } from "../../../lib/money";
-import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import type { PostingActor, CentralPostingRequest } from "../centralPostingEngine";
@@ -19,6 +18,7 @@ import {
   type GoldenCoastPhase8RoleAccounts,
 } from "./parseGoldenCoastContainerInput";
 import { resolveGoldenCoastChargeFunding } from "./goldenCoastContainerOffloadHelpers";
+import { sha256Hex } from "../../../lib/sha256";
 export {
   parseGoldenCoastPhase8OffloadInput,
   planGoldenCoastPhase8Offload,
@@ -149,7 +149,7 @@ export function buildGoldenCoastFreshStartExcelFundingPosting(input: {
     ...built.request,
     source: {
       sourceType: GOLDEN_COAST_PHASE8_SOURCE_TYPE,
-      sourceId: `container:${container.clientRequestId}:${createHash("sha256").update(JSON.stringify({ container, invoiceTotalUsd })).digest("hex").slice(0, 20)}:${GOLDEN_COAST_FRESH_START_EXCEL_FUNDING_MARKER}`,
+      sourceId: `container:${container.clientRequestId}:${sha256Hex(JSON.stringify({ container, invoiceTotalUsd })).slice(0, 20)}:${GOLDEN_COAST_FRESH_START_EXCEL_FUNDING_MARKER}`,
       idempotencyKey: `gc8:${container.companyId}:${container.clientRequestId}:fund`,
     },
   };

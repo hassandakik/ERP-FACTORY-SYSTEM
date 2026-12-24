@@ -26,6 +26,7 @@ import type { FactoryDaybookVoucherLike } from "../../services/accounting/dayboo
 import { startPostedVoucherFollowUps } from "./centralPaymentReceiptFollowUps";
 import { getSessionUserId } from "../../lib/requestContext";
 import { isRecord } from "@shared/typeGuards";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const postingDependencies = createDatabasePostingDependencies();
 function supportsCentralPaymentReceipt(input: unknown): boolean {
@@ -140,7 +141,7 @@ async function createCentralPaymentReceipt(req: Request, res: Response, next: Ne
   const userId = req.session.userId;
   try {
     if (!companyId) {
-      res.status(400).json({ message: "No company selected" });
+      sendNoCompanySelected(res);
       return;
     }
 

@@ -13,6 +13,7 @@ import { getFactoryCompanyId } from "./_helpers";
 import { PayrollPeriodOverlapError } from "../../../services/payroll/payrollPeriodOverlapPolicy";
 import { generateBulkFactoryPayrolls } from "../../../services/payroll/factoryPayrollBulkGeneration";
 import { PayrollServiceError } from "../../../services/payroll/payrollServiceError";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerPayrollGenerateRoutes(app: Express) {
   // POST /api/factory/payrolls/generate-bulk - Generate draft payrolls for multiple workers
@@ -23,7 +24,7 @@ export function registerPayrollGenerateRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getFactoryCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const created = await generateBulkFactoryPayrolls({ companyId, request: req.body, actorSource: req });
         res.json({ created });
       } catch (error: unknown) {

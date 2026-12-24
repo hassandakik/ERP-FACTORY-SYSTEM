@@ -8,6 +8,7 @@ import { containerSales, customers, factoryContainers, factoryPosSales } from "@
 import { and, desc, eq, ne, sql } from "drizzle-orm";
 import { serveAccountListForCompany } from "../../accounts/all";
 import { plusMoney } from "../../../lib/money";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerSalesAnalyticsRoutes(app: Express) {
   // Keep account balances pinned to the Factory company. Shared ERP account
@@ -15,7 +16,7 @@ export function registerSalesAnalyticsRoutes(app: Express) {
   // different company when another browser tab switches ERP context.
   app.get("/api/factory/analytics/accounts", requireAuth, async (req: Request, res: Response) => {
     const companyId = resolveActiveCompanyId(req);
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
 
     return serveAccountListForCompany(req, res, companyId);
   });
@@ -24,7 +25,7 @@ export function registerSalesAnalyticsRoutes(app: Express) {
   app.get("/api/factory/analytics/sales-by-customer", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const { startDate, endDate } = req.query as Record<string, string>;
       const conditions = [eq(containerSales.companyId, companyId)];
@@ -55,7 +56,7 @@ export function registerSalesAnalyticsRoutes(app: Express) {
   app.get("/api/factory/analytics/pos-summary", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const { startDate, endDate } = req.query as Record<string, string>;
       const conditions = [eq(factoryPosSales.companyId, companyId), ne(factoryPosSales.status, "VOID")];
@@ -104,7 +105,7 @@ export function registerSalesAnalyticsRoutes(app: Express) {
   app.get("/api/factory/analytics/container-sales-report", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const { startDate, endDate, customerId, paymentStatus } = req.query as Record<string, string>;
 

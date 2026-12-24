@@ -2,10 +2,11 @@
 import type { Request, Response } from "express";
 import { parseId } from "../../../../lib/parseId";
 import { getClientDate } from "../../../../lib/dateUtils";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export function parseFinalizeLoadingRequest(req: Request, res: Response) {
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   const orderId = parseId(req.params.id);
   if (orderId === null) return { done: true as const, value: res.status(400).json({ message: "Invalid id" }) };

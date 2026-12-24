@@ -20,6 +20,7 @@ import {
   type RequestSchemas,
 } from "../../../lib/validateRequest";
 import { defined } from "@shared/defined";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const numberOrString = z.union([z.number(), z.string()]);
 
@@ -47,7 +48,7 @@ export function registerStockGroupArchiveRoutes(app: Express) {
   app.get("/api/stock-group-archives", requireAuth, async (req, res) => {
     try {
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       const archives = await storage.getStockGroupLocationArchives(req.session.currentCompanyId);
       res.json(archives);
@@ -59,7 +60,7 @@ export function registerStockGroupArchiveRoutes(app: Express) {
   app.get("/api/stock-group-archives/:id", requireAuth, async (req, res) => {
     try {
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       const archive = await storage.getStockGroupLocationArchiveById(
         parseInt(req.params.id),
@@ -78,7 +79,7 @@ export function registerStockGroupArchiveRoutes(app: Express) {
   app.post("/api/stock-group-archives", requireAuth, requireNonPOS, validateRequest(archiveInput), async (req, res) => {
     try {
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       const { locationId, stockGroupId, notes } = req.body;
       if (!locationId) {
@@ -109,7 +110,7 @@ export function registerStockGroupArchiveRoutes(app: Express) {
     async (req, res) => {
       try {
         if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
         const archive = await storage.restoreStockGroupLocationArchive(
           parseInt(req.params.id),
@@ -130,7 +131,7 @@ export function registerStockGroupArchiveRoutes(app: Express) {
     async (req, res) => {
       try {
         if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
         // The storage layer throws a plain "Archive not found" Error, which the
         // catch below reported as a 500. Resolve the archive here instead, the

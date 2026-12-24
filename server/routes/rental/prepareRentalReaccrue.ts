@@ -23,10 +23,11 @@ import { postErpVoucherTx, sessionPostingActor } from "../../services/accounting
 import { MoneyDecimal, toMoney } from "../../lib/money";
 import type Decimal from "decimal.js";
 import { correctedLedgerRowNarrations, ledgerRowsKey } from "./correctedLedgerRowNarrations";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export async function prepareRentalReaccrue(req: Request, res: Response, module: RentalModule) {
   const companyId = getCompanyId(req);
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   // HADI historical rent is already reconciled in its original vouchers.
   // Do not create reversal/correction journals or reset any old month links.

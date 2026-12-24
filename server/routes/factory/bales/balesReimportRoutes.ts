@@ -12,6 +12,7 @@ import { registerBaleReimportRoute } from "./registerBaleReimportRoute";
 import { validateRequest } from "../../../lib/validateRequest";
 import { bulkUpdateNamesInput, spreadsheetUpload } from "./balesReimportRoutesUpload";
 import { getSessionUserId } from "../../../lib/requestContext";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerBalesReimportRoutes(app: Express) {
   registerBaleReimportRoute(app);
@@ -23,7 +24,7 @@ function registerBaleNameBulkEditRoutes(app: Express) {
   app.get("/api/factory/bales/export-names.xlsx", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       // Read the first batch before any byte is written so a query error
       // still answers with a JSON 500.
@@ -49,7 +50,7 @@ function registerBaleNameBulkEditRoutes(app: Express) {
 
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const wb = await readUploadedWorkbook(req.file.buffer, { file: req.file });
         const rows = sheetRowsAsObjects(wb.sheets.get(wb.SheetNames[0]), { defval: "" });

@@ -1,9 +1,9 @@
-import { createHash } from "node:crypto";
 import { WorksheetLayoutError, type CellRectangle } from "@shared/reportBuilder/worksheetLayout";
 import { readBoundedWorkbookZip } from "./importZip";
 import { inspectPackage, type Relationship } from "./importPackage";
 import { cellPosition } from "./importSheet";
 import { NS, REL, child, children, parseXml, type XmlNode } from "./importXml";
+import { sha256Hex } from "../../../lib/sha256";
 
 export interface PrivateLayoutArtifact {
   /** Expected digest and bytes from authorized private artifact storage. */
@@ -35,7 +35,7 @@ function assertArtifactDigest(artifact: PrivateLayoutArtifact): void {
   if (
     !Buffer.isBuffer(artifact.bytes) ||
     !/^[a-f0-9]{64}$/.test(artifact.sha256) ||
-    createHash("sha256").update(artifact.bytes).digest("hex") !== artifact.sha256
+    sha256Hex(artifact.bytes) !== artifact.sha256
   )
     fail();
 }

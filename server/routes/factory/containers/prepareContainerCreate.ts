@@ -12,6 +12,7 @@ import {
   CONTAINER_MANUAL_FX_INVALID,
   parseContainerManualFxRate,
 } from "../../../services/factory/containerManualFxRate";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export async function prepareContainerCreate(
   _uid: string | undefined,
@@ -26,7 +27,7 @@ export async function prepareContainerCreate(
     companyId: _cid,
   });
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   const parsed = insertFactoryContainerSchema.parse({ ...req.body, companyId });
   const currencyCode = parsed.currencyCode || "USD";

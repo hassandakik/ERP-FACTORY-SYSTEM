@@ -2,6 +2,7 @@
 import { storage } from "../../storage";
 import { calculateHistoricalLocationInventory } from "../helpers/inventoryHistoryHelpers";
 import type { Request, Response } from "express";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 function dayBefore(dateStr: string): string {
   const d = new Date(`${dateStr}T00:00:00.000Z`);
@@ -16,7 +17,7 @@ export async function computeLocationTransactionsOpening(req: Request, res: Resp
   const startDate = (req.query.startDate as string) || "";
   const endDate = (req.query.endDate as string) || "";
 
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
   if (!startDate || !endDate)
     return { done: true as const, value: res.status(400).json({ message: "startDate and endDate are required" }) };
 

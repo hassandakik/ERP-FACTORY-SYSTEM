@@ -14,13 +14,14 @@ import {
   generateBarcodeInput,
   scanInput,
 } from "./registerProductionBaleRoutesSchemas";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerProductionBaleCreateRoutes(app: Express) {
   app.post("/api/production-bales", requireAuth, requireNonPOS, validateRequest(createInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       const data = insertProductionBaleSchema.parse({ ...req.body, companyId });
 
@@ -41,7 +42,7 @@ export function registerProductionBaleCreateRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
         const balesData = req.body.bales || [];
 
@@ -64,7 +65,7 @@ export function registerProductionBaleCreateRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const barcode = await storage.getNextBaleBarcode(companyId);
@@ -79,7 +80,7 @@ export function registerProductionBaleCreateRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const { barcodeValue, weightKg, category, grade, warehouseLocation } = req.body;
@@ -170,7 +171,7 @@ export function registerProductionBaleCreateRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const id = parseInt(req.params.id, 10);

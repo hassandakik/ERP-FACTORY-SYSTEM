@@ -20,6 +20,7 @@ import { eq, and, sql } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";
 import { validateRequest } from "../../../lib/validateRequest";
 import { cascadeUpdateInput } from "./factoryProductRouteSchemas";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryProductCascadeRoutes(app: Express) {
   app.post(
@@ -30,7 +31,7 @@ export function registerFactoryProductCascadeRoutes(app: Express) {
       try {
         const resolveCompany = () => resolveActiveCompanyId(req);
         const companyId = resolveCompany();
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseId(req.params.id);
 

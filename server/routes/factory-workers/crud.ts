@@ -24,13 +24,14 @@ import {
 import { getFactoryCompanyId, writeDaybookEntry } from "./_helpers";
 import { sumMoney } from "../../lib/money";
 import { registerFactoryWorkerLifecycleRoutes } from "./registerFactoryWorkerLifecycleRoutes";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerFactoryWorkerCrudRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
   // GET /api/factory/workers/:id - Get single worker with computed stats
   app.get("/api/factory/workers/:id", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.query.companyId ? parseOptionalId(req.query.companyId) : getFactoryCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const id = parseId(req.params.id);
 
@@ -80,7 +81,7 @@ export function registerFactoryWorkerCrudRoutes(app: Express, requireAuth: Reque
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const rawData = { ...req.body, companyId };
         normalizeWorkerDates();

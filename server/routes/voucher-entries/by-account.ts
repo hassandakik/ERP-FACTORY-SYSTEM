@@ -18,6 +18,7 @@ import { emptyQuery, validateRequest, validatedInput, type RequestSchemas } from
 import { parseBoundedPagination, wantsBoundedPagination } from "../../lib/boundedPagination";
 import { operationalHistoricalSupplierExclusionSql } from "../../services/accounting/internalHistoricalSupplierRoutineVisibility";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const transferAccountInput = {
   query: emptyQuery,
@@ -32,7 +33,7 @@ export function registerVoucherEntryByAccountRoutes(app: Express) {
   app.get("/api/voucher-entries/by-account/:accountId", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const accountId = parseInt(req.params.accountId);
       if (isNaN(accountId)) return res.status(400).json({ message: "Invalid account ID" });
 
@@ -136,7 +137,7 @@ export function registerVoucherEntryByAccountRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { entryIds, toAccountId } = validatedInput(req, transferAccountInput).body;
 

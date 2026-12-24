@@ -10,6 +10,7 @@ import { factoryBaleProducts, factoryCategories } from "@shared/schema";
 import { eq, sql } from "drizzle-orm";
 import { resultRows } from "../../../lib/queryResult";
 import { toMoney } from "../../../lib/money";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 /**
  * A bale row from the waste-ledger projections.
@@ -40,7 +41,7 @@ export function registerBaleLedgerRoute(app: Express) {
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         // Load all relevant data
         const [allBalesRaw, allProducts, allCategories, pendingOrderBaleIdsRaw, staleOrderBaleIdsRaw] =

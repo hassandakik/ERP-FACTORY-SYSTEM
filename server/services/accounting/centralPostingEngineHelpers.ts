@@ -1,8 +1,8 @@
 // Extracted from ./centralPostingEngine.ts
-import { createHash } from "crypto";
 import Decimal from "decimal.js";
 import type { VoucherEntryInsertFields, VoucherInsertFields } from "./account/accountingTypes";
 import { PostingValidationError } from "./postingValidationError";
+import { sha256Hex } from "../../lib/sha256";
 
 const TARGET_FIELDS = [
   "ledgerAccountId",
@@ -128,7 +128,7 @@ export function buildPostingRequestFingerprint(request: CentralPostingRequest): 
     })),
   };
 
-  return createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
+  return sha256Hex(JSON.stringify(canonical));
 }
 
 export function populatedPostingTargets(entry: VoucherEntryInsertFields): TargetField[] {

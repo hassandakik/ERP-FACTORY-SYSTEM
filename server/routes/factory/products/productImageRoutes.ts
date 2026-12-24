@@ -17,6 +17,7 @@ import path from "path";
 import fs from "fs";
 import { validateRequest } from "../../../lib/validateRequest";
 import { deleteFactoryByIdInput, uploadProductImageInput } from "./factoryProductRouteSchemas";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryProductImageRoutes(app: Express) {
   // ───────────────────────────────────────────────
@@ -47,7 +48,7 @@ export function registerFactoryProductImageRoutes(app: Express) {
   app.get("/api/factory/bale-product-images", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const { articleCode } = req.query;
       const conditions = [eq(factoryBaleProductImages.companyId, companyId)];
       if (articleCode) conditions.push(eq(factoryBaleProductImages.articleCode, String(articleCode)));
@@ -78,7 +79,7 @@ export function registerFactoryProductImageRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!req.file) return res.status(400).json({ message: "No image uploaded" });
         const { articleCode, productId } = req.body;
         if (!articleCode) return res.status(400).json({ message: "articleCode is required" });
@@ -108,7 +109,7 @@ export function registerFactoryProductImageRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const id = parseId(req.params.id);
         if (id === null) return res.status(400).json({ message: "Invalid id" });
         const [img] = await db

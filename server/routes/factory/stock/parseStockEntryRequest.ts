@@ -2,10 +2,11 @@ import { factoryOperationalLocationRefusal } from "../../../services/factory/ope
 // Extracted from ./registerStockEntryRoute.ts
 import type { Request, Response } from "express";
 import { isFactorySessionLocation } from "../../helpers/companyOwnership";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export async function parseStockEntryRequest(req: Request, res: Response) {
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   const { items, erpLocationId, mixBatchId, entryDate } = req.body;
   if (!items || !Array.isArray(items) || items.length === 0) {

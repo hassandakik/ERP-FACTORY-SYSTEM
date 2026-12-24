@@ -21,6 +21,7 @@ import { sumMoney, toMoney } from "../../lib/money";
 import { getPartyBalances } from "../../services/accounting/balances/ledgerBalanceEngine";
 import { eq, and } from "drizzle-orm";
 import { requireAIActionPermission } from "../../lib/aiActionPermission";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const toggleChatbotInput = {
   params: z.strictObject({ userId: stringParam }),
@@ -123,7 +124,7 @@ export function registerChatbotAlertRoutes(app: Express) {
   app.get("/api/chatbot/alerts", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       // Low stock items
       const inventoryRows = await db
@@ -214,7 +215,7 @@ export function registerChatbotAlertRoutes(app: Express) {
         // role here answers exactly like a missing one. Developers manage all.
         if (!hasRolePermission(userRole, "system.developer")) {
           const companyId = req.session.currentCompanyId;
-          if (!companyId) return res.status(400).json({ message: "No company selected" });
+          if (!companyId) return sendNoCompanySelected(res);
           const [member] = await db
             .select({ userId: userCompanyRoles.userId })
             .from(userCompanyRoles)
@@ -267,7 +268,7 @@ export function registerChatbotAlertRoutes(app: Express) {
     try {
       const userId = req.session.userId;
       const companyId = req.session.currentCompanyId;
-      if (!userId || !companyId) return res.status(400).json({ message: "No company selected" });
+      if (!userId || !companyId) return sendNoCompanySelected(res);
 
       const { sessionId, prompt, draftJson, actionType, actionName, createdRecordId, status } = req.body;
 

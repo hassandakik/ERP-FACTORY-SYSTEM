@@ -22,6 +22,7 @@ import {
 } from "../../../../lib/validateRequest";
 import { DATE_RE, getPositionState, replaceMemberships } from "./production-positions-helpers";
 import { writeRuleVersion } from "./production-positions-parts";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 const actor = (req: import("express").Request) =>
   String(req.session?.userId ?? req.session?.username ?? "unknown").slice(0, 100);
@@ -90,7 +91,7 @@ export function registerProductionPositionRoutes(app: Express) {
   app.get("/api/factory/production-positions", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = companyIdFor(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const asOf = typeof req.query.asOf === "string" && DATE_RE.test(req.query.asOf) ? req.query.asOf : utcToday();
       const positions = await db
         .select({ id: factoryProductionPositions.id })
@@ -157,7 +158,7 @@ export function registerProductionPositionRoutes(app: Express) {
       try {
         if (!checkFactoryAdmin(req, res)) return;
         const companyId = companyIdFor(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const body = createSchema.parse(req.body);
         const workerIds = await validateWorkers(companyId, body.workerIds);
         const effectiveFrom = body.effectiveFrom || utcToday();

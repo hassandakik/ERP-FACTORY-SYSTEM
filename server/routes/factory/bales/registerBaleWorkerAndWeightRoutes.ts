@@ -19,6 +19,7 @@ import {
 } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
 import { getSessionUserId } from "../../../lib/requestContext";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerBaleWorkerAndWeightRoutes(app: Express) {
   app.patch(
@@ -28,7 +29,7 @@ export function registerBaleWorkerAndWeightRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const id = parseId(req.params.id);
         if (id === null) return res.status(400).json({ message: "Invalid id" });
         const { workerId } = req.body;
@@ -90,7 +91,7 @@ export function registerBaleWorkerAndWeightRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { baleIds, workerId } = req.body;
         if (!Array.isArray(baleIds) || baleIds.length === 0)
           return res.status(400).json({ message: "baleIds array is required" });
@@ -151,7 +152,7 @@ export function registerBaleWorkerAndWeightRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseId(req.params.id);
         if (id === null) return res.status(400).json({ message: "Invalid id" });

@@ -36,12 +36,13 @@ import {
   phase6MixLifecycleCsv,
 } from "../../../services/factory/mix-lifecycle-audit/mixLifecycleAudit";
 import { getMixMonitorStatus } from "../../../services/factory/mix-integrity-monitor/mixIntegrityMonitor";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryMixBatchReadRoutes(app: Express) {
   app.get("/api/factory/mix-batches", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const reportAccess = await requireFactoryReportReadAccess(req, res, companyId, { wholeCompany: true });
       if (!reportAccess) return;
       const checkReportAccess = async () => {
@@ -223,7 +224,7 @@ export function registerFactoryMixBatchReadRoutes(app: Express) {
   app.get("/api/factory/mix-batches/cost-sources", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const reportAccess = await requireFactoryReportReadAccess(req, res, companyId, { wholeCompany: true });
       if (!reportAccess) return;
 
@@ -241,7 +242,7 @@ export function registerFactoryMixBatchReadRoutes(app: Express) {
   app.get("/api/factory/mix-batches/:id", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const reportAccess = await requireFactoryReportReadAccess(req, res, companyId, { wholeCompany: true });
       if (!reportAccess) return;
 

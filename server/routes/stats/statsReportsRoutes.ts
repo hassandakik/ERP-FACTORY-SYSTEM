@@ -21,6 +21,7 @@ import {
   StockInSalesLocationAccessError,
 } from "../../services/reports/stockInSalesLocationAccess";
 import { readOfflineOpeningStock } from "../../services/reports/readOfflineOpeningStock";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerStatsReportsRoutes(app: Express) {
   registerSalesAndStockMovementReportRoutes(app);
@@ -51,7 +52,7 @@ function registerContainerReportRoutes(app: Express) {
   app.get("/api/reports/ratios", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const startDate =
         typeof req.query.startDate === "string" && req.query.startDate ? req.query.startDate : undefined;
       const endDate = typeof req.query.endDate === "string" && req.query.endDate ? req.query.endDate : undefined;
@@ -70,7 +71,7 @@ function registerContainerReportRoutes(app: Express) {
   app.get("/api/reports/opening-stock-summary", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const { locationId } = req.query;
       const allStockGroups = await storage.getAllStockGroups(companyId);
       const allStockItems = await storage.getAllStockItems(companyId);
@@ -118,7 +119,7 @@ function registerContainerReportRoutes(app: Express) {
   app.get("/api/reports/opening-stock-summary/:stockGroupId/items", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const { stockGroupId } = req.params;
       const { locationId } = req.query;
       const groupItems = await db

@@ -21,12 +21,13 @@ import fs from "fs";
 
 import { buildExportFilename } from "../shared/orderHelpers";
 import { toMoney } from "../../../../lib/money";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export function registerOrderPendingExportRoutes(app: Express) {
   app.get("/api/factory/customer-orders/:id/pending-export", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const orderId = parseId(req.params.id);
 

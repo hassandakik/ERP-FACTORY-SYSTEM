@@ -18,6 +18,7 @@ import {
   type RequestSchemas,
 } from "../../../lib/validateRequest";
 import { getCompanyId, getUserInfo } from "./registerStockAllocationV3LoadRoutes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const scanBaleInput = {
   params: stringIdParams,
@@ -43,7 +44,7 @@ export function registerStockAllocationV3LoadBaleRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const loadId = parseId(req.params.id);
         if (loadId === null) return res.status(400).json({ message: "Invalid id" });
         const { scanCode, bypass } = req.body;
@@ -217,7 +218,7 @@ export function registerStockAllocationV3LoadBaleRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const loadId = parseId(req.params.id);
         if (loadId === null) return res.status(400).json({ message: "Invalid id" });
         const lbId = parseId(req.params.baleId);

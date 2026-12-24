@@ -19,6 +19,7 @@ import {
   applyStockAdjustmentInventorySide,
   planStockAdjustmentInventorySide,
 } from "../../services/accounting/stock-adjustment-inventory-side/stockAdjustmentInventorySide";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const PLAN_HASH = /^[0-9a-f]{64}$/;
 // Shape only: the handler keeps its confirm and plan hash checks and messages.
@@ -33,7 +34,7 @@ export function registerStockAdjustmentInventorySideRoutes(app: Express) {
   app.get(PLAN_ROUTE, requireAuth, requireRole("Owner"), async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       res.json(await planStockAdjustmentInventorySide(companyId));
     } catch (error: unknown) {
       logger.error("Error previewing the stock adjustment Inventory side:", { error });
@@ -49,7 +50,7 @@ export function registerStockAdjustmentInventorySideRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (req.body?.confirm !== true) return res.status(400).json({ message: "Confirmation is required" });
         const planHash = req.body?.planHash;
         if (typeof planHash !== "string" || !PLAN_HASH.test(planHash)) {

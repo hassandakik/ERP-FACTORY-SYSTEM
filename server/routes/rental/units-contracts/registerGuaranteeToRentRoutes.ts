@@ -16,6 +16,7 @@ import {
   sessionPostingActor as postingActor,
 } from "../../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { registerGuaranteeToStatementRoutes } from "./registerGuaranteeToStatementRoutes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerGuaranteeToRentRoutes(
   {
@@ -38,7 +39,7 @@ export function registerGuaranteeToRentRoutes(
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const {
           params: { id },
           body: { amount, paymentDate, notes },

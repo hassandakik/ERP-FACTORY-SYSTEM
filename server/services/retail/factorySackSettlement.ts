@@ -1,6 +1,5 @@
 /** A payment is recorded only after both real cash movements are confirmed. All
  * allocations, both journals, and reversal links share a single DB transaction. */
-import { createHash } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { retailStockOperations } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
@@ -22,8 +21,9 @@ import {
 import { allocateSackPayment } from "./retail-sack-custody/factorySackPaymentModel.mjs";
 import { withPairedCashLeg } from "./sackPairedCashPostingGuard";
 import { prepare } from "./sackPaymentAuthorization";
+import { sha256Hex } from "../../lib/sha256";
 export { sackPaymentEnabled, confirmFactorySackPaymentSchema, reverseFactorySackPaymentSchema };
-const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
+const hash = (value: unknown) => sha256Hex(JSON.stringify(value));
 async function eventByKey(tx: DbTransaction, companyId: number, key: string) {
   const [event] = await tx
     .select()

@@ -14,6 +14,7 @@
  * of high-entropy random codes.
  */
 import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes } from "node:crypto";
+import { sha256Hex } from "../lib/sha256";
 
 const VERSION = "v1";
 
@@ -67,7 +68,5 @@ export function normalizeRecoveryCode(code: string): string {
 }
 
 export function hashRecoveryCode(code: string): string {
-  return createHash("sha256")
-    .update(`erp-recovery:${normalizeRecoveryCode(code)}`)
-    .digest("hex");
+  return sha256Hex(`erp-recovery:${normalizeRecoveryCode(code)}`);
 }

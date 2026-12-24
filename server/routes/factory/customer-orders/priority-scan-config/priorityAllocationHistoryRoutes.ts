@@ -13,6 +13,7 @@ import { db } from "../../../../db";
 import { getErrorMessage } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { factoryPriorityScanHistory } from "@shared/schema";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 const HISTORY_PATH = "/api/factory/customer-orders/loading-list/priority-allocation-history";
 const MAX_PAGE_SIZE = 100;
@@ -27,7 +28,7 @@ function optionalId(value: unknown): number | null {
 export function registerPriorityAllocationHistoryRoutes(app: Express): void {
   app.get(HISTORY_PATH, requireAuth, async (req: Request, res: Response) => {
     const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
 
     const baleId = optionalId(req.query.baleId);
     const orderId = optionalId(req.query.orderId);

@@ -21,6 +21,7 @@ import { containers } from "../../../shared/schema";
 import { eq, or, sql } from "drizzle-orm";
 import { gitUpload, importUndoStore, pruneImportUndoStore } from "./_helpers";
 import { STATUS_CANONICAL, toOptStr } from "./gitImportExcelParsing";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // Multipart upload of a single `file`; no form fields are read.
 const importExcelInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
@@ -50,7 +51,7 @@ export function registerGitExcelImportRoutes(app: Express) {
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
         const selectedCompanyId = req.session.currentCompanyId;
         if (!selectedCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const workbook = await readUploadedWorkbook(req.file.buffer, { cellDates: true, file: req.file });

@@ -11,6 +11,7 @@ import { logger } from "../../../../lib/logger";
 import { requireAuth, requireRole } from "../../../../auth";
 import { getMixBatchSourceCostMismatchPreview, getFullAuditScan } from "../../../../services/factory/raw-stock-recalc";
 import { ADMIN_ROLES } from "./_helpers";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export function registerRawStockRecalcAuditRoutes(app: Express) {
   // ──────────────────────────────────────────────────────────────────────────
@@ -23,7 +24,7 @@ export function registerRawStockRecalcAuditRoutes(app: Express) {
     requireRole(...ADMIN_ROLES),
     async (req: Request, res: Response) => {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       try {
         const result = await getFullAuditScan(companyId);
         res.json(result);
@@ -44,7 +45,7 @@ export function registerRawStockRecalcAuditRoutes(app: Express) {
     requireRole(...ADMIN_ROLES),
     async (req: Request, res: Response) => {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       try {
         const result = await getMixBatchSourceCostMismatchPreview(companyId);
         res.json(result);

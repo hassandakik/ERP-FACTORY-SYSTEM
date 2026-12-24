@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { z } from "zod";
 import {
@@ -7,7 +6,8 @@ import {
   validateHistoricalRate,
 } from "../../accounting/currencyAmounts";
 import { money, pendingSackReceiptSchema } from "./pendingSackStoredMetadata";
-const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
+import { sha256Hex } from "../../../lib/sha256";
+const hash = (value: unknown) => sha256Hex(JSON.stringify(value));
 type ReceiptInput = z.infer<typeof pendingSackReceiptSchema>;
 function receiptCurrency(input: ReceiptInput) {
   const parsedDate = new Date(input.invoiceDate + "T00:00:00Z");

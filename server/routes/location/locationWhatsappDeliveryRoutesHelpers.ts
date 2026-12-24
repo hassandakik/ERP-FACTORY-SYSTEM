@@ -5,6 +5,7 @@ import { pool } from "../../db";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { recoverStaleLocationStockDeliveries } from "../../services/location-stock-whats-app-delivery/locationStockWhatsAppDelivery";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export const LOCATION_WHATSAPP_PERMISSION = "exp_whatsapp_send";
 
@@ -41,7 +42,7 @@ export async function loadRetryDelivery(req: Request, res: Response, next: NextF
       return;
     }
     if (!companyId) {
-      res.status(400).json({ message: "No company selected" });
+      sendNoCompanySelected(res);
       return;
     }
 

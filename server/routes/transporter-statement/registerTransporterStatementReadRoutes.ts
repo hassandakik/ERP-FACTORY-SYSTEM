@@ -17,13 +17,14 @@ import {
   loadTransporterStatementEntries,
 } from "./transporterStatementLedger";
 import { windowTransporterStatement } from "./transporterStatementPeriod";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerTransporterStatementReadRoutes(app: Express) {
   // GET /api/transporter-statement/:accountId/statement
   app.get("/api/transporter-statement/:accountId/statement", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const accountId = parseId(req.params.accountId);
       if (accountId === null) return res.status(400).json({ message: "Invalid account ID" });
 

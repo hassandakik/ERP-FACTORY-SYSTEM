@@ -11,10 +11,11 @@ import {
   customers,
 } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export async function loadOrderLoadingStatus(req: Request, res: Response) {
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   const orderId = parseId(req.params.id);
 

@@ -16,6 +16,7 @@ import {
   sectionHeader,
 } from "./_helpers";
 import { sumMoney, toMoney } from "../../../lib/money";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerInvoiceLoadingExcelExportRoute(app: Express) {
   // GET /api/factory/invoices/:invoiceId/loading-report/export/excel
@@ -25,7 +26,7 @@ export function registerInvoiceLoadingExcelExportRoute(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const invoiceId = parseId(req.params.invoiceId);
 

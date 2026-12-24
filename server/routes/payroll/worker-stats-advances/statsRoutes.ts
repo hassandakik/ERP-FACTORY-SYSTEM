@@ -8,12 +8,13 @@ import { eq, and, desc } from "drizzle-orm";
 import { factoryWorkers, factoryBales, factoryPayrolls } from "@shared/schema";
 import { getFactoryCompanyId } from "./helpers";
 import { MoneyDecimal, lineAmount, sumMoney, toMoney } from "../../../lib/money";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerWorkerStatsRoutes(app: Express) {
   app.get("/api/factory/workers/:id/stats", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.query.companyId ? parseOptionalId(req.query.companyId) : getFactoryCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const id = parseId(req.params.id);
 

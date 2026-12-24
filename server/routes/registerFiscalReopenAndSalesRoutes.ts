@@ -22,6 +22,7 @@ import { signedSaleVoucherAmounts } from "../services/pos/edit/closedPosSaleTota
 import { handleFiscalPeriodClosures } from "./sales/fiscalPeriodRouteHelpers";
 import { apiError } from "@shared/i18n/serverMessages";
 import { getSessionUserId } from "../lib/requestContext";
+import { sendNoCompanySelected } from "../lib/noCompanySelected";
 
 const reopenFiscalPeriodInput = {
   params: z.strictObject({ id: stringParam }),
@@ -40,7 +41,7 @@ export function registerFiscalReopenAndSalesRoutes(app: Express) {
         return res.status(403).json({ message: "Only Admins can reopen fiscal periods" });
       }
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const closureId = Number.parseInt(req.params.id, 10);
       if (!Number.isInteger(closureId) || closureId <= 0) {
         return res.status(400).json({ message: "Invalid fiscal period closure ID" });
@@ -82,7 +83,7 @@ export function registerFiscalReopenAndSalesRoutes(app: Express) {
   app.get("/api/financial/sales", requireAuth, requireNonPOS, async (req, res) => {
     try {
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const { startDate, endDate } = req.query;
@@ -140,7 +141,7 @@ export function registerFiscalReopenAndSalesRoutes(app: Express) {
   app.get("/api/financial/sales/:locationId/details", requireAuth, checkPOSLocation, async (req, res) => {
     try {
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const locationId = parseInt(req.params.locationId);

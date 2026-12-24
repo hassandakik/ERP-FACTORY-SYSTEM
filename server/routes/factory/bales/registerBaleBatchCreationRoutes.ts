@@ -12,6 +12,7 @@ import { factoryBaleProducts, factoryPressingBatches, factoryBales, factoryBaleS
 import { eq, and, inArray } from "drizzle-orm";
 import { requireCreateOnlyVerifiedCreate } from "../../../services/security/createOnlyVerifiedCreates";
 import { defined } from "@shared/defined";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export const QUANTITY_MESSAGE = "quantity must be a whole number of at least 1";
 
@@ -37,7 +38,7 @@ export function registerBaleBatchCreationRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { items } = req.body;
         if (!items || !Array.isArray(items) || items.length === 0) {
@@ -161,7 +162,7 @@ export function registerBaleBatchCreationRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { productId, weightPerBale } = req.body;
         const quantity = parseBaleQuantity(req.body.quantity);

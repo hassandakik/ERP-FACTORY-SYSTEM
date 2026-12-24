@@ -1,5 +1,4 @@
 import { moneyString } from "../../../lib/money";
-import { createHash } from "node:crypto";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import type { CentralPostingRequest, PostingActor } from "../centralPostingEngine";
 import { buildGenericVoucherPostingRequest } from "../genericVoucherPosting";
@@ -12,6 +11,7 @@ import {
   type GoldenCoastPhase10SettlementInput,
   type GoldenCoastPhase10SettlementPlan,
 } from "./goldenCoastSalesCashSettlementHelpers";
+import { sha256Hex } from "../../../lib/sha256";
 export {
   GoldenCoastPhase10SettlementError,
   planGoldenCoastPhase10Settlement,
@@ -136,22 +136,19 @@ export function goldenCoastPhase10SettlementDigest(input: {
   /** Required whenever the settlement carries a transfer fee. */
   sharedChargesAccountId?: number | null;
 }): string {
-  return createHash("sha256")
-    .update(
-      JSON.stringify({
-        companyId: input.settlement.companyId,
-        settlementDate: input.settlement.settlementDate,
-        amountUsd: moneyString(positiveMoney(input.settlement.amountUsd, "amountUsd")),
-        transferFeeUsd: moneyString(nonNegativeMoney(input.settlement.transferFeeUsd, "transferFeeUsd")),
-        clientRequestId: input.settlement.clientRequestId,
-        paymentAccount: input.settlement.paymentAccount,
-        reference: input.settlement.reference,
-        gcSalesCashAccountId: positiveId(input.gcSalesCashAccountId, "gcSalesCashAccountId"),
-        sharedChargesAccountId: input.sharedChargesAccountId ?? null,
-      })
-    )
-    .digest("hex")
-    .slice(0, 32);
+  return sha256Hex(
+    JSON.stringify({
+      companyId: input.settlement.companyId,
+      settlementDate: input.settlement.settlementDate,
+      amountUsd: moneyString(positiveMoney(input.settlement.amountUsd, "amountUsd")),
+      transferFeeUsd: moneyString(nonNegativeMoney(input.settlement.transferFeeUsd, "transferFeeUsd")),
+      clientRequestId: input.settlement.clientRequestId,
+      paymentAccount: input.settlement.paymentAccount,
+      reference: input.settlement.reference,
+      gcSalesCashAccountId: positiveId(input.gcSalesCashAccountId, "gcSalesCashAccountId"),
+      sharedChargesAccountId: input.sharedChargesAccountId ?? null,
+    })
+  ).slice(0, 32);
 }
 
 export function goldenCoastPhase10IdempotencyKey(companyId: number, requestId: string): string {

@@ -26,6 +26,7 @@ import {
 import { isPhase9LanPrimary } from "../../edge/posOutbox";
 import { offlineEdgeText } from "../../i18n/offlineEdgeMessages";
 import { sendError } from "./stockTransferLifecycleRoutesHelpers";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const lifecycleItemSchema = z.object({
   stockItemId: z.coerce.number().int().positive(),
@@ -85,7 +86,7 @@ export function registerStockTransferLifecycleRoutes(app: Express) {
     try {
       if (req.body?.optional === undefined) return next();
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const voucherId = Number(req.params.id);
       if (!Number.isInteger(voucherId) || voucherId <= 0)
         return res.status(400).json({ message: "Invalid voucher ID" });
@@ -129,7 +130,7 @@ export function registerStockTransferLifecycleRoutes(app: Express) {
   app.put("/api/stock-transfers/:id", requireAuth, validateRequest(putInput), async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const transferId = validatedInput(req, putInput).params.id;
 
       const parsed = putSchema.parse(req.body);
@@ -166,7 +167,7 @@ export function registerStockTransferLifecycleRoutes(app: Express) {
     async (req: Request, res: Response, next: NextFunction) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const voucherId = Number(req.params.id);
         if (!Number.isInteger(voucherId) || voucherId <= 0)
           return res.status(400).json({ message: "Invalid voucher ID" });
@@ -223,7 +224,7 @@ export function registerStockTransferLifecycleRoutes(app: Express) {
     async (req: Request, res: Response, next: NextFunction) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const voucherId = Number(req.params.id);
         if (!Number.isInteger(voucherId) || voucherId <= 0)
           return res.status(400).json({ message: "Invalid voucher ID" });
@@ -265,7 +266,7 @@ export function registerStockTransferLifecycleRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const transferId = validatedInput(req, approveInput).params.id;
         const [transfer] = await db
           .select({ voucherId: stockTransferVouchers.voucherId })

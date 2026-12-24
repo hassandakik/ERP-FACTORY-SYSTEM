@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.44.5",
+    "date": "2026-12-24",
+    "changes": [
+      "Maintenance: the \"No company selected\" reply and the fingerprints used to spot changed data now each come from one shared place. Nothing you see changes."
+    ]
+  },
+  {
     "version": "3.44.4",
     "date": "2026-12-24",
     "changes": [
@@ -10,7 +17,9 @@
   {
     "version": "3.44.3",
     "date": "2026-12-24",
-    "changes": ["Factory Print Settings require an Admin, Owner or Developer; other users need verified privileged credentials to open them. Normal label printing is unchanged."]
+    "changes": [
+      "Factory Print Settings require an Admin, Owner or Developer; other users need verified privileged credentials to open them. Normal label printing is unchanged."
+    ]
   },
   {
     "version": "3.44.2",

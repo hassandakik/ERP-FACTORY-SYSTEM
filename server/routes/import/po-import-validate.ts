@@ -21,12 +21,13 @@ import { validateZmwContainerPreview } from "./poImportZambia";
 import { validateFactoryDispatchPoImport } from "./factoryDispatchPoImportGuard";
 import { FactoryTripPoReceiptError, inspectFactoryTripPoReceipt } from "./factoryDispatchPoImportReceipt";
 import { getSessionCompanyId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerPoImportValidateRoute(app: Express) {
   app.post("/api/po-import/validate", requireAuth, validateRequest(poImportRequestInput), async (req, res) => {
     try {
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const { containerNumber, supplierId, preview, freightPaidBy, freightParentAccountId } = req.body;

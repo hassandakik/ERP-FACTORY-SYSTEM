@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { and, eq, gte, inArray, lte } from "drizzle-orm";
 import { factoryAttendance, factoryWorkers } from "@shared/schema";
 import {
@@ -14,6 +13,7 @@ import { enumerateDates } from "../factory-attendance/machineDayCalculation";
 import { PayrollServiceError } from "./payrollServiceError";
 import { pcLocalMode } from "../../offline/pcLocal/pcLocalMode";
 import type { MachinePayrollHours } from "../../routes/payroll/core/workerPayAmounts";
+import { sha256Hex } from "../../lib/sha256";
 
 type Worker = typeof factoryWorkers.$inferSelect;
 export type ApprovedMachinePayroll = {
@@ -99,20 +99,18 @@ export function approvedMachineWorker(
   }
   if (overtimeMinutes > 0 && toMoney(worker.overtimeRate).lte(0))
     refuse(worker, "set a positive overtime rate or review overtime first");
-  const fingerprint = createHash("sha256")
-    .update(
-      JSON.stringify([
-        worker.id,
-        frequency,
-        worker.salaryType,
-        worker.baseSalary,
-        worker.hourlyRate,
-        worker.overtimeRate,
-        worker.transportAllowance,
-        evidence,
-      ])
-    )
-    .digest("hex");
+  const fingerprint = sha256Hex(
+    JSON.stringify([
+      worker.id,
+      frequency,
+      worker.salaryType,
+      worker.baseSalary,
+      worker.hourlyRate,
+      worker.overtimeRate,
+      worker.transportAllowance,
+      evidence,
+    ])
+  );
   return { hours: { regularMinutes, overtimeMinutes, dailyUnits, hourly }, attendance, fingerprint };
 }
 

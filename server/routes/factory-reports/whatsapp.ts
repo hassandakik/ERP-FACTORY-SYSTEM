@@ -17,6 +17,7 @@ import { eq } from "drizzle-orm";
 
 import { validateRequest } from "../../lib/validateRequest";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerFactoryMixBatchWhatsappRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
   // Shared factory image sender. Mix batches remain the default caller, while
@@ -34,7 +35,7 @@ export function registerFactoryMixBatchWhatsappRoutes(app: Express, requireAuth:
         if (recipient === "production") {
           const sendCompanyMessage = async () => {
             const companyId = resolveActiveCompanyId(req);
-            if (!companyId) return res.status(400).json({ message: "No company selected" });
+            if (!companyId) return sendNoCompanySelected(res);
 
             const [settings] = await db
               .select({ extraSettings: factorySettings.extraSettings })
@@ -127,7 +128,7 @@ export function registerFactoryMixBatchWhatsappRoutes(app: Express, requireAuth:
         const prepareAttendance = async () => {
           if (isAttendance) {
             const companyId = resolveActiveCompanyId(req);
-            if (!companyId) return { value: res.status(400).json({ message: "No company selected" }) };
+            if (!companyId) return { value: sendNoCompanySelected(res) };
 
             const [settings] = await db
               .select({ extraSettings: factorySettings.extraSettings })

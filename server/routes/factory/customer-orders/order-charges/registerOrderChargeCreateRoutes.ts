@@ -25,6 +25,7 @@ import {
 import { validateRequest, validatedInput } from "../../../../lib/validateRequest";
 import { addChargeInput, relinkChargeVouchersInput } from "./orderChargesRoutesSchemas";
 import { orderAnswer } from "../bookingInfo";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 /**
  * Phase 22 (C): every charge route runs in one transaction — the order row is
@@ -109,7 +110,7 @@ export function registerOrderChargeCreateRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const orderId = validatedInput(req, addChargeInput).params.id;
         const { name, amount, chargeType, ledgerAccountId } = req.body;
@@ -202,7 +203,7 @@ export function registerOrderChargeCreateRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const orderId = validatedInput(req, relinkChargeVouchersInput).params.id;
 

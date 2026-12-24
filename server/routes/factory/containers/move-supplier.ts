@@ -20,6 +20,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // targetSupplierId is read with parseInt; optional so the handler keeps its message.
 const moveSupplierInput = {
@@ -43,7 +44,7 @@ export function registerFactoryContainerMoveSupplierRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const containerId = validatedInput(req, moveSupplierInput).params.id;
 

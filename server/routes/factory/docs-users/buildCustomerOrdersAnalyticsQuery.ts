@@ -1,10 +1,11 @@
 // Extracted from ./registerCustomerOrdersAnalyticsRoute.ts
 import type { Request, Response } from "express";
 import { sql } from "drizzle-orm";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function buildCustomerOrdersAnalyticsQuery(req: Request, res: Response) {
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   const {
     startDate,

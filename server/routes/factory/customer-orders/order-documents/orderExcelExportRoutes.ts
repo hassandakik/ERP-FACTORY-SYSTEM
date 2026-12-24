@@ -12,11 +12,12 @@ import {
 } from "../../../../services/invoice-document/factoryInvoiceDocumentService";
 import { logAudit } from "../../../helpers/auditHelpers";
 import { getSessionUserId } from "../../../../lib/requestContext";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 async function exportInvoiceExcel(req: Request, res: Response) {
   try {
     const companyId = resolveActiveCompanyId(req);
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
 
     const orderId = parseId(req.params.id);
     if (orderId === null) return res.status(400).json({ message: "Invalid order ID" });

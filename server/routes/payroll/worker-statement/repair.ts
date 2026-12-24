@@ -20,6 +20,7 @@ import {
   sessionRetirementActor,
 } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { isPrivilegedRole } from "../../../lib/privilegedRoles";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // The client sends {}; the handler also reads an optional body companyId.
 const repairOrphanedVouchersInput = {
@@ -50,7 +51,7 @@ export function registerOrphanedVoucherRepairRoutes(app: Express) {
           return res.status(403).json({ message: "Only Admin, Owner, or Developer can run ledger repair" });
         }
         const companyId = req.body.companyId || getFactoryCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         let deletedPayrollVouchers = 0;
         let deletedAdvanceVouchers = 0;

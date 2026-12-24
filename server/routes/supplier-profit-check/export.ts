@@ -14,6 +14,7 @@ import { logger } from "../../lib/logger";
 import { NAVY, LIGHT_GOLD, WHITE, applyHeader, sendWorkbook } from "./exportHelpers";
 import { registerSupplierProfitInternalExportRoutes } from "./registerSupplierProfitInternalExportRoutes";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerSupplierProfitExportRoutes(app: Express, requireAuth: RequestHandler) {
   app.get(
@@ -22,7 +23,7 @@ export function registerSupplierProfitExportRoutes(app: Express, requireAuth: Re
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const proformaId = Number(req.params.proformaId);
         if (!Number.isInteger(proformaId) || proformaId <= 0) {
           return res.status(400).json({ message: "Invalid proformaId" });

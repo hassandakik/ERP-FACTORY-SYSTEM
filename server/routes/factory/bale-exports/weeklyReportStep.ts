@@ -14,12 +14,13 @@ import { _wrDateOnly } from "./_helpers";
 import { dayAmounts } from "./weeklyReportWeeks";
 import { plusMoney, toMoney } from "../../../lib/money";
 import type { Request, Response } from "express";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export type CatKey = number | "uncategorized";
 
 export async function weeklyReportStep({ req, res }: { req: Request; res: Response }) {
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
   const format = (req.query.format as string) || "excel";
   const period = (req.query.period as string) || "all"; // "all" | "year" | "month" | "week"
 

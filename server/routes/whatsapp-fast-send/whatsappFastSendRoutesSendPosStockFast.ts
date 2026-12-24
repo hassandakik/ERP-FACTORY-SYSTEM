@@ -8,13 +8,14 @@ import { logger } from "../../lib/logger";
 import { generateStockPdf } from "../../helpers/generateStockPdf";
 import { companies, locations } from "@shared/schema";
 import { resolvePosLocationId, sendBufferFast } from "./whatsappFastSendRoutesSendBufferFast";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export async function sendPosStockFast(req: Request, res: Response): Promise<void> {
   const startedAt = Date.now();
   try {
     const companyId = req.session.currentCompanyId;
     if (!companyId) {
-      res.status(400).json({ message: "No company selected" });
+      sendNoCompanySelected(res);
       return;
     }
 

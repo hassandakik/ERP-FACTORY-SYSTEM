@@ -22,6 +22,7 @@ import {
   validateRequest,
   type RequestSchemas,
 } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // Multipart form fields arrive as strings after multer; a request that is not
 // multipart reaches the handler without a body and gets "No image uploaded".
@@ -70,7 +71,7 @@ export function registerFactoryCustomerLogoRoutes(app: Express) {
   app.get("/api/factory/customers/:id/logos", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const customerId = parseInt(req.params.id);
       if (isNaN(customerId)) return res.status(400).json({ message: "Invalid customer ID" });
       const logos = await db
@@ -106,7 +107,7 @@ export function registerFactoryCustomerLogoRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!req.file) return res.status(400).json({ message: "No image uploaded" });
         const customerId = parseInt(req.params.id);
         if (isNaN(customerId)) return res.status(400).json({ message: "Invalid customer ID" });
@@ -141,7 +142,7 @@ export function registerFactoryCustomerLogoRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const logoId = parseInt(req.params.id);
         if (isNaN(logoId)) return res.status(400).json({ message: "Invalid logo ID" });
         const [existing] = await db
@@ -170,7 +171,7 @@ export function registerFactoryCustomerLogoRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const logoId = parseInt(req.params.id);
         if (isNaN(logoId)) return res.status(400).json({ message: "Invalid logo ID" });
         const [existing] = await db
@@ -193,7 +194,7 @@ export function registerFactoryCustomerLogoRoutes(app: Express) {
   app.get("/api/factory/customer-logos/:id/image", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const logoId = parseInt(req.params.id);
       if (isNaN(logoId)) return res.status(400).json({ message: "Invalid logo ID" });
       const [logo] = await db

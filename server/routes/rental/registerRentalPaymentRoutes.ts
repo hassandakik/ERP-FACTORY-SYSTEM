@@ -13,6 +13,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { ledgerAccounts, propertyContracts, propertyUnits } from "@shared/schema";
 import { getClientDate } from "../../lib/dateUtils";
 import { PROPERTIES_RENT_CASH_CODE, propertiesRentCashboxSetupValues } from "../../services/rental/rentalCashboxPolicy";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 /** The signed-in user, as the actor of an audited rental posting (phase 19 B). */
 export function requestActor(req: Request): { userId: string; username: string } {
@@ -88,7 +89,7 @@ export function registerRentalPaymentRoutes(
       async (req: Request, res: Response) => {
         try {
           const companyId = getCompanyId(req);
-          if (!companyId) return res.status(400).json({ message: "No company selected" });
+          if (!companyId) return sendNoCompanySelected(res);
           await db
             .insert(ledgerAccounts)
             .values(propertiesRentCashboxSetupValues(companyId))
@@ -122,7 +123,7 @@ export function registerRentalPaymentRoutes(
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const data = validatedInput(req, createPaymentInput).body;
 
         if (module === "PROPERTIES") {

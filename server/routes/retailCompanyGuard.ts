@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import { eq } from "drizzle-orm";
 import { companies } from "@shared/schema";
 import { db } from "../db";
+import { sendNoCompanySelected } from "../lib/noCompanySelected";
 
 /**
  * Retail inventory routes only serve Retail / Variant Inventory companies.
@@ -11,7 +12,7 @@ import { db } from "../db";
 export async function requireRetailCompany(req: Request, res: Response): Promise<number | null> {
   const companyId = req.session.currentCompanyId;
   if (!companyId) {
-    res.status(400).json({ message: "No company selected" });
+    sendNoCompanySelected(res);
     return null;
   }
 

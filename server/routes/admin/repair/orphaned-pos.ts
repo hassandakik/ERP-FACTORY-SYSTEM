@@ -13,6 +13,7 @@ import { inventory, vouchers, voucherEntries, salesItems } from "@shared/schema"
 import { eq, and, inArray, sql, isNotNull } from "drizzle-orm";
 import { plusMoney } from "../../../lib/money";
 import { registerOrphanedPosSalesRoutes } from "./registerOrphanedPosSalesRoutes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 /** This repair takes no input. */
 const noInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
@@ -29,7 +30,7 @@ export function registerAdminOrphanedPosRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const results = [];

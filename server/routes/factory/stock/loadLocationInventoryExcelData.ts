@@ -7,10 +7,11 @@ import { hasCurrentBaleOrder } from "../../../services/factory/baleCurrentOrderS
 import { factoryBaleProducts, factoryBales, factoryCategories, factorySettings } from "@shared/schema";
 import { and, eq, inArray, isNull, not } from "drizzle-orm";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export async function loadLocationInventoryExcelData(req: Request, res: Response) {
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   const locationId = parseId(req.params.locationId);
 

@@ -22,12 +22,13 @@ import { factoryMixBatches, factoryDailyUsages, factorySettings } from "@shared/
 import { eq, and, sql } from "drizzle-orm";
 import path from "path";
 import fs from "fs";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryDailyReportRoutes(app: Express) {
   app.get("/api/factory/daily-report", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const date = req.query.date as string | undefined;
       const allTime = !date || date === "all";
@@ -65,7 +66,7 @@ export function registerFactoryDailyReportRoutes(app: Express) {
     try {
       const resolveCompanyId = () => resolveActiveCompanyId(req);
       const companyId = resolveCompanyId();
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const dateParam = req.query.date as string | undefined;
       const resolveFormat = () => (req.query.format as string) || "excel";
       const format = resolveFormat();

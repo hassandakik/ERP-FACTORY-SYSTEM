@@ -1,6 +1,5 @@
 import { rentalProofTx } from "./rentalProofTx";
 import { lockRentalEvidence } from "./lockRentalEvidence";
-import { createHash } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
 import {
   propertyContracts,
@@ -16,6 +15,7 @@ import { runWithAutoTransferCounterparties } from "./autoTransferScope";
 import { getDuePeriods, getRentalBillingDay } from "./rentalPeriodService";
 import { HADI_UNLINK_CONTRACT_IDS, isReviewedHadiLegacyPayment } from "./hadiRentalUnlinkPolicy";
 import { check, copySourceRentalTx, RentalUnlinkConflict, sum } from "./hadiRentalUnlinkCopy";
+import { sha256Hex } from "../../lib/sha256";
 
 export { RentalUnlinkConflict } from "./hadiRentalUnlinkCopy";
 const ids = [...HADI_UNLINK_CONTRACT_IDS];
@@ -210,21 +210,19 @@ async function loadPlan(tx: DbTransaction, lock: boolean) {
   verifyRentalEvidence(evidence);
   const { asOf, source, months, payments, proofVouchers, proof, cash, accrualEntries, destinationUnits, documents } =
     evidence;
-  const planHash = createHash("sha256")
-    .update(
-      JSON.stringify({
-        asOf,
-        source,
-        months,
-        payments,
-        proofVouchers,
-        cash,
-        accrualEntries,
-        destinationUnits,
-        documents,
-      })
-    )
-    .digest("hex");
+  const planHash = sha256Hex(
+    JSON.stringify({
+      asOf,
+      source,
+      months,
+      payments,
+      proofVouchers,
+      cash,
+      accrualEntries,
+      destinationUnits,
+      documents,
+    })
+  );
   const summaries = source.map(({ contract, unit }) => {
     const expected = sum(months.filter((m) => m.contractId === contract.id).map((m) => m.expectedAmount));
     const paid = sum(payments.filter((p) => p.contractId === contract.id).map((p) => p.amount));

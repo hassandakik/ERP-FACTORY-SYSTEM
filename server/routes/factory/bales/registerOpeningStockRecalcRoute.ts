@@ -12,6 +12,7 @@ import { registerSupplierAndRawStockImportRoutes } from "./registerSupplierAndRa
 import { registerBaleImportBatchRoutes } from "./registerBaleImportBatchRoutes";
 import { validateRequest } from "../../../lib/validateRequest";
 import { recalcOpeningInput } from "./balesImportRoutesSchemas";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 /** Opening-balance rows grouped by supplier, in their original order; rows without a supplier are skipped. */
 function groupBySupplier<T extends { supplierId: number | null }>(rows: T[]): Map<number, T[]> {
@@ -109,7 +110,7 @@ export function registerOpeningStockRecalcRoute(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const stats = await recalcOpeningStockUsage(companyId);
         res.json(stats);
       } catch (error: unknown) {

@@ -10,6 +10,7 @@ import { poImportStepValidation } from "./poImportStepValidation";
 import { poImportStepAccounts } from "./poImportStepAccounts";
 import { importEnrolledFactoryPurchase } from "./poImportEnrolledPurchase";
 import { defined } from "@shared/defined";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 type PoImportStepResult = Awaited<ReturnType<typeof poImportStep>>;
 
@@ -24,7 +25,7 @@ const FACTORY_TRIP_CONTAINER_EXISTS = {
 export async function poImportStep({ req, res }: { req: Request; res: Response }) {
   const companyId = req.session.currentCompanyId;
   if (!companyId) {
-    return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+    return { done: true as const, value: sendNoCompanySelected(res) };
   }
 
   const {

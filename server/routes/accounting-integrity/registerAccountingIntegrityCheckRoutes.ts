@@ -19,6 +19,7 @@ import { buildAccountingIntegritySummary } from "../../services/accounting/integ
 import { buildTrialBalance } from "../../services/accounting/integrity/trialBalance";
 import { planFactoryFxLegacyRepair } from "../../services/factory/factory-fx-legacy-repair/factoryFxLegacyRepair";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 /** Accounts whose type differs from a recognised type only by case or spaces. */
 async function miscasedAccounts(companyId: number) {
@@ -53,7 +54,7 @@ const confirmInput = {
 async function accountingIntegrityHandler(req: Request, res: Response) {
   try {
     const companyId = req.session.currentCompanyId;
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
     const report = await runAccountingIntegrityDiagnostic(companyId);
     if (req.query?.format === "diagnostic") {
       res.setHeader("Cache-Control", "private, no-store");
@@ -69,7 +70,7 @@ async function accountingIntegrityHandler(req: Request, res: Response) {
 async function trialBalanceHandler(req: Request, res: Response) {
   try {
     const companyId = req.session.currentCompanyId;
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
     const asOf = typeof req.query.asOf === "string" && req.query.asOf ? req.query.asOf : null;
     if (asOf && !ISO_DATE.test(asOf)) return res.status(400).json({ message: "Invalid date" });
     res.json(await buildTrialBalance(companyId, asOf));
@@ -90,7 +91,7 @@ export function registerAccountingIntegrityCheckRoutes(app: Express) {
   app.get("/api/accounting/system-accounts", requireAuth, requireRole("Admin", "Owner"), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const statuses = await diagnoseSystemAccounts(db, companyId);
       res.json({
         definitions: SYSTEM_ACCOUNTS,
@@ -109,7 +110,7 @@ export function registerAccountingIntegrityCheckRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         // Creating accounts is explicit: an empty or malformed request changes nothing.
         if (req.body?.confirm !== true) return res.status(400).json({ message: "Confirmation is required" });
         const known = new Set(SYSTEM_ACCOUNTS.map((definition) => definition.code));
@@ -155,7 +156,7 @@ export function registerAccountingIntegrityCheckRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const accounts = await miscasedAccounts(companyId);
         res.json({
           fixable: accounts.filter((account) => account.canonicalType !== null),
@@ -177,7 +178,7 @@ export function registerAccountingIntegrityCheckRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (req.body?.confirm !== true) return res.status(400).json({ message: "Confirmation is required" });
         const fixable = (await miscasedAccounts(companyId)).filter((account) => account.canonicalType !== null);
         await db.transaction(async (tx) => {
@@ -229,7 +230,7 @@ export function registerAccountingIntegrityCheckRoutes(app: Express) {
   app.get("/api/accounting/factory-fx-repair", requireAuth, requireRole("Admin", "Owner"), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const useFixedHistoricalRates = req.query.fixedRates === "1";
       res.json(await planFactoryFxLegacyRepair(companyId, db, useFixedHistoricalRates));
     } catch (error: unknown) {

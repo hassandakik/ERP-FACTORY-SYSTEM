@@ -16,6 +16,7 @@ import {
   voucherEntries,
   vouchers,
 } from "@shared/schema";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerAccountDeletedVoucherRoutes(app: Express) {
   app.get("/api/accounts/:type/:id/deleted-vouchers", requireAuth, async (req, res) => {
@@ -25,7 +26,7 @@ export function registerAccountDeletedVoucherRoutes(app: Express) {
       const companyId = req.session.currentCompanyId;
 
       if (isNaN(accountId)) return res.status(400).json({ message: "Invalid ID" });
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       let entryFilter: SQL<unknown> | undefined;
       switch (accountType) {
@@ -82,7 +83,7 @@ export function registerAccountStatementPdfRoutes(app: Express) {
       const companyId = req.session.currentCompanyId;
       const { startDate: startDateRaw, endDate: endDateRaw, lang: langRaw } = req.query;
 
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       if (isNaN(accountId)) return res.status(400).json({ message: "Invalid account ID" });
       // Anything outside this set reached the generator's trailing else and
       // threw "Unknown account type", which the catch reported as a 500. These

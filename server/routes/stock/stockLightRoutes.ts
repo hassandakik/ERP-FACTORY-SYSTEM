@@ -5,6 +5,7 @@ import { and, asc, eq, isNull } from "drizzle-orm";
 import { stockItems } from "@shared/schema";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 /**
  * Lightweight stock-item selector endpoint.
@@ -18,7 +19,7 @@ export function registerStockLightRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId || req.session.factoryCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const profile = String(req.query.profile || "light").toLowerCase();

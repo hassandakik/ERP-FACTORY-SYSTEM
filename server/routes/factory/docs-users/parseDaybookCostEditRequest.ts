@@ -4,11 +4,12 @@ import { db } from "../../../db";
 import { factoryDaybookEntries } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
 import { parseMoneyInput } from "../../../lib/money";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export async function parseDaybookCostEditRequest(req: Request, res: Response) {
   const session = req.session;
   const companyId = session.factoryCompanyId || session.currentCompanyId;
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
   const userId = session.userId ?? null;
 
   const currentRole = (session.currentRole || session.role || "").toLowerCase();

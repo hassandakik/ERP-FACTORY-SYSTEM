@@ -1,5 +1,4 @@
 // Extracted from ./cashBankReconciliationService.ts to keep that module under the source-size cap.
-import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../../db";
@@ -19,6 +18,7 @@ import {
   type CashBankKind,
   type StatementHeader,
 } from "./cashBankReconciliationServiceLoadCashBankAccountTx";
+import { sha256Hex } from "../../../lib/sha256";
 
 function opening(input: CashBankAccount, currencyCode: string): { amount: Decimal; verified: boolean } {
   const raw = dec(input.openingBalance);
@@ -133,7 +133,7 @@ export async function importCashBankStatementTx(
     );
   if (input.lines.some((l) => l.transactionDate < from || l.transactionDate > through))
     throw new CashBankError("CASH_BANK_PERIOD_INVALID", "Statement line outside selected period", 400);
-  const hash = createHash("sha256").update(input.fileBytes).digest("hex");
+  const hash = sha256Hex(input.fileBytes);
   // Serialize duplicate imports across concurrent HTTP requests.
   await tx.execute(
     sql`SELECT pg_advisory_xact_lock(hashtext(${`bank-import:${input.companyId}:${input.accountKind}:${input.accountId}:${hash}`}))`

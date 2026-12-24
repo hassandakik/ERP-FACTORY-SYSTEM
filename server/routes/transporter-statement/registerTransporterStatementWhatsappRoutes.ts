@@ -20,6 +20,7 @@ import { MoneyDecimal, sumMoney, toMoney } from "../../lib/money";
 import type Decimal from "decimal.js";
 import type { TransporterSummaryRow, AllocationTotalRow } from "./transporterStatementRows";
 import { registerTransporterSettingsRoutes, accountParams } from "./registerTransporterSettingsRoutes";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 export { addDays, extractContainerNumber, type TransporterStatementRow } from "./transporterStatementRows";
 
 // ── helpers ──────────────────────────────────────────────────────────────────
@@ -47,7 +48,7 @@ export function registerTransporterStatementWhatsappRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const accountId = parseId(req.params.accountId);
         if (accountId === null) return res.status(400).json({ message: "Invalid account ID" });
 

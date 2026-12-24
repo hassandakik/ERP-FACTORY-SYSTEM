@@ -7,6 +7,7 @@ import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { getFactoryCompanyId, hasWriteAccess } from "./factorySheetsAndSacksRoutesHelpers";
 import { deleteItemInput } from "./factorySheetsAndSacksRoutesSchemas";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerSheetsAndSacksDeleteRoute(app: Express) {
   // ── DELETE /api/factory/sheets-sacks/:id ─────────────────────────────────
@@ -18,7 +19,7 @@ export function registerSheetsAndSacksDeleteRoute(app: Express) {
       try {
         const companyId = getFactoryCompanyId(req);
         const id = parseInt(req.params.id);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!(await hasWriteAccess(req, companyId))) return res.status(403).json({ message: "Access denied" });
 
         const { rowCount } = await pool.query(`DELETE FROM factory_sheets_sacks WHERE id = $1 AND company_id = $2`, [

@@ -45,6 +45,7 @@ import {
   fixStaleTransferFlags,
   rebuildInventoryInput,
 } from "./rebuild-inventoryHelpers";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerAdminRebuildInventoryRoutes(app: Express) {
   app.post(
@@ -55,7 +56,7 @@ export function registerAdminRebuildInventoryRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { dryRun = true } = req.body;
         // Wave 11: applying the rebuild rewrites stock with no journal, so it is
         // refused after the company's perpetual-inventory cut-over (the dry run

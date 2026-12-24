@@ -23,7 +23,6 @@ import type { Phase9FactoryWrite } from "./factoryRequestEnvelope.d.mts";
  *    translated. A replay that created a different number of rows than the PC
  *    can only be rejected (PHASE9_FACTORY_REPLAY_DIVERGED).
  */
-import { createHash } from "node:crypto";
 import type { PoolClient } from "pg";
 import { runWithPinnedDbClient } from "../lib/pinnedDbClient";
 import { injectRequest } from "../offline/factoryReplay/injectRequest";
@@ -45,6 +44,7 @@ import {
   type Queryable,
   type Phase9FactoryRequestEvent,
 } from "./factoryRequestApplyHelpers";
+import { sha256Hex } from "../lib/sha256";
 
 /** Answers the next sync run retries: a server failure, a timeout, too early, or the request rate spent. */
 const RETRYABLE_STATUSES: ReadonlySet<number> = new Set([408, 425, 429]);
@@ -82,8 +82,7 @@ const keyText = (key: Record<string, unknown>) =>
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
       .map(([k, v]) => [k, String(v)])
   );
-const digestOf = (table: string, row: Record<string, unknown>) =>
-  createHash("sha256").update(canonicalFactoryRow(table, row)).digest("hex");
+const digestOf = (table: string, row: Record<string, unknown>) => sha256Hex(canonicalFactoryRow(table, row));
 
 function refusalMessage(body: string): string {
   try {

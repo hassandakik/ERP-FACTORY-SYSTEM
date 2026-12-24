@@ -9,6 +9,7 @@ import { enrichContainerListOffloadingCost } from "../../services/containers/enr
 import { projectLinkedContainerList } from "../../services/containers/projectLinkedContainerList";
 import { linkedDestinationSaleExists, linkedSaleSupplier } from "../../services/containers/linkedContainerSaleRead";
 import { hasIntercompanyTradesTable } from "../../lib/intercompanyTradeAvailability";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const PAGE_SIZES = { defaultPageSize: 250, maxPageSize: 250 };
 
@@ -63,7 +64,7 @@ export function registerContainerListPaginationRoutes(app: Express): void {
     requireNonPOS,
     guard(async (req, res) => {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const { page, limit, offset } = parseListPagination(req.query, PAGE_SIZES);
       const hasTradeTable = await hasIntercompanyTradesTable();
       const condition = openContainersCondition(companyId, hasTradeTable);
@@ -103,7 +104,7 @@ export function registerContainerListPaginationRoutes(app: Express): void {
     requireNonPOS,
     guard(async (req, res) => {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const { page, limit, offset } = parseListPagination(req.query, PAGE_SIZES);
       const hasTradeTable = await hasIntercompanyTradesTable();
       const ownSold = and(eq(containers.companyId, companyId), eq(containers.status, "SOLD"));
@@ -154,7 +155,7 @@ export function registerContainerListPaginationRoutes(app: Express): void {
     requireNonPOS,
     guard(async (req, res) => {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const { page, limit, offset } = parseListPagination(req.query, PAGE_SIZES);
       const hasTradeTable = await hasIntercompanyTradesTable();
       const condition = hasTradeTable

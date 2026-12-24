@@ -13,6 +13,7 @@ import { deleteCorrectionInput } from "./aiImportSchemas";
 import { aiCorrectionMemory } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerAiImportCorrectionRoutes(app: Express) {
   // GET /api/ai-import/corrections
@@ -21,7 +22,7 @@ export function registerAiImportCorrectionRoutes(app: Express) {
   app.get("/api/ai-import/corrections", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const memoryTypeFilter = req.query.memoryType as string | undefined;
 
@@ -50,7 +51,7 @@ export function registerAiImportCorrectionRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const corrId = parseInt(req.params.id);
         if (isNaN(corrId)) return res.status(400).json({ message: "Invalid id" });

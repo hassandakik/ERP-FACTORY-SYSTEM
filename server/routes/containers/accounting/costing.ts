@@ -34,6 +34,7 @@ import {
 } from "./costingHelpers";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { parentFreightOptions } from "./costingParentFreight";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const syncAllVouchersInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
@@ -47,7 +48,7 @@ export function registerContainerCostingRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         await assertLegacyPurchasingRepairAllowed([companyId]);
         const parentCompanyId = await checkedParentCompany();

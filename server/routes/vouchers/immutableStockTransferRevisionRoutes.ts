@@ -31,6 +31,7 @@ import {
   deleteRevisionInput,
 } from "./immutableStockTransferRevisionRoutesParts";
 import { sendAuthorizedRevisionHistory } from "./sendAuthorizedRevisionHistory";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerImmutableStockTransferRevisionRoutes(app: Express) {
   app.post(
@@ -40,7 +41,7 @@ export function registerImmutableStockTransferRevisionRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { transferId } = validatedInput(req, createRevisionInput).params;
         const actorId = userId(req);
         if (!actorId) return res.status(401).json({ message: "User session is required" });
@@ -134,7 +135,7 @@ export function registerImmutableStockTransferRevisionRoutes(app: Express) {
   app.get("/api/stock-transfers/by-voucher/:voucherId/revisions", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const voucherId = Number(req.params.voucherId);
       if (!Number.isInteger(voucherId) || voucherId <= 0) {
         return res.status(400).json({ message: "Voucher ID is required" });
@@ -150,7 +151,7 @@ export function registerImmutableStockTransferRevisionRoutes(app: Express) {
   app.get("/api/stock-transfers/:transferId/revisions", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const transferId = Number(req.params.transferId);
       if (!Number.isInteger(transferId) || transferId <= 0) {
         return res.status(400).json({ message: "Transfer ID is required" });
@@ -170,7 +171,7 @@ export function registerImmutableStockTransferRevisionRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const revisionId = validatedInput(req, approveRevisionInput).params.id;
         const actorId = userId(req);
         if (!actorId) return res.status(401).json({ message: "User session is required" });
@@ -216,7 +217,7 @@ export function registerImmutableStockTransferRevisionRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const revisionId = validatedInput(req, rejectRevisionInput).params.id;
         const actorId = userId(req);
         if (!actorId) return res.status(401).json({ message: "User session is required" });

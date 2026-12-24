@@ -10,6 +10,7 @@ import { applyPosItemReplacements, listPosItemReplacementCandidates } from "../.
 import { classifyGoldenCoastPosConfigurationError } from "../../services/pos/goldenCoastPosConfigurationError";
 import { emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
 import { getSessionUserId, getSessionCompanyId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const candidateQuerySchema = z.object({
   locationId: z.coerce.number().int().positive(),
@@ -46,7 +47,7 @@ async function ensureErpCorrectionAccess(req: Request, res: Response): Promise<b
   const companyId = req.session?.currentCompanyId;
   const userId = req.session?.userId;
   if (!companyId || !userId) {
-    res.status(400).json({ message: "No company selected" });
+    sendNoCompanySelected(res);
     return false;
   }
 

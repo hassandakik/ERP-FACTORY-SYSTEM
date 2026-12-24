@@ -19,6 +19,7 @@ import { classifyFactoryNetPositionLedger } from "./netPositionLedgerClassificat
 import { loadFactoryNetPositionPipeline } from "./netPositionPipeline";
 import { computeFactoryNetPositionTotals } from "./netPositionTotals";
 import { buildFactoryNetPositionBody } from "./netPositionResponseBody";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerNetPositionReportRoute(app: Express) {
   app.get("/api/factory/net-position", requireAuth, async (req: Request, res: Response) => {
@@ -27,7 +28,7 @@ export function registerNetPositionReportRoute(app: Express) {
     let historicalRequest = false;
     try {
       const companyId = await resolveNetPositionCompany(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       res.setHeader("Cache-Control", "private, no-store");
 

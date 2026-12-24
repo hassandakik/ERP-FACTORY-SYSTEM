@@ -5,7 +5,6 @@
  * Frozen Factory sale prices are never silently reused as ERP purchase costs:
  * every grouped article needs an explicitly reviewed ERP purchase rate.
  */
-import { createHash } from "node:crypto";
 import { MoneyDecimal, sumMoney } from "../../../../lib/money";
 import {
   refuse,
@@ -18,6 +17,7 @@ import {
   type TripPoArticle,
 } from "./loadingDispatchPoExportModelHelpers";
 import { defined } from "@shared/defined";
+import { sha256Hex } from "../../../../lib/sha256";
 export {
   TripPoExportError,
   normalizePoArticleCode,
@@ -244,7 +244,7 @@ export function buildTripPoExport(source: PostedTripPoSource, choice: TripPoExpo
     containerNumber,
     supplierCode,
     sourceFingerprint: source.sourceFingerprint,
-    exportFingerprint: createHash("sha256").update(JSON.stringify(fingerprintInput)).digest("hex"),
+    exportFingerprint: sha256Hex(JSON.stringify(fingerprintInput)),
     revision: source.revision,
     articles,
     rates,

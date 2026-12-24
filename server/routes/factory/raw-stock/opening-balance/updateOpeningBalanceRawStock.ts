@@ -9,11 +9,12 @@ import { syncContainerCommissionJournalTx } from "../../../../services/factory/c
 import { factorySuppliers, factoryContainers, factoryRawStock } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { parseMoneyInput, toMoney } from "../../../../lib/money";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export async function updateOpeningBalanceRawStock(req: Request, res: Response) {
   try {
     const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
 
     const id = parseId(req.params.id);
 

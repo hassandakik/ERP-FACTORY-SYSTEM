@@ -21,6 +21,7 @@ import { ADMIN_ROLES, positiveRequestAmount, resolvePostOffloadChargeFx } from "
 import { registerPostOffloadChargeMaintenanceRoutes } from "./registerPostOffloadChargeMaintenanceRoutes";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { editPostOffloadChargeInput } from "./containerChargeRouteSchemas";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerPostOffloadChargeUpdateRoute(app: Express) {
   // ── PATCH /api/factory/containers/:id/post-offload-charges/:chargeId ─────────
@@ -33,7 +34,7 @@ export function registerPostOffloadChargeUpdateRoute(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { id: containerId, chargeId } = validatedInput(req, editPostOffloadChargeInput).params;
         const {
           description,

@@ -24,6 +24,7 @@ import {
 } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { ZERO } from "./registerRawStockAdjustmentReadRoutes";
 import { registerRawStockAdjustmentCreateRoute } from "./registerRawStockAdjustmentCreateRoute";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerRawStockAdjustmentDeleteRoute(app: Express) {
   registerRawStockAdjustmentCreateRoute(app);
@@ -36,7 +37,7 @@ export function registerRawStockAdjustmentDeleteRoute(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const id = parseId(req.params.id);
         if (id === null) return res.status(400).json({ message: "Invalid id" });
         if (isNaN(id)) return res.status(400).json({ message: "Invalid id" });

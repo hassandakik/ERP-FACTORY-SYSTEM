@@ -24,6 +24,7 @@ import { loadProformaPriceDefaults } from "./proformaPriceDefaults";
 import { addLineToOpenLoadingPlans } from "../../../services/factory/customer-proformas/openLoadingPlanLines";
 import { normalizeFactoryPriceCode, resolveFactoryProformaPricing } from "@shared/factoryPriceFallback";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryCustomerProformaLineRoutes(app: Express) {
   app.post(
@@ -33,7 +34,7 @@ export function registerFactoryCustomerProformaLineRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const parsed = insertCustomerProformaLineSchema.parse(req.body);
         const [proforma] = await db
           .select()
@@ -107,7 +108,7 @@ export function registerFactoryCustomerProformaLineRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { id } = validatedInput(req, deleteProformaLineInput).params;
 
         // Fetch the line first to get its proformaId before deletion

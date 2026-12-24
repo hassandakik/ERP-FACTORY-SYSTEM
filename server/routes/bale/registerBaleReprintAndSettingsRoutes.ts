@@ -27,6 +27,7 @@ import { requestedSessionCompanyId } from "../helpers/requestedSessionCompanyId"
 import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import { apiError } from "@shared/i18n/serverMessages";
 import { upsertCompanySettingsInput } from "./upsertCompanySettingsInput";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // The reprint screens send { baleId } as a number; the handler Number()-s it
 // and keeps its own positive-integer check.
@@ -52,7 +53,7 @@ export function registerBaleReprintAndSettingsRoutes(app: Express) {
       try {
         // Reprint audit rows keep the active session company, as before.
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const baleId = Number(req.body?.baleId);
         if (!Number.isSafeInteger(baleId) || baleId < 1) {
           return res.status(400).json({ message: "Valid baleId required" });
@@ -142,7 +143,7 @@ export function registerBaleReprintAndSettingsRoutes(app: Express) {
   app.get("/api/company-settings", requireAuth, async (req, res) => {
     try {
       if (!resolveActiveCompanyId(req)) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       // Settings Companies still sends ?companyId=; only the session company is served.
       const companyId = requestedSessionCompanyId(req, req.query.companyId);
@@ -163,7 +164,7 @@ export function registerBaleReprintAndSettingsRoutes(app: Express) {
     async (req, res) => {
       try {
         if (!resolveActiveCompanyId(req)) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
         // The settings screens send companyId; only the session company is written.
         const companyId = requestedSessionCompanyId(req, req.body.companyId);
@@ -197,7 +198,7 @@ function registerCustomerAndLocationReads(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const customerId = parseInt(req.params.id);
@@ -217,7 +218,7 @@ function registerCustomerAndLocationReads(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const customerId = parseInt(req.params.id);
@@ -242,7 +243,7 @@ function registerLocationReads(app: Express) {
   app.get("/api/inventory-by-location/:locationId", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       // Check if user is POS role
       const isPOS = hasRolePermission(req.session.currentRole, "pos.terminal");
@@ -277,7 +278,7 @@ function registerLocationReads(app: Express) {
   app.get("/api/bales-by-location/:locationId", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const _locId = parseInt(req.params.locationId, 10);
       if (isNaN(_locId)) return res.status(400).json(apiError("INVALID_LOCATION_ID"));

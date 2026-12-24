@@ -13,6 +13,7 @@ import { z } from "zod";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import {} from "drizzle-orm";
 import { buildWeeklyReportExcelBuffer } from "./_helpers";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const weeklyReportWaSettingsInput = {
   query: emptyQuery,
@@ -70,7 +71,7 @@ export function registerFactoryWeeklyReportWhatsappRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const r = await pool.query(
           `SELECT weekly_report_wa_group_chat_id, instance_id, api_token, enabled FROM whatsapp_settings WHERE id = 1`
         );

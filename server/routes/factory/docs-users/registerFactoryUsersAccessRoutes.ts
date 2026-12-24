@@ -23,6 +23,7 @@ import {
   requesterIsDeveloper,
 } from "./usersAccessRoutesLoadCompanyMembership";
 import { registerFactoryUserWriteRoutes } from "./registerFactoryUserWriteRoutes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 function groupPageKeysByUser(access: Array<{ userId: string; pageKey: string }>): Map<string, string[]> {
   const accessMap = new Map<string, string[]>();
@@ -47,7 +48,7 @@ export function registerFactoryUsersAccessRoutes(app: Express) {
       const companyId = req.session.currentCompanyId;
       const currentRole = req.session.currentRole;
       const requestRole = req.user?.role;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       if (!canManageFactoryUsers(currentRole, requestRole)) {
         return res.status(403).json({ message: "Only Admin or Owner can manage users" });
       }
@@ -115,7 +116,7 @@ export function registerFactoryUsersAccessRoutes(app: Express) {
         const currentRole = req.session.currentRole;
         const requestRole = req.user?.role;
         const sessionUserId = req.session.userId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!canManageFactoryUsers(currentRole, requestRole)) {
           return res.status(403).json({ message: "Only Admin or Owner can manage users" });
         }

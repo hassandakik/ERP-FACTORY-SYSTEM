@@ -15,6 +15,7 @@ import { logger } from "../../lib/logger";
 import { supplierProfitReconciliationReportBody } from "./supplierProfitReconciliationRoutesReport";
 import { requirePageAccess, requirePermission } from "../../lib/permissionMiddleware";
 import { validDate, registerSupplierProfitOptionsRoute } from "./supplierProfitDates";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerSupplierProfitReconciliationRoutes(app: Express) {
   registerSupplierProfitOptionsRoute(app);
@@ -28,7 +29,7 @@ export function registerSupplierProfitReconciliationRoutes(app: Express) {
     async (req, res) => {
       res.set("Cache-Control", "no-store");
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const filters = supplierReportFilters(req);
       if ("error" in filters) return res.status(400).json({ message: filters.error });
       const { supplierId, groupId, from, to, grouping } = filters;

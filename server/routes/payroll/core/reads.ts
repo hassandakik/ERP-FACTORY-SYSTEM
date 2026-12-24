@@ -15,6 +15,7 @@ import { registerWorkerAmountDueRoutes } from "./registerWorkerAmountDueRoutes";
 import { ledgerPostingLeafCondition } from "../../../services/accounting/postableLedgerAccountPolicy";
 
 import { refreshDraftPayrollBonuses } from "../../../services/payroll/refreshDraftPayrollBonuses";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const emptyBonusTotals = () => ({
   approved: 0,
@@ -30,7 +31,7 @@ export function registerPayrollCoreReadRoutes(app: Express) {
   app.get("/api/factory/cash-accounts", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.query.companyId ? parseOptionalId(req.query.companyId) : getFactoryCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const accounts = await db
         .select({ id: ledgerAccounts.id, name: ledgerAccounts.name, code: ledgerAccounts.code })
         .from(ledgerAccounts)
@@ -53,7 +54,7 @@ export function registerPayrollCoreReadRoutes(app: Express) {
   app.get("/api/factory/payrolls", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.query.companyId ? parseOptionalId(req.query.companyId) : getFactoryCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const payrolls = await db
         .select()
         .from(factoryPayrolls)
@@ -105,7 +106,7 @@ export function registerPayrollCoreReadRoutes(app: Express) {
   app.get("/api/factory/workers/:id/payrolls", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.query.companyId ? parseOptionalId(req.query.companyId) : getFactoryCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const id = parseId(req.params.id);
       if (id === null) return res.status(400).json({ message: "Invalid id" });
       const payrolls = await db

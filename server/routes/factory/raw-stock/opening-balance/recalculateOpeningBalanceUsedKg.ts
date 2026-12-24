@@ -16,12 +16,13 @@ import {
 import { eq, and, or, sql, inArray, ne, isNull } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { toMoney } from "../../../../lib/money";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export async function recalculateOpeningBalanceUsedKg(req: Request, res: Response) {
   try {
     if (!checkFactoryAdmin(req, res)) return;
     const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
     const dryRun = req.body?.confirm !== true;
 
     // 1. Load only non-deleted raw-stock whose container is also not deleted.

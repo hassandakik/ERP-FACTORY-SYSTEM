@@ -10,6 +10,7 @@ import {
   retailReceiptVariantPredicate,
   type RetailReceiptFilters,
 } from "../services/retail/retailReceiptFilters";
+import { sendNoCompanySelected } from "../lib/noCompanySelected";
 
 export interface CatalogQuery extends RetailReceiptFilters {
   search: string;
@@ -104,7 +105,7 @@ export function parseCatalogQuery(req: Request): CatalogQuery {
 export async function requireRetailCompany(req: Request, res: Response): Promise<number | null> {
   const companyId = Number(req.session.currentCompanyId);
   if (!Number.isInteger(companyId) || companyId <= 0) {
-    res.status(400).json({ message: "No company selected" });
+    sendNoCompanySelected(res);
     return null;
   }
 

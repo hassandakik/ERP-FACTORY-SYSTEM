@@ -17,6 +17,7 @@ import { isFactorySessionLocation } from "../../../helpers/companyOwnership";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
 import { orderAnswer } from "../bookingInfo";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 // The loading screen sends numeric ids (locationId may be null when
 // parseInt fails); the handler parseInts them and keeps its own
@@ -42,7 +43,7 @@ export function registerOrderLoadingCreateRoute(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { customerId, proformaIdUsed, locationId, orderDate, containerNotes } = req.body;
         if (!customerId) return res.status(400).json({ message: "Customer is required" });

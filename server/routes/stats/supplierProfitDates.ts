@@ -12,6 +12,7 @@ import { supplierProfitOptions } from "../../services/reports/supplierProfitOpti
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requirePageAccess, requirePermission } from "../../lib/permissionMiddleware";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export const validDate = (value: unknown): value is string =>
   typeof value === "string" &&
@@ -28,7 +29,7 @@ export function registerSupplierProfitOptionsRoute(app: Express) {
     requirePageAccess("page_sales_report"),
     async (req, res) => {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       try {
         return res.json(await supplierProfitOptions(companyId));
       } catch (error) {

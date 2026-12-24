@@ -23,6 +23,7 @@ import { factoryPayrolls, factoryWorkerAdvances, factoryAdvanceRepayments } from
 import { writeDaybookEntry } from "./_helpers";
 import { toMoney } from "../../lib/money";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerFactoryPayrollDeleteRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
   app.delete(
@@ -32,7 +33,7 @@ export function registerFactoryPayrollDeleteRoutes(app: Express, requireAuth: Re
     async (req: Request, res: Response) => {
       try {
         const companyId = req.query.companyId ? parseOptionalId(req.query.companyId) : resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseId(req.params.id);
 

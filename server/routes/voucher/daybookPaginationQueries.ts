@@ -3,7 +3,6 @@ import { normalizeSearchText } from "@shared/searchNormalization";
 import type { Request, Response } from "express";
 import { visibleDaybookChargeSql } from "../../services/intercompany/retiredLocalChargeDaybook";
 import { pool } from "../../db";
-import { createHash } from "node:crypto";
 import {
   filterRoutineCorrection,
   ROUTINE_CORRECTION_VOUCHER_ID,
@@ -27,6 +26,7 @@ import {
   queryAmount,
   offlineDaybookRow,
 } from "./daybookPaginationModels";
+import { sha256Hex } from "../../lib/sha256";
 export { type DaybookBind, type DaybookRequestFilters, type DaybookScope } from "./daybookPaginationModels";
 
 export { type DaybookQueryInput, runDaybookChunkQuery } from "../../services/voucher/runDaybookChunkQuery";
@@ -244,7 +244,7 @@ export async function runOfflineDaybookPagesQuery(input: DaybookQueryInput) {
     return res.status(500).json({ message: "Daybook capture is incomplete" });
   const summary = record.summary ?? null;
   const capturedAt = new Date().toISOString();
-  const revision = createHash("sha256").update(JSON.stringify({ companyId, capturedAt, items, summary })).digest("hex");
+  const revision = sha256Hex(JSON.stringify({ companyId, capturedAt, items, summary }));
   const totalPages = Math.ceil(total / pageSize);
   const pages = Array.from({ length: Math.max(1, totalPages) }, (_, index) => ({
     page: index + 1,

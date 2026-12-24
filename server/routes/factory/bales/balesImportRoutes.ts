@@ -24,6 +24,7 @@ import { registerBaleImportTemplateRoute } from "./registerBaleImportTemplateRou
 import { validateRequest } from "../../../lib/validateRequest";
 import { openingRawStockImportInput } from "./balesImportRoutesSchemas";
 import { registerOpeningStockRecalcRoute } from "./registerOpeningStockRecalcRoute";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerBalesImportRoutes(app: Express) {
   const openingStockRecalc = registerOpeningStockRecalcRoute(app);
@@ -43,7 +44,7 @@ export function registerBalesImportRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { items } = req.body;
         if (!Array.isArray(items) || items.length === 0) {

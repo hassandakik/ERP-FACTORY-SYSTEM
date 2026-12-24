@@ -8,6 +8,7 @@ import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
 import { containers } from "../../../shared/schema";
 import { and, eq, or, sql } from "drizzle-orm";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerGitImportTemplateRoutes(app: Express) {
   // ─── ETA-only template — 2 columns: Container # + New ETA ───────────────
@@ -19,7 +20,7 @@ export function registerGitImportTemplateRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         // Fetch all active containers for this company
         const rows = await db
           .select({

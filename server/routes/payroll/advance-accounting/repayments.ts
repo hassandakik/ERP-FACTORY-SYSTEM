@@ -30,6 +30,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const numeric = z.union([z.number(), z.string()]);
 const text = z.string().nullable().optional();
@@ -60,7 +61,7 @@ export function registerAdvanceRepaymentRoutes(app: Express) {
   app.get("/api/factory/advances/:id/repayments", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.query.companyId ? parseOptionalId(req.query.companyId) : getFactoryCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const advanceId = parseId(req.params.id);
       if (advanceId === null) return res.status(400).json({ message: "Invalid id" });
 
@@ -93,7 +94,7 @@ export function registerAdvanceRepaymentRoutes(app: Express) {
       try {
         const { params, body } = validatedInput(req, createRepaymentInput);
         const companyId = getFactoryCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (body.companyId != null && Number(body.companyId) !== companyId) {
           return res.status(403).json({ message: "Advance belongs to a different company selection" });
         }

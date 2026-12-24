@@ -1,5 +1,4 @@
 // Extracted from ./retailFinancialService.ts to keep that module under the source-size cap.
-import { createHash } from "node:crypto";
 import type Decimal from "decimal.js";
 import { and, eq } from "drizzle-orm";
 import { companies, posShifts, retailPosPayments } from "@shared/schema";
@@ -8,6 +7,7 @@ import type { DbTransaction } from "../../../db";
 import { allocateCents, MoneyDecimal, type MoneyInput, toMoney } from "../../../lib/money";
 import { createDatabasePostingDependencies } from "../../accounting/database-posting-dependencies/databasePostingDependencies";
 import type { RetailAccountingSettingsResolved } from "../retail-accounting-settings/retailAccountingSettingsService";
+import { sha256Hex } from "../../../lib/sha256";
 
 export const postingDependencies = createDatabasePostingDependencies();
 
@@ -47,7 +47,7 @@ export interface RetailResolvedPayment {
 export function deriveRetailIdempotencyKey(base: string, suffix: string): string {
   const key = `${base}:${suffix}`;
   if (key.length <= 191) return key;
-  return `${createHash("sha256").update(base).digest("hex")}:${suffix}`;
+  return `${sha256Hex(base)}:${suffix}`;
 }
 
 /** An exact Decimal for a money input; a value that is not a finite number is refused. */

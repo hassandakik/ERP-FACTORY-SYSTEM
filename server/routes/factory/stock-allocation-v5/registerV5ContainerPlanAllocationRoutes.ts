@@ -24,6 +24,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const releaseAllocationInput = {
   params: z.strictObject({ planId: stringParam, containerId: stringParam, customerId: stringParam }),
@@ -47,7 +48,7 @@ export function registerV5ContainerPlanAllocationRoutes(app: Express): void {
         const planId = positiveInt(params.planId);
         const containerId = positiveInt(params.containerId);
         const customerId = positiveInt(params.customerId);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!planId || !containerId || !customerId) {
           return res.status(400).json({ message: "Invalid plan, container or customer id" });
         }
@@ -103,7 +104,7 @@ export function registerV5ContainerPlanAllocationRoutes(app: Express): void {
         const companyId = companyIdFor(req);
         const planId = positiveInt(req.params.planId);
         const customerId = positiveInt(req.params.customerId);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!planId || !customerId) return res.status(400).json({ message: "Invalid plan or customer id" });
 
         const client: PlannerQueryable = pool;
@@ -182,7 +183,7 @@ export function registerV5ContainerPlanAllocationRoutes(app: Express): void {
       try {
         const companyId = companyIdFor(req);
         const planId = positiveInt(req.params.planId);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!planId) return res.status(400).json({ message: "Invalid plan id" });
 
         const result = await pool.query(

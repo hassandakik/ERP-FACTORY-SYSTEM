@@ -9,6 +9,7 @@ import { factoryWorkerAdvances } from "@shared/schema";
 import { loadFactoryAdvanceReconciliation } from "../../services/payroll/factoryAdvanceReconciliation";
 import { getFactoryCompanyId } from "./advanceRouteHelpers";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const reconcileInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
@@ -20,7 +21,7 @@ export function registerAdvanceReconcileRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getFactoryCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const updatedCount = await db.transaction(async (tx) => {
           const changes = await loadFactoryAdvanceReconciliation(tx, companyId, true);

@@ -11,6 +11,7 @@ import {
   positiveInt,
   getCompanyId,
 } from "./registerWasteDispatchHistorySummaryRoutes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const DEFAULT_GROUP_PAGE_SIZE = 25;
 const MAX_GROUP_PAGE_SIZE = 100;
@@ -97,7 +98,7 @@ export function registerWasteDispatchBandwidthRoutes(app: Express) {
   app.get("/api/factory/waste-dispatch/summary", requireAuth, async (req, res) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const search = getSearch(req);
       const page = positiveInt(req.query.page, 1, Number.MAX_SAFE_INTEGER);
@@ -174,7 +175,7 @@ export function registerWasteDispatchBandwidthRoutes(app: Express) {
   app.get("/api/factory/waste-dispatch/group-bales/:productId", requireAuth, async (req, res) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const productId = Number(req.params.productId);
       if (!Number.isFinite(productId) || productId < 1) {
@@ -202,7 +203,7 @@ export function registerWasteDispatchBandwidthRoutes(app: Express) {
   app.get("/api/factory/waste-dispatch/scan", requireAuth, async (req, res) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const reference = String(req.query.ref || "")
         .trim()
@@ -230,7 +231,7 @@ export function registerWasteDispatchBandwidthRoutes(app: Express) {
   app.get("/api/factory/waste-dispatch/select-all", requireAuth, async (req, res) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const search = getSearch(req);
 
       const raw = await db.execute(sql`

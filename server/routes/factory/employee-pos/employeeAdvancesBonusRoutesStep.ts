@@ -16,6 +16,7 @@ import {
 import { sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirementHelpers";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // The handlers parse ids with parseInt and amounts with parseMoneyInput and
 // answer their own 400s for missing fields, so those stay optional here.
@@ -65,7 +66,7 @@ export function employeeAdvancesBonusRoutesStep({ app }: { app: Express }) {
   app.get("/api/factory/employee-advances", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const { employeeId, status } = req.query as { employeeId?: string; status?: string };
 
       const empFilter = employeeId ? sql`AND ea.employee_id = ${parseInt(employeeId)}` : sql``;
@@ -96,7 +97,7 @@ export function employeeAdvancesBonusRoutesStep({ app }: { app: Express }) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { employeeId, advanceDate, amount, cashAccountId, notes } = req.body;
         if (!employeeId || !advanceDate || !amount)
           return res.status(400).json({ message: "employeeId, advanceDate, amount required" });
@@ -128,7 +129,7 @@ export function employeeAdvancesBonusRoutesStep({ app }: { app: Express }) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const advId = parseInt(req.params.id);
         const { repaymentDate, amount, cashAccountId, notes } = req.body;
         const amt = parseMoneyInput(amount);
@@ -156,7 +157,7 @@ export function employeeAdvancesBonusRoutesStep({ app }: { app: Express }) {
   app.get("/api/factory/employee-advance-repayments", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const { advanceId } = req.query as { advanceId?: string };
       const advFilter = advanceId ? sql`AND r.advance_id = ${parseInt(advanceId)}` : sql``;
       const result = await db.execute(sql`
@@ -181,7 +182,7 @@ export function employeeAdvancesBonusRoutesStep({ app }: { app: Express }) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const deleted = await deleteEmployeeAdvance({
           companyId,
           advanceId: parseInt(req.params.id),
@@ -200,7 +201,7 @@ export function employeeAdvancesBonusRoutesStep({ app }: { app: Express }) {
   app.get("/api/factory/employee-bonuses", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const { employeeId } = req.query as { employeeId?: string };
       const empFilter = employeeId ? sql`AND eb.employee_id = ${parseInt(employeeId)}` : sql``;
       const result = await db.execute(sql`

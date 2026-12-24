@@ -16,6 +16,7 @@ import { factoryWorkers } from "@shared/schema";
 
 import { getFactoryCompanyId } from "./_helpers";
 import { registerFactoryWorkerExcelImportRoutes } from "./registerFactoryWorkerExcelImportRoutes";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerFactoryWorkerImportExportRoutes(app: Express, requireAuth: AuthMiddleware, db: AppDb) {
   // GET /api/factory/workers/template.xlsx - Download Excel import template
@@ -189,7 +190,7 @@ export function registerFactoryWorkerImportExportRoutes(app: Express, requireAut
       try {
         // Only the session's company: never trust a companyId from the body.
         const companyId = getFactoryCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const prefix = (req.body.prefix as string) || "HMD";
 

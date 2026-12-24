@@ -18,6 +18,7 @@ import { and, eq, ilike } from "drizzle-orm";
 import { validateRequest } from "../../../lib/validateRequest";
 import { rawStockImportInput, supplierImportInput } from "./balesImportRoutesSchemas";
 import { getSessionUserId } from "../../../lib/requestContext";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerSupplierAndRawStockImportRoutes(app: Express) {
   // ───────────────────────────────────────────────
@@ -31,7 +32,7 @@ export function registerSupplierAndRawStockImportRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { suppliers: supplierList } = req.body;
         if (!Array.isArray(supplierList) || supplierList.length === 0) {
@@ -124,7 +125,7 @@ export function registerSupplierAndRawStockImportRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { items } = req.body;
         if (!Array.isArray(items) || items.length === 0) {

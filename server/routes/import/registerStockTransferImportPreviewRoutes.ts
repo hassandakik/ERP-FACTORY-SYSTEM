@@ -17,6 +17,7 @@ import { type ProvisionalRateBasis, StockTransferImportSourceMissingError } from
 import { sendBaleMirrorMovementRefusal } from "../../services/accounting/perpetualInventory/cutoverRefusal";
 import { z } from "zod";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const looseNumber = z.union([z.number(), z.string()]);
 
@@ -69,7 +70,7 @@ export function registerStockTransferImportPreviewRoutes(app: Express) {
     async (req, res) => {
       try {
         if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         if (!req.file) {
@@ -129,7 +130,7 @@ export function registerStockTransferImportPreviewRoutes(app: Express) {
   app.post("/api/stock-transfer-import/validate", requireAuth, validateRequest(validateInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const { sourceLocationId, destinationLocationId, items } = req.body;
 

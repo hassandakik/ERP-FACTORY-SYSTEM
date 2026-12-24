@@ -11,6 +11,7 @@ import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { defined } from "@shared/defined";
 import { factoryBaleReferenceMaxSql } from "../../lib/factoryBaleReferenceMax";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const numberOrString = z.union([z.number(), z.string()]);
 
@@ -109,7 +110,7 @@ export function registerBaleRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const count = Math.min(Math.max(parseInt(req.body?.count ?? "200", 10) || 200, 1), 500);
         const refs = await db.transaction(async (tx) => {
           const result: string[] = [];
@@ -138,7 +139,7 @@ export function registerBaleRoutes(app: Express) {
         // session company, exactly as before.
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const { bales } = req.body;

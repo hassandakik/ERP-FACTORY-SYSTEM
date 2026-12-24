@@ -26,6 +26,7 @@ import {
   postingStatus,
 } from "./centralJournalCreateRouteHelpers";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 export {
   GC_OWNER_WITHDRAWAL_TEMPLATE_CONFIRM,
   GC_OWNER_WITHDRAWAL_TEMPLATE_MESSAGE,
@@ -52,7 +53,7 @@ async function createActiveJournal(req: Request, res: Response, next: NextFuncti
     });
 
     if (!companyId) {
-      res.status(400).json({ message: "No company selected" });
+      sendNoCompanySelected(res);
       return;
     }
 

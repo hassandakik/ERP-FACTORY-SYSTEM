@@ -17,6 +17,7 @@ import { factoryContainers, factoryRawStock, factoryMixBatchSources } from "@sha
 import { eq, and } from "drizzle-orm";
 import { registerOpeningBalanceReadRoute } from "./registerOpeningBalanceReadRoute";
 import { updateOpeningBalanceRawStock } from "./updateOpeningBalanceRawStock";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export function registerRawStockOpeningBalanceRoutes(app: Express) {
   registerOpeningBalanceReadRoute(app);
@@ -44,7 +45,7 @@ function registerOpeningBalanceUpdateRoute(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseId(req.params.id);
 

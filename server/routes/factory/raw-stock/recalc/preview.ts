@@ -38,6 +38,7 @@ import {
 import { pool } from "../../../../db";
 
 import { ADMIN_ROLES, RecalcTokenPayload, captureRecalcSnapshot } from "./_helpers";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export function registerRawStockRecalcPreviewRoutes(app: Express) {
   // factory_recalc_undo_log and factory_replay_consumed_tokens are defined by
@@ -52,7 +53,7 @@ export function registerRawStockRecalcPreviewRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const rows = await getRawStockRecalcPreview(companyId);
         res.json(rows);
       } catch (err: unknown) {
@@ -74,7 +75,7 @@ export function registerRawStockRecalcPreviewRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { containerIds, includeCompletedBatches } = req.body;
         if (!Array.isArray(containerIds) || containerIds.length === 0) {
           return res.json([]);
@@ -106,7 +107,7 @@ export function registerRawStockRecalcPreviewRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getFactoryCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { containerIds, confirm, confirmationToken, includeCompletedBatches, includeHistoricalContainers } =
           req.body;
         const wantsCompletedBatches = includeCompletedBatches === true;

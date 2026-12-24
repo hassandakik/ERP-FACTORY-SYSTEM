@@ -4,6 +4,7 @@ import { sql, eq, and, isNull } from "drizzle-orm";
 import { ledgerAccounts } from "@shared/schema";
 import { firstRow } from "../../lib/queryResult";
 import { parseMoneyInput } from "../../lib/money";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // ── Shared SP (Supplier Partner) route helpers ────────────────────────────────
 // Structural-only extraction from the former monolithic spRoutes.ts — logic is
@@ -16,7 +17,7 @@ export function getCompanyId(req: import("express").Request): number | null {
 export async function requireSpCompany(req: Request, res: Response): Promise<number | null> {
   const companyId = getCompanyId(req);
   if (!companyId) {
-    res.status(400).json({ message: "No company selected" });
+    sendNoCompanySelected(res);
     return null;
   }
   const rows = await db.execute(sql`SELECT company_type FROM companies WHERE id = ${companyId} LIMIT 1`);

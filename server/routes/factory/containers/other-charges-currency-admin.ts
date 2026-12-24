@@ -27,6 +27,7 @@ import {
   retireVouchersTx,
   sessionRetirementActor,
 } from "../../../services/accounting/voucher-retirement/voucherRetirement";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 /** Non-USD other charges per container: the container's own charge first, then its charge-table rows. */
 function groupOtherChargesByContainer(
@@ -97,7 +98,7 @@ export function registerFactoryContainerOtherChargesCurrencyAdminRoutes(app: Exp
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const nonUsdContainerCharges = await db
           .select({
@@ -155,7 +156,7 @@ export function registerFactoryContainerOtherChargesCurrencyAdminRoutes(app: Exp
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { containerIds } = req.body as { containerIds: number[] };
         if (!Array.isArray(containerIds) || containerIds.length === 0) {

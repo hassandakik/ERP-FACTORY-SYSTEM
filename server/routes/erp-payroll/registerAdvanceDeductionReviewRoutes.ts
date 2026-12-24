@@ -9,6 +9,7 @@ import { sendVoucherCorrectionRefusal } from "../../services/accounting/voucherC
 import { readDeductionReviewQueue, resolveDeductionReviewTx } from "../../services/payroll/advanceDeductionReview";
 import { reassignAdvanceDeductionTx } from "../../services/payroll/closedAdvanceDeductionCorrection";
 import { reassignAdvanceDeductionInput, resolveAdvanceDeductionReviewInput } from "./payrollWriteSchemas";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 function sendError(res: Response, error: unknown) {
   if (sendVoucherCorrectionRefusal(res, error)) return;
@@ -24,7 +25,7 @@ export function registerAdvanceDeductionReviewRoutes(app: Express) {
   app.get("/api/payroll/advance-deduction-review", requireAuth, requireNonPOS, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       res.json(await readDeductionReviewQueue(undefined, companyId));
     } catch (error) {
       sendError(res, error);
@@ -39,7 +40,7 @@ export function registerAdvanceDeductionReviewRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { body } = validatedInput(req, resolveAdvanceDeductionReviewInput);
         const access = await getActiveCompanyPermissionContext(req);
         const actor = { userId: access.userId, username: req.session.username || "unknown", role: access.role };
@@ -62,7 +63,7 @@ export function registerAdvanceDeductionReviewRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { params, body } = validatedInput(req, reassignAdvanceDeductionInput);
         const access = await getActiveCompanyPermissionContext(req);
         const actor = { userId: access.userId, username: req.session.username || "unknown", role: access.role };

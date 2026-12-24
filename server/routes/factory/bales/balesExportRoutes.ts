@@ -24,6 +24,7 @@ import {
   BALES_EXPORT_BATCH_SIZE,
   streamBalesFullWorkbook,
 } from "../../../services/factory/bales/streamBalesFullWorkbook";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 export { BALES_EXPORT_BATCH_SIZE } from "../../../services/factory/bales/streamBalesFullWorkbook";
 
 export function registerBalesExportRoutes(app: Express) {
@@ -34,7 +35,7 @@ export function registerBalesExportRoutes(app: Express) {
   app.get("/api/factory/bales/export-full.xlsx", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const { date } = req.query;
       if (!date) return res.status(400).json({ message: "date query parameter is required (YYYY-MM-DD)" });
@@ -72,7 +73,7 @@ export function registerBalesExportRoutes(app: Express) {
   app.get("/api/factory/bales/stock-register.xlsx", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const { from, to } = req.query as { from?: string; to?: string };
 

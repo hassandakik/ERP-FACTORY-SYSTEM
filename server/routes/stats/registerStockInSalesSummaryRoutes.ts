@@ -38,6 +38,7 @@ import {
   offlinePageSizeSupported,
   resolveDetailLocationIds,
 } from "./stockInSalesFilters";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 export {
   isoDateSchema,
   idListSchema,
@@ -56,7 +57,7 @@ export function registerStockInSalesSummaryRoutes(app: Express) {
 
   app.get("/api/reports/stock-in-sales", requireAuth, requireNonPOS, reportPageAccess, async (req, res) => {
     const companyId = req.session.currentCompanyId;
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
 
     const parsed = reportQuerySchema.safeParse({
       startDate: firstQueryValue(req.query.startDate),
@@ -150,7 +151,7 @@ function registerCombinedInventorySnapshotRoute(
 function registerStockInSalesDetailRoute(app: Express, reportPageAccess: ReturnType<typeof requirePageAccess>) {
   app.get("/api/reports/stock-in-sales/detail", requireAuth, requireNonPOS, reportPageAccess, async (req, res) => {
     const companyId = req.session.currentCompanyId;
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
 
     const filters = parseDetailFilters(req, res);
     if (!filters) return;

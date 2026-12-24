@@ -31,6 +31,7 @@ import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
 import { HttpError } from "../../lib/httpError";
 import { PostingValidationError } from "../../services/accounting/postingValidationError";
 import { ActiveCompanyPermissionContextError } from "../../services/security/activeCompanyPermissionContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // Built once; mounted after requireAuth on both create paths.
 const validateCreate = validateRequest(createStockTransferInput);
@@ -176,7 +177,7 @@ export function registerStockTransferCreateRoutes(app: Express) {
         });
       }
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       if (!voucherId) {
         return res.status(400).json({ message: "Either voucherId or sourceLocationId is required" });

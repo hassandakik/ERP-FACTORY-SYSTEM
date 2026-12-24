@@ -4,6 +4,7 @@ import { pool } from "../../db";
 import { requireAuth } from "../../auth";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 function requestCompanyId(req: import("express").Request): number | null {
   const raw = resolveActiveCompanyId(req);
@@ -248,7 +249,7 @@ export function registerBandwidthPhase3FactoryReads(app: Express): void {
 
     try {
       const companyId = requestCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       if (req.path === "/" || req.path === "") {
         await sendLedgerSummary(companyId, res);

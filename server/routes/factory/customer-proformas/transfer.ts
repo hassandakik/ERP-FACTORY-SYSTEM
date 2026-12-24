@@ -15,6 +15,7 @@ import { eq, and } from "drizzle-orm";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { toggleProformaLineFixedInput, transferProformaInput } from "./customerProformaRouteSchemas";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryCustomerProformaTransferRoutes(app: Express) {
   // Transfer a proforma to a different customer
@@ -25,7 +26,7 @@ export function registerFactoryCustomerProformaTransferRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { id } = validatedInput(req, transferProformaInput).params;
         const { targetCustomerId } = req.body;
@@ -97,7 +98,7 @@ export function registerFactoryCustomerProformaTransferRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { lineId } = validatedInput(req, toggleProformaLineFixedInput).params;
         // The line belongs to the company through its proforma; a line of
         // another company's proforma answers exactly like a missing one.

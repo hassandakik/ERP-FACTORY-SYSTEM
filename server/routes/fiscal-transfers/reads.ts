@@ -33,11 +33,12 @@ import {
   transferLocationIds,
   type TransferListContext,
 } from "./stockTransferListRows";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 async function listStockTransfers(req: Request, res: Response) {
   try {
     const companyId = req.session.currentCompanyId;
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
 
     const startDate = req.query.startDate ? String(req.query.startDate) : null;
     const endDate = req.query.endDate ? String(req.query.endDate) : null;

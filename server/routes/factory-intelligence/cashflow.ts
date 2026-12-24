@@ -12,12 +12,13 @@ import { logger } from "../../lib/logger";
 import { eq, and, gte, lte } from "drizzle-orm";
 import { factoryWorkers, containerFreight, containerFreightPayments, customerOrders } from "@shared/schema";
 import { MoneyDecimal, moneyString, sumMoney, toMoney } from "../../lib/money";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerFactoryCashflowRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
   app.get("/api/factory/cashflow", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const days = parseInt(req.query.days as string) || 30;
       const today = new Date();

@@ -22,6 +22,7 @@ import { customerDispatchBatches, customerDispatchTruckRides } from "@shared/sch
 
 import { getCompanyId, isAdmin } from "./_helpers";
 import { firstRow } from "../../../lib/queryResult";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const dispatchRideInput = { params: idParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 // The handler keeps its own "reason is required" check and message.
@@ -41,7 +42,7 @@ export function registerDispatchTruckRideDispatchRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const rideId = validatedInput(req, dispatchRideInput).params.id;
 
         const result = await db.transaction(async (tx) => {
@@ -86,7 +87,7 @@ export function registerDispatchTruckRideDispatchRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const rideId = validatedInput(req, reopenRideInput).params.id;
 
         const admin = await isAdmin(req, companyId);

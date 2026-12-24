@@ -11,13 +11,14 @@ import { getCompanyId } from "./_helpers";
 import { parseListPagination, setListPaginationHeaders } from "../../../lib/listPagination";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import * as schemas from "./shippingContainerRouteSchemas";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerShippingContainerRowCrudRoutes(app: Express) {
   // ── GET list all shipping container rows ─────────────────────────────────────
   app.get("/api/factory/shipping-container-rows", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const pagination = parseListPagination(req.query, { defaultPageSize: 100, maxPageSize: 500, force: true });
       const params: unknown[] = [companyId];
       const clauses = ["r.company_id = $1"];
@@ -133,7 +134,7 @@ export function registerShippingContainerRowCrudRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { customerOrderId, orderDate, containerArrivedDate, note, anything } = req.body;
         if (!customerOrderId || !orderDate) {
@@ -199,7 +200,7 @@ export function registerShippingContainerRowCrudRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { id } = validatedInput(req, schemas.updateShippingRowInput).params;
 
@@ -240,7 +241,7 @@ export function registerShippingContainerRowCrudRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { id } = validatedInput(req, schemas.syncShippingRowOrderInput).params;
 

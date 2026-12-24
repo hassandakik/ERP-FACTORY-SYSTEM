@@ -35,6 +35,7 @@ import { logAudit } from "../helpers/_helpers";
 import { registerBankAccountListCreateRoutes, BANK_ACCOUNT_AUDIT_FIELDS } from "./registerBankAccountListCreateRoutes";
 import { deleteBankAccountInput, updateBankAccountInput } from "./bankAccountRoutesSchemas";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 class BankAccountRouteError extends Error {
   constructor(
@@ -76,7 +77,7 @@ export function registerBankAccountRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const id = parseInt(req.params.id);
@@ -195,7 +196,7 @@ export function registerBankAccountRoutes(app: Express) {
     async (req, res) => {
       try {
         if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const id = parseInt(req.params.id);

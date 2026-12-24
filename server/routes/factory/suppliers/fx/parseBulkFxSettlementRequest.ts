@@ -12,6 +12,7 @@ import { eq, and, desc, inArray } from "drizzle-orm";
 import { isPayableContainer } from "./_helpers";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, parseMoneyInput, toMoney } from "../../../../lib/money";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export const ZERO = new MoneyDecimal(0);
 
@@ -22,7 +23,7 @@ export function addTo(totals: Map<number, Decimal>, key: number, amount: Decimal
 
 export async function parseBulkFxSettlementRequest(req: Request, res: Response) {
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
   const brokerId = parseId(req.params.brokerId);
   if (brokerId === null) return { done: true as const, value: res.status(400).json({ message: "Invalid id" }) };
   if (isNaN(brokerId)) return { done: true as const, value: res.status(400).json({ message: "Invalid broker ID" }) };

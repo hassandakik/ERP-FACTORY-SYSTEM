@@ -17,10 +17,11 @@ import {
 } from "@shared/schema";
 import { eq, and, sql, inArray, isNull } from "drizzle-orm";
 import { entryStoredUsdAmounts, voucherEntryCurrencyColumns } from "../../../../services/factory/voucherEntryCurrency";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export async function loadSupplierBalanceInputs(req: Request, res: Response) {
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
   const supplierId = parseId(req.params.id);
   if (supplierId === null) return { done: true as const, value: res.status(400).json({ message: "Invalid id" }) };
   if (isNaN(supplierId))

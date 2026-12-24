@@ -5,6 +5,7 @@ import { db } from "../../../db";
 import { factoryMixBatches } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { mixKilograms } from "../../../services/factory/mixLifecycle";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 /** One persisted mix-batch source row, collected while the sources are drawn down. */
 export type TopUpSourceRecord = {
@@ -21,7 +22,7 @@ export type TopUpSourceRecord = {
 /** Request checks and the pre-transaction audit snapshot. */
 export async function topUpMixBatchStep1(req: Request, res: Response) {
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   const id = parseId(req.params.id);
 

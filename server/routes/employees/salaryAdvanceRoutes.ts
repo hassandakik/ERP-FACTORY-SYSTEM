@@ -18,12 +18,13 @@ import {
   reconcileSalaryAdvancesInput,
   salaryAdvanceDeductionInput,
 } from "./salaryAdvanceRoutesSchemas";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerSalaryAdvanceRoutes(app: Express): void {
   app.get("/api/salary-advances", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       res.json(await storage.getAllSalaryAdvances(companyId));
     } catch (error: unknown) {
       sendHttpError(res, error);
@@ -33,7 +34,7 @@ export function registerSalaryAdvanceRoutes(app: Express): void {
   app.get("/api/salary-advances/employee/:employeeId", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const employeeId = parseInt(req.params.employeeId);
       if (isNaN(employeeId)) return res.status(400).json({ message: "Invalid employee ID" });
       // Only the active company's advances: any employee id used to return that
@@ -54,7 +55,7 @@ export function registerSalaryAdvanceRoutes(app: Express): void {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { params, body: parsed } = validatedInput(req, salaryAdvanceDeductionInput);
         const advanceId = params.id;
         const result = await db.transaction(async (tx) => {
@@ -104,7 +105,7 @@ export function registerSalaryAdvanceRoutes(app: Express): void {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const advanceId = parseInt(req.params.id);
         if (isNaN(advanceId)) return res.status(400).json({ message: "Invalid salary advance ID" });
         const advance = await storage.getSalaryAdvanceById(advanceId);
@@ -128,7 +129,7 @@ export function registerSalaryAdvanceRoutes(app: Express): void {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const fixed = await reconcileSalaryAdvanceBalances(companyId);
         res.json({ message: `Reconciliation complete. ${fixed} advance(s) corrected.`, fixed });
       } catch (error: unknown) {
@@ -141,7 +142,7 @@ export function registerSalaryAdvanceRoutes(app: Express): void {
   app.get("/api/salary-advance-deductions", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const rows = await db
         .select({
           id: salaryAdvanceDeductions.id,

@@ -1,5 +1,4 @@
 import { moneyString } from "../../../lib/money";
-import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import type { CentralPostingRequest, PostingActor } from "../centralPostingEngine";
@@ -11,6 +10,7 @@ import {
   type GoldenCoastPhase11CloseInput,
   type GoldenCoastPhase11ClosePlan,
 } from "./goldenCoastMonthlyCloseHelpers";
+import { sha256Hex } from "../../../lib/sha256";
 export {
   GoldenCoastPhase11CloseError,
   planGoldenCoastPhase11MonthlyClose,
@@ -61,10 +61,9 @@ export function goldenCoastPhase11CloseDigest(input: {
   plan: GoldenCoastPhase11ClosePlan;
   accounts: GoldenCoastPhase11Accounts;
 }): string {
-  return createHash("sha256")
-    .update(JSON.stringify({ plan: input.plan, accounts: input.accounts, splitPct: GOLDEN_COAST_PHASE11_SPLIT_PCT }))
-    .digest("hex")
-    .slice(0, 32);
+  return sha256Hex(
+    JSON.stringify({ plan: input.plan, accounts: input.accounts, splitPct: GOLDEN_COAST_PHASE11_SPLIT_PCT })
+  ).slice(0, 32);
 }
 
 export function goldenCoastPhase11IdempotencyKey(companyId: number, periodMonth: string): string {

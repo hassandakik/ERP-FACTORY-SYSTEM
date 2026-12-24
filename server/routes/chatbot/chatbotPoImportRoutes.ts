@@ -27,6 +27,7 @@ import { validateRequest } from "../../lib/validateRequest";
 import { confirmPoImportInput } from "./chatbotPoImportRoutesHelpers";
 import { assertLegacyContainerPurchasingAllowed } from "../../services/intercompany/propertiesPurchasingPolicy";
 import { parseImportLines } from "./chatbotPurchaseImportLines";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerChatbotPoImportRoutes(app: Express) {
   registerChatbotPoParseRoutes(app);
@@ -43,7 +44,7 @@ function registerChatbotPoConfirmRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const denied = await requireAIActionPermission(req, "write");
         if (denied) return res.status(denied.code).json({ message: denied.message });

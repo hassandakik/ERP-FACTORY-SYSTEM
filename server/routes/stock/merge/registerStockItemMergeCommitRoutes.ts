@@ -18,6 +18,7 @@ import { eq, and } from "drizzle-orm";
 import { repointMergedItemLinesTx } from "./repointDocumentLines";
 import { z } from "zod";
 import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // client/src/pages/settings/datatoolstab/components/MergeStockItemsCard.tsx
 // sends { duplicateId, confirm: "MERGE" }. The handler parseInt-s both ids and
@@ -41,7 +42,7 @@ export function registerStockItemMergeCommitRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         // `users.id` is a varchar UUID and `session.userId` is a string; the old
         // `: number` annotation was untrue and only survived because `req` was `any`.
         const userId = req.user?.id ?? req.session.userId ?? "";

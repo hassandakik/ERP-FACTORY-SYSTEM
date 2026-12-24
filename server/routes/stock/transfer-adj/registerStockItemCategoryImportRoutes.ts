@@ -15,6 +15,7 @@ import {
   updateStockItemFieldsTx,
 } from "../../../services/inventory/stockItemEditCapture";
 import { getSessionUserId } from "../../../lib/requestContext";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerStockItemCategoryImportRoutes(app: Express) {
   // ── Bulk category (stock group) update for existing stock items ───────────────
@@ -26,7 +27,7 @@ export function registerStockItemCategoryImportRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { rows } = req.body as { rows: { itemCode: string; categoryName: string }[] };
         if (!Array.isArray(rows) || rows.length === 0)
@@ -97,7 +98,7 @@ export function registerStockItemCategoryImportRoutes(app: Express) {
     async (req: import("express").Request, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 
         const wb = await readExcel(req.file.buffer);

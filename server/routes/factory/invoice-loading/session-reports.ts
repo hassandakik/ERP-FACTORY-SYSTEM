@@ -17,6 +17,7 @@ import { eq, and } from "drizzle-orm";
 import { buildLoadingSummary, cellFill, colHeaders, dataCell, getCompanyId, sectionHeader } from "./_helpers";
 import { sumMoney, toMoney } from "../../../lib/money";
 import { registerSessionPdfExport } from "./registerSessionPdfExport";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerInvoiceLoadingSessionReportRoutes(app: Express) {
   // GET /api/factory/invoice-loading-sessions/:sessionId/export/excel
@@ -26,7 +27,7 @@ export function registerInvoiceLoadingSessionReportRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const sessionId = parseId(req.params.sessionId);
 

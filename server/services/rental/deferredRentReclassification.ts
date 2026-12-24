@@ -33,7 +33,6 @@
  *   PERIOD_CLOSED) before anything is written; one audit row holds the
  *   account flags and the monthly rows before and after, with the journal.
  */
-import { createHash } from "node:crypto";
 
 import { and, eq, inArray, sql } from "drizzle-orm";
 
@@ -54,6 +53,7 @@ import {
   type DeferredRentReclassPlan,
   type AccountRow,
 } from "./deferredRentReclassificationModel";
+import { sha256Hex } from "../../lib/sha256";
 export {
   DEFERRED_RENT_RECLASS_MESSAGES,
   type DeferredRentReclassBlocker,
@@ -175,7 +175,7 @@ async function derivePlan(
     prepaidFlagRowIds,
     blockers,
   };
-  const planHash = createHash("sha256").update(JSON.stringify(body)).digest("hex");
+  const planHash = sha256Hex(JSON.stringify(body));
   return { ...body, planHash };
 }
 

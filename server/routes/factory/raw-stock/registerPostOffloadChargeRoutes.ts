@@ -17,6 +17,7 @@ import { positiveRequestAmount, resolvePostOffloadChargeFx } from "./registerCon
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { createPostOffloadChargesInput } from "./containerChargeRouteSchemas";
 import { defined } from "@shared/defined";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 function affectedBatchesResponse(cascadeResult: CascadeResult | null) {
   return (cascadeResult?.affectedBatches ?? []).map((b) => ({
@@ -39,7 +40,7 @@ export function registerPostOffloadChargeRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const containerId = validatedInput(req, createPostOffloadChargesInput).params.id;
 
         const { charges, txDate: reqTxDate } = req.body;
@@ -186,7 +187,7 @@ export function registerPostOffloadChargeRoutes(app: Express) {
   app.get("/api/factory/containers/:id/post-offload-charges", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const containerId = parseId(req.params.id);
       if (containerId === null) return res.status(400).json({ message: "Invalid id" });
 

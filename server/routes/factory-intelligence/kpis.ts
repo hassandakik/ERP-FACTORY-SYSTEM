@@ -19,6 +19,7 @@ import {
   factoryMixBatchSources,
   factoryWorkers,
 } from "@shared/schema";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 type FactoryBale = typeof factoryBales.$inferSelect;
 
@@ -78,7 +79,7 @@ export function registerFactoryKpiRoutes(app: Express, requireAuth: RequestHandl
   app.get("/api/factory/kpis/daily", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const from = req.query.from as string;
       const to = req.query.to as string;
@@ -118,7 +119,7 @@ export function registerFactoryKpiRoutes(app: Express, requireAuth: RequestHandl
   app.get("/api/factory/kpis/workers", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const from = req.query.from as string;
       const to = req.query.to as string;
@@ -169,7 +170,7 @@ export function registerFactoryKpiRoutes(app: Express, requireAuth: RequestHandl
   app.get("/api/factory/kpis/mixes", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const from = req.query.from as string;
       const to = req.query.to as string;

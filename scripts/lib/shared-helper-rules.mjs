@@ -76,6 +76,22 @@ export const SHARED_HELPER_RULES = [
     use: "throw HttpError (server/lib/httpError.ts) and answer with sendHttpError from server/lib/httpHandlers.ts",
   },
   {
+    id: "no-company-reply",
+    roots: ["server"],
+    homes: ["server/lib/noCompanySelected.ts"],
+    pattern: /\.status\(\s*400\s*\)\s*\.json\(\s*\{\s*message:\s*["']No company selected["'],?\s*\}\s*\)/g,
+    use: "sendNoCompanySelected(res) from server/lib/noCompanySelected.ts",
+  },
+  {
+    id: "sha256",
+    roots: ["server"],
+    homes: ["server/lib/sha256.ts"],
+    // One value, as hex. Several updates, or another output, is a different job.
+    pattern:
+      /\bcreateHash\(\s*["']sha256["']\s*\)\s*\.update\((?:(?!\.update\()[^;])*?\)\s*\.digest\(\s*["']hex["']\s*\)/g,
+    use: "sha256Hex(value) from server/lib/sha256.ts",
+  },
+  {
     id: "route-id",
     roots: ["server/routes", "server/middleware"],
     homes: ["server/lib/parseId.ts"],
