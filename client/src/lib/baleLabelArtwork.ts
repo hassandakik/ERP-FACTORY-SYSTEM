@@ -8,6 +8,21 @@ const ARTWORK_CACHE_MAX_ENTRIES = 24;
 let cacheScope: ReturnType<typeof labelBannerCompanyScope> | undefined;
 let cachedChars = 0;
 const artworkCache = new Map<string, string>();
+/** A same-origin label image whose URL pins its version and company, or nothing. */
+function versionedLabelUrl(source: string, companyId: number | null): string | undefined {
+  try {
+    const url = new URL(source, window.location.href);
+    const pinned =
+      url.origin === window.location.origin &&
+      /^\/labels\/hmd-[^/]+\.jpg$/.test(url.pathname) &&
+      /^\d+$/.test(url.searchParams.get("t") ?? "") &&
+      companyId !== null &&
+      url.searchParams.get("c") === String(companyId);
+    return pinned ? url.href : undefined;
+  } catch {
+    return undefined; // An unversioned or malformed URL is not cacheable.
+  }
+}
 function artworkKey(source: string, mode: string): string | undefined {
   const scope = labelBannerCompanyScope();
   if (scope !== cacheScope) {
@@ -17,19 +32,8 @@ function artworkKey(source: string, mode: string): string | undefined {
   }
   if (scope.transitioning || source.length > ARTWORK_CACHE_MAX_CHARS) return;
   if (source.startsWith("data:image/")) return mode + ":" + source;
-  try {
-    const url = new URL(source, window.location.href);
-    if (
-      url.origin === window.location.origin &&
-      /^\/labels\/hmd-[^/]+\.jpg$/.test(url.pathname) &&
-      /^\d+$/.test(url.searchParams.get("t") ?? "") &&
-      url.searchParams.get("c") === String(scope.companyId) &&
-      scope.companyId !== null
-    )
-      return mode + ":" + url.href;
-  } catch {
-    /* An unversioned or malformed URL is not cacheable. */
-  }
+  const href = versionedLabelUrl(source, scope.companyId);
+  return href === undefined ? undefined : mode + ":" + href;
 }
 export function getCachedLabelArtwork(source: string, mode: string): string | undefined {
   const key = artworkKey(source, mode);
