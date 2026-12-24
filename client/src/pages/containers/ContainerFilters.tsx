@@ -2,9 +2,9 @@ import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { Filter, X, ChevronDown, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
@@ -90,19 +90,16 @@ export function ContainerFilters({
               const val = supplier.id.toString();
               const checked = supplierFilter.includes(val);
               return (
-                <DropdownMenuItem
+                <DropdownMenuCheckboxItem
                   key={supplier.id}
-                  className="flex items-center gap-2 cursor-pointer"
-                  onSelect={(e) => {
-                    e.preventDefault();
-                    onSupplierFilterChange(
-                      checked ? supplierFilter.filter((v) => v !== val) : [...supplierFilter, val]
-                    );
-                  }}
+                  checked={checked}
+                  onSelect={(e) => e.preventDefault()}
+                  onCheckedChange={() =>
+                    onSupplierFilterChange(checked ? supplierFilter.filter((v) => v !== val) : [...supplierFilter, val])
+                  }
                 >
-                  <Checkbox checked={checked} className="pointer-events-none" />
                   <span className="truncate">{supplier.legalName}</span>
-                </DropdownMenuItem>
+                </DropdownMenuCheckboxItem>
               );
             })}
             {supplierFilter.length > 0 && (
@@ -146,20 +143,19 @@ export function ContainerFilters({
             {destinationNames.map((name) => {
               const checked = destinationFilter.includes(name);
               return (
-                <DropdownMenuItem
+                <DropdownMenuCheckboxItem
                   key={name}
-                  className="flex items-center gap-2 cursor-pointer"
-                  onSelect={(e) => {
-                    e.preventDefault();
+                  checked={checked}
+                  onSelect={(e) => e.preventDefault()}
+                  onCheckedChange={() =>
                     onDestinationFilterChange(
                       checked ? destinationFilter.filter((v) => v !== name) : [...destinationFilter, name]
-                    );
-                  }}
+                    )
+                  }
                   data-testid={`option-destination-${name}`}
                 >
-                  <Checkbox checked={checked} className="pointer-events-none" />
                   <span className="truncate">{name}</span>
-                </DropdownMenuItem>
+                </DropdownMenuCheckboxItem>
               );
             })}
             {destinationFilter.length > 0 && (

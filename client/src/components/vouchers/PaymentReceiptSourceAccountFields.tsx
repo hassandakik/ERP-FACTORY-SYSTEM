@@ -25,7 +25,7 @@ function PaymentReceiptRunningTotal({ m, total }: { m: PaymentReceiptTabModel; t
         style={total > 0 ? { color: m.accentColor } : undefined}
         data-testid="text-hero-total"
       >
-        {total > 0 ? (m.directEurPayment ? `EUR ${total.toFixed(2)}` : m.formatAmount(total)) : "—"}
+        {total > 0 ? m.money.format(total) : "—"}
       </span>
       <span className="text-xs text-muted-foreground mt-0.5 tabular-nums">
         {m.validEntryCount} {m.validEntryCount === 1 ? "line" : "lines"}

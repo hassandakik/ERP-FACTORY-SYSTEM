@@ -100,6 +100,7 @@ export function ExpenseSection(props: SectionProps) {
           options={{
             recorded_date: t("factory.ownerIntelligence.onTheDayTheyWereRecorded"),
             monthly_spread: t("factory.ownerIntelligence.spreadOverTheMonthsWorkingDays"),
+            recent_average: t("factory.ownerIntelligence.averageOfTheLastDays"),
           }}
           onChange={(allocation) => props.onChange("expenses", { allocation })}
         />

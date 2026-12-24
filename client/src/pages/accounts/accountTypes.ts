@@ -1,6 +1,4 @@
 import type { Dispatch, SetStateAction } from "react";
-import type { SubmitHandler, UseFormReturn } from "react-hook-form";
-import type { BankAccount, InsertBankAccount, LedgerAccount, UpdateLedgerAccount } from "@shared/schema";
 
 export interface FxAgentAccountBalance {
   wallet?: { id: number; activatedOn: string; ledgerAccountId: number };
@@ -83,9 +81,6 @@ export interface WaChat {
   type: string;
 }
 
-type BankFormValues = Omit<InsertBankAccount, "companyId">;
-type EditLedgerFormValues = Omit<UpdateLedgerAccount, "id" | "companyId">;
-
 interface PendingMutationState {
   isPending?: boolean;
 }
@@ -95,27 +90,6 @@ interface SaveWaRuleMutation extends PendingMutationState {
 }
 
 export interface AccountDialogsProps {
-  bankToEdit: BankAccount | null;
-  setBankToEdit: Dispatch<SetStateAction<BankAccount | null>>;
-  bankForm: UseFormReturn<BankFormValues>;
-  onBankSubmit: SubmitHandler<BankFormValues>;
-  updateBankMutation: PendingMutationState;
-  deleteBankMutation: PendingMutationState;
-  handleDeleteBankAccount: () => void;
-  accountToEdit: LedgerAccount | null;
-  setAccountToEdit: Dispatch<SetStateAction<LedgerAccount | null>>;
-  supplierToEdit: Account | null;
-  setSupplierToEdit: Dispatch<SetStateAction<Account | null>>;
-  customerToEdit: Account | null;
-  setCustomerToEdit: Dispatch<SetStateAction<Account | null>>;
-  employeeToEdit: Account | null;
-  setEmployeeToEdit: Dispatch<SetStateAction<Account | null>>;
-  editForm: UseFormReturn<EditLedgerFormValues>;
-  onEditSubmit: SubmitHandler<EditLedgerFormValues>;
-  updateLedgerMutation: PendingMutationState;
-  handleDeleteAccount: () => void;
-  pendingDelete: (() => void) | null;
-  setPendingDelete: Dispatch<SetStateAction<(() => void) | null>>;
   waRuleDialogOpen: boolean;
   setWaRuleDialogOpen: Dispatch<SetStateAction<boolean>>;
   waChatSearch: string;

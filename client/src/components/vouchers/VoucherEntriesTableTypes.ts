@@ -1,6 +1,7 @@
 // Extracted from ./VoucherEntriesTable.tsx to keep that module under the source-size cap.
 import { UseFieldArrayReturn, UseFormReturn } from "react-hook-form";
 import type { VoucherFormData } from "@/pages/vouchers/voucherTypes";
+import type { VoucherMoney } from "@/pages/vouchers/voucherMoney";
 import type { Account } from "@/components/AccountSidebar";
 
 export const ENTRY_TYPE_BADGE: Record<string, { label: string; cls: string }> = {
@@ -24,8 +25,8 @@ export interface VoucherEntriesTableProps {
   fieldArray: UseFieldArrayReturn<VoucherFormData, "entries", "id">;
   entries: VoucherEntry[];
   total: number;
-  /** Native EUR voucher amounts must never pass through the USD display conversion. */
-  amountCurrencyOverride?: "EUR";
+  /** The currency the lines' amounts are typed in; they are shown and sent as typed. */
+  money: VoucherMoney;
   mode: "payment" | "receipt";
   onAmountCommit?: (rowIndex: number) => void;
   activeRow: number | null;

@@ -29,8 +29,6 @@ export function useBaleProductsState(catalogView?: CatalogView) {
   const [importPreview, setImportPreview] = useState<ImportPreviewRow[]>([]);
   const [importError, setImportError] = useState("");
   const [importFile, setImportFile] = useState<File | null>(null);
-  const [condensedView] = useState(false);
-  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
   const [showCategories, setShowCategories] = useState(false);
   const [expandedCategories, setExpandedCategories] = useState<Set<number>>(new Set());
   const [newCategoryName, setNewCategoryName] = useState("");
@@ -65,9 +63,10 @@ export function useBaleProductsState(catalogView?: CatalogView) {
 
   useEffect(() => {
     if (editingProduct) {
-      const resolveProductionPrice = () => editingProduct.productionPrice && parseFloat(editingProduct.productionPrice) > 0
-        ? String(parseFloat(editingProduct.productionPrice))
-        : "";
+      const resolveProductionPrice = () =>
+        editingProduct.productionPrice && parseFloat(editingProduct.productionPrice) > 0
+          ? String(parseFloat(editingProduct.productionPrice))
+          : "";
       setEditForm({
         name: editingProduct.name || "",
         articleCode: editingProduct.articleCode || "",
@@ -76,8 +75,7 @@ export function useBaleProductsState(catalogView?: CatalogView) {
         source: editingProduct.source ?? "",
         description: editingProduct.description || "",
         grade: "",
-        productionPrice:
-          resolveProductionPrice(),
+        productionPrice: resolveProductionPrice(),
         sellingPrice:
           editingProduct.sellingPrice && parseFloat(editingProduct.sellingPrice) > 0
             ? String(parseFloat(editingProduct.sellingPrice))
@@ -230,7 +228,6 @@ export function useBaleProductsState(catalogView?: CatalogView) {
     adminAuthOpen,
     categories,
     categoryMap,
-    condensedView,
     createCategoryMutation,
     createDialogOpen,
     deleteCategoryMutation,
@@ -240,7 +237,6 @@ export function useBaleProductsState(catalogView?: CatalogView) {
     editingCategory,
     editingProduct,
     expandedCategories,
-    expandedGroups,
     fileInputRef,
     filterCategoryId,
     filterSource,
@@ -272,7 +268,6 @@ export function useBaleProductsState(catalogView?: CatalogView) {
     setEditingCategory,
     setEditingProduct,
     setExpandedCategories,
-    setExpandedGroups,
     setFilterCategoryId,
     setFilterSource,
     setFilterWeight,

@@ -26,6 +26,7 @@ import {
   type RequestSchemas,
 } from "../../../../lib/validateRequest";
 import { getSessionUserId } from "../../../../lib/requestContext";
+import { orderAnswer } from "../bookingInfo";
 
 type CustomerOrder = typeof customerOrders.$inferSelect;
 
@@ -118,7 +119,7 @@ export function registerOrderCancelRoutes(app: Express) {
           })
         );
 
-        return res.json(updated);
+        return res.json(orderAnswer(req.session, updated));
       } catch (error: unknown) {
         const message = getErrorMessage(error);
         if (message === ORDER_CANCEL_CONFLICT) {
@@ -196,7 +197,7 @@ export function registerOrderCancelRoutes(app: Express) {
           return restoredOrder;
         });
 
-        return res.json(restored);
+        return res.json(orderAnswer(req.session, restored));
       } catch (error: unknown) {
         logger.error("Error restoring loading order:", { error });
         return sendHttpError(res, error);

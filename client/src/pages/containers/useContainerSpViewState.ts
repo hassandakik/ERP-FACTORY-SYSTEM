@@ -112,11 +112,9 @@ export function useContainerSpViewState({
             updateDetailRows();
           } else {
             assertCompanyReadSnapshot(companyScope);
-            const resolveCompanyScopeId = () => companyScope.companyId !== null ? `?companyId=${companyScope.companyId}` : "";
-            const url =
-              "/api/containers/" +
-              c.id +
-              (resolveCompanyScopeId());
+            const resolveCompanyScopeId = () =>
+              companyScope.companyId !== null ? `?companyId=${companyScope.companyId}` : "";
+            const url = "/api/containers/" + c.id + resolveCompanyScopeId();
             const response = await fetch(url, { credentials: "include" });
             const validateResponseOk = () => {
               if (!response.ok) throw new Error(`Cannot export ERP container ${c.displayName}`);
@@ -202,8 +200,8 @@ function buildOutputSheets(
   canExportCosts: boolean
 ) {
   const summary = shown.map((c) => ({
-    "Container Number": c.subName || c.displayName,
-    "Invoice / PO": c._source === "sp" ? c.displayName : "",
+    "Container Number": c.displayName,
+    "Invoice / PO": c._source === "sp" ? (c.subName ?? c.displayName) : "",
     Supplier: c.supplierName,
     Status: c.statusLabel,
     "Import / Invoice Date": formatDisplayDate(c.date),

@@ -6,16 +6,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { format } from "date-fns";
 import { formatNumber as formatNumberInLanguage } from "@/lib/format/numbers";
 
-export function formatAmount(value: number) {
-  if (isNaN(value)) return "—";
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: value % 1 === 0 ? 0 : 2,
-    maximumFractionDigits: 2,
-  }).format(value);
-}
-
 export function formatNumber(value: number) {
   if (isNaN(value)) return "—";
   return formatNumberInLanguage(value, { maximumFractionDigits: 3 });

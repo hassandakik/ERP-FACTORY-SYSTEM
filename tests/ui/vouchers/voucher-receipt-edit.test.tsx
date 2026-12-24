@@ -140,14 +140,15 @@ describe("Voucher in the company's second currency", () => {
     });
     await chooseSourceAccount(page, "Main");
     await fillEntry(page, 0, "Rent", "60000");
-    // On leaving the field the CFA amount becomes the USD base amount: 60,000 / 600.
+    // The amount stays in CFA; the server converts it once, at the rate sent with it.
     await page.user.tab();
-    expect(screen.getByTestId("input-amount-0")).toHaveValue("100.00");
+    expect(screen.getByTestId("input-amount-0")).toHaveValue("60000");
+    expect(screen.getByTestId("text-total-amount")).toHaveTextContent("CFA 60,000");
     await waitFor(() => expect(screen.getByTestId("input-account-1")).toHaveFocus());
     await saveVoucher(page);
     await waitFor(() => expect(page.sent("POST", "/api/vouchers/payment-receipt")).toHaveLength(1));
     expect(page.sent("POST", "/api/vouchers/payment-receipt")[0]).toMatchObject({
-      entries: [expect.objectContaining({ accountId: RENT.id, amount: "100.00" })],
+      entries: [expect.objectContaining({ accountId: RENT.id, amount: "60000" })],
       currency: "CFA",
       exchangeRate: "600",
     });

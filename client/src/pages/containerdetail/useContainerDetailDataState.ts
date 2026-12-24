@@ -1,5 +1,4 @@
-import { useUploadDocMutation } from "./useUploadDocMutation";
-// Extracted from ./useContainerDetailDataModel.ts
+// Extracted from ./useContainerDetailModel.tsx: container queries, price import and dialog state.
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -13,12 +12,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import type { Supplier, Customer, ContainerSale } from "@shared/schema";
-import {
-  containerDocuments as containerDocumentsTable,
-  containerDocumentTypes as containerDocumentTypesTable,
-  containerFreight as containerFreightTable,
-  ledgerAccounts as ledgerAccountsTable,
-} from "@shared/schema";
+import type { ledgerAccounts as ledgerAccountsTable } from "@shared/schema";
 import type { ContainerDetailData, SpContainerDetailResponse } from "../containers/types";
 import { importContainerPriceFile } from "./containerDetailExports";
 import { exportNoCostPdf } from "@/lib/containerNoCostPdf";
@@ -129,43 +123,6 @@ export function useContainerDetailDataState(
 
   const containerSale = containerSales.find((sale: ContainerSale) => sale.containerId === parseInt(containerId ?? ""));
 
-  const { data: docsData } = useQuery<{
-    documents: (typeof containerDocumentsTable.$inferSelect & { isGhost: boolean })[];
-    docTypes: (typeof containerDocumentTypesTable.$inferSelect)[];
-    completeness: { total: number; uploaded: number; complete: boolean };
-  }>({
-    queryKey: [API.factory.containers.path, containerId, "documents"],
-    queryFn: async () => {
-      const res = await fetch(`/api/factory/containers/${containerId}/documents`);
-      if (!res.ok) throw new Error("Failed to load documents");
-      return res.json();
-    },
-    enabled: !!containerId,
-  });
-
-  useQuery<
-    (typeof containerFreightTable.$inferSelect & {
-      payments?: unknown[];
-      totalPaid?: number;
-      computedStatus?: string;
-    })[]
-  >({
-    queryKey: [API.factory.containers.path, containerId, "freight"],
-    queryFn: async () => {
-      const res = await fetch(`/api/factory/containers/${containerId}/freight`);
-      if (!res.ok) throw new Error("Failed to load freight");
-      return res.json();
-    },
-    enabled: !!containerId,
-  });
-
-  const [showUploadDialog, setShowUploadDialog] = useState(false);
-  const [showFreightDialog, setShowFreightDialog] = useState(false);
-  const [showPaymentDialog, setShowPaymentDialog] = useState<number | null>(null);
-  const [uploadDocTypeId, setUploadDocTypeId] = useState("");
-  const [uploadFile, setUploadFile] = useState<File | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
   const [showPriceImportDialog, setShowPriceImportDialog] = useState(false);
   const [priceImportPreview, setPriceImportPreview] = useState<ContainerPriceImportPreviewRow[] | null>(null);
   const [priceImportParsing, setPriceImportParsing] = useState(false);
@@ -213,14 +170,6 @@ export function useContainerDetailDataState(
     });
   };
 
-  const uploadDocMutation = useUploadDocMutation({
-    recordChanges,
-    containerId,
-    setShowUploadDialog,
-    setUploadDocTypeId,
-    setUploadFile,
-    toast,
-  });
   return {
     formatDisplayDate,
     containerId,
@@ -250,18 +199,6 @@ export function useContainerDetailDataState(
     customers,
     incomeAccounts,
     containerSale,
-    docsData,
-    showUploadDialog,
-    setShowUploadDialog,
-    showFreightDialog,
-    setShowFreightDialog,
-    showPaymentDialog,
-    setShowPaymentDialog,
-    uploadDocTypeId,
-    setUploadDocTypeId,
-    uploadFile,
-    setUploadFile,
-    fileInputRef,
     showPriceImportDialog,
     setShowPriceImportDialog,
     priceImportPreview,
@@ -273,6 +210,5 @@ export function useContainerDetailDataState(
     pricePreviewMutation,
     priceApplyMutation,
     handlePriceImportFile,
-    uploadDocMutation,
   };
 }

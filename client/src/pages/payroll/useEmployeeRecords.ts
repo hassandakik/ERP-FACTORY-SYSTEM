@@ -40,6 +40,9 @@ export function salaryRateFields(salaryCurrency: string | undefined, exchangeRat
     : {};
 }
 
+const addToGroup = (env: PayrollActionEnv, groupId: number | string, employeeId: number) =>
+  env.apiRequest("POST", `/api/employee-groups/${groupId}/members/${employeeId}`, undefined);
+
 /**
  * Save an employee edit: details (with the ZMW salary rate), bale and bale %
  * rates, and the one employee-group membership the editor models.
@@ -95,22 +98,106 @@ async function saveEmployeeEdit(
     if (!Number.isInteger(groupId) || !employeeGroups.some((group) => group.id === groupId)) {
       throw new Error("Invalid employee group");
     }
-    await env.apiRequest("POST", `/api/employee-groups/${groupId}/members/${employee.id}`, undefined);
+    await addToGroup(env, groupId, employee.id);
   }
 }
 
-/** Ask, then delete the employee (only when existing records may change). */
-async function confirmAndDeleteEmployee(env: PayrollActionEnv, emp: Employee, onDeleted: () => void) {
+/** Create the employee, then add it to the chosen group (the create route does not store a group). */
+async function createEmployee(
+  env: PayrollActionEnv,
+  data: EmployeeFormData,
+  exchangeRate: number | string | null | undefined
+) {
+  const response = await env.apiRequest("POST", API.employees.list.path, {
+    ...data,
+    ...salaryRateFields(data.salaryCurrency, exchangeRate),
+    companyId: env.companyId,
+    employeeType: "Employee",
+  });
+  if (!data.employeeGroupId || data.employeeGroupId === "none") return;
+  const { id } = (await response.json()) as { id: number };
+  // The employee exists by now: a refused group is reported, but must not leave the form open to create a second one.
+  return addToGroup(env, data.employeeGroupId, id).then(
+    () => undefined,
+    (groupError: unknown) => ({ groupError })
+  );
+}
+
+/** The balances of a delete the server refused only because money is still owed (409), else null. */
+function deleteConflictOf(employee: Employee, error: unknown): EmployeeDeleteConflict | null {
+  if (!(error instanceof Error) || !("requiresConfirmation" in error) || !error.requiresConfirmation) return null;
+  const { employeeBalance, ledgerBalance } = error as { employeeBalance?: unknown; ledgerBalance?: unknown };
+  return { employee, employeeBalance: Number(employeeBalance ?? 0), ledgerBalance: Number(ledgerBalance ?? 0) };
+}
+
+/** Ask, then delete the employee or worker (only when existing records may change). */
+export async function confirmAndDeleteEmployee(
+  env: PayrollActionEnv,
+  employee: Employee,
+  text: { question: string; done: string },
+  onDeleted: () => void,
+  onConflict: (conflict: EmployeeDeleteConflict) => void
+) {
   if (!env.canChangeExistingRecords) return;
-  if (await confirmAction({ title: `Are you sure you want to delete ${emp.firstName}?`, tone: "destructive" })) {
-    env
-      .apiRequest("DELETE", `/api/employees/${emp.id}`, undefined)
-      .then(() => {
-        env.toast({ title: "Deleted", description: "Employee deleted" });
-        onDeleted();
-      })
-      .catch(env.showError("Delete failed"));
+  if (!(await confirmAction({ title: text.question, tone: "destructive" }))) return;
+  try {
+    await env.apiRequest("DELETE", `/api/employees/${employee.id}`, undefined);
+    env.toast({ title: "Deleted", description: text.done });
+    onDeleted();
+  } catch (error) {
+    const conflict = deleteConflictOf(employee, error);
+    if (conflict) onConflict(conflict);
+    else env.showError("Delete failed")(error);
   }
+}
+
+/** Delete past a non-zero balance, once the user has seen the balance and confirmed. */
+export function forceDeleteEmployee(
+  env: PayrollActionEnv,
+  conflict: EmployeeDeleteConflict | null,
+  done: string,
+  onDeleted: () => void
+) {
+  if (!conflict || !env.canChangeExistingRecords) return;
+  env
+    .apiRequest("DELETE", employeeForceDeleteUrl(conflict.employee.id), undefined)
+    .then(() => {
+      env.toast({ title: "Deleted", description: done });
+      onDeleted();
+    })
+    .catch(env.showError("Delete failed"));
+}
+
+/** The sales bonus reads one company's sales, so only that company's locations are offered. */
+function bonusLocationsFor(
+  sourceCompanyId: string | undefined,
+  { locations, allCompanyLocations }: Pick<PayrollDirectory, "locations" | "allCompanyLocations">
+) {
+  return sourceCompanyId
+    ? allCompanyLocations.filter((location) => String(location.companyId) === sourceCompanyId)
+    : locations;
+}
+
+/** The New Employee dialog. */
+function useCreateEmployee(
+  env: PayrollActionEnv,
+  exchangeRate: number | string | null | undefined,
+  onCreated: () => void
+) {
+  const [createEmployeeDialogOpen, setCreateEmployeeDialogOpen] = useState(false);
+  const createEmployeeForm = useForm<EmployeeFormData>();
+  const createEmployeeMutation = useMutation({
+    mutationFn: (data: EmployeeFormData) => createEmployee(env, data, exchangeRate),
+    onSuccess: (refused) => {
+      if (refused) env.showError("Update failed")(refused.groupError);
+      else env.toast({ title: "Employee created" });
+      onCreated();
+      setCreateEmployeeDialogOpen(false);
+      createEmployeeForm.reset();
+    },
+    onError: env.showError("Save failed"),
+  });
+  return { createEmployeeDialogOpen, setCreateEmployeeDialogOpen, createEmployeeForm, createEmployeeMutation };
 }
 
 /** Employee master records: create, edit (details, bale rates, group) and delete. */
@@ -123,18 +210,29 @@ export function useEmployeeRecords(
 ): EmployeeRecordsController {
   const { exchangeRate } = useCurrencyContext();
   const { employeeGroups } = directory;
-  const [createEmployeeDialogOpen, setCreateEmployeeDialogOpen] = useState(false);
   const [deleteConflict, setDeleteConflict] = useState<EmployeeDeleteConflict | null>(null);
   const [editEmployeeDialogOpen, setEditEmployeeDialogOpen] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
   const [editBaleRates, setEditBaleRates] = useState<BaleRateDraft[]>([]);
   const [editBalePctRates, setEditBalePctRates] = useState<BalePctRateDraft[]>([]);
-  const createEmployeeForm = useForm<EmployeeFormData>();
   const editEmployeeForm = useForm<EmployeeFormData>();
   const invalidateEmployees = () =>
     queryClient.invalidateQueries({ queryKey: [API.employees.list.path, env.companyId] });
 
-  useEditEmployeeLoader({ editingEmployee, editEmployeeForm, employeeGroups, setEditBaleRates, setEditBalePctRates });
+  const create = useCreateEmployee(env, exchangeRate, () => void invalidateEmployees());
+
+  const detailsLoaded = useEditEmployeeLoader({
+    editingEmployee,
+    editEmployeeForm,
+    employeeGroups,
+    setEditBaleRates,
+    setEditBalePctRates,
+    onLoadFailed: (error) => {
+      env.showError("Load failed")(error);
+      setEditEmployeeDialogOpen(false);
+      setEditingEmployee(null);
+    },
+  });
 
   const editEmployeeMutation = useMutation({
     mutationFn: async (data: EmployeeFormData) => {
@@ -158,47 +256,28 @@ export function useEmployeeRecords(
     onError: env.showError("Update failed"),
   });
 
-  const createEmployeeMutation = useMutation({
-    mutationFn: async (data: EmployeeFormData) =>
-      env.apiRequest("POST", API.employees.list.path, {
-        ...data,
-        ...salaryRateFields(data.salaryCurrency, exchangeRate),
-        companyId: env.companyId,
-        employeeType: "Employee",
-      }),
-    onSuccess: () => {
-      env.toast({ title: "Employee created" });
+  const handleForceDeleteEmployee = () =>
+    forceDeleteEmployee(env, deleteConflict, "Employee force-deleted", () => {
       void invalidateEmployees();
-      setCreateEmployeeDialogOpen(false);
-      createEmployeeForm.reset();
-    },
-    onError: env.showError("Save failed"),
-  });
-
-  const handleForceDeleteEmployee = () => {
-    if (!deleteConflict || !env.canChangeExistingRecords) return;
-    env
-      .apiRequest("DELETE", employeeForceDeleteUrl(deleteConflict.employee.id), undefined)
-      .then(() => {
-        env.toast({ title: "Deleted", description: "Employee force-deleted" });
-        void invalidateEmployees();
-        setDeleteConflict(null);
-      })
-      .catch(env.showError("Delete failed"));
-  };
+      setDeleteConflict(null);
+    });
 
   return {
-    openCreateEmployee: () => setCreateEmployeeDialogOpen(true),
+    openCreateEmployee: () => create.setCreateEmployeeDialogOpen(true),
     openEditEmployee: (employee) => {
       setEditingEmployee(employee);
       setEditEmployeeDialogOpen(true);
     },
-    deleteEmployee: (employee) => void confirmAndDeleteEmployee(env, employee, () => void invalidateEmployees()),
+    deleteEmployee: (employee) =>
+      void confirmAndDeleteEmployee(
+        env,
+        employee,
+        { question: `Are you sure you want to delete ${employee.firstName}?`, done: "Employee deleted" },
+        () => void invalidateEmployees(),
+        setDeleteConflict
+      ),
     create: {
-      createEmployeeDialogOpen,
-      setCreateEmployeeDialogOpen,
-      createEmployeeForm,
-      createEmployeeMutation,
+      ...create,
       deleteConflict,
       setDeleteConflict,
       handleForceDeleteEmployee,
@@ -209,6 +288,7 @@ export function useEmployeeRecords(
       setEditingEmployee,
       editEmployeeForm,
       editEmployeeMutation,
+      detailsLoaded,
       employeeGroups,
       otherCompanies: directory.otherCompanies,
       selectedCompany: directory.selectedCompany,
@@ -218,7 +298,7 @@ export function useEmployeeRecords(
       setEditBaleRates,
       editBalePctRates,
       setEditBalePctRates,
-      pctLocations: directory.allCompanyLocations,
+      pctLocations: bonusLocationsFor(editEmployeeForm.watch("salesBonusPctSourceCompanyId"), directory),
     },
   };
 }

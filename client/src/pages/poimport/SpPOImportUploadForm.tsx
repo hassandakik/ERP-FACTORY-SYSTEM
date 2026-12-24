@@ -2,6 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { LabelledInput } from "@/components/ui/labelled-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FileSpreadsheet } from "lucide-react";
@@ -110,7 +111,7 @@ export function SpPOImportUploadForm({
                   value={String(selectedIndex)}
                   onValueChange={(value) => selectContainer(Number(value), parsed.containers)}
                 >
-                  <SelectTrigger data-testid="select-sp-excel-container">
+                  <SelectTrigger aria-label={copy.fromFile} data-testid="select-sp-excel-container">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -140,7 +141,7 @@ export function SpPOImportUploadForm({
                       invalidateValidation();
                     }}
                   >
-                    <SelectTrigger data-testid="select-supplier">
+                    <SelectTrigger aria-label={copy.supplier} data-testid="select-supplier">
                       <SelectValue placeholder={suppliersLoading ? copy.supplierLoading : copy.supplierSelect} />
                     </SelectTrigger>
                     <SelectContent>
@@ -164,40 +165,34 @@ export function SpPOImportUploadForm({
                   )}
                 </div>
               )}
-              <div className="space-y-2">
-                <Label>{copy.containerNumber}</Label>
-                <Input
-                  value={containerNumber}
-                  onChange={(e) => {
-                    setContainerNumber(e.target.value);
-                    invalidateValidation();
-                  }}
-                  data-testid="input-container-number"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>{copy.invoiceDate}</Label>
-                <Input
-                  type="date"
-                  value={invoiceDate}
-                  onChange={(e) => {
-                    setInvoiceDate(e.target.value);
-                    invalidateValidation();
-                  }}
-                  data-testid="input-import-date"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>{copy.invoiceNumber}</Label>
-                <Input
-                  value={invoiceNumber}
-                  onChange={(e) => {
-                    setInvoiceNumber(e.target.value);
-                    invalidateValidation();
-                  }}
-                  data-testid="input-invoice-number"
-                />
-              </div>
+              <LabelledInput
+                label={copy.containerNumber}
+                value={containerNumber}
+                onChange={(e) => {
+                  setContainerNumber(e.target.value);
+                  invalidateValidation();
+                }}
+                data-testid="input-container-number"
+              />
+              <LabelledInput
+                label={copy.invoiceDate}
+                type="date"
+                value={invoiceDate}
+                onChange={(e) => {
+                  setInvoiceDate(e.target.value);
+                  invalidateValidation();
+                }}
+                data-testid="input-import-date"
+              />
+              <LabelledInput
+                label={copy.invoiceNumber}
+                value={invoiceNumber}
+                onChange={(e) => {
+                  setInvoiceNumber(e.target.value);
+                  invalidateValidation();
+                }}
+                data-testid="input-invoice-number"
+              />
             </div>
             {!companyMatches && <p className="text-sm text-destructive">{copy.companyChanged}</p>}
           </div>

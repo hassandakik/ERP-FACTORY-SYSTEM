@@ -44,7 +44,7 @@ export function PlanningPage() {
           />
         );
         return {
-          controls: (
+          tools: (
             <PlanningControls
               report={report}
               draft={plan}

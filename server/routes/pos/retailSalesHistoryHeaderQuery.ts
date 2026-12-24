@@ -11,7 +11,8 @@ import { defined } from "@shared/defined";
 
 export function historyHeaderExpression(field: RetailSalesHistoryHeaderField, timeZone: string): SQL {
   if (field === "receipt") return sql`${retailPosSales.id}`;
-  if (field === "date") return sql`TO_CHAR(${retailPosSales.createdAt} AT TIME ZONE ${timeZone}, 'YYYY-MM-DD')`;
+  if (field === "date")
+    return sql`TO_CHAR(${retailPosSales.createdAt} AT TIME ZONE 'UTC' AT TIME ZONE ${timeZone}, 'YYYY-MM-DD')`;
   if (field === "customer") return sql`COALESCE(NULLIF(BTRIM(${retailPosSales.customerName}), ''), 'Walk-in')`;
   return sql`${retailPosSales.status}`;
 }

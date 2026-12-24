@@ -33,6 +33,9 @@ export function toSafeNumber(value: unknown): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
+/** Read as text: `new Date("2026-01-01")` is still 2025 west of Greenwich. */
+export const periodYear = (isoDate: string) => Number(isoDate.slice(0, 4)) || new Date().getFullYear();
+
 export function hasActivity(m: MonthlyData) {
   return (
     toSafeNumber(m.inwardQty) > 0 ||
@@ -101,7 +104,7 @@ export function useLocationMonthlySummaryState({ posUser }: { posUser?: AuthMe }
     setDetailMonth(0);
   }, [scopeKey, setSelectedRowIndex]);
 
-  const { data: detailData, isLoading: detailLoading } = useQuery<MonthlyDetailResponse>({
+  const detailQuery = useQuery<MonthlyDetailResponse>({
     queryKey: [
       `/api/locations/${locationId}/stock-items/${stockItemId}/monthly-detail`,
       selectedCompany?.id,
@@ -181,7 +184,7 @@ export function useLocationMonthlySummaryState({ posUser }: { posUser?: AuthMe }
   const handleMonthClick = useCallback(
     (month: number) => {
       if (!isAllLocationsMode) {
-        const year = new Date(periodFilter.fromDate).getFullYear();
+        const year = periodYear(periodFilter.fromDate);
         navigate(`/locations/${locationId}/stock-items/${stockItemId}/vouchers/${year}/${month}`);
       }
     },
@@ -250,9 +253,8 @@ export function useLocationMonthlySummaryState({ posUser }: { posUser?: AuthMe }
     refetch,
     isError,
     data,
-    detailData,
     detailDirection,
-    detailLoading,
+    detailQuery,
     detailMonthName,
     detailOpen,
     detailYear,

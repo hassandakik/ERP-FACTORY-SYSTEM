@@ -96,6 +96,14 @@ describe("checkPaymentReceiptSubmission", () => {
 
   it("restores a saved draft with its date as a Date", () => {
     expect(restoredDraftValues(null)).toBeNull();
+    const cfa = { voucherDate: "2026-12-02", amountCurrency: "CFA", entries: [{ amount: "60000", narration: "Rent" }] };
+    expect(restoredDraftValues(cfa, "CFA")).toEqual({
+      voucherDate: new Date("2026-12-02"),
+      entries: [{ amount: "60000", narration: "Rent" }],
+    });
+    // Typed in another currency, or before drafts recorded one: the amounts are asked for again.
+    expect(restoredDraftValues(cfa, "USD")?.entries).toEqual([{ amount: "", narration: "Rent" }]);
+    expect(restoredDraftValues({ ...cfa, amountCurrency: undefined }, "CFA")?.entries[0].amount).toBe("");
     expect(restoredDraftValues({ notes: "x", voucherDate: "2026-12-02" })?.voucherDate).toEqual(new Date("2026-12-02"));
   });
 });

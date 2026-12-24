@@ -85,13 +85,16 @@ describe("Phase 7 voucher financial exports", () => {
           { accountId: 1, amount: "40.35" },
           { accountId: 2, amount: "20.15" },
         ],
-        notes: "USD receipt",
+        notes: "Kwacha receipt",
       },
+      currency: "ZMW",
     });
     const data = mocked.exporter.mock.calls[0][0];
     expect(data.sheets[0].name).toBe("Receipt Summary");
     expect(data.sheets[0].rows[0]["Total Amount"]).toBeCloseTo(60.5, 8);
     expect(data.sheets[0].rows[0]["Number of Entries"]).toBe(2);
+    expect(data.sheets[0].rows[0].Currency).toBe("ZMW");
+    expect(data.sheets[0].columns.map((col: { key: string }) => col.key)).toContain("Currency");
     expect(data.sheets[0].columns.find((col: { key: string }) => col.key === "Total Amount").type).toBe("money");
   });
 

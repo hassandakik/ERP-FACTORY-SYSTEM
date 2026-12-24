@@ -150,4 +150,32 @@ describe("POS container detail", () => {
     expect(sheet.getRow(5).values).toEqual([undefined, 2, "C2", "Sugar 50kg", 40.5]);
     expect(sheet.getRow(4).values).toEqual([undefined, 1, "C1", "Rice 25kg", 120]);
   });
+
+  it("marks what is not known yet about a container", async () => {
+    const unknown = { eta: null, numberPlate: null, trackingLocation: null, agent: null, transporter: null };
+    openDetail({
+      api: (api) =>
+        api.get("/api/pos/containers-otw/:id", {
+          ...DETAIL,
+          container: { ...DETAIL.container, ...unknown, supplierCode: null, docReceived: false },
+        }),
+    });
+    expect(await screen.findByText("Not assigned")).toBeInTheDocument();
+    expect(screen.getByText("Pending")).toBeInTheDocument();
+    expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(4);
+    expect(screen.getAllByText(/Coast Supplies/)).not.toHaveLength(0);
+  });
+
+  it("explains rules that hide every item, and a failure without a reason", async () => {
+    const page = openDetail();
+    await screen.findByTestId("row-pos-container-item-1");
+    await page.user.click(screen.getByTestId("pos-container-detail-items-desktop-item"));
+    const picker = await screen.findByRole("dialog", { name: "Item Name column filter" });
+    await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
+    expect(await screen.findByText("No items match these column rules")).toBeInTheDocument();
+    page.unmount();
+    openDetail({ api: (api) => api.get("/api/pos/containers-otw/:id", respond(500, {})) });
+    expect(await screen.findByText("Failed to load container")).toBeInTheDocument();
+  });
 });

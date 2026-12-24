@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { isBlockingQueryError } from "@/lib/abortError";
 import type { DaybookRow, DaybookUser } from "./types";
 import { usePaginatedDaybookVouchers } from "./usePaginatedDaybookVouchers";
-import { editVoucherFormValues, filterDaybookVouchers } from "./daybookRowOrdering";
+import { filterDaybookVouchers } from "./daybookRowOrdering";
 import { useDaybookFiltersModel } from "./DaybookFiltersModel";
 import { API } from "@/lib/api/endpoints";
 
@@ -36,17 +36,6 @@ function useDaybookPageReset(f: FiltersModel) {
   ]);
 }
 
-/** Loads the voucher being edited into the edit form once its entries arrive. */
-function useEditFormInitialisation(f: FiltersModel) {
-  const { voucherToEdit, voucherEntries, entriesLoading, editFormInitialized, editForm, setEditFormInitialized } = f;
-  useEffect(() => {
-    if (voucherToEdit && voucherEntries.length > 0 && !entriesLoading && !editFormInitialized) {
-      editForm.reset(editVoucherFormValues(voucherToEdit, voucherEntries));
-      setEditFormInitialized(true);
-    }
-  }, [voucherToEdit, voucherEntries, entriesLoading, editFormInitialized, editForm, setEditFormInitialized]);
-}
-
 type PaginatedVouchers = ReturnType<typeof usePaginatedDaybookVouchers>;
 
 function useDaybookOverviewStats(
@@ -69,8 +58,6 @@ function useDaybookOverviewStats(
 
 export function useDaybookRows(user: { user: { user?: DaybookUser | null }["user"] }["user"]) {
   const f = useDaybookFiltersModel({ user });
-
-  useEditFormInitialisation(f);
 
   const [accountNameCache] = useState<Record<number, string>>({});
   const {

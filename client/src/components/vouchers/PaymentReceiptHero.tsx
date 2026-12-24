@@ -1,4 +1,5 @@
 // Extracted from ./PaymentReceiptTab.tsx
+import type { VoucherMoney } from "@/pages/vouchers/voucherMoney";
 import { UseFormReturn, UseFieldArrayReturn, type SubmitHandler } from "react-hook-form";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
@@ -61,6 +62,8 @@ export interface PaymentReceiptTabProps {
   onAccountPickerOpen?: () => void;
   onAccountSearchChange?: (term: string) => void;
   effectiveDate?: string | null;
+  /** The currency the voucher posts in: how its typed amounts read and compare with balances. */
+  money: VoucherMoney;
   onEffectiveDateChange?: (v: string) => void;
 }
 

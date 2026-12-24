@@ -1,14 +1,6 @@
 // Extracted from ./BonusDialog.tsx
 import { TabsContent } from "@/components/ui/tabs";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
@@ -18,6 +10,7 @@ import { Loader2, Plus, RefreshCw, X } from "lucide-react";
 import { formatNumber } from "@/lib/formatNumber";
 import { getThisMonthRange } from "./payrollSchemas";
 import { decodeLocationOption, encodeLocationOption } from "./payrollUtils";
+import { SellingLocationOptions } from "./PayrollFields";
 import type { BonusDialogProps } from "./BonusDialog";
 import type { useCurrencyContext } from "@/contexts/CurrencyContext";
 
@@ -80,12 +73,14 @@ export function BonusDialogBalesTab({
               type="date"
               value={balesStart}
               onChange={(e) => setBalesStart(e.target.value)}
+              aria-label="Start date"
               data-testid="input-bales-start"
             />
             <Input
               type="date"
               value={balesEnd}
               onChange={(e) => setBalesEnd(e.target.value)}
+              aria-label="End date"
               data-testid="input-bales-end"
             />
           </div>
@@ -111,31 +106,11 @@ export function BonusDialogBalesTab({
                 );
               }}
             >
-              <SelectTrigger data-testid={`select-bales-location-${idx}`} className="h-9">
+              <SelectTrigger aria-label="Location" data-testid={`select-bales-location-${idx}`} className="h-9">
                 <SelectValue placeholder="Shop" />
               </SelectTrigger>
               <SelectContent>
-                <SelectGroup>
-                  <SelectLabel>This Company</SelectLabel>
-                  {locations.map((loc) => (
-                    <SelectItem key={loc.id} value={encodeLocationOption(loc.id, loc.companyId)}>
-                      {loc.name}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-                {allCompanyLocations.length > 0 && (
-                  <SelectGroup>
-                    <SelectLabel>Other Companies</SelectLabel>
-                    {allCompanyLocations.map((loc) => (
-                      <SelectItem
-                        key={`oc-${loc.companyId}-${loc.id}`}
-                        value={encodeLocationOption(loc.id, loc.companyId)}
-                      >
-                        {loc.name} ({loc.companyName})
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                )}
+                <SellingLocationOptions locations={locations} allCompanyLocations={allCompanyLocations} />
               </SelectContent>
             </Select>
             <NumericInput
@@ -145,6 +120,7 @@ export function BonusDialogBalesTab({
               onChange={(e) =>
                 setBalesRows((prev) => prev.map((r, i) => (i === idx ? { ...r, qty: e.target.value } : r)))
               }
+              aria-label="Quantity"
               data-testid={`input-bales-qty-${idx}`}
             />
             <Button
@@ -166,6 +142,7 @@ export function BonusDialogBalesTab({
               onChange={(e) =>
                 setBalesRows((prev) => prev.map((r, i) => (i === idx ? { ...r, rate: e.target.value } : r)))
               }
+              aria-label="Rate"
               data-testid={`input-bales-rate-${idx}`}
             />
             <Button

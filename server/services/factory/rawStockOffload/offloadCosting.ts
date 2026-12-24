@@ -1,6 +1,5 @@
-import { offloadCommission, chargeAmount } from "./offloadCurrencyAmounts";
+import { offloadCommission, offloadCharge } from "./offloadCurrencyAmounts";
 import Decimal from "decimal.js";
-
 
 import { toMoney } from "../../../lib/money";
 import { computeContainerLandedCost } from "../costing-engine/containerLandedCost";
@@ -41,12 +40,12 @@ export async function computeOffloadCosting(ctx: OffloadCostingContext): Promise
   const { commTotalVal, commCurrencyForUsd, commFxRateForUsd, commInsertValues } = commissionResult;
   const resolveFreightCcy = () => reqFreightCurrencyCode || currencyCode;
   const freightCcy = resolveFreightCcy();
-  const freight = chargeAmount(freightCcy, reqFreightFxRate || fxRate, freightVal, "Freight");
+  const freight = offloadCharge(ctx, freightCcy, reqFreightFxRate, freightVal, "Freight");
   if (!freight.ok) return freight;
   const { fxRate: freightFxRateVal, usd: freightUsd } = freight;
   const resolveOcCcy = () => reqOtherChargesCurrencyCode || currencyCode;
   const ocCcy = resolveOcCcy();
-  const resolveOther = () => chargeAmount(ocCcy, reqOtherChargesFxRate || fxRate, otherChargesVal, "Other charges");
+  const resolveOther = () => offloadCharge(ctx, ocCcy, reqOtherChargesFxRate, otherChargesVal, "Other charges");
   const other = resolveOther();
   if (!other.ok) return other;
   const { fxRate: ocFxRateVal, usd: ocUsd } = other;
@@ -149,9 +148,8 @@ export async function computeOffloadCosting(ctx: OffloadCostingContext): Promise
   const dCostPerKgUsd = new Decimal(helperResult.costPerKgUsd);
   const finalPayableAmount = new Decimal(helperResult.fullCost).toDecimalPlaces(6).toFixed(6);
   const finalPayableAmountUsd = new Decimal(helperResult.fullCostUsd).toDecimalPlaces(6).toFixed(6);
-  const resolveNewStatus = () => dReceivedKg.lt(new Decimal(declaredKg).minus(new Decimal("0.001")))
-    ? "PARTIALLY_RECEIVED"
-    : "OFFLOADED";
+  const resolveNewStatus = () =>
+    dReceivedKg.lt(new Decimal(declaredKg).minus(new Decimal("0.001"))) ? "PARTIALLY_RECEIVED" : "OFFLOADED";
   const newStatus = resolveNewStatus();
   // ── Pre-fetch ledger accounts BEFORE opening the transaction ──────────────
   // getOrCreateLedgerAccount uses the raw db connection and must not run inside

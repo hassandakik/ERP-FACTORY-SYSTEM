@@ -12,6 +12,7 @@ import {
   loadFactoryItems,
   loadOpenRequirements,
 } from "./planningData";
+import { planningHeadline } from "./headlines";
 import { report } from "./reportBuilder";
 import { type ReportContext, warn } from "./reportContext";
 import { planKey, rawMix, recentOutput } from "./planningTables";
@@ -163,10 +164,19 @@ export async function planningReport(
   const now = { ...context, from: context.today, to: context.today };
   const { items, identities } = await loadFactoryItems(now);
   const destinations = await authorizedDestinations(context.userId, context.companyId);
-  const data = await loadDestinations(context, options.companyIds, window, identities);
+  // Without a choice of its own the plan covers every company the reader can open.
+  const everyCompany = options.companyIds.length === 0;
+  const companyIds = everyCompany ? destinations.map((company) => company.id) : options.companyIds;
+  const data = await loadDestinations(context, companyIds, window, identities);
   const [openOrders, output] = [await loadOpenRequirements(context.companyId), await recentOutput(context)];
-  if (options.companyIds.length === 0)
-    warn(context, "no_destinations", "Choose the destination companies to plan for.");
+  if (companyIds.length === 0) warn(context, "no_destinations", "Choose the destination companies to plan for.");
+  else if (everyCompany)
+    warn(
+      context,
+      "all_destinations",
+      "The plan covers every company you can open. Choose fewer under Planning choices, or save your choice in the settings.",
+      "info"
+    );
   if (data.issues.length > 0)
     warn(
       context,
@@ -179,7 +189,14 @@ export async function planningReport(
   const sized = sizePlan(context, { items, data, requirements, window, output, overrides: options.overrides });
   const plan = schedulePlan(context, sized);
   const mix = mixFor(context, output, sized);
+  const { wanted, totalKg, capacity } = sized;
   const base = report(context, "production-planning", {
+    headline: planningHeadline({
+      bales: wanted.reduce((sum, line) => sum + line.final, 0),
+      companies: data.companies.length,
+      days: capacity > 0 ? totalKg / capacity : null,
+      high: wanted.filter((line) => line.priority === "High").length,
+    }),
     kpis: planKpis(planning.capacityKgPerDay, sized, mix.rawKg),
     charts: [destinationChart(sized, data)],
     tables: planTables(sized, plan.days, mix.rows, data),
@@ -189,7 +206,7 @@ export async function planningReport(
     destinations,
     selected: data.companies.map((company) => company.id),
     choices: {
-      companyIds: options.companyIds,
+      companyIds,
       demandDays: planning.demandDays,
       coverageDays: planning.coverageDays,
       safetyDays: planning.safetyDays,

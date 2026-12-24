@@ -10,8 +10,15 @@ import { type ReportContext, warn, withPeriod } from "./reportContext";
 /** A bill posted on one day belongs to the whole month, so break-even always spreads expenses. */
 export function spreadContext(context: ReportContext): ReportContext {
   const { config } = context;
+  if (config.expenses.allocation === "recent_average") return context;
   return { ...context, config: { ...config, expenses: { ...config.expenses, allocation: "monthly_spread" } } };
 }
+
+/** What a day must cover does not grow with the clock, so break-even charges the whole day from its start. */
+export const breakEvenContext = (context: ReportContext): ReportContext => ({
+  ...spreadContext(context),
+  wholeDay: true,
+});
 
 export function unitRates(model: ProfitModel) {
   const total = totalFact(model.facts);

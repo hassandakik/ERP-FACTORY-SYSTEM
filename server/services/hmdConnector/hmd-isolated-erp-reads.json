@@ -2276,7 +2276,7 @@
     },
     {
       "path": "server/services/hmdConnector/posDraftBindings.ts",
-      "blobSha": "14247ff2a27ec4b8002dbcd7d44e475441454117"
+      "blobSha": "175e326e9ee04e156a9028acdb1adfbe606bf42e"
     },
     {
       "path": "server/services/hmdConnector/retailSaleAuthorization.ts",
@@ -2572,11 +2572,11 @@
     },
     {
       "path": "server/routes/factory/customer-orders/verify-recover/verify.ts",
-      "blobSha": "e475f0d569b6c71b9b4ad26aacd38b3e3b7fbb0d"
+      "blobSha": "37759cd9b5211af989a3c381290297042fafb6d2"
     },
     {
       "path": "server/routes/factory/customer-orders/order-crud/registerOrderAgentDateAndContainerRoutes.ts",
-      "blobSha": "bfdd98ba23514b34797f67cca5faf5343ed2aaf0"
+      "blobSha": "b1c3f33fc225fa173b686a03ee36d53a53f695a6"
     },
     {
       "path": "server/routes/supplier-proforma/registerSupplierProformaEditRoutes.ts",
@@ -2608,7 +2608,7 @@
     },
     {
       "path": "server/routes/factory/customer-orders/order-crud/registerOrderProformaNoteAndDeleteRoutes.ts",
-      "blobSha": "40223832e3e9cd17d4a758562388576c25f2e83c"
+      "blobSha": "f56be0bae57b3e598ffae9736ddb2019b2e34c0d"
     },
     {
       "path": "server/services/hmdConnector/businessLoading.ts",
@@ -2652,7 +2652,7 @@
     },
     {
       "path": "server/routes/factory/docs-users/registerDaybookEntryEditRoutes.ts",
-      "blobSha": "a83d985f5d2dda2a150568ff01a478c4f562a140"
+      "blobSha": "7a8bf2b9e2fdca28743a958f071cc4bb4553906a"
     },
     {
       "path": "server/routes/factory/docs-users/registerDaybookEntryDeleteRoute.ts",
@@ -2784,7 +2784,7 @@
     },
     {
       "path": "server/routes/factory/customer-orders/finalize-loading/cancel.ts",
-      "blobSha": "6503bebecfe3cd5e86e43134a736ad2bb5bb966f"
+      "blobSha": "cc5e018200c2437cf6d92ee23624d422c6994dc0"
     },
     {
       "path": "server/routes/factory/customer-orders/finalize-loading/unfinalize.ts",

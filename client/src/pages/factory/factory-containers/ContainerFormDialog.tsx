@@ -18,10 +18,7 @@ export function ContainerFormDialog(props: ContainerFormDialogProps) {
     AdminDialog,
     activeSuppliers,
     brokerMismatch,
-    createMutation,
     currency,
-    editingContainer,
-    filteredSupplierList,
     formData,
     fxEffectiveDate,
     fxIsSuggestion,
@@ -32,6 +29,7 @@ export function ContainerFormDialog(props: ContainerFormDialogProps) {
     onClose,
     open,
     otherChargeLines,
+    otherChargesLoaded,
     resetForm,
     selectedSupplier,
     setCurrency,
@@ -55,10 +53,8 @@ export function ContainerFormDialog(props: ContainerFormDialogProps) {
       >
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>{editingContainer ? "Edit Container" : "Add Factory Container"}</DialogTitle>
-            <DialogDescription>
-              {editingContainer ? "Update container details" : "Track a new incoming factory container"}
-            </DialogDescription>
+            <DialogTitle>Edit Container</DialogTitle>
+            <DialogDescription>Update container details</DialogDescription>
           </DialogHeader>
 
           <ContainerFormBody
@@ -75,7 +71,6 @@ export function ContainerFormDialog(props: ContainerFormDialogProps) {
             otherChargeLines={otherChargeLines}
             setOtherChargeLines={setOtherChargeLines}
             activeSuppliers={activeSuppliers}
-            filteredSupplierList={filteredSupplierList}
             selectedSupplier={selectedSupplier}
             brokerMismatch={brokerMismatch}
             ledgerAccounts={ledgerAccounts}
@@ -94,12 +89,12 @@ export function ContainerFormDialog(props: ContainerFormDialogProps) {
             <FormSubmitButton
               type="button"
               onClick={handleSubmit}
-              disabled={!formData.containerNumber || brokerMismatch}
-              pending={createMutation.isPending || updateMutation.isPending}
+              disabled={!formData.containerNumber || brokerMismatch || !otherChargesLoaded}
+              pending={updateMutation.isPending}
               pendingLabel="Saving…"
               data-testid="button-save-container"
             >
-              {editingContainer ? "Update" : "Create"}
+              Update
             </FormSubmitButton>
           </DialogFooter>
         </DialogContent>

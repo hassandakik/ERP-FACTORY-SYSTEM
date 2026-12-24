@@ -11,7 +11,8 @@ const schema = z.object({
   voucher: z.string().min(1, "Select the original charge voucher."),
   amount: z.string().regex(/^\d+(\.\d{1,2})?$/, "Enter the exact corrected amount."),
   reason: z.string().trim().min(3, "Enter at least 3 characters."),
-  quantities: z.record(z.string(), z.string()),
+  // A box left empty counts as none remaining.
+  quantities: z.record(z.string(), z.string().optional()),
   reviewed: z.boolean().refine((v) => v, "Confirm the verified quantities."),
 });
 type Values = z.infer<typeof schema>;

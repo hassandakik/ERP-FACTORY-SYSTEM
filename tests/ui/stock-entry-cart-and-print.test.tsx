@@ -53,8 +53,24 @@ async function mount(articleCode = "H&M10014") {
   const fetchMock = stubFetchRoutes({
     "/api/factory/bale-products": products,
     "/api/factory/label-design-colors": [
-      { id: 1, slug: "purple", label: "Purple", colorHex: "#5B21B6", hasCustom: true, isDefault: true, lastModified: 100 },
-      { id: 2, slug: "white", label: "Cream", colorHex: "#F5F5F5", hasCustom: true, isDefault: true, lastModified: 100 },
+      {
+        id: 1,
+        slug: "purple",
+        label: "Purple",
+        colorHex: "#5B21B6",
+        hasCustom: true,
+        isDefault: true,
+        lastModified: 100,
+      },
+      {
+        id: 2,
+        slug: "white",
+        label: "Cream",
+        colorHex: "#F5F5F5",
+        hasCustom: true,
+        isDefault: true,
+        lastModified: 100,
+      },
     ],
     "/api/factory/stock-entry": {
       bales: [

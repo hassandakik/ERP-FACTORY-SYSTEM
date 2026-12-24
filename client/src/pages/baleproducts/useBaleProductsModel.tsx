@@ -1,7 +1,7 @@
 import { readBaleWeight, readProductName, readItemIdentity } from "./baleProductImport";
 import { getErrorDetails } from "@shared/errorUtils";
 
-import type { GroupedProduct, ImportPreviewRow } from "./types";
+import type { ImportPreviewRow } from "./types";
 import { useBaleProductsState } from "./useBaleProductsState";
 import { useBaleProductsMutations } from "./useBaleProductsMutations";
 import { downloadBaleProductTemplate } from "./downloadBaleProductTemplate";
@@ -12,7 +12,6 @@ export function useBaleProductsModel(catalogView?: Parameters<typeof useBaleProd
     adminAuthOpen,
     categories,
     categoryMap,
-    condensedView,
     createCategoryMutation,
     createDialogOpen,
     deleteCategoryMutation,
@@ -22,7 +21,6 @@ export function useBaleProductsModel(catalogView?: Parameters<typeof useBaleProd
     editingCategory,
     editingProduct,
     expandedCategories,
-    expandedGroups,
     fileInputRef,
     filterCategoryId,
     filterSource,
@@ -54,7 +52,6 @@ export function useBaleProductsModel(catalogView?: Parameters<typeof useBaleProd
     setEditingCategory,
     setEditingProduct,
     setExpandedCategories,
-    setExpandedGroups,
     setFilterCategoryId,
     setFilterSource,
     setFilterWeight,
@@ -85,14 +82,12 @@ export function useBaleProductsModel(catalogView?: Parameters<typeof useBaleProd
     colorUpdateMutation,
     deleteProductMutation,
     editProductMutation,
-    handleEditSubmit,
     handleExportExcel,
     handleExportNoPrices,
     importMutation,
   } = useBaleProductsMutations({
     activeProducts,
     categoryMap,
-    editForm,
     editingProduct,
     hideAvgRate,
     hideSellingPriceBP,
@@ -105,19 +100,16 @@ export function useBaleProductsModel(catalogView?: Parameters<typeof useBaleProd
     setSelectedIds,
     toast,
   });
-  const { groupedProducts, handleConfirmImport, handleDownloadTemplate, handleFileSelect, toggleGroup } =
-    useBaleProductsModelPart3({
-      activeProducts,
-      fileInputRef,
-      importFile,
-      importMutation,
-      setExpandedGroups,
-      setImportDialogOpen,
-      setImportError,
-      setImportFile,
-      setImportPreview,
-      toast,
-    });
+  const { handleConfirmImport, handleDownloadTemplate, handleFileSelect } = useBaleProductsModelPart3({
+    fileInputRef,
+    importFile,
+    importMutation,
+    setImportDialogOpen,
+    setImportError,
+    setImportFile,
+    setImportPreview,
+    toast,
+  });
 
   const handleExportSources = async () => {
     try {
@@ -143,15 +135,13 @@ export function useBaleProductsModel(catalogView?: Parameters<typeof useBaleProd
     }
   };
   // prettier-ignore
-  return { designColors, createDialogOpen, setCreateDialogOpen, adminAuthOpen, setAdminAuthOpen, pendingAdminAuth, setPendingAdminAuth, importDialogOpen, setImportDialogOpen, importPreview, setImportPreview, importError, setImportFile, condensedView, expandedGroups, showCategories, setShowCategories, expandedCategories, setExpandedCategories, newCategoryName, setNewCategoryName, editingCategory, setEditingCategory, editingProduct, setEditingProduct, editForm, setEditForm, pendingDelete, setPendingDelete, selectedIds, setSelectedIds, showHidden, setShowHidden, showZeroPrice, setShowZeroPrice, showNoColor, setShowNoColor, filterCategoryId, setFilterCategoryId, filterSource, setFilterSource, sources, filterWeight, setFilterWeight, searchQuery, setSearchQuery, fileInputRef, isAdmin, hideAvgRate, hideSellingPriceBP, products, isLoading, categories, categoryMap, noColorCount, distinctWeights, activeProducts, hiddenProducts, toggleSelectId, toggleSelectAll, selectedActiveIds, selectedHiddenIds, createCategoryMutation, updateCategoryMutation, deleteCategoryMutation, importMutation, editProductMutation, colorUpdateMutation, deleteProductMutation, bulkToggleActiveMutation, handleEditSubmit, handleExportExcel, handleExportNoPrices, handleExportSources, handleDownloadTemplate, handleFileSelect, handleConfirmImport, toggleGroup, groupedProducts, canChangeExistingRecords: recordChanges.allowed, canCreate: recordChanges.canCreate } as const;
+  return { designColors, createDialogOpen, setCreateDialogOpen, adminAuthOpen, setAdminAuthOpen, pendingAdminAuth, setPendingAdminAuth, importDialogOpen, setImportDialogOpen, importPreview, setImportPreview, importError, setImportFile, showCategories, setShowCategories, expandedCategories, setExpandedCategories, newCategoryName, setNewCategoryName, editingCategory, setEditingCategory, editingProduct, setEditingProduct, editForm, setEditForm, pendingDelete, setPendingDelete, selectedIds, setSelectedIds, showHidden, setShowHidden, showZeroPrice, setShowZeroPrice, showNoColor, setShowNoColor, filterCategoryId, setFilterCategoryId, filterSource, setFilterSource, sources, filterWeight, setFilterWeight, searchQuery, setSearchQuery, fileInputRef, isAdmin, hideAvgRate, hideSellingPriceBP, products, isLoading, categories, categoryMap, noColorCount, distinctWeights, activeProducts, hiddenProducts, toggleSelectId, toggleSelectAll, selectedActiveIds, selectedHiddenIds, createCategoryMutation, updateCategoryMutation, deleteCategoryMutation, importMutation, editProductMutation, colorUpdateMutation, deleteProductMutation, bulkToggleActiveMutation, handleExportExcel, handleExportNoPrices, handleExportSources, handleDownloadTemplate, handleFileSelect, handleConfirmImport, canChangeExistingRecords: recordChanges.allowed, canCreate: recordChanges.canCreate } as const;
 }
 
 function useBaleProductsModelPart3({
-  activeProducts,
   fileInputRef,
   importFile,
   importMutation,
-  setExpandedGroups,
   setImportDialogOpen,
   setImportError,
   setImportFile,
@@ -159,11 +149,9 @@ function useBaleProductsModelPart3({
   toast,
 }: Pick<
   Awaited<ReturnType<typeof useBaleProductsState>> & Awaited<ReturnType<typeof useBaleProductsMutations>>,
-  | "activeProducts"
   | "fileInputRef"
   | "importFile"
   | "importMutation"
-  | "setExpandedGroups"
   | "setImportDialogOpen"
   | "setImportError"
   | "setImportFile"
@@ -197,11 +185,7 @@ function useBaleProductsModelPart3({
       const headers = XLSX.utils.sheet_to_json<unknown[]>(worksheet, { header: 1 })[0] ?? [];
       const hasSourceColumn = headers.some((header) => String(header).trim().toLowerCase() === "source");
 
-      if (rows.length === 0) {
-        setImportError("Excel file is empty");
-        setImportFile(null);
-        return;
-      }
+      if (rows.length === 0) throw new Error("Excel file is empty");
 
       const preview: ImportPreviewRow[] = rows.map((row) => {
         const { source, sourceOnly, articleCode } = readItemIdentity(row, hasSourceColumn);
@@ -245,27 +229,5 @@ function useBaleProductsModelPart3({
     importMutation.mutate(importFile);
   };
 
-  const toggleGroup = (key: string) => {
-    setExpandedGroups((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  };
-
-  const groupedProducts: (GroupedProduct & { _key: string })[] = (() => {
-    if (!activeProducts) return [];
-    const groups: Record<string, GroupedProduct & { _key: string }> = {};
-    for (const p of activeProducts) {
-      const key = p.articleCode || p.code;
-      if (!groups[key]) {
-        groups[key] = { _key: key, articleCode: p.articleCode || "", name: p.name, count: 0, items: [] };
-      }
-      groups[key].count++;
-      groups[key].items.push(p);
-    }
-    return Object.values(groups).sort((a, b) => (a.items[0]?.id ?? 0) - (b.items[0]?.id ?? 0));
-  })();
-  return { groupedProducts, handleConfirmImport, handleDownloadTemplate, handleFileSelect, toggleGroup };
+  return { handleConfirmImport, handleDownloadTemplate, handleFileSelect };
 }

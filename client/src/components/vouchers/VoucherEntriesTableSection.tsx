@@ -11,11 +11,10 @@ import { voidAsync } from "@/lib/voidAsync";
 
 export function VoucherEntriesTableSection({
   activeRow,
-  amountCurrencyOverride,
+  money,
   entries,
   fields,
   form,
-  formatEntryAmount,
   handleAccountKeyDown,
   handleAddRow,
   handleAmountBlur,
@@ -32,11 +31,10 @@ export function VoucherEntriesTableSection({
 }: Pick<
   ReturnType<typeof useVoucherEntriesTableState>,
   | "activeRow"
-  | "amountCurrencyOverride"
+  | "money"
   | "entries"
   | "fields"
   | "form"
-  | "formatEntryAmount"
   | "handleAccountKeyDown"
   | "handleAddRow"
   | "handleAmountBlur"
@@ -61,7 +59,7 @@ export function VoucherEntriesTableSection({
             <th className="text-start px-2 py-2 font-semibold min-w-[10rem]">Account</th>
             <th className="text-start px-2 py-2 font-semibold w-24 hidden lg:table-cell">Type</th>
             <th className="text-end px-2 py-2 font-semibold w-[22%] min-w-[6.5rem]">
-              {amountCurrencyOverride === "EUR" ? "Amount (EUR)" : "Amount"}
+              Amount{money.currency === "USD" ? "" : ` (${money.currency})`}
             </th>
             <th className="text-start px-2 py-2 font-semibold w-[24%] hidden md:table-cell">Narration</th>
             <th className="text-end px-2 py-2 font-semibold w-28 hidden lg:table-cell">Running</th>
@@ -148,7 +146,7 @@ export function VoucherEntriesTableSection({
                     className="text-xs font-mono tabular-nums text-muted-foreground"
                     data-testid={`text-running-${index}`}
                   >
-                    {runningTotals[index] > 0 ? formatEntryAmount(runningTotals[index]) : "—"}
+                    {runningTotals[index] > 0 ? money.format(runningTotals[index]) : "—"}
                   </span>
                 </td>
                 <td className="px-1 py-1.5 align-top pt-2">
@@ -189,7 +187,7 @@ export function VoucherEntriesTableSection({
                 {hasAnyAmount && (
                   <div className="text-end xl:hidden">
                     <div className="text-[11px] text-muted-foreground uppercase tracking-wider">Subtotal</div>
-                    <div className="text-sm font-semibold font-mono tabular-nums">{formatEntryAmount(total)}</div>
+                    <div className="text-sm font-semibold font-mono tabular-nums">{money.format(total)}</div>
                   </div>
                 )}
               </div>

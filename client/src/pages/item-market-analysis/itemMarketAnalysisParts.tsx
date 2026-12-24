@@ -114,7 +114,8 @@ export function formatNativePurchase(value: number | null, currencies: string[])
   if (value == null) return "—";
   if (currencies.length !== 1) return "Mixed currencies";
   const amount = value.toLocaleString(undefined, { maximumFractionDigits: 2 });
-  return "$" + amount;
+  if (currencies[0] === "USD") return "$" + amount;
+  return currencies[0] === "UNKNOWN" ? amount : `${currencies[0]} ${amount}`;
 }
 
 export function MetricCard({ label, value }: { label: string; value: string }) {

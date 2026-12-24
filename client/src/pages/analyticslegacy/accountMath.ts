@@ -100,11 +100,6 @@ export function groupAccountsByParent(accountList: Account[]): {
   return { parentAccounts, accountMap };
 }
 
-export function calculateChildrenTotal(parentAccountId: number, accountMap: Map<number, Account[]>): number {
-  const children = accountMap.get(parentAccountId) || [];
-  return children.reduce((sum, acc) => sum + parseBalance(acc.balance), 0);
-}
-
 /**
  * Signed total with hierarchical deduplication: a parent that has children in
  * the same list contributes its children's sum rather than its own balance, and

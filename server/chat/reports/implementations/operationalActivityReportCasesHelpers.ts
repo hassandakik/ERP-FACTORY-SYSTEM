@@ -36,7 +36,7 @@ export async function runPhase4UpcomingArrivals({
         FROM containers c
         JOIN suppliers s ON s.id = c.supplier_id
         WHERE c.company_id = ${companyId}
-          AND c.status NOT IN ('Offloaded', 'Arrived')
+          AND UPPER(c.status) NOT IN ('OFFLOADED', 'ARRIVED')
           AND c.eta IS NOT NULL
           AND CAST(c.eta AS date) <= ${futureDate}
         ORDER BY c.eta ASC

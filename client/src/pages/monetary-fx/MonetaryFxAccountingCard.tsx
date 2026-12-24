@@ -53,8 +53,8 @@ export function MonetaryFxAccountingCard({
             </Select>
           </div>
           <div>
-            <Label>Party ID (optional)</Label>
-            <NumericInput min="1" value={partyId} onChange={(e) => setPartyId(e.target.value)} />
+            <Label htmlFor="fx-party">Party ID (optional)</Label>
+            <NumericInput id="fx-party" min="1" value={partyId} onChange={(e) => setPartyId(e.target.value)} />
           </div>
         </div>
         <p className="text-sm text-muted-foreground">

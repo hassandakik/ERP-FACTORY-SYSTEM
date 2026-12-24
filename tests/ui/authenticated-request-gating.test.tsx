@@ -116,6 +116,38 @@ describe("authenticated root", () => {
     expect(h.workspaceProps.at(-1)).toMatchObject({ user, handleLogout: h.auth.handleLogout });
   });
 
+  it("offers one refresh when the server reports a newer release", async () => {
+    vi.stubEnv("DEV", false);
+    let version = "3.1";
+    const answer = vi.fn(async () => Response.json({ version, forceRefreshToken: "a" }));
+    vi.stubGlobal("fetch", answer);
+    h.auth = {
+      user: { id: "u1", username: "owner", role: "Admin" },
+      isLoading: false,
+      error: null,
+      handleLogout: vi.fn(),
+    };
+    const check = () => act(async () => void window.dispatchEvent(new Event("erp:check-build-info")));
+    await mountAt("/dashboard");
+    await check();
+    expect(screen.queryByTestId("button-update-refresh")).not.toBeInTheDocument();
+    answer.mockRejectedValueOnce(new Error("offline"));
+    await check();
+    version = "3.2";
+    await check();
+    await check();
+    expect(await screen.findAllByTestId("button-update-refresh")).toHaveLength(1);
+    sessionStorage.setItem("chunkReload:/dashboard", "1");
+    sessionStorage.setItem("other", "1");
+    // jsdom cannot reload; the notes about failed files are cleared before it tries.
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    screen.getByTestId("button-update-refresh").click();
+    expect(Object.keys(sessionStorage)).toContain("other");
+    expect(Object.keys(sessionStorage)).not.toContain("chunkReload:/dashboard");
+    quiet.mockRestore();
+    vi.unstubAllEnvs();
+  });
+
   it("serves the login screen without running the authenticated root", async () => {
     await mountAt("/login");
     expect(await screen.findByTestId("login-page")).toBeInTheDocument();

@@ -10,13 +10,12 @@
  *
  * Extracted from ContainerVerification.tsx during the god-file split.
  */
+import { ActionsHead } from "@/components/ui/actions-head";
 import { useState } from "react";
-import { Plus, RefreshCw, Save, Upload, X } from "lucide-react";
+import { Plus, RefreshCw, Upload } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { NumericInput } from "@/components/ui/numeric-input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 import type { LoadedItem, LoadedItemDraft } from "./types";
@@ -126,64 +125,19 @@ export function LoadedItemsCard({
                 <TableHead className="text-end">Qty</TableHead>
                 <TableHead className="text-end">Wt/Bale</TableHead>
                 <TableHead className="text-end">Price/Bale</TableHead>
-                <TableHead className="w-16"></TableHead>
+                <ActionsHead className="w-16" />
               </TableRow>
             </TableHeader>
             <TableBody>
               {addingItem && (
                 <TableRow>
-                  <TableCell>
-                    <Input
-                      value={newItem.barcode}
-                      onChange={(e) => setNewItem({ ...newItem, barcode: e.target.value })}
-                      placeholder="Barcode"
-                      className="h-8 text-xs"
-                      data-testid="input-new-loaded-barcode"
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <Input
-                      value={newItem.itemName}
-                      onChange={(e) => setNewItem({ ...newItem, itemName: e.target.value })}
-                      placeholder="Name"
-                      className="h-8 text-xs"
-                      data-testid="input-new-loaded-name"
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <NumericInput
-                      value={newItem.qty}
-                      onChange={(e) => setNewItem({ ...newItem, qty: e.target.value })}
-                      className="h-8 text-xs w-14 text-end"
-                      data-testid="input-new-loaded-qty"
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <NumericInput
-                      step="0.001"
-                      value={newItem.weightPerBale}
-                      onChange={(e) => setNewItem({ ...newItem, weightPerBale: e.target.value })}
-                      className="h-8 text-xs w-16 text-end"
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <NumericInput
-                      step="0.01"
-                      value={newItem.pricePerBale}
-                      onChange={(e) => setNewItem({ ...newItem, pricePerBale: e.target.value })}
-                      className="h-8 text-xs w-16 text-end"
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-1">
-                      <Button aria-label="Save" size="icon" variant="ghost" onClick={voidAsync(submitNew)}>
-                        <Save className="h-3 w-3" />
-                      </Button>
-                      <Button aria-label="Cancel" size="icon" variant="ghost" onClick={() => setAddingItem(false)}>
-                        <X className="h-3 w-3" />
-                      </Button>
-                    </div>
-                  </TableCell>
+                  <LoadedItemEditCells
+                    isNew
+                    draft={newItem}
+                    setDraft={setNewItem}
+                    onSave={voidAsync(submitNew)}
+                    onCancel={() => setAddingItem(false)}
+                  />
                 </TableRow>
               )}
               {items.map((item) => (

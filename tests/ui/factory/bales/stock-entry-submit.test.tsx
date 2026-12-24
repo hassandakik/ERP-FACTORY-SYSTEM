@@ -4,6 +4,8 @@
  * position checks that block the save, failures, and quick product creation.
  */
 import { screen, waitFor, within } from "@testing-library/react";
+import { vi } from "vitest";
+import * as zebra from "@/lib/zebraPrint";
 import { respond } from "../../pageHarness";
 import { choose } from "../invoices/factoryTestKit";
 import {
@@ -102,6 +104,67 @@ describe("Bale stock entry submit", () => {
     expect(
       await screen.findByText("2 bale(s) received; 1 automatically loaded, 1 kept unallocated in stock.")
     ).toBeInTheDocument();
+  });
+
+  it("prints on the Zebra printer and closes the spare tabs", async () => {
+    vi.spyOn(zebra, "isZebraMode").mockReturnValue(true);
+    const print = vi.spyOn(zebra, "printRawZpl").mockResolvedValue();
+    const { windows } = stubPrintWindows();
+    const page = openStockEntry({
+      api: (api) => api.post(STOCK_ENTRY, created).post(LABEL_PRINTS, { priorityAllocations: [] }),
+    });
+    await scanProduct(page, "HMD-101");
+    await page.user.click(within(await confirmDialog(page)).getByTestId("button-dialog-confirm-entry"));
+    expect(await screen.findByText("Labels sent to Zebra printer")).toBeInTheDocument();
+    expect(print.mock.calls[0][0]).toContain("REF-701");
+    expect(windows.map((win) => win.closed)).toEqual([true, true]);
+    vi.restoreAllMocks();
+  });
+
+  it("prints priority labels in colour through the browser even with a Zebra printer", async () => {
+    vi.spyOn(zebra, "isZebraMode").mockReturnValue(true);
+    const print = vi.spyOn(zebra, "printRawZpl").mockResolvedValue();
+    const { windows } = stubPrintWindows();
+    const page = openStockEntry({
+      api: (api) =>
+        api.post(STOCK_ENTRY, { ...created, automaticPriorityModeEnabled: true }).post(LABEL_PRINTS, {
+          priorityAllocations: [{ baleId: 701, orderId: 88, color: "#ff0000", priority: 1 }],
+        }),
+    });
+    await scanProduct(page, "HMD-101");
+    await page.user.click(within(await confirmDialog(page)).getByTestId("button-dialog-confirm-entry"));
+    expect(await screen.findByText("Color labels use browser printing")).toBeInTheDocument();
+    await waitFor(() => expect(windows[0].document.write).toHaveBeenCalled());
+    expect(print).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
+  });
+
+  it("falls back to the browser when the Zebra printer fails", async () => {
+    vi.spyOn(zebra, "isZebraMode").mockReturnValue(true);
+    vi.spyOn(zebra, "printRawZpl").mockRejectedValue(new Error("offline"));
+    const { windows } = stubPrintWindows();
+    const page = openStockEntry({
+      api: (api) => api.post(STOCK_ENTRY, created).post(LABEL_PRINTS, respond(500, { message: "audit down" })),
+    });
+    await scanProduct(page, "HMD-101");
+    await page.user.click(within(await confirmDialog(page)).getByTestId("button-dialog-confirm-entry"));
+    await waitFor(() => expect(windows[0].document.write).toHaveBeenCalled());
+    vi.restoreAllMocks();
+  });
+
+  it("prints nothing when priority colours cannot be confirmed", async () => {
+    const { windows } = stubPrintWindows();
+    const page = openStockEntry({
+      api: (api) =>
+        api
+          .post(STOCK_ENTRY, { ...created, automaticPriorityModeEnabled: true })
+          .post(LABEL_PRINTS, respond(500, { message: "audit down" })),
+    });
+    await scanProduct(page, "HMD-101");
+    await page.user.click(within(await confirmDialog(page)).getByTestId("button-dialog-confirm-entry"));
+    expect(await screen.findByText("Print Error")).toBeInTheDocument();
+    expect(windows.map((win) => win.closed)).toEqual([true, true]);
+    expect(windows[0].document.write).not.toHaveBeenCalled();
   });
 
   it("records a backdated entry with the worker and their only production position", async () => {

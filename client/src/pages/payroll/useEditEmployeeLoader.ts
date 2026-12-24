@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { type Dispatch, type SetStateAction, useEffect, useRef, useState } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import type { Employee } from "@shared/schema";
 import { fetchEmployeeGroupMembers, fetchEmployeeRateRows } from "@/lib/api/payrollReads";
@@ -27,9 +27,30 @@ export function employeeEditDefaults(employee: Employee): EmployeeFormData {
   };
 }
 
+/** The group the employee belongs to ("none" without one); membership lives in employee_group_members. */
+async function loadEmployeeGroupId(employeeId: number, employeeGroups: EmployeeGroup[]): Promise<string> {
+  const groupIds = await Promise.all(
+    employeeGroups.map(async (group) => {
+      const members = await fetchEmployeeGroupMembers<{ employeeId?: number | null }>(group.id);
+      if (!members) throw new Error("Failed to fetch employee groups");
+      return members.some((member) => member.employeeId === employeeId) ? group.id : null;
+    })
+  );
+  const groupId = groupIds.find((value): value is number => value !== null);
+  return groupId ? String(groupId) : "none";
+}
+
+const rateRowKeys = (row: BaleRateResponse) => ({
+  locationId: String(row.locationId),
+  sourceCompanyId: row.sourceCompanyId ? String(row.sourceCompanyId) : "",
+});
+
 /**
  * Fills the edit-employee dialog when an employee is opened: the saved details,
  * the employee's group, and the bale and bale-% rates (each its own endpoint).
+ * Saving replaces the group and both rate lists, so the editor may only be saved
+ * once all of them have arrived (`true`); if one cannot be read, `onLoadFailed`
+ * closes it instead of offering empty lists that would wipe the saved ones.
  */
 export function useEditEmployeeLoader({
   editingEmployee,
@@ -37,71 +58,51 @@ export function useEditEmployeeLoader({
   employeeGroups,
   setEditBaleRates,
   setEditBalePctRates,
+  onLoadFailed,
 }: {
   editingEmployee: Employee | null;
   editEmployeeForm: UseFormReturn<EmployeeFormData>;
   employeeGroups: EmployeeGroup[];
-  setEditBaleRates: (rates: BaleRateDraft[]) => void;
-  setEditBalePctRates: (rates: BalePctRateDraft[]) => void;
-}) {
-  // Pre-populate every editable employee field so opening the dialog never
-  // replaces persisted values with react-hook-form defaults on save.
+  setEditBaleRates: Dispatch<SetStateAction<BaleRateDraft[]>>;
+  setEditBalePctRates: Dispatch<SetStateAction<BalePctRateDraft[]>>;
+  onLoadFailed: (error: unknown) => void;
+}): boolean {
+  const [loadedFor, setLoadedFor] = useState<Employee | null>(null);
+  const loadFailed = useRef(onLoadFailed);
+  loadFailed.current = onLoadFailed;
+
   useEffect(() => {
+    setLoadedFor(null);
     if (!editingEmployee) return;
+    // Never show the previous employee's rates while this one's load.
+    setEditBaleRates((rows) => (rows.length > 0 ? [] : rows));
+    setEditBalePctRates((rows) => (rows.length > 0 ? [] : rows));
     let cancelled = false;
 
+    // Pre-populate every editable employee field so opening the dialog never
+    // replaces persisted values with react-hook-form defaults on save.
     editEmployeeForm.reset(employeeEditDefaults(editingEmployee));
 
-    // Employee group membership lives in employee_group_members rather than on
-    // the employees row. Resolve the selected employee's current group through
-    // the existing group-members API so the edit dropdown reflects saved data.
-    void Promise.all(
-      employeeGroups.map(async (group) => {
-        const members = await fetchEmployeeGroupMembers<{ employeeId?: number | null }>(group.id);
-        return members?.some((member) => member.employeeId === editingEmployee.id) ? group.id : null;
-      })
-    )
-      .then((groupIds) => {
+    Promise.all([
+      loadEmployeeGroupId(editingEmployee.id, employeeGroups),
+      fetchEmployeeRateRows<BaleRateResponse>(editingEmployee.id, "bale-rates"),
+      fetchEmployeeRateRows<BaleRateResponse>(editingEmployee.id, "bale-pct-rates"),
+    ])
+      .then(([groupId, rates, pctRates]) => {
         if (cancelled) return;
-        const groupId = groupIds.find((value): value is number => value !== null);
-        editEmployeeForm.setValue("employeeGroupId", groupId ? String(groupId) : "none");
+        editEmployeeForm.setValue("employeeGroupId", groupId);
+        setEditBaleRates(rates.map((row) => ({ ...rateRowKeys(row), rate: String(row.rate) })));
+        setEditBalePctRates(pctRates.map((row) => ({ ...rateRowKeys(row), pct: String(row.pct) })));
+        setLoadedFor(editingEmployee);
       })
-      .catch(() => {
-        if (!cancelled) editEmployeeForm.setValue("employeeGroupId", "none");
-      });
-
-    fetchEmployeeRateRows<BaleRateResponse>(editingEmployee.id, "bale-rates")
-      .then((rateRows) => {
-        if (cancelled) return;
-        setEditBaleRates(
-          rateRows.map((rateRow) => ({
-            locationId: String(rateRow.locationId),
-            rate: String(rateRow.rate),
-            sourceCompanyId: rateRow.sourceCompanyId ? String(rateRow.sourceCompanyId) : "",
-          }))
-        );
-      })
-      .catch(() => {
-        if (!cancelled) setEditBaleRates([]);
-      });
-
-    fetchEmployeeRateRows<BaleRateResponse>(editingEmployee.id, "bale-pct-rates")
-      .then((rateRows) => {
-        if (cancelled) return;
-        setEditBalePctRates(
-          rateRows.map((rateRow) => ({
-            locationId: String(rateRow.locationId),
-            pct: String(rateRow.pct),
-            sourceCompanyId: rateRow.sourceCompanyId ? String(rateRow.sourceCompanyId) : "",
-          }))
-        );
-      })
-      .catch(() => {
-        if (!cancelled) setEditBalePctRates([]);
+      .catch((error: unknown) => {
+        if (!cancelled) loadFailed.current(error);
       });
 
     return () => {
       cancelled = true;
     };
   }, [editEmployeeForm, editingEmployee, employeeGroups, setEditBalePctRates, setEditBaleRates]);
+
+  return editingEmployee !== null && loadedFor === editingEmployee;
 }

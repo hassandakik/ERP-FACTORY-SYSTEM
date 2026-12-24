@@ -77,7 +77,28 @@ async function commissionRate(
 
   return { ok: true as const, resolvedCommFxRate };
 }
-export function chargeAmount(currency: string, rate: unknown, amount: number, label: string) {
+/** The rate a charge posts at: its own, or the container's when it is in the container's currency. */
+function ownChargeRate(
+  given: unknown,
+  currency: string,
+  container: Pick<OffloadCostingContext, "currencyCode" | "fxRate">,
+  amount: number
+) {
+  if (given) return given;
+  const foreign = currency !== "USD" && currency.toUpperCase() !== container.currencyCode.toUpperCase();
+  return foreign && amount > 0 ? null : container.fxRate;
+}
+/** A freight or other charge of an offload in USD, or the refusal when it has no usable rate. */
+export function offloadCharge(
+  ctx: OffloadCostingContext,
+  currency: string,
+  given: unknown,
+  amount: number,
+  label: string
+) {
+  return chargeAmount(currency, ownChargeRate(given, currency, ctx, amount), amount, label);
+}
+function chargeAmount(currency: string, rate: unknown, amount: number, label: string) {
   const fx = parseMoneyInput(rate);
   if (currency !== "USD" && amount > 0 && (!fx || fx.lte(0))) {
     return {

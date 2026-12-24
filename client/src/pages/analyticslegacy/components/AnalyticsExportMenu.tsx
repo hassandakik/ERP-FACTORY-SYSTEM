@@ -32,7 +32,7 @@ export function AnalyticsExportMenu({ analytics }: { analytics: AnalyticsLegacyS
   let total = 0;
   let amountHeader = "Balance";
 
-  if (activeSection in BALANCE_SECTIONS) {
+  if (activeSection in BALANCE_SECTIONS && !analytics.accountsFailed) {
     const section = BALANCE_SECTIONS[activeSection as keyof typeof BALANCE_SECTIONS];
     const accounts = analytics[section.list];
     title = section.title;

@@ -45,12 +45,14 @@ function fields(overrides: Partial<OffloadFormFields> = {}): OffloadFormFields {
     freightCurrencyCode: "USD",
     freightFxRate: "1",
     freightFxRateLoading: false,
+    freightFxRateManual: false,
     freightFromContainer: false,
     otherCharges: "0",
     otherChargesAccountId: "",
     otherChargesCurrencyCode: "USD",
     otherChargesFxRate: "1",
     otherChargesFxRateLoading: false,
+    otherChargesFxRateManual: false,
     otherChargesFromContainer: false,
     commissionFromContainer: false,
     containerCommissionCcy: "USD",
@@ -115,8 +117,10 @@ describe("computeEstimatedAvgCostKg", () => {
     costPerKg: "5",
     fxRateToUsd: "1",
     freight: "0",
+    freightCurrencyCode: "USD",
     freightFxRate: "1",
     otherCharges: "0",
+    otherChargesCurrencyCode: "USD",
     otherChargesFxRate: "1",
     commissionPersonName: "",
     commissionRate: "",
@@ -147,6 +151,7 @@ describe("computeEstimatedAvgCostKg", () => {
           currencyCode: "EUR",
           fxRate: "1.2",
           fxRateLoading: false,
+          fxRateManual: false,
           ledgerAccountId: "3",
         },
       ],
@@ -175,6 +180,12 @@ describe("computeEstimatedAvgCostKg", () => {
     });
     // 5000 + 50 = 5050 → /990
     expect(fixed).toBeCloseTo(5050 / 990, 6);
+  });
+
+  it("gives no estimate while a foreign charge has no rate", () => {
+    const euro = { ...base, freight: "100", freightCurrencyCode: "EUR" };
+    expect(computeEstimatedAvgCostKg({ ...euro, freightFxRate: "" })).toBeNull();
+    expect(computeEstimatedAvgCostKg({ ...euro, freightFxRate: "1.1" })).toBeCloseTo(5110 / 990, 6);
   });
 
   it("drops pending duty from the total", () => {
@@ -307,6 +318,7 @@ describe("buildOffloadPayload", () => {
             currencyCode: "USD",
             fxRate: "1",
             fxRateLoading: false,
+            fxRateManual: false,
             ledgerAccountId: "SUP:9",
           },
           {
@@ -316,6 +328,7 @@ describe("buildOffloadPayload", () => {
             currencyCode: "USD",
             fxRate: "1",
             fxRateLoading: false,
+            fxRateManual: false,
             ledgerAccountId: "",
           },
         ],

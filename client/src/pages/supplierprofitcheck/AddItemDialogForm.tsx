@@ -48,14 +48,12 @@ function PriceField({
 }
 
 export function AddItemDialogForm({ model, reset }: { model: { model: ProfitModel }["model"]; reset: () => void }) {
+  const setOpen = (open: boolean) => {
+    model.setShowAddItemDialog(open);
+    if (!open) reset();
+  };
   return (
-    <Dialog
-      open={model.showAddItemDialog}
-      onOpenChange={(open) => {
-        model.setShowAddItemDialog(open);
-        if (!open) reset();
-      }}
-    >
+    <Dialog open={model.showAddItemDialog} onOpenChange={setOpen}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
@@ -87,7 +85,7 @@ export function AddItemDialogForm({ model, reset }: { model: { model: ProfitMode
           </div>
           <Field label="Stock Group">
             <Select value={model.newItemGroupId} onValueChange={model.setNewItemGroupId}>
-              <SelectTrigger data-testid="select-new-item-group">
+              <SelectTrigger aria-label="Stock Group" data-testid="select-new-item-group">
                 <SelectValue placeholder="No group (optional)" />
               </SelectTrigger>
               <SelectContent>
@@ -116,11 +114,7 @@ export function AddItemDialogForm({ model, reset }: { model: { model: ProfitMode
           </div>
         </div>
         <DialogFooter className="gap-2">
-          <Button
-            variant="outline"
-            onClick={() => model.setShowAddItemDialog(false)}
-            disabled={model.addItemMutation.isPending}
-          >
+          <Button variant="outline" onClick={() => setOpen(false)} disabled={model.addItemMutation.isPending}>
             Cancel
           </Button>
           <Button

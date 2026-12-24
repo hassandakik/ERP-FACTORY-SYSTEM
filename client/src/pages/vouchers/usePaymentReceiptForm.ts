@@ -1,5 +1,6 @@
 // The Payment/Receipt voucher form: react-hook-form state, totals, the posting currency
 // and rate, and the unsaved-draft autosave.
+import { draftWithCurrency } from "./voucherMoney";
 import { useEffect, useMemo } from "react";
 import { useForm, useFieldArray, useWatch, type UseFormReturn, type UseFieldArrayReturn } from "react-hook-form";
 import { format } from "date-fns";
@@ -124,10 +125,10 @@ export function usePaymentReceiptForm(input: PaymentReceiptFormInput): PaymentRe
   // watch() re-rendered the entire voucher workspace on every keystroke.
   useEffect(() => {
     if (voucherIdToEdit || (activeTab !== "payment" && activeTab !== "receipt")) return;
-    schedulePaymentSave(form.getValues());
-    const subscription = form.watch(() => schedulePaymentSave(form.getValues()));
+    schedulePaymentSave(draftWithCurrency(form.getValues(), postingCurrency));
+    const subscription = form.watch(() => schedulePaymentSave(draftWithCurrency(form.getValues(), postingCurrency)));
     return () => subscription.unsubscribe();
-  }, [activeTab, form, schedulePaymentSave, voucherIdToEdit]);
+  }, [activeTab, form, schedulePaymentSave, voucherIdToEdit, postingCurrency]);
 
   return {
     form,

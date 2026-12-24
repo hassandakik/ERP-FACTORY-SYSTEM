@@ -28,7 +28,7 @@ export function useChatState() {
     usersError,
     refetchUsers,
     messages,
-    messagesLoading,
+    messagesLoad,
     isTyping,
     handleTextChange,
     sendMutation,
@@ -118,10 +118,10 @@ export function useChatState() {
     const diffMins = Math.floor(diffMs / 60000);
     if (diffMins < 1) return "Last seen just now";
     if (diffMins < 60) return `Last seen ${diffMins}m ago`;
-    const diffHours = Math.floor(diffMins / 60);
-    if (diffHours < 24 && d.toDateString() === now.toDateString())
+    const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+    if (d.toDateString() === now.toDateString())
       return `Last seen today at ${d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
-    if (diffHours < 48)
+    if (d.toDateString() === yesterday.toDateString())
       return `Last seen yesterday at ${d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
     return `Last seen ${d.toLocaleDateString([], { month: "short", day: "numeric" })}`;
   };
@@ -161,7 +161,7 @@ export function useChatState() {
     messageText,
     messages,
     messagesEndRef,
-    messagesLoading,
+    messagesLoad,
     newChatOpen,
     pendingFile,
     removePendingFile,

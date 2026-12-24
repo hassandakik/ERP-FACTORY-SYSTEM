@@ -1,20 +1,19 @@
 // Extracted from ./useAnalyticsLegacy.tsx to keep that module under the source-size cap.
 import { analyticsLedgerPath } from "./analyticsLedgerPath";
-import { calculatePLTotal, isVisibleAnalyticsAssetAccount } from "./accountMath";
+import { isVisibleAnalyticsAssetAccount } from "./accountMath";
 import { useAccountRenderers } from "./useAccountRenderers";
 import { isInventoryOnlyExpenseAccount } from "./useAnalyticsLegacyWithExpenseParents";
 import { useAnalyticsLegacySalesData } from "./useAnalyticsLegacySalesData";
 
 export function useAnalyticsLegacyAccountGroups({
   accounts,
-  accountsLoading,
   appMode,
   expandedAccounts,
   navigate,
   setExpandedAccounts,
 }: Pick<
   Awaited<ReturnType<typeof useAnalyticsLegacySalesData>>,
-  "accounts" | "accountsLoading" | "appMode" | "expandedAccounts" | "navigate" | "setExpandedAccounts"
+  "accounts" | "appMode" | "expandedAccounts" | "navigate" | "setExpandedAccounts"
 >) {
   // Helper functions
   const toggleAccount = (accountId: number) => {
@@ -44,7 +43,6 @@ export function useAnalyticsLegacyAccountGroups({
   // or SP profit correction suspense as usable assets. Ledger/API stay intact.
   const assetAccounts = accounts.filter(isVisibleAnalyticsAssetAccount);
 
-  // Include all expense accounts in P&L calculations (no exclusions)
   const expenseAccounts = accounts.filter((acc) => {
     if (acc.type !== "ledger") return false;
 
@@ -82,26 +80,6 @@ export function useAnalyticsLegacyAccountGroups({
       acc.type === "bank" || (acc.type === "ledger" && (acc.accountType === "Loans" || acc.accountType === "Bank"))
   );
 
-  const directIncomeAccounts = accounts.filter(
-    (acc) => acc.type === "ledger" && acc.accountType === "Income" && acc.subType === "Direct Income"
-  );
-
-  const indirectIncomeAccounts = accounts.filter(
-    (acc) => acc.type === "ledger" && acc.accountType === "Income" && acc.subType === "Indirect Income"
-  );
-
-  // P&L calculations
-  const totalDirectIncome = calculatePLTotal(directIncomeAccounts);
-  const totalIndirectIncome = calculatePLTotal(indirectIncomeAccounts);
-  const totalIncome = totalDirectIncome + totalIndirectIncome;
-  const totalDirectExpense = Math.abs(calculatePLTotal(directExpenseAccounts));
-  const totalIndirectExpense = Math.abs(calculatePLTotal(indirectExpenseAccounts));
-  const totalExpenses = totalDirectExpense + totalIndirectExpense;
-
-  // Render hierarchical NetProfitAccounts (groups collapse/expand)
-
-  const netProfit = totalIncome - totalExpenses;
-
   const goToStatement = (accountId: number, customerId?: number, _accountType?: string) => {
     if (customerId && appMode === "factory") {
       window.open(`/factory/customers/${customerId}`, "_blank");
@@ -117,38 +95,23 @@ export function useAnalyticsLegacyAccountGroups({
     window.open(analyticsLedgerPath(appMode, accountId), "_blank");
   };
 
-  const { renderNetProfitAccountsList, renderHierarchicalAccounts, renderPLAccountTable } = useAccountRenderers({
-    accountsLoading,
-    appMode,
+  const { renderNetProfitAccountsList, renderHierarchicalAccounts } = useAccountRenderers({
     expandedAccounts,
-    navigate,
     goToStatement,
     toggleAccount,
-    totalExpenses,
-    totalIncome,
   });
   return {
     assetAccounts,
     bankTypeLedgerAccounts,
     cashAccounts,
     directExpenseAccounts,
-    directIncomeAccounts,
     expenseAccounts,
     goToStatement,
     indirectExpenseAccounts,
-    indirectIncomeAccounts,
     liabilityAccounts,
     loansBanksAccounts,
-    netProfit,
     renderHierarchicalAccounts,
     renderNetProfitAccountsList,
-    renderPLAccountTable,
     toggleAccount,
-    totalDirectExpense,
-    totalDirectIncome,
-    totalExpenses,
-    totalIncome,
-    totalIndirectExpense,
-    totalIndirectIncome,
   };
 }

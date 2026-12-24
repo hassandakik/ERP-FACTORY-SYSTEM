@@ -10,12 +10,9 @@ import { API } from "@/lib/api/endpoints";
 export function useSpSetupPanelState() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { data: status, isLoading: isSpStatusLoading } = useQuery<SpSetupStatus>({
-    queryKey: ["/api/sp/setup/status"],
-  });
-  const { data: goldenCoastBase, isLoading: isGoldenCoastStatusLoading } = useQuery<GoldenCoastSetupStatus>({
-    queryKey: ["/api/sp/setup/golden-coast/status"],
-  });
+  const spStatus = useQuery<SpSetupStatus>({ queryKey: ["/api/sp/setup/status"] });
+  const goldenCoastStatus = useQuery<GoldenCoastSetupStatus>({ queryKey: ["/api/sp/setup/golden-coast/status"] });
+  const goldenCoastBase = goldenCoastStatus.data;
   const parentCompanyId = Number(goldenCoastBase?.phase13?.parentCompanyId ?? 0);
   const scopedGoldenCoastStatusUrl =
     parentCompanyId > 0 ? `/api/sp/setup/golden-coast/status?targetCompanyId=${parentCompanyId}` : "";
@@ -86,9 +83,11 @@ export function useSpSetupPanelState() {
     onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
   });
   return {
-    isSpStatusLoading,
-    status,
-    isGoldenCoastStatusLoading,
+    isSpStatusLoading: spStatus.isLoading,
+    status: spStatus.data,
+    isGoldenCoastStatusLoading: goldenCoastStatus.isLoading,
+    isStatusError: spStatus.isLoadingError || goldenCoastStatus.isLoadingError,
+    refetchStatus: () => Promise.all([spStatus.refetch(), goldenCoastStatus.refetch()]),
     goldenCoastBase,
     goldenCoastScoped,
     setupMutation,

@@ -154,8 +154,7 @@ export function useAccountStatementViewState({
     : vouchersWithBalance.length;
 
   const balSide = (val: number) => (val >= 0 ? "Dr" : "Cr");
-  const openingSide =
-    selectedAccount.type === "supplier" ? (openingBalance > 0 ? "Cr" : "Dr") : balSide(openingBalance);
+  const openingSide = balSide(openingBalance);
   const showNativeBalance = !!nativeWallet?.synchronized;
   const columnHeaders = useLoadedTableColumnMenus(
     vouchersWithBalance,

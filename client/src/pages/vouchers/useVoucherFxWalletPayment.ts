@@ -195,7 +195,9 @@ export function useVoucherFxWalletPayment({
     if (fxPaymentRequestRef.current?.fingerprint !== fingerprint) {
       fxPaymentRequestRef.current = { fingerprint, key: crypto.randomUUID() };
     }
-    const buildModeApiRequestInput = (activeFxPaymentRequestRefCurrent: NonNullable<typeof fxPaymentRequestRef.current>) => ({
+    const buildModeApiRequestInput = (
+      activeFxPaymentRequestRefCurrent: NonNullable<typeof fxPaymentRequestRef.current>
+    ) => ({
       paymentVoucher: true,
       targetCurrency: fxPayoutCurrency,
       ...(fxPayoutCurrency === "EUR"
@@ -222,7 +224,8 @@ export function useVoucherFxWalletPayment({
     const rate = Number(fxPaymentRate);
     const amount = Number(validEntries[0]?.amount || 0);
     const { directEur, eurAmount } = resolveEuroMode(fxPayoutCurrency, amount, rate);
-    const matchesBalancePendingFxSupplier = () => isBalancePending(fxSupplierBalanceLoading, eurAmount) ||
+    const matchesBalancePendingFxSupplier = () =>
+      isBalancePending(fxSupplierBalanceLoading, eurAmount) ||
       validEntries.length !== 1 ||
       (!directEur && !fxPaymentRate) ||
       !["ledger", "factorySupplier"].includes(validEntries[0].accountType) ||

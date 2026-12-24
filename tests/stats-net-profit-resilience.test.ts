@@ -202,4 +202,98 @@ describe("net-profit resilience middleware", () => {
     expect(res.body).toEqual({ message: "failed" });
     expect(next).not.toHaveBeenCalled();
   });
+
+  /** Start a calculation that answers only when `finish` is called with a status and a body. */
+  function heldCalculation(middleware: Awaited<ReturnType<typeof registeredMiddleware>>, req: Request) {
+    const res = response();
+    let started = false;
+    const running = middleware(req, res, () => {
+      started = true;
+    });
+    return {
+      res,
+      running,
+      started: () => started,
+      finish: (code: number, body: unknown) => res.status(code).json(body),
+    };
+  }
+  const settled = async () => {
+    for (let turn = 0; turn < 10; turn += 1) await Promise.resolve();
+  };
+
+  it("gives a waiting request the last good figures, or its own calculation, when the first one is refused", async () => {
+    const middleware = await registeredMiddleware();
+    const good = heldCalculation(middleware, request(120));
+    await good.running;
+    good.finish(200, { totalIncome: 7, netPosition: 5 });
+    vi.advanceTimersByTime(31_000);
+    const refused = heldCalculation(middleware, request(120));
+    await settled();
+    const waiting = heldCalculation(middleware, request(120));
+    await settled();
+    refused.finish(400, { message: "bad date" });
+    await waiting.running;
+    expect(refused.res.body).toEqual({ message: "bad date" });
+    expect(waiting.started()).toBe(false);
+    expect(waiting.res.body).toMatchObject({
+      netPosition: 5,
+      _dashboardData: { status: "stale", staleAgeSeconds: 31 },
+    });
+
+    const first = heldCalculation(middleware, request(121));
+    await settled();
+    const second = heldCalculation(middleware, request(121));
+    await settled();
+    expect(second.started()).toBe(false);
+    first.finish(200, null);
+    await second.running;
+    expect(second.started()).toBe(true);
+    second.finish(200, { totalIncome: 1, netPosition: 2 });
+    expect(second.res.body).toEqual({ totalIncome: 1, netPosition: 2 });
+  });
+
+  it("runs one calculation at a time and passes the turn on when a reader leaves", async () => {
+    const middleware = await registeredMiddleware();
+    const running = heldCalculation(middleware, request(130));
+    await settled();
+    const adjustments = request(131);
+    adjustments.query.stockAdjustments = "1";
+    const left = heldCalculation(middleware, adjustments);
+    Object.assign(left.res, { destroyed: true });
+    const twin = heldCalculation(middleware, request(132));
+    const other = heldCalculation(middleware, request(132));
+    await settled();
+    expect([left.started(), twin.started(), other.started()]).toEqual([false, false, false]);
+    // The reader of the running calculation closes the page before it is done.
+    running.res.emit("close");
+    await settled();
+    expect([left.started(), twin.started(), other.started()]).toEqual([false, true, false]);
+    twin.finish(200, { totalIncome: 3, netPosition: 4 });
+    twin.res.emit("close");
+    await other.running;
+    expect(other.started()).toBe(false);
+    expect(other.res.body).toEqual({ totalIncome: 3, netPosition: 4 });
+  });
+
+  it("keeps the reconciled figures apart and forgets the oldest of more than 250 answers", async () => {
+    const middleware = await registeredMiddleware();
+    const answer = async (req: Request, netPosition: number) => {
+      const held = heldCalculation(middleware, req);
+      await held.running;
+      if (held.started()) held.finish(200, { totalIncome: 0, netPosition });
+      return { fresh: held.started(), body: held.res.body };
+    };
+    const reconciled = request(140);
+    reconciled.query.reconcile = "1";
+    delete reconciled.query.toDate;
+    await answer(request(140), 1);
+    expect(await answer(reconciled, 2)).toEqual({ fresh: true, body: { totalIncome: 0, netPosition: 2 } });
+    expect((await answer(request(140), 9)).body).toMatchObject({ netPosition: 1 });
+    for (let company = 1000; company < 1250; company += 1) {
+      vi.advanceTimersByTime(1);
+      await answer(request(company), company);
+    }
+    expect((await answer(request(1249), 0)).fresh).toBe(false);
+    expect((await answer(request(140), 9)).fresh).toBe(true);
+  });
 });

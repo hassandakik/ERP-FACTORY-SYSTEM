@@ -1,6 +1,6 @@
 import Decimal from "decimal.js";
 // Extracted from ./useAnalyticsLegacy.tsx to keep that module under the source-size cap.
-import type { Account, NetProfitAccount, NetProfitStatementData } from "./types";
+import type { Account, NetProfitAccount } from "./types";
 
 export function isInventoryOnlyExpenseAccount(account: { code?: string | null; name?: string | null }): boolean {
   const code = (account.code || "").trim().toUpperCase();
@@ -68,38 +68,6 @@ export function withExpenseParents(section: ExpensePeriodBreakdown, allAccounts:
     .filter((a) => isInventoryOnlyExpenseAccount(a))
     .reduce((sum, a) => sum + Number(a.balance || 0), 0);
   return { ...section, accounts: rows, total: new Decimal(section.total).minus(excluded).toNumber() };
-}
-
-export function sanitizeNetProfitInventoryExpenses(data: NetProfitStatementData): NetProfitStatementData {
-  const directAccounts = data.leftPane.directExpenses.accounts.filter((acc) => !isInventoryOnlyExpenseAccount(acc));
-  const indirectAccounts = data.leftPane.indirectExpenses.accounts.filter((acc) => !isInventoryOnlyExpenseAccount(acc));
-
-  const directTotal = directAccounts.reduce((sum, acc) => sum + Number(acc.balance || 0), 0);
-  const indirectTotal = indirectAccounts.reduce((sum, acc) => sum + Number(acc.balance || 0), 0);
-  const removedDirect = data.leftPane.directExpenses.total - directTotal;
-  const removedIndirect = data.leftPane.indirectExpenses.total - indirectTotal;
-
-  return {
-    ...data,
-    leftPane: {
-      ...data.leftPane,
-      directExpenses: {
-        ...data.leftPane.directExpenses,
-        accounts: directAccounts,
-        count: directAccounts.length,
-        total: directTotal,
-      },
-      indirectExpenses: {
-        ...data.leftPane.indirectExpenses,
-        accounts: indirectAccounts,
-        count: indirectAccounts.length,
-        total: indirectTotal,
-      },
-      tradingTotal: data.leftPane.tradingTotal - removedDirect,
-      grossProfit: data.leftPane.grossProfit + removedDirect,
-      netProfit: data.leftPane.netProfit + removedDirect + removedIndirect,
-    },
-  };
 }
 
 /** One management-view total shared by the table and its export. Stock mixing

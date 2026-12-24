@@ -74,15 +74,17 @@ export default function MixBatches() {
     );
   }
 
-  const renderButton = () => canCreateBatch && (statusFilter === "all" || statusFilter === "ACTIVE") ? (
+  const renderButton = () =>
+    canCreateBatch && (statusFilter === "all" || statusFilter === "ACTIVE") ? (
       <Button onClick={() => setCreateDialogOpen(true)}>
         <Plus className="h-4 w-4 me-2" />
         Create First Batch
       </Button>
     ) : undefined;
-  const resolveDescription = () => statusFilter === "all" || statusFilter === "ACTIVE"
-                  ? "Create your first mix batch to get started"
-                  : `No batches with status: ${statusFilter}`;
+  const resolveDescription = () =>
+    statusFilter === "all" || statusFilter === "ACTIVE"
+      ? "Create your first mix batch to get started"
+      : `No batches with status: ${statusFilter}`;
   return (
     <div className="w-full min-w-0 max-w-full p-6 space-y-6">
       <MixBatchesHeader
@@ -100,7 +102,7 @@ export default function MixBatches() {
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <CardTitle>Batch List</CardTitle>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-48" data-testid="select-status-filter">
+              <SelectTrigger className="w-48" aria-label="Status" data-testid="select-status-filter">
                 <SelectValue placeholder="Filter by status" />
               </SelectTrigger>
               <SelectContent>
@@ -130,7 +132,9 @@ export default function MixBatches() {
                     <TableHead className="text-end">Total (kg)</TableHead>
                     <TableHead className="text-end">Cost/kg</TableHead>
                     <TableHead>Created</TableHead>
-                    <TableHead className="w-20"></TableHead>
+                    <TableHead className="w-20">
+                      <span className="sr-only">Actions</span>
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -236,12 +240,8 @@ export default function MixBatches() {
             <EmptyState
               icon={Package}
               title="No batches found"
-              description={
-                resolveDescription()
-              }
-              action={
-                renderButton()
-              }
+              description={resolveDescription()}
+              action={renderButton()}
               className="py-12"
             />
           )}

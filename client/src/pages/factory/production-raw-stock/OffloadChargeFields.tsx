@@ -7,7 +7,6 @@
  */
 
 import { Plus, X } from "lucide-react";
-import { formatNumber } from "@/lib/formatNumber";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
@@ -15,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
+import { ChargeRateNote } from "./ChargeRateNote";
 import { AccountCombobox } from "./ProductionRawStockHelpers";
 import type { OffloadFormFields, OffloadLedgerAccount, OffloadSupplierOption } from "./offloadDialogTypes";
 
@@ -24,14 +24,33 @@ const DUTY_INPUT = { type: "number", "aria-label": "Duty Amount (USD)" };
 const DUTY_PENDING = { "aria-label": "Duty Payment Pending" };
 const REMOVE_CHARGE = { className: "h-8 w-8 text-muted-foreground hover:text-destructive", "aria-label": "Remove" };
 
+function CurrencySelect(props: { value: string; onChange: (currency: string) => void; disabled?: boolean }) {
+  return (
+    <Select value={props.value} onValueChange={props.onChange} disabled={props.disabled}>
+      <SelectTrigger {...CURRENCY_TRIGGER}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {CURRENCY_OPTIONS.map((code) => (
+          <SelectItem key={code} value={code}>
+            {code}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
 interface OffloadChargeFieldsProps {
   fields: OffloadFormFields;
   setFreight: (value: string) => void;
   setFreightAccountId: (value: string) => void;
   setFreightCurrencyCode: (value: string) => void;
+  setFreightFxRate: (value: string) => void;
   setOtherCharges: (value: string) => void;
   setOtherChargesAccountId: (value: string) => void;
   setOtherChargesCurrencyCode: (value: string) => void;
+  setOtherChargesFxRate: (value: string) => void;
   setDutyAmount: (value: string) => void;
   setDutyPending: (value: boolean) => void;
   handleAddAdditionalCharge: () => void;
@@ -46,9 +65,11 @@ export function OffloadChargeFields({
   setFreight,
   setFreightAccountId,
   setFreightCurrencyCode,
+  setFreightFxRate,
   setOtherCharges,
   setOtherChargesAccountId,
   setOtherChargesCurrencyCode,
+  setOtherChargesFxRate,
   setDutyAmount,
   setDutyPending,
   handleAddAdditionalCharge,
@@ -76,33 +97,22 @@ export function OffloadChargeFields({
             </div>
             <div className="space-y-2">
               <Label>Currency</Label>
-              <Select
+              <CurrencySelect
                 value={fields.freightCurrencyCode}
-                onValueChange={setFreightCurrencyCode}
+                onChange={setFreightCurrencyCode}
                 disabled={fields.freightFromContainer}
-              >
-                <SelectTrigger {...CURRENCY_TRIGGER}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {CURRENCY_OPTIONS.map((code) => (
-                    <SelectItem key={code} value={code}>
-                      {code}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              />
             </div>
           </div>
-          {fields.freightCurrencyCode !== "USD" && (
-            <p className="text-xs text-muted-foreground -mt-2">
-              {fields.freightFxRateLoading
-                ? "Fetching current exchange rate…"
-                : parseFloat(fields.freightFxRate) > 0
-                  ? `1 ${fields.freightCurrencyCode} = ${formatNumber(parseFloat(fields.freightFxRate))} USD — freight will be posted to the ledger in USD.`
-                  : "Exchange rate unavailable — enter it manually to convert this charge to USD."}
-            </p>
-          )}
+          <ChargeRateNote
+            currency={fields.freightCurrencyCode}
+            rate={fields.freightFxRate}
+            loading={fields.freightFxRateLoading}
+            manual={fields.freightFxRateManual}
+            onRateChange={setFreightFxRate}
+            label="Freight exchange rate"
+            posting=" — freight will be posted to the ledger in USD."
+          />
           <div className="space-y-2">
             <Label>Freight Account</Label>
             <AccountCombobox
@@ -128,33 +138,22 @@ export function OffloadChargeFields({
             </div>
             <div className="space-y-2">
               <Label>Currency</Label>
-              <Select
+              <CurrencySelect
                 value={fields.otherChargesCurrencyCode}
-                onValueChange={setOtherChargesCurrencyCode}
+                onChange={setOtherChargesCurrencyCode}
                 disabled={fields.otherChargesFromContainer}
-              >
-                <SelectTrigger {...CURRENCY_TRIGGER}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {CURRENCY_OPTIONS.map((code) => (
-                    <SelectItem key={code} value={code}>
-                      {code}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              />
             </div>
           </div>
-          {fields.otherChargesCurrencyCode !== "USD" && (
-            <p className="text-xs text-muted-foreground -mt-2">
-              {fields.otherChargesFxRateLoading
-                ? "Fetching current exchange rate…"
-                : parseFloat(fields.otherChargesFxRate) > 0
-                  ? `1 ${fields.otherChargesCurrencyCode} = ${formatNumber(parseFloat(fields.otherChargesFxRate))} USD — other charges will be posted to the ledger in USD.`
-                  : "Exchange rate unavailable — enter it manually to convert this charge to USD."}
-            </p>
-          )}
+          <ChargeRateNote
+            currency={fields.otherChargesCurrencyCode}
+            rate={fields.otherChargesFxRate}
+            loading={fields.otherChargesFxRateLoading}
+            manual={fields.otherChargesFxRateManual}
+            onRateChange={setOtherChargesFxRate}
+            label="Other charges exchange rate"
+            posting=" — other charges will be posted to the ledger in USD."
+          />
           <div className="space-y-2">
             <Label>Other Charges Account</Label>
             <AccountCombobox
@@ -193,21 +192,10 @@ export function OffloadChargeFields({
                         value={charge.description}
                         onChange={(e) => handleUpdateAdditionalCharge(charge.id, "description", e.target.value)}
                       />
-                      <Select
+                      <CurrencySelect
                         value={charge.currencyCode}
-                        onValueChange={(v) => handleUpdateAdditionalCharge(charge.id, "currencyCode", v)}
-                      >
-                        <SelectTrigger {...CURRENCY_TRIGGER}>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {CURRENCY_OPTIONS.map((code) => (
-                            <SelectItem key={code} value={code}>
-                              {code}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                        onChange={(v) => handleUpdateAdditionalCharge(charge.id, "currencyCode", v)}
+                      />
                       <Button
                         type="button"
                         variant="ghost"
@@ -224,15 +212,14 @@ export function OffloadChargeFields({
                       value={charge.amount}
                       onChange={(e) => handleUpdateAdditionalCharge(charge.id, "amount", e.target.value)}
                     />
-                    {charge.currencyCode !== "USD" && (
-                      <p className="text-xs text-muted-foreground">
-                        {charge.fxRateLoading
-                          ? "Fetching exchange rate…"
-                          : parseFloat(charge.fxRate) > 0
-                            ? `1 ${charge.currencyCode} = ${formatNumber(parseFloat(charge.fxRate))} USD`
-                            : "Exchange rate unavailable — will use container FX rate"}
-                      </p>
-                    )}
+                    <ChargeRateNote
+                      currency={charge.currencyCode}
+                      rate={charge.fxRate}
+                      loading={charge.fxRateLoading}
+                      manual={charge.fxRateManual}
+                      onRateChange={(value) => handleUpdateAdditionalCharge(charge.id, "fxRate", value)}
+                      label="Extra charge exchange rate"
+                    />
                     <AccountCombobox
                       value={charge.ledgerAccountId}
                       onValueChange={(v) => handleUpdateAdditionalCharge(charge.id, "ledgerAccountId", v)}

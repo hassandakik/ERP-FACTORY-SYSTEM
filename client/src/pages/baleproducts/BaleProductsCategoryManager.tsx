@@ -64,6 +64,7 @@ export function BaleProductsCategoryManager({
   hideAvgRate: boolean;
   hideSellingPriceBP: boolean;
 }) {
+  const stopEditing = () => setEditingCategory(null);
   return (
     <div className="rounded-xl border overflow-hidden">
       <div className="flex items-center gap-2 px-4 py-3 border-b bg-muted/20">
@@ -113,12 +114,13 @@ export function BaleProductsCategoryManager({
                         <Input
                           value={editingCategory.name}
                           onChange={(e) => setEditingCategory({ ...editingCategory, name: e.target.value })}
+                          aria-label="Category"
                           data-testid={`input-edit-category-${cat.id}`}
                           onKeyDown={(e) => {
                             if (e.key === "Enter" && editingCategory.name.trim()) {
                               updateCategoryMutation.mutate({ id: cat.id, name: editingCategory.name.trim() });
                             }
-                            if (e.key === "Escape") setEditingCategory(null);
+                            if (e.key === "Escape") stopEditing();
                           }}
                         />
                         <Button
@@ -131,12 +133,7 @@ export function BaleProductsCategoryManager({
                         >
                           Save
                         </Button>
-                        <Button
-                          aria-label="Cancel"
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => setEditingCategory(null)}
-                        >
+                        <Button aria-label="Cancel" size="icon" variant="ghost" onClick={stopEditing}>
                           <X className="h-4 w-4" />
                         </Button>
                       </div>

@@ -40,6 +40,12 @@ function autoSumFormula(workbook: WorkbookInstance | null, r: number, c: number)
   return startRow < r ? `=SUM(${col}${startRow + 1}:${col}${r})` : `=SUM()`;
 }
 
+/** Keeps a shortcut key from the grid, which would open the selected cell for typing and overwrite it. */
+function consume(e: KeyboardEvent) {
+  e.preventDefault();
+  e.stopPropagation();
+}
+
 export interface ShortcutRefs {
   workbookRef: MutableRefObject<WorkbookInstance | null>;
   hasInteractedRef: MutableRefObject<boolean>;
@@ -65,7 +71,7 @@ export function createSpreadsheetKeyHandler({ workbookRef, hasInteractedRef, seq
 
   /** Runs an action on the current selection after the sequence is complete. */
   const runOnSelection = (e: KeyboardEvent, action: (sel: Selection) => void) => {
-    e.preventDefault();
+    consume(e);
     resetSeq();
     const sel = getSel();
     if (!sel) return;
@@ -95,7 +101,7 @@ export function createSpreadsheetKeyHandler({ workbookRef, hasInteractedRef, seq
 
     const advanced = nextSequence(seq, key, alt);
     if (advanced) {
-      e.preventDefault();
+      consume(e);
       seqRef.current = advanced;
       armTimer();
       return;

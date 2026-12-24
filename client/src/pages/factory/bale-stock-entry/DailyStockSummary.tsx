@@ -3,6 +3,7 @@ import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { translatePressingUiText } from "@/i18n/pressingUiTranslations";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
+import { ErrorState } from "@/components/ui/page-state";
 import { DailyStockSummaryView, summarizeDailyStockRows } from "./DailyStockSummaryView";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
@@ -21,30 +22,35 @@ export function normalizeDailySummaryRows(payload: unknown): DailyStockSummaryRo
   return Array.isArray(nestedRows) ? (nestedRows as DailyStockSummaryRow[]) : [];
 }
 
+async function loadDailySummary(date: string): Promise<DailyStockSummaryRow[]> {
+  const response = await fetch(`/api/factory/bales/daily-summary?date=${date}`, { credentials: "include" });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) {
+    const message =
+      payload && typeof payload === "object" && "message" in payload
+        ? String((payload as { message?: unknown }).message || "Failed to load daily production summary")
+        : "Failed to load daily production summary";
+    throw new Error(message);
+  }
+  return normalizeDailySummaryRows(payload);
+}
+
 export function DailyStockSummary({ date }: { date: string }) {
   const { language } = useApplicationLanguage();
   const t = (key: Parameters<typeof translatePressingUiText>[0]) => translatePressingUiText(key, language);
   const todayStr = toIsoLocalDate(new Date());
 
-  const { data: summaryRows = [] } = useQuery<DailyStockSummaryRow[]>({
+  const summary = useQuery<DailyStockSummaryRow[]>({
     queryKey: companyQueryKey("/api/factory/bales/daily-summary", useCompany().selectedCompany?.id, date),
-    queryFn: async () => {
-      const response = await fetch(`/api/factory/bales/daily-summary?date=${date}`, {
-        credentials: "include",
-      });
-      const payload = await response.json().catch(() => null);
-      if (!response.ok) {
-        const message =
-          payload && typeof payload === "object" && "message" in payload
-            ? String((payload as { message?: unknown }).message || "Failed to load daily production summary")
-            : "Failed to load daily production summary";
-        throw new Error(message);
-      }
-      return normalizeDailySummaryRows(payload);
-    },
+    queryFn: () => loadDailySummary(date),
     staleTime: 30000,
   });
 
-  const totals = summarizeDailyStockRows(normalizeDailySummaryRows(summaryRows));
+  // Zero bales must mean nothing was produced, never that the figures did not load.
+  if (summary.isError && !summary.data)
+    return (
+      <ErrorState description={summary.error.message} actionLabel="Try again" onAction={() => void summary.refetch()} />
+    );
+  const totals = summarizeDailyStockRows(normalizeDailySummaryRows(summary.data));
   return <DailyStockSummaryView isToday={date === todayStr} totals={totals} t={t} />;
 }

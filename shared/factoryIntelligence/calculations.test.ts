@@ -8,7 +8,15 @@ import {
   simulate,
   type SimulatorBaseline,
 } from "./breakEven";
-import { clockMinuteFor, countWorkdays, elapsedMinutes, formatMinute, namedPeriod, previousPeriod } from "./calendar";
+import {
+  clockMinuteFor,
+  countWorkdays,
+  elapsedMinutes,
+  formatMinute,
+  namedPeriod,
+  previousPeriod,
+  comparisonPeriod,
+} from "./calendar";
 import { DEFAULT_INTELLIGENCE_CONFIG as config } from "./config";
 import { classifyStock, type StockSignals } from "./deadStock";
 import { intelligenceFlags, normalizeSwitches } from "./features";
@@ -100,6 +108,17 @@ describe("factory calendar", () => {
     expect(namedPeriod("last_month", "2026-03-31")).toEqual({ from: "2026-02-01", to: "2026-02-28" });
     expect(namedPeriod("last_week", "2026-03-01")).toEqual({ from: "2026-02-16", to: "2026-02-22" });
     expect(previousPeriod("2026-03-01", "2026-03-31")).toEqual({ from: "2026-01-29", to: "2026-02-28" });
+  });
+
+  it("compares like with like", () => {
+    const compared = (from: string, to: string) => Object.values(comparisonPeriod(from, to, schedule)).join(" ");
+    // A Monday is compared with the last working day, not with an empty Sunday.
+    expect(compared("2026-03-09", "2026-03-09")).toBe("2026-03-07 2026-03-07");
+    expect(compared("2026-03-09", "2026-03-11")).toBe("2026-03-02 2026-03-04");
+    expect(compared("2026-03-01", "2026-03-10")).toBe("2026-02-01 2026-02-10");
+    expect(compared("2026-02-01", "2026-02-28")).toBe("2026-01-01 2026-01-31");
+    expect(compared("2026-01-01", "2026-03-10")).toBe("2025-01-01 2025-03-10");
+    expect(compared("2026-03-05", "2026-03-15")).toBe("2026-02-22 2026-03-04");
   });
 
   it("skips rest days and holidays", () => {
