@@ -3,7 +3,7 @@
  * the top of route handlers to keep NaN out of Drizzle/Postgres (bad input → a
  * clean null the caller turns into 400, instead of a confusing 500).
  */
-import { parseId, parseOptionalId } from "../server/lib/parseId";
+import { parseId, parseOptionalId, parseStrictId } from "../server/lib/parseId";
 
 describe("parseId", () => {
   it("accepts positive integers as strings or numbers", () => {
@@ -55,5 +55,28 @@ describe("parseOptionalId", () => {
     expect(parseOptionalId("7")).toBe(7);
     expect(parseOptionalId("0")).toBeNull();
     expect(parseOptionalId("bad")).toBeNull();
+  });
+});
+
+describe("parseStrictId", () => {
+  it("accepts only an id written in plain digits", () => {
+    expect(parseStrictId("17")).toBe(17);
+    for (const value of [
+      "01",
+      "0",
+      " 5",
+      "5 ",
+      "+5",
+      "1e3",
+      "0x10",
+      "1.0",
+      "abc",
+      "",
+      "99999999999999999999",
+      17,
+      null,
+    ]) {
+      expect(parseStrictId(value), String(value)).toBeNull();
+    }
   });
 });

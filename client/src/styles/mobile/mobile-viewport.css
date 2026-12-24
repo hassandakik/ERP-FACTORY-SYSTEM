@@ -147,16 +147,16 @@
 
 /* A normal workspace scrolls vertically at main. Keep the horizontal scrollport
    for wide grids. Fixed POS canvases, dialogs and sheets own their layout.
-   data-workspace-table-frame marks a capped wrapper around a table and any
-   element capped at the workspace table height (markTableFrames in
-   workspace-table-scroll.ts), so this file needs no :has() or class-string match. */
+   workspace-table-scroll.ts marks capped scrollers that hold a table or use the
+   shared table cap: Firefox 110-120 cannot select them by their contents, and
+   this stylesheet does not match Tailwind class strings. */
 @media screen {
   #main-content
     [data-page-scroll="true"]
     :is(
       [data-table-scroll-region][data-scroll-mode="capped"],
       .inventory-scroll-frame,
-      [data-workspace-table-frame="true"]
+      [data-capped-table-scroll="true"]
     ):not(
       :is(
           [role="dialog"],

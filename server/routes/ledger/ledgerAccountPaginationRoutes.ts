@@ -5,35 +5,10 @@ import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { ledgerAccounts } from "@shared/schema";
 import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
-import { parsePositiveInt } from "../../lib/listPagination";
+import { parseListPagination, wantsListPagination } from "../../lib/listPagination";
 import { ledgerPostingLeafCondition } from "../../services/accounting/postableLedgerAccountPolicy";
 
-const DEFAULT_PAGE_SIZE = 100;
-const MAX_PAGE_SIZE = 250;
-
-function wantsStructuredPagination(req: Request): boolean {
-  return (
-    req.query.pagination === "1" ||
-    req.query.page !== undefined ||
-    req.query.limit !== undefined ||
-    req.query.pageSize !== undefined ||
-    req.query.offset !== undefined
-  );
-}
-
-function parsePagination(req: Request): {
-  page: number;
-  limit: number;
-  offset: number;
-} {
-  const limit = Math.min(MAX_PAGE_SIZE, parsePositiveInt(req.query.limit ?? req.query.pageSize, DEFAULT_PAGE_SIZE));
-  if (req.query.offset !== undefined) {
-    const offset = Math.max(0, Number.parseInt(String(req.query.offset), 10) || 0);
-    return { page: Math.floor(offset / limit) + 1, limit, offset };
-  }
-  const page = parsePositiveInt(req.query.page, 1);
-  return { page, limit, offset: (page - 1) * limit };
-}
+const PAGE_SIZES = { defaultPageSize: 100, maxPageSize: 250 };
 
 function applyPaginationHeaders(res: Response, total: number, page: number, limit: number, totalPages: number): void {
   res.setHeader("X-Total-Count", String(total));
@@ -47,7 +22,7 @@ export function registerLedgerAccountPaginationRoutes(app: Express): void {
   app.get("/api/ledger-accounts", requireAuth, async (req: Request, res: Response, next: NextFunction) => {
     // Forms and account pickers still rely on the complete legacy array. The
     // native route owns only explicit page requests until each selector is upgraded.
-    if (!wantsStructuredPagination(req)) return next();
+    if (!wantsListPagination(req.query)) return next();
 
     try {
       const sessionCompanyId = req.session.currentCompanyId;
@@ -73,7 +48,7 @@ export function registerLedgerAccountPaginationRoutes(app: Express): void {
 
       filterByAccountType(req, conditions, postingPicker);
 
-      const { page, limit, offset } = parsePagination(req);
+      const { page, limit, offset } = parseListPagination(req.query, PAGE_SIZES);
       const where = and(...conditions);
       const dataQuery = postingPicker
         ? db

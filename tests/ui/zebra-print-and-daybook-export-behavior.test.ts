@@ -9,44 +9,23 @@
  *   voucher entry (or one per voucher without entries), keeping native and
  *   historical base amounts apart and labelling legacy rows.
  */
-import {
-  getPrintMode,
-  getPrinterName,
-  isZebraMode,
-  listPrinters,
-  printRawZpl,
-  setPrintMode,
-  setPrinterName,
-} from "@/lib/zebraPrint";
 import { buildDetailedDaybookRows } from "@/lib/daybook-export";
 
-type Qz = {
-  api: { setSha256Type: ReturnType<typeof vi.fn> };
-  security: {
-    setCertificatePromise: ReturnType<typeof vi.fn>;
-    setSignatureAlgorithm: ReturnType<typeof vi.fn>;
-    setSignaturePromise: ReturnType<typeof vi.fn>;
-  };
-  websocket: {
-    isActive: ReturnType<typeof vi.fn>;
-    connect: ReturnType<typeof vi.fn>;
-    disconnect: ReturnType<typeof vi.fn>;
-  };
-  printers: { find: ReturnType<typeof vi.fn> };
-  configs: { create: ReturnType<typeof vi.fn> };
-  print: ReturnType<typeof vi.fn>;
-};
+type Qz = ReturnType<typeof fakeQz>;
 type QzWindow = Window & { qz?: Qz };
 
-function fakeQz(active = true): Qz {
+function fakeQz(active = true) {
   return {
-    // QZ 2.2 setup hooks, which the unsigned (legacy ZPL) connection also installs.
     api: { setSha256Type: vi.fn() },
-    security: { setCertificatePromise: vi.fn(), setSignatureAlgorithm: vi.fn(), setSignaturePromise: vi.fn() },
+    security: { setCertificatePromise: vi.fn(), setSignaturePromise: vi.fn() },
     websocket: {
       isActive: vi.fn(() => active),
-      connect: vi.fn(async () => undefined),
-      disconnect: vi.fn(async () => undefined),
+      connect: vi.fn(async () => {
+        active = true;
+      }),
+      disconnect: vi.fn(async () => {
+        active = false;
+      }),
     },
     printers: { find: vi.fn(async () => ["ZD420", "Office"]) },
     configs: { create: vi.fn((printer: string) => ({ printer })) },
@@ -69,7 +48,11 @@ function onScript(outcome: "load" | "empty" | "error", qz = fakeQz()) {
   return qz;
 }
 
-beforeEach(() => {
+// The module remembers the loaded library and its connection, so each test starts with a fresh copy.
+let zebra: typeof import("@/lib/zebraPrint");
+beforeEach(async () => {
+  vi.resetModules();
+  zebra = await import("@/lib/zebraPrint");
   localStorage.clear();
   delete (window as QzWindow).qz;
 });
@@ -81,16 +64,16 @@ afterEach(() => {
 
 describe("label print settings", () => {
   it("defaults to browser printing with no printer, and remembers both choices", () => {
-    expect(getPrintMode()).toBe("BROWSER");
-    expect(isZebraMode()).toBe(false);
-    expect(getPrinterName()).toBe("");
+    expect(zebra.getPrintMode()).toBe("BROWSER");
+    expect(zebra.isZebraMode()).toBe(false);
+    expect(zebra.getPrinterName()).toBe("");
 
-    setPrintMode("ZEBRA_RAW");
-    setPrinterName("ZD420");
+    zebra.setPrintMode("ZEBRA_RAW");
+    zebra.setPrinterName("ZD420");
 
-    expect(getPrintMode()).toBe("ZEBRA_RAW");
-    expect(isZebraMode()).toBe(true);
-    expect(getPrinterName()).toBe("ZD420");
+    expect(zebra.getPrintMode()).toBe("ZEBRA_RAW");
+    expect(zebra.isZebraMode()).toBe(true);
+    expect(zebra.getPrinterName()).toBe("ZD420");
   });
 });
 
@@ -98,14 +81,14 @@ describe("QZ Tray printing", () => {
   it("loads QZ Tray once, trusts it unsigned, and lists printers", async () => {
     const qz = onScript("load");
 
-    await expect(listPrinters()).resolves.toEqual(["ZD420", "Office"]);
+    await expect(zebra.listPrinters()).resolves.toEqual(["ZD420", "Office"]);
     expect(document.head.querySelector("script")?.getAttribute("src")).toBe(
       "https://cdn.jsdelivr.net/npm/qz-tray@2.2.5/qz-tray.min.js"
     );
-    expect(qz.security.setCertificatePromise).toHaveBeenCalledTimes(1);
+    expect(await qz.security.setCertificatePromise.mock.calls[0][0]()).toBe("");
     expect(await qz.security.setSignaturePromise.mock.calls[0][0]()).toBe("");
 
-    await listPrinters();
+    await zebra.listPrinters();
     expect(document.head.querySelectorAll("script")).toHaveLength(1);
   });
 
@@ -113,24 +96,37 @@ describe("QZ Tray printing", () => {
     ["the script cannot load", "error" as const, "QZ Tray library failed to load"],
     ["the library is missing after loading", "empty" as const, "QZ Tray library failed to load"],
   ])("fails clearly when %s", async (_label, outcome, message) => {
-    // The library loads once per page; start from a page that has not loaded it.
-    vi.resetModules();
-    const fresh = await import("@/lib/zebraPrint");
     onScript(outcome);
 
-    await expect(fresh.listPrinters()).rejects.toThrow(message);
+    await expect(zebra.listPrinters()).rejects.toThrow(message);
+  });
+
+  it("gives up on a script that never answers, and tries again next time", async () => {
+    vi.useFakeTimers();
+    try {
+      const failed = expect(zebra.listPrinters()).rejects.toThrow("QZ Tray library timed out");
+      await vi.advanceTimersByTimeAsync(8000);
+      await failed;
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(document.head.querySelector("script")).toBeNull();
+
+    onScript("load");
+    await expect(zebra.listPrinters()).resolves.toEqual(["ZD420", "Office"]);
   });
 
   it("connects a closed socket, and explains a connection failure", async () => {
     const qz = fakeQz(false);
     (window as QzWindow).qz = qz;
 
-    await listPrinters();
+    await zebra.listPrinters();
     expect(qz.websocket.connect).toHaveBeenCalledTimes(1);
 
+    await qz.websocket.disconnect();
     qz.websocket.connect.mockRejectedValueOnce(new Error("refused"));
-    await expect(listPrinters()).rejects.toThrow(
-      /Cannot connect to QZ Tray\. Check that QZ Tray is installed, running and trusted on this PC\. refused/
+    await expect(zebra.listPrinters()).rejects.toThrow(
+      /Check that QZ Tray is installed, running and trusted on this PC\. refused/
     );
   });
 
@@ -138,16 +134,17 @@ describe("QZ Tray printing", () => {
     const qz = fakeQz();
     (window as QzWindow).qz = qz;
 
-    await printRawZpl("^XA^XZ", "Office");
-    setPrinterName("ZD420");
-    await printRawZpl("^XA^FDx^XZ");
+    await zebra.printRawZpl("^XA^XZ", "Office");
+    zebra.setPrinterName("ZD420");
+    await zebra.printRawZpl("^XA^FDx^XZ");
 
     expect(qz.configs.create.mock.calls).toEqual([
       ["Office", { altPrinting: false }],
       ["ZD420", { altPrinting: false }],
     ]);
-    // The socket was already open: never reconnect it.
-    expect(qz.websocket.connect).not.toHaveBeenCalled();
+    // A socket this page did not open is replaced once, then kept for later labels.
+    expect(qz.websocket.disconnect).toHaveBeenCalledTimes(1);
+    expect(qz.websocket.connect).toHaveBeenCalledTimes(1);
     expect(qz.print).toHaveBeenLastCalledWith({ printer: "ZD420" }, [
       { type: "raw", format: "plain", data: "^XA^FDx^XZ" },
     ]);
@@ -157,7 +154,7 @@ describe("QZ Tray printing", () => {
     const qz = fakeQz();
     (window as QzWindow).qz = qz;
 
-    await expect(printRawZpl("^XA^XZ")).rejects.toThrow("No Zebra printer selected");
+    await expect(zebra.printRawZpl("^XA^XZ")).rejects.toThrow("No Zebra printer selected");
     expect(qz.print).not.toHaveBeenCalled();
   });
 });

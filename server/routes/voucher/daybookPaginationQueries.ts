@@ -10,7 +10,8 @@ import {
 } from "../../services/accounting/operationalCorrectionVisibility";
 import { operationalHistoricalSupplierExclusionSql } from "../../services/accounting/internalHistoricalSupplierRoutineVisibility";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
-import { parsePagination } from "./daybookPaginationRoutesHelpers";
+import { parseListPagination } from "../../lib/listPagination";
+import { PAGE_SIZES } from "./daybookPaginationRoutesHelpers";
 import {
   costCenterFilterId,
   posAssignedLocationIds,
@@ -20,7 +21,12 @@ import {
 import { escapeDaybookLikeLiteral } from "./daybookColumnFilterSql";
 import { daybookHistoricalOtwFilter, shouldHideDaybookHistoricalOtw } from "./daybookHistoricalOtwFilter";
 import { placeholder, type DaybookQueryInput } from "../../services/voucher/runDaybookChunkQuery";
-import { type DaybookRequestFilters, type DaybookScope, queryAmount, offlineDaybookRow } from "./daybookPaginationModels";
+import {
+  type DaybookRequestFilters,
+  type DaybookScope,
+  queryAmount,
+  offlineDaybookRow,
+} from "./daybookPaginationModels";
 export { type DaybookBind, type DaybookRequestFilters, type DaybookScope } from "./daybookPaginationModels";
 
 export { type DaybookQueryInput, runDaybookChunkQuery } from "../../services/voucher/runDaybookChunkQuery";
@@ -151,7 +157,7 @@ export async function applyDaybookScopeFilters(
 export async function runDaybookPageQuery(input: DaybookQueryInput) {
   const { req, res, companyId, values, baseCtes } = input;
   const order = input.direction === "ASC" ? "ASC" : "DESC";
-  const { page, limit, offset } = parsePagination(req);
+  const { page, limit, offset } = parseListPagination(req.query, PAGE_SIZES);
   const limitParam = placeholder(values.push(limit));
   const offsetParam = placeholder(values.push(offset));
   const headerOrder = input.headerOrder

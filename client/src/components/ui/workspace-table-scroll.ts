@@ -4,28 +4,20 @@ export function headerOffset(top: number, height: number, headerHeight: number) 
   return Math.max(0, Math.min(-top, height - headerHeight));
 }
 
-/** A capped overflow wrapper written directly around a table. */
-const CAPPED_TABLE_FRAME = ':is(.overflow-auto, .overflow-y-auto):is([class*="max-h-"], [style*="max-height"])';
-/** Anything capped at the shared workspace table height. */
-const WORKSPACE_TABLE_CAP = '[class*="max-h-(--workspace-table-max-height)"]';
-export const TABLE_FRAME_ATTRIBUTE = "data-workspace-table-frame";
+const CAPPED_SCROLLERS = [".overflow-auto", ".overflow-y-auto"]
+  .flatMap((scroller) => [`${scroller}[class*="max-h-"]`, `${scroller}[style*="max-height"]`])
+  .join(",");
+const SHARED_TABLE_CAP = "max-h-(--workspace-table-max-height)";
 
-function markFrame(frame: Element | null | undefined) {
-  if (frame && !frame.hasAttribute(TABLE_FRAME_ATTRIBUTE)) frame.setAttribute(TABLE_FRAME_ATTRIBUTE, "true");
-}
-
-/** Mark the elements the page-scroll stylesheet releases: capped wrappers whose
- * direct child is a table, and anything capped at the workspace table height.
- * Critical mobile CSS stays free of :has() (Firefox 110-120 is in the supported
- * baseline) and of class-string matches, so this replaces
- * `wrapper:has(> table, > [data-table-scroll-region])` and
- * `[class*="max-h-(--workspace-table-max-height)"]` there. */
-export function markTableFrames(page: ParentNode) {
-  for (const child of page.querySelectorAll<HTMLElement>("table, [data-table-scroll-region]")) {
-    const frame = child.parentElement;
-    if (frame?.matches(CAPPED_TABLE_FRAME)) markFrame(frame);
+/** Marks scrollers with the shared table cap, and capped ones whose direct child is a table, so mobile-viewport.css can lift the cap. */
+export function markCappedTableScrollers(page: ParentNode) {
+  for (const scroller of page.querySelectorAll<HTMLElement>(`${CAPPED_SCROLLERS},[class~="${SHARED_TABLE_CAP}"]`)) {
+    const holdsTable = Array.from(scroller.children).some((child) =>
+      child.matches("table, [data-table-scroll-region]")
+    );
+    if (holdsTable || scroller.classList.contains(SHARED_TABLE_CAP)) scroller.dataset.cappedTableScroll = "true";
+    else delete scroller.dataset.cappedTableScroll;
   }
-  for (const capped of page.querySelectorAll(WORKSPACE_TABLE_CAP)) markFrame(capped);
 }
 
 export function bindWorkspaceHeaders(page: HTMLElement) {
@@ -33,15 +25,8 @@ export function bindWorkspaceHeaders(page: HTMLElement) {
   if (!main) return;
 
   let frame: number | undefined;
-  // Tables mount and grow the page after the route renders, which the resize
-  // observer reports; scrolling alone never adds a table.
-  let remark = true;
   const update = () => {
     frame = undefined;
-    if (remark) {
-      remark = false;
-      markTableFrames(page);
-    }
     const top = main.getBoundingClientRect().top + main.clientTop;
     const updates: { head: HTMLElement; offset: number }[] = [];
     for (const head of page.querySelectorAll<HTMLElement>("thead.sticky.top-0")) {
@@ -60,20 +45,24 @@ export function bindWorkspaceHeaders(page: HTMLElement) {
   const schedule = () => {
     if (frame === undefined) frame = requestAnimationFrame(update);
   };
-  const scheduleMark = () => {
-    remark = true;
+  const resized = () => {
+    markCappedTableScrollers(page);
     schedule();
   };
-  const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(scheduleMark);
+  markCappedTableScrollers(page);
+  const contents = new MutationObserver(resized);
+  contents.observe(page, { childList: true, subtree: true });
+  const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(resized);
   observer?.observe(page);
   observer?.observe(main);
   main.addEventListener("scroll", schedule, { passive: true });
-  window.addEventListener("resize", scheduleMark);
+  window.addEventListener("resize", schedule);
   schedule();
   return () => {
+    contents.disconnect();
     observer?.disconnect();
     main.removeEventListener("scroll", schedule);
-    window.removeEventListener("resize", scheduleMark);
+    window.removeEventListener("resize", schedule);
     if (frame !== undefined) cancelAnimationFrame(frame);
   };
 }

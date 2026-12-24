@@ -201,12 +201,6 @@ export const API = {
   userPresence: {
     globalSummary: resource("/api/user-presence?view=global-summary"),
   },
-  baleLabelPrints: {
-    root: resource("/api/bale-label-prints"),
-  },
-  barcodes: {
-    image: resource("/api/barcode"),
-  },
   pendingBarcodes: {
     root: resource("/api/pending-barcodes"),
   },
@@ -315,7 +309,6 @@ export const API = {
     customerOrders: resource("/api/factory/customer-orders"),
     customerProformaLines: resource("/api/factory/customer-proforma-lines"),
     customers: list("/api/factory/customers"),
-    customerLogos: resource("/api/factory/customer-logos"),
     daybook: resource("/api/factory/daybook"),
     employeeAttendance: resource("/api/factory/employee-attendance"),
     employees: list("/api/factory/employees"),
@@ -326,7 +319,6 @@ export const API = {
     monthlyProductionMatrixBales: resource("/api/factory/monthly-production-matrix/bales"),
     myAccess: endpoint<FactoryMyAccess>()("/api/factory/my-access"),
     intelligenceSuite: resource("/api/factory/intelligence-suite"),
-    labelDesignColors: resource("/api/factory/label-design-colors"),
     payrolls: resource("/api/factory/payrolls"),
     posSales: resource("/api/factory/pos/sales"),
     productionTargetBonusCategoryRates: resource("/api/factory/production-target-bonuses/category-rates"),

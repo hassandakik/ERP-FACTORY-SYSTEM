@@ -1,3 +1,4 @@
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { getPriorityScanLetter } from "@shared/priorityScanColors";
 import {
   escapePriorityText,
@@ -7,12 +8,12 @@ import {
   validatePriorityLabelColor,
   type LabelData,
 } from "./labelHtmlHelpers";
-import { API } from "@/lib/api/endpoints";
 
 /** Display-only branding; never used to derive a bale or Priority Scan identity. */
 export interface BaleLabelBranding {
   category: string;
-  colorHex: string;
+  /** Missing on a brand that has no color yet; the panel is then white. */
+  colorHex?: string;
   artworkUrl?: string;
 }
 
@@ -27,9 +28,8 @@ export const BRANDED_LABEL_DIMENSIONS = {
   A5: { width: "148mm", height: "210mm", ratio: "148 / 420" },
 } as const;
 
-function safeBrandColor(hex: string | null | undefined): string {
-  // The color comes from saved branding; a missing one is as unusable as a malformed one.
-  const value = typeof hex === "string" ? hex.trim() : "";
+function safeBrandColor(hex: string | undefined): string {
+  const value = (hex ?? "").trim();
   if (/^#[0-9a-f]{6}$/i.test(value)) return value;
   if (/^#[0-9a-f]{3}$/i.test(value)) {
     return (
@@ -101,7 +101,7 @@ function nameMarkup(label: LabelData, nameOnly = false): string {
 function renderLabel(entry: BrandedLabelEntry, format: BrandedLabelFormat, showBrand = true) {
   const { label, branding } = entry;
   const priority = priorityMark(label, format);
-  const image = label.barcodeDataUrl || API.barcodes.image.path + "/" + encodeURIComponent(label.referenceNumber);
+  const image = label.barcodeDataUrl || erpEndpoints.barcode(label.referenceNumber);
   const sticker = format === "sticker";
   return (
     '<article class="branded-label ' +

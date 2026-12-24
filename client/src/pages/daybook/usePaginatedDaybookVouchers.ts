@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useDebounce } from "@/hooks/use-debounce";
 import {
   canonicalApiUrl,
   frontendQueryPolicies,
@@ -52,7 +52,7 @@ export interface PaginatedVoucherResponse {
 }
 
 export function usePaginatedDaybookVouchers(options: UsePaginatedDaybookVouchersOptions) {
-  const debouncedSearch = useDebouncedValue(options.filters.searchQuery, 250);
+  const debouncedSearch = useDebounce(options.filters.searchQuery, 250);
   const queryParams = useMemo<QueryParams>(
     () => ({
       profile: "page",

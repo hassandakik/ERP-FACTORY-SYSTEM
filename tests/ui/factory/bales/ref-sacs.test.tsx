@@ -202,8 +202,6 @@ describe("REF SAC labels", () => {
   /** A real, empty window for the print pop-up, whose images decode as told. */
   function popup(width: number) {
     const frame = document.body.appendChild(document.createElement("iframe"));
-    // Stands in for a separate pop-up window; titled so the page's axe scan accepts it.
-    frame.title = "Print pop-up";
     const win = frame.contentWindow as Window & typeof globalThis;
     Object.defineProperties(win.HTMLImageElement.prototype, {
       decode: { value: () => Promise.resolve(), configurable: true },
@@ -285,14 +283,9 @@ describe("REF SAC labels", () => {
   it("sends stickers to a Zebra printer and warns before a retry", async () => {
     const print = vi.fn().mockRejectedValueOnce(new Error("Printer offline.")).mockResolvedValue(undefined);
     vi.stubGlobal("qz", {
-      // QZ 2.2 setup hooks the unsigned (legacy ZPL) connection also installs.
-      api: { setSha256Type: () => undefined },
-      security: {
-        setCertificatePromise: () => undefined,
-        setSignatureAlgorithm: () => undefined,
-        setSignaturePromise: () => undefined,
-      },
-      websocket: { isActive: () => true, disconnect: async () => undefined },
+      api: { setSha256Type: vi.fn() },
+      security: { setCertificatePromise: vi.fn(), setSignaturePromise: vi.fn() },
+      websocket: { isActive: () => true, disconnect: vi.fn().mockResolvedValue(undefined) },
       configs: { create: (name: string) => name },
       print,
     });

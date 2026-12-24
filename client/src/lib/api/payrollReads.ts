@@ -4,11 +4,8 @@
  * moving them onto the shared `apiGet` pipeline is a separate change because
  * that pipeline adds headers and throws on 401.
  */
+import { isRecord } from "@shared/typeGuards";
 import { readCompleteHistory } from "@/lib/readCompleteHistory";
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
 
 /** Posting accounts (account groups excluded) for one company. */
 export async function fetchLedgerPickerAccounts<T>(companyId: number): Promise<T[]> {

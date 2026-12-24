@@ -225,7 +225,7 @@ export function printLabelPdf(
   printer: string,
   format: PixelPrintFormat,
   pdf: string,
-  beforeSend: () => void = () => undefined
+  beforeSend?: () => void
 ): Promise<void> {
   return withQz(true, async (qz) => {
     const size = LABEL_PRINT_MM[format];
@@ -242,7 +242,7 @@ export function printLabelPdf(
     });
     allowedPdf = { printer, data: pdf };
     try {
-      beforeSend();
+      beforeSend?.();
       await qzDeadline(
         qz.print(config, [{ type: "pixel", format: "pdf", flavor: "base64", data: pdf }]),
         60_000,

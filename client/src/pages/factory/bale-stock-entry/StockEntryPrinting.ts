@@ -1,3 +1,4 @@
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { routeBaleLabelJobs } from "@/lib/baleLabelPrinterRouting";
 import { requiresColorLabelPrinting } from "@/lib/labelPrintBranding";
 import { getErrorDetails } from "@shared/errorUtils";
@@ -14,7 +15,6 @@ import { isZebraMode, printRawZpl } from "@/lib/zebraPrint";
 import { buildZplBatch } from "@/lib/zplBuilder";
 import type { FactoryBaleProduct } from "@shared/schema";
 import type { useToast } from "@/hooks/use-toast";
-import { API } from "@/lib/api/endpoints";
 
 interface PrintBale {
   id: number;
@@ -130,7 +130,7 @@ export const printLabels = async (
         approxWeightKg: bale.weightKg || "0",
         productName: bale.productName || "",
         ...(defaultLogo ? { defaultLogo } : {}),
-        ...(logoId ? { customerLogoUrl: `${API.factory.customerLogos.path}/${logoId}/image` } : {}),
+        ...(logoId ? { customerLogoUrl: erpEndpoints.customerLogoImage(logoId) } : {}),
         ...(assignment
           ? {
               priorityColor: assignment.color,

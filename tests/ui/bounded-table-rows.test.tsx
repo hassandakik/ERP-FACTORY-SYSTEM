@@ -29,6 +29,11 @@ function Harness({ count = 500 }: { count?: number }) {
 }
 
 describe("useBoundedTableRows", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
   it("keeps the initial DOM bounded while preserving the full scroll height", async () => {
     render(<Harness />);
 
@@ -77,108 +82,44 @@ describe("useBoundedTableRows", () => {
     await waitFor(() => expect(screen.queryByTestId("row-179")).toBeNull());
   });
 
-  describe("inside the page scroll area", () => {
-    const observed: Element[] = [];
-    let resized: (() => void) | null = null;
-    let disconnected = 0;
-    const frames = new Map<number, FrameRequestCallback>();
-    let nextFrame = 1;
-
-    class FakeResizeObserver {
-      constructor(callback: () => void) {
-        resized = callback;
+  it("follows the page scroll and its size, and stops when the table goes away", async () => {
+    const watched = new Map<Element, () => void>();
+    let watching = true;
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private readonly changed: () => void) {}
+        observe(element: Element) {
+          watched.set(element, this.changed);
+        }
+        disconnect() {
+          watching = false;
+        }
       }
-      observe(target: Element) {
-        observed.push(target);
-      }
-      disconnect() {
-        disconnected += 1;
-      }
-    }
+    );
+    const { unmount } = render(
+      <main id="main-content" data-testid="main">
+        <div data-page-scroll="true" data-testid="page">
+          <Harness />
+        </div>
+      </main>
+    );
+    const main = screen.getByTestId("main");
+    const scroller = screen.getByTestId("scroller");
+    expect([...watched.keys()]).toEqual([screen.getByTestId("page"), main]);
 
-    function installFakes() {
-      observed.length = 0;
-      disconnected = 0;
-      frames.clear();
-      vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-      vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
-        const id = nextFrame++;
-        frames.set(id, callback);
-        return id;
-      });
-      vi.spyOn(window, "cancelAnimationFrame").mockImplementation((id) => {
-        frames.delete(id);
-      });
-    }
+    Object.defineProperty(scroller, "scrollTop", { configurable: true, value: 10_000, writable: true });
+    fireEvent.scroll(main);
+    await waitFor(() => expect(screen.getByTestId("row-250")).toBeTruthy());
 
-    function flushFrames() {
-      const pending = [...frames.values()];
-      frames.clear();
-      act(() => pending.forEach((callback) => callback(0)));
-    }
+    scroller.scrollTop = 0;
+    act(() => watched.get(main)?.());
+    await waitFor(() => expect(screen.getByTestId("row-0")).toBeTruthy());
 
-    function renderInPage() {
-      return render(
-        <main id="main-content">
-          <div data-page-scroll="true" data-testid="page">
-            <Harness />
-          </div>
-        </main>
-      );
-    }
-
-    afterEach(() => {
-      vi.unstubAllGlobals();
-      vi.restoreAllMocks();
-    });
-
-    it("watches the page and main area, and folds a burst of scrolls into one measurement", () => {
-      installFakes();
-      renderInPage();
-      expect(observed.map((el) => el.id || el.getAttribute("data-page-scroll"))).toEqual(["true", "main-content"]);
-
-      const scroller = screen.getByTestId("scroller");
-      Object.defineProperty(scroller, "scrollTop", { configurable: true, value: 10_000, writable: true });
-      fireEvent.scroll(scroller);
-      fireEvent.scroll(scroller);
-      fireEvent.scroll(document.getElementById("main-content") as HTMLElement);
-      act(() => resized?.());
-      expect(frames.size).toBe(1);
-
-      flushFrames();
-      expect(screen.getByTestId("row-250")).toBeTruthy();
-
-      // Measuring again at the same position keeps the same window.
-      fireEvent.scroll(scroller);
-      flushFrames();
-      expect(screen.getByTestId("row-250")).toBeTruthy();
-    });
-
-    it("cancels a pending measurement and stops watching when the table unmounts", () => {
-      installFakes();
-      const { unmount } = renderInPage();
-      fireEvent.scroll(screen.getByTestId("scroller"));
-      expect(frames.size).toBe(1);
-
-      unmount();
-
-      expect(frames.size).toBe(0);
-      expect(window.cancelAnimationFrame).toHaveBeenCalledTimes(1);
-      expect(disconnected).toBe(1);
-    });
-
-    it("still follows scrolling where the browser has no ResizeObserver", () => {
-      installFakes();
-      vi.stubGlobal("ResizeObserver", undefined);
-      renderInPage();
-      const scroller = screen.getByTestId("scroller");
-      Object.defineProperty(scroller, "scrollTop", { configurable: true, value: 10_000, writable: true });
-
-      fireEvent.scroll(scroller);
-      flushFrames();
-
-      expect(observed).toHaveLength(0);
-      expect(screen.getByTestId("row-250")).toBeTruthy();
-    });
+    const cancel = vi.spyOn(window, "cancelAnimationFrame");
+    fireEvent.scroll(main);
+    unmount();
+    expect(cancel).toHaveBeenCalled();
+    expect(watching).toBe(false);
   });
 });

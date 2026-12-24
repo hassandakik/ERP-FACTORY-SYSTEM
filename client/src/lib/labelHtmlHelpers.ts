@@ -1,7 +1,7 @@
 // Extracted from ./labelHtml.ts
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { labelBannerCompanyScope } from "./labelBannerCompanyState";
 import { getPriorityScanLetter, getPriorityScanLetterInk } from "@shared/priorityScanColors";
-import { API } from "@/lib/api/endpoints";
 
 export function formatLabelNum(val: string | number): string {
   const n = typeof val === "string" ? parseFloat(val) : val;
@@ -248,7 +248,7 @@ export function getLabelDesignSlot(slug: string): LabelDesignSlot | undefined {
 }
 
 async function refreshLabelDesignSlots(scope: ReturnType<typeof labelBannerCompanyScope>): Promise<void> {
-  const response = await fetch(API.factory.labelDesignColors.path, { credentials: "include" });
+  const response = await fetch(erpEndpoints.labelDesignColors, { credentials: "include" });
   if (!response.ok) throw new Error("Could not load label branding. Please retry printing.");
   const rows: unknown = await response.json();
   if (!Array.isArray(rows) || scope !== labelBannerCompanyScope()) {
