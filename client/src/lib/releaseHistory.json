@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.44.1",
+    "date": "2026-12-24",
+    "changes": [
+      "Broker visual statement and linked supplier totals no longer count freight you paid yourself as owed to the supplier. They now match the supplier balance."
+    ]
+  },
+  {
     "version": "3.44.0",
     "date": "2026-12-24",
     "changes": [

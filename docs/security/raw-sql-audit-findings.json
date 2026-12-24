@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 10469,
+    "scannedFiles": 10475,
     "perRoot": {
-      "server": 5292,
+      "server": 5296,
       "shared": 367,
       "scripts": 404,
       "migrations": 206,
-      "tests": 4197
+      "tests": 4199
     },
     "totalSites": 1639,
     "byCategory": {
@@ -16412,7 +16412,7 @@
       "findingId": "RSQL-0741",
       "id": "245d5423a36778f923ea",
       "path": "server/services/factory-intelligence/baleSql.ts",
-      "line": 87,
+      "line": 95,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "baleCte",
