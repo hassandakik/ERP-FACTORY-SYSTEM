@@ -247,7 +247,6 @@ html.dark .seasonal-atmosphere-gift {
   animation: christmas-star-glow 7s ease-in-out infinite alternate;
 }
 
-
 /* Reserve a row inside the live header. Keep every animated layer clipped to it. */
 @media screen {
   :is([data-slot="app-top-bar"], [data-slot="pos-top-bar"]):has(> .christmas-sky) {
@@ -263,10 +262,10 @@ html.dark .seasonal-atmosphere-gift {
   }
 }
 .christmas-sky {
-  --horizon: #effafa;
-  --pine: #599c98;
-  --lamp: #ba3250;
-  --star: #fff8c5;
+  --horizon: var(--christmas-effafa);
+  --pine: var(--christmas-599c98);
+  --lamp: var(--christmas-ba3250);
+  --star: var(--christmas-fff8c5);
   position: absolute;
   inset: 0 0 auto;
   height: 40px;
@@ -274,19 +273,32 @@ html.dark .seasonal-atmosphere-gift {
   overflow: hidden;
   container-type: inline-size;
   pointer-events: none;
-  background: radial-gradient(circle at 72% 18px, #fffde0 7px, #ffeba877 8px, transparent 45px),
-    linear-gradient(175deg, #99d9ec, #deeffc 58%, #ffe5c3);
+  background:
+    radial-gradient(
+      circle at 72% 18px,
+      var(--christmas-fffde0) 7px,
+      var(--christmas-ffeba8-a467) 8px,
+      transparent 45px
+    ),
+    linear-gradient(175deg, var(--christmas-99d9ec), var(--christmas-deeffc) 58%, var(--christmas-ffe5c3));
 }
 .dark .christmas-sky {
-  --horizon: #6793ae;
-  --pine: #13424b;
-  --lamp: #ff7876;
-  --star: #ffe18c;
-  background: radial-gradient(circle at 72% 18px, #fff8da 7px, #ffd78a44 8px, transparent 38px),
-    radial-gradient(ellipse at 35% 110%, #278783, transparent 50%),
-    linear-gradient(115deg, #0b203e, #223962 60%, #482d56);
+  --horizon: var(--christmas-6793ae);
+  --pine: var(--christmas-13424b);
+  --lamp: var(--christmas-ff7876);
+  --star: var(--christmas-ffe18c);
+  background:
+    radial-gradient(
+      circle at 72% 18px,
+      var(--christmas-fff8da) 7px,
+      var(--christmas-ffd78a-a267) 8px,
+      transparent 38px
+    ),
+    radial-gradient(ellipse at 35% 110%, var(--christmas-278783), transparent 50%),
+    linear-gradient(115deg, var(--christmas-0b203e), var(--christmas-223962) 60%, var(--christmas-482d56));
 }
-.christmas-sky::before, .christmas-sky::after {
+.christmas-sky::before,
+.christmas-sky::after {
   content: "";
   position: absolute;
   inset: auto 0 0;
@@ -298,17 +310,21 @@ html.dark .seasonal-atmosphere-gift {
   height: 6px;
   background: radial-gradient(ellipse at 50% 110%, var(--horizon) 65%, transparent 68%) 0 0 / 110px 100%;
 }
-.christmas-sky .seasonal-atmosphere, .christmas-sky [data-global-snowfall] {
+.christmas-sky .seasonal-atmosphere,
+.christmas-sky [data-global-snowfall] {
   position: absolute;
   inset: 0;
   z-index: 1;
 }
 .christmas-sky .seasonal-atmosphere-sprig,
 .christmas-sky .seasonal-atmosphere-flurry,
-.christmas-sky .seasonal-garland-band > * { display: none; }
+.christmas-sky .seasonal-garland-band > * {
+  display: none;
+}
 .christmas-sky .seasonal-garland-band {
   height: 8px;
-  background: radial-gradient(circle at 8px 3px, var(--lamp) 2px, transparent 2.7px) 0 0 / 62px 8px,
+  background:
+    radial-gradient(circle at 8px 3px, var(--lamp) 2px, transparent 2.7px) 0 0 / 62px 8px,
     radial-gradient(circle at 39px 3px, var(--star) 2px, transparent 2.7px) 0 0 / 62px 8px;
   filter: drop-shadow(0 1px 3px var(--star));
 }
@@ -327,17 +343,25 @@ html.dark .seasonal-atmosphere-gift {
   left: 100%;
   top: 52%;
   --santa-flight-distance: calc(100cqw + 170px);
-  filter: saturate(1.35) drop-shadow(0 2px 2px #11294855);
+  filter: saturate(1.35) drop-shadow(0 2px 2px var(--christmas-112948-a333));
 }
-.christmas-flight-path svg { animation: sleigh-lift 2.8s ease-in-out infinite alternate; }
-@keyframes sleigh-lift { to { transform: translateY(-2px) rotate(-2deg); } }
+.christmas-flight-path svg {
+  animation: sleigh-lift 2.8s ease-in-out infinite alternate;
+}
+@keyframes sleigh-lift {
+  to {
+    transform: translateY(-2px) rotate(-2deg);
+  }
+}
 .christmas-sky .christmas-sleigh-flight::before {
   width: 56px;
   height: 14px;
   background: radial-gradient(circle, var(--star) 1px, transparent 2px) 0 0 / 13px 9px;
   transform: rotate(8deg);
 }
-.christmas-sky .christmas-sleigh-flight::after { display: none; }
+.christmas-sky .christmas-sleigh-flight::after {
+  display: none;
+}
 html .christmas-sky .christmas-ambient-corner {
   position: absolute;
   inset: 0 auto auto 6px;
@@ -349,19 +373,24 @@ html .christmas-sky .christmas-ambient-corner {
   inset: auto auto 0 0;
   width: 142px;
   height: 115px;
-  transform: scale(.34);
+  transform: scale(0.34);
   transform-origin: bottom left;
 }
-.christmas-sky .christmas-ambient-control { top: 6px; }
+.christmas-sky .christmas-ambient-control {
+  top: 6px;
+}
 .christmas-sky .christmas-countdown-chip {
   inset: 9px 8px auto auto;
   min-height: 23px;
   border-radius: 20px;
-  background: #fffaf0;
-  color: #842039;
+  background: var(--christmas-fffaf0);
+  color: var(--christmas-842039);
   z-index: 3;
 }
-.dark .christmas-sky .christmas-countdown-chip { background: #54213c; color: #ffe8af; }
+.dark .christmas-sky .christmas-countdown-chip {
+  background: var(--christmas-54213c);
+  color: var(--christmas-ffe8af);
+}
 .christmas-sky .christmas-gift-surprise {
   position: absolute;
   pointer-events: auto;
@@ -369,10 +398,17 @@ html .christmas-sky .christmas-ambient-corner {
   width: 29px;
   height: 29px;
   border-radius: 9px;
-  animation: christmas-gift-arrive .4s ease-out both;
+  animation: christmas-gift-arrive 0.4s ease-out both;
 }
-.christmas-sky .christmas-gift-surprise > svg:first-child { width: 18px; height: 18px; }
-.christmas-sky .christmas-gift-sparkle { top: -5px; right: -5px; width: 12px; }
+.christmas-sky .christmas-gift-surprise > svg:first-child {
+  width: 18px;
+  height: 18px;
+}
+.christmas-sky .christmas-gift-sparkle {
+  top: -5px;
+  right: -5px;
+  width: 12px;
+}
 .christmas-sky .christmas-gift-message {
   position: absolute;
   inset: 4px 6px auto auto;
@@ -381,13 +417,27 @@ html .christmas-sky .christmas-ambient-corner {
   line-height: 18px;
   font-size: 11px;
 }
-.christmas-sky:has(.christmas-gift-message) :is(.christmas-countdown-chip,.christmas-flight-path) { visibility: hidden; }
+.christmas-sky:has(.christmas-gift-message) :is(.christmas-countdown-chip, .christmas-flight-path) {
+  visibility: hidden;
+}
 @media (max-width: 1050px) {
-  .christmas-flight-path { left: 0; }
+  .christmas-flight-path {
+    left: 0;
+  }
 }
 @container (max-width: 440px) {
-  .christmas-sky .christmas-countdown-chip { display: none; }
-  .christmas-sky .christmas-gift-surprise { right: 10px; }
-  .christmas-flight-path { right: 48px; }
+  .christmas-sky .christmas-countdown-chip {
+    display: none;
+  }
+  .christmas-sky .christmas-gift-surprise {
+    right: 10px;
+  }
+  .christmas-flight-path {
+    right: 48px;
+  }
 }
-@media print { .christmas-sky { display: none; } }
+@media print {
+  .christmas-sky {
+    display: none;
+  }
+}

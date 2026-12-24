@@ -158,10 +158,12 @@ describe("before anything is configured", () => {
     expect(report.tables.map((table) => table.id)).not.toContain("week");
   });
 
-  it("names the breakdowns nobody records instead of showing them", async () => {
+  it("leaves worker and machine breakdowns out of expected against actual", async () => {
     const report = await read("expected-actual", MARCH);
-    expect(report.notRecorded).toContain("machine");
-    expect(report.tables.map((table) => table.id)).not.toContain("machine");
+    const tables = report.tables.map((table) => table.id);
+    expect(tables).toContain("item");
+    expect(tables).not.toContain("worker");
+    expect(tables).not.toContain("machine");
   });
 
   it("plans for every company the reader can open, and for none they cannot", async () => {

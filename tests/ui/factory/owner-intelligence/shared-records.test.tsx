@@ -1,7 +1,8 @@
 /** Records the whole company shares: analytical targets, physical counts and stock reviews. */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import { observationSchema, stockReviewSchema, targetSchema } from "@shared/factoryIntelligence/requests";
+import { TargetsPanel } from "@/pages/factory/owner-intelligence/TargetsPanel";
 import { respond } from "../../pageHarness";
 import {
   asked,
@@ -17,7 +18,9 @@ import {
   type FeatureOptions,
 } from "./intelligenceWorld";
 
+// The Expected vs Actual page no longer shows this panel; saved targets still count in its report.
 describe("analytical targets", () => {
+  const onSaved = vi.fn();
   const TARGETS = `${SUITE}/expected-actual/targets`;
   const target = (id: number, changes = {}) => ({
     id,
@@ -38,7 +41,7 @@ describe("analytical targets", () => {
     ];
     const lists = { item: [{ value: "A1", label: "Shirt mix (A1)" }], worker: [{ value: "7", label: "Press Worker" }] };
     return openFeature("expected-actual", {
-      report: reportOf("expected-actual", {}),
+      content: <TargetsPanel today="2026-03-31" onSaved={onSaved} />,
       ...options,
       api: (api) => {
         api.get(TARGETS, () => ({ targets, options: { ...lists, machine: null } }));
@@ -76,7 +79,7 @@ describe("analytical targets", () => {
     ]);
   });
 
-  it("adds a target for an item and calculates the report again", async () => {
+  it("adds a target for an item and asks for the report again", async () => {
     const page = open();
     const form = await panel();
     const add = await within(form).findByRole("button", { name: "Add target" });
@@ -102,7 +105,7 @@ describe("analytical targets", () => {
     });
     expect(await within(form).findByText("Item: Shirt mix (A1)")).toBeInTheDocument();
     expect(within(form).getByLabelText(/^Target weight/)).toHaveValue("");
-    await waitFor(() => expect(asked(page, "expected-actual/report").at(-1)).toEqual({ period: "today", fresh: "1" }));
+    expect(onSaved).toHaveBeenCalledTimes(1);
   });
 
   it("deletes a target after confirmation", async () => {
