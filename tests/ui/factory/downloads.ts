@@ -69,6 +69,8 @@ export function capturePrints(blocked = false): string[] {
   vi.spyOn(window, "open").mockImplementation(() => {
     if (blocked) return null;
     const frame = document.createElement("iframe");
+    // Stands in for a separate pop-up window; titled so the page's axe scan accepts it.
+    frame.title = "Print pop-up";
     document.body.append(frame);
     const target = frame.contentWindow;
     if (!target) return null;
