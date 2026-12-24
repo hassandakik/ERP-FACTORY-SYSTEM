@@ -1,6 +1,6 @@
 import { displayAmount, historicalResponse, datedBankResponse } from "./accountBalanceResponses";
 import type { Express, RequestHandler } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import Decimal from "decimal.js";
@@ -143,7 +143,7 @@ export function registerAccountCurrencyRoutes(app: Express) {
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       return res.json(await getCashBankRevaluation(companyId));
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 
@@ -203,7 +203,7 @@ export function registerAccountCurrencyRoutes(app: Express) {
       };
       return await calculateBookBalance();
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 
@@ -243,7 +243,7 @@ export function registerAccountCurrencyRoutes(app: Express) {
         })
       );
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 }

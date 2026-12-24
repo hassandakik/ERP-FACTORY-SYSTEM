@@ -3,7 +3,7 @@ import type { Express, Request, Response } from "express";
 import { companyIdFor, positiveInt } from "./container-plan-request";
 import { pool } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { buildContainerPlannerPreview, MAX_CONTAINER_CAPACITY } from "@shared/containerPlanner";
 import { loadContainerPlannerSource } from "./container-planner-source";
@@ -60,7 +60,7 @@ export function registerV5ContainerPlanCrudRoutes(app: Express) {
       return res.json({ plans: result.rows });
     } catch (error: unknown) {
       logger.error("[V5] container planner list error", { error });
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 
@@ -76,7 +76,7 @@ export function registerV5ContainerPlanCrudRoutes(app: Express) {
       return res.json({ plan });
     } catch (error: unknown) {
       logger.error("[V5] container planner detail error", { error });
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 
@@ -177,7 +177,7 @@ export function registerV5ContainerPlanCrudRoutes(app: Express) {
       } catch (error: unknown) {
         await client.query("ROLLBACK").catch(() => undefined);
         logger.error("[V5] container planner create error", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       } finally {
         client.release();
       }

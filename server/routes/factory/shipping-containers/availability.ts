@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { factoryShippingAvailability, insertFactoryShippingAvailabilitySchema } from "@shared/schema";
@@ -31,7 +31,7 @@ export function registerShippingAvailabilityRoutes(app: Express) {
         .orderBy(desc(factoryShippingAvailability.date));
       res.json(rows);
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
   app.post(
@@ -48,7 +48,7 @@ export function registerShippingAvailabilityRoutes(app: Express) {
         const [row] = await db.insert(factoryShippingAvailability).values(parsed.data).returning();
         res.json(row);
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -89,7 +89,7 @@ export function registerShippingAvailabilityRoutes(app: Express) {
         if (isArchived !== undefined) {
           // validateRequest has already required a boolean.
           updates.isArchived = isArchived;
-          const resolveArchived = () => isArchived ? new Date() : null;
+          const resolveArchived = () => (isArchived ? new Date() : null);
           updates.archivedAt = resolveArchived();
         }
         if (Object.keys(updates).length === 0) return res.status(400).json({ message: "No fields to update" });
@@ -101,7 +101,7 @@ export function registerShippingAvailabilityRoutes(app: Express) {
         if (!row) return res.status(404).json({ message: "Not found" });
         res.json(row);
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -119,7 +119,7 @@ export function registerShippingAvailabilityRoutes(app: Express) {
           .where(and(eq(factoryShippingAvailability.id, id), eq(factoryShippingAvailability.companyId, companyId)));
         res.json({ ok: true });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );

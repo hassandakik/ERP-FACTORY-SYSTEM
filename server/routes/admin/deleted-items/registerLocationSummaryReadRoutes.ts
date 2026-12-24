@@ -1,7 +1,7 @@
 // Extracted from ./location-summary.ts
 import type { Express } from "express";
 import { getClientDate } from "../../../lib/dateUtils";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -282,7 +282,7 @@ export function registerLocationSummaryReadRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Location summary error:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

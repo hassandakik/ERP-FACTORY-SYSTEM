@@ -1,6 +1,6 @@
 // Extracted from ./passkeyRoutes.ts
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { generateRegistrationOptions, verifyRegistrationResponse } from "@simplewebauthn/server";
 import { isoBase64URL } from "@simplewebauthn/server/helpers";
 import { db } from "../../db";
@@ -80,7 +80,7 @@ export function registerPasskeyRegistrationRoutes(app: Express) {
         req.session.passkeyChallenge = options.challenge;
         res.json(options);
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -115,7 +115,7 @@ export function registerPasskeyRegistrationRoutes(app: Express) {
 
         res.json({ verified: true });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

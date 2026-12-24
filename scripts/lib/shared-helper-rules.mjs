@@ -50,7 +50,7 @@ export const SHARED_HELPER_RULES = [
     roots: ["server"],
     homes: ["server/lib/dateUtils.ts"],
     pattern: UTC_TODAY,
-    use: "getClientDate(req) or getCompanyBusinessDate(timezone) from server/lib/dateUtils.ts",
+    use: "getClientDate(req), getCompanyBusinessDate(timezone) or utcToday() from server/lib/dateUtils.ts",
   },
   {
     id: "money-helper",

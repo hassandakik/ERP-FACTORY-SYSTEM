@@ -1,7 +1,7 @@
 // Extracted from ./statsDataRoutes.ts
 import type { Express } from "express";
 import { registerSupplierProfitReconciliationRoutes } from "./supplierProfitReconciliationRoutes";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import {
   divideInventoryValues,
@@ -85,7 +85,7 @@ export function registerStatsMonthlyDataRoutes(app: Express) {
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       res.json(await getMonthlyData(companyId));
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -95,7 +95,7 @@ export function registerStatsMonthlyDataRoutes(app: Express) {
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       res.json(await getStockSummary(companyId));
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -123,7 +123,7 @@ export function registerStatsMonthlyDataRoutes(app: Express) {
       }
       res.json(await getExpenseBreakdown(companyId, range));
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

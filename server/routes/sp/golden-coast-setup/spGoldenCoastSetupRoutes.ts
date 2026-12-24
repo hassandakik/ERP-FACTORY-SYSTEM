@@ -3,7 +3,7 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import { ledgerAccounts } from "@shared/schema";
 import { requireAuth, requireRole } from "../../../auth";
 import { db } from "../../../db";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { privilegedMutationRateLimit, privilegedReadRateLimit } from "../../../middleware/privilegedEndpointSecurity";
 import {
@@ -224,7 +224,7 @@ async function handleGoldenCoastSetup(req: Request, res: Response): Promise<void
       return;
     }
     logger.error("Golden Coast account setup failed", { error });
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 
@@ -258,7 +258,7 @@ async function handleGoldenCoastSetupStatus(req: Request, res: Response): Promis
       return;
     }
     logger.error("Golden Coast setup status failed", { error });
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 

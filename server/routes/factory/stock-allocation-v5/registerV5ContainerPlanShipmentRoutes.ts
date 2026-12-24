@@ -3,7 +3,7 @@ import type { Express, Request, Response } from "express";
 import { companyIdFor, positiveInt } from "./container-plan-request";
 import { pool } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { isContainerDocumentType, normalizeShipmentDate, normalizeShipmentReference } from "@shared/containerShipment";
 import type { PlannerQueryable } from "./container-planner-source";
@@ -33,7 +33,7 @@ export function registerV5ContainerPlanShipmentRoutes(app: Express): void {
       });
     } catch (error: unknown) {
       logger.error("[V5] container plan shipment read error", { error });
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 
@@ -63,7 +63,7 @@ export function registerV5ContainerPlanShipmentRoutes(app: Express): void {
         return res.json({ planId, containerId, events: result.rows });
       } catch (error: unknown) {
         logger.error("[V5] container plan shipment timeline error", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );
@@ -92,7 +92,7 @@ export function registerV5ContainerPlanShipmentRoutes(app: Express): void {
         return res.json({ planId, containerId, documents: result.rows });
       } catch (error: unknown) {
         logger.error("[V5] container plan document read error", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );
@@ -153,7 +153,7 @@ export function registerV5ContainerPlanShipmentRoutes(app: Express): void {
         return res.status(201).json({ success: true, document: inserted.rows[0] });
       } catch (error: unknown) {
         logger.error("[V5] container plan document create error", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );
@@ -185,7 +185,7 @@ export function registerV5ContainerPlanShipmentRoutes(app: Express): void {
         return res.json({ success: true, deletedId: documentId });
       } catch (error: unknown) {
         logger.error("[V5] container plan document delete error", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );

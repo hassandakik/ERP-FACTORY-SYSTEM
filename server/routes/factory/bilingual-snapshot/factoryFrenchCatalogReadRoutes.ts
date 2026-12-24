@@ -5,7 +5,7 @@ import { factoryBaleProducts, factoryCategories } from "@shared/schema";
 import { resolveFactoryCategoryName, resolveFactoryProductLanguage } from "@shared/factoryBilingualContract";
 import { requireAuth } from "../../../auth";
 import { db } from "../../../db";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { defined } from "@shared/defined";
 
 function factoryCompanyId(req: Request): number | null {
@@ -82,7 +82,7 @@ export function registerFactoryFrenchCatalogReadRoutes(app: Express): void {
         }))
       );
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 
@@ -136,7 +136,7 @@ export function registerFactoryFrenchCatalogReadRoutes(app: Express): void {
         })
       );
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 
@@ -194,7 +194,7 @@ export function registerFactoryFrenchCatalogReadRoutes(app: Express): void {
         language: "fr",
       });
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 }

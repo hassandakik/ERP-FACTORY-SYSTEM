@@ -4,7 +4,7 @@
 import arabicReshaper from "arabic-reshaper";
 import bidiFactory from "bidi-js";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
@@ -195,7 +195,7 @@ export function registerPayrollPaymentSummaryPdfRoutes(app: Express) {
         doc.text(toMoney(totalNet).toFixed(2), COL.amount, y + 7, { width: COL_W.amount, align: "right" });
         doc.end();
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

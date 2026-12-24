@@ -6,7 +6,7 @@
  */
 import type { Express, Request, Response } from "express";
 import { getClientDate } from "../../../lib/dateUtils";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -234,7 +234,7 @@ export function registerFactoryCompanyExportRoutes(app: Express) {
       res.send(jsonStr);
     } catch (error: unknown) {
       logger.error("Export company data error:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

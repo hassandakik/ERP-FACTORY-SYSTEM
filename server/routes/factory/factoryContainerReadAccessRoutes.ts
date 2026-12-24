@@ -1,6 +1,6 @@
 import { parseId } from "../../lib/parseId";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
@@ -81,7 +81,7 @@ export function registerFactoryContainerReadAccessRoutes(app: Express) {
         },
       });
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 
@@ -130,7 +130,7 @@ export function registerFactoryContainerReadAccessRoutes(app: Express) {
         })
       );
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 }

@@ -7,7 +7,7 @@ import { requireFactoryReportReadAccess } from "../../../services/security/facto
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { parseId } from "../../../lib/parseId";
 import { db } from "../../../db";
@@ -114,7 +114,7 @@ export function registerFactoryMixBatchSourceRoutes(app: Express) {
       } catch (error: unknown) {
         if (sendFactoryCostBasisRefusal(res, error)) return;
         logger.error("Error assigning bales to mix batch:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -177,7 +177,7 @@ export function registerFactoryMixBatchSourceRoutes(app: Express) {
       res.json(recordedSources.map((row) => maskMixCosts(row, reportAccess.visibility.costs)));
     } catch (error: unknown) {
       logger.error("Error fetching mix batch sources:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

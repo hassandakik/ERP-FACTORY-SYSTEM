@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { resultRows } from "../../../lib/queryResult";
 import { db } from "../../../db";
@@ -108,7 +108,7 @@ export function registerAdminInventoryValueRepairRoutes(app: Express) {
       res.json({ rows: previewRows });
     } catch (error: unknown) {
       logger.error("Inventory repair preview error:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -199,7 +199,7 @@ export function registerAdminInventoryValueRepairRoutes(app: Express) {
       } catch (error: unknown) {
         if (sendInventoryCutoverRefusal(res, error)) return;
         logger.error("Inventory repair error:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

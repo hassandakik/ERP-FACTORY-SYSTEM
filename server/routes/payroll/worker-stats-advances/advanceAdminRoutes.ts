@@ -1,5 +1,5 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../db";
@@ -67,7 +67,7 @@ export function registerWorkerAdvanceAdminRoutes(app: Express) {
         res.json(updated);
       } catch (error: unknown) {
         logger.error("Error updating advance:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -96,7 +96,7 @@ export function registerWorkerAdvanceAdminRoutes(app: Express) {
       });
     } catch (e: unknown) {
       logger.error("Advance reconcile preview error:", { error: e });
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 

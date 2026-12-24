@@ -173,7 +173,7 @@ describe("edit rental unit fields", () => {
       });
     }));
 
-  it("reports a database refusal as 500 and keeps the unit unchanged", () =>
+  it("answers 409 for a unit number already in use and keeps the unit unchanged", () =>
     withFactoryWorld(async (w) => {
       const id = await unit(w);
       const other = await unit(w);
@@ -184,7 +184,7 @@ describe("edit rental unit fields", () => {
       await w.q("SAVEPOINT unit_dup");
       const res = await w.agent.patch(`${BASE}/units/${id}`).send({ unitNumber: taken });
       await w.q("ROLLBACK TO SAVEPOINT unit_dup");
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(409);
       expect((await w.q(`SELECT unit_number FROM property_units WHERE id = $1`, [id]))[0].unit_number).not.toBe(taken);
     }));
 });

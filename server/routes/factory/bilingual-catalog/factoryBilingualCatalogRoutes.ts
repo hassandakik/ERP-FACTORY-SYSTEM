@@ -12,7 +12,7 @@ import type { Express, Request } from "express";
 import { and, asc, eq, isNull, or } from "drizzle-orm";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { factoryBaleProducts, factoryCategories } from "@shared/schema";
 import {
@@ -281,7 +281,7 @@ async function factoryBilingualCatalogMiddleware(
     return await sendProductDetail(req, res, companyId, id);
   } catch (error: unknown) {
     logger.error("Error fetching bilingual Factory catalog", { error });
-    return res.status(500).json({ message: getErrorMessage(error) });
+    return sendHttpError(res, error);
   }
 }
 

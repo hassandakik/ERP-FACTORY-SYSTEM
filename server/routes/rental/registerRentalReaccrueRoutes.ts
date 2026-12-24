@@ -1,6 +1,6 @@
 // Extracted from ./rentalAccrualConfigRoutes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { postRentAccrualForCompany, type RentalModule } from "./shared";
 import { db } from "../../db";
@@ -9,7 +9,10 @@ import { validateRequest } from "../../lib/validateRequest";
 import { rentalActionInput } from "./rentalWriteRouteSchemas";
 import { and, inArray, isNotNull, notInArray, sql } from "drizzle-orm";
 import { propertyMonthlyLedger } from "@shared/schema";
-import { retireVouchersTx, sessionRetirementActor } from "../../services/accounting/voucher-retirement/voucherRetirement";
+import {
+  retireVouchersTx,
+  sessionRetirementActor,
+} from "../../services/accounting/voucher-retirement/voucherRetirement";
 import { createRentalLogTag } from "./correctedLedgerRowNarrations";
 import { prepareRentalReaccrue } from "./prepareRentalReaccrue";
 import { sweepDanglingRentalAccruals } from "./sweepDanglingRentalAccruals";
@@ -135,7 +138,7 @@ export function registerRentalReaccrueRoutes(
         res.json({ reset, accrued, skipped });
       } catch (e: unknown) {
         logger.error(`${tag} re-accrue:`, { error: e });
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );

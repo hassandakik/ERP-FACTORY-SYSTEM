@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { storage } from "../../../storage";
 import { masterDataDbErrorResponse } from "../../../lib/masterDataDbError";
 import { requireAuth, requireNonPOS } from "../../../auth";
@@ -33,7 +33,7 @@ export function registerStockGroupRoutes(app: Express) {
       const groups = await storage.getAllStockGroups(req.session.currentCompanyId);
       res.json(groups);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

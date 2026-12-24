@@ -1,6 +1,6 @@
 // Extracted from ./factoryStatusBuilderSheetsRoutes.ts
 import { parseOptionalId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import type { Express, Request } from "express";
 import { db, pool } from "../../../db";
@@ -47,26 +47,26 @@ async function logStatusBuilderChanges({
 
   const updateEntries = () => {
     for (const newRow of newRows || []) {
-    const oldRow = newRow.id ? oldById.get(newRow.id) : undefined;
-    if (!oldRow) {
-      // Brand new row — log it once as a whole, not per cell.
-      entries.push({ rowLabel: newRow.label || "(row)", columnLabel: "(new row)", oldValue: "", newValue: "added" });
-      continue;
-    }
-    const cellCount = buildCellCount(oldRow, newRow, entries);
-    for (let ci = 0; ci < cellCount; ci++) {
-      const oldDesc = describeCellForLog(oldRow.cells?.[ci]);
-      const newDesc = describeCellForLog(newRow.cells?.[ci]);
-      if (oldDesc !== newDesc) {
-        entries.push({
-          rowLabel: newRow.label || "(row)",
-          columnLabel: colLabels[ci] || `Column ${ci + 1}`,
-          oldValue: oldDesc,
-          newValue: newDesc,
-        });
+      const oldRow = newRow.id ? oldById.get(newRow.id) : undefined;
+      if (!oldRow) {
+        // Brand new row — log it once as a whole, not per cell.
+        entries.push({ rowLabel: newRow.label || "(row)", columnLabel: "(new row)", oldValue: "", newValue: "added" });
+        continue;
+      }
+      const cellCount = buildCellCount(oldRow, newRow, entries);
+      for (let ci = 0; ci < cellCount; ci++) {
+        const oldDesc = describeCellForLog(oldRow.cells?.[ci]);
+        const newDesc = describeCellForLog(newRow.cells?.[ci]);
+        if (oldDesc !== newDesc) {
+          entries.push({
+            rowLabel: newRow.label || "(row)",
+            columnLabel: colLabels[ci] || `Column ${ci + 1}`,
+            oldValue: oldDesc,
+            newValue: newDesc,
+          });
+        }
       }
     }
-  }
   };
   updateEntries();
   for (const oldRow of oldRows || []) {
@@ -104,7 +104,7 @@ export function registerStatusBuilderSheetRoutes(app: Express) {
         .orderBy(asc(statusBuilderSheets.orderIndex), asc(statusBuilderSheets.id));
       res.json(sheets);
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -136,7 +136,7 @@ export function registerStatusBuilderSheetRoutes(app: Express) {
 
       res.status(201).json(created);
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -187,7 +187,7 @@ export function registerStatusBuilderSheetRoutes(app: Express) {
 
         res.json(updated);
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -219,7 +219,7 @@ export function registerStatusBuilderSheetRoutes(app: Express) {
       );
       res.json(rows);
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 }

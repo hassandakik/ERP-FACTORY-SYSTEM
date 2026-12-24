@@ -6,7 +6,7 @@
  */
 import type { Express, Request, Response } from "express";
 import { parseOptionalId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -102,7 +102,7 @@ export function registerAdvanceRepaymentAuditRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Error in repayment-audit:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

@@ -4,7 +4,7 @@ import { companyIdFor, positiveInt } from "./container-plan-request";
 import type { Express, Request, Response } from "express";
 import { pool } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { buildPlanAssignmentSummary, normalizeBaleToken } from "@shared/containerBaleAssignment";
 import type { PlannerQueryable } from "./container-planner-source";
@@ -60,7 +60,7 @@ export function registerV5ContainerPlanBaleReadRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("[V5] container plan bale summary error", { error });
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 
@@ -118,7 +118,7 @@ export function registerV5ContainerPlanBaleReadRoutes(app: Express) {
         });
       } catch (error: unknown) {
         logger.error("[V5] container plan bale candidates error", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );
@@ -140,7 +140,7 @@ export function registerV5ContainerPlanBaleReadRoutes(app: Express) {
       return res.json({ found: true, code, bale: toAssignableBale(rows[0]) });
     } catch (error: unknown) {
       logger.error("[V5] container plan bale scan error", { error });
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 }

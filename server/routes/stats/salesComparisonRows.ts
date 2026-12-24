@@ -3,7 +3,7 @@ import { defined } from "@shared/defined";
 import type { Express, Request } from "express";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { buildComparisonRows, exactSalesComparison } from "../../services/reports/salesComparisonRows";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requirePageAccess, requirePermission } from "../../lib/permissionMiddleware";
 import {
@@ -111,7 +111,7 @@ export function registerSalesComparisonRoute(app: Express) {
         return res.json(rows);
       } catch (error: unknown) {
         logger.error("Sales report comparison summary error:", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );

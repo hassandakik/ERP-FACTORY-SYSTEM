@@ -1,6 +1,6 @@
 import { wantsListPagination } from "../../../lib/listPagination";
 import type { Express, NextFunction, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { factoryDaybookEntriesRelation } from "../../../services/factory/ledgerDerivedDaybook";
 import { requireAuth } from "../../../auth";
 import { pool } from "../../../db";
@@ -245,7 +245,7 @@ export function registerFactoryDaybookPaginationRoutes(app: Express): void {
         }
       }
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 }

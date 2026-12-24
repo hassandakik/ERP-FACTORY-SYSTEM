@@ -164,9 +164,6 @@ vi.mock("../server/lib/migratedVoucherGuard", () => ({
   isReadonlyMigratedVoucher: () => false,
   READONLY_MIGRATED_VOUCHER_MESSAGE: "read only",
 }));
-vi.mock("../server/lib/httpHandlers", () => ({
-  getErrorMessage: (error: unknown) => (error as { message?: string } | null)?.message || String(error),
-}));
 vi.mock("../server/lib/logger", () => ({ logger: { info: vi.fn(), error: vi.fn() } }));
 vi.mock("../server/services/accounting/currencyAmounts", () => ({
   normalizeVoucherEntryAmounts: ({

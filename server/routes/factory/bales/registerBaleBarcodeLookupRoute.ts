@@ -1,6 +1,6 @@
 // Extracted from ./balesReportRoutes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { parseOptionalId } from "../../../lib/parseId";
 import { db } from "../../../db";
@@ -77,7 +77,7 @@ export function registerBaleBarcodeLookupRoute(app: Express) {
       res.json(results[0]);
     } catch (error: unknown) {
       logger.error("Error looking up bale:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

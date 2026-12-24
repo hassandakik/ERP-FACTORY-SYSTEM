@@ -7,7 +7,7 @@ import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWor
  */
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { buildSafeFilename, contentDisposition } from "../../../lib/contentDisposition";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -224,7 +224,7 @@ export function registerInvoiceLoadingSessionReportRoutes(app: Express) {
         res.setHeader("Content-Length", xlsBuf2.byteLength);
         res.end(xlsBuf2);
       } catch (error: unknown) {
-        if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
+        if (!res.headersSent) sendHttpError(res, error);
       }
     }
   );

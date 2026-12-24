@@ -1,6 +1,6 @@
 // Extracted from ./documents.ts
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -33,7 +33,7 @@ export function registerShippingContainerGhostDocumentCleanupRoute(app: Express)
         res.json({ success: true, removed });
       } catch (error: unknown) {
         logger.error("Error cleaning up ghost documents:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

@@ -5,9 +5,13 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { requireAuth } from "../../auth";
-import { findAccountWhatsappRule, upsertAccountWhatsappRule, resolveWhatsappStatementAccount } from "../../services/accountWhatsappRules";
+import {
+  findAccountWhatsappRule,
+  upsertAccountWhatsappRule,
+  resolveWhatsappStatementAccount,
+} from "../../services/accountWhatsappRules";
 import { normalizeWhatsAppStatementAccountType } from "@shared/whatsappStatementAccountType";
 import { parseId } from "../../lib/parseId";
 import { logger } from "../../lib/logger";
@@ -46,7 +50,8 @@ export function registerAccountWhatsappRoutes(app: Express) {
 
       const accountType = normalizeWhatsAppStatementAccountType(req.query.accountType);
       if (!accountType) return res.status(400).json({ message: "Unsupported account type" });
-      if (!(await resolveWhatsappStatementAccount(companyId, accountId, accountType))) return res.status(404).json({ message: "Account not found" });
+      if (!(await resolveWhatsappStatementAccount(companyId, accountId, accountType)))
+        return res.status(404).json({ message: "Account not found" });
       const rule = await findAccountWhatsappRule(companyId, accountId, accountType);
 
       res.json(
@@ -63,7 +68,7 @@ export function registerAccountWhatsappRoutes(app: Express) {
       );
     } catch (err: unknown) {
       logger.error("[erp-wa] GET rule error", { error: err });
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -81,7 +86,8 @@ export function registerAccountWhatsappRoutes(app: Express) {
 
         const accountType = normalizeWhatsAppStatementAccountType(req.body.accountType);
         if (!accountType) return res.status(400).json({ message: "Unsupported account type" });
-        if (!(await resolveWhatsappStatementAccount(companyId, accountId, accountType))) return res.status(404).json({ message: "Account not found" });
+        if (!(await resolveWhatsappStatementAccount(companyId, accountId, accountType)))
+          return res.status(404).json({ message: "Account not found" });
         const { enabled, whatsappChatId, sendOnPayment, sendOnReceipt, sendOnJournal } = req.body;
         const upserted = await upsertAccountWhatsappRule(companyId, accountId, accountType, {
           enabled: Boolean(enabled),
@@ -93,7 +99,7 @@ export function registerAccountWhatsappRoutes(app: Express) {
         res.json(upserted);
       } catch (err: unknown) {
         logger.error("[erp-wa] PUT rule error", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

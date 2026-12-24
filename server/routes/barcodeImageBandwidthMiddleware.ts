@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import { requireAuth } from "../auth";
-import { getErrorMessage } from "../lib/httpHandlers";
+import { sendHttpError } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
 
 type BarcodeImage = {
@@ -143,7 +143,7 @@ export function registerBarcodeImageBandwidthMiddleware(app: Express): void {
       return sendBarcode(req, res, image);
     } catch (error: unknown) {
       logger.error("Error generating bandwidth-optimized barcode image:", { error });
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 

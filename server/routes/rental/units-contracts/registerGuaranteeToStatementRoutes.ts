@@ -1,7 +1,7 @@
 // Extracted from ./guarantees.ts to keep that module under the source-size cap.
 import type { RentalRoutesContext } from "./_helpers";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { findOrCreateLedgerAccount, getCompanyId } from "../shared";
 import { getClientDate } from "../../../lib/dateUtils";
 import { db } from "../../../db";
@@ -11,7 +11,10 @@ import { propertyContracts, propertyUnits } from "@shared/schema";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { guaranteeToStatementInput, resetGuaranteeToStatementInput } from "../rentalWriteRouteSchemas";
 import { nextGuaranteeVoucherNumberTx } from "../shared/guarantee-number";
-import { postErpVoucherTx, sessionPostingActor as postingActor } from "../../../services/accounting/erp-voucher-posting/erpVoucherPosting";
+import {
+  postErpVoucherTx,
+  sessionPostingActor as postingActor,
+} from "../../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 
 export function registerGuaranteeToStatementRoutes(app: Express, ctx: RentalRoutesContext) {
   const { module, urlPrefix, incomeAccountName, shopExpenseAccountName } = ctx;
@@ -128,7 +131,7 @@ export function registerGuaranteeToStatementRoutes(app: Express, ctx: RentalRout
 
         res.json({ ok: true });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -163,7 +166,7 @@ export function registerGuaranteeToStatementRoutes(app: Express, ctx: RentalRout
 
         res.json({ ok: true });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );

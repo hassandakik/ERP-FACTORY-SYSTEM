@@ -6,7 +6,7 @@
  */
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
-import { getAuthenticatedUserId, getErrorMessage } from "../../lib/httpHandlers";
+import { getAuthenticatedUserId, getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { eq, and, desc, gt } from "drizzle-orm";
 import { db } from "../../db";
@@ -117,7 +117,7 @@ export function registerUserPresenceRoutes(app: Express) {
       res.json(activeUsers);
     } catch (error: unknown) {
       logger.error("[Presence] Error fetching active users:", { error: getErrorMessage(error) });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -207,7 +207,7 @@ export function registerUserPresenceRoutes(app: Express) {
         lastSeen: rows[0].lastSeen instanceof Date ? rows[0].lastSeen.toISOString() : String(rows[0].lastSeen),
       });
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 
@@ -236,7 +236,7 @@ export function registerUserPresenceRoutes(app: Express) {
         }))
       );
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 

@@ -3,7 +3,7 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import { bankAccounts, companies, ledgerAccounts, locations } from "@shared/schema";
 import { requireAuth, requireNonPOS, requireRole } from "../../auth";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { validateRequest } from "../../lib/validateRequest";
 import { phase1PostInput, phase1PreviewInput, phase1SetupAccountsInput } from "./goldenCoastAccountingRoutesSchemas";
@@ -63,7 +63,7 @@ async function handlePhase1Preview(req: Request, res: Response): Promise<void> {
       return;
     }
     logger.error("Golden Coast Phase 1 preview failed", { error });
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 
@@ -142,7 +142,7 @@ async function handlePhase1Accounts(req: Request, res: Response): Promise<void> 
       return;
     }
     logger.error("Golden Coast Phase 1 account lookup failed", { error });
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 

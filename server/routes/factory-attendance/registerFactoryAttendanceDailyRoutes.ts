@@ -1,7 +1,7 @@
 // Extracted from ./factoryAttendanceRoutes.ts
 import { notifyFactoryCommitted } from "../../lib/factoryLifecycleNotifications";
 import type { Database } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { z } from "zod";
 import type { Express, Request, Response, RequestHandler } from "express";
@@ -58,7 +58,7 @@ export function registerFactoryAttendanceDailyRoutes(app: Express, requireAuth: 
 
       res.json(await loadAttendanceSheet(db, companyId, date));
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -113,7 +113,7 @@ export function registerFactoryAttendanceDailyRoutes(app: Express, requireAuth: 
         }
         res.json({ success: true, count: records.length });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

@@ -1,6 +1,6 @@
 import type { Express, Request } from "express";
 import { requireAuth, requireNonPOS } from "../../auth";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requirePageAccess, requirePermission } from "../../lib/permissionMiddleware";
 import { requireErpFinancialReportAccess } from "../../services/security/filterReportReadAccess";
@@ -129,7 +129,7 @@ export function registerSalesReportBandwidthRoutes(app: Express): void {
         });
       } catch (error: unknown) {
         logger.error("Offline sales summary error:", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );
@@ -150,7 +150,7 @@ export function registerSalesReportBandwidthRoutes(app: Express): void {
       return res.json({ groups, totals: buildSummaryTotals(groups), companies: [] });
     } catch (error: unknown) {
       logger.error("Sales report summary error:", { error });
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 
@@ -184,7 +184,7 @@ export function registerSalesReportBandwidthRoutes(app: Express): void {
       });
     } catch (error: unknown) {
       logger.error("All-company sales report summary error:", { error });
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 

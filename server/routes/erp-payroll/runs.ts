@@ -8,7 +8,7 @@ import { getSessionUserId } from "../../lib/requestContext";
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { eq, desc } from "drizzle-orm";
 import { db } from "../../db";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
@@ -117,7 +117,7 @@ export function registerPayrollRunRoutes(app: Express) {
       const result = await Promise.all(runs.map((run) => payrollRunListEntry(companyId, run)));
       res.json(result);
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 

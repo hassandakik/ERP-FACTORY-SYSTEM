@@ -2,7 +2,7 @@
 import type { Request, Response } from "express";
 import { db } from "../../../db";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { type GoldenCoastFreshStartHadiPaymentAccounts } from "../../../services/accounting/golden-coast/goldenCoastFreshStartHadiPayment";
 import { assertTransactionCompanyScope } from "../../../services/security/transactionCompanyScope";
@@ -79,6 +79,6 @@ export async function handleReadiness(req: Request, res: Response): Promise<void
       res.status(error.status).json({ code: error.code, message: error.message });
       return;
     }
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }

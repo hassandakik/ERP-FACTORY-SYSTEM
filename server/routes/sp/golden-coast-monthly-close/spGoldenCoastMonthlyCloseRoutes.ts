@@ -10,7 +10,7 @@ import {
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { db } from "../../../db";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { resultRows } from "../../../lib/queryResult";
 import { privilegedMutationRateLimit, privilegedReadRateLimit } from "../../../middleware/privilegedEndpointSecurity";
@@ -82,7 +82,7 @@ async function readProfitCorrection(req: Request, res: Response): Promise<void> 
   } catch (error) {
     logger.error("Developer SP profit correction read failed", { error });
     if (respondKnownError(res, error)) return;
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 
@@ -184,7 +184,7 @@ async function writeProfitCorrection(req: Request, res: Response): Promise<void>
   } catch (error) {
     logger.error("Developer SP profit correction save failed", { error });
     if (respondKnownError(res, error)) return;
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 

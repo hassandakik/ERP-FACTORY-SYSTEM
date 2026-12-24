@@ -4,7 +4,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { stockCategories, stockGroups } from "@shared/schema";
 import { db, pool } from "../../db";
 import { requireAuth, requireNonPOS } from "../../auth";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireExportAccess, requireSensitiveAccess } from "../../lib/permissionMiddleware";
 import { storage } from "../../storage";
@@ -120,7 +120,7 @@ export function registerLocationWhatsappScheduleRoutes(app: Express) {
         if (getErrorDetails(error).code === "42P01")
           return res.json(defaultSchedule(Number.parseInt(req.params.locationId, 10)));
         logger.error("[LocationStockSchedule] GET failed", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -143,9 +143,9 @@ export function registerLocationWhatsappScheduleRoutes(app: Express) {
         if (!location) return res.status(404).json({ message: "Location not found" });
         if (location.companyId !== companyId) return res.status(403).json({ message: "Access denied" });
         const enabled = parseBoolean(req.body?.enabled);
-        const resolveFrequency = () => req.body?.frequency === "selected_days" ? "selected_days" : req.body?.frequency === "daily" ? "daily" : null;
-        const frequency =
-          resolveFrequency();
+        const resolveFrequency = () =>
+          req.body?.frequency === "selected_days" ? "selected_days" : req.body?.frequency === "daily" ? "daily" : null;
+        const frequency = resolveFrequency();
         if (!frequency) return res.status(400).json({ message: "Frequency must be daily or selected_days" });
         const daysOfWeek = normalizeDays(req.body?.daysOfWeek, frequency);
         if (!daysOfWeek) return res.status(400).json({ message: "Select at least one day for this schedule" });

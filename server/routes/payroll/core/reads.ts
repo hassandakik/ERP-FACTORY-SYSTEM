@@ -3,7 +3,7 @@
  */
 import type { Express, Request, Response } from "express";
 import { parseId, parseOptionalId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { eq, and, desc, inArray, isNull } from "drizzle-orm";
@@ -45,7 +45,7 @@ export function registerPayrollCoreReadRoutes(app: Express) {
         .orderBy(ledgerAccounts.name);
       res.json(accounts);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -96,7 +96,7 @@ export function registerPayrollCoreReadRoutes(app: Express) {
       });
       res.json(result);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -130,7 +130,7 @@ export function registerPayrollCoreReadRoutes(app: Express) {
         })
       );
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

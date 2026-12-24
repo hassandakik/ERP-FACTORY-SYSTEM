@@ -2,7 +2,7 @@
 import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWorkbookStyle";
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { buildSafeFilename, contentDisposition } from "../../../lib/contentDisposition";
 import { requireAuth } from "../../../auth";
@@ -281,7 +281,7 @@ export function registerInvoiceLoadingExcelExportRoute(app: Express) {
         res.end(xlsBuf1);
       } catch (error: unknown) {
         logger.error("loading report excel error:", { error: error });
-        if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
+        if (!res.headersSent) sendHttpError(res, error);
       }
     }
   );

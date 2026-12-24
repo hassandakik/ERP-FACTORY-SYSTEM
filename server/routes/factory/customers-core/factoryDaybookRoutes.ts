@@ -1,5 +1,5 @@
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 
@@ -50,7 +50,7 @@ export function registerFactoryDaybookRoutes(app: Express) {
         amounts: Object.fromEntries(orders.map((order) => [order.id, toMoney(order.grandTotal).toFixed(2)])),
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -219,7 +219,7 @@ export function registerFactoryDaybookRoutes(app: Express) {
 
       res.json(merged);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

@@ -9,7 +9,7 @@ import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import type { Express, Request, Response, RequestHandler } from "express";
 import ExcelJS from "exceljs";
 import { pool } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { NAVY, LIGHT_GOLD, WHITE, applyHeader, sendWorkbook } from "./exportHelpers";
 import { registerSupplierProfitInternalExportRoutes } from "./registerSupplierProfitInternalExportRoutes";
@@ -157,7 +157,7 @@ export function registerSupplierProfitExportRoutes(app: Express, requireAuth: Re
         await sendWorkbook(res, workbook, `proforma-${proforma.reference}.xlsx`);
       } catch (err: unknown) {
         logger.error("[supplier-profit-check/export-supplier]", { error: getErrorMessage(err) });
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

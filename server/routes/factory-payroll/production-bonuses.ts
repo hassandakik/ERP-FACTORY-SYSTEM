@@ -6,7 +6,7 @@ import { checkFactoryAdmin } from "../factory/helpers/_helpers";
 import { validateRequest } from "../../lib/validateRequest";
 import { productionBonusDecisionInput } from "./factoryPayrollWriteSchemas";
 import { logAudit } from "../helpers/auditHelpers";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { parseId } from "../../lib/parseId";
 import { rebuildPayrollGenVoucher } from "../payroll/_payrollAccountingHelper";
@@ -84,7 +84,7 @@ export function registerFactoryProductionBonusRoutes(app: Express, requireAuth: 
       res.json(await getProductionBonusDetailsForPayroll(db, id));
     } catch (error: unknown) {
       logger.error("Error loading production bonuses for payroll", { error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -206,35 +206,28 @@ export function registerFactoryProductionBonusRoutes(app: Express, requireAuth: 
             affected: requested.length,
           };
           const buildLogAuditInput = (): Parameters<typeof logAudit>[0] => ({
-              userId: getSessionUserId(req),
-              username: req.session.username || getSessionUserId(req),
-              companyId: Number(companyId),
-              action: "update",
-              tableName: "factory_production_bonus_allocations",
-              recordId: null,
-              recordIdentifier: `Payroll #${id} production bonuses — ${decision}`,
-              changes: {
-                decision: { old: null, new: decision },
-                affectedAllocations: { old: 0, new: decisionResult.affected },
-                totalApprovedProductionBonus: { old: null, new: decisionResult.details.totals.approved },
-              },
-            });
-          await logAudit(
-            buildLogAuditInput(),
-            tx
-          );
+            userId: getSessionUserId(req),
+            username: req.session.username || getSessionUserId(req),
+            companyId: Number(companyId),
+            action: "update",
+            tableName: "factory_production_bonus_allocations",
+            recordId: null,
+            recordIdentifier: `Payroll #${id} production bonuses — ${decision}`,
+            changes: {
+              decision: { old: null, new: decision },
+              affectedAllocations: { old: 0, new: decisionResult.affected },
+              totalApprovedProductionBonus: { old: null, new: decisionResult.details.totals.approved },
+            },
+          });
+          await logAudit(buildLogAuditInput(), tx);
 
           return decisionResult;
         });
         res.json(result);
       } catch (error: unknown) {
         const message = getErrorMessage(error);
-        const resolveOnlyBeChangedWhile = () => /only be changed while payroll is DRAFT/i.test(message)
-          ? 409
-          : 400;
-        const status = /not found/i.test(message)
-          ? 404
-          : resolveOnlyBeChangedWhile();
+        const resolveOnlyBeChangedWhile = () => (/only be changed while payroll is DRAFT/i.test(message) ? 409 : 400);
+        const status = /not found/i.test(message) ? 404 : resolveOnlyBeChangedWhile();
         res.status(status).json({ message });
       }
     }

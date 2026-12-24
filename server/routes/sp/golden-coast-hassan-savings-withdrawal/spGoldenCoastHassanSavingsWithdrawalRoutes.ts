@@ -6,7 +6,7 @@ import { requireAuth, requireNonPOS } from "../../../auth";
 import { db } from "../../../db";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import { closedPeriodErrorResponse } from "../../../lib/closedPeriodError";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import {
   privilegedMutationRateLimit,
@@ -131,7 +131,7 @@ async function handleReadiness(req: Request, res: Response): Promise<void> {
   } catch (error: unknown) {
     logger.error("Golden Coast Phase 9 readiness failed", { error });
     if (respondKnownError(res, error)) return;
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 
@@ -239,7 +239,7 @@ async function handleWithdrawal(req: Request, res: Response): Promise<void> {
   } catch (error: unknown) {
     logger.error("Golden Coast Phase 9 Hassan Savings withdrawal failed", { error });
     if (respondKnownError(res, error)) return;
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 

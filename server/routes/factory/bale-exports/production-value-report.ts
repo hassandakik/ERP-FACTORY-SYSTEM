@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { requireAuth } from "../../../auth";
 import { toMoney, type MoneyInput } from "../../../lib/money";
@@ -132,7 +132,7 @@ export function registerFactoryProductionValueReportRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Error fetching production value report:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

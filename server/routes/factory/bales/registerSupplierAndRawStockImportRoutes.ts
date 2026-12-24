@@ -1,6 +1,6 @@
 // Extracted from ./balesImportRoutes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db, type DbTransaction } from "../../../db";
 import { requireAuth, requireRole } from "../../../auth";
@@ -104,7 +104,7 @@ export function registerSupplierAndRawStockImportRoutes(app: Express) {
         res.json({ imported, updated, errors });
       } catch (error: unknown) {
         logger.error("Error importing suppliers:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -142,7 +142,7 @@ export function registerSupplierAndRawStockImportRoutes(app: Express) {
       } catch (error: unknown) {
         if (sendStockImportRefusal(res, error)) return;
         logger.error("Error importing raw stock:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

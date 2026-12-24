@@ -6,7 +6,7 @@ import { computeHistoricalFactoryAssetLiabilityOperations } from "../../../servi
 import { loadFactoryHistoricalCoverage } from "../../../services/factory/netPositionHistoryCoverage";
 import { finishFactoryNetPosition } from "./netPositionHistoricalResponse";
 import { projectFactoryNetPositionMonetaryFx } from "./netPositionMonetaryFxProjection";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../db";
@@ -259,7 +259,7 @@ export function registerNetPositionReportRoute(app: Express) {
             (fxMissing ? ` ${(error as Error).message} known by the selected date.` : ""),
         });
       }
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

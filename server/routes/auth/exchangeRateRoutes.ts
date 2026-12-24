@@ -10,7 +10,7 @@
  */
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
@@ -149,7 +149,7 @@ export function registerExchangeRateRoutes(app: Express) {
           : new Date(latestRate.effectiveDate).toISOString().slice(0, 10);
       res.json({ hasRate: effectiveDate === today, latestRate, today, missingRate: false });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -176,7 +176,7 @@ export function registerExchangeRateRoutes(app: Express) {
           : rates
       );
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -208,7 +208,7 @@ export function registerExchangeRateRoutes(app: Express) {
           : await storage.getLatestExchangeRate(companyId, pair.fromCurrency, pair.toCurrency, businessDate);
       res.json(validRateRow(rate) ? rate : null);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -268,7 +268,7 @@ export function registerExchangeRateRoutes(app: Express) {
       if (error instanceof MonetaryFxError) {
         return res.status(error.status).json({ code: error.code, message: error.message });
       }
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

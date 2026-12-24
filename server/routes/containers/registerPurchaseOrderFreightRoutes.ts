@@ -1,7 +1,7 @@
 import { identifyFreightEntries } from "./identifyFreightEntries";
 // Extracted from ./containerFreightReadRoutes.ts to keep that module under the source-size cap.
 import { parseId } from "../../lib/parseId";
-import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import type { Express } from "express";
 import { db } from "../../db";
 import { storage } from "../../storage";
@@ -58,7 +58,7 @@ export function registerPurchaseOrderFreightRoutes(app: Express) {
       res.json({ poNumber: `${prefix}${next}` });
     } catch (error: unknown) {
       if (sendVoucherCorrectionRefusal(res, error)) return;
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -112,7 +112,7 @@ export function registerPurchaseOrderFreightRoutes(app: Express) {
       res.json(accounts);
     } catch (error: unknown) {
       if (sendVoucherCorrectionRefusal(res, error)) return;
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

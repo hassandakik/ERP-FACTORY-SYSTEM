@@ -3,11 +3,14 @@ import type { Express, Request, Response } from "express";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { requireAuth } from "../../../../auth";
 import { db } from "../../../../db";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { advanceSatisfiedPriorityScanConfigs } from "../priority-scan-queue/priorityScanQueue";
 import { customerOrderPriorityScanConfigs, customerOrders, factoryBales } from "@shared/schema";
-import { runAutomaticPriorityPrintBatch, runAutomaticPriorityReprint } from "../priority-auto-allocation/priorityAutoAllocation";
+import {
+  runAutomaticPriorityPrintBatch,
+  runAutomaticPriorityReprint,
+} from "../priority-auto-allocation/priorityAutoAllocation";
 import { registerPriorityAllocationHistoryRoutes } from "./priorityAllocationHistoryRoutes";
 import { PRIORITY_SCAN_LIST_PATH, disableStalePriorityScanConfigs } from "./disableStalePriorityScanConfigs";
 import { registerPriorityScanRouteReadRoute } from "./registerPriorityScanRouteReadRoute";
@@ -112,7 +115,7 @@ export function registerPriorityPrintPreflightRoutes(app: Express) {
         return res.json({ priorityAllocation });
       } catch (error) {
         logger.error("Automatic Priority Print preflight failed", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );

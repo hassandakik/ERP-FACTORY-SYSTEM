@@ -1,6 +1,6 @@
 // Extracted from ./reportsDashboardAccountRoutes.ts to keep that module under the source-size cap.
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { requireAuth, requireNonPOS } from "../../auth";
@@ -136,7 +136,7 @@ export function registerDashboardCashAccountRoutes(app: Express) {
 
       res.json(enrichedAccounts.filter((a) => a !== null));
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

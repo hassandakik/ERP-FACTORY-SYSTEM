@@ -10,7 +10,7 @@ import {
   styleFactoryOperationalHeaderRow,
 } from "@shared/universal-excel/factoryOperationalStyle";
 import { resolveUniversalExcelAppearance } from "@shared/universal-excel/design";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -62,7 +62,7 @@ export function registerBalesExportRoutes(app: Express) {
       await streamBalesFullWorkbook(res, conditions, showCostBale);
     } catch (error: unknown) {
       logger.error("Error exporting full bales:", { error: error });
-      if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
+      if (!res.headersSent) sendHttpError(res, error);
       else res.destroy(error instanceof Error ? error : undefined);
     }
   });
@@ -92,7 +92,7 @@ export function registerBalesExportRoutes(app: Express) {
       await streamStockRegisterWorkbook(res, conditions);
     } catch (error: unknown) {
       logger.error("Error exporting stock register:", { error: error });
-      if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
+      if (!res.headersSent) sendHttpError(res, error);
       else res.destroy(error instanceof Error ? error : undefined);
     }
   });
@@ -168,10 +168,11 @@ async function streamStockRegisterWorkbook(res: Response, conditions: SQL[]): Pr
   let totalWeight = 0;
   for (let page = firstPage; page.length > 0; page = await fetchPage(page[page.length - 1])) {
     for (const bale of page) {
-      const resolveStockEntryDate = () => bale.stockEntryDate ? new Date(bale.stockEntryDate).toLocaleDateString() : "";
-      const resolveCreatedAt = () => bale.createdAt ? new Date(bale.createdAt).toLocaleString() : "";
-      const resolvePressedAt = () => bale.pressedAt ? new Date(bale.pressedAt).toLocaleString() : "";
-      const resolveFinalizedAt = () => bale.finalizedAt ? new Date(bale.finalizedAt).toLocaleString() : "";
+      const resolveStockEntryDate = () =>
+        bale.stockEntryDate ? new Date(bale.stockEntryDate).toLocaleDateString() : "";
+      const resolveCreatedAt = () => (bale.createdAt ? new Date(bale.createdAt).toLocaleString() : "");
+      const resolvePressedAt = () => (bale.pressedAt ? new Date(bale.pressedAt).toLocaleString() : "");
+      const resolveFinalizedAt = () => (bale.finalizedAt ? new Date(bale.finalizedAt).toLocaleString() : "");
       const row = sheet.addRow({
         referenceNumber: bale.referenceNumber,
         articleCode: bale.articleCode ?? "",

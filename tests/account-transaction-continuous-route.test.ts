@@ -19,7 +19,10 @@ vi.mock("../server/db", () => ({
   },
   pool: { query: harness.poolQuery },
 }));
-vi.mock("../server/lib/dateUtils", () => ({ getClientDate: () => "2026-09-10" }));
+vi.mock("../server/lib/dateUtils", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../server/lib/dateUtils")>()),
+  getClientDate: () => "2026-09-10",
+}));
 vi.mock("../server/routes/helpers/supplierBalanceHelpers", () => ({
   authorizeCompanyIdParam: async (_req: unknown, id: number) => id,
 }));

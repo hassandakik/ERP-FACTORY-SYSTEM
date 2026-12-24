@@ -1,7 +1,7 @@
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
 import { requireAuth, requireNonPOS } from "../auth";
-import { getErrorMessage } from "../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../lib/httpHandlers";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 import { logger } from "../lib/logger";
 import { getHistoricalCurrencyReadiness } from "../services/accounting/historicalCurrencyReadiness";
@@ -95,7 +95,7 @@ export function registerHistoricalCurrencyRepairCenterRoutes(app: Express) {
         });
       } catch (error: unknown) {
         logger.error("Historical currency repair-center diagnostic failed", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );
@@ -176,7 +176,7 @@ export function registerHistoricalCurrencyRepairCenterRoutes(app: Express) {
           return res.status(503).json({ message: getErrorMessage(error) });
         }
         const message = getErrorMessage(error);
-        const resolveStatus = () => /changed after preview|stale/i.test(message) ? 409 : 400;
+        const resolveStatus = () => (/changed after preview|stale/i.test(message) ? 409 : 400);
         const status = resolveStatus();
         logger.error("Historical currency repair-center apply failed", {
           error,

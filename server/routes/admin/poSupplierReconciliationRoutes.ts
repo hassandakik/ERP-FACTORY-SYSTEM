@@ -1,4 +1,4 @@
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import type { Express } from "express";
 import { pool } from "../../db";
@@ -214,7 +214,7 @@ function registerPoSupplierReconciliationRollbackRoutes(app: Express) {
               await client.query("ROLLBACK").catch(() => undefined);
               if (sendVoucherCorrectionRefusal(res, error)) return;
               logger.error("PO supplier reconciliation rollback failed", { error });
-              return res.status(500).json({ message: getErrorMessage(error) });
+              return sendHttpError(res, error);
             } finally {
               client.release();
             }

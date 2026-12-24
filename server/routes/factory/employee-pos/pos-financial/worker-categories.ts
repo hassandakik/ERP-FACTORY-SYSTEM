@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { factoryWorkerCategories, insertFactoryWorkerCategorySchema } from "@shared/schema";
@@ -56,7 +56,7 @@ export function registerWorkerCategoryRoutes(app: Express) {
         const cats = await pruneInactiveFactoryWorkerCategoryMembers(db, companyId);
         res.json(cats);
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -126,7 +126,7 @@ export function registerWorkerCategoryRoutes(app: Express) {
           .where(and(eq(factoryWorkerCategories.id, id), eq(factoryWorkerCategories.companyId, companyId)));
         res.json({ ok: true });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );

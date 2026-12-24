@@ -1,5 +1,5 @@
 // Extracted from ./registerOrderPricingRoutes.ts
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
@@ -271,7 +271,7 @@ export function registerOrderRepricingRoutes(app: Express) {
 
         res.json({ ordersScanned, balesRepaired, changedOrderIds, errors });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

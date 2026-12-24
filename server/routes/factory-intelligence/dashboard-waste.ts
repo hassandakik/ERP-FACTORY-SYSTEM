@@ -7,7 +7,7 @@
 import type { Express, Request, Response } from "express";
 import type { AppDb, AuthMiddleware } from "../shared/routeBoundaryTypes";
 import { getClientDate } from "../../lib/dateUtils";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { eq, and, desc, sql, gte, lte, count } from "drizzle-orm";
 import { sendBoundedList } from "../../lib/sqlListPage";
@@ -96,7 +96,7 @@ export function registerFactoryDashboardWasteRoutes(app: Express, requireAuth: A
       });
     } catch (error: unknown) {
       logger.error("Error fetching factory dashboard:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -130,7 +130,7 @@ export function registerFactoryDashboardWasteRoutes(app: Express, requireAuth: A
       });
     } catch (error: unknown) {
       logger.error("Error fetching waste entries:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -171,15 +171,12 @@ export function registerFactoryDashboardWasteRoutes(app: Express, requireAuth: A
           // the session value is stored as-is now.
           createdBy: req.session.userId ?? null,
         });
-        const [entry] = await db
-          .insert(factoryWasteEntries)
-          .values(buildValuesInput())
-          .returning();
+        const [entry] = await db.insert(factoryWasteEntries).values(buildValuesInput()).returning();
 
         res.json(entry);
       } catch (error: unknown) {
         logger.error("Error creating waste entry:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -203,7 +200,7 @@ export function registerFactoryDashboardWasteRoutes(app: Express, requireAuth: A
         res.json({ success: true });
       } catch (error: unknown) {
         logger.error("Error deleting waste entry:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

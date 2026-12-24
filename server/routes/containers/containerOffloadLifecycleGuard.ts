@@ -1,7 +1,7 @@
 import type { Express, NextFunction, Request, Response } from "express";
 import { pool } from "../../db";
 import { requireAuth, requireNonPOS, requireRole } from "../../auth";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { collectContainerOffloadParentAgentIds } from "../../services/containers/containerOffloadLifecyclePolicy";
 import { validateContainerOffloadRequest } from "./validateContainerOffloadRequest";
@@ -191,7 +191,7 @@ async function guardContainerOffload(req: Request, res: Response, next: NextFunc
   } catch (error: unknown) {
     await release(false);
     logger.error("Container offload lifecycle preflight failed", { companyId, containerId, error });
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 

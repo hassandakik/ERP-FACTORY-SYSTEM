@@ -4,7 +4,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { db } from "../../db";
 import { z } from "zod";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { erpWorkerDocs, insertErpWorkerDocSchema } from "@shared/schema";
 
@@ -53,7 +53,7 @@ export function registerErpWorkerDocumentRoutes(app: Express): void {
         .orderBy(desc(erpWorkerDocs.uploadedAt));
       res.json(docs);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -95,7 +95,7 @@ export function registerErpWorkerDocumentRoutes(app: Express): void {
           .returning();
         res.json(updated);
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -119,7 +119,7 @@ export function registerErpWorkerDocumentRoutes(app: Express): void {
         await db.delete(erpWorkerDocs).where(eq(erpWorkerDocs.id, docId));
         res.json({ message: "Document deleted" });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -141,7 +141,7 @@ export function registerErpWorkerDocumentRoutes(app: Express): void {
       res.set("Content-Disposition", `attachment; filename="${doc.fileName}"`);
       res.send(buffer);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

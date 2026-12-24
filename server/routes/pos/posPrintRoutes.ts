@@ -1,5 +1,5 @@
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { getClientDate } from "../../lib/dateUtils";
 import { db } from "../../db";
@@ -78,7 +78,7 @@ export function registerPosPrintRoutes(app: Express): void {
       res.send(pdfBuffer);
     } catch (error: unknown) {
       logger.error("[GET /api/pos/invoice/:voucherId/pdf]", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

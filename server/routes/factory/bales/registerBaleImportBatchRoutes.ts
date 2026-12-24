@@ -1,6 +1,6 @@
 // Extracted from ./balesImportRoutes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { parseId } from "../../../lib/parseId";
 import { db } from "../../../db";
@@ -43,10 +43,7 @@ export function registerBaleImportBatchRoutes(app: Express) {
             importedByUserId: String(req.session?.userId || ""),
             importedByName: req.session?.username || null,
           });
-          const [batch] = await tx
-            .insert(factoryBaleImportBatches)
-            .values(buildValuesInput())
-            .returning();
+          const [batch] = await tx.insert(factoryBaleImportBatches).values(buildValuesInput()).returning();
           const maxRef = await tx
             .select({ maxRef: sql<number>`MAX(CAST(SUBSTRING(reference_number FROM 4) AS INTEGER))` })
             .from(factoryBales)
@@ -131,25 +128,22 @@ export function registerBaleImportBatchRoutes(app: Express) {
             });
           }
           const buildWriteAuditEventInput = (): Parameters<typeof writeAuditEvent>[0] => ({
-              userId: req.session.userId ?? "unknown",
-              username: req.session.username || "unknown",
-              companyId,
-              action: "import",
-              tableName: "factory_bale_import_batches",
-              recordId: batch.id,
-              recordIdentifier: `bale import: ${imported} bale(s) at spreadsheet cost`,
-              metadata: {
-                source: "factory_bale_import",
-                fileName: fileName || "unknown.xlsx",
-                imported,
-                errors: errors.length,
-                totalCost: totalCostUsd.toFixed(2),
-              },
-            });
-          await writeAuditEvent(
-            buildWriteAuditEventInput(),
-            tx
-          );
+            userId: req.session.userId ?? "unknown",
+            username: req.session.username || "unknown",
+            companyId,
+            action: "import",
+            tableName: "factory_bale_import_batches",
+            recordId: batch.id,
+            recordIdentifier: `bale import: ${imported} bale(s) at spreadsheet cost`,
+            metadata: {
+              source: "factory_bale_import",
+              fileName: fileName || "unknown.xlsx",
+              imported,
+              errors: errors.length,
+              totalCost: totalCostUsd.toFixed(2),
+            },
+          });
+          await writeAuditEvent(buildWriteAuditEventInput(), tx);
 
           return { imported, errors, batchId: batch.id };
         });
@@ -158,7 +152,7 @@ export function registerBaleImportBatchRoutes(app: Express) {
       } catch (error: unknown) {
         if (sendStockImportRefusal(res, error)) return;
         logger.error("Error importing bales:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -183,7 +177,7 @@ export function registerBaleImportBatchRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Error fetching bale import batches:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -212,7 +206,7 @@ export function registerBaleImportBatchRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Error fetching bales for batch:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

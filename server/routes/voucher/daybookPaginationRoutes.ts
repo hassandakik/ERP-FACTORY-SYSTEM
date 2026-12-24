@@ -1,7 +1,7 @@
 import type { Express, Request, Response } from "express";
 import { requireAuth } from "../../auth";
 import { ContinuousCursorError } from "../../lib/continuousCursor";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { wantsContinuousChunk } from "./daybookPaginationRoutesHelpers";
 import { daybookDateRange } from "./daybookPaginationRoutesRequest";
 import { hasLinkedOffloadReadSchema } from "../../services/intercompany/linked-offload-read-model/linkedOffloadReadModel";
@@ -75,7 +75,8 @@ async function handleDaybook(req: Request, res: Response) {
   const hideStockTransferAmountsParam = bind(scope.isPos);
   const direction = req.query.sortOrder === "asc" ? "ASC" : "DESC";
   const { retailCte, receiptCte } = daybookRetailCtes(scope, voucherConditions, bind);
-  const resolveScopePosOffloadConditions = () => !scope.isPos &&
+  const resolveScopePosOffloadConditions = () =>
+    !scope.isPos &&
     !offloadConditions.includes("FALSE") &&
     filters.statusFilter !== "optional" &&
     (scope.ccRaw === undefined || scope.ccRaw === "all");
@@ -111,7 +112,8 @@ async function handleDaybook(req: Request, res: Response) {
   } as const;
   if (req.query.profile === "offline-pages") {
     const allowed = new Set(["profile", "pageSize", "startDate", "endDate", "sort", "sortOrder", "hideHistoricalOtw"]);
-    const hasUnsupportedOfflineDaybookScope = () => [...Object.keys(req.query)].some((key) => !allowed.has(key)) || req.query.sort !== req.query.sortOrder;
+    const hasUnsupportedOfflineDaybookScope = () =>
+      [...Object.keys(req.query)].some((key) => !allowed.has(key)) || req.query.sort !== req.query.sortOrder;
     if (hasUnsupportedOfflineDaybookScope())
       return res.status(400).json({ message: "Unsupported offline Daybook scope" });
     return runOfflineDaybookPagesQuery(input);
@@ -146,7 +148,7 @@ export function registerDaybookPaginationRoutes(app: Express): void {
       if (error instanceof ContinuousCursorError) {
         return res.status(400).json({ message: error.message, code: error.code });
       }
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 }

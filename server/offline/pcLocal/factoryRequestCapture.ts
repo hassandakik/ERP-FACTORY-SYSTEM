@@ -11,6 +11,7 @@
  * everything back. The answer reaches the screen only after that commit or
  * rollback, so the screen never shows a save that was not kept.
  */
+import { utcToday } from "../../lib/dateUtils";
 import { randomUUID } from "node:crypto";
 import type { Request, Response } from "express";
 import type { PoolClient } from "pg";
@@ -100,8 +101,7 @@ async function buildEntry(client: PoolClient, req: Request, match: FactoryOfflin
     factoryCompanyId: Number.isSafeInteger(factoryCompanyId) && factoryCompanyId > 0 ? factoryCompanyId : null,
     actorUserId: String(session.userId),
     actorUsername: String(session.username ?? "unknown"),
-    businessDate:
-      clientDate && /^\d{4}-\d{2}-\d{2}$/.test(clientDate) ? clientDate : new Date().toISOString().slice(0, 10),
+    businessDate: clientDate && /^\d{4}-\d{2}-\d{2}$/.test(clientDate) ? clientDate : utcToday(),
     method: req.method.toUpperCase() as "POST" | "PUT" | "PATCH" | "DELETE",
     route: match.route.path,
     path,

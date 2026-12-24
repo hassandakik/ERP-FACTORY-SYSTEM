@@ -14,7 +14,7 @@ import type { Request, Response } from "express";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { ledgerAccounts, spContainerLines, spContainers } from "@shared/schema";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { sumMoney, toMoney } from "../../lib/money";
 import { postBalancedVoucherTx } from "../../services/accounting/centralPostingEngine";
@@ -237,6 +237,6 @@ export async function handleFreshStartExcelImport(
     if (sendVoucherCorrectionRefusal(res, error)) return;
     if (respondKnownError(res, error)) return;
     logger.error("Golden Coast Fresh Start Excel import failed", { companyId, error });
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }

@@ -38,6 +38,7 @@
  * for a past day. The scheduler runs it every evening for each company whose
  * cut-over is applied; Admins can run it on demand.
  */
+import { utcToday } from "../../../lib/dateUtils";
 import type Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 
@@ -69,7 +70,7 @@ async function rows<T>(executor: DatabaseOrTransaction, query: ReturnType<typeof
 }
 
 export function todayUtc(): string {
-  return new Date().toISOString().slice(0, 10);
+  return utcToday();
 }
 
 /** What the daily journals credited for a container's receipts (wave 17 B evidence rows). */

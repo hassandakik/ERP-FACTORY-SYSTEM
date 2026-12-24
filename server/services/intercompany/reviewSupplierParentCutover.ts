@@ -1,3 +1,4 @@
+import { utcToday } from "../../lib/dateUtils";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { and, eq, inArray } from "drizzle-orm";
 import { companies } from "@shared/schema";
@@ -72,7 +73,7 @@ export async function reviewSupplierParentCutover(input: SupplierParentCutoverRe
   if (!destinations.some((company) => company.id === erpCompanyId)) {
     throw new TradingImportError(403, "ERP company is not authorized for Properties trading");
   }
-  const asOf = new Date().toISOString().slice(0, 10);
+  const asOf = utcToday();
   return withinTrustedPair(propertiesCompanyId, [erpCompanyId], async () => {
     const [properties] = await db
       .select({ id: companies.id, name: companies.name, parentCompanyId: companies.parentCompanyId })

@@ -11,7 +11,7 @@
  * difference is corrected only by a reviewed, posted entry.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { storage } from "../../../storage";
 import { requireAuth, requireRole } from "../../../auth";
@@ -46,7 +46,7 @@ export function registerAdminEquityRepairRoutes(app: Express) {
         });
       } catch (error: unknown) {
         logger.error("Recalculate equity adjustment error:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -78,7 +78,7 @@ export function registerAdminEquityRepairRoutes(app: Express) {
         });
       } catch (error: unknown) {
         logger.error("Recalculate equity adjustment all error:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

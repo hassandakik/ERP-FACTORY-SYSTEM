@@ -1,6 +1,6 @@
 // Extracted from ./orphaned-pos.ts
 import type { Express } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth, requireRole } from "../../../auth";
@@ -11,7 +11,10 @@ import {
 } from "../../../services/accounting/perpetualInventory/cutoverRefusal";
 import { vouchers, voucherEntries, salesItems, locations } from "@shared/schema";
 import { eq, and, or, inArray, isNull, isNotNull } from "drizzle-orm";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
+import {
+  retireVouchersTx,
+  sessionRetirementActor,
+} from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { plusMoney } from "../../../lib/money";
 
 const deleteOrphanedPosSalesInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
@@ -90,7 +93,7 @@ export function registerOrphanedPosSalesRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Orphaned POS sales check error:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -167,7 +170,7 @@ export function registerOrphanedPosSalesRoutes(app: Express) {
       } catch (error: unknown) {
         if (sendInventoryCutoverRefusal(res, error)) return;
         logger.error("Delete orphaned POS sales error:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

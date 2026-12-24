@@ -23,6 +23,7 @@
  * cut-over applies to today, since the journal exists only then; each journal
  * claims the events not yet claimed by an earlier day's journal.
  */
+import { utcToday } from "../../lib/dateUtils";
 import type Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 
@@ -42,7 +43,6 @@ export const FACTORY_STOCK_EVENT_ACCOUNT: Record<FactoryStockEventKind, string> 
 };
 
 /** The journal's dates are UTC days (factoryStockJournal.todayUtc). */
-const todayUtc = () => new Date().toISOString().slice(0, 10);
 
 export interface FactoryStockEventSource {
   sourceType: string;
@@ -51,7 +51,7 @@ export interface FactoryStockEventSource {
 
 /** Whether value events are recorded for the company today. */
 export async function factoryStockEventsActive(tx: DbTransaction, companyId: number): Promise<boolean> {
-  return isPerpetualInventoryActive(tx, companyId, todayUtc());
+  return isPerpetualInventoryActive(tx, companyId, utcToday());
 }
 
 /** Records one value change; a no-op before the cut-over and for a zero amount. */
@@ -64,7 +64,7 @@ export async function recordFactoryStockValueEventTx(
   if (!(await factoryStockEventsActive(tx, params.companyId))) return;
   await tx.execute(sql`
     INSERT INTO factory_stock_value_events (company_id, event_date, kind, amount, source_type, source_id)
-    VALUES (${params.companyId}, ${todayUtc()}::date, ${params.kind}, ${amount.toFixed(7)}, ${params.sourceType},
+    VALUES (${params.companyId}, ${utcToday()}::date, ${params.kind}, ${amount.toFixed(7)}, ${params.sourceType},
             ${params.sourceId == null ? null : String(params.sourceId)})
   `);
 }

@@ -9,7 +9,7 @@ import type { Express, Request, Response, RequestHandler } from "express";
 import { parseId } from "../../lib/parseId";
 import { validateRequest } from "../../lib/validateRequest";
 import { workerPhotoInput } from "./factoryWorkerWriteSchemas";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { getClientDate } from "../../lib/dateUtils";
 import { eq, and } from "drizzle-orm";
@@ -83,7 +83,7 @@ export function registerFactoryWorkerPhotoRoutes(app: Express, requireAuth: Requ
       res.sendFile(filePath);
     } catch (error: unknown) {
       logger.error("Error serving worker photo:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

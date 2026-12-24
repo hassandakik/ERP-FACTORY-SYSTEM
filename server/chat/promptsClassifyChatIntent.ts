@@ -1,4 +1,5 @@
 // Extracted from ./prompts.ts to keep that module under the source-size cap.
+import { utcToday } from "../lib/dateUtils";
 import type { ERPContext } from "./erpContext";
 import {
   type ChatIntent,
@@ -118,7 +119,7 @@ export const ACTION_INTENTS = new Set<ChatIntent>([
 ]);
 
 export function buildGeneralSystemPrompt(): string {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = utcToday();
   return `You are a powerful AI assistant — combining the best of ChatGPT, Gemini, and Grok. Today is ${today}.
 
 You can help with ANYTHING the user asks:
@@ -140,7 +141,7 @@ Respond in the same language the user is writing in. Be direct, thorough, and ge
 }
 
 export function buildActionSystemPrompt(intent: ChatIntent, pageContext?: { currentRoute?: string }): string {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = utcToday();
   let base = `You are ERP Assistant, an AI for a business ERP/POS system. Today is ${today}.`;
   if (pageContext?.currentRoute) base += ` The user is on page: ${pageContext.currentRoute}.`;
   base += `\nThe user has made a specific request. Acknowledge it briefly and naturally (1-2 sentences). `;

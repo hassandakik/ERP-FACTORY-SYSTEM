@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { db } from "../../db";
 import { ledgerAccounts } from "@shared/schema";
@@ -40,7 +40,7 @@ export function registerAccountLedgerListRoutes(app: Express) {
         }))
       );
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

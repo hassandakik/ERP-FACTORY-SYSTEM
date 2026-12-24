@@ -1,3 +1,4 @@
+import { utcToday } from "../../lib/dateUtils";
 import Decimal from "decimal.js";
 
 import { calculateHistoricalInventoryByLocation } from "../../routes/helpers/inventoryHistoryHelpers";
@@ -52,7 +53,7 @@ function matchesFilters(
 }
 
 function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  return utcToday();
 }
 
 export async function getStockInSalesReconciliation(

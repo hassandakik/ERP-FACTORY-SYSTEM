@@ -1,6 +1,6 @@
 import { resolveEmployeeSalaryFields } from "./employeeSalaryCurrency";
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { storage } from "../../storage";
 import { masterDataDbErrorResponse } from "../../lib/masterDataDbError";
 import { requireAuth, requireNonPOS } from "../../auth";
@@ -64,7 +64,7 @@ export function registerEmployeeRoutes(app: Express) {
       });
       res.json(transformedEmployees);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -86,7 +86,7 @@ export function registerEmployeeRoutes(app: Express) {
       const balance = toMoney(employee.currentBalance).toFixed(2);
       res.json({ balance });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -157,7 +157,7 @@ export function registerEmployeeRoutes(app: Express) {
       const rates = await storage.getEmployeeBaleRates(employeeId, companyId);
       return res.json(rates);
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 

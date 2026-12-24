@@ -2,7 +2,7 @@ import { effectiveCustomFactoryPages } from "../../../services/security/customFa
 // Extracted from ./usersAccessRoutes.ts to keep that module under the source-size cap.
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db, pool } from "../../../db";
 import { requireAuth, requirePasswordConfirmation } from "../../../auth";
@@ -97,7 +97,7 @@ export function registerFactoryUsersAccessRoutes(app: Express) {
       res.json(result);
     } catch (error: unknown) {
       logger.error("Error fetching factory users:", { error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -148,7 +148,7 @@ export function registerFactoryUsersAccessRoutes(app: Express) {
         res.json({ message: "User access removed from this company" });
       } catch (error: unknown) {
         logger.error("Error removing factory user:", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -268,7 +268,7 @@ export function registerFactoryUsersAccessRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Error fetching my access:", { error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

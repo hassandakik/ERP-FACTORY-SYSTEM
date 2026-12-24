@@ -7,6 +7,7 @@
  * action/tool intent needs. Extracted from chatService.ts; behaviour is
  * unchanged.
  */
+import { utcToday } from "../lib/dateUtils";
 import { getOrBuildAISnapshot } from "../lib/aiSnapshots";
 import { searchStockItems, getStockByLocation, searchSuppliers, searchCustomers, getSalesForItem } from "../aiTools";
 import { type ChatIntent } from "./intent";
@@ -98,7 +99,7 @@ function buildToolSystemPrompt(
 ): string {
   // Cost, profit and margin tokens are left out for a user without cost visibility (audit SEC-05).
   const costs = (text: string) => (showCosts ? text : "");
-  const today = new Date().toISOString().slice(0, 10);
+  const today = utcToday();
   let prompt = `You are ERP Assistant, an AI for a business ERP/POS system. Today is ${today}.`;
   if (pageContext?.currentRoute) prompt += ` The user is on page: ${pageContext.currentRoute}.`;
   prompt += `\nAnswer the user's question using ONLY the data below. Be concise and accurate.\n`;

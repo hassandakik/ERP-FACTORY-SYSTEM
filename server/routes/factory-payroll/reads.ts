@@ -7,7 +7,7 @@
  */
 import type { Database } from "../../db";
 import type { Express, Request, Response, RequestHandler } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { parseId } from "../../lib/parseId";
 import { eq, and, asc, gte, lte, desc } from "drizzle-orm";
@@ -107,7 +107,7 @@ export function registerFactoryPayrollReadRoutes(app: Express, requireAuth: Requ
       res.json(formatted);
     } catch (error: unknown) {
       logger.error("Error fetching payroll", { error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -158,7 +158,7 @@ export function registerFactoryPayrollReadRoutes(app: Express, requireAuth: Requ
       const state = (await getPayrollBonusReadState(db, companyId, [id])).get(id);
       res.json(payrollBonusSummary(row, state));
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

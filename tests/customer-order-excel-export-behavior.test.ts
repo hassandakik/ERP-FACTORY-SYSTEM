@@ -25,10 +25,6 @@ vi.mock("../server/routes/helpers/auditHelpers", () => ({ logAudit: harness.logA
 vi.mock("../server/helpers/exportVisibility", () => ({
   getExportPriceVisibility: harness.getExportPriceVisibility,
 }));
-vi.mock("../server/lib/httpHandlers", () => ({
-  getErrorMessage: (error: unknown) => (error as { message?: string } | null)?.message || String(error),
-  getErrorStack: () => "stack",
-}));
 vi.mock("../server/lib/logger", () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 vi.mock("../server/lib/contentDisposition", () => ({
   contentDisposition: (name: string) => `attachment; filename=${name}`,

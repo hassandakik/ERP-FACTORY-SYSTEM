@@ -1,5 +1,5 @@
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { eq, and, isNull, desc } from "drizzle-orm";
@@ -62,7 +62,7 @@ function registerSpContainerUpdateRoutes(app: Express) {
       if (sendVoucherCorrectionRefusal(res, error)) return;
       if (error instanceof PostingValidationError)
         return res.status(400).json({ code: error.code, message: error.message });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -106,7 +106,7 @@ function registerSpContainerUpdateRoutes(app: Express) {
         if (!bank) return res.status(400).json({ message: "Bank account not found for this company" });
       }
       const resolveMoneyInputAmountPaid = () => parseMoneyInput(amountPaidUsd) ?? toMoney(0);
-      const amount = (resolveMoneyInputAmountPaid()).toDecimalPlaces(2);
+      const amount = resolveMoneyInputAmountPaid().toDecimalPlaces(2);
       const date = prepaidDate || getClientDate(req);
 
       const result = await db.transaction(async (tx) => {
@@ -159,7 +159,7 @@ function registerSpContainerUpdateRoutes(app: Express) {
       if (sendVoucherCorrectionRefusal(res, error)) return;
       if (error instanceof PostingValidationError)
         return res.status(400).json({ code: error.code, message: error.message });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

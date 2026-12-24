@@ -10,7 +10,7 @@ import { verifyContainerScope } from "./verifyContainerScope";
  */
 import type { Express, Request, Response, RequestHandler } from "express";
 import { pool } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { buildSupplierProfitRows, type ProfitSourceItem } from "./analysis-core";
 import { getProfitCheckSupplierScope } from "./supplier-scope";
@@ -287,7 +287,7 @@ export function registerSupplierProfitAnalyzeRoutes(app: Express, requireAuth: R
         res.json(rows);
       } catch (err: unknown) {
         logger.error("[supplier-profit-check/analyze]", { error: getErrorMessage(err) });
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

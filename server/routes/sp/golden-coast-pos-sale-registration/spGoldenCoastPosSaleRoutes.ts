@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { PostingValidationError } from "../../../services/accounting/centralPostingEngine";
 import { GoldenCoastPhase5SaleError } from "../../../services/accounting/golden-coast-pos-sale/goldenCoastPosSale";
@@ -106,7 +106,7 @@ export async function handlePostSale(req: Request, res: Response): Promise<void>
       respondWithPostingError(res, error);
       return;
     }
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 
