@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.45.5",
+    "date": "2026-12-24",
+    "changes": [
+      "Allow verified additional carrier freight on unreceived historical linked purchase orders, preserving the existing freight creditor, original vouchers and both companies' accounting."
+    ]
+  },
+  {
     "version": "3.45.4",
     "date": "2026-12-24",
     "changes": [

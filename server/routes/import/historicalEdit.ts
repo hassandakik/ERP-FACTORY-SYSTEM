@@ -12,6 +12,7 @@ const freightPayerChange = z.strictObject({
 export const historicalEdit = edit
   .extend({
     freightPayerChange: freightPayerChange.optional(),
+    additionalCarrierFreight: z.literal(true).optional(),
     postingDate: date.optional(),
     charges: z
       .strictObject({
