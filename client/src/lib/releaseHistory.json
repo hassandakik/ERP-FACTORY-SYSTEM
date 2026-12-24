@@ -5,10 +5,9 @@
     "changes": [
       "Print Settings: the approver check now lives in a Factory service, and its tests run against the real database.",
       "Label printing tests run the real print queue and routing, replacing only QZ Tray, PDF building and print windows.",
-      "Fixed three Label Print Settings tests broken by the Print Settings lock.",
-      "Documentation index: classified and linked the linked-freight and QZ printing guides, and corrected the route count.",
-      "Fixed the test type-check errors from the qualified QZ printing and freight merges.",
-      "Recorded security reviews for the new Daybook purchase SQL fragments in the raw SQL allowlist."
+      "Fixed three Label Print Settings tests broken by the Print Settings lock, and the test type-check and lint errors from the latest printing and freight changes.",
+      "Printer qualification panel split into smaller parts with the same behaviour, now covered by tests.",
+      "Recorded security reviews for the new Daybook purchase SQL fragments, and classified and linked the linked-freight and QZ printing guides."
     ]
   },
   {
