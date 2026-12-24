@@ -1,7 +1,6 @@
-// Extracted from ./useDaybookRows.ts: voucher filtering, Daybook row ordering.
+// Extracted from ./useDaybookRows.ts: voucher filtering.
 import { searchAny } from "@shared/searchNormalization";
 import type { DaybookRow } from "./types";
-import { VOUCHER_TYPE_ORDER } from "./constants";
 import type { useDaybookFiltersModel } from "./DaybookFiltersModel";
 
 type FiltersModel = ReturnType<typeof useDaybookFiltersModel>;
@@ -40,41 +39,4 @@ export function filterDaybookVouchers(vouchers: VoucherRow[], filters: DaybookFi
   return vouchers
     .filter((v) => voucherMatchesFilters(v, filters))
     .sort((a, b) => (filters.sortOrder === "asc" ? a.id - b.id : b.id - a.id));
-}
-
-const rowDate = (row: DaybookRow) =>
-  row._type === "voucher" ? row.data.voucherDate : row.data.offloadedAt.slice(0, 10);
-
-const rowTypeOrder = (row: DaybookRow) =>
-  row._type === "voucher" ? (VOUCHER_TYPE_ORDER[row.data.voucherType] ?? 99) : 99;
-
-type OffloadRow = Extract<DaybookRow, { _type: "offload" }>;
-
-function compareOffloadContainers(a: OffloadRow, b: OffloadRow): number {
-  return (
-    (a.data.containerNumber ?? "").localeCompare(b.data.containerNumber ?? "", undefined, {
-      numeric: true,
-      sensitivity: "base",
-    }) || a.data.id - b.data.id
-  );
-}
-
-/** Row order: offloads A–Z by container under the Offload filter; otherwise date, voucher type, then id. */
-export function compareDaybookRows(a: DaybookRow, b: DaybookRow, voucherType: string, sortOrder: string): number {
-  // Daybook > Offload is a container-number list, not a date/record-ID list.
-  // Sort the entire selected date range A–Z before display limits are applied.
-  if (voucherType === "Offload" && a._type === "offload" && b._type === "offload") {
-    return compareOffloadContainers(a, b);
-  }
-  const da = rowDate(a);
-  const db = rowDate(b);
-  if (da !== db) return sortOrder === "asc" ? da.localeCompare(db) : db.localeCompare(da);
-  const typeA = rowTypeOrder(a);
-  const typeB = rowTypeOrder(b);
-  if (typeA !== typeB) return typeA - typeB;
-  const idA =
-      a._type === "voucher" ? (a.data.retailTransferId || a.data.retailPurchaseId ? -a.data.id : a.data.id) : a.data.id,
-    idB =
-      b._type === "voucher" ? (b.data.retailTransferId || b.data.retailPurchaseId ? -b.data.id : b.data.id) : b.data.id;
-  return sortOrder === "asc" ? idA - idB : idB - idA;
 }

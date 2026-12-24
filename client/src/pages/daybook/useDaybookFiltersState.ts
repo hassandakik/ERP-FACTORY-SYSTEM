@@ -18,6 +18,13 @@ import { API } from "@/lib/api/endpoints";
 
 const useView = scopedHistoryViewState("daybook");
 
+const PROFIT_FILTER_KEYS: Partial<Record<string, "all" | "gain" | "loss" | "even">> = {
+  g: "gain",
+  l: "loss",
+  e: "even",
+  a: "all",
+};
+
 export function useDaybookFiltersState(
   user: { user: { user: { user?: DaybookUser | null }["user"] }["user"] }["user"]
 ) {
@@ -57,20 +64,12 @@ export function useDaybookFiltersState(
     const handler = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement).tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-      const key = e.key.toLowerCase();
-      if (key === "g") {
-        e.preventDefault();
-        setViewProfitFilter("gain");
-      } else if (key === "l") {
-        e.preventDefault();
-        setViewProfitFilter("loss");
-      } else if (key === "e") {
-        e.preventDefault();
-        setViewProfitFilter("even");
-      } else if (key === "a") {
-        e.preventDefault();
-        setViewProfitFilter("all");
-      }
+      // Ctrl+A, Ctrl+E and the like belong to the browser.
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const filter = PROFIT_FILTER_KEYS[e.key.toLowerCase()];
+      if (!filter) return;
+      e.preventDefault();
+      setViewProfitFilter(filter);
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);

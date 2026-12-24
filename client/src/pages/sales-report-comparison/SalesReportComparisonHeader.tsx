@@ -24,12 +24,84 @@ function CompanyOptionList({ sc }: { sc: SalesReportComparisonState }) {
           {...activationProps(() => sc.toggleCompany(c.code), { role: null })}
           data-testid={`option-company-${c.code}`}
         >
-          <Checkbox checked={sc.selectedCodes.includes(c.code)} className="h-4 w-4" />
+          <Checkbox checked={sc.selectedCodes.includes(c.code)} className="h-4 w-4" aria-label={c.name} />
           <span className="text-sm">{c.name}</span>
           <span className="text-xs text-muted-foreground ms-auto">{c.code}</span>
         </div>
       ))}
     </div>
+  );
+}
+
+function ComparisonPeriod({ sc }: { sc: SalesReportComparisonState }) {
+  return (
+    <ReportPeriodFilter
+      value={{
+        fromDate: sc.startDate,
+        toDate: sc.endDate,
+        preset: sc.startDate || sc.endDate ? "custom" : "all_time",
+      }}
+      onChange={(v) => {
+        sc.setStartDate(v.fromDate);
+        sc.setEndDate(v.toDate);
+      }}
+      data-testid="input-start-date"
+    />
+  );
+}
+
+function CompanyPicker({ sc }: { sc: SalesReportComparisonState }) {
+  return (
+    <Popover open={sc.companyPopoverOpen} onOpenChange={sc.setCompanyPopoverOpen}>
+      <PopoverTrigger asChild>
+        <Button variant="outline" className="gap-2" data-testid="button-company-select">
+          <Building2 className="h-4 w-4" />
+          {sc.selectedCodes.length === 0 ? "Select Companies" : `${sc.selectedCodes.length} Selected`}
+          <ChevronDown className="h-4 w-4" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-64 p-2" align="end" aria-label="Select Companies">
+        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground px-2 pb-2">
+          Select 2 or more companies
+        </p>
+        <CompanyOptionList sc={sc} />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function GroupAndResultFilters({ sc }: { sc: SalesReportComparisonState }) {
+  return (
+    <>
+      <Select value={sc.stockGroupFilter} onValueChange={sc.setStockGroupFilter} data-testid="select-stock-group">
+        <SelectTrigger className="w-44 h-9" aria-label="Stock Group">
+          <SelectValue placeholder="All Groups" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">All Groups</SelectItem>
+          {sc.stockGroups.map((g) => (
+            <SelectItem key={g.id} value={g.name}>
+              {g.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      <div className="flex rounded-md border overflow-hidden">
+        {(["all", "gaining", "losing"] as ViewFilter[]).map((v) => (
+          <button
+            key={v}
+            onClick={() => sc.setViewFilter(v)}
+            className={`px-3 h-9 text-sm capitalize transition-colors ${
+              sc.viewFilter === v ? "bg-primary text-primary-foreground" : "bg-background hover:bg-muted"
+            }`}
+            data-testid={`filter-${v}`}
+          >
+            {v}
+          </button>
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -54,37 +126,8 @@ export function SalesReportComparisonHeader({ sc }: { sc: ReturnType<typeof useS
       {/* Controls */}
       <ErpMobileFilters
         label="Company comparison filters"
-        primary={
-          <ReportPeriodFilter
-            value={{
-              fromDate: sc.startDate,
-              toDate: sc.endDate,
-              preset: sc.startDate || sc.endDate ? "custom" : "all_time",
-            }}
-            onChange={(v) => {
-              sc.setStartDate(v.fromDate);
-              sc.setEndDate(v.toDate);
-            }}
-            data-testid="input-start-date"
-          />
-        }
-        quick={
-          <Popover open={sc.companyPopoverOpen} onOpenChange={sc.setCompanyPopoverOpen}>
-            <PopoverTrigger asChild>
-              <Button variant="outline" className="gap-2" data-testid="button-company-select">
-                <Building2 className="h-4 w-4" />
-                {sc.selectedCodes.length === 0 ? "Select Companies" : `${sc.selectedCodes.length} Selected`}
-                <ChevronDown className="h-4 w-4" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-64 p-2" align="end">
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground px-2 pb-2">
-                Select 2 or more companies
-              </p>
-              <CompanyOptionList sc={sc} />
-            </PopoverContent>
-          </Popover>
-        }
+        primary={<ComparisonPeriod sc={sc} />}
+        quick={<CompanyPicker sc={sc} />}
         activeCount={[sc.stockGroupFilter !== "all", sc.viewFilter !== "all"].filter(Boolean).length}
         onClear={() => {
           sc.setStockGroupFilter("all");
@@ -95,102 +138,13 @@ export function SalesReportComparisonHeader({ sc }: { sc: ReturnType<typeof useS
         {(layout) =>
           layout === "sheet" ? (
             <div className="grid gap-3">
-              <Select
-                value={sc.stockGroupFilter}
-                onValueChange={sc.setStockGroupFilter}
-                data-testid="select-stock-group"
-              >
-                <SelectTrigger className="w-44 h-9">
-                  <SelectValue placeholder="All Groups" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Groups</SelectItem>
-                  {sc.stockGroups.map((g) => (
-                    <SelectItem key={g.id} value={g.name}>
-                      {g.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              <div className="flex rounded-md border overflow-hidden">
-                {(["all", "gaining", "losing"] as ViewFilter[]).map((v) => (
-                  <button
-                    key={v}
-                    onClick={() => sc.setViewFilter(v)}
-                    className={`px-3 h-9 text-sm capitalize transition-colors ${
-                      sc.viewFilter === v ? "bg-primary text-primary-foreground" : "bg-background hover:bg-muted"
-                    }`}
-                    data-testid={`filter-${v}`}
-                  >
-                    {v}
-                  </button>
-                ))}
-              </div>
+              <GroupAndResultFilters sc={sc} />
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-2" data-erp-filter-bar="sales-report-comparison">
-              <ReportPeriodFilter
-                value={{
-                  fromDate: sc.startDate,
-                  toDate: sc.endDate,
-                  preset: sc.startDate || sc.endDate ? "custom" : "all_time",
-                }}
-                onChange={(v) => {
-                  sc.setStartDate(v.fromDate);
-                  sc.setEndDate(v.toDate);
-                }}
-                data-testid="input-start-date"
-              />
-
-              <Popover open={sc.companyPopoverOpen} onOpenChange={sc.setCompanyPopoverOpen}>
-                <PopoverTrigger asChild>
-                  <Button variant="outline" className="gap-2" data-testid="button-company-select">
-                    <Building2 className="h-4 w-4" />
-                    {sc.selectedCodes.length === 0 ? "Select Companies" : `${sc.selectedCodes.length} Selected`}
-                    <ChevronDown className="h-4 w-4" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-64 p-2" align="end">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground px-2 pb-2">
-                    Select 2 or more companies
-                  </p>
-                  <CompanyOptionList sc={sc} />
-                </PopoverContent>
-              </Popover>
-
-              <Select
-                value={sc.stockGroupFilter}
-                onValueChange={sc.setStockGroupFilter}
-                data-testid="select-stock-group"
-              >
-                <SelectTrigger className="w-44 h-9">
-                  <SelectValue placeholder="All Groups" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Groups</SelectItem>
-                  {sc.stockGroups.map((g) => (
-                    <SelectItem key={g.id} value={g.name}>
-                      {g.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              <div className="flex rounded-md border overflow-hidden">
-                {(["all", "gaining", "losing"] as ViewFilter[]).map((v) => (
-                  <button
-                    key={v}
-                    onClick={() => sc.setViewFilter(v)}
-                    className={`px-3 h-9 text-sm capitalize transition-colors ${
-                      sc.viewFilter === v ? "bg-primary text-primary-foreground" : "bg-background hover:bg-muted"
-                    }`}
-                    data-testid={`filter-${v}`}
-                  >
-                    {v}
-                  </button>
-                ))}
-              </div>
+              <ComparisonPeriod sc={sc} />
+              <CompanyPicker sc={sc} />
+              <GroupAndResultFilters sc={sc} />
             </div>
           )
         }

@@ -9,6 +9,7 @@
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { ViewVoucherEntry } from ".././types";
 import { formatNumber } from "@/lib/format/numbers";
+import { salesLines } from "./utils";
 
 type ProfitFilter = "all" | "gain" | "loss" | "even";
 
@@ -37,15 +38,9 @@ export function SalesVoucherEntries({
   setSelectedDialogRow: (n: number | null) => void;
   formatAmount: (amt: number | string | null | undefined) => string;
 }) {
-  const salesItems = viewVoucherEntries.filter((e) => e.isStockItem || e.stockItemId);
+  const salesItems = salesLines(viewVoucherEntries);
   const ledgerEntries = viewVoucherEntries.filter((e) => !e.isStockItem && !e.stockItemId);
-  const filteredItems = salesItems.filter((e) => {
-    if (viewProfitFilter === "all") return true;
-    const profit = parseFloat(e.profit || "0");
-    if (viewProfitFilter === "gain") return profit > 0.01;
-    if (viewProfitFilter === "loss") return profit < -0.01;
-    return Math.abs(profit) <= 0.01;
-  });
+  const filteredItems = salesLines(viewVoucherEntries, viewProfitFilter);
   const paymentEntry = ledgerEntries.find((e) => parseFloat(e.debitAmount || "0") > 0) || ledgerEntries[0];
   const hasHassans = !isPOSUser && salesItems.some((e) => e.hassansPrice != null || e.hassansProfit != null);
   const totalQty = filteredItems.reduce((s, e) => s + parseFloat(e.quantity || "0"), 0);
@@ -61,17 +56,19 @@ export function SalesVoucherEntries({
   );
   const totalHassansProfit = filteredItems.reduce((s, e) => s + parseFloat(e.hassansProfit || "0"), 0);
   const totalHassansPercentage = totalHassansPrice > 0 ? (totalHassansProfit / totalHassansPrice) * 100 : 0;
-  const renderTableHead = () => <TableRow>
-    <TableHead>Item Name</TableHead>
-    <TableHead className="text-end">Qty</TableHead>
-    {!isPOSUser && <TableHead className="text-end">Price</TableHead>}
-    {!isPOSUser && <TableHead className="text-end">Cost</TableHead>}
-    {!isPOSUser && <TableHead className="text-end">Total</TableHead>}
-    {!isPOSUser && <TableHead className="text-end">Profit</TableHead>}
-    {hasHassans && <TableHead className="text-end">Hassan's Price</TableHead>}
-    {hasHassans && <TableHead className="text-end">Hassan's Profit</TableHead>}
-    {hasHassans && <TableHead className="text-end">Hassan's %</TableHead>}
-  </TableRow>;
+  const renderTableHead = () => (
+    <TableRow>
+      <TableHead>Item Name</TableHead>
+      <TableHead className="text-end">Qty</TableHead>
+      {!isPOSUser && <TableHead className="text-end">Price</TableHead>}
+      {!isPOSUser && <TableHead className="text-end">Cost</TableHead>}
+      {!isPOSUser && <TableHead className="text-end">Total</TableHead>}
+      {!isPOSUser && <TableHead className="text-end">Profit</TableHead>}
+      {hasHassans && <TableHead className="text-end">Hassan's Price</TableHead>}
+      {hasHassans && <TableHead className="text-end">Hassan's Profit</TableHead>}
+      {hasHassans && <TableHead className="text-end">Hassan's %</TableHead>}
+    </TableRow>
+  );
   return (
     <div>
       {/* Payment account card */}
@@ -84,9 +81,7 @@ export function SalesVoucherEntries({
       )}
       {/* Items table */}
       <Table mobileLayout="cards">
-        <TableHeader className="sticky top-0 z-30 bg-background">
-          {renderTableHead()}
-        </TableHeader>
+        <TableHeader className="sticky top-0 z-30 bg-background">{renderTableHead()}</TableHeader>
         <TableBody>
           {filteredItems.length === 0 && (
             <TableRow>
@@ -101,7 +96,8 @@ export function SalesVoucherEntries({
             const profit = parseFloat(resolveEntryProfit());
             const pColor = profitColor(profit);
             const costPerUnit = entry.costPrice != null ? parseFloat(entry.costPrice) : null;
-            const renderTableCell = () => !isPOSUser && (
+            const renderTableCell = () =>
+              !isPOSUser && (
                 <TableCell className="text-end font-mono">
                   {entry.rate != null ? formatAmount(entry.rate) : "-"}
                 </TableCell>

@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { AccountTransactionRows } from "./AccountTransactionRows";
 import type { AccountStatementRow } from "./AccountTransactionRows";
-import type { Account } from "./accountTypes";
 import {
   AccountStatementOpeningBalanceKpi,
   OpeningBalanceAmount,
@@ -37,7 +36,6 @@ function renderStatement(openingBalance: number, hideBalances = false) {
       appMode="erp"
       openingBalance={openingBalance}
       closingBalance={openingBalance + 100}
-      selectedAccount={{ type: "ledger", accountId: 101, name: "Example" } as Account}
       formatDisplayDate={(date) => String(date)}
     />
   );

@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import type { DaybookUser } from "./types";
 import { useDaybookFiltersState } from "./useDaybookFiltersState";
 import { useDaybookVoucherDetails } from "./useDaybookVoucherDetails";
+import { salesLines } from "./voucherdetailsdialog/utils";
 
 export function useDaybookFiltersModel({ user }: { user: { user: { user?: DaybookUser | null }["user"] }["user"] }) {
   const daybookFiltersState = useDaybookFiltersState(user);
@@ -98,19 +99,18 @@ export function useDaybookFiltersModel({ user }: { user: { user: { user?: Dayboo
     entryBalances,
   } = daybookVoucherDetails;
   useEffect(() => {
-    if (selectedDialogRow !== null)
-      document
-        .querySelector(`[data-dialog-row="${selectedDialogRow}"]`)
-        ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (selectedDialogRow === null) return;
+    const row = document.querySelector(`[data-dialog-row="${selectedDialogRow}"]`);
+    row?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [selectedDialogRow]);
 
   useEffect(() => {
     if (!viewDialogOpen || !selectedVoucher) return;
-    const salesItems = viewVoucherEntries.filter((e) => e.isStockItem || e.stockItemId);
+    // The rows on screen: with a profit filter on, a hidden line cannot be selected or opened.
+    const salesItems = salesLines(viewVoucherEntries, viewProfitFilter);
     if (salesItems.length === 0) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName?.toLowerCase();
-      if (isEditingText(tag, e)) return;
+      if (isEditingText(e)) return;
       if (e.key === "ArrowDown") {
         e.preventDefault();
         setSelectedDialogRow((p) => (p === null ? 0 : Math.min(p + 1, salesItems.length - 1)));
@@ -132,6 +132,7 @@ export function useDaybookFiltersModel({ user }: { user: { user: { user?: Dayboo
     viewDialogOpen,
     selectedVoucher,
     viewVoucherEntries,
+    viewProfitFilter,
     navigate,
     selectedDialogRow,
     setViewDialogOpen,
@@ -213,7 +214,8 @@ export function useDaybookFiltersModel({ user }: { user: { user: { user?: Dayboo
   };
 }
 
-function isEditingText(tag: string, e: KeyboardEvent) {
+function isEditingText(e: KeyboardEvent) {
+  const tag = (e.target as HTMLElement)?.tagName?.toLowerCase();
   return tag === "input" || tag === "textarea" || (e.target as HTMLElement)?.isContentEditable;
 }
 

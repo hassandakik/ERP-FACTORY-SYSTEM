@@ -20,7 +20,6 @@ export function AccountTransactionRowsTableBody({
   handleOpenVoucher,
   hideBalances,
   isReferenceRow,
-  isSupplier,
   openingBalance,
   renderedVouchers,
   selectedVoucherIds,
@@ -51,7 +50,6 @@ export function AccountTransactionRowsTableBody({
     | "balSide"
     | "colSpanMid"
     | "isReferenceRow"
-    | "isSupplier"
     | "renderedVouchers"
     | "showDestination"
     | "totalColumns"
@@ -60,12 +58,10 @@ export function AccountTransactionRowsTableBody({
     | "virtualRows"
   >) {
   function openingSide() {
-    if (isSupplier) return openingBalance > 0 ? "Cr" : "Dr";
     return openingBalance >= 0 ? "Dr" : "Cr";
   }
-  const signedOpening = isSupplier ? -openingBalance : openingBalance;
-  const openingDebit = !hideBalances && signedOpening > 0 ? fmt(Math.abs(openingBalance)) : "—";
-  const openingCredit = !hideBalances && signedOpening < 0 ? fmt(Math.abs(openingBalance)) : "—";
+  const openingDebit = !hideBalances && openingBalance > 0 ? fmt(Math.abs(openingBalance)) : "—";
+  const openingCredit = !hideBalances && openingBalance < 0 ? fmt(Math.abs(openingBalance)) : "—";
   function renderAmounts(v: (typeof renderedVouchers)[number]) {
     const formatVoucherAmount = (baseAmount: number, transactionAmount?: string | null) =>
       formatTransactionAmount && v.transactionCurrency

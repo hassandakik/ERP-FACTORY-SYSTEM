@@ -1,6 +1,6 @@
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
-import { ErpListFilters, ErpConfirmDialog, erpCanDenialMessage as canDenialMessage } from "@/erp-core";
+import { ErpListFilters, erpCanDenialMessage as canDenialMessage } from "@/erp-core";
 import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,7 +21,6 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
     companies,
     companyFilter,
     dateFilter,
-    deleteMutation,
     destinationFilter,
     dialogTab,
     formatAmount,
@@ -37,7 +36,6 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
     isLoading,
     isProperties,
     ledgerLoading,
-    mayDeleteSupplier,
     mayExportSupplier,
     navigate,
     posLoading,
@@ -53,9 +51,7 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
     setDialogTab,
     setFilter,
     setHidePayments,
-    setSupplierToDelete,
     sortedSuppliers,
-    supplierToDelete,
     suppliers,
     totalBalance,
     totalContainers,
@@ -106,7 +102,8 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
     </>
   );
 
-  const renderSuppliersContent = () => isError && suppliers.length === 0 ? (
+  const renderSuppliersContent = () =>
+    isError && suppliers.length === 0 ? (
       <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-16" />
     ) : suppliers.length === 0 ? (
       <EmptyState
@@ -192,9 +189,7 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
       />
       {/* Supplier list */}
       {!isLoading && supplierRules.controls}
-      {isLoading ? (
-        renderSuppliersDiv()
-      ) : renderSuppliersContent()}
+      {isLoading ? renderSuppliersDiv() : renderSuppliersContent()}
 
       {/* Supplier Details Dialog */}
       <SupplierDetailDialog
@@ -222,27 +217,6 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
         onTransactionClick={voidAsync(handleTransactionClick)}
         onPOClick={voidAsync(handlePOClick)}
         onContainerClick={voidAsync(handleContainerClick)}
-      />
-
-      {/* Centralized destructive confirmation, with the existing permission checks. */}
-      <ErpConfirmDialog
-        open={supplierToDelete !== null}
-        onOpenChange={(open) => !open && setSupplierToDelete(null)}
-        title="Delete Supplier"
-        description={
-          <>
-            Are you sure you want to delete <strong>{supplierToDelete?.name}</strong>? This action cannot be undone.
-          </>
-        }
-        tone="destructive"
-        confirmText="Delete"
-        confirmButtonTestId="button-confirm-delete-supplier"
-        confirmDisabled={!mayDeleteSupplier.allowed || !recordChanges.allowed}
-        loading={deleteMutation.isPending}
-        onConfirm={async () => {
-          if (!supplierToDelete || !mayDeleteSupplier.allowed || !recordChanges.allowed) return;
-          await deleteMutation.mutateAsync(supplierToDelete.id);
-        }}
       />
     </div>
   );
