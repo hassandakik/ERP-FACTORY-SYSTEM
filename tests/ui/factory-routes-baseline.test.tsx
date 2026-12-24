@@ -52,10 +52,8 @@ const DEVELOPER_ONLY = [
 const INTELLIGENCE_PAGES = [
   { key: "factory/owner-control-dashboard", accessLevel: "owner" },
   { key: "factory/intelligence/live-profit", accessLevel: "user" },
-  { key: "factory/intelligence/break-even", accessLevel: "user" },
   { key: "factory/intelligence/expected-actual", accessLevel: "user" },
   { key: "factory/intelligence/price-simulator", accessLevel: "user" },
-  { key: "factory/intelligence/labor-cost", accessLevel: "user" },
   { key: "factory/intelligence/stock-aging", accessLevel: "user" },
   { key: "factory/intelligence/dead-stock", accessLevel: "user" },
   { key: "factory/intelligence/production-planning", accessLevel: "user" },

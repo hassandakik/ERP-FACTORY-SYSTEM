@@ -6,7 +6,6 @@ import { confirmAction } from "@/components/ConfirmHost";
 import { Button } from "@/components/ui/button";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryCatalog } from "@/i18n/catalog/factory";
-import { BreakEvenPage } from "./BreakEvenPage";
 import { CountForm } from "./CountForm";
 import { IntelligencePage } from "./IntelligencePage";
 import { PlanningPage } from "./PlanningPage";
@@ -120,17 +119,15 @@ const plain = (feature: IntelligenceFeatureKey) => () => <IntelligencePage featu
 const PAGES: Record<IntelligenceFeatureKey, ComponentType> = {
   "owner-dashboard": plain("owner-dashboard"),
   "live-profit": LiveProfitPage,
-  "break-even": BreakEvenPage,
   "expected-actual": plain("expected-actual"),
   "price-simulator": SimulatorPage,
-  "labor-cost": plain("labor-cost"),
   "stock-aging": plain("stock-aging"),
   "dead-stock": DeadStockPage,
   "production-planning": PlanningPage,
   "balance-control": ReconciliationPage,
 };
 
-/** One route component for all ten features; another company starts from its own layout, choices and figures. */
+/** One route component for all eight features; another company starts from its own layout, choices and figures. */
 export default function FeaturePage({ feature }: { feature: IntelligenceFeatureKey }) {
   const { companyId } = useSuiteCompany();
   const Page = PAGES[feature];

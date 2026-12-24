@@ -64,13 +64,15 @@ function FilteredPresentation<Row>({
   pending: boolean;
 }) {
   const phone = useErpPhoneLayout() && (table.mobileLayout ?? "cards") === "cards";
-  const { filtering: _filtering, ...props } = table;
+  const { filtering: _filtering, filteredFooters, ...props } = table;
+  const footers = filteredFooters?.(rows);
   const columns = schema.visible.map((column) => {
     const filterable = schema.fields.includes(column.id);
     const sort = controls.sort?.field === column.id ? controls.sort.direction : undefined;
     // One authoritative sort source; avoid wrapping a filter popover in a sort button.
     return {
       ...column,
+      ...(footers && column.id in footers ? { footer: footers[column.id] } : {}),
       sortable: false,
       ...(filterable && column.excelFilter
         ? {

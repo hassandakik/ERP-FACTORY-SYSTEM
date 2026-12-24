@@ -117,12 +117,6 @@ describe("before anything is configured", () => {
   afterAll(() => fx?.cleanup());
 
   it("never calls costs covered while factory expenses are missing", async () => {
-    const report = await read("break-even", MARCH);
-    expect(report.setup).toBe("expenses");
-    expect(report.headline?.label).toBe("Break-even on labor only");
-    expect(report.headline?.tone).toBeUndefined();
-    expect(figure(report, "achievement")?.tone).toBeUndefined();
-    expect(figure(report, "reach_time")?.value).toBe("Not known yet");
     expect((await read("live-profit", MARCH)).headline?.label).toBe("Estimated profit before factory expenses");
     const { body } = await fx.call<OwnerDashboardReport>("owner", "GET", `/owner-dashboard/report?${MARCH}`);
     expect(body.alerts.map((alert) => alert.id)).not.toContain("below_break_even");

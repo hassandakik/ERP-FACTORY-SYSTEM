@@ -1,5 +1,5 @@
 /** The one payload shape every Factory intelligence report returns, so pages, exports and drill-downs agree. */
-import type { BreakEvenPoint, SimulatorBaseline } from "./breakEven";
+import type { SimulatorBaseline } from "./breakEven";
 import type { IntelligenceFeatureKey } from "./features";
 import type { PlanningScenario } from "./requests";
 
@@ -117,10 +117,6 @@ export interface OwnerAlert {
 
 export interface OwnerDashboardReport extends IntelligenceReport {
   alerts: OwnerAlert[];
-}
-
-export interface BreakEvenReport extends IntelligenceReport {
-  point: BreakEvenPoint;
 }
 
 export interface SimulatorReport extends IntelligenceReport {

@@ -9,29 +9,27 @@ import { asked, itemsTable, kpi, lastWrite, openFeature, press, reportOf, SUITE 
 
 const other = { ...itemsTable, id: "categories", title: "By category" };
 const report = (changes: Partial<IntelligenceReport> = {}) =>
-  reportOf("break-even", {
+  reportOf("live-profit", {
     headline: {
       tone: "warn",
-      label: "Break-even",
+      label: "Production",
       value: 1000,
       kind: "kg",
       text: "250 KG still to make.",
-      progress: { label: "Break-even goal", value: 750, goal: 1000, kind: "kg" },
+      progress: { label: "Production goal", value: 750, goal: 1000, kind: "kg" },
     },
     kpis: [kpi("a", "First", { primary: true }), kpi("b", "Second", { source: "estimated" })],
     tables: [itemsTable, other],
-    point: { fixedCost: 1, valuePerKg: 2, variablePerKg: 1, actualKg: 1, kgPerBale: 45 },
     ...changes,
   });
-const scenarios = `${SUITE}/break-even/scenarios`;
 
 describe("the top of a report", () => {
   it("says the main figure first, with the way still to go", async () => {
-    openFeature("break-even", { report: report(), api: (api) => api.get(scenarios, []) });
+    openFeature("live-profit", { report: report() });
     const headline = await screen.findByTestId("report-headline");
     expect(headline).toHaveTextContent("1,000.00KG");
     expect(headline).toHaveTextContent("250 KG still to make.");
-    expect(within(headline).getByRole("progressbar", { name: "Break-even goal" })).toHaveAttribute(
+    expect(within(headline).getByRole("progressbar", { name: "Production goal" })).toHaveAttribute(
       "aria-valuenow",
       "75"
     );
@@ -105,11 +103,10 @@ describe("choosing the factory's expenses", () => {
   ];
   const settings = { switches: normalizeSwitches({}), config: DEFAULT_INTELLIGENCE_CONFIG, revision: 4 };
   const open = (options: Parameters<typeof openFeature>[1] = {}, expenses: unknown = accounts, saved = 200) =>
-    openFeature("break-even", {
+    openFeature("live-profit", {
       report: report({ setup: "expenses" }),
       ...options,
       api: (api) => {
-        api.get(scenarios, []);
         api.get(`${SUITE}/settings`, settings);
         api.get(`${SUITE}/settings/options`, () => (expenses ? { expenses } : respond(500, { message: "Down" })));
         api.put(`${SUITE}/settings`, () => respond(saved, saved === 200 ? settings : { message: "Changed meanwhile" }));
@@ -125,7 +122,7 @@ describe("choosing the factory's expenses", () => {
     await page.user.click(within(sheet).getByRole("checkbox", { name: /Maintenance/ }));
     expect(within(sheet).getByTestId("button-save-expenses")).toBeDisabled();
     await page.user.click(within(sheet).getByRole("checkbox", { name: /Shop rent/ }));
-    const before = asked(page, "break-even/report").length;
+    const before = asked(page, "live-profit/report").length;
     await page.user.click(within(sheet).getByTestId("button-save-expenses"));
     expect(await lastWrite(page, "PUT", "settings")).toMatchObject({
       expectedRevision: 4,
@@ -138,7 +135,7 @@ describe("choosing the factory's expenses", () => {
       },
     });
     await waitFor(() => expect(screen.queryByTestId("expense-setup")).not.toBeInTheDocument());
-    await waitFor(() => expect(asked(page, "break-even/report").length).toBeGreaterThan(before));
+    await waitFor(() => expect(asked(page, "live-profit/report").length).toBeGreaterThan(before));
   });
 
   it("keeps the choice open when it cannot be saved", async () => {

@@ -43,12 +43,6 @@ export function OwnerSection({ config, isOwner, onChange }: SectionProps) {
           value={alerts.lowRawKg}
           onChange={(lowRawKg) => onChange("alerts", { lowRawKg })}
         />
-        <NumberField
-          label={t("factory.ownerIntelligence.laborPerKgAbove")}
-          unit="USD"
-          value={alerts.laborPerKg}
-          onChange={(laborPerKg) => onChange("alerts", { laborPerKg })}
-        />
       </Fields>
     </>
   );

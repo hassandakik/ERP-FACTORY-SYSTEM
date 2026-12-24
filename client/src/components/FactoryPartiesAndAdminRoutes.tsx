@@ -84,14 +84,12 @@ function ownerIntelligenceRoutes() {
       <Route path="/factory/intelligence/live-profit">
         {() => <FactoryIntelligenceFeature feature="live-profit" />}
       </Route>
-      <Route path="/factory/intelligence/break-even">{() => <FactoryIntelligenceFeature feature="break-even" />}</Route>
       <Route path="/factory/intelligence/expected-actual">
         {() => <FactoryIntelligenceFeature feature="expected-actual" />}
       </Route>
       <Route path="/factory/intelligence/price-simulator">
         {() => <FactoryIntelligenceFeature feature="price-simulator" />}
       </Route>
-      <Route path="/factory/intelligence/labor-cost">{() => <FactoryIntelligenceFeature feature="labor-cost" />}</Route>
       <Route path="/factory/intelligence/stock-aging">
         {() => <FactoryIntelligenceFeature feature="stock-aging" />}
       </Route>
