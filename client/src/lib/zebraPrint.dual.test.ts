@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { webcrypto } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-<<<<<<< HEAD
 import {
   isAllowedQzMessage,
   listPrinters,
@@ -9,11 +8,11 @@ import {
   printLabelPdfs,
   setPrintMode,
   validateDualPrinters,
+  preloadQzTray,
+  warmDualPrinterConnection,
+  setAssignedPrinter,
 } from "./zebraPrint";
-=======
-import { isAllowedQzMessage, listPrinters, printLabelPdf, printLabelPdfs, setPrintMode, validateDualPrinters, preloadQzTray, warmDualPrinterConnection, setAssignedPrinter } from "./zebraPrint";
 import { setLabelBannerCompanyScope } from "./labelBannerCompanyState";
->>>>>>> origin/main
 
 /** Just enough IndexedDB to hold the one workstation credential. */
 function credentialStore(credential: unknown) {
@@ -270,7 +269,10 @@ describe("early signed QZ discovery", () => {
     setAssignedPrinter("paper", "HP");
     setAssignedPrinter("sticker", "Zebra");
   });
-  afterEach(() => { setLabelBannerCompanyScope(null, 2, false); setPrintMode("BROWSER"); });
+  afterEach(() => {
+    setLabelBannerCompanyScope(null, 2, false);
+    setPrintMode("BROWSER");
+  });
   it("preloads only the SDK, then shares the explicit print-intent discovery", async () => {
     const { qz, signed } = fakeQz();
     Object.assign(window, { qz });
@@ -278,9 +280,12 @@ describe("early signed QZ discovery", () => {
     expect(qz.websocket.connect).not.toHaveBeenCalled();
     expect(qz.printers.find).not.toHaveBeenCalled();
     let release!: () => void;
-    const find = qz.printers.find.getMockImplementation()!;
+    const find = qz.printers.find.getMockImplementation();
+    if (!find) throw new Error("expected the fake QZ printer discovery");
     qz.printers.find.mockImplementationOnce(async () => {
-      await new Promise<void>(resolve => { release = resolve; });
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
       return find();
     });
     warmDualPrinterConnection();
