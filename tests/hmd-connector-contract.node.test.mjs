@@ -5,8 +5,8 @@ import {
   checkConnectorContract,
   reconcileRoutes,
   verifyAccountTwoFactorDelta,
-  verifyPrintSettingsAuthorizationDelta,
   verifyAttendanceDelta,
+  verifyPrintSettingsAuthorizationDelta,
   verifySignInDelta,
   verifyFactoryIntelligenceDelta,
 } from "../scripts/lib/hmd-connector-contract.mjs";
@@ -209,19 +209,15 @@ function check(
   };
   const evidence = intelligenceReview.sourceChanges.map(({ path }) => [{ path, blobSha: sha }]);
   // Newest first: print settings approval, account two-step sign-in, two-step sign-in, then Factory Intelligence, then attendance.
-  const printApproved = verifyPrintSettingsAuthorizationDelta(
-    printSettings,
-    [account, signIn, intelligence, delta],
-    reader
-  );
-  const accountSecured = verifyAccountTwoFactorDelta(account, [signIn, intelligence, delta], printApproved.read);
+  const printing = verifyPrintSettingsAuthorizationDelta(printSettings, [account, signIn, intelligence, delta], reader);
+  const accountSecured = verifyAccountTwoFactorDelta(account, [signIn, intelligence, delta], printing.read);
   const signedIn = verifySignInDelta(signIn, [intelligence, delta], accountSecured.read);
   const undone = verifyFactoryIntelligenceDelta(intelligence, delta, signedIn.read);
   verifyAttendanceDelta(lock, reconciliation, delta, undone.read);
   undone.apply({ lock, reconciliation, evidence });
   signedIn.apply(lock, reconciliation);
   accountSecured.apply(lock, reconciliation);
-  printApproved.apply(lock, reconciliation);
+  printing.apply(lock, reconciliation);
   return { reconciliation, evidence, lock };
 }
 test("attendance exclusions preserve the original manifests and reject changed scope", () => {
@@ -290,8 +286,7 @@ test("account two-step sign-in exclusions undo exactly the six reviewed account 
   );
 });
 
-test("the print settings exclusion undoes exactly its one reviewed route", () => {
-  const changed = (edit) => ({ ...structuredClone(printSettingsReview), ...edit });
+test("print settings approval exclusion undoes exactly its one reviewed route", () => {
   for (const edit of [
     { enabled: true },
     { base: "other" },
@@ -301,7 +296,12 @@ test("the print settings exclusion undoes exactly its one reviewed route", () =>
     { sources: [] },
   ])
     assert.throws(
-      () => check(review, read, intelligenceReview, signInReview, accountTwoFactorReview, changed(edit)),
+      () =>
+        check(review, read, intelligenceReview, signInReview, accountTwoFactorReview, {
+          ...structuredClone(printSettingsReview),
+          ...edit,
+        }),
       JSON.stringify(edit)
     );
+  assert.throws(() => check(review, (file) => read(file).replace("/api/factory/print-settings-authorize", "/api/x")));
 });

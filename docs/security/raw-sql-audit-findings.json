@@ -1,26 +1,26 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 10501,
+    "scannedFiles": 10509,
     "perRoot": {
-      "server": 5304,
+      "server": 5308,
       "shared": 368,
-      "scripts": 404,
+      "scripts": 405,
       "migrations": 209,
-      "tests": 4213
+      "tests": 4216
     },
-    "totalSites": 1651,
+    "totalSites": 1653,
     "byCategory": {
       "plpgsql-execute": 30,
       "indirect-query-text": 184,
       "query-text": 706,
-      "assembled-sql-text": 579,
+      "assembled-sql-text": 581,
       "sql.raw": 118,
       "dynamic-identifier": 27,
       "sql-array-join": 7
     },
     "byDisposition": {
-      "auto-verified": 785,
+      "auto-verified": 787,
       "reviewed": 866
     },
     "userControlledValidated": 2,
@@ -35926,7 +35926,7 @@
       "findingId": "RSQL-1622",
       "id": "fa4a448f12faa9f861aa",
       "path": "tests/stock-transfer-order-charges-postgres.test.ts",
-      "line": 845,
+      "line": 894,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "<module>",
@@ -35950,7 +35950,7 @@
       "findingId": "RSQL-1623",
       "id": "42480532c4a741b10148",
       "path": "tests/stock-transfer-order-charges-postgres.test.ts",
-      "line": 847,
+      "line": 896,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "<module>",
@@ -36247,6 +36247,42 @@
     },
     {
       "findingId": "RSQL-1637",
+      "id": "b7f1cb488cd574924654",
+      "path": "tests/transfer-journal-gap-repair.test.ts",
+      "line": 56,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "depot.damagedTransfer",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-1638",
+      "id": "c1fbb076767e0529eaa3",
+      "path": "tests/transfer-journal-gap-repair.test.ts",
+      "line": 57,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "depot.damagedTransfer",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-1639",
       "id": "a5c0e0c71b7aba7b923e",
       "path": "tests/ui/factory-workers-hub-tabs.test.tsx",
       "line": 68,
@@ -36264,7 +36300,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1638",
+      "findingId": "RSQL-1640",
       "id": "1b1a192601ff08d9911a",
       "path": "tests/ui/factory/targets/production-comparison-filters.test.tsx",
       "line": 88,
@@ -36293,7 +36329,7 @@
       "reason": "The filter test checks the production-comparison GET query parameters, including a fixed encoded worker list, against recorded fake HTTP requests."
     },
     {
-      "findingId": "RSQL-1639",
+      "findingId": "RSQL-1641",
       "id": "ce9b32de9c976480419b",
       "path": "tests/ui/factory/targets/production-comparison.test.tsx",
       "line": 27,
@@ -36322,7 +36358,7 @@
       "reason": "The comparison-page test checks the selected report period against recorded fake GET requests; the interpolated dates are test constants."
     },
     {
-      "findingId": "RSQL-1640",
+      "findingId": "RSQL-1642",
       "id": "257dcb03757f647aeb3a",
       "path": "tests/ui/factory/targets/production-comparison.test.tsx",
       "line": 28,
@@ -36351,7 +36387,7 @@
       "reason": "The comparison-page test checks the second report period against recorded fake GET requests; the interpolated dates are test constants."
     },
     {
-      "findingId": "RSQL-1641",
+      "findingId": "RSQL-1643",
       "id": "e27a5745cada594e8f14",
       "path": "tests/ui/factory/targets/production-comparison.test.tsx",
       "line": 153,
@@ -36369,7 +36405,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1642",
+      "findingId": "RSQL-1644",
       "id": "31a6e40ba47150f3b81a",
       "path": "tests/ui/factory/targets/productionTargetsPage.tsx",
       "line": 112,
@@ -36403,7 +36439,7 @@
       "reason": "The production target fixture builds an expected HTTP search string used by component-test assertions against a fake API call log."
     },
     {
-      "findingId": "RSQL-1643",
+      "findingId": "RSQL-1645",
       "id": "7e12d3a5882e1e65d267",
       "path": "tests/ui/ui-unification-filter-behavior.test.tsx",
       "line": 114,
@@ -36427,7 +36463,7 @@
       "reason": "The expected HTTP query string (from/to) of a report request recorded by the fake API in a frontend test; it never reaches a database."
     },
     {
-      "findingId": "RSQL-1644",
+      "findingId": "RSQL-1646",
       "id": "c7030604b138a7d7cd87",
       "path": "tests/unified-accounting-certification.test.ts",
       "line": 70,
@@ -36445,7 +36481,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1645",
+      "findingId": "RSQL-1647",
       "id": "9462459675886f74046e",
       "path": "tests/unified-rental-accounting-service-db.test.ts",
       "line": 34,
@@ -36469,7 +36505,7 @@
       "reason": "Executed object is a drizzle parameterised SQL whose text is code literals; interpolated values become bind parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1646",
+      "findingId": "RSQL-1648",
       "id": "f41103d900fdfd9e7006",
       "path": "tests/voucher-account-group-picker.database.test.ts",
       "line": 127,
@@ -36493,7 +36529,7 @@
       "reason": "Text is fixed code; codes/suffixes are bound parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1647",
+      "findingId": "RSQL-1649",
       "id": "e64ac04b42c51c0e4edd",
       "path": "tests/voucher-balance-guard.test.ts",
       "line": 39,
@@ -36517,7 +36553,7 @@
       "reason": "Every statement run through this wrapper is a literal written in this test; values bound. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1648",
+      "findingId": "RSQL-1650",
       "id": "6e73ae5e64c882434b3d",
       "path": "tests/voucher-balance-guard.test.ts",
       "line": 192,
@@ -36541,7 +36577,7 @@
       "reason": "The SQL-shaped template is an expected substring passed to expect(check).toContain() over the committed manifest's erp_voucher_balance_check body; it is never sent to a database."
     },
     {
-      "findingId": "RSQL-1649",
+      "findingId": "RSQL-1651",
       "id": "7bbfdb494f96c479d786",
       "path": "tests/voucher-balance-guard.test.ts",
       "line": 193,
@@ -36565,7 +36601,7 @@
       "reason": "The SQL-shaped template is an expected substring passed to expect(check).toContain() over the committed manifest's erp_voucher_balance_check body; it is never sent to a database."
     },
     {
-      "findingId": "RSQL-1650",
+      "findingId": "RSQL-1652",
       "id": "6f6319ae03c97e7f708b",
       "path": "tests/voucher-edit-entries-engine.database.test.ts",
       "line": 65,
@@ -36583,7 +36619,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1651",
+      "findingId": "RSQL-1653",
       "id": "711d83f09c999013c863",
       "path": "tests/voucher-edits-across-companies-and-transfer-drafts.database.test.ts",
       "line": 202,

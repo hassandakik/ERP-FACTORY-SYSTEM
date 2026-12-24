@@ -95,6 +95,7 @@ Posting, vouchers, valuation, financial close and accounting runbooks.
 | [factory-fx-agent-wallets.md](accounting/factory-fx-agent-wallets.md) | In-progress USD/EUR FX agent wallet design and review requirements |
 | [kitwe-calendar-rental-correction-2026-12-02.md](accounting/kitwe-calendar-rental-correction-2026-12-02.md) | Zambia Kitwe contracts 52–53: reviewed calendar-month billing candidate, disabled until the ledger repair is confirmed |
 | [factory-net-position-historical.md](accounting/factory-net-position-historical.md) | Factory Net Position as-of dates: known-at-cutoff rules, verification and history limits |
+| [linked-third-party-freight.md](accounting/linked-third-party-freight.md) | Adding a third-party carrier's freight to an open linked Properties import |
 | [factory-rent-open-exception.md](accounting/factory-rent-open-exception.md) | Factory Mode unresolved Warehouse 5001 November rent, preserved prepaid balance and safe-reconciliation rules |
 | [factory-worker-advance-ledger-audit-2026-11-03.md](accounting/factory-worker-advance-ledger-audit-2026-11-03.md) | Factory Worker Advances production reconciliation, verified accrual repair, and residual historical exceptions |
 | [financial-close-and-migrations.md](accounting/financial-close-and-migrations.md) | Period locks and production migrations |
@@ -111,7 +112,6 @@ Posting, vouchers, valuation, financial close and accounting runbooks.
 | [hmd-kinshasa-shop-rent-phase3-reconciliation-2026-11-10.md](accounting/hmd-kinshasa-shop-rent-phase3-reconciliation-2026-11-10.md) | HMD Kinshasa rent reconciliation |
 | [hmd-kinshasa-shop-rent-phase4-permanent-prevention-2026-11-10.md](accounting/hmd-kinshasa-shop-rent-phase4-permanent-prevention-2026-11-10.md) | HMD Kinshasa rent permanent safeguards |
 | [inventory-cost-memory-policy.md](accounting/inventory-cost-memory-policy.md) | Cost-memory rules for the current implementation |
-| [linked-third-party-freight.md](accounting/linked-third-party-freight.md) | Freight owed to a third party on open linked Properties containers |
 | [october-2026-paid-payroll-overlap-reclassification-20261103.md](accounting/october-2026-paid-payroll-overlap-reclassification-20261103.md) | Current safeguards and backdated accounting evidence for approved paid-payroll overlap reclassification |
 | [october-2026-salary-reconciliation-20261103.md](accounting/october-2026-salary-reconciliation-20261103.md) | Read-only October payroll, paid cash and salary advances reconciliation (no journal edits) |
 | [vouchers-flow.md](accounting/vouchers-flow.md) | Voucher lifecycle |
@@ -279,9 +279,9 @@ Working in the codebase: standards, testing, migrations and the quality programm
 | [module-recomposition.md](engineering/module-recomposition.md) | How Payroll, POS, Location Inventory and Stock Items were split into feature modules |
 | [module-recomposition-settings-vouchers-offload.md](engineering/module-recomposition-settings-vouchers-offload.md) | The same recomposition for Settings, Vouchers and container offload |
 | [multi-instance.md](engineering/multi-instance.md) | Running more than one server instance: locks, schedulers and realtime |
-| [QZ Tray fast print formats](engineering/qz-print-fast-formats.md) | Qualifying the faster A4 and sticker formats per printer |
-| [QZ Tray continuous printing](engineering/qz-print-performance.md) | How queued label printing works and how it was qualified |
 | [Phase 5 architecture review](engineering/phase-five/README.md) | Structural review and dependency analysis |
+| [qz-print-fast-formats.md](engineering/qz-print-fast-formats.md) | Faster A4 and native sticker formats for QZ Tray and how a printer qualifies for them |
+| [qz-print-performance.md](engineering/qz-print-performance.md) | How continuous QZ Tray label printing queues jobs, handles failures and was measured |
 | [single-masters.md](engineering/single-masters.md) | One definition per table and the shared supplier master |
 | [code-shape-baseline-exception-20261210.md](engineering/code-shape-baseline-exception-20261210.md) | Function-size maxima raised after the audit merges (for review) |
 | [code-shape-baseline-main-merge-20261210.md](engineering/code-shape-baseline-main-merge-20261210.md) | Code-shape and raw-literal growth taken in from the main merge, per file |
