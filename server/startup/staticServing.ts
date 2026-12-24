@@ -30,6 +30,12 @@ function builtClientPath(): string {
 // All label artwork is database-only. Never expose legacy files from a stale build.
 const LABEL_BANNER_PATH = /^\/labels(?:\/|$)/i;
 
+function noStore(res: express.Response): void {
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  res.setHeader("Pragma", "no-cache");
+  res.setHeader("Expires", "0");
+}
+
 export function serveProductionStaticAssets(app: Express, distPath: string = builtClientPath()): void {
   // Serve static assets with cache control
   const staticAssets = express.static(distPath, {
@@ -41,15 +47,15 @@ export function serveProductionStaticAssets(app: Express, distPath: string = bui
         filePath.endsWith("release-history.json")
       ) {
         // Never cache index.html, sw.js, manifest or the unhashed release history — must always be fresh
-        res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
-        res.setHeader("Pragma", "no-cache");
-        res.setHeader("Expires", "0");
+        noStore(res);
       } else {
         // Allow long-term caching for hashed assets
         res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
       }
     },
   });
+  // express.static ignores dot-directories, so /.well-known (security.txt) is mounted on its own.
+  app.use("/.well-known", express.static(path.join(distPath, ".well-known"), { setHeaders: noStore }));
   app.use((req, res, next) => {
     if (LABEL_BANNER_PATH.test(req.path)) return next();
     return staticAssets(req, res, next);

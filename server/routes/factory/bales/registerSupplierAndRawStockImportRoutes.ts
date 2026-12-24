@@ -19,6 +19,7 @@ import { validateRequest } from "../../../lib/validateRequest";
 import { rawStockImportInput, supplierImportInput } from "./balesImportRoutesSchemas";
 import { getSessionUserId } from "../../../lib/requestContext";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 export function registerSupplierAndRawStockImportRoutes(app: Express) {
   // ───────────────────────────────────────────────
@@ -31,7 +32,7 @@ export function registerSupplierAndRawStockImportRoutes(app: Express) {
     validateRequest(supplierImportInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
 
         const { suppliers: supplierList } = req.body;
@@ -124,7 +125,7 @@ export function registerSupplierAndRawStockImportRoutes(app: Express) {
     validateRequest(rawStockImportInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
 
         const { items } = req.body;

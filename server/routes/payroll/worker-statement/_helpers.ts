@@ -5,10 +5,11 @@
  */
 import { toMoney } from "../../../lib/money";
 import { exactMonthlyPay } from "../core/workerPayAmounts";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 /** Prefer the factory-pinned company ID so cross-tab ERP company switches don't corrupt factory writes. */
-export function getFactoryCompanyId(req: import("express").Request): number | undefined {
-  return req.session.factoryCompanyId || req.session.currentCompanyId;
+export function getFactoryCompanyId(req: import("express").Request): number | null {
+  return resolveActiveCompanyId(req);
 }
 
 /** Write a single daybook entry (factory audit log). */

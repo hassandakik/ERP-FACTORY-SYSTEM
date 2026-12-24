@@ -1,9 +1,27 @@
 [
   {
+    "version": "3.44.8",
+    "date": "2026-12-24",
+    "changes": [
+      "Maintenance: the \"No company selected\" reply, the fingerprints used to spot changed data, and the choice of company in 99 more places on Factory pages now each come from one shared place. Nothing you see changes."
+    ]
+  },
+  {
+    "version": "3.44.7",
+    "date": "2026-12-24",
+    "changes": [
+      "Security reports now have a published contact: the ERP serves /.well-known/security.txt, which points to private GitHub security advisories.",
+      "Maintenance: the slower access checks run in their own CI job, so pull request checks finish sooner.",
+      "Maintenance: new security drafts for the owner to review: penetration test scope, disclosure policy, SOC 2 readiness, incident response, training and access review, a Permissions V2 readiness report, and a draft rule that requires CI before merging to main."
+    ]
+  },
+  {
     "version": "3.44.6",
     "date": "2026-12-24",
     "changes": [
-      "Maintenance: the \"No company selected\" reply and the fingerprints used to spot changed data now each come from one shared place. Nothing you see changes."
+      "Only a Developer can change the AI provider, because it applies to every company. Admins and Owners still see which provider is in use.",
+      "The Factory stock query's Location filter hides archived locations unless you tick Show archived.",
+      "A user whose role cannot use an admin page now always gets “not allowed”, without learning whether the record they asked for exists."
     ]
   },
   {

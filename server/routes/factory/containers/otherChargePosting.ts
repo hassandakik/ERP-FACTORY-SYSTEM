@@ -4,6 +4,7 @@ import { getClientDate } from "../../../lib/dateUtils";
 import { parseMoneyInput } from "../../../lib/money";
 import { z } from "zod";
 import { clientRequestId, emptyQuery, idParams, type RequestSchemas } from "../../../lib/validateRequest";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 // description stays optional so the handler keeps its own "required" answer.
 export const syncOtherChargesInput = {
@@ -59,7 +60,7 @@ export function resolveChargeAmount(rawCharge: OtherChargeInput, container: { cu
 }
 
 export function resolveCompanyId(req: Request) {
-  return req.session.factoryCompanyId || req.session.currentCompanyId;
+  return resolveActiveCompanyId(req);
 }
 
 export function chargeDescription(rawCharge: OtherChargeInput) {

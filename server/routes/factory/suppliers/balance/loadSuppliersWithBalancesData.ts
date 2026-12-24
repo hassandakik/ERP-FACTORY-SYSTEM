@@ -26,6 +26,7 @@ import {
   voucherEntryCurrencyColumns,
 } from "../../../../services/factory/voucherEntryCurrency";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 
 // Balances are summed as exact decimals (server/lib/money.ts) and only turned
 // into numbers or fixed-point strings when the response is built.
@@ -51,7 +52,7 @@ export const receivedValue = (c: ContainerAmounts & Record<string, unknown>) =>
     .plus(isSupplierPaidFreight(c) ? toMoney(c.freight) : ZERO);
 
 export async function loadSuppliersWithBalancesData(req: Request, res: Response) {
-  const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+  const companyId = resolveActiveCompanyId(req);
   if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   const includeOtw = req.query.includeOtw === "true";

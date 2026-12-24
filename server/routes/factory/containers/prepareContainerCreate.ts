@@ -13,6 +13,7 @@ import {
   parseContainerManualFxRate,
 } from "../../../services/factory/containerManualFxRate";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 export async function prepareContainerCreate(
   _uid: string | undefined,
@@ -26,7 +27,7 @@ export async function prepareContainerCreate(
     userId: _uid,
     companyId: _cid,
   });
-  const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+  const companyId = resolveActiveCompanyId(req);
   if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   const parsed = insertFactoryContainerSchema.parse({ ...req.body, companyId });

@@ -13,6 +13,7 @@ import { eq, and, inArray } from "drizzle-orm";
 import { requireCreateOnlyVerifiedCreate } from "../../../services/security/createOnlyVerifiedCreates";
 import { defined } from "@shared/defined";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 export const QUANTITY_MESSAGE = "quantity must be a whole number of at least 1";
 
@@ -37,7 +38,7 @@ export function registerBaleBatchCreationRoutes(app: Express) {
     validateRequest(createMultiInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
 
         const { items } = req.body;
@@ -161,7 +162,7 @@ export function registerBaleBatchCreationRoutes(app: Express) {
     validateRequest(createBatchInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
 
         const { productId, weightPerBale } = req.body;

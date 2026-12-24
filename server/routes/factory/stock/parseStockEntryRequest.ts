@@ -3,9 +3,10 @@ import { factoryOperationalLocationRefusal } from "../../../services/factory/ope
 import type { Request, Response } from "express";
 import { isFactorySessionLocation } from "../../helpers/companyOwnership";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 export async function parseStockEntryRequest(req: Request, res: Response) {
-  const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+  const companyId = resolveActiveCompanyId(req);
   if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   const { items, erpLocationId, mixBatchId, entryDate } = req.body;

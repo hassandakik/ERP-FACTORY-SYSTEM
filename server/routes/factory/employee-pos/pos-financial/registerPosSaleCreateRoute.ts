@@ -23,6 +23,7 @@ import {
 } from "../../../../services/factory/factoryPosSale/factoryPosSaleCreate";
 import { createFactoryPosSaleTx } from "../../../../services/factory/factoryPosSale/factoryPosSaleCreateTx";
 import { sendSaleError } from "./sendSaleError";
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 
 export function registerPosSaleCreateRoute(app: Express) {
   // POST /api/factory/pos/sale — create a factory POS sale
@@ -34,7 +35,7 @@ export function registerPosSaleCreateRoute(app: Express) {
       try {
         const rawUserId = req.session.userId;
         const sale = await prepareFactoryPosSale({
-          companyId: req.session.factoryCompanyId || req.session.currentCompanyId,
+          companyId: resolveActiveCompanyId(req) ?? undefined,
           userId: rawUserId && !isNaN(Number(rawUserId)) ? Number(rawUserId) : null,
           body: req.body,
           session: req.session,

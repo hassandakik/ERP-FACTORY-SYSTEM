@@ -28,6 +28,7 @@ import {
 import { getSessionUserId } from "../../../../lib/requestContext";
 import { orderAnswer } from "../bookingInfo";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 
 type CustomerOrder = typeof customerOrders.$inferSelect;
 
@@ -90,7 +91,7 @@ export function registerOrderCancelRoutes(app: Express) {
     validateRequest(cancelOrderInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
 
         const orderId = validatedInput(req, cancelOrderInput).params.id;
@@ -139,7 +140,7 @@ export function registerOrderCancelRoutes(app: Express) {
     validateRequest(restoreLoadingInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
 
         const orderId = validatedInput(req, restoreLoadingInput).params.id;

@@ -3,9 +3,10 @@ import type { Request, Response } from "express";
 import { parseId } from "../../../../lib/parseId";
 import { getClientDate } from "../../../../lib/dateUtils";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 
 export function parseFinalizeLoadingRequest(req: Request, res: Response) {
-  const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+  const companyId = resolveActiveCompanyId(req);
   if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   const orderId = parseId(req.params.id);

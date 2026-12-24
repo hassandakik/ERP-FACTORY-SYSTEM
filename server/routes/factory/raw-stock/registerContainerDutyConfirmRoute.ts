@@ -22,6 +22,7 @@ import { and, eq } from "drizzle-orm";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { confirmDutyInput } from "./containerChargeRouteSchemas";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 export const ADMIN_ROLES = ["Admin", "Developer"] as const;
 
@@ -84,7 +85,7 @@ export function registerContainerDutyConfirmRoute(app: Express) {
     validateRequest(confirmDutyInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
 
         const containerId = validatedInput(req, confirmDutyInput).params.id;

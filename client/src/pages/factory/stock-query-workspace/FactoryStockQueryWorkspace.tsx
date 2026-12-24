@@ -10,6 +10,7 @@ import { exportCsv, label, useFactoryStockQueryWorkspaceState } from "./useFacto
 import { SelectContent, SelectTrigger, SelectValue, Select, SelectItem } from "@/components/ui/select";
 import { FactoryStockQuerySalesPanel } from "./FactoryStockQuerySalesPanel";
 import { FactoryRefSacReportPanel } from "./FactoryRefSacReportPanel";
+import { StockQueryLocationFilter } from "./StockQueryLocationFilter";
 import { voidAsync } from "@/lib/voidAsync";
 
 export default function FactoryStockQueryWorkspace() {
@@ -96,22 +97,7 @@ export default function FactoryStockQueryWorkspace() {
                   </SelectContent>
                 </Select>
               </label>
-              <label>
-                <span className={label}>Location</span>
-                <Select value={location || "__all__"} onValueChange={(v) => setLocation(v === "__all__" ? "" : v)}>
-                  <SelectTrigger className="h-10 w-full min-w-0 rounded-lg shadow-sm" aria-label="Location">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__all__">All locations</SelectItem>
-                    {data?.locations.map((l) => (
-                      <SelectItem key={l.id} value={String(l.id)}>
-                        {l.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </label>
+              <StockQueryLocationFilter locations={data?.locations ?? []} value={location} onChange={setLocation} />
               <label>
                 <span className={label}>Customer (sales)</span>
                 <Select value={customer || "__all__"} onValueChange={(v) => setCustomer(v === "__all__" ? "" : v)}>

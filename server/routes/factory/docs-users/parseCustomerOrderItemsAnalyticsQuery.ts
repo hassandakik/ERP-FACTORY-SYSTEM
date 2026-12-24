@@ -1,9 +1,10 @@
 // Extracted from ./registerCustomerOrderItemsAnalyticsRoute.ts
 import type { Request, Response } from "express";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 export function parseCustomerOrderItemsAnalyticsQuery(req: Request, res: Response) {
-  const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+  const companyId = resolveActiveCompanyId(req);
   if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   const {

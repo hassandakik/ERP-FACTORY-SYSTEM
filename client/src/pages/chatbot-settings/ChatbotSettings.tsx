@@ -101,46 +101,7 @@ export default function ChatbotSettings() {
 
       {chatStatus && !chatStatus.hasApiKey && <MissingApiKeyCard chatStatus={chatStatus} />}
 
-      {chatStatus?.isAdminOrOwner && (
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <Settings className="h-5 w-5" />
-              AI Provider
-            </CardTitle>
-            <CardDescription>Choose which AI service powers the chatbot</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4">
-              <Select
-                value={chatStatus?.selectedProvider || "gemini"}
-                onValueChange={(value) => providerMutation.mutate(value)}
-                disabled={providerMutation.isPending}
-              >
-                <SelectTrigger
-                  className="w-full sm:w-[200px]"
-                  aria-label="AI Provider"
-                  data-testid="select-ai-provider"
-                >
-                  <SelectValue placeholder="Select AI Provider" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="gemini">Gemini (Google)</SelectItem>
-                  <SelectItem value="chatgpt">ChatGPT (OpenAI)</SelectItem>
-                  <SelectItem value="grok">Grok (xAI)</SelectItem>
-                </SelectContent>
-              </Select>
-              {providerMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              {chatStatus?.hasApiKey && (
-                <Badge variant="success">
-                  <Check className="h-3 w-3 me-1" />
-                  API Key Configured
-                </Badge>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      )}
+      {chatStatus?.isAdminOrOwner && <AiProviderCard chatStatus={chatStatus} providerMutation={providerMutation} />}
 
       {chatStatus?.isAdminOrOwner && (
         <ChatbotSettingsCard
@@ -211,6 +172,58 @@ export default function ChatbotSettings() {
         />
       </Tabs>
     </div>
+  );
+}
+
+type ChatbotState = ReturnType<typeof useChatbotSettingsState>;
+
+/** The global AI provider: Admins and Owners see it, only a Developer can switch it. */
+function AiProviderCard({
+  chatStatus,
+  providerMutation,
+}: {
+  chatStatus: NonNullable<ChatbotState["chatStatus"]>;
+  providerMutation: ChatbotState["providerMutation"];
+}) {
+  return (
+    <Card>
+      <CardHeader className="pb-3">
+        <CardTitle className="flex items-center gap-2 text-lg">
+          <Settings className="h-5 w-5" />
+          AI Provider
+        </CardTitle>
+        <CardDescription>
+          {chatStatus.canChangeProvider
+            ? "Choose which AI service powers the chatbot for every company"
+            : "The AI service that powers the chatbot. Only a Developer can change it, because it applies to every company."}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4">
+          <Select
+            value={chatStatus?.selectedProvider || "gemini"}
+            onValueChange={(value) => providerMutation.mutate(value)}
+            disabled={providerMutation.isPending || !chatStatus.canChangeProvider}
+          >
+            <SelectTrigger className="w-full sm:w-[200px]" aria-label="AI Provider" data-testid="select-ai-provider">
+              <SelectValue placeholder="Select AI Provider" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="gemini">Gemini (Google)</SelectItem>
+              <SelectItem value="chatgpt">ChatGPT (OpenAI)</SelectItem>
+              <SelectItem value="grok">Grok (xAI)</SelectItem>
+            </SelectContent>
+          </Select>
+          {providerMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+          {chatStatus?.hasApiKey && (
+            <Badge variant="success">
+              <Check className="h-3 w-3 me-1" />
+              API Key Configured
+            </Badge>
+          )}
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 

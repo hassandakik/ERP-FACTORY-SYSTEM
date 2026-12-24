@@ -14,6 +14,7 @@ import { advanceSatisfiedPriorityScanConfigs } from "../priority-scan-queue/prio
 import { customerOrderPriorityScanConfigs, customerOrders, factoryBales } from "@shared/schema";
 import { PRIORITY_SCAN_ROUTE_PATH, disableStalePriorityScanConfigs } from "./disableStalePriorityScanConfigs";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 
 export function registerPriorityScanRouteReadRoute(app: Express) {
   app.get(PRIORITY_SCAN_ROUTE_PATH, requireAuth, async (req: Request, res: Response) => {
@@ -229,7 +230,7 @@ function getRawCode(req: Request) {
 }
 
 function getCompanyId(req: Request) {
-  return req.session.factoryCompanyId || req.session.currentCompanyId;
+  return resolveActiveCompanyId(req);
 }
 
 function loadScanCandidates(companyId: number, businessDate: string) {

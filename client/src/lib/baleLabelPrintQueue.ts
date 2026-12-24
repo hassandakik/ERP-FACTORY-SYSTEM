@@ -22,21 +22,32 @@ export function createOrderedLabelPrintQueue<T>() {
       submitting = true;
       // Invoke finish before starting the next preparation, so the first
       // batch enters the signed QZ session before the next validation.
-      void Promise.resolve().then(() => entry.finish(result)).then(entry.resolve, entry.reject).finally(() => {
-        submitting = false;
-        pump();
-      });
+      void Promise.resolve()
+        .then(() => entry.finish(result))
+        .then(entry.resolve, entry.reject)
+        .finally(() => {
+          submitting = false;
+          pump();
+        });
     }
     if (!preparing && !ready && waiting.length) {
-      const entry = waiting.shift()!;
+      const entry = waiting.shift();
+      if (!entry) return;
       preparing = true;
-      void Promise.resolve().then(entry.prepare).then(
-        value => { ready = { entry, result: { status: "fulfilled", value } }; },
-        reason => { ready = { entry, result: { status: "rejected", reason } }; },
-      ).then(() => {
-        preparing = false;
-        pump();
-      });
+      void Promise.resolve()
+        .then(entry.prepare)
+        .then(
+          (value) => {
+            ready = { entry, result: { status: "fulfilled", value } };
+          },
+          (reason) => {
+            ready = { entry, result: { status: "rejected", reason } };
+          }
+        )
+        .then(() => {
+          preparing = false;
+          pump();
+        });
     }
   }
 

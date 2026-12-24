@@ -18,9 +18,10 @@ import {
 import { eq, and, sql, inArray, isNull } from "drizzle-orm";
 import { entryStoredUsdAmounts, voucherEntryCurrencyColumns } from "../../../../services/factory/voucherEntryCurrency";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 
 export async function loadSupplierBalanceInputs(req: Request, res: Response) {
-  const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+  const companyId = resolveActiveCompanyId(req);
   if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
   const supplierId = parseId(req.params.id);
   if (supplierId === null) return { done: true as const, value: res.status(400).json({ message: "Invalid id" }) };

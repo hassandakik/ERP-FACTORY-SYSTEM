@@ -5,9 +5,10 @@ import { customerProformas } from "@shared/schema";
 import { and, eq, gte, lte, sql } from "drizzle-orm";
 import { resultRows } from "../../../lib/queryResult";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 export async function loadV5StockAvailability(req: Request, res: Response) {
-  const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+  const companyId = resolveActiveCompanyId(req);
   if (!companyId)
     return {
       done: true as const,

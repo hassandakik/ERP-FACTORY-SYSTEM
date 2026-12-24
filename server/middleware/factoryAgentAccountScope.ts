@@ -7,6 +7,7 @@ import { eq } from "drizzle-orm";
 import { db } from "../db";
 import { bankAccounts, employees, fixedAssets, ledgerAccounts } from "@shared/schema";
 import { authorizeFactoryPageAccess, sendFactoryAccessDenied } from "../lib/factoryAccessControl";
+import { resolveActiveCompanyId } from "../routes/helpers/resolveActiveCompanyId";
 
 export async function requireFactoryAgentStatementAccount(
   req: Request,
@@ -25,7 +26,7 @@ export async function requireFactoryAgentStatementAccount(
       sendFactoryAccessDenied(res, decision);
       return;
     }
-    const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+    const companyId = resolveActiveCompanyId(req);
     const accountId = Number(req.params.id);
     const hasInvalidAccountId = () => !companyId || !Number.isSafeInteger(accountId) || accountId <= 0;
     if (hasInvalidAccountId()) {

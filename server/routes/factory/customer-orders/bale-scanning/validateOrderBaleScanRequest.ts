@@ -12,6 +12,7 @@ import { customerOrderBales, customerOrders, factoryBales } from "@shared/schema
 import { and, eq, or, sql } from "drizzle-orm";
 import { isFactorySessionLocation } from "../../../helpers/companyOwnership";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 
 export type PickResult =
   | {
@@ -134,7 +135,7 @@ function buildScannerName(req: Request): string | null {
 }
 
 function getCompanyId(req: Request) {
-  return req.session.factoryCompanyId || req.session.currentCompanyId;
+  return resolveActiveCompanyId(req);
 }
 
 function canBypassProforma(req: Request) {

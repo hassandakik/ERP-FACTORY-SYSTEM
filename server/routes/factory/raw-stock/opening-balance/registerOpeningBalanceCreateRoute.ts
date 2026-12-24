@@ -19,6 +19,7 @@ import { factoryContainers, factoryRawStock, factorySuppliers } from "@shared/sc
 import { and, eq, sql } from "drizzle-orm";
 import { parseMoneyInput, toMoney } from "../../../../lib/money";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 
 export function registerOpeningBalanceCreateRoute(app: Express) {
   app.post(
@@ -27,7 +28,7 @@ export function registerOpeningBalanceCreateRoute(app: Express) {
     validateRequest(createOpeningBalanceInput),
     async (req: Request, res: Response) => {
       try {
-        const resolveCompanyId = () => req.session.factoryCompanyId || req.session.currentCompanyId;
+        const resolveCompanyId = () => resolveActiveCompanyId(req);
         const companyId = resolveCompanyId();
         if (!companyId) return sendNoCompanySelected(res);
         const {

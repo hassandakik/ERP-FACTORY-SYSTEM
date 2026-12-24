@@ -10,6 +10,7 @@ import type Decimal from "decimal.js";
 import { toMoney } from "../../../lib/money";
 import { ZERO, amountOrZero, type SupplierStock } from "./rawStockReceiptRoutesTypes";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 export async function loadRawStockSupplierMap(req: Request, res: Response) {
   const companyId = getCompanyId(req);
@@ -170,5 +171,5 @@ function accumulatePreviousCost(
 }
 
 function getCompanyId(req: Request) {
-  return req.session.factoryCompanyId || req.session.currentCompanyId;
+  return resolveActiveCompanyId(req);
 }

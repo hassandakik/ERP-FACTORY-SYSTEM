@@ -15,11 +15,12 @@ import {
 import { eq, and, inArray, sql } from "drizzle-orm";
 import { resultRows } from "../../../lib/queryResult";
 import type { Alignment, Border, Cell, CellValue, Worksheet } from "exceljs";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
 export function getCompanyId(req: Request): number | null {
-  return req.session.factoryCompanyId || req.session.currentCompanyId || null;
+  return resolveActiveCompanyId(req);
 }
 
 /** The session whose bales a summary details: a known one, or the one still open for scanning. */

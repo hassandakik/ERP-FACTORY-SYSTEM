@@ -12,9 +12,10 @@ import { eq, and, sql, inArray, isNull, notInArray } from "drizzle-orm";
 import { PRODUCTION_EXCLUDED_STATUSES } from "../../../services/factory/productionBaleScope";
 import type { Request, Response } from "express";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 export async function productionValueReportStep({ req, res }: { req: Request; res: Response }) {
-  const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+  const companyId = resolveActiveCompanyId(req);
   if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
   const resolveSessionRoleUserRole = () => String(req.session.currentRole ?? req.user?.role ?? "");
   const currentRole = resolveSessionRoleUserRole().toLowerCase();

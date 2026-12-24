@@ -39,6 +39,7 @@ import {
   type RequestSchemas,
 } from "../../../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 
 const forceSyncBaleStatusInput = { params: idParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
@@ -114,7 +115,7 @@ export function registerOrderUnfinalizeRoutes(app: Express) {
     validateRequest(unfinalizeInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
 
         const orderId = validatedInput(req, unfinalizeInput).params.id;

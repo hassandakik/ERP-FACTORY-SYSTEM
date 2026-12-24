@@ -26,6 +26,7 @@ import {
 import { getSessionUserId } from "../../../../lib/requestContext";
 import { orderAnswer } from "../bookingInfo";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 
 // proformaId null/0/"0" unlinks; a string id is parseInt-ed by the handler.
 const linkProformaInput = {
@@ -49,7 +50,7 @@ export function registerOrderProformaNoteAndDeleteRoutes(app: Express) {
     validateRequest(linkProformaInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
 
         const orderId = validatedInput(req, linkProformaInput).params.id;
@@ -84,7 +85,7 @@ export function registerOrderProformaNoteAndDeleteRoutes(app: Express) {
     validateRequest(loadingNoteInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
 
         const orderId = validatedInput(req, loadingNoteInput).params.id;
@@ -133,7 +134,7 @@ export function registerOrderProformaNoteAndDeleteRoutes(app: Express) {
     validateRequest(deleteOrderInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
 
         const orderId = validatedInput(req, deleteOrderInput).params.id;

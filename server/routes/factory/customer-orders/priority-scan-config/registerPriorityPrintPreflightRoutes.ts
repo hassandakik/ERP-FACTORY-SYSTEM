@@ -17,6 +17,7 @@ import { registerPriorityScanRouteReadRoute } from "./registerPriorityScanRouteR
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 
 // client/src/lib/priorityPrintPreflight.ts sends { items: [{ baleId } | { referenceNumber }] };
 // the handler keeps its 1–200 valid items check.
@@ -46,7 +47,7 @@ export function registerPriorityPrintPreflightRoutes(app: Express) {
     validateRequest(printPreflightBatchInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
         const items = req.body?.items;
         if (
@@ -91,7 +92,7 @@ export function registerPriorityPrintPreflightRoutes(app: Express) {
     validateRequest(printPreflightInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
         const referenceNumber = String(req.body?.referenceNumber || "").trim();
         if (!referenceNumber) return res.status(400).json({ message: "referenceNumber required" });
@@ -125,7 +126,7 @@ export function registerPriorityPrintPreflightRoutes(app: Express) {
 
   app.get(PRIORITY_SCAN_LIST_PATH, requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return sendNoCompanySelected(res);
 
       await disableStalePriorityScanConfigs(companyId);

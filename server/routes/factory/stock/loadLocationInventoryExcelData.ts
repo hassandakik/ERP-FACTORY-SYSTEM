@@ -8,9 +8,10 @@ import { factoryBaleProducts, factoryBales, factoryCategories, factorySettings }
 import { and, eq, inArray, isNull, not } from "drizzle-orm";
 import { apiError } from "@shared/i18n/serverMessages";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 export async function loadLocationInventoryExcelData(req: Request, res: Response) {
-  const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+  const companyId = resolveActiveCompanyId(req);
   if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   const locationId = parseId(req.params.locationId);

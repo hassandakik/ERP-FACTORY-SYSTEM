@@ -14,6 +14,7 @@ import path from "path";
 import fs from "fs";
 import type { Request, Response } from "express";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 export async function statementPdfStep({ req, res }: { req: Request; res: Response }) {
   const companyId = getCompanyId(req);
@@ -272,7 +273,7 @@ function resolveStatementFilters(req: Request) {
 }
 
 function getCompanyId(req: Request) {
-  return req.session.factoryCompanyId || req.session.currentCompanyId;
+  return resolveActiveCompanyId(req);
 }
 
 function getDateFromParam(req: Request) {

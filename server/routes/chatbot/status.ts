@@ -20,6 +20,18 @@ const updateProviderInput = {
   body: z.strictObject({ provider: z.string().optional() }),
 } satisfies RequestSchemas;
 
+/** Display name of the selected provider and whether its API key is configured; anything unknown is Gemini. */
+function describeProvider(selectedProvider: string): { providerName: string; hasApiKey: boolean } {
+  if (selectedProvider === "chatgpt") return { providerName: "OpenAI", hasApiKey: !!process.env.OPENAI_API_KEY };
+  if (selectedProvider === "grok") return { providerName: "Grok", hasApiKey: !!process.env.XAI_API_KEY };
+  return { providerName: "Gemini", hasApiKey: !!process.env.GEMINI_API_KEY };
+}
+
+/**
+ * ai_provider is one global system setting shared by every company, so only a
+ * Developer may change it (status reports canChangeProvider): a tenant Admin or
+ * Owner must not switch the AI vendor that other companies' data goes to.
+ */
 export function registerChatbotStatusRoutes(app: Express) {
   app.get("/api/chatbot/status", requireAuth, async (req, res) => {
     try {
@@ -45,18 +57,7 @@ export function registerChatbotStatusRoutes(app: Express) {
       const providerSetting = providerRows;
       const selectedProvider =
         providerSetting.length > 0 && providerSetting[0].value ? providerSetting[0].value.toLowerCase() : "gemini";
-      let hasApiKey = false;
-      let providerName = "Gemini";
-      if (selectedProvider === "chatgpt") {
-        hasApiKey = !!process.env.OPENAI_API_KEY;
-        providerName = "OpenAI";
-      } else if (selectedProvider === "grok") {
-        hasApiKey = !!process.env.XAI_API_KEY;
-        providerName = "Grok";
-      } else {
-        hasApiKey = !!process.env.GEMINI_API_KEY;
-        providerName = "Gemini";
-      }
+      const { providerName, hasApiKey } = describeProvider(selectedProvider);
 
       res.set("Cache-Control", "private, max-age=120");
       res.json({
@@ -65,6 +66,7 @@ export function registerChatbotStatusRoutes(app: Express) {
         selectedProvider,
         hasApiKey,
         isAdminOrOwner: hasRolePermission(userRole, "company.privileged"),
+        canChangeProvider: hasRolePermission(userRole, "system.developer"),
       });
     } catch (_error: unknown) {
       res.status(500).json({ message: "Internal server error" });
@@ -82,8 +84,8 @@ export function registerChatbotStatusRoutes(app: Express) {
     async (req, res) => {
       try {
         const userRole = req.session.currentRole;
-        if (!hasRolePermission(userRole, "company.privileged")) {
-          return res.status(403).json({ message: "Only admins can change AI provider" });
+        if (!hasRolePermission(userRole, "system.developer")) {
+          return res.status(403).json({ message: "Only a Developer can change the AI provider" });
         }
 
         const { provider } = req.body;

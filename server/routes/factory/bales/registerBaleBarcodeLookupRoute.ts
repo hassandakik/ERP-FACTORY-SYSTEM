@@ -9,13 +9,14 @@ import { baleLabelPrints, factoryBales } from "@shared/schema";
 import { and, eq, inArray, not, or } from "drizzle-orm";
 import { registerBaleStockEntryHistoryPdfRoute } from "./registerBaleStockEntryHistoryPdfRoute";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 export function registerBaleBarcodeLookupRoute(app: Express) {
   registerBaleStockEntryHistoryPdfRoute(app);
 
   app.get("/api/factory/bales/lookup/:barcode", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return sendNoCompanySelected(res);
 
       const barcode = req.params.barcode.toUpperCase();

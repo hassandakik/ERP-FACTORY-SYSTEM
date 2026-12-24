@@ -5,7 +5,8 @@
  * For each request it
  *   1. resolves the declared rule (no rule -> 404; nothing undeclared is served),
  *   2. binds the request to its company and opens the tenant database scope,
- *   3. checks the caller's role in that company,
+ *   3. checks the caller's role in that company (the route's own requireRole
+ *      first, before any policy can look a record up),
  *   4. checks every required permission key,
  *   5. runs the named policy resolvers the rule lists,
  * and only then lets the route's own handler chain run.
@@ -26,6 +27,7 @@ import type { NextFunction, Request, RequestHandler, Response } from "express";
 
 import routeAccessManifestJson from "../../../config/route-access-manifest.json";
 import { logger } from "../../lib/logger";
+import { apiError } from "@shared/i18n/serverMessages";
 import { storage } from "../../storage";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { enforcePermissionKey } from "../../lib/permissionMiddleware";
@@ -89,6 +91,37 @@ function logDenial(
   );
 }
 
+/**
+ * The route's own requireRole, applied before any policy looks a record up, so
+ * a role the route refuses always gets 403 and never learns from a 404 or a
+ * 409 whether the record exists. Same rule and answer as requireRole, which
+ * still runs in the route's chain.
+ */
+function enforceSessionRoles(req: Request, res: Response, access: EffectiveRouteAccess): boolean {
+  const role = req.session?.currentRole;
+  if (!access.sessionRoleAllow || !role) return true;
+  if (access.sessionRoleAllow.includes(role) || hasRolePermission(role, "system.developer")) return true;
+  logDenial(req, access, null, "route_access_role_denied", "ROLE_FORBIDDEN");
+  res.status(403).json(apiError("ROLE_FORBIDDEN"));
+  return false;
+}
+
+/** The route's own role check, then the policies that must run before module permissions. */
+async function runRolesThenEarlyPolicies(
+  req: Request,
+  res: Response,
+  access: EffectiveRouteAccess,
+  runPolicies: (
+    req: Request,
+    res: Response,
+    access: EffectiveRouteAccess,
+    include: (name: AccessPolicyName) => boolean
+  ) => Promise<boolean>
+): Promise<boolean> {
+  if (!enforceSessionRoles(req, res, access)) return false;
+  return runPolicies(req, res, access, (name) => POLICIES_BEFORE_MODULE_PERMISSIONS.has(name));
+}
+
 /** Company-role rule declared by the route, checked against the database role. */
 async function enforceCompanyRoles(
   req: Request,
@@ -126,7 +159,8 @@ async function enforceCompanyRoles(
           .filter((entry) => hasRolePermission(entry.role, "system.admin") && entry.assignedLocationId == null)
           .map((entry) => entry.companyId)
       );
-      const hasGlobalExportAdminScope = () => context.assignedLocationId != null ||
+      const hasGlobalExportAdminScope = () =>
+        context.assignedLocationId != null ||
         !companies.length ||
         !companies.every((company) => authorized.has(company.id));
       if (hasGlobalExportAdminScope()) {
@@ -172,6 +206,7 @@ const UNDECLARED_ROUTE_ACCESS: EffectiveRouteAccess = {
   companyScope: "request-resolved",
   crossCompany: new Set(),
   companyRoles: [],
+  sessionRoleAllow: null,
   permissions: [],
   policies: [],
   pathCompanyIds: [],
@@ -263,7 +298,7 @@ export function createManifestAccessBoundary(options: ManifestAccessBoundaryOpti
     void establishCompanyScope(req, res, access, {
       proceed: async (context) => {
         try {
-          if (!(await runPolicies(req, res, access, (name) => POLICIES_BEFORE_MODULE_PERMISSIONS.has(name)))) return;
+          if (!(await runRolesThenEarlyPolicies(req, res, access, runPolicies))) return;
           if (!(await enforcePermissions(req, res, access, context, true))) return;
           if (
             !(await runPolicies(

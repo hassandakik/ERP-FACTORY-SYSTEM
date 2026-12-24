@@ -12,9 +12,10 @@ import {
 import { eq, and, sql, inArray, isNull } from "drizzle-orm";
 import { toMoney } from "../../../../lib/money";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 
 export async function loadBrokerVisualStatement(req: Request, res: Response) {
-  const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+  const companyId = resolveActiveCompanyId(req);
   if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
   const brokerId = parseId(req.params.id);
   if (brokerId === null) return { done: true as const, value: res.status(400).json({ message: "Invalid id" }) };

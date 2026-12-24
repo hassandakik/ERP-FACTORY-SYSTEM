@@ -15,6 +15,7 @@ import {
 import type { Request, Response } from "express";
 import { dec, int, readContainerPatch, type ContainerPatch } from "./containerPatchFields";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 type ExistingContainer = typeof factoryContainers.$inferSelect;
 type ContainerEdit = {
   req: Request;
@@ -26,7 +27,7 @@ type ContainerEdit = {
 };
 
 export async function prepareFactoryContainerUpdate({ req, res }: { req: Request; res: Response }) {
-  const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+  const companyId = resolveActiveCompanyId(req);
   if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   const id = parseId(req.params.id);

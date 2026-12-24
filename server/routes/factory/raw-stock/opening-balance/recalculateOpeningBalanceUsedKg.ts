@@ -17,11 +17,12 @@ import { eq, and, or, sql, inArray, ne, isNull } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { toMoney } from "../../../../lib/money";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 
 export async function recalculateOpeningBalanceUsedKg(req: Request, res: Response) {
   try {
     if (!checkFactoryAdmin(req, res)) return;
-    const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+    const companyId = resolveActiveCompanyId(req);
     if (!companyId) return sendNoCompanySelected(res);
     const dryRun = req.body?.confirm !== true;
 
