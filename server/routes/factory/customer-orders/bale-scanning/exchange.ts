@@ -33,7 +33,8 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../../lib/validateRequest";
-import { readOrderAnswer } from "../bookingInfo";
+import { orderAnswer } from "../bookingInfo";
+import { readOrder } from "../../../../services/factory/customer-orders/readOrder";
 
 // The handler keeps its "orderBaleId and newBaleReference are required" check.
 const exchangeInput = {
@@ -183,7 +184,7 @@ export function registerOrderBaleExchangeRoutes(app: Express) {
           await recalculateOrderTotals(tx, orderId);
         });
 
-        const updatedOrder = await readOrderAnswer(req.session, orderId);
+        const updatedOrder = orderAnswer(req.session, await readOrder(orderId));
         const updatedBales = await db.select().from(customerOrderBales).where(eq(customerOrderBales.orderId, orderId));
         const updatedLines = await db.select().from(customerOrderLines).where(eq(customerOrderLines.orderId, orderId));
         const updatedCharges = await db
