@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { webcrypto } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { isAllowedQzMessage, listPrinters, printLabelPdf, printLabelPdfs, setPrintMode, validateDualPrinters, preloadQzTray, warmDualPrinterConnection, setAssignedPrinter } from "./zebraPrint";
+import { isAllowedQzMessage, listPrinters, printLabelPdf, printLabelPdfs, printLabelRequests, setPrintMode, validateDualPrinters, preloadQzTray, warmDualPrinterConnection, setAssignedPrinter } from "./zebraPrint";
+import { encodeNativeStickerPage, NATIVE_STICKER_DOTS } from "./nativeStickerZpl";
 import { setLabelBannerCompanyScope } from "./labelBannerCompanyState";
 
 /** Just enough IndexedDB to hold the one workstation credential. */
@@ -280,5 +281,37 @@ describe("early signed QZ discovery", () => {
     warmDualPrinterConnection();
     await Promise.resolve();
     expect(qz.websocket.connect).not.toHaveBeenCalled();
+  });
+});
+
+describe("mixed signed PDF and native thermal jobs", () => {
+  const raw = () => encodeNativeStickerPage(new Uint8ClampedArray(NATIVE_STICKER_DOTS.width * NATIVE_STICKER_DOTS.height * 4).fill(255), NATIVE_STICKER_DOTS.width, NATIVE_STICKER_DOTS.height);
+  it("signs exactly the assigned paper PDF and native sticker, never arbitrary raw", async () => {
+    const { qz, signed } = fakeQz();
+    Object.assign(window, { qz });
+    setAssignedPrinter("paper", "HP"); setAssignedPrinter("sticker", "Zebra");
+    const zpl = raw();
+    const result = await printLabelRequests([
+      { printer: "HP", format: "A4", pdf: "JVBERi0=" },
+      { printer: "Zebra", format: "sticker", nativeZpl: zpl },
+    ]);
+    expect(result.map(r => r.status)).toEqual(["fulfilled", "fulfilled"]);
+    expect(qz.print).toHaveBeenCalledTimes(2);
+    expect(signed).toHaveLength(2);
+    expect(qz.print.mock.calls[1][1]).toEqual([{ type: "raw", format: "command", flavor: "plain", data: zpl }]);
+    const bad = await printLabelRequests([{ printer: "HP", format: "sticker", nativeZpl: zpl }]);
+    expect(bad[0].status).toBe("rejected");
+    const arbitrary = await printLabelRequests([{ printer: "Zebra", format: "sticker", nativeZpl: zpl + "^XA^JUS^XZ" }]);
+    expect(arbitrary[0].status).toBe("rejected");
+    expect(qz.print).toHaveBeenCalledTimes(2);
+  });
+  it("rejects modified raw command text and file destinations even with a native job grant", () => {
+    const zpl = raw(), job = { printer: "Zebra", data: zpl, kind: "native-sticker" as const };
+    const message = (printer: unknown, data: string) => JSON.stringify({ call: "print", timestamp: Date.now(),
+      params: { printer, data: [{ type: "raw", format: "command", flavor: "plain", data }] } });
+    expect(isAllowedQzMessage(message({ name: "Zebra" }, zpl), job)).toBe(true);
+    expect(isAllowedQzMessage(message({ name: "HP" }, zpl), job)).toBe(false);
+    expect(isAllowedQzMessage(message({ name: "Zebra", file: "/tmp/out" }, zpl), job)).toBe(false);
+    expect(isAllowedQzMessage(message({ name: "Zebra" }, zpl + "^XA^XZ"), job)).toBe(false);
   });
 });
