@@ -30,7 +30,7 @@ export function BreakEvenPage() {
       onChange={(value) => setInputs({ ...inputs, [key]: value ?? 0 })}
     />
   );
-  const controls = (
+  const tools = (
     <SectionCard
       title={t("factory.ownerIntelligence.tryOtherCostsAndPrices")}
       description={t("factory.ownerIntelligence.theScenarioTableBelowShowsTheResult")}
@@ -56,7 +56,7 @@ export function BreakEvenPage() {
   return (
     <IntelligencePage<BreakEvenReport> feature="break-even" onResetFilters={reset}>
       {({ report }) => ({
-        controls,
+        tools,
         shown: { ...report, tables: [breakEvenTable(report.point, inputs, compared, text), ...report.tables] },
       })}
     </IntelligencePage>

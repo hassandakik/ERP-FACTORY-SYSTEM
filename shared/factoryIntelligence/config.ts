@@ -55,7 +55,8 @@ export const intelligenceConfigSchema = z.strictObject({
     monthlyOperatingDays: z.number().int().min(1).max(31),
   }),
   expenses: z.strictObject({
-    allocation: z.enum(["recorded_date", "monthly_spread"]),
+    /** recent_average = the last 90 days of postings per working day, so a late bill does not distort a day. */
+    allocation: z.enum(["recorded_date", "monthly_spread", "recent_average"]),
     rules: z.array(expenseRuleSchema).max(200),
     assumptions: assumptionsSchema,
   }),

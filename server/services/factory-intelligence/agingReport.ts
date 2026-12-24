@@ -5,7 +5,8 @@ import { db } from "../../db";
 import { firstRow, resultRows } from "../../lib/queryResult";
 import { sqlArray } from "../../lib/sqlArray";
 import { dec, known, percentOf, ZERO, spoken } from "./decimal";
-import { cell, col, kpi, report } from "./reportBuilder";
+import { agingHeadline } from "./headlines";
+import { cell, col, kpi, rankChart, report } from "./reportBuilder";
 import { type ReportContext, warn } from "./reportContext";
 import { stockCte, undatedExits } from "./stockSql";
 
@@ -197,6 +198,7 @@ export async function agingReport(context: ReportContext): Promise<IntelligenceR
     (label) => of("bucket").find((row) => row.key === label) ?? { key: label, label, bales: 0, kg: 0, share: 0 }
   );
   return report(context, "stock-aging", {
+    headline: agingHeadline(total),
     kpis: agingKpis(context, total),
     charts: [
       {
@@ -208,6 +210,7 @@ export async function agingReport(context: ReportContext): Promise<IntelligenceR
         series: [{ key: "kg", label: "KG" }],
         rows: buckets,
       },
+      rankChart("old", "Items with the most bales over 90 days", "bales", "over90", of("item")),
     ],
     tables: [
       stockTable(context, "bucket", "By age", "Age in days", buckets),
