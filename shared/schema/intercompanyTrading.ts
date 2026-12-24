@@ -85,6 +85,7 @@ export const intercompanySharedChargeInvoices = pgTable(
       .references(() => companies.id, { onDelete: "restrict" }),
     externalInvoiceKey: varchar("external_invoice_key", { length: 120 }).notNull(),
     chargeType: varchar("charge_type", { length: 32 }).notNull(),
+    creditorAccountId: integer("creditor_account_id").references(() => ledgerAccounts.id, { onDelete: "restrict" }),
     faceAmount: decimal("face_amount", { precision: 20, scale: 2 }).notNull(),
     currency: varchar("currency", { length: 3 }).notNull().default("USD"),
     evidenceReference: text("evidence_reference").notNull(),

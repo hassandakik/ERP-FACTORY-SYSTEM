@@ -21,6 +21,7 @@ import {
   validateRequestKey,
   withTradeScope,
 } from "./tradeSync";
+import { assertSharedFreightCreditorTx } from "./sharedFreightCreditor";
 import { fullPoCost } from "./payment-core/tradeRevisionMath";
 import {
   CODES,
@@ -62,6 +63,7 @@ export async function confirmSharedCharge(input: ConfirmSharedChargeInput, ident
     () =>
       db.transaction(async (tx) => {
         await lockSource(tx, input.sourceCompanyId);
+        await assertSharedFreightCreditorTx(tx, input.sourceCompanyId, input.chargeType, input.creditorAccountId);
         const [same] = await tx
           .select()
           .from(intercompanySharedChargeInvoices)
@@ -87,6 +89,7 @@ export async function confirmSharedCharge(input: ConfirmSharedChargeInput, ident
             sourceCompanyId: input.sourceCompanyId,
             externalInvoiceKey: input.invoiceKey,
             chargeType: input.chargeType,
+            creditorAccountId: input.creditorAccountId ?? null,
             faceAmount: face.toFixed(2),
             evidenceReference: input.evidenceReference.trim(),
             currency: "USD",
@@ -113,6 +116,7 @@ export async function confirmSharedCharge(input: ConfirmSharedChargeInput, ident
               externalInvoiceKey: input.invoiceKey,
               invoiceId: invoice.id,
               allocatedAmount: amount.toFixed(2),
+              creditorAccountId: input.creditorAccountId ?? null,
             },
           });
           const [charge] = await tx
@@ -143,6 +147,7 @@ export async function confirmSharedCharge(input: ConfirmSharedChargeInput, ident
             actorUserId: identity.actorUserId,
             reason: input.reason,
             chargeEvidenceReference: input.evidenceReference,
+            freightCreditorAccountId: input.creditorAccountId,
             poDeltas: pos.map((p) => ({
               poId: p.poId,
               goods: new MoneyDecimal(0),
@@ -158,7 +163,12 @@ export async function confirmSharedCharge(input: ConfirmSharedChargeInput, ident
             applied.vouchers,
             identity,
             "shared_invoice_confirm",
-            { invoiceId: invoice.id, amount: amount.toFixed(2), invoiceReference: input.invoiceKey }
+            {
+              invoiceId: invoice.id,
+              amount: amount.toFixed(2),
+              invoiceReference: input.invoiceKey,
+              creditorAccountId: input.creditorAccountId ?? null,
+            }
           );
           result.push({ tradeId: snap.trade.id, version, amount: amount.toFixed(2), landedCost: applied.amountAfter });
         }
