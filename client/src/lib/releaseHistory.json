@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.45.4",
+    "date": "2026-12-24",
+    "changes": [
+      "The Christmas header keeps its colours in the shared palette, so the style checks pass again. Nothing looks different."
+    ]
+  },
+  {
     "version": "3.45.3",
     "date": "2026-12-24",
     "changes": [
