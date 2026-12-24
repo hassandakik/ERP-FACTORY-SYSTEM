@@ -31,7 +31,7 @@ export function stubGridBrowser() {
       },
     }
   );
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() => context as never);
+  Object.defineProperty(HTMLCanvasElement.prototype, "getContext", { configurable: true, value: () => context });
 }
 
 /** Two numbers in A1:A2 with the cursor on `selected` (default A3). */
