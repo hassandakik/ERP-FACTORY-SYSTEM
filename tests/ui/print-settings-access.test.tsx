@@ -1,14 +1,25 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PrintSettingsAccess } from "@/components/PrintSettingsAccess";
+import { CompanyContext } from "@/contexts/CompanyContext";
+import * as queryClientModule from "@/lib/queryClient";
 
-const mocks = vi.hoisted(() => ({ api: vi.fn(), company: { id: 1, role: "Normal User" }, toast: vi.fn() }));
-vi.mock("@/contexts/CompanyContext", () => ({ useOptionalCompany: () => ({ selectedCompany: mocks.company }) }));
-vi.mock("@/lib/queryClient", () => ({ apiRequest: mocks.api }));
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: mocks.toast }) }));
+const mocks = { api: vi.spyOn(queryClientModule, "apiRequest"), company: { id: 1, role: "Normal User" } };
+const answer = (body: object) => new Response(JSON.stringify(body));
 
 const view = () => (
-  <PrintSettingsAccess>{(close) => <button onClick={close}>Close unlocked settings</button>}</PrintSettingsAccess>
+  <CompanyContext.Provider
+    value={{
+      selectedCompany: { ...mocks.company, code: "F", name: "Factory", isMainCompany: true, companyType: "factory" },
+      companies: [],
+      isLoading: false,
+      isCheckingCompanySession: false,
+      error: null,
+      selectCompany: async () => true,
+    }}
+  >
+    <PrintSettingsAccess>{(close) => <button onClick={close}>Close unlocked settings</button>}</PrintSettingsAccess>
+  </CompanyContext.Provider>
 );
 const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 const credentials = () => {
@@ -25,7 +36,7 @@ beforeEach(() => {
 describe("workstation print settings lock", () => {
   it.each(["Admin", "Owner", "Developer"])("opens for a verified %s without a password prompt", async (role) => {
     mocks.company.role = role;
-    mocks.api.mockResolvedValue({ json: async () => ({ authorized: true }) });
+    mocks.api.mockImplementation(async () => answer({ authorized: true }));
     render(view());
     click("Print Settings");
     expect(await screen.findByRole("button", { name: "Close unlocked settings" })).toBeVisible();
@@ -35,7 +46,7 @@ describe("workstation print settings lock", () => {
     "requires credentials and re-locks for %s",
     async (role) => {
       mocks.company.role = role;
-      mocks.api.mockResolvedValue({ json: async () => ({ authorized: true }) });
+      mocks.api.mockImplementation(async () => answer({ authorized: true }));
       render(view());
       click("Print Settings");
       expect(screen.getByText("Print Settings locked")).toBeVisible();
@@ -58,7 +69,7 @@ describe("workstation print settings lock", () => {
     expect(screen.getByLabelText("Password")).toHaveValue("");
   });
   it("discards approval when switching companies", async () => {
-    mocks.api.mockResolvedValue({ json: async () => ({ authorized: true }) });
+    mocks.api.mockImplementation(async () => answer({ authorized: true }));
     const { rerender } = render(view());
     click("Print Settings");
     credentials();

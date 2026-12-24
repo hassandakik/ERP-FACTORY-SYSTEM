@@ -111,6 +111,7 @@ Posting, vouchers, valuation, financial close and accounting runbooks.
 | [hmd-kinshasa-shop-rent-phase3-reconciliation-2026-11-10.md](accounting/hmd-kinshasa-shop-rent-phase3-reconciliation-2026-11-10.md) | HMD Kinshasa rent reconciliation |
 | [hmd-kinshasa-shop-rent-phase4-permanent-prevention-2026-11-10.md](accounting/hmd-kinshasa-shop-rent-phase4-permanent-prevention-2026-11-10.md) | HMD Kinshasa rent permanent safeguards |
 | [inventory-cost-memory-policy.md](accounting/inventory-cost-memory-policy.md) | Cost-memory rules for the current implementation |
+| [linked-third-party-freight.md](accounting/linked-third-party-freight.md) | Freight owed to a third party on open linked Properties containers |
 | [october-2026-paid-payroll-overlap-reclassification-20261103.md](accounting/october-2026-paid-payroll-overlap-reclassification-20261103.md) | Current safeguards and backdated accounting evidence for approved paid-payroll overlap reclassification |
 | [october-2026-salary-reconciliation-20261103.md](accounting/october-2026-salary-reconciliation-20261103.md) | Read-only October payroll, paid cash and salary advances reconciliation (no journal edits) |
 | [vouchers-flow.md](accounting/vouchers-flow.md) | Voucher lifecycle |
