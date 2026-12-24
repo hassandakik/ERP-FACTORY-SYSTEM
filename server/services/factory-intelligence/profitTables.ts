@@ -105,11 +105,11 @@ export function breakdownTable(
   model: ProfitModel,
   spec: { id: string; title: string; first: string; facts: ProductionFact[]; detail?: string; note?: string }
 ): ReportTable {
-  const byCategory = spec.id === "category";
+  const materialOnly = spec.id === "category" || spec.id === "item";
   return {
     id: spec.id,
     title: spec.title,
-    note: byCategory
+    note: materialOnly
       ? "Profit equals Value minus Material. Labor, waste and expenses are excluded."
       : spec.note ?? "Labor, waste and expenses are shared by KG (estimated).",
     columns: [
@@ -119,9 +119,9 @@ export function breakdownTable(
       col("kg", "KG", "kg"),
       col("value", "Value", "money"),
       col("material", "Material", "money"),
-      ...(byCategory ? [] : [col("cost", "Total cost", "money")]),
+      ...(materialOnly ? [] : [col("cost", "Total cost", "money")]),
       col("profit", "Profit", "money"),
-      ...(byCategory ? [] : [col("margin", "Margin %", "percent")]),
+      ...(materialOnly ? [] : [col("margin", "Margin %", "percent")]),
       col("profit_kg", "Profit / KG", "rate"),
       col("unpriced", "Bales without price", "bales", { optional: true }),
     ],
@@ -129,7 +129,12 @@ export function breakdownTable(
       const labor =
         spec.id === "day" ? (model.laborFacts?.day.find((day) => day.key === fact.key)?.total ?? null) : null;
       const row = allocateRow(model, context, fact, labor);
-      const profit = byCategory ? minus(row.value, row.raw) : row.profit;
+      const costColumns: ReportRow = {};
+      if (!materialOnly) {
+        costColumns.cost = cell(row.cost, "money");
+        costColumns.margin = cell(row.margin, "percent");
+      }
+      const profit = materialOnly ? minus(row.value, row.raw) : row.profit;
       return {
         key: fact.key,
         label: fact.label,
@@ -138,9 +143,9 @@ export function breakdownTable(
         kg: cell(fact.kg, "kg"),
         value: cell(row.value, "money"),
         material: cell(row.raw, "money"),
-        ...(byCategory ? {} : { cost: cell(row.cost, "money"), margin: cell(row.margin, "percent") }),
+        ...costColumns,
         profit: cell(profit, "money"),
-        profit_kg: cell(byCategory ? ratio(profit, fact.kg) : row.profitPerKg, "rate"),
+        profit_kg: cell(materialOnly ? ratio(profit, fact.kg) : row.profitPerKg, "rate"),
         unpriced: fact.unpricedBales,
       };
     }),
