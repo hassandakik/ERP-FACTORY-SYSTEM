@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express } from "express";
 import { normalizeGroundScanReference } from "@shared/groundScanReference";
 import { sendHttpError } from "../../../lib/httpHandlers";
@@ -25,7 +26,7 @@ export function registerFactoryGroundScanRoutes(app: Express) {
     requireAuth,
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const location = await resolveScanLocation(companyId, req.query.locationId);
         if ("status" in location) return res.status(location.status).json({ message: location.message });
@@ -44,7 +45,7 @@ export function registerFactoryGroundScanRoutes(app: Express) {
     validateRequest(createGroundScanInput),
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const userId = req.session.userId;
         const { locationId, referenceNumber } = req.body;
@@ -78,7 +79,7 @@ export function registerFactoryGroundScanRoutes(app: Express) {
     validateRequest(bulkGroundScanInput),
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const userId = req.session.userId;
         const { locationId, items } = req.body;
@@ -109,7 +110,7 @@ export function registerFactoryGroundScanRoutes(app: Express) {
     validateRequest(deleteGroundScanInput),
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const id = parseInt(req.params.id, 10);
         if (isNaN(id)) return res.status(400).json({ message: "Invalid id" });
@@ -127,7 +128,7 @@ export function registerFactoryGroundScanRoutes(app: Express) {
     validateRequest(clearGroundScanInput),
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const location = await resolveScanLocation(companyId, req.query.locationId);
         if ("status" in location) return res.status(location.status).json({ message: location.message });

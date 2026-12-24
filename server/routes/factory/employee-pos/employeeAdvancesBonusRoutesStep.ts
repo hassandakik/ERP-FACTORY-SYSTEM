@@ -1,4 +1,5 @@
 // Extracted from ./employeeAdvancesBonusRoutes.ts: a stage of employeeAdvancesBonusRoutes.
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { getClientDate } from "../../../lib/dateUtils";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import type { Request, Response, Express } from "express";
@@ -63,7 +64,7 @@ function repaymentDateOrToday(req: Request, value: unknown): string {
 export function employeeAdvancesBonusRoutesStep({ app }: { app: Express }) {
   app.get("/api/factory/employee-advances", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const { employeeId, status } = req.query as { employeeId?: string; status?: string };
 
@@ -94,7 +95,7 @@ export function employeeAdvancesBonusRoutesStep({ app }: { app: Express }) {
     validateRequest(createEmployeeAdvanceInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const { employeeId, advanceDate, amount, cashAccountId, notes } = req.body;
         if (!employeeId || !advanceDate || !amount)
@@ -126,7 +127,7 @@ export function employeeAdvancesBonusRoutesStep({ app }: { app: Express }) {
     validateRequest(repayEmployeeAdvanceInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const advId = parseInt(req.params.id);
         const { repaymentDate, amount, cashAccountId, notes } = req.body;
@@ -154,7 +155,7 @@ export function employeeAdvancesBonusRoutesStep({ app }: { app: Express }) {
 
   app.get("/api/factory/employee-advance-repayments", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const { advanceId } = req.query as { advanceId?: string };
       const advFilter = advanceId ? sql`AND r.advance_id = ${parseInt(advanceId)}` : sql``;
@@ -179,7 +180,7 @@ export function employeeAdvancesBonusRoutesStep({ app }: { app: Express }) {
     validateRequest(deleteEmployeeAdvanceInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const deleted = await deleteEmployeeAdvance({
           companyId,
@@ -198,7 +199,7 @@ export function employeeAdvancesBonusRoutesStep({ app }: { app: Express }) {
 
   app.get("/api/factory/employee-bonuses", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const { employeeId } = req.query as { employeeId?: string };
       const empFilter = employeeId ? sql`AND eb.employee_id = ${parseInt(employeeId)}` : sql``;

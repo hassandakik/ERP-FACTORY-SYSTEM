@@ -32,6 +32,7 @@ import {
   type ChargeField,
 } from "./previewSharedChargeAllocation";
 import { withGrantedInvoiceScope, type ReviseSharedChargeInput } from "./sharedChargeSyncHelpers";
+import { assertSharedFreightCreditorTx } from "./sharedFreightCreditor";
 import { defined } from "@shared/defined";
 export { sharedInvoiceDetail, type ReviseSharedChargeInput } from "./sharedChargeSyncHelpers";
 export { previewSharedChargeAllocation } from "./previewSharedChargeAllocation";
@@ -109,6 +110,7 @@ export async function reviseSharedCharge(input: ReviseSharedChargeInput, identit
           .where(eq(intercompanySharedChargeInvoices.id, invoice.id))
           .for("update");
         checkInvoiceVersion(latest, input.expectedInvoiceVersion);
+        await assertSharedFreightCreditorTx(tx, invoice.sourceCompanyId, invoice.chargeType, invoice.creditorAccountId);
         const sorted = [...input.allocations].sort((a, b) => a.tradeId - b.tradeId);
         const result = [];
         for (const item of sorted) {
@@ -192,6 +194,7 @@ export async function reviseSharedCharge(input: ReviseSharedChargeInput, identit
             actorUserId: identity.actorUserId,
             reason: input.reason,
             chargeEvidenceReference: invoice.evidenceReference,
+            freightCreditorAccountId: invoice.creditorAccountId,
             poDeltas,
           });
           const releasedCredit = await releaseEditOverallocationTx(tx, {

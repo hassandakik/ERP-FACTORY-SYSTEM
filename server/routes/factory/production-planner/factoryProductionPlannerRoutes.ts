@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { Express } from "express";
 import type { Request, Response } from "express";
 import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
@@ -11,8 +12,7 @@ import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { savePlanInput, deletePlanInput } from "./factoryProductionPlannerRoutesHelpers";
 
 export function registerProductionPlannerRoutes(app: Express) {
-  const getCompanyId = (req: import("express").Request): number | null =>
-    req.session.factoryCompanyId || req.session.currentCompanyId || null;
+  const getCompanyId = (req: import("express").Request): number | null => resolveActiveCompanyId(req);
 
   // ── GET plan for a date ──────────────────────────────────────────────────────
   app.get("/api/factory/production-planner/:date", requireAuth, async (req: Request, res: Response) => {

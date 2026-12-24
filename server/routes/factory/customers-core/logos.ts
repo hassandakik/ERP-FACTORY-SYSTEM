@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, NextFunction, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
@@ -68,7 +69,7 @@ export function registerFactoryCustomerLogoRoutes(app: Express) {
 
   app.get("/api/factory/customers/:id/logos", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const customerId = parseInt(req.params.id);
       if (isNaN(customerId)) return res.status(400).json({ message: "Invalid customer ID" });
@@ -104,7 +105,7 @@ export function registerFactoryCustomerLogoRoutes(app: Express) {
     validateRequest(uploadLogoInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         if (!req.file) return res.status(400).json({ message: "No image uploaded" });
         const customerId = parseInt(req.params.id);
@@ -139,7 +140,7 @@ export function registerFactoryCustomerLogoRoutes(app: Express) {
     validateRequest(renameLogoInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const logoId = parseInt(req.params.id);
         if (isNaN(logoId)) return res.status(400).json({ message: "Invalid logo ID" });
@@ -168,7 +169,7 @@ export function registerFactoryCustomerLogoRoutes(app: Express) {
     validateRequest(deleteLogoInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const logoId = parseInt(req.params.id);
         if (isNaN(logoId)) return res.status(400).json({ message: "Invalid logo ID" });
@@ -191,7 +192,7 @@ export function registerFactoryCustomerLogoRoutes(app: Express) {
 
   app.get("/api/factory/customer-logos/:id/image", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const logoId = parseInt(req.params.id);
       if (isNaN(logoId)) return res.status(400).json({ message: "Invalid logo ID" });

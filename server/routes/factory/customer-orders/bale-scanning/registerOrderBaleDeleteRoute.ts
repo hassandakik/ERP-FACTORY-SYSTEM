@@ -1,4 +1,5 @@
 // Extracted from ./remove.ts to keep that module under the source-size cap.
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
@@ -62,7 +63,7 @@ export function registerOrderBaleDeleteRoute(app: Express) {
               "Use Compare All Trips → approve a batch of unshipped bales with a reason. Individual dispatch-reconciliation deletes are disabled.",
           });
         }
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const { id: orderId, baleId } = validatedInput(req, removeOrderBaleInput).params;

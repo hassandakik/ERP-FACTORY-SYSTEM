@@ -1,4 +1,5 @@
 // Extracted from ./supplier-rate.ts
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { requireSessionUserId } from "../../../../lib/sessionUser";
 import { getErrorMessage } from "../../../../lib/httpHandlers";
@@ -25,7 +26,7 @@ export function registerSupplierRateAuditRoutes(app: Express) {
     requireAuth,
     requireRole(...ADMIN_ROLES),
     async (req: Request, res: Response) => {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       try {
@@ -88,7 +89,7 @@ export function registerSupplierRateAuditRoutes(app: Express) {
     requireRole(...ADMIN_ROLES),
     validateRequest(supplierRateRestoreInput),
     async (req: Request, res: Response) => {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const { restorations } = req.body;

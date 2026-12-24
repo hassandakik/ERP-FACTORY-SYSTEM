@@ -1,4 +1,5 @@
 // Extracted from ./goldenCoastContainerOffload.ts to keep that module under the source-size cap.
+import { moneyString } from "../../../lib/money";
 import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
@@ -100,10 +101,6 @@ export function decimal(value: unknown, label: string): Decimal {
   }
 }
 
-export function money(value: Decimal): string {
-  return value.toDecimalPlaces(MONEY_SCALE, Decimal.ROUND_HALF_UP).toFixed(MONEY_SCALE);
-}
-
 export function isoDate(value: unknown, label: string): string {
   const text = requiredText(value, label, 10);
   const parsed = new Date(`${text}T00:00:00Z`);
@@ -195,7 +192,7 @@ export function parseGoldenCoastPhase8ContainerInput(input: {
     containerNumber: optionalText(raw.containerNumber, "containerNumber", 100),
     invoiceNumber: requiredText(raw.invoiceNumber, "invoiceNumber", 100),
     invoiceDate: isoDate(raw.invoiceDate, "invoiceDate"),
-    reserveUsd: money(reserve),
+    reserveUsd: moneyString(reserve),
     fundingAccount: postingAccount(raw.fundingAccount, "fundingAccount"),
     lines,
     notes: optionalText(raw.notes, "notes", 1000),
@@ -214,9 +211,9 @@ export function planGoldenCoastPhase8Funding(container: GoldenCoastPhase8Contain
   const total = goods.plus(reserve);
   if (!goods.gt(0)) throw new GoldenCoastPhase8Error("Container goods cost must be greater than zero");
   return {
-    goodsCostUsd: money(goods),
-    reserveUsd: money(reserve),
-    totalFundingUsd: money(total),
+    goodsCostUsd: moneyString(goods),
+    reserveUsd: moneyString(reserve),
+    totalFundingUsd: moneyString(total),
     totalQty: qty.toDecimalPlaces(QUANTITY_SCALE).toFixed(QUANTITY_SCALE),
     digest: digest({
       companyId: container.companyId,

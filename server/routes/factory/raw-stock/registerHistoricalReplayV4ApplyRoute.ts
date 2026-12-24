@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { respondToFailure, respondToConflict, isReplayConflict, summarizeScope } from "./historicalReplayResponses";
 
 // Extracted from ./registerHistoricalReplayRoutesV4.ts
@@ -44,7 +45,7 @@ export function registerHistoricalReplayV4ApplyRoute(app: Express) {
     validateRequest(historicalReplayApplyInput),
     async (req, res) => {
       function readReplayContext() {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         const userId = String(req.session.userId ?? "");
         const username = req.session.username ?? null;
         return { companyId, userId, username };

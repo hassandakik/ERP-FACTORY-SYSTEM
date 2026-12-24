@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
 import { requireAuth } from "../../../../auth";
@@ -27,7 +28,7 @@ const approvalInput = {
 } satisfies RequestSchemas;
 
 function requestScope(req: Request, res: Response) {
-  const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+  const companyId = resolveActiveCompanyId(req);
   const userId = req.session.userId;
   const orderId = parseId(req.params.id);
   if (!companyId || !userId || orderId === null) {

@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { maskReportFields } from "../../../services/security/factoryReportFieldPolicy";
 import { requireFactoryReportReadAccess } from "../../../services/security/factoryReportReadAccess";
 // Extracted from ./proformas.ts
@@ -46,7 +47,7 @@ type ProformaLine = {
 export function registerProformaListRoute(app: Express) {
   app.get("/api/factory/customer-proformas", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const reportAccess = await requireFactoryReportReadAccess(req, res, companyId);

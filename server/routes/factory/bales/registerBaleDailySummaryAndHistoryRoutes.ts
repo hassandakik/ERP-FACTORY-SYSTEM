@@ -1,4 +1,5 @@
 // Extracted from ./balesReportRoutes.ts to keep that module under the source-size cap.
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { normalizeSearchText } from "@shared/searchNormalization";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
@@ -16,7 +17,7 @@ export function registerBaleDailySummaryAndHistoryRoutes(app: Express) {
   // Much faster than the full /api/factory/bales endpoint which returns up to 2000 rows.
   app.get("/api/factory/bales/daily-summary", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const { date } = req.query as Record<string, string>;
       if (!date) return res.status(400).json({ message: "date is required (YYYY-MM-DD)" });
@@ -42,7 +43,7 @@ export function registerBaleDailySummaryAndHistoryRoutes(app: Express) {
 
   app.get("/api/factory/bales/stock-entry-history", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const userRole = resolveCurrentRole(req);

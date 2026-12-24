@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import type { AppDb, AuthMiddleware } from "../shared/routeBoundaryTypes";
 import { getClientDate } from "../../lib/dateUtils";
@@ -38,7 +39,7 @@ const deleteWasteInput = { params: stringIdParams, query: emptyQuery, body: empt
 export function registerFactoryDashboardWasteRoutes(app: Express, requireAuth: AuthMiddleware, db: AppDb) {
   app.get("/api/factory/dashboard", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const dateStr = (req.query.date as string) || getClientDate(req);
@@ -106,7 +107,7 @@ export function registerFactoryDashboardWasteRoutes(app: Express, requireAuth: A
 
   app.get("/api/factory/waste", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const from = req.query.from as string;
@@ -140,7 +141,7 @@ export function registerFactoryDashboardWasteRoutes(app: Express, requireAuth: A
     validateRequest(createWasteInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.body.companyId || req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = req.body.companyId || resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const { date, mixBatchId, supplierId, containerId, wasteType, kgWaste, reason } = req.body;
@@ -187,7 +188,7 @@ export function registerFactoryDashboardWasteRoutes(app: Express, requireAuth: A
     validateRequest(deleteWasteInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const id = parseInt(req.params.id);

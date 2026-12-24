@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -6,7 +7,7 @@ import { getLockedRateDiagnosticsForCompany } from "../../../services/factory/ra
 import { getFactoryCostingConsistencyReport } from "../../../services/factory/factoryCostingConsistencyService";
 
 function getFactoryCompanyId(req: import("express").Request): number | null {
-  return req.session.factoryCompanyId || req.session.currentCompanyId || null;
+  return resolveActiveCompanyId(req);
 }
 
 export function registerRawStockDiagnosticRoutes(app: Express) {

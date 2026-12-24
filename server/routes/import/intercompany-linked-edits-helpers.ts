@@ -54,6 +54,7 @@ export const confirm = z
     sourceCompanyId: positive,
     invoiceKey: z.string().min(3).max(120),
     chargeType: z.enum(["freight", "surcharge", "fumigation", "documentCharges", "otherCharges"]),
+    creditorAccountId: positive.optional(),
     faceAmount: cents,
     evidenceReference: z.string().min(3).max(500),
     postingDate: date,

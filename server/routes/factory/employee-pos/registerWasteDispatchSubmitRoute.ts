@@ -1,4 +1,5 @@
 // Extracted from ./employeeLedgerWasteRoutes.ts
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import type { Express, Request, Response } from "express";
@@ -37,7 +38,7 @@ export function registerWasteDispatchSubmitRoute(app: Express) {
     validateRequest(submitWasteDispatchInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const { baleIds, dispatchDate, notes } = req.body;

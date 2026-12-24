@@ -10,6 +10,7 @@
  * Historical factory raw, WIP and bale costs are overwritten by subsequent
  * production/cost cascades. Never pretend current costing is an as-of snapshot.
  */
+import { moneyString } from "../../../lib/money";
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../../db";
@@ -24,7 +25,6 @@ import { ledgerBalancesByCode, isSupplierPartnerCompany } from "./linkedJournal"
 import {
   containersTx,
   limit,
-  money,
   value,
   type FactoryProductionAccountingAudit,
   type JournalRow,
@@ -105,11 +105,11 @@ export async function factoryProductionAccountingAuditTx(
     valuation: {
       basis: day === now ? "CURRENT_COSTING" : "CURRENT_COSTING_NOT_HISTORICAL",
       asOfDate: now,
-      rawUsd: money(val.raw),
-      wipUsd: money(val.wip),
-      finishedUsd: money(val.finished),
-      totalUsd: money(val.raw.plus(val.wip).plus(val.finished)),
-      goodsInTransitUsd: money(inTransit),
+      rawUsd: moneyString(val.raw),
+      wipUsd: moneyString(val.wip),
+      finishedUsd: moneyString(val.finished),
+      totalUsd: moneyString(val.raw.plus(val.wip).plus(val.finished)),
+      goodsInTransitUsd: moneyString(inTransit),
       reservedForOpenOrders: val.reservedForOrders,
       soldNotInvoiced: val.soldNotInvoiced,
       unvalued: val.unvalued,
@@ -173,8 +173,8 @@ function validateCompanyId(companyId: number) {
 
 function formatComparison(got: Decimal | undefined, target: Decimal) {
   return {
-    amount: got === undefined ? "Not available" : money(got),
-    difference: got === undefined ? null : money(got.minus(target)),
+    amount: got === undefined ? "Not available" : moneyString(got),
+    difference: got === undefined ? null : moneyString(got.minus(target)),
   };
 }
 

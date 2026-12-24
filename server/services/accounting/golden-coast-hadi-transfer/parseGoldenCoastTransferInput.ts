@@ -1,4 +1,5 @@
 // Extracted from ./goldenCoastHadiTransfer.ts to keep that module under the source-size cap.
+import { moneyString } from "../../../lib/money";
 import Decimal from "decimal.js";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import type { CentralPostingRequest } from "../centralPostingEngine";
@@ -118,10 +119,6 @@ function decimal(value: unknown, field: string): Decimal {
   } catch {
     throw new GoldenCoastPhase7TransferError(`${field} must be a finite number`);
   }
-}
-
-export function money(value: Decimal): string {
-  return value.toDecimalPlaces(MONEY_SCALE, Decimal.ROUND_HALF_UP).toFixed(MONEY_SCALE);
 }
 
 export function positiveMoney(value: unknown, field: string): Decimal {
@@ -244,7 +241,7 @@ export function parseGoldenCoastPhase7TransferInput(input: {
     parentCompanyId,
     operation,
     transferDate: transferDate(raw.transferDate),
-    amountUsd: money(positiveMoney(raw.amountUsd, "amountUsd")),
+    amountUsd: moneyString(positiveMoney(raw.amountUsd, "amountUsd")),
     clientRequestId: clientRequestId(raw.clientRequestId),
     reference: optionalText(raw.reference, "reference", 200),
     hadiCashAccount: cashAccount(raw.hadiCashAccount, "hadiCashAccount"),

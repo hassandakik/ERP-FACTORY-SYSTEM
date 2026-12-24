@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -45,7 +46,7 @@ const deleteCategoryInput = { params: idParams, query: emptyQuery, body: emptyBo
 export function registerFactoryCategoryRoutes(app: Express) {
   app.get("/api/factory/categories", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const results = await db
@@ -67,7 +68,7 @@ export function registerFactoryCategoryRoutes(app: Express) {
     validateRequest(createCategoryInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const parsed = insertFactoryCategorySchema.parse({ ...req.body, companyId });
@@ -86,7 +87,7 @@ export function registerFactoryCategoryRoutes(app: Express) {
     validateRequest(updateCategoryInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const { id } = validatedInput(req, updateCategoryInput).params;
@@ -111,7 +112,7 @@ export function registerFactoryCategoryRoutes(app: Express) {
     validateRequest(deleteCategoryInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const { id } = validatedInput(req, deleteCategoryInput).params;

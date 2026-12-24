@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { requireSessionUserId } from "../../../../lib/sessionUser";
 import { getErrorMessage } from "../../../../lib/httpHandlers";
@@ -38,7 +39,7 @@ export function registerRawStockZeroCostSourceRoutes(app: Express) {
     requireRole(...ADMIN_ROLES),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const rows = await getZeroCostMixBatchSourcesPreview(companyId);
         res.json(rows);
@@ -63,7 +64,7 @@ export function registerRawStockZeroCostSourceRoutes(app: Express) {
     validateRequest(recalcZeroCostSourcesApplyInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const { sourceIds, manualRates, confirm, confirmationToken } = req.body;
         if (!Array.isArray(sourceIds) || sourceIds.length === 0) {

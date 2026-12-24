@@ -1,4 +1,5 @@
 /** Company-scoped, display-only product aliases and ordering for Factory MHD View. */
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import type { AppDb, AuthMiddleware } from "../shared/routeBoundaryTypes";
 import { eq, sql } from "drizzle-orm";
@@ -39,7 +40,7 @@ const MHD_ERROR = {
 const normalizeCode = (code: string) => code.trim().toUpperCase();
 const isObject = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === "object" && !Array.isArray(value);
-const companyFor = (req: Request) => Number(req.session.factoryCompanyId || req.session.currentCompanyId);
+const companyFor = (req: Request) => Number(resolveActiveCompanyId(req));
 
 function readView(extra: unknown): MhdView {
   const raw = isObject(extra) ? extra.mhdView : null;

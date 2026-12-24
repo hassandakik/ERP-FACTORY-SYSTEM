@@ -1,9 +1,29 @@
 [
   {
-    "version": "3.44.1",
+    "version": "3.44.4",
     "date": "2026-12-24",
     "changes": [
       "Broker visual statement and linked supplier totals no longer count freight you paid yourself as owed to the supplier. They now match the supplier balance."
+    ]
+  },
+  {
+    "version": "3.44.3",
+    "date": "2026-12-24",
+    "changes": ["Factory Print Settings require an Admin, Owner or Developer; other users need verified privileged credentials to open them. Normal label printing is unchanged."]
+  },
+  {
+    "version": "3.44.2",
+    "date": "2026-12-24",
+    "changes": [
+      "Add freight to an open linked Properties container, select the freight creditor, and synchronize destination landed costs and intercompany balances without crediting the goods supplier."
+    ]
+  },
+  {
+    "version": "3.44.1",
+    "date": "2026-12-24",
+    "changes": [
+      "Accounting services now share one rule for writing money amounts to the cent. Amounts are unchanged.",
+      "Factory and Properties pages now share one rule for which company a request belongs to. What you see is unchanged."
     ]
   },
   {

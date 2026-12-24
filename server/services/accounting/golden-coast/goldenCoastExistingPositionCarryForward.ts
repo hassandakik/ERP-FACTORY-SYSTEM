@@ -1,3 +1,4 @@
+import { moneyString } from "../../../lib/money";
 import Decimal from "decimal.js";
 import { GOLDEN_COAST_CUTOVER_DATE, GOLDEN_COAST_CUTOVER_FIFO_SOURCE } from "./goldenCoastCutoverFifo";
 import { goldenCoastExistingPositionCarryForwardVoucherNumber } from "./goldenCoastCutoverMarkers";
@@ -81,10 +82,6 @@ function decimal(value: string | number, label: string): Decimal {
   } catch {
     throw new GoldenCoastExistingPositionCarryForwardError(`${label} must be numeric`);
   }
-}
-
-function money(value: Decimal): string {
-  return value.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2);
 }
 
 function unitCost(value: Decimal): string {
@@ -199,7 +196,7 @@ export function buildGoldenCoastExistingPositionCarryForwardPlan(input: {
     if (!containerNumber) {
       throw new GoldenCoastExistingPositionCarryForwardError(`container ${containerId} is missing a container number`);
     }
-    return { containerId, containerNumber, valueUsd: money(valueUsd) };
+    return { containerId, containerNumber, valueUsd: moneyString(valueUsd) };
   });
   const stockOtw = otwContainers.reduce((sum, container) => sum.plus(container.valueUsd), new Decimal(0));
   const totalPosition = stockInHand.plus(stockOtw);
@@ -218,7 +215,7 @@ export function buildGoldenCoastExistingPositionCarryForwardPlan(input: {
   journalEntries.push({
     ledgerAccountId: input.accounts.openingBalanceClearingAccountId,
     debitAmount: "0.00",
-    creditAmount: money(totalPosition),
+    creditAmount: moneyString(totalPosition),
     narration: `${description} — existing jointly owned position clearing`,
   });
 
@@ -226,9 +223,9 @@ export function buildGoldenCoastExistingPositionCarryForwardPlan(input: {
     cutoverDate: GOLDEN_COAST_CUTOVER_DATE,
     companyId,
     voucherNumber: goldenCoastExistingPositionCarryForwardVoucherNumber(companyId),
-    stockInHandUsd: money(stockInHand),
-    stockOtwUsd: money(stockOtw),
-    totalPositionUsd: money(totalPosition),
+    stockInHandUsd: moneyString(stockInHand),
+    stockOtwUsd: moneyString(stockOtw),
+    totalPositionUsd: moneyString(totalPosition),
     inventoryRowCount: input.inventory.length,
     fifoMovementCount: fifoMovements.length,
     locations: [...locationTotals.entries()]
@@ -237,7 +234,7 @@ export function buildGoldenCoastExistingPositionCarryForwardPlan(input: {
         locationId,
         locationName: value.locationName,
         quantity: quantity(value.quantity),
-        valueUsd: money(value.value),
+        valueUsd: moneyString(value.value),
         rowCount: value.rowCount,
       })),
     otwContainers,
@@ -249,7 +246,7 @@ export function buildGoldenCoastExistingPositionCarryForwardPlan(input: {
     if (stockOtw.gt(0)) {
       journalEntries.push({
         ledgerAccountId: input.accounts.stockOtwAccountId,
-        debitAmount: money(stockOtw),
+        debitAmount: moneyString(stockOtw),
         creditAmount: "0.00",
         narration: `${description} — Stock OTW from existing active containers`,
       });
@@ -260,7 +257,7 @@ export function buildGoldenCoastExistingPositionCarryForwardPlan(input: {
     if (stockInHand.gt(0)) {
       journalEntries.push({
         ledgerAccountId: input.accounts.stockInHandAccountId,
-        debitAmount: money(stockInHand),
+        debitAmount: moneyString(stockInHand),
         creditAmount: "0.00",
         narration: `${description} — Stock in Hand from existing ERP inventory`,
       });

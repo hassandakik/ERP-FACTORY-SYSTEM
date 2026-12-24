@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { parseId, parseOptionalId } from "../../../../lib/parseId";
 import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
@@ -43,7 +44,7 @@ import { createSupplierPaymentInput, deleteSupplierPaymentInput } from "./paymen
 export function registerFactorySupplierPaymentRoutes(app: Express) {
   app.get("/api/factory/supplier-payments", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const supplierId = req.query.supplierId ? parseOptionalId(req.query.supplierId) : null;
 
@@ -80,7 +81,7 @@ export function registerFactorySupplierPaymentRoutes(app: Express) {
     validateRequest(createSupplierPaymentInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const parsed = insertFactorySupplierPaymentSchema.parse({ ...req.body, companyId });
@@ -209,7 +210,7 @@ export function registerFactorySupplierPaymentRoutes(app: Express) {
     validateRequest(deleteSupplierPaymentInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const id = parseId(req.params.id);
         if (id === null) return res.status(400).json({ message: "Invalid id" });

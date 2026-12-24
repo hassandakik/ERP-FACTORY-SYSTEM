@@ -47,19 +47,18 @@
  *
  * All amounts are decimal text at 2dp (server/lib/money.ts arithmetic).
  */
+import { moneyString, MoneyDecimal, toMoney } from "../../../lib/money";
 import type Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 
 import { defined } from "@shared/defined";
 import type { DatabaseOrTransaction } from "../../../db";
-import { MoneyDecimal, toMoney } from "../../../lib/money";
 import {
   calculateHistoricalInventoryByLocation,
   unitemizedInventoryMovementsAfter,
 } from "../../../routes/helpers/inventoryHistoryHelpers";
 import { factoryBaleMirrorStockItemIds } from "../../accounting/perpetualInventory/factoryValuation";
 import {
-  money,
   finish,
   type LocationStockValue,
   type CompanyStockValuation,
@@ -180,7 +179,7 @@ function accumulateLive(rows: LiveRow[]): { acc: Accumulator; locations: Locatio
       locationId: row.location_id,
       locationName: row.location_name,
       active: row.active,
-      value: money(value),
+      value: moneyString(value),
     });
   }
   locations.sort((a, b) => a.locationId - b.locationId);
@@ -258,7 +257,7 @@ export async function companyStockValuationAsOf(
       locationId: location.id,
       locationName: location.name,
       active: location.active,
-      value: money(value),
+      value: moneyString(value),
     });
   }
   return finish(companyId, asOf, acc, locations);

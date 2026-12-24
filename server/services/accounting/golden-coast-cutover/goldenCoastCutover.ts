@@ -1,3 +1,4 @@
+import { moneyString } from "../../../lib/money";
 import Decimal from "decimal.js";
 import type {
   GoldenCoastPhase3MoneyInput,
@@ -53,10 +54,6 @@ function requiredNonNegative(value: GoldenCoastPhase3MoneyInput | undefined, fie
   return nonNegative(value, field);
 }
 
-function money(value: Decimal): string {
-  return value.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2);
-}
-
 function positiveId(value: number, field: string): number {
   if (!Number.isInteger(value) || value <= 0) {
     throw new GoldenCoastPhase3CutoverError(`${field} must be a positive integer`);
@@ -85,7 +82,7 @@ function validateCashAccount(account: GoldenCoastPhase3CashAccount): void {
 function ledgerDebit(accountId: number, amount: Decimal, narration: string): GoldenCoastPhase3VoucherEntry {
   return {
     ledgerAccountId: accountId,
-    debitAmount: money(amount),
+    debitAmount: moneyString(amount),
     creditAmount: "0.00",
     narration,
   };
@@ -95,7 +92,7 @@ function ledgerCredit(accountId: number, amount: Decimal, narration: string): Go
   return {
     ledgerAccountId: accountId,
     debitAmount: "0.00",
-    creditAmount: money(amount),
+    creditAmount: moneyString(amount),
     narration,
   };
 }
@@ -106,8 +103,8 @@ function cashDebit(
   narration: string
 ): GoldenCoastPhase3VoucherEntry {
   return account.kind === "bank"
-    ? { bankAccountId: account.id, debitAmount: money(amount), creditAmount: "0.00", narration }
-    : { ledgerAccountId: account.id, debitAmount: money(amount), creditAmount: "0.00", narration };
+    ? { bankAccountId: account.id, debitAmount: moneyString(amount), creditAmount: "0.00", narration }
+    : { ledgerAccountId: account.id, debitAmount: moneyString(amount), creditAmount: "0.00", narration };
 }
 
 function pushIfPositive(
@@ -160,19 +157,19 @@ export function buildGoldenCoastPhase3CutoverPlan(input: GoldenCoastPhase3Cutove
 
   if (freshStartStockOtw.gt(stockOtw)) {
     throw new GoldenCoastPhase3CutoverError(
-      `freshStartContributedStockOtwUsd cannot exceed total Stock OTW ${money(stockOtw)}`
+      `freshStartContributedStockOtwUsd cannot exceed total Stock OTW ${moneyString(stockOtw)}`
     );
   }
   if (freshStartStockInHand.gt(stockInHand)) {
     throw new GoldenCoastPhase3CutoverError(
-      `freshStartContributedStockInHandUsd cannot exceed total Stock in Hand ${money(stockInHand)}`
+      `freshStartContributedStockInHandUsd cannot exceed total Stock in Hand ${moneyString(stockInHand)}`
     );
   }
 
   const freshStartContributedInventory = freshStartStockOtw.plus(freshStartStockInHand);
   if (freshStartContributedInventory.gt(partnerEquity)) {
     throw new GoldenCoastPhase3CutoverError(
-      `Fresh Start contributed inventory ${money(freshStartContributedInventory)} exceeds the ${money(
+      `Fresh Start contributed inventory ${moneyString(freshStartContributedInventory)} exceeds the ${moneyString(
         partnerEquity
       )} opening contribution target`
     );
@@ -182,7 +179,7 @@ export function buildGoldenCoastPhase3CutoverPlan(input: GoldenCoastPhase3Cutove
   const hassanFundingUses = cashFundedInventory.plus(containerReserve);
   if (hassanFundingUses.gt(partnerEquity)) {
     throw new GoldenCoastPhase3CutoverError(
-      `Hassan cash-funded inventory plus Container Reserve exceeds the ${money(partnerEquity)} funding balance by ${money(
+      `Hassan cash-funded inventory plus Container Reserve exceeds the ${moneyString(partnerEquity)} funding balance by ${moneyString(
         hassanFundingUses.minus(partnerEquity)
       )}`
     );
@@ -193,7 +190,7 @@ export function buildGoldenCoastPhase3CutoverPlan(input: GoldenCoastPhase3Cutove
     const assertedSavings = nonNegative(input.hassanSavingsUsd, "hassanSavingsUsd");
     if (!assertedSavings.eq(hassanSavings)) {
       throw new GoldenCoastPhase3CutoverError(
-        `hassanSavingsUsd is automatic: expected ${money(hassanSavings)} from the opening funding allocation, not ${money(
+        `hassanSavingsUsd is automatic: expected ${moneyString(hassanSavings)} from the opening funding allocation, not ${moneyString(
           assertedSavings
         )}`
       );
@@ -208,7 +205,7 @@ export function buildGoldenCoastPhase3CutoverPlan(input: GoldenCoastPhase3Cutove
 
   if (openingCash.lt(0)) {
     throw new GoldenCoastPhase3CutoverError(
-      `Opening non-cash assets exceed partner equity plus carried settlement liabilities by ${money(
+      `Opening non-cash assets exceed partner equity plus carried settlement liabilities by ${moneyString(
         openingCash.abs()
       )}; do not force a negative cash balance — correct the cutover values first`
     );
@@ -259,7 +256,7 @@ export function buildGoldenCoastPhase3CutoverPlan(input: GoldenCoastPhase3Cutove
   const creditTotal = entries.reduce((sum, entry) => sum.plus(entry.creditAmount), new Decimal(0));
   if (!debitTotal.eq(creditTotal) || debitTotal.lte(0)) {
     throw new GoldenCoastPhase3CutoverError(
-      `Phase 3 cutover is not balanced: debit ${money(debitTotal)} credit ${money(creditTotal)}`
+      `Phase 3 cutover is not balanced: debit ${moneyString(debitTotal)} credit ${moneyString(creditTotal)}`
     );
   }
 
@@ -268,22 +265,22 @@ export function buildGoldenCoastPhase3CutoverPlan(input: GoldenCoastPhase3Cutove
     voucherNumber: goldenCoastPhase3VoucherNumber(companyId),
     voucherType: "Journal",
     description,
-    totalAmount: money(debitTotal),
-    partnerEquityPerPartnerUsd: money(partnerEquity),
-    totalPartnerEquityUsd: money(totalPartnerEquity),
-    stockOtwUsd: money(stockOtw),
-    stockInHandUsd: money(stockInHand),
-    containerReserveUsd: money(containerReserve),
-    freshStartContributedStockOtwUsd: money(freshStartStockOtw),
-    freshStartContributedStockInHandUsd: money(freshStartStockInHand),
-    freshStartContributedInventoryUsd: money(freshStartContributedInventory),
-    freshStartResidualFundingUsd: money(freshStartResidualFunding),
-    cashFundedInventoryUsd: money(cashFundedInventory),
-    hassanFundingUsesUsd: money(hassanFundingUses),
-    hassanOpeningEquityUsd: money(hassanOpeningEquity),
-    gcSalesCashUsd: money(gcSalesCash),
-    hassanSavingsUsd: money(hassanSavings),
-    openingCashUsd: money(openingCash),
+    totalAmount: moneyString(debitTotal),
+    partnerEquityPerPartnerUsd: moneyString(partnerEquity),
+    totalPartnerEquityUsd: moneyString(totalPartnerEquity),
+    stockOtwUsd: moneyString(stockOtw),
+    stockInHandUsd: moneyString(stockInHand),
+    containerReserveUsd: moneyString(containerReserve),
+    freshStartContributedStockOtwUsd: moneyString(freshStartStockOtw),
+    freshStartContributedStockInHandUsd: moneyString(freshStartStockInHand),
+    freshStartContributedInventoryUsd: moneyString(freshStartContributedInventory),
+    freshStartResidualFundingUsd: moneyString(freshStartResidualFunding),
+    cashFundedInventoryUsd: moneyString(cashFundedInventory),
+    hassanFundingUsesUsd: moneyString(hassanFundingUses),
+    hassanOpeningEquityUsd: moneyString(hassanOpeningEquity),
+    gcSalesCashUsd: moneyString(gcSalesCash),
+    hassanSavingsUsd: moneyString(hassanSavings),
+    openingCashUsd: moneyString(openingCash),
     profitPendingDistributionUsd: "0.00",
     entries,
   };

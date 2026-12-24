@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { pool } from "../../../db";
 import { requireAuth, requireRole } from "../../../auth";
@@ -17,7 +18,7 @@ interface PlannerRow {
 const EDITORS = [requireAuth, requireRole("Admin", "Developer", "Owner")] as const;
 
 function companyIdFor(req: Request): number | null {
-  const raw = req.session.factoryCompanyId || req.session.currentCompanyId;
+  const raw = resolveActiveCompanyId(req);
   const id = Number(raw);
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
@@ -78,7 +79,8 @@ export function registerFixedProductionPlannerRoutes(app: Express) {
         const supplierKey = getSupplierKey(key);
         const categoryKey = getCategoryKey(key);
         const uncategorizedKey = key === "cat:uncategorized";
-        const hasInvalid20TonQuantity = () => !(supplierKey || categoryKey || uncategorizedKey) ||
+        const hasInvalid20TonQuantity = () =>
+          !(supplierKey || categoryKey || uncategorizedKey) ||
           typeof value !== "number" ||
           !Number.isFinite(value) ||
           value < 0 ||

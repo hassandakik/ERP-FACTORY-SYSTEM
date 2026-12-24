@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express } from "express";
 import { HttpError } from "../../../lib/httpError";
 import { getErrorMessage } from "../../../lib/httpHandlers";
@@ -27,7 +28,7 @@ export function registerOpeningBalanceAssignmentRoutesV5(app: Express): void {
     requireAuth,
     validateRequest(assignToBalesInput),
     async (req: import("express").Request, res: import("express").Response) => {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const rawStockId = parseId(req.params.rawStockId);
