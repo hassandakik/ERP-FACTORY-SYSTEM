@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.45.1",
+    "date": "2026-12-24",
+    "changes": [
+      "Imported linked purchase rows now reflect their revised landed costs on both companies, including shared carrier invoices. Historical source purchases remain on the original import date; verified adjustment journals stay out of operational Daybook and All Daybook."
+    ]
+  },
+  {
     "version": "3.45.0",
     "date": "2026-12-24",
     "changes": [

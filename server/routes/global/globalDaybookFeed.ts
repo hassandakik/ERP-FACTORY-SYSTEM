@@ -1,4 +1,8 @@
 import {
+  revisedImportedPurchaseAmountSql,
+  visibleImportedPurchaseAdjustmentSql,
+} from "../../services/intercompany/importedPurchaseDaybook";
+import {
   visibleHistoricalPurchaseAdjustmentSql,
   historicalPurchaseDaybookAmountSql,
 } from "../../services/intercompany/historicalPurchaseDaybook";
@@ -157,11 +161,13 @@ export async function getGlobalDaybookFeed(input: JournalInput): Promise<Journal
   voucherWhere.push(...SUPPLIER_PARTNER_ROUTINE_EXCLUSIONS);
 
   const linkedSchema = await hasLinkedOffloadReadSchema();
-  if (linkedSchema) voucherWhere.push(visibleHistoricalPurchaseAdjustmentSql);
+  if (linkedSchema) voucherWhere.push(visibleHistoricalPurchaseAdjustmentSql, visibleImportedPurchaseAdjustmentSql);
   const includeLinkedOffloads = !offloadWhere.includes("FALSE") && linkedSchema;
   const cte = buildCte({
     importedPo,
-    voucherAmount: linkedSchema ? historicalPurchaseDaybookAmountSql : "v.total_amount",
+    voucherAmount: linkedSchema
+      ? `COALESCE((${revisedImportedPurchaseAmountSql}), (${historicalPurchaseDaybookAmountSql}))`
+      : "v.total_amount",
     offloadTotalAmount,
     voucherWhere,
     offloadWhere,
