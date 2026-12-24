@@ -10,7 +10,7 @@ const answer = (body: object) => new Response(JSON.stringify(body));
 const view = () => (
   <CompanyContext.Provider
     value={{
-      selectedCompany: { ...mocks.company, code: "F", name: "Factory", isMainCompany: true, companyType: "factory" },
+      selectedCompany: { ...mocks.company, code: "F", name: "Factory", companyType: "factory" },
       companies: [],
       isLoading: false,
       isCheckingCompanySession: false,

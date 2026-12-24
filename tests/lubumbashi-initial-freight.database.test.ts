@@ -18,7 +18,7 @@ describe("Committed historical first carrier freight via the existing linked PO 
       const body = {
         expectedVersion: await t.version(),
         requestKey: w.tag + "-initial-freight",
-        postingDate: getCompanyBusinessDate(),
+        postingDate: getCompanyBusinessDate(null),
         reason: "Owner confirmed first carrier freight",
         supplierAdjustmentReference: w.tag + "-owner-confirmed",
         documentEvidence: "Owner confirms USD 9,029.89 due to Al Sharqi; no carrier document number supplied",
@@ -151,7 +151,7 @@ describe("Committed historical first carrier freight via the existing linked PO 
       const res = await agent.patch("/api/intercompany-container-trading/linked-trades/" + t.tradeId).send({
         expectedVersion: revisionBefore,
         requestKey: w.tag + "-received-first-freight",
-        postingDate: getCompanyBusinessDate(),
+        postingDate: getCompanyBusinessDate(null),
         reason: "Verified first carrier freight submitted after receipt",
         supplierAdjustmentReference: w.tag + "-received-doc",
         documentEvidence: "Reviewed unpaid carrier amount; receipt must prevent application",
