@@ -1,5 +1,4 @@
 import type { ApiAllocatedRow, ApiAllocStatus, EnrichedContainerApi } from "./types";
-import { formatNumber } from "@/lib/format/numbers";
 
 /**
  * GET /api/git/containers paginates at 50 rows per page by default. The GIT
@@ -8,17 +7,14 @@ import { formatNumber } from "@/lib/format/numbers";
  * the road rendered as 50). `all=true` asks the server for the complete
  * filtered listing instead of one page.
  */
-export function gitContainersUrl(
-  { allCompanies = false, includeOffloaded = false }: { allCompanies?: boolean; includeOffloaded?: boolean } = {}
-): string {
+export function gitContainersUrl({
+  allCompanies = false,
+  includeOffloaded = false,
+}: { allCompanies?: boolean; includeOffloaded?: boolean } = {}): string {
   const params = new URLSearchParams({ all: "true" });
   if (allCompanies) params.set("allCompanies", "true");
   if (includeOffloaded) params.set("includeOffloaded", "true");
   return `/api/git/containers?${params.toString()}`;
-}
-
-export function fmt(n: number, decimals = 0) {
-  return formatNumber(n, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 
 export function fmtD(d: string | null) {

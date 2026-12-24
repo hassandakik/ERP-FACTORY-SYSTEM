@@ -1,3 +1,4 @@
+import { formatFixed } from "@/lib/format";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./FactoryEmployeeWithdrawalsTab.tsx
 import { Loader2 } from "lucide-react";
@@ -15,7 +16,6 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { fmt } from "./FactoryEmployeeWithdrawalsTabHelpers";
 import { useFactoryEmployeeWithdrawalsTabState } from "./useFactoryEmployeeWithdrawalsTabState";
 
 export function FactoryEmployeeWithdrawalsTabDialog({
@@ -148,7 +148,7 @@ function EmployeeBalance({
     <p className="text-xs text-muted-foreground mt-1">
       Current balance:{" "}
       <span className={parseFloat(selectedEmp.currentBalance || "0") < 0 ? "text-destructive-soft-foreground" : ""}>
-        {fmt(selectedEmp.currentBalance)}
+        {formatFixed(selectedEmp.currentBalance)}
       </span>
     </p>
   );

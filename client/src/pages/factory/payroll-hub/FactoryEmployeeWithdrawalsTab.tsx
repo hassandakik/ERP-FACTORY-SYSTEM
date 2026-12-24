@@ -1,3 +1,4 @@
+import { formatFixed } from "@/lib/format";
 import { renderTableBody } from "./renderTableBody";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
@@ -22,7 +23,6 @@ import {
 import { Table, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Separator } from "@/components/ui/separator";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
-import { fmt } from "./FactoryEmployeeWithdrawalsTabHelpers";
 import { useFactoryEmployeeWithdrawalsTabState } from "./useFactoryEmployeeWithdrawalsTabState";
 import { FactoryEmployeeWithdrawalsTabDialog } from "./FactoryEmployeeWithdrawalsTabDialog";
 
@@ -81,7 +81,7 @@ export default function FactoryEmployeeWithdrawalsTab() {
       data-testid="button-confirm-bulk-withdraw"
     >
       {bulkMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
-      Record {fmt(bulkTotal)} Withdrawal
+      Record {formatFixed(bulkTotal)} Withdrawal
     </Button>
   );
   return (
@@ -144,7 +144,7 @@ export default function FactoryEmployeeWithdrawalsTab() {
                         <p
                           className={`text-sm font-mono ${bal < 0 ? "text-destructive-soft-foreground" : "text-muted-foreground"}`}
                         >
-                          {fmt(emp.currentBalance)}
+                          {formatFixed(emp.currentBalance)}
                         </p>
                       </div>
                       {recordChanges.allowed && (
@@ -230,7 +230,7 @@ export default function FactoryEmployeeWithdrawalsTab() {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <p className="text-sm font-medium">Employee Amounts</p>
-                <Badge variant="outline">Total: {fmt(bulkTotal)}</Badge>
+                <Badge variant="outline">Total: {formatFixed(bulkTotal)}</Badge>
               </div>
               {employees.map((emp) => (
                 <div key={emp.id} className="flex items-center gap-3">
@@ -238,7 +238,7 @@ export default function FactoryEmployeeWithdrawalsTab() {
                     <p className="text-sm font-medium truncate">
                       {emp.firstName} {emp.lastName}
                     </p>
-                    <p className="text-xs text-muted-foreground">Balance: {fmt(emp.currentBalance)}</p>
+                    <p className="text-xs text-muted-foreground">Balance: {formatFixed(emp.currentBalance)}</p>
                   </div>
                   <NumericInput
                     placeholder="0.00"

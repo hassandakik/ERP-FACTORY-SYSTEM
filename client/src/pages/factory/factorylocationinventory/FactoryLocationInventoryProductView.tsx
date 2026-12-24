@@ -6,7 +6,6 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   MapPin,
-  Layers,
   Package,
   Printer,
   ClipboardList,
@@ -15,17 +14,15 @@ import {
   Check,
   Pencil,
   AlertTriangle,
-  TrendingUp,
   Weight,
-  DollarSign,
 } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
-import { StatCard } from "./components/StatCard";
 import { createFactoryLocationProductRenderers } from "./FactoryLocationInventoryProductRenderers";
 import { createFactoryLocationProductMetrics } from "./productMetrics";
 import { FactoryLocationInventoryProductFooterDialogs } from "./ProductFooterDialogs";
 import { FactoryLocationInventoryProductTable } from "./FactoryLocationInventoryProductTable";
 import { BreakdownStatCard, type FactoryLocationInventoryModel } from "./BreakdownStatCard";
+import { InventoryValueCards } from "./InventoryValueCards";
 import { InventoryProductFilters } from "./InventoryProductFilters";
 export type { FactoryLocationInventoryModel } from "./BreakdownStatCard";
 
@@ -43,52 +40,54 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
     name.toLocaleLowerCase().includes(categorySearch.trim().toLocaleLowerCase())
   );
 
-  const renderInventoryProductFilters = () => <div className="mb-4 flex items-center gap-2 flex-wrap">
-    {inventory.editingProformaId && <InventoryProductFilters {...{ inventory }} />}
-    <Button variant="outline" size="sm" onClick={inventory.selectAllVisible} data-testid="button-select-all">
-      <Check className="h-4 w-4 me-1" /> Select All
-    </Button>
-    <Button variant="outline" size="sm" onClick={inventory.deselectAllVisible} data-testid="button-deselect-all">
-      <X className="h-4 w-4 me-1" /> Deselect All
-    </Button>
-    {inventory.selections.size > 0 && (
-      <>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={inventory.applySellingPrices}
-          data-testid="button-apply-selling-price"
-        >
-          Apply Sell Price
-        </Button>
-      </>
-    )}
-    <div className="flex items-center gap-1.5 ms-2">
-      <Checkbox
-        checked={inventory.showSelectedOnly}
-        onCheckedChange={(v) => inventory.setShowSelectedOnly(!!v)}
-        id="show-selected-only"
-        data-testid="checkbox-show-selected-only"
-      />
-      <label htmlFor="show-selected-only" className="text-sm cursor-pointer select-none">
-        Selected only
-      </label>
+  const renderInventoryProductFilters = () => (
+    <div className="mb-4 flex items-center gap-2 flex-wrap">
+      {inventory.editingProformaId && <InventoryProductFilters {...{ inventory }} />}
+      <Button variant="outline" size="sm" onClick={inventory.selectAllVisible} data-testid="button-select-all">
+        <Check className="h-4 w-4 me-1" /> Select All
+      </Button>
+      <Button variant="outline" size="sm" onClick={inventory.deselectAllVisible} data-testid="button-deselect-all">
+        <X className="h-4 w-4 me-1" /> Deselect All
+      </Button>
+      {inventory.selections.size > 0 && (
+        <>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={inventory.applySellingPrices}
+            data-testid="button-apply-selling-price"
+          >
+            Apply Sell Price
+          </Button>
+        </>
+      )}
+      <div className="flex items-center gap-1.5 ms-2">
+        <Checkbox
+          checked={inventory.showSelectedOnly}
+          onCheckedChange={(v) => inventory.setShowSelectedOnly(!!v)}
+          id="show-selected-only"
+          data-testid="checkbox-show-selected-only"
+        />
+        <label htmlFor="show-selected-only" className="text-sm cursor-pointer select-none">
+          Selected only
+        </label>
+      </div>
+      <Button
+        variant={inventory.hideZeroAvailable ? "outline" : "secondary"}
+        size="sm"
+        onClick={() => inventory.setHideZeroAvailable((v) => !v)}
+        data-testid="button-toggle-zero-available"
+      >
+        {inventory.hideZeroAvailable ? "Show 0" : "Hide 0"}
+      </Button>
+      {inventory.selections.size > 0 && (
+        <Badge variant="secondary" className="text-sm ms-auto">
+          {inventory.selections.size} items,{" "}
+          {Array.from(inventory.selections.values()).reduce((s, v) => s + v.selectedQty, 0)} bales
+        </Badge>
+      )}
     </div>
-    <Button
-      variant={inventory.hideZeroAvailable ? "outline" : "secondary"}
-      size="sm"
-      onClick={() => inventory.setHideZeroAvailable((v) => !v)}
-      data-testid="button-toggle-zero-available"
-    >
-      {inventory.hideZeroAvailable ? "Show 0" : "Hide 0"}
-    </Button>
-    {inventory.selections.size > 0 && (
-      <Badge variant="secondary" className="text-sm ms-auto">
-        {inventory.selections.size} items,{" "}
-        {Array.from(inventory.selections.values()).reduce((s, v) => s + v.selectedQty, 0)} bales
-      </Badge>
-    )}
-  </div>;
+  );
   return (
     <div
       className={`factory-location-inventory inventory-product-view p-4 md:p-6 w-full space-y-5 ${inventory.proformaMode && inventory.selections.size > 0 ? "pb-24" : ""}`}
@@ -184,55 +183,14 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
             unit="KG"
             accent="bg-success-soft"
           />
-          {!inventory.proformaMode && (
-            <StatCard
-              className="inventory-stat-card"
-              icon={<AlertTriangle className="h-4 w-4 text-amber-400" />}
-              label="Lost Bales"
-              value={inventory.activeInventoryData
-                .reduce((sum, product) => sum + (product.lostCount ?? 0), 0)
-                .toLocaleString()}
-              sub="Included in total bales and values; not available for loading"
-              accent="bg-warning-soft"
-            />
-          )}
-          <StatCard
-            className="inventory-stat-card inventory-kpi-categories"
-            icon={<Layers className="h-4 w-4 text-purple-400" />}
-            label="Categories"
-            value={String(inventory.categoryGroups.length)}
-            sub={`${inventory.activeInventoryData.length} products total`}
-            accent="bg-purple-500/10"
-          />
-          {!inventory.hideAvgCost && (
-            <StatCard
-              className="inventory-stat-card inventory-kpi-cost"
-              icon={<DollarSign className="h-4 w-4 text-amber-400" />}
-              label="Cost Value"
-              value={inventory.formatAmount(metrics.statsCostValue)}
-              sub="production price basis"
-              accent="bg-warning-soft"
-            />
-          )}
-          {!inventory.hideSellingPrice && (
-            <StatCard
-              className="inventory-stat-card inventory-kpi-selling"
-              icon={<TrendingUp className="h-4 w-4 text-green-400" />}
-              label="Sell Value"
-              value={inventory.formatAmount(metrics.statsSellValue)}
-              sub="at current selling price"
-              accent="bg-success-soft"
-            />
-          )}
+          <InventoryValueCards {...{ inventory, metrics }} />
         </div>
       )}
 
       {/* Proforma advisory — only visible inside proforma mode */}
       {renderProformaNotice(inventory)}
       {/* Proforma controls */}
-      {inventory.proformaMode && (
-        renderInventoryProductFilters()
-      )}
+      {inventory.proformaMode && renderInventoryProductFilters()}
 
       {/* Main card — toolbar + table */}
       {inventory.bookInventoryError ? (

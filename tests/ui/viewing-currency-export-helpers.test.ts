@@ -1,3 +1,5 @@
+import { formatUsd } from "@/lib/moneyDisplay";
+import { formatQuantity, formatNumber } from "@/lib/format";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { productionOverviewExport } from "../../client/src/pages/factory/dailyproductionreport/components/productionOverviewExport";
@@ -15,10 +17,7 @@ import {
   costPerKgUsd,
   escapeSupplierCsvCell,
   fmtDateRange,
-  fmtKg,
   fmtMoney,
-  fmtNum,
-  fmtUsd,
   lastMonthRange,
   lastYearRange,
   thisMonthRange,
@@ -198,12 +197,12 @@ describe("Production comparison helpers", () => {
   it("formats ranges, weights, counts and money", () => {
     expect(fmtDateRange("2026-01-01", "2026-01-01")).toBe("2026-01-01");
     expect(fmtDateRange("2026-01-01", "2026-01-31")).toBe("2026-01-01 → 2026-01-31");
-    expect(fmtKg(12)).toBe("12");
-    expect(fmtKg(12.25)).toMatch(/^12\.[23]$/);
-    expect(fmtNum(1234)).toBe("1,234");
+    expect(formatQuantity(12, 1)).toBe("12");
+    expect(formatQuantity(12.25, 1)).toMatch(/^12\.[23]$/);
+    expect(formatNumber(1234)).toBe("1,234");
     expect(fmtMoney(-5)).toBe("-$5.00");
     expect(fmtMoney(5)).toBe("+$5.00");
-    expect(fmtUsd(1234.5)).toBe("$1,234.50");
+    expect(formatUsd(1234.5)).toBe("$1,234.50");
   });
 
   it("prices per kg and guards CSV cells", () => {

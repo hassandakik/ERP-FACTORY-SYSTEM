@@ -1,7 +1,7 @@
 // Extracted from ./useFactoryWorkerDetailModel.tsx to keep that module under the source-size cap.
+import { formatUsdOrZero } from "@/lib/moneyDisplay";
 import { queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
-import { fmt } from "./utils";
 import { errorMessage } from "./useFactoryWorkerDetailModelTypes";
 import { useFactoryWorkerDetailState } from "./useFactoryWorkerDetailState";
 
@@ -139,7 +139,7 @@ export function useFactoryWorkerDetailSettlement({
       void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
       toast({
         title: "Contract ended",
-        description: payNow ? `Paid ${fmt(data.balance)}` : "Balance recorded as pending",
+        description: payNow ? `Paid ${formatUsdOrZero(data.balance)}` : "Balance recorded as pending",
       });
       setEndOpen(false);
     } catch (err: unknown) {

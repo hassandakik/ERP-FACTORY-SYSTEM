@@ -1,6 +1,6 @@
 // Extracted from ./WasteBaleGroupTable.tsx
+import { formatFixed } from "@/lib/format";
 import { TableCell, TableRow } from "@/components/ui/table";
-import { fmtKg } from "../utils";
 import { WasteDispatchViewingAmount } from "../WasteDispatchViewingAmount";
 import type { useWasteDispatchModel } from "../useWasteDispatchModel";
 
@@ -17,7 +17,7 @@ export function WasteBaleSummaryRow({
         TOTAL — {totalProducts} product{totalProducts !== 1 ? "s" : ""}
       </TableCell>
       <TableCell className="px-3 py-2 text-end text-xs">{summaryTotals.bales}</TableCell>
-      <TableCell className="px-3 py-2 text-end text-xs">{fmtKg(summaryTotals.weight)}</TableCell>
+      <TableCell className="px-3 py-2 text-end text-xs">{formatFixed(summaryTotals.weight, 1)}</TableCell>
       <TableCell className="px-3 py-2 text-end text-xs text-muted-foreground">
         {summaryTotals.bales > 0 ? (
           <WasteDispatchViewingAmount value={summaryTotals.cost / summaryTotals.bales} positiveOnly />

@@ -6,7 +6,7 @@
  * conversion, and only when the business operation explicitly calls for it.
  */
 import { getCurrencyDisplayMetadata, normalizeAccountingCurrencyAlias } from "@shared/currencyCatalog";
-import { formatNumber, numberFormatter } from "@/lib/format/numbers";
+import { formatFixed, formatNumber, numberFormatter } from "@/lib/format/numbers";
 
 export interface MoneyDisplayOptions {
   currency: string;
@@ -68,6 +68,16 @@ export function formatUsd(
   maximumFractionDigits = minimumFractionDigits
 ): string {
   return formatMoneyDisplay(amount, { currency: "USD", minimumFractionDigits, maximumFractionDigits });
+}
+
+/** formatUsd for totals and form fields, where a blank or invalid amount reads "$0.00" instead of "—". */
+export function formatUsdOrZero(amount: number | string | null | undefined, fractionDigits = 2): string {
+  return formatMoneyDisplay(amount, {
+    currency: "USD",
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+    placeholder: `$${formatFixed(0, fractionDigits)}`,
+  });
 }
 
 // Keep original USD text spacing and zero-decimal CFA presentation. ZMW

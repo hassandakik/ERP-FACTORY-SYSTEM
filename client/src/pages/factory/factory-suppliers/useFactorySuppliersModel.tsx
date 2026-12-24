@@ -133,7 +133,7 @@ export function useFactorySuppliersModel() {
     suppliers,
     toast,
   });
-  const { formatDate, formatKg, formatNum, statusDisplayLabel, toggleStmtSection } = useFactorySuppliersModelPart3({
+  const { formatDate, formatNum, statusDisplayLabel, toggleStmtSection } = useFactorySuppliersModelPart3({
     formatDisplayDate,
     setCollapsedStmtSections,
   });
@@ -244,7 +244,6 @@ export function useFactorySuppliersModel() {
     resetForm,
     formatNum,
     formatDate,
-    formatKg,
     statusDisplayLabel,
   };
 }
@@ -262,10 +261,7 @@ function useFactorySuppliersModelPart3({
     });
   const formatNum = (value: string) =>
     formatNumber(parseFloat(value), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const formatDate = (date: string) => formatDisplayDate(date);
-  const formatKg = (value: string) =>
-    `${formatNumber(parseFloat(value), { minimumFractionDigits: 0, maximumFractionDigits: 0 })} kg`;
   const statusDisplayLabel = (status: string) =>
     status === "OTW" ? "On the Way" : status.charAt(0) + status.slice(1).toLowerCase();
-  return { formatDate, formatKg, formatNum, statusDisplayLabel, toggleStmtSection };
+  return { formatDate: formatDisplayDate, formatNum, statusDisplayLabel, toggleStmtSection };
 }

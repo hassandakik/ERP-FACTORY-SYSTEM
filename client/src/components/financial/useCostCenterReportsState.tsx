@@ -1,4 +1,5 @@
 // Extracted from ./CostCenterReports.tsx to keep that module under the source-size cap.
+import { formatFixed } from "@/lib/format";
 import { DataTable } from "@/components/ui/data-table";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -16,7 +17,6 @@ import {
   type ExpenseAccount,
   type BudgetRow,
 } from "./useCostCenterReportsStateHelpers";
-import { formatNumber } from "@/lib/format/numbers";
 export { strictMoney } from "./useCostCenterReportsStateHelpers";
 
 function dateEnd(): string {
@@ -29,9 +29,6 @@ function dateEnd(): string {
     String(new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()).padStart(2, "0")
   );
 }
-
-export const fmt = (v: string | number | null | undefined) =>
-  formatNumber(Number(v || 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export const message = (e: unknown) => (e instanceof Error ? e.message : "Request failed");
 
@@ -270,9 +267,9 @@ export function CostCenterReportsSection({
           header: "Original amount",
           numeric: true,
           className: "font-mono",
-          cell: (x) => `${x.currency} ${fmt(x.amountNative)}`,
+          cell: (x) => `${x.currency} ${formatFixed(x.amountNative)}`,
         },
-        { id: "usd", header: "USD", numeric: true, className: "font-mono", cell: (x) => fmt(x.amountUsd) },
+        { id: "usd", header: "USD", numeric: true, className: "font-mono", cell: (x) => formatFixed(x.amountUsd) },
       ]}
       rows={activity?.activity || []}
       rowKey={(x) => x.companyId + ":" + x.id}

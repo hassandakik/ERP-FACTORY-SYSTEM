@@ -3,12 +3,12 @@
  * Detailed view shows bale-level records only as they enter the viewport;
  * condensed view keeps the existing on-demand expansion and print/delete.
  */
+import { formatFixed } from "@/lib/format";
 import { useEffect, useRef } from "react";
 import { History, Loader2, Weight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
-import { fmtKg } from "../utils";
 import { WasteDispatchViewingAmount } from "../WasteDispatchViewingAmount";
 import { DispatchHistoryItem, type WasteDispatchModel } from "./DispatchHistoryItem";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -154,7 +154,7 @@ function DispatchHistoryTotals({ historyTotals }: Pick<WasteDispatchModel, "hist
           <Weight className="h-3 w-3" /> Total KG
         </span>
         <span className="text-base font-semibold tabular-nums" data-testid="text-history-total-kg">
-          {fmtKg(historyTotals.weightKg)} kg
+          {formatFixed(historyTotals.weightKg, 1)} kg
         </span>
       </div>
       <div className="flex flex-col gap-0.5">

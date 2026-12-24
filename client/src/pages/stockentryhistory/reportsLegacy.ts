@@ -1,3 +1,4 @@
+import { printDocument } from "@/lib/printDocument";
 import {
   createStockEntryHistoryExcelExport,
   type StockEntryHistoryReportsInput,
@@ -118,10 +119,8 @@ export function createStockEntryHistoryReports({
 </body>
 </html>`;
 
-    const win = window.open("", "_blank", "width=1200,height=800");
-    if (!win) return;
-    win.document.write(html);
-    win.document.close();
+    // The page prints itself on load (its own script), so the helper only opens it.
+    printDocument(html, { features: "width=1200,height=800", print: false });
   }
 
   async function handleExportWorkerPDF() {
@@ -258,10 +257,8 @@ export function createStockEntryHistoryReports({
 </body>
 </html>`;
 
-    const win = window.open("", "_blank", "width=900,height=1000");
-    if (!win) return;
-    win.document.write(html);
-    win.document.close();
+    // The page prints itself on load (its own script), so the helper only opens it.
+    printDocument(html, { features: "width=900,height=1000", print: false });
   }
 
   return { exportExcel, handlePrintMatrix, handleExportWorkerPDF };

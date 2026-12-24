@@ -1,9 +1,10 @@
 // Extracted from ./BalanceRepair.tsx
+import { formatFixed } from "@/lib/format";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
 import { FileX } from "lucide-react";
-import { IssueBadge, ModuleBadge, fmt } from "./useBalanceRepairState";
+import { IssueBadge, ModuleBadge } from "./useBalanceRepairState";
 import type { useBalanceRepairState } from "./useBalanceRepairState";
 
 export function BalanceRepairMissingEntriesCard({
@@ -48,7 +49,13 @@ export function BalanceRepairMissingEntriesCard({
               className: "text-muted-foreground",
               cell: (d) => d.cashAccountName,
             },
-            { id: "amount", header: "Amount", numeric: true, className: "font-mono", cell: (d) => fmt(d.amount) },
+            {
+              id: "amount",
+              header: "Amount",
+              numeric: true,
+              className: "font-mono",
+              cell: (d) => formatFixed(d.amount),
+            },
             { id: "issue", header: "Issue", cell: (d) => <IssueBadge issue={d.issue} /> },
           ]}
         />

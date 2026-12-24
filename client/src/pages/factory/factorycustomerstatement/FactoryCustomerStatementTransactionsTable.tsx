@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { EmptyState } from "@/components/ui/page-state";
 import { DirectoryChunks } from "@/components/DirectoryChunks";
@@ -6,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ExternalLink } from "lucide-react";
 import { drCrClass } from "@/lib/formatNumber";
-import { fmtMoney, fmtNum } from "./statementHelpers";
+import { fmtMoney } from "./statementHelpers";
 import { useFactoryCustomerStatementState } from "./useFactoryCustomerStatementState";
 import { labelled } from "../shared/factoryA11yProps";
 import { voidAsync } from "@/lib/voidAsync";
@@ -165,10 +166,10 @@ export function FactoryCustomerStatementTransactionsTable({
                       {entry.destination || "-"}
                     </TableCell>
                     <TableCell className="text-end font-mono text-sm" data-testid={`text-balance-bales-${entry.id}`}>
-                      {entry.totalQtyBales != null ? fmtNum(entry.totalQtyBales) : "-"}
+                      {entry.totalQtyBales != null ? formatNumber(entry.totalQtyBales) : "-"}
                     </TableCell>
                     <TableCell className="text-end font-mono text-sm" data-testid={`text-balance-kg-${entry.id}`}>
-                      {entry.totalWeightKg != null ? fmtNum(entry.totalWeightKg) : "-"}
+                      {entry.totalWeightKg != null ? formatNumber(entry.totalWeightKg) : "-"}
                     </TableCell>
                     <TableCell className="text-end font-mono text-sm" data-testid={`text-balance-debit-${entry.id}`}>
                       {Number(entry.debitAmount || 0) > 0 ? fmtMoney(Number(entry.debitAmount)) : "-"}
