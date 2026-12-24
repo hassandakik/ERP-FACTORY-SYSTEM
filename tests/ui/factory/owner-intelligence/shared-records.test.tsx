@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import { observationSchema, stockReviewSchema, targetSchema } from "@shared/factoryIntelligence/requests";
 import { TargetsPanel } from "@/pages/factory/owner-intelligence/TargetsPanel";
-import { respond } from "../../pageHarness";
+import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
 import {
   asked,
   cellsOf,
@@ -18,9 +18,7 @@ import {
   type FeatureOptions,
 } from "./intelligenceWorld";
 
-// The Expected vs Actual page no longer shows this panel; saved targets still count in its report.
 describe("analytical targets", () => {
-  const onSaved = vi.fn();
   const TARGETS = `${SUITE}/expected-actual/targets`;
   const target = (id: number, changes = {}) => ({
     id,
@@ -33,15 +31,20 @@ describe("analytical targets", () => {
     effectiveTo: null,
     ...changes,
   });
-  const open = (options: FeatureOptions = {}) => {
+  const saved = vi.fn();
+  /** No page offers the panel at the moment; the targets themselves still count in the reports. */
+  const open = (options: RenderPageOptions = {}) => {
     const targets = [
       target(1),
       target(2, { dimension: "worker", dimensionKey: "7", period: "week", targetKg: null, targetBales: "12" }),
       target(3, { dimension: "machine", dimensionKey: "404" }),
     ];
     const lists = { item: [{ value: "A1", label: "Shirt mix (A1)" }], worker: [{ value: "7", label: "Press Worker" }] };
-    return openFeature("expected-actual", {
-      content: <TargetsPanel today="2026-03-31" onSaved={onSaved} />,
+    return renderPage(<TargetsPanel today="2026-03-31" onSaved={saved} />, {
+      role: "Owner",
+      appMode: "factory",
+      company: { companyType: "factory" },
+      confirmHost: true,
       ...options,
       api: (api) => {
         api.get(TARGETS, () => ({ targets, options: { ...lists, machine: null } }));
@@ -105,7 +108,7 @@ describe("analytical targets", () => {
     });
     expect(await within(form).findByText("Item: Shirt mix (A1)")).toBeInTheDocument();
     expect(within(form).getByLabelText(/^Target weight/)).toHaveValue("");
-    expect(onSaved).toHaveBeenCalledTimes(1);
+    expect(saved).toHaveBeenCalledTimes(1);
   });
 
   it("deletes a target after confirmation", async () => {

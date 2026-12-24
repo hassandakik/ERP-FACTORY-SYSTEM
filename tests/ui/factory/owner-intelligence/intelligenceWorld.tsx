@@ -1,5 +1,4 @@
 /** Fixtures and user steps shared by the owner-intelligence screen tests. */
-import type { ReactElement } from "react";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { DEFAULT_PREFERENCES, preferencesSchema } from "@shared/factoryIntelligence/requests";
 import type { IntelligenceFeatureKey } from "@shared/factoryIntelligence/features";
@@ -118,17 +117,15 @@ export const serveBales =
 
 export interface FeatureOptions extends RenderPageOptions {
   report?: FakeHandler;
-  /** Shows this part of the feature instead of its page. */
-  content?: ReactElement;
   preferences?: Partial<typeof DEFAULT_PREFERENCES>;
 }
 /** Opens one feature page as an owner of a factory company. */
 export function openFeature(
   feature: IntelligenceFeatureKey,
-  { report, content, preferences, api, ...options }: FeatureOptions = {}
+  { report, preferences, api, ...options }: FeatureOptions = {}
 ) {
   let layout = { ...DEFAULT_PREFERENCES, ...preferences };
-  return renderPage(content ?? <FeaturePage feature={feature} />, {
+  return renderPage(<FeaturePage feature={feature} />, {
     role: "Owner",
     appMode: "factory",
     company: { companyType: "factory" },

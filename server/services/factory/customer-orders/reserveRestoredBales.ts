@@ -8,7 +8,7 @@ import { findBaleOnAnotherOrder } from "./baleOnAnotherOrder";
 /** Take a restored loading's bales back, unless another order took one of them while this one was cancelled. */
 export async function reserveRestoredBalesTx(tx: DbTransaction, orderId: number): Promise<void> {
   const [order] = await tx
-    .select({ status: customerOrders.status, companyId: customerOrders.companyId })
+    .select({ companyId: customerOrders.companyId, status: customerOrders.status })
     .from(customerOrders)
     .where(eq(customerOrders.id, orderId))
     .for("update");

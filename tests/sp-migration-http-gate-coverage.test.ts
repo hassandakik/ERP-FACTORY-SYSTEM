@@ -55,13 +55,17 @@ afterAll(async () => {
 
 describe("SP migration HTTP gate", () => {
   it("refuses a session whose company is not a Supplier Partner company", async () => {
-    // The role is checked first, so only a Developer reaches the company rule.
+    const verify = () =>
+      agent
+        .get("/api/sp/migration/final-verification")
+        .query({ sourceCompanyId: pair.sourceId, targetCompanyId: pair.targetId });
+    // The role is checked first, so an Admin does not learn what kind of company it is.
+    const admin = await verify();
+    expect([admin.status, admin.body.code]).toEqual([403, "ROLE_FORBIDDEN"]);
+
     await setRole("Developer", ctx.companyId);
-    const response = await agent
-      .get("/api/sp/migration/final-verification")
-      .query({ sourceCompanyId: pair.sourceId, targetCompanyId: pair.targetId });
-    expect(response.status).toBe(403);
-    expect(response.body.message).toBe("Not a supplier_partner company");
+    const developer = await verify();
+    expect([developer.status, developer.body.message]).toEqual([403, "Not a supplier_partner company"]);
     await setRole("Admin", ctx.companyId);
   });
 

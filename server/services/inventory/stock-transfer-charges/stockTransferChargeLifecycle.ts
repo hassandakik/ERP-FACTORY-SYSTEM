@@ -27,6 +27,7 @@ import {
   type ChargeCorrectionContext,
 } from "./chargeCorrectionEffects";
 
+import { assertFirstChargeOrder, assertFirstChargeStock, readFirstChargeStart } from "./firstChargeEligibility";
 import {
   getOrderItems,
   lockOrder,
@@ -35,8 +36,7 @@ import {
   type ChargeTransition,
   type LifecycleInput,
   type LockedOrder,
-} from "./chargedOrder";
-import { assertFirstChargeOrder, assertFirstChargeStock, readFirstChargeStart } from "./firstChargeEligibility";
+} from "./chargeLifecycleOrder";
 
 async function finalizeChargedDraft(tx: DbTransaction, change: ChargeTransition) {
   const {

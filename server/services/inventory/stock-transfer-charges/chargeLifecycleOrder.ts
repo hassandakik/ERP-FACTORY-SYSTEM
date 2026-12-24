@@ -1,7 +1,7 @@
-// The charged Stock Transfer Order a lifecycle step works on: locked, with its lines and bales checked.
+/** What a charge change works on: the locked order, its stock lines, and the checks on both. */
 import { and, eq, inArray, isNull } from "drizzle-orm";
-import { isTransferBaleUnit } from "@shared/stockTransferBaleUnit";
 import { stockItems, stockTransferItems, stockTransferVouchers, vouchers } from "@shared/schema";
+import { isTransferBaleUnit } from "@shared/stockTransferBaleUnit";
 import type { DbTransaction } from "../../../db";
 import { HttpError } from "../../../lib/httpError";
 import type { NormalizedStockTransferCharges, StockTransferChargeInput } from "../stockTransferChargePosting";

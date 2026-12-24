@@ -9,6 +9,7 @@ const harness = vi.hoisted(() => {
     stockTransferVouchers: { name: "stockTransferVouchers" },
     stockTransferItems: { name: "stockTransferItems" },
     vouchers: { name: "vouchers" },
+    voucherEntries: { name: "voucherEntries" },
     locations: { name: "locations", id: "locations.id" },
   };
   const handlers = new Map<string, Handler>();
@@ -129,7 +130,7 @@ vi.mock("../server/helpers/sendTransferWhatsApp", () => ({ sendTransferWhatsApp:
 vi.mock("../server/services/security/activeCompanyPermissionContext", () => ({
   getActiveCompanyPermissionContext: harness.getActiveCompanyPermissionContext,
 }));
-vi.mock("@shared/schema", () => ({ ...harness.tables, voucherEntries: { name: "voucherEntries" } }));
+vi.mock("@shared/schema", () => harness.tables);
 // The canonical journal has its own database-backed coverage in
 // tests/canonical-stock-transfer-journal.test.ts. Here it is mocked at the
 // module boundary — this harness fakes drizzle down to eq/and, so the real
@@ -146,6 +147,7 @@ vi.mock("../server/services/accounting/voucher/voucherNumbering", () => ({
   allocateVoucherNumberTx: vi.fn(async () => "ST-4-2026-000001"),
 }));
 vi.mock("drizzle-orm", () => ({
+  // Read once when the voucher entry service loads; no route here posts charges.
   getTableColumns: () => ({}),
   eq: (column: unknown, value: unknown) => ({ column, value }),
   and: (...conditions: unknown[]) => conditions,

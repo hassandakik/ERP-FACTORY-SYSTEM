@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { stockTransferVouchers } from "@shared/schema";
 import { db } from "../../../db";
 import { stockChargeState } from "../stockTransferChargeLifecycleState";
-import type { LifecycleInput } from "./chargedOrder";
+import type { LifecycleInput } from "./chargeLifecycleOrder";
 import { changeStockTransferChargeLifecycleTx } from "./stockTransferChargeLifecycle";
 
 export function changeStockTransferChargeLifecycle(input: LifecycleInput) {

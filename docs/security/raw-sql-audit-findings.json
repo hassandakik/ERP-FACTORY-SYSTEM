@@ -3,11 +3,11 @@
   "summary": {
     "scannedFiles": 10509,
     "perRoot": {
-      "server": 5308,
+      "server": 5306,
       "shared": 368,
       "scripts": 405,
       "migrations": 209,
-      "tests": 4216
+      "tests": 4218
     },
     "totalSites": 1653,
     "byCategory": {
@@ -22152,7 +22152,7 @@
       "findingId": "RSQL-0999",
       "id": "cc41f81cd5b3cad81a09",
       "path": "tests/access-control-v2-create-only-http.test.ts",
-      "line": 63,
+      "line": 64,
       "category": "query-text",
       "sink": "pool.query",
       "context": "fingerprint",
@@ -26909,7 +26909,7 @@
       "findingId": "RSQL-1211",
       "id": "baab9eaff01a6fec0112",
       "path": "tests/factory-intelligence-suite-db.test.ts",
-      "line": 323,
+      "line": 322,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "<module>",
@@ -35908,7 +35908,7 @@
       "findingId": "RSQL-1621",
       "id": "cac235878d54636773dc",
       "path": "tests/stock-transfer-charge-steps.database.test.ts",
-      "line": 285,
+      "line": 283,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "<module>",
@@ -35926,7 +35926,7 @@
       "findingId": "RSQL-1622",
       "id": "fa4a448f12faa9f861aa",
       "path": "tests/stock-transfer-order-charges-postgres.test.ts",
-      "line": 894,
+      "line": 876,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "<module>",
@@ -35950,7 +35950,7 @@
       "findingId": "RSQL-1623",
       "id": "42480532c4a741b10148",
       "path": "tests/stock-transfer-order-charges-postgres.test.ts",
-      "line": 896,
+      "line": 878,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "<module>",

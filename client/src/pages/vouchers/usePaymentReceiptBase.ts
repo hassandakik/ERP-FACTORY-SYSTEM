@@ -47,7 +47,6 @@ function useAccountSources(shell: VoucherWorkspaceShell, activeRowIndex: number 
     accountPickersNeeded,
     activeTab: shell.activeTab,
     isPOS: shell.isPOS,
-    posLocationId: shell.posLocationId,
   });
   const { voucherToEdit } = queries;
 

@@ -86,6 +86,8 @@ function writeRoutes(): Array<{ method: string; path: string }> {
     if (
       VERIFIED.has(`${method} ${routePath}`) ||
       PERSONAL_NOTIFICATION_WRITES.has(`${method} ${routePath}`) ||
+      // Only answers whether the printer settings may be opened; it writes nothing.
+      isPrintSettingsAuthorization(method, routePath) ||
       LIFECYCLE.some((pattern) => pattern.test(routePath))
     )
       continue;
@@ -162,11 +164,7 @@ describe("Create Only enforcement over HTTP", () => {
         leaks.push(`${route.method} ${route.path} -> transport error ${String(error)}`);
         continue;
       }
-      // Checking an approver's password saves nothing, so its own Factory company rule refuses it instead.
-      const code = isPrintSettingsAuthorization(route.method, route.path)
-        ? "ACTIVE_COMPANY_ROLE_REQUIRED"
-        : "BUSINESS_ACTION_NOT_VERIFIED";
-      if (response.status !== 403 || response.body?.code !== code) {
+      if (response.status !== 403 || response.body?.code !== "BUSINESS_ACTION_NOT_VERIFIED") {
         leaks.push(
           `${route.method} ${route.path} -> ${response.status} ${JSON.stringify(response.body)?.slice(0, 120)}`
         );

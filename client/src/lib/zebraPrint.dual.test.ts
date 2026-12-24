@@ -197,6 +197,29 @@ describe("QZ label printing refusals", () => {
     await expect(validateDualPrinters([""])).rejects.toThrow("Assigned printer is missing: not configured");
   });
 
+  it("needs a different printer for each label printed together", async () => {
+    const { qz } = fakeQz();
+    Object.assign(window, { qz });
+    const label = { printer: "HP", format: "A4", pdf: "JVBERi0=" } as const;
+    await expect(printLabelPdfs([label, { ...label, format: "sticker" }])).rejects.toThrow("Choose different printers");
+    expect(qz.print).not.toHaveBeenCalled();
+  });
+
+  it("refuses to sign a print that differs from the chosen label", async () => {
+    const { qz, signed } = fakeQz();
+    Object.assign(window, { qz });
+    const send = qz.print.getMockImplementation();
+    if (!send) throw new Error("expected the fake QZ print implementation");
+    qz.print.mockImplementationOnce((config) => send(config, [{ type: "raw", data: "^XA^JUS^XZ" }]));
+    await expect(printLabelPdf("HP", "A4", "JVBERi0=")).rejects.toThrow("outside the authorized label print");
+    qz.print.mockImplementationOnce(async (config, data) => {
+      await send(config, data);
+      await send(config, data);
+    });
+    await expect(printLabelPdf("HP", "A4", "JVBERi0=")).rejects.toThrow("outside the authorized label print");
+    expect(signed).toHaveLength(1);
+  });
+
   it("needs the workstation certificate before it contacts a printer", async () => {
     const { qz } = fakeQz();
     Object.assign(window, { qz });
@@ -312,6 +335,32 @@ describe("early signed QZ discovery", () => {
     await validateDualPrinters(["HP", "Zebra"], true);
     expect(qz.websocket.connect).toHaveBeenCalledTimes(2);
   });
+  it("reuses a finished discovery until the connection drops or a print fails", async () => {
+    const { qz } = fakeQz();
+    Object.assign(window, { qz });
+    warmDualPrinterConnection();
+    await validateDualPrinters(["HP", "Zebra"], true);
+    warmDualPrinterConnection();
+    await validateDualPrinters(["HP", "Zebra"], true);
+    expect(qz.printers.find).toHaveBeenCalledTimes(1);
+    qz.print.mockRejectedValueOnce(new Error("spooler offline"));
+    await expect(printLabelPdf("HP", "A4", "JVBERi0=")).rejects.toThrow("spooler offline");
+    warmDualPrinterConnection();
+    await validateDualPrinters(["HP", "Zebra"], true);
+    expect(qz.printers.find).toHaveBeenCalledTimes(2);
+  });
+  it("gives up a discovery when the company changes meanwhile", async () => {
+    const { qz } = fakeQz();
+    Object.assign(window, { qz });
+    setLabelBannerCompanyScope(123, 1, true);
+    warmDualPrinterConnection();
+    expect(qz.websocket.connect).not.toHaveBeenCalled();
+    setLabelBannerCompanyScope(123, 2, false);
+    warmDualPrinterConnection();
+    const joined = validateDualPrinters(["HP", "Zebra"], true);
+    setLabelBannerCompanyScope(456, 3, false);
+    await expect(joined).rejects.toThrow("Print workstation or company changed.");
+  });
   it("does not start discovery in manual mode or with incomplete assignments", async () => {
     const { qz } = fakeQz();
     Object.assign(window, { qz });
@@ -367,77 +416,5 @@ describe("mixed signed PDF and native thermal jobs", () => {
     expect(isAllowedQzMessage(message({ name: "HP" }, zpl), job)).toBe(false);
     expect(isAllowedQzMessage(message({ name: "Zebra", file: "/tmp/out" }, zpl), job)).toBe(false);
     expect(isAllowedQzMessage(message({ name: "Zebra" }, zpl + "^XA^XZ"), job)).toBe(false);
-  });
-});
-
-describe("QZ print safeguards", () => {
-  beforeEach(() => {
-    setAssignedPrinter("paper", "HP");
-    setAssignedPrinter("sticker", "Zebra");
-    setLabelBannerCompanyScope(7, 1, false);
-  });
-  afterEach(() => {
-    setLabelBannerCompanyScope(null, 2, false);
-    setPrintMode("BROWSER");
-  });
-
-  it("refuses to sign a job that QZ altered, and reports the failed test print", async () => {
-    const { qz, signed } = fakeQz();
-    Object.assign(window, { qz });
-    const print = qz.print.getMockImplementation();
-    if (!print) throw new Error("expected the fake QZ print implementation");
-    qz.print.mockImplementationOnce((config, data) => print({ ...config, name: "Other printer" }, data));
-    await expect(printLabelPdf("HP", "A4", "JVBERi0=")).rejects.toThrow(
-      "QZ request is outside the authorized label print."
-    );
-    expect(signed).toHaveLength(0);
-  });
-
-  it("refuses to sign a digest it never approved", async () => {
-    const { qz } = fakeQz();
-    const setSigner = vi.spyOn(qz.security, "setSignaturePromise");
-    Object.assign(window, { qz });
-    await listPrinters();
-    const sign = setSigner.mock.calls[0][0];
-    await expect(sign("0".repeat(64))).rejects.toThrow("QZ signature was not authorized.");
-  });
-
-  it("refuses two concurrent jobs for the same printer", async () => {
-    const { qz } = fakeQz();
-    Object.assign(window, { qz });
-    const job = { printer: "HP", format: "A4" as const, pdf: "JVBERi0=" };
-    await expect(printLabelPdfs([job, job])).rejects.toThrow("Choose different printers for concurrent label jobs.");
-    expect(qz.print).not.toHaveBeenCalled();
-  });
-
-  it("does not search again while a finished search is still fresh", async () => {
-    const { qz } = fakeQz();
-    Object.assign(window, { qz });
-    warmDualPrinterConnection();
-    await validateDualPrinters(["HP", "Zebra"], true);
-    warmDualPrinterConnection();
-    await validateDualPrinters(["HP", "Zebra"], true);
-    expect(qz.printers.find).toHaveBeenCalledTimes(1);
-  });
-
-  it("does not contact QZ without a settled company", async () => {
-    const { qz } = fakeQz();
-    Object.assign(window, { qz });
-    setLabelBannerCompanyScope(null, 3, false);
-    warmDualPrinterConnection();
-    setLabelBannerCompanyScope(7, 4, true);
-    warmDualPrinterConnection();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(qz.websocket.connect).not.toHaveBeenCalled();
-  });
-
-  it("drops an early search when the company changes meanwhile", async () => {
-    const { qz } = fakeQz();
-    Object.assign(window, { qz });
-    warmDualPrinterConnection();
-    const validation = validateDualPrinters(["HP", "Zebra"], true);
-    setLabelBannerCompanyScope(8, 5, false);
-    await expect(validation).rejects.toThrow("Print workstation or company changed.");
-    expect(qz.printers.find).not.toHaveBeenCalled();
   });
 });

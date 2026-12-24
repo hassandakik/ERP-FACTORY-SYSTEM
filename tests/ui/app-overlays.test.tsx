@@ -39,7 +39,8 @@ describe("screen overlays", () => {
     overlays(true);
     expect(visible).toContainElement(await screen.findByTestId("christmas-atmosphere"));
     expect(hidden).toBeEmptyDOMElement();
-    expect(document.documentElement.dataset.christmasMode).toBe("on");
+    // The page is marked in an effect, just after the scene appears.
+    await waitFor(() => expect(document.documentElement.dataset.christmasMode).toBe("on"));
   });
 
   it("leaves the screen alone when it is off", async () => {

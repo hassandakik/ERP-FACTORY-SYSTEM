@@ -1,10 +1,17 @@
 [
   {
+    "version": "3.45.7",
+    "date": "2026-12-24",
+    "changes": [
+      "Maintenance: the \"No company selected\" reply, the fingerprints used to spot changed data, and the choice of company in 99 more places on Factory pages now each come from one shared place. Nothing you see changes."
+    ]
+  },
+  {
     "version": "3.45.6",
     "date": "2026-12-24",
     "changes": [
-      "Maintenance: the \"No company selected\" reply, the fingerprints used to spot changed data, and the choice of company in 99 more places on Factory pages now each come from one shared place. Nothing you see changes.",
-      "Maintenance: repaired the automatic checks for the Christmas header, stock transfer charges and Factory Intelligence pages."
+      "The Christmas header keeps its colours in the shared palette, so the style checks pass again. Nothing looks different.",
+      "The automatic tests follow the newest label, chatbot, linked trade and production pages, and the required test coverage is higher."
     ]
   },
   {
