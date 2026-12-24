@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { sanitiseFilename, contentDisposition } from "../../../lib/contentDisposition";
 import { requireAuth } from "../../../auth";
@@ -95,7 +95,7 @@ export function registerFactoryDocsRoutes(app: Express) {
 
         return res.json({ success: true, expiresAt, adminUsername: targetUser.username });
       } catch (error: unknown) {
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );
@@ -105,7 +105,7 @@ export function registerFactoryDocsRoutes(app: Express) {
       const rows = await db.select().from(containerDocumentTypes).orderBy(containerDocumentTypes.label);
       res.json(rows);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -122,7 +122,8 @@ export function registerFactoryDocsRoutes(app: Express) {
       const filename = String(req.params.filename);
 
       // Reject any path-traversal attempts
-      const hasInvalidFilePath = () => folder.includes("..") ||
+      const hasInvalidFilePath = () =>
+        folder.includes("..") ||
         folder.includes("/") ||
         folder.includes("\\") ||
         filename.includes("..") ||
@@ -163,16 +164,14 @@ export function registerFactoryDocsRoutes(app: Express) {
         const ct = doc.mimeType || "application/octet-stream";
         res.setHeader("Content-Type", ct);
         const isInline = ct.startsWith("image/") || ct === "application/pdf";
-        const resolveContentDispositionSanitiseFilename = () => contentDisposition(sanitiseFilename(doc.fileName || "download"), isInline ? "inline" : "attachment");
-        res.setHeader(
-          "Content-Disposition",
-          resolveContentDispositionSanitiseFilename()
-        );
+        const resolveContentDispositionSanitiseFilename = () =>
+          contentDisposition(sanitiseFilename(doc.fileName || "download"), isInline ? "inline" : "attachment");
+        res.setHeader("Content-Disposition", resolveContentDispositionSanitiseFilename());
         return res.send(buffer);
       }
       safeSendFile(res, folder, filename);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

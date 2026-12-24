@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { eq, and, sql, gte, lte } from "drizzle-orm";
 import type { AppDb, AuthMiddleware } from "../shared/routeBoundaryTypes";
@@ -138,7 +138,7 @@ export function registerFactorySupplierScoreRoutes(app: Express, requireAuth: Au
       res.json(result);
     } catch (error: unknown) {
       logger.error("Error fetching supplier scores:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

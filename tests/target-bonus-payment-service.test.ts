@@ -17,16 +17,6 @@ vi.mock("../server/db", () => ({
 vi.mock("../server/lib/queryResult", () => ({
   resultRows: (value: { rows?: unknown[] }) => value.rows ?? [],
 }));
-vi.mock("../server/lib/httpHandlers", () => ({
-  HttpError: class HttpError extends Error {
-    constructor(
-      public readonly status: number,
-      message: string
-    ) {
-      super(message);
-    }
-  },
-}));
 vi.mock("../server/services/accounting/erp-voucher-posting/erpVoucherPosting", () => ({
   postErpVoucherTx: harness.voucher,
 }));

@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -96,7 +96,7 @@ export function registerFactoryStockQueryRoutes(app: Express) {
       res.json(results.map((b) => ({ ...b, isInLoadingOrder: loadingBaleIds.has(b.id) })));
     } catch (error: unknown) {
       logger.error("Error fetching in-stock bales:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -154,7 +154,7 @@ export function registerFactoryStockQueryRoutes(app: Express) {
       res.json(result);
     } catch (error: unknown) {
       logger.error("Error fetching in-stock locations:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -245,7 +245,7 @@ export function registerFactoryStockQueryRoutes(app: Express) {
       res.json(availableBaleStockRows(bales, orderStatuses));
     } catch (error: unknown) {
       logger.error("Error fetching bale stock list:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -267,7 +267,7 @@ export function registerFactoryStockQueryRoutes(app: Express) {
       res.json(buildArticleCodeStockCountRecord(articleCodes, snapshot));
     } catch (error: unknown) {
       logger.error("Error fetching bale stock count:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

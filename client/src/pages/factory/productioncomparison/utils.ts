@@ -77,10 +77,6 @@ export function fmtMoney(n: number) {
   return `${sign}$${formatNumber(Math.abs(n), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-export function fmtUsd(n: number) {
-  return `$${formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
-
 export function pctChange(a: number, b: number): number | null {
   if (b === 0 && a === 0) return 0;
   if (b === 0) return null;

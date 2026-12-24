@@ -94,12 +94,12 @@ describe("QZ SHA256-to-RSA signature flow", () => {
     expect(qz.configs.create).toHaveBeenNthCalledWith(
       1,
       "HP",
-      expect.objectContaining({ size: { width: 210, height: 297 }, scaleContent: false })
+      expect.objectContaining({ size: { width: 210, height: 297 }, scaleContent: true, rasterize: false, orientation: "portrait" })
     );
     expect(qz.configs.create).toHaveBeenNthCalledWith(
       2,
       "Zebra",
-      expect.objectContaining({ size: { width: 76.2, height: 50.038 }, scaleContent: false })
+      expect.objectContaining({ size: { width: 76.2, height: 50.038 }, scaleContent: true, rasterize: false, orientation: "portrait" })
     );
     expect(qz.print).toHaveBeenCalledTimes(2);
     expect(signed.length).toBeGreaterThanOrEqual(3);
@@ -146,5 +146,42 @@ describe("QZ label printing refusals", () => {
     expect(isAllowedQzMessage(message({}, "file.read"), job, true)).toBe(false);
     expect(isAllowedQzMessage(message({}, "printers.find"), null)).toBe(false);
     expect(isAllowedQzMessage("not json", job)).toBe(false);
+  });
+});
+
+/** Discovery must work with production's script-src 'self' policy, including a
+ * retry after a failed asset request. Do not contact a real workstation here. */
+describe("same-origin QZ library loading", () => {
+  it("loads the pinned ERP asset on demand and retries after a load failure", async () => {
+    vi.resetModules();
+    const printing = await import("./zebraPrint");
+    const { qz } = fakeQz();
+    const requested: HTMLScriptElement[] = [];
+    const append = document.head.appendChild.bind(document.head);
+    const spy = vi.spyOn(document.head, "appendChild").mockImplementation((node) => {
+      const result = append(node);
+      if (node instanceof HTMLScriptElement) {
+        requested.push(node);
+        queueMicrotask(() => {
+          if (requested.length === 1) node.dispatchEvent(new Event("error"));
+          else {
+            Object.assign(window, { qz });
+            node.dispatchEvent(new Event("load"));
+          }
+        });
+      }
+      return result;
+    });
+    try {
+      await expect(printing.listPrinters()).rejects.toThrow("HMD printing library could not load");
+      expect(requested[0].isConnected).toBe(false);
+      await expect(printing.listPrinters()).resolves.toEqual(["HP", "Zebra"]);
+      expect(requested).toHaveLength(2);
+      expect(requested.every(script => script.getAttribute("src") === "/vendor/qz-tray/2.2.5/qz-tray.js")).toBe(true);
+      expect(qz.websocket.connect).toHaveBeenCalledTimes(1);
+    } finally {
+      spy.mockRestore();
+      requested.forEach(script => script.remove());
+    }
   });
 });

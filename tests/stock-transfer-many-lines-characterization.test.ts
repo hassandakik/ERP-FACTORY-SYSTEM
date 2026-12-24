@@ -207,7 +207,7 @@ describe("stock transfer of many lines", () => {
           ["north", 7, 1],
         ])
       );
-      expect(res.status, res.text).toBe(500);
+      expect(res.status, res.text).toBe(400);
       expect(await d.snapshot()).toEqual(before);
     }));
 

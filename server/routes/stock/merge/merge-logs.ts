@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { stockItems, stockItemCodeAliases, stockItemMergeLogs } from "@shared/schema";
@@ -38,7 +38,7 @@ export function registerStockMergeLogRoutes(app: Express) {
         .limit(50);
       return res.json(logs);
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 
@@ -86,7 +86,7 @@ export function registerStockMergeLogRoutes(app: Express) {
 
       return res.json(data);
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 
@@ -149,7 +149,7 @@ export function registerStockMergeLogRoutes(app: Express) {
           message: `"${restoredName}" has been restored as a separate active item. Its code alias has been removed. Please manually adjust inventory quantities between this item and the kept item.`,
         });
       } catch (error: unknown) {
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );

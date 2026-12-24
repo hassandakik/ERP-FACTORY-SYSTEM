@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { confirmAction } from "@/components/ConfirmHost";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { formatNumber } from "@/lib/format/numbers";
 import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
 type Choice = { id: number; name: string; code?: string; accountType?: string };
@@ -85,9 +84,6 @@ function useOperationKey() {
     },
   };
 }
-
-export const fmt = (v: string | number) =>
-  formatNumber(Number(v), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function useFactoryFxAgentWalletCardState({
   asOf,

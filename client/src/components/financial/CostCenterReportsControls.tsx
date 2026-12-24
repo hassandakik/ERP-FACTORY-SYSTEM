@@ -1,3 +1,4 @@
+import { formatFixed } from "@/lib/format";
 import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./CostCenterReports.tsx to keep that module under the source-size cap.
@@ -6,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { MobileFilters } from "@/components/ui/mobile-filters";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { fmt, strictMoney, useCostCenterReportsState } from "./useCostCenterReportsState";
+import { strictMoney, useCostCenterReportsState } from "./useCostCenterReportsState";
 export { CostCenterReportsToolbar } from "./CostCenterReportsToolbar";
 
 export function CostCenterReportsControls({
@@ -107,7 +108,9 @@ export function CostCenterReportsControls({
         </div>
       </div>
       {budgetCenter && budgetEntry && (
-        <p className="text-xs text-muted-foreground">Saved budget for this month: USD {fmt(budgetEntry.amountUsd)}</p>
+        <p className="text-xs text-muted-foreground">
+          Saved budget for this month: USD {formatFixed(budgetEntry.amountUsd)}
+        </p>
       )}
       <div className="flex flex-wrap items-center gap-3">
         <Input

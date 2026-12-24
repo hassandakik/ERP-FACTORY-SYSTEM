@@ -5,7 +5,7 @@ import { eq, inArray } from "drizzle-orm";
 import { purchaseOrders, voucherEntries, vouchers } from "@shared/schema";
 import { requireAuth } from "../../../auth";
 import { db } from "../../../db";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { storage } from "../../../storage";
 import { calcPoAmounts } from "../containerHelpers";
@@ -277,7 +277,7 @@ export async function standalonePoRepairBoundary(req: Request, res: Response, ne
     });
   } catch (error: unknown) {
     logger.error("[StandalonePORepair] Fatal repair error", { error });
-    return res.status(500).json({ message: getErrorMessage(error) });
+    return sendHttpError(res, error);
   }
 }
 

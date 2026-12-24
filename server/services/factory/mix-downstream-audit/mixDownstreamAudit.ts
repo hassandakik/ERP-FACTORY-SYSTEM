@@ -6,6 +6,7 @@
  * finalizing pressing is NOT the same as finalizing a sale (finalized_at on
  * factory_bales may be present even for IN_STOCK stock).
  */
+import { utcToday } from "../../../lib/dateUtils";
 import Decimal from "decimal.js";
 import { pool } from "../../../db";
 import type {
@@ -36,16 +37,15 @@ export function classifyDownstreamMixLine(row: DbBatchLine): Phase5MixBatchLine 
   const dailyCount = int(row.linked_daily_usages);
   const mismatchCount = int(row.mismatch_bales);
   const hasLineage = baleCount > 0 || pressingCount > 0 || dailyCount > 0;
-  const resolveUsedKgGtHas = () => value(row.used_kg).gt(0) && !hasLineage
-    ? "NO_RECORDED_PRODUCTION_LINEAGE"
-    : mismatchCount > 0
-      ? "LINKED_BALE_COST_MISMATCH"
-      : hasLineage
-        ? "LINKED_PRODUCTION_EVIDENCE"
-        : "NOT_YET_CONSUMED";
-  const classification: DownstreamLineageClassification = deleted
-    ? "DELETED_HISTORY"
-    : resolveUsedKgGtHas();
+  const resolveUsedKgGtHas = () =>
+    value(row.used_kg).gt(0) && !hasLineage
+      ? "NO_RECORDED_PRODUCTION_LINEAGE"
+      : mismatchCount > 0
+        ? "LINKED_BALE_COST_MISMATCH"
+        : hasLineage
+          ? "LINKED_PRODUCTION_EVIDENCE"
+          : "NOT_YET_CONSUMED";
+  const classification: DownstreamLineageClassification = deleted ? "DELETED_HISTORY" : resolveUsedKgGtHas();
   return {
     batchId: row.id,
     batchCode: row.batch_code,
@@ -81,8 +81,7 @@ export function summarizePhase5MixDownstream(
   const active = batches.filter((b) => !b.deleted);
   const consumedWithoutLineage = active.filter((b) => b.classification === "NO_RECORDED_PRODUCTION_LINEAGE");
   const effectiveFrom = ledger.effective_from?.slice(0, 10) ?? null;
-  const activeCutover =
-    ledger.status === "ACTIVE" && !!effectiveFrom && effectiveFrom <= new Date().toISOString().slice(0, 10);
+  const activeCutover = ledger.status === "ACTIVE" && !!effectiveFrom && effectiveFrom <= utcToday();
   return {
     companyId,
     generatedAt: new Date().toISOString(),

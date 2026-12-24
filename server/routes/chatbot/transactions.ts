@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { getClientDate } from "../../lib/dateUtils";
 import type { Express, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -133,7 +134,7 @@ export function registerChatbotTransactionRoutes(app: Express) {
           sourceLocationId: Number(sourceLocationId),
           destinationLocationId: Number(destinationLocationId),
           notes: notes || "",
-          voucherDate: date || new Date().toISOString().split("T")[0],
+          voucherDate: date || getClientDate(req),
           optional: isOptional,
           items: items.map((i: Record<string, unknown>) => ({
             stockItemId: Number(i.stockItemId),

@@ -1,7 +1,7 @@
 import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWorkbookStyle";
 import { loadCompanyExcelAppearance } from "../../services/excelAppearanceSettings";
 import { parseId } from "../../lib/parseId";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { getClientDate } from "../../lib/dateUtils";
 import type { Express } from "express";
@@ -192,7 +192,7 @@ export function registerContainerDocumentsRoutes(app: Express) {
       res.json(exportData);
     } catch (error: unknown) {
       logger.error("Container export error:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -284,7 +284,7 @@ export function registerContainerDocumentsRoutes(app: Express) {
       res.send(buffer);
     } catch (error: unknown) {
       logger.error("Container export-all error:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

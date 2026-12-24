@@ -1,6 +1,6 @@
 import type Decimal from "decimal.js";
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { requireAuth, requireNonPOS } from "../../auth";
@@ -110,7 +110,7 @@ function registerTransporterReallocationRoutes(app: Express) {
         res.json({ ok: true, allocationsCreated: newAllocations.length });
       } catch (err: unknown) {
         logger.error("[TransporterStatement/reallocate]", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { parseId } from "../../../../lib/parseId";
 import { db } from "../../../../db";
@@ -194,7 +194,7 @@ export function registerOrderBaleExchangeRoutes(app: Express) {
         res.json({ ...updatedOrder, bales: updatedBales, lines: updatedLines, charges: updatedCharges });
       } catch (error: unknown) {
         logger.error("Exchange bale error:", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -237,7 +237,7 @@ export function registerOrderBaleExchangeRoutes(app: Express) {
         .orderBy(desc(customerOrderBaleRemovals.removedAt));
       res.json(removals);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

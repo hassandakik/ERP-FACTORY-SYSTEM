@@ -35,7 +35,7 @@ export async function loadForecastPreviewBaseline(
   // Phase 1 score has a chance to compare and re-rank them.
   const base = await buildSmartTransferPreview(companyId, sourceLocationIds, destinationLocationId, 0, options);
   if (base.lines.length === 0) {
-    const resolveRequestedTarget = () => autoTarget ? base.targetQuantity : wholeNonNegative(targetQuantity);
+    const resolveRequestedTarget = () => (autoTarget ? base.targetQuantity : wholeNonNegative(targetQuantity));
     const requestedTarget = resolveRequestedTarget();
     return {
       done: true as const,
@@ -68,12 +68,13 @@ export async function loadForecastPreviewBaseline(
   const thirtyDayStart = isoDaysAgo(asOfDate, 29);
   const sevenDayStart = isoDaysAgo(asOfDate, 6);
 
-  const resolveOptionsIncludeOtwPromise = () => options.includeOtw === false
-    ? Promise.resolve({
-        otwQtyByItem: new Map<number, number>(),
-        otwDetailsByItem: new Map<number, OtwContainerDetail[]>(),
-      })
-    : loadOtwStockByItem(companyId, destinationLocationId);
+  const resolveOptionsIncludeOtwPromise = () =>
+    options.includeOtw === false
+      ? Promise.resolve({
+          otwQtyByItem: new Map<number, number>(),
+          otwDetailsByItem: new Map<number, OtwContainerDetail[]>(),
+        })
+      : loadOtwStockByItem(companyId, destinationLocationId);
   const [destinationSalesRows, sourceInventoryRows, sourceSalesRows, otwResult] = await Promise.all([
     db
       .select({
@@ -169,7 +170,8 @@ export async function loadForecastPreviewBaseline(
       representative.latestSalesPerDay,
       representative.averageSalesPerDay
     );
-    const resolveDaysUntilStockout = () => sales.forecastRate > 0 ? representative.destinationStock / sales.forecastRate : null;
+    const resolveDaysUntilStockout = () =>
+      sales.forecastRate > 0 ? representative.destinationStock / sales.forecastRate : null;
     const daysUntilStockout = resolveDaysUntilStockout();
     const otw = calculateOtwMetrics(
       otwResult.otwDetailsByItem.get(stockItemId) ?? [],
@@ -178,13 +180,14 @@ export async function loadForecastPreviewBaseline(
       targetCoverageDays
     );
     const weightedEffectiveDestinationStock = Math.max(0, representative.destinationStock + otw.weightedQty);
-    const resolveForecastCoverageDays = () => sales.forecastRate > 0 ? weightedEffectiveDestinationStock / sales.forecastRate : null;
+    const resolveForecastCoverageDays = () =>
+      sales.forecastRate > 0 ? weightedEffectiveDestinationStock / sales.forecastRate : null;
     const forecastCoverageDays = resolveForecastCoverageDays();
-    const resolveForecastNeed = () => sales.forecastRate > 0
-      ? Math.max(0, Math.ceil(sales.forecastRate * targetCoverageDays - weightedEffectiveDestinationStock))
-      : 0;
-    const forecastNeed =
-      resolveForecastNeed();
+    const resolveForecastNeed = () =>
+      sales.forecastRate > 0
+        ? Math.max(0, Math.ceil(sales.forecastRate * targetCoverageDays - weightedEffectiveDestinationStock))
+        : 0;
+    const forecastNeed = resolveForecastNeed();
     const historicalFloor = historicalNeedFloor(
       representative,
       sales.trend,

@@ -1,7 +1,7 @@
 // Extracted from ./factoryStaffTrackingRoutes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
 import { requireAuth } from "../../../auth";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { attendanceApprovalRateLimiter } from "../attendanceEditPolicy";
@@ -58,7 +58,7 @@ export function registerStaffTrackingBulkRoute(app: Express) {
 
         res.json({ success: true, saved: records.length, finalized: finalize });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

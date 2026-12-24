@@ -1,7 +1,7 @@
+import { formatFixed } from "@/lib/format";
 import { ArrowDownCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TableBody, TableCell, TableRow } from "@/components/ui/table";
-import { fmt } from "./FactoryEmployeeWithdrawalsTabHelpers";
 import { useFactoryEmployeeWithdrawalsTabState } from "./useFactoryEmployeeWithdrawalsTabState";
 
 export function renderTableBody(
@@ -21,7 +21,7 @@ export function renderTableBody(
             </TableCell>
             <TableCell className="text-sm text-muted-foreground">{emp.code || "—"}</TableCell>
             <TableCell className={`text-end font-mono ${bal < 0 ? "text-destructive-soft-foreground" : ""}`}>
-              {fmt(emp.currentBalance)}
+              {formatFixed(emp.currentBalance)}
             </TableCell>
             <TableCell>
               {recordChanges.allowed && (

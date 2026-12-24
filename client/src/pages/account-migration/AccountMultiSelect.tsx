@@ -1,8 +1,8 @@
 // Extracted from ./AccountMigration.tsx to keep that module under the source-size cap.
+import { formatFixed } from "@/lib/format";
 import { X } from "lucide-react";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import type { Company, LedgerAccount } from "@shared/schema";
-import { formatNumber } from "@/lib/format/numbers";
 
 export interface AccountPreviewItem {
   account: LedgerAccount;
@@ -17,9 +17,17 @@ export interface AccountPreviewItem {
   codeConflict: { id: number; name: string } | null;
 }
 
-export interface FreightHandoverPreview {digest:string;originalAccountId:number;signedBalance:string;originalFreightTotal:string;tradeIds:number[];historyEntryCount:number;asOf:string}
+export interface FreightHandoverPreview {
+  digest: string;
+  originalAccountId: number;
+  signedBalance: string;
+  originalFreightTotal: string;
+  tradeIds: number[];
+  historyEntryCount: number;
+  asOf: string;
+}
 export interface PreviewResult {
-  freightHandover?:FreightHandoverPreview;
+  freightHandover?: FreightHandoverPreview;
   accounts: AccountPreviewItem[];
   srcCompany: Company;
   destCompany: Company;
@@ -49,9 +57,9 @@ export interface PendingMigration {
 }
 
 export interface ExecuteResult {
-  freightHandover?:boolean;
-  auditEventId?:number;
-  tradeIds?:number[];
+  freightHandover?: boolean;
+  auditEventId?: number;
+  tradeIds?: number[];
   success: boolean;
   srcCompanyId: number;
   destCompanyId: number;
@@ -62,12 +70,8 @@ export interface ExecuteResult {
   accounts: ExecuteAccountResult[];
 }
 
-export function fmt(n: number) {
-  return formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
 export function fmtSigned(n: number) {
-  return `$ ${fmt(Math.abs(n))} ${n < 0 ? "Cr" : "Dr"}`;
+  return `$ ${formatFixed(Math.abs(n))} ${n < 0 ? "Cr" : "Dr"}`;
 }
 
 export function CompanyBadge({ company }: { company?: Company }) {

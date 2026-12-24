@@ -1,7 +1,7 @@
 // Extracted from ./bankAssetRoutes.ts
 import type { Express } from "express";
 import { z } from "zod";
-import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";
+import { errorStatus, getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { db, pool } from "../../db";
 import { storage } from "../../storage";
@@ -94,7 +94,7 @@ export function registerFixedAssetRoutes(app: Express) {
       });
       res.json(transformedAssets);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { storedFiles } from "@shared/schema";
 import { requireAuth, requireNonPOS } from "../auth";
 import { db, pool } from "../db";
-import { getErrorMessage } from "../lib/httpHandlers";
+import { sendHttpError } from "../lib/httpHandlers";
 import { requireRetailLocationScope } from "./pos/retailLocationAccess";
 import { buildCatalogWhere, parseCatalogQuery, positiveInteger, requireRetailCompany } from "./buildCatalogWhere";
 import { readRetailCatalogOverview } from "./retailCatalogOverview";
@@ -92,7 +92,7 @@ async function serveCatalogMedia(req: Request, res: Response) {
     res.end(media.bytes);
     return;
   } catch (error: unknown) {
-    return res.status(500).json({ message: getErrorMessage(error) });
+    return sendHttpError(res, error);
   }
 }
 
@@ -153,7 +153,7 @@ async function readCatalogNavigation(req: Request, res: Response) {
     }
     res.json({ categories: [...categories.values()] });
   } catch (error) {
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 
@@ -200,7 +200,7 @@ async function readCatalogFacets(req: Request, res: Response) {
       categories: categories.rows.map((row) => row.category),
     });
   } catch (error) {
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 
@@ -265,6 +265,6 @@ async function serveProductPage(req: Request, res: Response) {
       totalPages,
     });
   } catch (error) {
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }

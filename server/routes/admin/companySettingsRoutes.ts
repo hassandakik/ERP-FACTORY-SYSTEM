@@ -1,4 +1,4 @@
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { firstRow } from "../../lib/queryResult";
 import { toFiniteNumber } from "@shared/typeGuards";
 import { logger } from "../../lib/logger";
@@ -89,7 +89,7 @@ function registerCompanyDataResetRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("[DeploymentDiag] Error:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
   // The schema is defined only by the numbered migrations (migrations/, applied

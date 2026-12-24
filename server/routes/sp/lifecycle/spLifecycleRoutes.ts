@@ -1,7 +1,7 @@
 import type { Express, Request, Response } from "express";
 import { requireAuth, requireRole } from "../../../auth";
 import { db } from "../../../db";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { respondToSpInventoryIntegrityError } from "../../../services/sp/spInventoryIntegrity";
 import { normalizeSpLifecycleReason, respondToSpLifecycleError } from "../../../services/sp/spLifecyclePolicy";
 import { requireSpCompany } from "../spHelpers";
@@ -40,7 +40,7 @@ export function registerSpLifecycleRoutes(app: Express) {
       } catch (error: unknown) {
         if (respondToSpLifecycleError(res, error)) return;
         if (respondToSpInventoryIntegrityError(res, error)) return;
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

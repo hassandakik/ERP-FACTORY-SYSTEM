@@ -6,7 +6,7 @@
  */
 import { projectStockItem } from "../../../services/security/customFinancialProjection";
 import type { Express } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { storage } from "../../../storage";
 import { requireAuth } from "../../../auth";
 import {} from "drizzle-orm";
@@ -36,7 +36,7 @@ export function registerStockItemDetailRoutes(app: Express) {
 
       res.json(projectStockItem(req, stockItem));
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

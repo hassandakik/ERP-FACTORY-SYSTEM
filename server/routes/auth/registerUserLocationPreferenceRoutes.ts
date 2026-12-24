@@ -2,7 +2,7 @@
 import type { Express } from "express";
 import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import {
   ledgerAccounts,
   locations,
@@ -87,7 +87,7 @@ export function registerUserLocationPreferenceRoutes(app: Express) {
         });
         res.json({ success: true });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -178,7 +178,7 @@ export function registerUserLocationPreferenceRoutes(app: Express) {
       }
       res.json(userLocs);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -187,7 +187,7 @@ export function registerUserLocationPreferenceRoutes(app: Express) {
       if (!req.user) return res.status(401).json(apiError("AUTH_REQUIRED"));
       res.json(await loadUserPreferences(req.user.id));
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

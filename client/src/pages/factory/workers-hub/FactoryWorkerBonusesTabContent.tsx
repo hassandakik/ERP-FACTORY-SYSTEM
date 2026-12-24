@@ -1,16 +1,11 @@
 // Extracted from ./FactoryWorkerBonusesTab.tsx
+import { formatFixed } from "@/lib/format";
 import { Trash2, Banknote } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { today, useFactoryWorkerBonusesTabState } from "./useFactoryWorkerBonusesTabState";
-import { formatNumber } from "@/lib/format/numbers";
-
-export function fmt(val: string | number | null | undefined) {
-  const n = parseFloat(String(val || 0));
-  return isNaN(n) ? "0.00" : formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
 
 export function FactoryWorkerBonusesTabContent({
   bonuses,
@@ -35,7 +30,7 @@ export function FactoryWorkerBonusesTabContent({
               >
                 <TableCell className="font-medium">{b.workerName}</TableCell>
                 <TableCell className="text-sm">{b.bonusDate}</TableCell>
-                <TableCell className="text-end font-mono">{fmt(b.amount)}</TableCell>
+                <TableCell className="text-end font-mono">{formatFixed(b.amount)}</TableCell>
                 <TableCell>
                   <Badge variant={b.status === "paid" ? "outline" : "secondary"}>
                     {b.status === "paid" ? "Paid" : b.status === "reversed" ? "Reversed" : "Pending"}
@@ -94,7 +89,7 @@ export function FactoryWorkerBonusesTabContent({
                   <p className="text-xs text-muted-foreground">{b.bonusDate}</p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="font-mono text-sm font-medium">{fmt(b.amount)}</span>
+                  <span className="font-mono text-sm font-medium">{formatFixed(b.amount)}</span>
                   <Badge variant={b.status === "paid" ? "outline" : "secondary"}>
                     {b.status === "paid" ? "Paid" : b.status === "reversed" ? "Reversed" : "Pending"}
                   </Badge>

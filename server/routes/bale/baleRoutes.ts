@@ -1,5 +1,5 @@
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { requireAuth, requireNonPOS } from "../../auth";
@@ -121,7 +121,7 @@ export function registerBaleRoutes(app: Express) {
         res.json({ refs });
       } catch (error: unknown) {
         logger.error("Error allocating label ref pool:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -281,7 +281,7 @@ export function registerBaleRoutes(app: Express) {
           return res.status(400).json({ message: error.message });
         }
         logger.error("Error creating bale label prints:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

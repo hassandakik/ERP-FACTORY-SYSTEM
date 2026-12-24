@@ -4,7 +4,7 @@ import type { Request, Response } from "express";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { ledgerAccounts, spContainerLines, spContainers, voucherEntries } from "@shared/schema";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { resultRows } from "../../lib/queryResult";
 import { sumMoney, toMoney } from "../../lib/money";
@@ -270,7 +270,7 @@ export async function handleReadiness(req: Request, res: Response): Promise<void
     });
   } catch (error) {
     logger.error("Golden Coast Phase 8 readiness failed", { error });
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 

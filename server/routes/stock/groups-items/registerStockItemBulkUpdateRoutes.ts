@@ -1,6 +1,6 @@
 // Extracted from ./bulk-ops.ts
 import type { Express } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { storage } from "../../../storage";
 import { requireAuth, requireNonPOS } from "../../../auth";
@@ -133,7 +133,7 @@ export function registerStockItemBulkUpdateRoutes(app: Express) {
           }
         }
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -227,7 +227,7 @@ export function registerStockItemBulkUpdateRoutes(app: Express) {
           }
         }
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -269,7 +269,7 @@ export function registerStockItemBulkUpdateRoutes(app: Express) {
 
         res.json({ message: `Successfully updated ${updated} stock item(s) from 'bale' to 'BL'`, updated });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

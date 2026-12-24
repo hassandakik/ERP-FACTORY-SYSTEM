@@ -1,3 +1,4 @@
+import { utcToday } from "../../lib/dateUtils";
 import type { Express, Request } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -5,12 +6,18 @@ import { subtractInventoryValues, toInventoryDecimal } from "../../lib/inventory
 import { db } from "../../db";
 import { loadRetailSalesReportRows } from "./retailSalesReportSource";
 import { attachSalesReportZmwAmounts } from "./salesReportZmwAmounts";
-import { createTenantDatabaseScope, runWithDatabaseScopeRuntimeContext } from "../../services/security/databaseScopeRuntimeContext";
+import {
+  createTenantDatabaseScope,
+  runWithDatabaseScopeRuntimeContext,
+} from "../../services/security/databaseScopeRuntimeContext";
 import { companyStockValue } from "../../services/inventory/stock-valuation/stockValuation";
 import { isPerpetualInventoryActive } from "../../services/accounting/perpetualInventory/cutover";
 import { describeInventoryCostBridge } from "../../services/accounting/costBridgeInterpretation";
 import { storage } from "../../storage";
-import { authorizedWholeCompanyAnalyticsIds, requireErpFinancialReportAccess } from "../../services/security/filterReportReadAccess";
+import {
+  authorizedWholeCompanyAnalyticsIds,
+  requireErpFinancialReportAccess,
+} from "../../services/security/filterReportReadAccess";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { stockItems, stockGroups, vouchers, salesItems, locations, stockItemLocationPrices } from "@shared/schema";
 import { eq, and, sql, isNull } from "drizzle-orm";
@@ -178,11 +185,7 @@ export function registerStatsDataRoutes(app: Express) {
       // Closing stock: the one stock valuation (stockValuation.ts, wave 11),
       // SUM(total_value), not quantity × the rounded average rate.
       const closingStock = dec(await companyStockValue(db, companyId));
-      const perpetualInventoryActive = await isPerpetualInventoryActive(
-        db,
-        companyId,
-        new Date().toISOString().slice(0, 10)
-      );
+      const perpetualInventoryActive = await isPerpetualInventoryActive(db, companyId, utcToday());
       const totalSales = dec(row?.total_sales);
       const storedCogs = dec(row?.stored_cogs);
       const reconciledCogs = openingStock
@@ -231,9 +234,8 @@ export function registerStatsDataRoutes(app: Express) {
       const allSalesData = [];
       for (const companyId of filteredCompanyIds) {
         const company = companyMap.get(companyId);
-        const salesData = await runWithDatabaseScopeRuntimeContext(
-          createTenantDatabaseScope(companyId),
-          () => loadCompanySalesReportRows(companyId, { startDate, endDate, locationId, stockItemId, stockGroupName })
+        const salesData = await runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(companyId), () =>
+          loadCompanySalesReportRows(companyId, { startDate, endDate, locationId, stockItemId, stockGroupName })
         );
 
         const retailRows = await runWithDatabaseScopeRuntimeContext(
@@ -248,7 +250,9 @@ export function registerStatsDataRoutes(app: Express) {
             companyName: company?.name || "Unknown",
           });
         }
-        for (const item of await runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(companyId), () => attachSalesReportZmwAmounts(salesData))) {
+        for (const item of await runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(companyId), () =>
+          attachSalesReportZmwAmounts(salesData)
+        )) {
           allSalesData.push({
             ...enhanceSalesReportItem(item),
             companyId,

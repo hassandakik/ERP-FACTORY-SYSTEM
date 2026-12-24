@@ -1,6 +1,6 @@
 // Extracted from ./transporterStatementRoutes.ts
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { requireAuth, requireNonPOS } from "../../auth";
@@ -80,7 +80,7 @@ export function registerTransporterStatementReadRoutes(app: Express) {
       });
     } catch (err: unknown) {
       logger.error("[TransporterStatement]", { error: err });
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 }

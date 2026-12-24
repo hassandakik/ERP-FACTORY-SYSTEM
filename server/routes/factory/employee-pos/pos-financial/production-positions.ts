@@ -1,9 +1,10 @@
+import { utcToday } from "../../../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import {
   factoryProductionPositions,
   factoryProductionPositionRules,
@@ -21,7 +22,6 @@ import {
 import { DATE_RE, getPositionState, replaceMemberships } from "./production-positions-helpers";
 import { writeRuleVersion } from "./production-positions-parts";
 
-const todayIso = () => new Date().toISOString().slice(0, 10);
 const actor = (req: import("express").Request) =>
   String(req.session?.userId ?? req.session?.username ?? "unknown").slice(0, 100);
 const companyIdFor = (req: import("express").Request) => req.session?.factoryCompanyId || req.session?.currentCompanyId;
@@ -90,7 +90,7 @@ export function registerProductionPositionRoutes(app: Express) {
     try {
       const companyId = companyIdFor(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const asOf = typeof req.query.asOf === "string" && DATE_RE.test(req.query.asOf) ? req.query.asOf : todayIso();
+      const asOf = typeof req.query.asOf === "string" && DATE_RE.test(req.query.asOf) ? req.query.asOf : utcToday();
       const positions = await db
         .select({ id: factoryProductionPositions.id })
         .from(factoryProductionPositions)
@@ -99,7 +99,7 @@ export function registerProductionPositionRoutes(app: Express) {
       const result = await Promise.all(positions.map((p) => getPositionState(companyId, p.id, asOf)));
       res.json(result.filter(Boolean));
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 
@@ -144,7 +144,7 @@ export function registerProductionPositionRoutes(app: Express) {
         .orderBy(desc(factoryProductionPositionMemberships.effectiveFrom), asc(factoryWorkers.fullName));
       res.json({ position, rules, memberships });
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 
@@ -159,7 +159,7 @@ export function registerProductionPositionRoutes(app: Express) {
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const body = createSchema.parse(req.body);
         const workerIds = await validateWorkers(companyId, body.workerIds);
-        const effectiveFrom = body.effectiveFrom || todayIso();
+        const effectiveFrom = body.effectiveFrom || utcToday();
         const createdBy = actor(req);
         const positionId = await db.transaction(async (tx) => {
           const [position] = await tx
@@ -199,7 +199,7 @@ export function registerProductionPositionRoutes(app: Express) {
         const positionId = Number(req.params.id);
         if (!companyId || !Number.isInteger(positionId)) return res.status(400).json({ message: "Invalid request" });
         const body = updateSchema.parse(req.body);
-        const effectiveFrom = body.effectiveFrom || todayIso();
+        const effectiveFrom = body.effectiveFrom || utcToday();
         const current = await getPositionState(companyId, positionId, effectiveFrom);
         if (!current) return res.status(404).json({ message: "Production position not found" });
         const workerIds =
@@ -253,7 +253,7 @@ export function registerProductionPositionRoutes(app: Express) {
         const companyId = companyIdFor(req);
         const positionId = Number(req.params.id);
         if (!companyId || !Number.isInteger(positionId)) return res.status(400).json({ message: "Invalid request" });
-        const effectiveFrom = todayIso();
+        const effectiveFrom = utcToday();
         const position = await getPositionState(companyId, positionId, effectiveFrom);
         if (!position) return res.status(404).json({ message: "Production position not found" });
         await db.transaction(async (tx) => {

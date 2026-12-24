@@ -9,7 +9,7 @@ import {
 } from "../../services/inventory/stockItemHeaderQuery";
 import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
 import type { Express, NextFunction, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { inventory, locations, stockCategories, stockGroups, stockItems } from "@shared/schema";
@@ -64,7 +64,7 @@ export function registerCommonInventoryPerformanceRoutes(app: Express): void {
 
       return res.json(projectStockItemPage(req, data, page, pageSize, total));
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 
@@ -125,7 +125,7 @@ export function registerCommonInventoryPerformanceRoutes(app: Express): void {
         : data;
       return res.json({ data: rows, page, pageSize, total, totalPages: Math.ceil(total / pageSize) });
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 }
@@ -230,7 +230,7 @@ async function readOfflineStockItemPages(req: Request, res: Response) {
       pages,
     });
   } catch (error: unknown) {
-    return res.status(500).json({ message: getErrorMessage(error) });
+    return sendHttpError(res, error);
   }
 }
 

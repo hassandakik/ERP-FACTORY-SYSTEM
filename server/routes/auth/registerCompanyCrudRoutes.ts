@@ -4,7 +4,7 @@ import type { Express, Request, Response } from "express";
 import { requireAuth } from "../../auth";
 import { db, pool } from "../../db";
 import { assignedType } from "../../services/security/customUserTypes";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { LEGACY_COMPANY_REVISION } from "../../security/companyMutationScope";
 import {
   CompanyAccessError,
@@ -26,7 +26,7 @@ export function registerCompanyCrudRoutes(app: Express) {
       res.json(allCompanies.filter((company) => accessible.has(Number(company.id))));
     } catch (error: unknown) {
       if (error instanceof CompanyAccessError) return sendCompanyAccessError(res, error);
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -36,7 +36,7 @@ export function registerCompanyCrudRoutes(app: Express) {
       if (!req.user) return res.status(401).json(apiError("AUTH_REQUIRED"));
       res.json(await loadUserCompanyAssignments(req.user));
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

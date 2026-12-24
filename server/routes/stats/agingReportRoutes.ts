@@ -4,7 +4,7 @@
  * suppliers (kind=factorySupplier), USD base amounts, company business date.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { requireAuth, requireRole } from "../../auth";
 import { AGING_KINDS, getAgingReport, type AgingKind } from "../../services/reports/agingReport";
 
@@ -25,7 +25,7 @@ export function registerAgingReportRoutes(app: Express) {
       }
       res.json(await getAgingReport(companyId, kind as AgingKind, asOfRaw ?? null));
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

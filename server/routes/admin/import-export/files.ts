@@ -1,3 +1,4 @@
+import { utcToday } from "../../../lib/dateUtils";
 import { generalUpload } from "../../helpers/uploadHelpers";
 /**
  * importExportRoutes: File endpoints.
@@ -8,7 +9,7 @@ import { generalUpload } from "../../helpers/uploadHelpers";
 import { offlineEdgeText } from "../../../i18n/offlineEdgeMessages";
 import type { Express, Request, Response } from "express";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { storedFiles } from "@shared/schema";
@@ -101,14 +102,14 @@ export function registerFileRoutes(app: Express) {
               fileSize: file.size,
               description: typeof description === "string" && description ? description.slice(0, 1000) : null,
               sha256: createHash("sha256").update(file.buffer).digest("hex"),
-              uploadedOn: new Date().toISOString().slice(0, 10),
+              uploadedOn: utcToday(),
             });
           }
           return row;
         });
         res.json({ id: inserted.id, message: "File uploaded successfully" });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -155,7 +156,7 @@ export function registerFileRoutes(app: Express) {
       if (!updated) return res.status(404).json({ message: "File not found" });
       res.json({ message: "File updated" });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -176,7 +177,7 @@ export function registerFileRoutes(app: Express) {
       res.set("Content-Length", buffer.length.toString());
       res.send(buffer);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -196,7 +197,7 @@ export function registerFileRoutes(app: Express) {
       res.set("Content-Length", buffer.length.toString());
       res.send(buffer);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -212,7 +213,7 @@ export function registerFileRoutes(app: Express) {
       if (!deleted) return res.status(404).json({ message: "File not found" });
       res.json({ message: "File deleted" });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

@@ -1,7 +1,7 @@
 // Extracted from ./registerUserManagementRoutes.ts
 import { readTypes, writeTypes } from "./customUserTypes";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { getAuthenticatedUserId, getErrorMessage } from "../../lib/httpHandlers";
+import { getAuthenticatedUserId, sendHttpError } from "../../lib/httpHandlers";
 import type { Express } from "express";
 import { db } from "../../db";
 import { storage } from "../../storage";
@@ -54,7 +54,7 @@ export function registerEmployeeMigrationAndPermissionRoutes(app: Express) {
         }
         const closed = closedPeriodErrorResponse(error);
         if (closed) return res.status(closed.status).json(closed.body);
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -140,7 +140,7 @@ export function registerEmployeeMigrationAndPermissionRoutes(app: Express) {
       } catch (error: unknown) {
         const closed = closedPeriodErrorResponse(error);
         if (closed) return res.status(closed.status).json(closed.body);
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -163,7 +163,7 @@ export function registerEmployeeMigrationAndPermissionRoutes(app: Express) {
       const permissions = await storage.getRoleFeaturePermissions(companyId);
       res.json(permissions);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -231,7 +231,7 @@ export function registerEmployeeMigrationAndPermissionRoutes(app: Express) {
 
         res.json({ message: "Permissions updated successfully", permissions: results });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -249,7 +249,7 @@ export function registerEmployeeMigrationAndPermissionRoutes(app: Express) {
       // Individual overrides applied, so menus, tabs and buttons match the server.
       res.json(await loadMyPermissionRows(companyId, role, req.user?.id ?? req.session.userId));
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

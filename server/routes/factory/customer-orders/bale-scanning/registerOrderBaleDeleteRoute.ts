@@ -1,6 +1,6 @@
 // Extracted from ./remove.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { resultRows } from "../../../../lib/queryResult";
 import { db } from "../../../../db";
@@ -239,7 +239,7 @@ export function registerOrderBaleDeleteRoute(app: Express) {
         const closed = closedPeriodErrorResponse(error);
         if (closed) return res.status(closed.status).json(closed.body);
         logger.error("Error removing bale from order:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

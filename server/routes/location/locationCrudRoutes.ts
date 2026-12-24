@@ -1,5 +1,5 @@
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
@@ -39,7 +39,7 @@ export function registerLocationCrudRoutes(app: Express) {
       );
     } catch (error: unknown) {
       logger.error("[/api/locations] Error:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

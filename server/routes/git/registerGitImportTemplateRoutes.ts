@@ -1,7 +1,8 @@
 // Extracted from ./gitImportRoutes.ts to keep that module under the source-size cap.
+import { utcToday } from "../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
 import ExcelJS from "exceljs";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
@@ -84,14 +85,14 @@ export function registerGitImportTemplateRoutes(app: Express) {
         // ── Freeze header rows ──────────────────────────────────────────────
         ws.views = [{ state: "frozen", ySplit: 2 }];
 
-        const today = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+        const today = utcToday().replace(/-/g, "");
         res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         res.setHeader("Content-Disposition", `attachment; filename="eta_update_${today}.xlsx"`);
         const buf = Buffer.from(await wb.xlsx.writeBuffer());
         res.send(buf);
       } catch (err: unknown) {
         logger.error("[ETA template]", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -229,7 +230,7 @@ export function registerGitImportTemplateRoutes(app: Express) {
         res.send(buf);
       } catch (err: unknown) {
         logger.error("[GIT import template]", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

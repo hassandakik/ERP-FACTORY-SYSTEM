@@ -7,7 +7,7 @@ import { reverseOffloadInput } from "./reverseOffloadInput";
  */
 import type { Express } from "express";
 import { parseId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { storage } from "../../../storage";
@@ -288,7 +288,7 @@ export function registerContainerOffloadRecalcRoutes(app: Express) {
         const refusal = reverseOffloadRefusal(error);
         if (refusal) return res.status(refusal.status).json({ code: refusal.code, message: refusal.message });
         logger.error("Reverse offload error:", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

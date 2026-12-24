@@ -15,14 +15,8 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { formatUsd } from "@/lib/moneyDisplay";
 import { API, AccountSelect, type LedgerAccount } from "./AccountSelect";
 export { API, type Transporter, type TransporterDetail } from "./AccountSelect";
-
-export function fmtUsd(n: number | null | undefined) {
-  const value = n == null || isNaN(n) ? 0 : n;
-  return formatUsd(value, 2);
-}
 
 // ─────────────────────────────────────────────────────────────
 // CHARGE DIALOG

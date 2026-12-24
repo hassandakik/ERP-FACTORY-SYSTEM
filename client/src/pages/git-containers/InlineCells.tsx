@@ -1,13 +1,7 @@
+import { formatFixed } from "@/lib/format";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useState } from "react";
-import {
-  fmtDate,
-  parseNum,
-  fmt,
-  TRANSPORTER_OPTIONS,
-  EnrichedContainerRow,
-  trackingFieldLabel,
-} from "./gitContainerTypes";
+import { fmtDate, parseNum, TRANSPORTER_OPTIONS, EnrichedContainerRow, trackingFieldLabel } from "./gitContainerTypes";
 import { useCancelOnEscape, useInlinePatch } from "./InlineCellsParts";
 import { StatCard } from "@/components/StatCard";
 export { useInlinePatch, InlineTextCell, InlineBoolCell } from "./InlineCellsParts";
@@ -154,7 +148,7 @@ export function InlineNumberCell({
         prefix === "$" ? (
           displayAmount(num, 0)
         ) : (
-          `${prefix}${fmt(num)}`
+          `${prefix}${formatFixed(num, 0)}`
         )
       ) : (
         <span className="text-muted-foreground/50 text-xs">—</span>

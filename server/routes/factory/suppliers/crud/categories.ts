@@ -6,7 +6,7 @@
  */
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../../lib/parseId";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { factorySuppliers, factorySupplierCategories, insertFactorySupplierCategorySchema } from "@shared/schema";
@@ -54,7 +54,7 @@ export function registerFactorySupplierCategoryRoutes(app: Express) {
         .orderBy(asc(factorySupplierCategories.displayOrder), asc(factorySupplierCategories.name));
       res.json(cats);
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -125,7 +125,7 @@ export function registerFactorySupplierCategoryRoutes(app: Express) {
         if (!deleted) return res.status(404).json({ message: "Category not found" });
         res.json({ message: "Category deleted" });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

@@ -5,7 +5,7 @@ import { z } from "zod";
 import { notificationRules, userCompanyRoles, users } from "@shared/schema";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { NOTIFICATION_EVENT_TYPES } from "../../lib/notificationService";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { apiError } from "@shared/i18n/serverMessages";
@@ -41,7 +41,7 @@ function registerListNotificationRules(app: Express) {
           .orderBy(notificationRules.eventType);
         res.json(rules);
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -117,7 +117,7 @@ function registerReplaceNotificationRules(app: Express) {
         });
         res.json(updated);
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -150,7 +150,7 @@ function registerNotificationRecipientPicker(app: Express) {
           .orderBy(users.username);
         res.json(allUsers);
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

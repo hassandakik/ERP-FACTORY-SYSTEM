@@ -356,7 +356,7 @@
       "fr": "{{0}} → {{1}}dans l'ordre.{{2}}"
     },
     {
-      "en": "${data.results?.length ?? 0} employees — Total: ${fmt(data.totalAmount)}",
+      "en": "${data.results?.length ?? 0} employees — Total: ${formatFixed(data.totalAmount)}",
       "ar": "{{0}}الموظفون - المجموع:{{1}}",
       "fr": "{{0}}salariés — Total{{1}}"
     },
@@ -37911,7 +37911,7 @@
       "fr": "TOTAL PAIEMENT:"
     },
     {
-      "en": "Total paid: ${fmt(totalNet)}",
+      "en": "Total paid: ${formatFixed(totalNet)}",
       "ar": "المجموع المدفوع:{{0}}",
       "fr": "Total payé{{0}}"
     },
@@ -41642,6 +41642,16 @@
     }
   ],
   "additions": [
+    {
+      "en": "Lost Bales",
+      "ar": "البالات المفقودة",
+      "fr": "Balles perdues"
+    },
+    {
+      "en": "Total Landing Cost",
+      "ar": "إجمالي تكلفة الوصول",
+      "fr": "Coût de revient total"
+    },
     {
       "en": "Clear categories",
       "ar": "مسح الفئات",

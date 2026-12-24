@@ -1,5 +1,5 @@
 import { parseId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../db";
 import { sendBoundedList } from "../../../lib/sqlListPage";
@@ -81,7 +81,7 @@ export function registerWorkerDeductionsRoutes(app: Express) {
           .returning();
         res.json(deduction);
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -105,7 +105,7 @@ export function registerWorkerDeductionsRoutes(app: Express) {
         await db.delete(factoryWorkerDeductions).where(eq(factoryWorkerDeductions.id, deductionId));
         res.json({ message: "Deduction deleted" });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -167,7 +167,7 @@ function registerFactoryDeductions(app: Express) {
       if (sendHistoryCapacityError(res, error)) return;
       if (error instanceof ActiveCompanyPermissionContextError)
         return res.status(error.status).json({ message: error.message, code: error.code });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -185,7 +185,7 @@ function registerFactoryDeductions(app: Express) {
         .orderBy(desc(factoryWorkerDeductions.createdAt));
       res.json(deductions);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -218,7 +218,7 @@ function registerFactoryDeductions(app: Express) {
           .returning();
         res.json(deduction);
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -242,7 +242,7 @@ function registerFactoryDeductions(app: Express) {
         await db.delete(factoryWorkerDeductions).where(eq(factoryWorkerDeductions.id, deductionId));
         res.json({ message: "Deduction deleted" });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -283,7 +283,7 @@ function registerPayrollRead(app: Express) {
         }))
       );
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

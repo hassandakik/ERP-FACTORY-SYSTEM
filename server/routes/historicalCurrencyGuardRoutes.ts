@@ -1,5 +1,5 @@
 import type { Express, RequestHandler } from "express";
-import { getErrorMessage } from "../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
 import { requireAuth, requireNonPOS } from "../auth";
 import { getHistoricalCurrencyReadiness } from "../services/accounting/historicalCurrencyReadiness";
@@ -59,7 +59,7 @@ export function registerHistoricalCurrencyGuardRoutes(app: Express) {
       const asOfDate = typeof req.query.toDate === "string" ? req.query.toDate : null;
       return res.json(await getHistoricalCurrencyReadiness(companyId, asOfDate));
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 }

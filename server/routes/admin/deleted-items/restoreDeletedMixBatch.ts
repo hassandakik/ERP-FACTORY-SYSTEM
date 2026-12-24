@@ -1,4 +1,5 @@
 // Extracted from ./restore.ts
+import { utcToday } from "../../../lib/dateUtils";
 import { db } from "../../../db";
 import { toMoney } from "../../../lib/money";
 import { factoryRawStock, factoryMixBatches, factoryMixBatchSources } from "@shared/schema";
@@ -29,7 +30,7 @@ export async function restoreDeletedMixBatch(itemId: number, companyId: number, 
       .for("update");
     if (!mix) return "not-deleted";
     requireMixDeletionSafe({ ...mix, deletedAt: null }, false);
-    if (await isPerpetualInventoryActive(tx, companyId, new Date().toISOString().slice(0, 10))) {
+    if (await isPerpetualInventoryActive(tx, companyId, utcToday())) {
       throw new MixLifecycleRefusal(
         "Restoring mix source consumption after perpetual inventory cutover requires an approved balancing journal."
       );

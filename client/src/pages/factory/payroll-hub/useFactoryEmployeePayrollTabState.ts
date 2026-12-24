@@ -1,4 +1,5 @@
 // Extracted from ./FactoryEmployeePayrollTab.tsx to keep that module under the source-size cap.
+import { formatFixed } from "@/lib/format";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -8,7 +9,6 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useToast } from "@/hooks/use-toast";
 import { toIsoLocalDate } from "@/lib/format/dates";
-import { formatNumber } from "@/lib/format/numbers";
 import { API } from "@/lib/api/endpoints";
 import { readEmployeeDirectory } from "../employees/readEmployeeDirectory";
 interface Employee {
@@ -37,11 +37,6 @@ interface PayrollPreview {
   outstandingAdvance: string;
   deduction: string;
   netPay: string;
-}
-
-export function fmt(val: string | number | null | undefined) {
-  const n = parseFloat(String(val || 0));
-  return isNaN(n) ? "0.00" : formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 const today = () => toIsoLocalDate(new Date());
@@ -150,7 +145,7 @@ export function useFactoryEmployeePayrollTabState() {
       });
     },
     onSuccess: () => {
-      toast({ title: "Payroll run complete", description: `Total paid: ${fmt(totalNet)}` });
+      toast({ title: "Payroll run complete", description: `Total paid: ${formatFixed(totalNet)}` });
       setPayrollOpen(false);
       setAmounts({});
       setDeductions({});

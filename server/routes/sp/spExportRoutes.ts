@@ -2,7 +2,7 @@ import type { Express, Request, Response } from "express";
 import { rateLimit } from "express-rate-limit";
 import { and, eq } from "drizzle-orm";
 import { companies, ledgerAccounts, locations } from "@shared/schema";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
@@ -91,7 +91,7 @@ export function registerSpExportRoutes(app: Express) {
       res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
       res.send(buffer);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -209,7 +209,7 @@ export function registerSpExportRoutes(app: Express) {
       res.send(buffer);
     } catch (error: unknown) {
       logger.error("[/api/sp/sales-form/export-v2]", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

@@ -1,7 +1,8 @@
+import { formatNumber } from "@/lib/format";
 import { calculateExpectedTotals } from "./invoiceExpectedTotals";
 import { cn } from "@/lib/utils";
 import { ViewUsd, ViewUsdText } from "@/components/ViewUsd";
-import { fmt, sum, sumBales, type OrderLike, type Bucket, type LoadingStats } from "./InvoiceSummaryBarHelpers";
+import { sum, sumBales, type OrderLike, type Bucket, type LoadingStats } from "./InvoiceSummaryBarHelpers";
 
 export function InvoiceSummaryBar({
   orders,
@@ -77,7 +78,8 @@ export function InvoiceSummaryBar({
     }
 
     // Only show if at least one stat is non-zero
-    const matchesStatsRemainingBalesOverloaded = () => stats.remainingBales > 0 ||
+    const matchesStatsRemainingBalesOverloaded = () =>
+      stats.remainingBales > 0 ||
       stats.overloadedBales > 0 ||
       stats.underLoadedBales > 0 ||
       stats.notRequestedBales > 0;
@@ -86,20 +88,18 @@ export function InvoiceSummaryBar({
     }
   }
 
-  const renderUnderloadedOrders = (stats: NonNullable<typeof loadingStats>) => stats.underLoadedBales > 0 && (
+  const renderUnderloadedOrders = (stats: NonNullable<typeof loadingStats>) =>
+    stats.underLoadedBales > 0 && (
       <div className="flex items-start gap-2" data-testid="summary-under-loaded">
         <span className="mt-0.5 h-2.5 w-2.5 rounded-full shrink-0 bg-orange-400" />
         <div className="text-xs">
           <div className="font-semibold leading-tight text-warning-soft-foreground">Under Loaded</div>
           <div className="text-muted-foreground mt-0.5 flex flex-wrap gap-x-3">
             <span>
-              <span className="font-medium text-foreground">
-                {stats.underLoadedBales.toLocaleString()}
-              </span>{" "}
-              bales
+              <span className="font-medium text-foreground">{stats.underLoadedBales.toLocaleString()}</span> bales
             </span>
             <span>
-              <span className="font-medium text-foreground">{fmt(stats.underLoadedKg)}</span> kg
+              <span className="font-medium text-foreground">{formatNumber(stats.underLoadedKg)}</span> kg
             </span>
             {!hideTotalsUsd && (
               <span>
@@ -112,11 +112,12 @@ export function InvoiceSummaryBar({
         </div>
       </div>
     );
-  const renderOrderTotal = () => !hideTotalsUsd && (
-          <span>
-            <ViewUsdText className="font-medium text-foreground" value={totalAmount} precision={[0, 2]} />
-          </span>
-        );
+  const renderOrderTotal = () =>
+    !hideTotalsUsd && (
+      <span>
+        <ViewUsdText className="font-medium text-foreground" value={totalAmount} precision={[0, 2]} />
+      </span>
+    );
   return (
     <div className="rounded-md border bg-muted/40 p-3 mb-4 space-y-2" data-testid="invoice-summary-bar">
       {/* Overall total */}
@@ -126,7 +127,7 @@ export function InvoiceSummaryBar({
           <span className="font-medium text-foreground">{totalBales.toLocaleString()}</span> bales
         </span>
         <span>
-          <span className="font-medium text-foreground">{fmt(totalWeight)}</span> kg
+          <span className="font-medium text-foreground">{formatNumber(totalWeight)}</span> kg
         </span>
         {renderOrderTotal()}
       </div>
@@ -153,7 +154,7 @@ export function InvoiceSummaryBar({
                     <span className="font-medium text-foreground">{bales.toLocaleString()}</span> bales
                   </span>
                   <span>
-                    <span className="font-medium text-foreground">{fmt(weight)}</span> kg
+                    <span className="font-medium text-foreground">{formatNumber(weight)}</span> kg
                   </span>
                   {!hideTotalsUsd && (
                     <span>
@@ -187,7 +188,7 @@ export function InvoiceSummaryBar({
                       bales
                     </span>
                     <span>
-                      <span className="font-medium text-foreground">{fmt(loadingStats.remainingKg)}</span> kg
+                      <span className="font-medium text-foreground">{formatNumber(loadingStats.remainingKg)}</span> kg
                     </span>
                     {!hideTotalsUsd && (
                       <span className="text-muted-foreground/70">
@@ -215,7 +216,7 @@ export function InvoiceSummaryBar({
                       bales
                     </span>
                     <span>
-                      <span className="font-medium text-foreground">{fmt(loadingStats.overloadedKg)}</span> kg
+                      <span className="font-medium text-foreground">{formatNumber(loadingStats.overloadedKg)}</span> kg
                     </span>
                     {!hideTotalsUsd && (
                       <span className="text-muted-foreground/70">
@@ -246,7 +247,8 @@ export function InvoiceSummaryBar({
                       bales
                     </span>
                     <span>
-                      <span className="font-medium text-foreground">{fmt(loadingStats.notRequestedKg)}</span> kg
+                      <span className="font-medium text-foreground">{formatNumber(loadingStats.notRequestedKg)}</span>{" "}
+                      kg
                     </span>
                     {!hideTotalsUsd && (
                       <span className="text-muted-foreground/70">

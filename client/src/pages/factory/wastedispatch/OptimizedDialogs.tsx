@@ -9,6 +9,7 @@
  *
  * Extracted from WasteDispatchOptimized.tsx during the god-file split.
  */
+import { formatFixed } from "@/lib/format";
 import { Loader2, Trash2 } from "lucide-react";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 
@@ -17,7 +18,6 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 
 import { printDispatchDocument } from "./optimizedPrint";
 import type { HistoryBale, PrintDispatch } from "./optimizedTypes";
-import { fmtKg } from "./utils";
 import { useWasteDispatchMoney } from "./useWasteDispatchMoney";
 import { WasteDispatchViewingAmount } from "./WasteDispatchViewingAmount";
 
@@ -166,7 +166,11 @@ export function PrintDispatchDialog({
             </p>
             <p>
               <span className="text-muted-foreground">Weight:</span>{" "}
-              {fmtKg(printData.bales.reduce((sum, bale) => sum + bale.weightKg, 0))} kg
+              {formatFixed(
+                printData.bales.reduce((sum, bale) => sum + bale.weightKg, 0),
+                1
+              )}{" "}
+              kg
             </p>
           </div>
         )}
@@ -202,7 +206,7 @@ function DisposalSummary({
       </div>
       <div className="flex justify-between text-sm">
         <span className="text-muted-foreground">Total Weight</span>
-        <span className="font-medium">{fmtKg(weight)} kg</span>
+        <span className="font-medium">{formatFixed(weight, 1)} kg</span>
       </div>
       <div className="flex justify-between text-sm">
         <span className="text-muted-foreground">Cost Written Off</span>

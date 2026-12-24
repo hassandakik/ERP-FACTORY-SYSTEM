@@ -1,8 +1,8 @@
+import { formatKg } from "@/lib/format";
 import { Portal as TooltipPortal } from "@radix-ui/react-tooltip";
 import { Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ReportData } from "../types";
-import { fmtKg } from "../utils";
 import { useCompactDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 
 /** Display-only comparison with the existing cumulative table rate, not posted profit. */
@@ -19,7 +19,7 @@ export function ProductionGradeCumulativeValue({ data }: { data: ReportData }) {
   const rateText = valid ? fmtMoney(rate, 3, 10) + "/kg" : "—";
   const formula = valueLabel + " − (Bales Produced Weight × Overall Balance on Table Cumulative Rate)";
   const breakdown = valid
-    ? fmtMoney(value) + " − (" + fmtKg(weightKg) + " × " + rateText + ") = " + fmtMoney(difference)
+    ? fmtMoney(value) + " − (" + formatKg(weightKg) + " × " + rateText + ") = " + fmtMoney(difference)
     : "Calculation unavailable";
   const tone =
     !valid || Math.round(difference * 100) === 0
@@ -55,7 +55,7 @@ export function ProductionGradeCumulativeValue({ data }: { data: ReportData }) {
                 <p>
                   {valueLabel}: {fmtMoney(value)}
                 </p>
-                <p>Bales Produced Weight (excl. Wipers &amp; Garbage): {fmtKg(weightKg)}</p>
+                <p>Bales Produced Weight (excl. Wipers &amp; Garbage): {formatKg(weightKg)}</p>
                 <p>Overall Balance on Table Cumulative Rate: {rateText}</p>
                 <p>Weight × Cumulative Rate: {fmtMoney(materialValue)}</p>
               </>

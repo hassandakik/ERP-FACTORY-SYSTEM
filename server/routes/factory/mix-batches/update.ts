@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
@@ -39,7 +39,7 @@ export function registerFactoryMixBatchUpdateRoutes(app: Express) {
         }
         if (sendFactoryCostBasisRefusal(res, error)) return;
         logger.error("Error updating mix batch:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

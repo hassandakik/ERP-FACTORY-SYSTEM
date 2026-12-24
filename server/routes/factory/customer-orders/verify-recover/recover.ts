@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { requireAuth } from "../../../../auth";
 import {
@@ -46,7 +46,7 @@ function recoveryError(res: Response, error: unknown, context: string) {
   if (error instanceof RecoverBalesError) {
     return res.status(error.status).json({ message: error.message });
   }
-  return res.status(500).json({ message: getErrorMessage(error) });
+  return sendHttpError(res, error);
 }
 
 export function registerOrderRecoverBalesRoutes(app: Express) {

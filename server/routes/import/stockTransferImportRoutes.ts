@@ -7,7 +7,7 @@ import { scheduleTransferNotice } from "./scheduleTransferNotice";
  * importRoutes.ts as a sub-registrar; behaviour is unchanged.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { and, eq, desc } from "drizzle-orm";
 import { db } from "../../db";
@@ -270,7 +270,7 @@ function registerStockTransferImportCommitRoutes(app: Express) {
       } catch (error: unknown) {
         if (sendStockTransferImportRefusal(res, error)) return;
         logger.error("Stock Transfer Import error:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

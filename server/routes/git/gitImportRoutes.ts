@@ -5,7 +5,7 @@
  * Express resolves first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
@@ -67,7 +67,7 @@ function registerGitImportUndoRoutes(app: Express) {
         res.json({ reverted });
       } catch (err: unknown) {
         logger.error("[GIT import undo]", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

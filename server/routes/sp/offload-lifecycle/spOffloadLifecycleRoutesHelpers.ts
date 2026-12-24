@@ -1,10 +1,14 @@
 // Extracted from ./spOffloadLifecycleRoutes.ts
+import { utcToday } from "../../../lib/dateUtils";
 import { and, eq, sql } from "drizzle-orm";
 import { spStockMovements, voucherEntries } from "@shared/schema";
 import { db, type RawQueryRow } from "../../../db";
 import { SpLifecycleError } from "../../../services/sp/spLifecyclePolicy";
 import { SP_RELEASE_CURRENCY, SP_RELEASE_EXCHANGE_RATE } from "../../../services/sp/spReleasePolicy";
-import { mirroredUsdLines, postFactoryPartyLineVoucherTx } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
+import {
+  mirroredUsdLines,
+  postFactoryPartyLineVoucherTx,
+} from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 
 type SpLifecycleTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -29,7 +33,7 @@ interface SpLifecycleIntegrityRow {
 
 export function lifecycleDate(value: unknown): string {
   const normalized = String(value ?? "").trim();
-  if (!normalized) return new Date().toISOString().slice(0, 10);
+  if (!normalized) return utcToday();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(normalized)) {
     throw new SpLifecycleError("The lifecycle date must use YYYY-MM-DD format.", "SP_LIFECYCLE_CONFLICT", 400);
   }

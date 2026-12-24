@@ -6,7 +6,7 @@
  */
 import type { RentalRoutesContext } from "./_helpers";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage, translateDatabaseError } from "../../../lib/httpHandlers";
+import { getErrorMessage, translateDatabaseError, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getCompanyId } from "../shared";
 import { db } from "../../../db";
@@ -230,7 +230,7 @@ export function registerRentalUnitsWriteRoutes(app: Express, ctx: RentalRoutesCo
 
         res.json(updated);
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -292,7 +292,7 @@ export function registerRentalUnitsWriteRoutes(app: Express, ctx: RentalRoutesCo
 
         res.json({ ok: true });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );

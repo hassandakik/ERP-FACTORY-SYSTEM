@@ -1,6 +1,6 @@
 // Extracted from ./companySettingsRoutes.ts to keep that module under the source-size cap.
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { getErrorMessage, HttpError, sendHttpError } from "../../lib/httpHandlers";
+import { HttpError, sendHttpError } from "../../lib/httpHandlers";
 import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
 import { logger } from "../../lib/logger";
 import type { Express, Request, Response } from "express";
@@ -236,7 +236,7 @@ export function registerCompanySoftResetRoutes(app: Express) {
       res.json({ parentCompanyId });
     } catch (error: unknown) {
       logger.error("Get parent company error:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -273,7 +273,7 @@ export function registerCompanySoftResetRoutes(app: Express) {
       res.json({ success: true, parentCompanyId: numericId });
     } catch (error: unknown) {
       logger.error("Set parent company error:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

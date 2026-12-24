@@ -1,7 +1,7 @@
 // Extracted from ./factoryStockAllocationV3Routes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { factoryV3Loads } from "@shared/schema";
@@ -80,7 +80,7 @@ export function registerStockAllocationV3LoadRoutes(app: Express) {
       const rows = result.rows;
       res.json(rows);
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 
@@ -127,7 +127,7 @@ export function registerStockAllocationV3LoadRoutes(app: Express) {
 
       res.json(result.rows);
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 
@@ -203,7 +203,7 @@ export function registerStockAllocationV3LoadRoutes(app: Express) {
 
       res.json({ ...load, bales, proformaLines });
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 
@@ -239,7 +239,7 @@ export function registerStockAllocationV3LoadRoutes(app: Express) {
 
         res.status(201).json(load);
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -274,7 +274,7 @@ export function registerStockAllocationV3LoadRoutes(app: Express) {
 
         res.json(updated);
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );

@@ -2,89 +2,131 @@ import { createPdfExportDocument } from "./exportFile";
 import { prepareBaleLabelAssets } from "./baleLabelPrintWindow";
 import { LABEL_PRINT_MM, type PixelPrintFormat } from "./zebraPrint";
 
-type Html2Canvas = (typeof import("html2canvas-pro"))["default"];
+const RASTER_DPI = 300;
+const CSS_DPI = 96;
+const XHTML = "http://www.w3.org/1999/xhtml";
 
-/** One printed page as a 300 dpi image. */
-async function rasterizeLabelPage(page: HTMLElement, rect: DOMRect, html2canvas: Html2Canvas) {
-  const scale = 300 / 96;
-  const canvas = await html2canvas(page, {
-    scale,
-    backgroundColor: "#ffffff",
-    logging: false,
-    useCORS: true,
-    allowTaint: false,
-    scrollX: 0,
-    scrollY: 0,
-  });
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Label image could not be rendered.");
-  // Raster renderers do not consistently implement object-fit. Restore
-  // the loaded logo within its measured image box, preserving aspect ratio
-  // and the correct panel background, including transparent cropped art.
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = "high";
-  for (const logo of Array.from(page.querySelectorAll<HTMLImageElement>(".brand-artwork"))) {
-    const box = logo.getBoundingClientRect();
-    if (!box.width || !box.height || !logo.naturalWidth || !logo.naturalHeight)
-      throw new Error("Logo has no printable space.");
-    const x = Math.round((box.left - rect.left) * scale),
-      y = Math.round((box.top - rect.top) * scale);
-    const w = Math.round(box.width * scale),
-      h = Math.round(box.height * scale);
-    const ratio = Math.min(w / logo.naturalWidth, h / logo.naturalHeight);
-    const dw = logo.naturalWidth * ratio,
-      dh = logo.naturalHeight * ratio;
-    ctx.fillStyle =
-      page.ownerDocument.defaultView?.getComputedStyle(logo.parentElement ?? logo).backgroundColor || "#fff";
-    ctx.fillRect(x, y, w, h);
-    ctx.save();
-    if (logo.closest(".sticker-page")) ctx.filter = "grayscale(1)";
-    ctx.drawImage(logo, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
-    ctx.restore();
+/** Embed loaded images so the SVG image renderer never tries to fetch an
+ * authenticated barcode or logo. An unreadable image aborts to manual print. */
+function embeddedImage(image: HTMLImageElement): string {
+  if (!image.naturalWidth || !image.naturalHeight) throw new Error("A label image is missing.");
+  const canvas = document.createElement("canvas");
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  try {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Cannot render label image.");
+    ctx.drawImage(image, 0, 0);
+    return canvas.toDataURL("image/png");
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
   }
-  // Restore each barcode from its already loaded image using nearest-neighbor
-  // interpolation to avoid introducing gray scan edges in the raster PDF.
-  ctx.imageSmoothingEnabled = false;
-  for (const barcode of Array.from(page.querySelectorAll<HTMLImageElement>("[data-print-barcode]"))) {
-    const b = barcode.getBoundingClientRect();
-    if (b.width < 1 || b.height < 1) throw new Error("Barcode has no printable space.");
-    const x = Math.round((b.left - rect.left) * scale),
-      y = Math.round((b.top - rect.top) * scale);
-    const w = Math.round(b.width * scale),
-      h = Math.round(b.height * scale);
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(x, y, w, h);
-    ctx.drawImage(barcode, x, y, w, h);
-  }
-  return canvas;
 }
 
-/** Render the very same print document in the current browser, rather than in
- * QZ's older HTML engine. Keep the frame offscreen, but with real layout. */
-export async function buildBaleLabelPdf(
-  html: string,
-  format: PixelPrintFormat,
-  assertCurrent: () => void
-): Promise<string> {
-  const { default: html2canvas } = await import("html2canvas-pro");
+/** Native Chromium layout inside a self-contained SVG, not the partial CSS
+ * emulation in html2canvas. Grid, container units, fitted fonts and object-fit
+ * are handled by the same browser engine as the manual print document. */
+export async function rasterizeBaleLabelPage(page: HTMLElement, width: number, height: number): Promise<HTMLCanvasElement> {
+  const doc = page.ownerDocument;
+  const rect = page.getBoundingClientRect();
+  if (Math.abs(rect.width - width * CSS_DPI / 25.4) > 2 ||
+      Math.abs(rect.height - height * CSS_DPI / 25.4) > 2) {
+    throw new Error("Unexpected label dimensions; use browser print fallback.");
+  }
+  const pixelWidth = Math.round(width * RASTER_DPI / 25.4);
+  const pixelHeight = Math.round(height * RASTER_DPI / 25.4);
+  const sx = pixelWidth / rect.width, sy = pixelHeight / rect.height;
+  const wrapper = doc.createElementNS(XHTML, "div");
+  wrapper.setAttribute("style", "width:" + rect.width + "px;height:" + rect.height + "px;margin:0;padding:0;overflow:hidden;background:white;color:black;");
+  wrapper.className = doc.body.className;
+  const css = doc.createElementNS(XHTML, "style");
+  css.textContent = Array.from(doc.querySelectorAll("style"), style => style.textContent).join("\n") +
+    "\n.print-page{width:" + rect.width + "px!important;height:" + rect.height + "px!important;margin:0!important;}";
+  wrapper.appendChild(css);
+  const clone = page.cloneNode(true) as HTMLElement;
+  wrapper.appendChild(clone);
+  const originals = Array.from(page.querySelectorAll<HTMLImageElement>("img"));
+  const images = Array.from(clone.querySelectorAll<HTMLImageElement>("img"));
+  for (const [i, image] of originals.entries()) {
+    images[i].removeAttribute("srcset");
+    images[i].setAttribute("src", embeddedImage(image));
+  }
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + pixelWidth + '" height="' + pixelHeight +
+    '" viewBox="0 0 ' + rect.width + ' ' + rect.height + '"><foreignObject x="0" y="0" width="' +
+    rect.width + '" height="' + rect.height + '">' + new XMLSerializer().serializeToString(wrapper) +
+    '</foreignObject></svg>';
+  const rendered = new Image();
+  await new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("Label rendering timed out.")), 20000);
+    rendered.onload = () => { clearTimeout(timer); resolve(); };
+    rendered.onerror = () => { clearTimeout(timer); reject(new Error("Label rendering failed.")); };
+    rendered.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  });
+  const canvas = document.createElement("canvas");
+  canvas.width = pixelWidth;
+  canvas.height = pixelHeight;
+  try {
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) throw new Error("Label canvas is unavailable.");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, pixelWidth, pixelHeight);
+    ctx.drawImage(rendered, 0, 0);
+    const box = (element: Element) => {
+      const b = element.getBoundingClientRect();
+      return {
+        x: Math.round((b.left - rect.left) * sx), y: Math.round((b.top - rect.top) * sy),
+        w: Math.round(b.width * sx), h: Math.round(b.height * sy),
+      };
+    };
+    const assertInk = (element: Element) => {
+      const { x, y, w, h } = box(element);
+      if (w < 1 || h < 1 || x < -1 || y < -1 || x + w > pixelWidth + 1 || y + h > pixelHeight + 1)
+        throw new Error("A label field is outside the printable page.");
+      const raster = ctx.getImageData(x, y, w, h).data;
+      let ink = 0;
+      for (let i = 0; i < raster.length; i += 4) {
+        if (raster[i] < 128 && raster[i + 1] < 128 && raster[i + 2] < 128 && ++ink >= 8) return;
+      }
+      throw new Error("A label field rendered blank; using browser print fallback.");
+    };
+    // Confirm the native capture contains each essential text block. Never
+    // report a blank capture as successfully submitted to a physical printer.
+    for (const field of Array.from(page.querySelectorAll(".product-name, .article-code, .weight, .reference"))) {
+      assertInk(field.firstElementChild ?? field);
+    }
+    // Keep the barcode crisp and preserve its measured quiet-zone geometry.
+    ctx.imageSmoothingEnabled = false;
+    for (const barcode of Array.from(page.querySelectorAll<HTMLImageElement>("[data-print-barcode]"))) {
+      const { x, y, w, h } = box(barcode);
+      if (w < 1 || h < 1) throw new Error("Barcode has no printable space.");
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(x, y, w, h);
+      ctx.drawImage(barcode, x, y, w, h);
+      assertInk(barcode);
+    }
+    return canvas;
+  } catch (error) {
+    canvas.width = 0;
+    canvas.height = 0;
+    throw error;
+  }
+}
+
+/** Render the same label document as manual printing, without opening a tab.
+ * Keep each raster at its actual stock size, exactly one PDF page per label. */
+export async function buildBaleLabelPdf(html: string, format: PixelPrintFormat, assertCurrent: () => void): Promise<string> {
   assertCurrent();
   const { width, height } = LABEL_PRINT_MM[format];
   const frame = document.createElement("iframe");
   frame.setAttribute("aria-hidden", "true");
   frame.setAttribute("sandbox", "allow-same-origin");
-  frame.style.cssText =
-    "position:fixed;left:-10000px;top:0;pointer-events:none;border:0;width:" + width + "mm;height:" + height + "mm;";
+  frame.style.cssText = "position:fixed;left:-10000px;top:0;pointer-events:none;border:0;width:" + width + "mm;height:" + height + "mm;";
   try {
     const loaded = new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error("Label document did not load.")), 20000);
-      frame.onload = () => {
-        clearTimeout(timer);
-        resolve();
-      };
-      frame.onerror = () => {
-        clearTimeout(timer);
-        reject(new Error("Label document could not load."));
-      };
+      frame.onload = () => { clearTimeout(timer); resolve(); };
+      frame.onerror = () => { clearTimeout(timer); reject(new Error("Label document could not load.")); };
     });
     frame.srcdoc = html;
     document.body.append(frame);
@@ -95,31 +137,24 @@ export async function buildBaleLabelPdf(
     assertCurrent();
     const pages = Array.from(doc.querySelectorAll<HTMLElement>(".print-page"));
     if (!pages.length) throw new Error("No labels to print.");
-    const pdf = await createPdfExportDocument({
-      orientation: width > height ? "landscape" : "portrait",
-      unit: "mm",
-      format: [width, height],
-      compress: true,
-    });
+    const orientation = width > height ? "landscape" : "portrait";
+    const pdf = await createPdfExportDocument({ orientation, unit: "mm", format: [width, height], compress: true });
     for (const [index, page] of pages.entries()) {
       assertCurrent();
-      const rect = page.getBoundingClientRect();
-      if (Math.abs(rect.width - (width * 96) / 25.4) > 2 || Math.abs(rect.height - (height * 96) / 25.4) > 2) {
-        throw new Error("Unexpected label dimensions; use browser print fallback.");
-      }
-      const canvas = await rasterizeLabelPage(page, rect, html2canvas);
-      assertCurrent();
-      if (index) pdf.addPage([width, height], width > height ? "landscape" : "portrait");
-      pdf.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0, width, height, undefined, "FAST");
-      canvas.width = 0;
-      canvas.height = 0;
+      const canvas = await rasterizeBaleLabelPage(page, width, height);
+      try {
+        assertCurrent();
+        if (index) pdf.addPage([width, height], orientation);
+        if (Math.abs(pdf.internal.pageSize.getWidth() - width) > 0.05 ||
+            Math.abs(pdf.internal.pageSize.getHeight() - height) > 0.05)
+          throw new Error("Invalid PDF paper size; use browser print fallback.");
+        pdf.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0, width, height, undefined, "FAST");
+      } finally { canvas.width = 0; canvas.height = 0; }
     }
     assertCurrent();
     const uri = pdf.output("datauristring");
     const comma = uri.indexOf(",");
     if (comma < 0) throw new Error("Invalid printer PDF.");
     return uri.slice(comma + 1);
-  } finally {
-    frame.remove();
-  }
+  } finally { frame.remove(); }
 }

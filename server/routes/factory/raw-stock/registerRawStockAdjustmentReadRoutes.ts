@@ -1,6 +1,6 @@
 // Extracted from ./rawStockAdjRoutes.ts to keep that module under the source-size cap.
 import { parseId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../db";
@@ -62,7 +62,7 @@ export function registerRawStockAdjustmentReadRoutes(app: Express) {
           (await db.select({ n: count() }).from(factoryRawMaterialAdjustments).where(scope))[0]?.n ?? 0,
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -236,7 +236,7 @@ export function registerRawStockAdjustmentReadRoutes(app: Express) {
       res.json(all);
     } catch (error: unknown) {
       logger.error("Raw material history error:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

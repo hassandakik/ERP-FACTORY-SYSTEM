@@ -3,7 +3,7 @@ import type { Express } from "express";
 
 import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
-import { getAuthenticatedUserId, getErrorMessage } from "../../lib/httpHandlers";
+import { getAuthenticatedUserId, getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { storage } from "../../storage";
 import { erpUserPageAccess, userCompanyRoles } from "@shared/schema";
 import { refuseInactiveCreateOnlyAssignment } from "../../services/security/createOnlyActivation";
@@ -30,7 +30,7 @@ export function registerUserAdministrationRoutes(app: Express) {
       const devUserIds = new Set(devRoles.map((role) => role.userId));
       res.json(allUsers.filter((user) => !devUserIds.has(user.id)).map(({ password, ...user }) => user));
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

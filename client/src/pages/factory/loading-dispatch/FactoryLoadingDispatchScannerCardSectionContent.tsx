@@ -1,8 +1,9 @@
 // Extracted from ./FactoryLoadingDispatchScannerCardSection.tsx
+import { formatNumber } from "@/lib/format";
 import { ShieldCheck, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { fmtKg, useFactoryLoadingDispatchScannerState } from "./useFactoryLoadingDispatchScannerState";
+import { useFactoryLoadingDispatchScannerState } from "./useFactoryLoadingDispatchScannerState";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function FactoryLoadingDispatchScannerCardSectionContent({
@@ -143,7 +144,7 @@ export function FactoryLoadingDispatchScannerCardSectionContent({
                   )}
                 </td>
               )}
-              <td className="px-3 py-2 text-end font-mono">{fmtKg(Number(scan.weightKg))}</td>
+              <td className="px-3 py-2 text-end font-mono">{formatNumber(Number(scan.weightKg))}</td>
               {!embedded && (
                 <td className="px-3 py-2">
                   <p className="font-medium">{scan.scannedByUsername}</p>

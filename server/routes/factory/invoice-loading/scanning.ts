@@ -9,7 +9,7 @@ import { defined } from "@shared/defined";
  */
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -202,16 +202,13 @@ export function registerInvoiceLoadingScanRoutes(app: Express) {
           scannedBy: userId || null,
           scannedByName: username,
         });
-        const [loadingBale] = await db
-          .insert(factoryInvoiceLoadingBales)
-          .values(buildValuesInput())
-          .returning();
+        const [loadingBale] = await db.insert(factoryInvoiceLoadingBales).values(buildValuesInput()).returning();
 
         const summary = await buildLoadingSummary(invoiceId, companyId, sessionId);
         res.json({ loadingBale, bale, summary });
       } catch (error: unknown) {
         logger.error("scan-bale error:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -261,7 +258,7 @@ export function registerInvoiceLoadingScanRoutes(app: Express) {
         res.json({ removed: deleted[0], summary });
       } catch (error: unknown) {
         logger.error("remove bale error:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

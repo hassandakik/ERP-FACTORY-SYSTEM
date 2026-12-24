@@ -1,5 +1,5 @@
 import type { Express } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { pool } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { logger } from "../../../lib/logger";
@@ -60,7 +60,7 @@ export function registerFactoryDailyScanRoutes(app: Express) {
         res.set("Cache-Control", "private, max-age=10");
         return res.json(result.rows);
       } catch (error: unknown) {
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );
@@ -103,7 +103,7 @@ export function registerFactoryDailyScanRoutes(app: Express) {
         res.set("Cache-Control", "private, max-age=60");
         return res.json(result.rows);
       } catch (error: unknown) {
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );
@@ -187,7 +187,7 @@ export function registerFactoryDailyScanRoutes(app: Express) {
         res.set("Cache-Control", "private, max-age=10");
         return res.json(result.rows);
       } catch (error: unknown) {
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );
@@ -251,7 +251,7 @@ export function registerFactoryDailyScanRoutes(app: Express) {
           durationMs: Date.now() - startedAt,
           error,
         });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );
@@ -279,7 +279,7 @@ function registerDailyScanRemovalRoute(app: Express) {
         if (!result.rowCount) return res.status(404).json({ message: "Scan not found" });
         return res.json(result.rows[0]);
       } catch (error: unknown) {
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );

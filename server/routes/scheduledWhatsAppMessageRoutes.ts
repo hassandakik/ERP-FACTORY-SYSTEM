@@ -1,7 +1,7 @@
 import type { Express, Request, Response } from "express";
 import { requireAuth } from "../auth";
 import { pool } from "../db";
-import { getErrorMessage } from "../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../lib/httpHandlers";
 import { parseWeeklyTimes } from "../services/scheduledWhatsAppMessages";
 import { z } from "zod";
 import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../lib/validateRequest";
@@ -102,7 +102,7 @@ export function registerScheduledWhatsAppMessageRoutes(app: Express): void {
         }))
       );
     } catch (err) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -131,7 +131,7 @@ export function registerScheduledWhatsAppMessageRoutes(app: Express): void {
         }))
       );
     } catch (err) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -197,7 +197,7 @@ export function registerScheduledWhatsAppMessageRoutes(app: Express): void {
       res.json({ id: String(scheduleId), message: id === undefined ? "Schedule created" : "Schedule updated" });
     } catch (err) {
       if (client) await client.query("ROLLBACK").catch(() => undefined);
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     } finally {
       client?.release();
     }
@@ -233,7 +233,7 @@ export function registerScheduledWhatsAppMessageRoutes(app: Express): void {
         if (!deleted.rowCount) return res.status(404).json({ message: "Schedule not found" });
         res.json({ message: "Schedule removed" });
       } catch (err) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

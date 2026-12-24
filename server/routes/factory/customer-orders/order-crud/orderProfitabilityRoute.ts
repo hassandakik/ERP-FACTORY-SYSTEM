@@ -8,7 +8,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { customerOrderLines, customerOrders, customers, factoryBaleProducts } from "@shared/schema";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { parseId } from "../../../../lib/parseId";
 import { toMoney } from "../../../../lib/money";
@@ -123,7 +123,7 @@ export function registerOrderProfitabilityRoute(app: Express): void {
       res.json(buildOrderIdIdInvoiceResponse());
     } catch (error: unknown) {
       logger.error("Error fetching order profitability:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

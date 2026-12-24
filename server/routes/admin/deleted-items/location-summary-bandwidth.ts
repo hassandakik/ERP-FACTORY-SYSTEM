@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { inventory, stockGroups, stockItems } from "@shared/schema";
 import { db } from "../../../db";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import {
   serveCompactLocationSummaryProfile,
@@ -200,7 +200,7 @@ export async function handleLocationSummaryBandwidthProfile(req: Request, res: R
     return true;
   } catch (error: unknown) {
     logger.error("Location summary bandwidth profile error:", { error });
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
     return true;
   }
 }

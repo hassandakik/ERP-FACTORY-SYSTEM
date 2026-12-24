@@ -1,5 +1,5 @@
 // Extracted from ./orderPricingRoutes.ts to keep that module under the source-size cap.
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { parseId } from "../../../../lib/parseId";
 import type { Request, Response } from "express";
@@ -49,7 +49,7 @@ export function pricingErrorResponse(res: Response, error: unknown, label: strin
   if (error instanceof PostingValidationError)
     return res.status(400).json({ message: error.message, code: error.code });
   logger.error(label, { error: error });
-  return res.status(500).json({ message: getErrorMessage(error) });
+  return sendHttpError(res, error);
 }
 
 /** A new price for a bale when it is positive and differs from the current one. */

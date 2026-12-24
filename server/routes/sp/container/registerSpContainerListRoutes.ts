@@ -1,6 +1,6 @@
 // Extracted from ./registerSpContainerImportValidateRoutes.ts
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { sendBoundedList } from "../../../lib/sqlListPage";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -45,7 +45,7 @@ export function registerSpContainerListRoutes(app: Express) {
       if (sendVoucherCorrectionRefusal(res, error)) return;
       if (error instanceof PostingValidationError)
         return res.status(400).json({ code: error.code, message: error.message });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

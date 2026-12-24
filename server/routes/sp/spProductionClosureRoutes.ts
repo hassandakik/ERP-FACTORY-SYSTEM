@@ -3,7 +3,7 @@ import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { requireSpCompany } from "./spHelpers";
 import { resultRows, firstRow } from "../../lib/queryResult";
 import { z } from "zod";
@@ -184,7 +184,7 @@ export function registerSpProductionClosureRoutes(app: Express): void {
       if (!companyId) return;
       res.json(await buildSpProductionClosureStatus(companyId));
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -228,7 +228,7 @@ export function registerSpProductionClosureRoutes(app: Express): void {
       `);
         res.json({ success: true, evidence: firstRow(result) });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -288,7 +288,7 @@ export function registerSpProductionClosureRoutes(app: Express): void {
           completion,
         });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

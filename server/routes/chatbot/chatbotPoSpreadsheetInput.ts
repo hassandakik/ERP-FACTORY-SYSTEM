@@ -1,6 +1,7 @@
 // Extracted from ./chatbotPoParseHelpers.ts: reads the uploaded purchase-order
 // file (PDF text, CSV or workbook rows) and maps its standard columns to the
 // header, charges and preview lines of POST /api/chatbot/parse-po-file.
+import { utcToday } from "../../lib/dateUtils";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { type ExtractedPurchaseOrder } from "../../chatService";
 import { readExcel, sheetToJson } from "../../excelHelper";
@@ -116,7 +117,7 @@ export function readPoColumnHeader(first: SpreadsheetRow) {
     "Invoice Date",
     "Invoice_Date"
   );
-  const importDate = importDateRaw || new Date().toISOString().split("T")[0];
+  const importDate = importDateRaw || utcToday();
   return { poNumber, containerNumber, supplierCode, supplierName, currency, importDateRaw, importDate };
 }
 

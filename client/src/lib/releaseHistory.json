@@ -1,6 +1,6 @@
 [
   {
-    "version": "3.42.2",
+    "version": "3.42.5",
     "date": "2026-12-24",
     "changes": [
       "Payments, receipts and journals typed in Kwacha or CFA are now saved at the amount you type. Before, the amount was divided by the exchange rate twice, so it was saved far too small.",
@@ -38,6 +38,32 @@
       "Removing an item from a POS draft through the HMD connector works again.",
       "Opening a container document whose file is missing now says so instead of downloading a broken file.",
       "Added automatic checks for POS, Retail, chat, spreadsheets, suppliers, vouchers, imports, tracking and factory screens."
+    ]
+  },
+  {
+    "version": "3.42.4",
+    "date": "2026-12-24",
+    "changes": [
+      "Failed Factory requests now give a clear reason: a duplicate or a closed accounting period is named as such, instead of a generic server error.",
+      "Offline work is retried by itself when the database was only busy.",
+      "Failed requests in the rest of the system now give a clear reason too: a duplicate or a closed accounting period is named as such, instead of a generic server error.",
+      "Employee advance repayments, own-account freight payments, shipping container rows, AI stock transfers and the Factory daybook now use your local date for today, so late-evening or early-morning work no longer lands on the wrong day."
+    ]
+  },
+  {
+    "version": "3.42.3",
+    "date": "2026-12-24",
+    "changes": [
+      "Fix QZ Tray printer discovery and automatic label printing by serving the pinned printing library directly from the ERP instead of a blocked external CDN. Existing printer assignments and security settings are unchanged."
+    ]
+  },
+  {
+    "version": "3.42.2",
+    "date": "2026-12-24",
+    "changes": [
+      "Production Comparison, Factory Location Inventory and Supplier Profit Check now use the same summary cards as the other pages.",
+      "Stock Entry History print views show a message when the browser blocks the print window, instead of doing nothing.",
+      "Maintenance: 40 separate copies of number formatting now use one shared version. A few stock and dispatch screens now show thousands and decimal separators in your language instead of the browser's."
     ]
   },
   {

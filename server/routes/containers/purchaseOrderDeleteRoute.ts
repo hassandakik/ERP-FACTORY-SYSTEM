@@ -5,7 +5,7 @@ import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 import { requireAuth, requireRole } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { deletePurchaseOrderInput } from "./purchaseOrderRouteSchemas";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { parseId } from "../../lib/parseId";
 import { sessionRetirementActor } from "../../services/accounting/voucher-retirement/voucherRetirement";
 import { storage } from "../../storage";
@@ -71,7 +71,7 @@ export function registerPurchaseOrderDeleteRoute(app: Express): void {
         );
         res.json({ message: "Purchase order deleted successfully" });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

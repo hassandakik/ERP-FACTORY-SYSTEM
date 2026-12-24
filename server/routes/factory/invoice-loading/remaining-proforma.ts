@@ -4,9 +4,10 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { utcToday } from "../../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -49,7 +50,7 @@ export function registerInvoiceRemainingProformaRoutes(app: Express) {
 
         const inv = summary.invoice;
         const invoiceLabel = inv.invoiceNumber || `Order #${inv.id}`;
-        const today = new Date().toISOString().slice(0, 10);
+        const today = utcToday();
         const proformaName = `Remaining - ${invoiceLabel} - ${today}`;
 
         const result = await db.transaction(async (tx) => {
@@ -92,7 +93,7 @@ export function registerInvoiceRemainingProformaRoutes(app: Express) {
         res.json({ proformaId: result.id, proformaName });
       } catch (error: unknown) {
         logger.error("create-remaining-proforma error:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

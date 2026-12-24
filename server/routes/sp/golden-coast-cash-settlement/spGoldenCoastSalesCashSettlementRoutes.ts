@@ -4,7 +4,7 @@ import Decimal from "decimal.js";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { db } from "../../../db";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { privilegedMutationRateLimit, privilegedReadRateLimit } from "../../../middleware/privilegedEndpointSecurity";
 import { PostingValidationError, postBalancedVoucherTx } from "../../../services/accounting/centralPostingEngine";
@@ -100,7 +100,7 @@ async function handleReadiness(req: Request, res: Response): Promise<void> {
   } catch (error: unknown) {
     logger.error("Golden Coast Phase 10 readiness failed", { error });
     if (respondKnownError(res, error)) return;
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 
@@ -228,7 +228,7 @@ async function handleSettlement(req: Request, res: Response): Promise<void> {
   } catch (error: unknown) {
     logger.error("Golden Coast Phase 10 Fresh Start payment failed", { error });
     if (respondKnownError(res, error)) return;
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 

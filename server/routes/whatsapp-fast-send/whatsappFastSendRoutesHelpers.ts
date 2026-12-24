@@ -1,7 +1,7 @@
 // Extracted from ./whatsappFastSendRoutes.ts
 import type { Request, Response } from "express";
 import { format, startOfMonth, endOfMonth } from "date-fns";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { parseId } from "../../lib/parseId";
 import { generateAccountStatementPdf } from "../../lib/accountStatementPdfGenerator";
@@ -94,7 +94,7 @@ export async function sendAccountStatementFast(req: Request, res: Response): Pro
     });
   } catch (error: unknown) {
     logger.error("[WA fast account statement] failed", { error });
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 

@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { employees } from "@shared/schema";
@@ -82,7 +82,7 @@ export function registerFactoryEmployeeAttendanceRoutes(app: Express) {
       }));
       res.json({ employees: emps, attendance });
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -177,7 +177,7 @@ export function registerFactoryEmployeeAttendanceRoutes(app: Express) {
         });
         res.json({ saved: records.length });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -207,7 +207,7 @@ export function registerFactoryEmployeeAttendanceRoutes(app: Express) {
       }));
       res.json(attendance);
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 }

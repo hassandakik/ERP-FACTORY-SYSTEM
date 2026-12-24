@@ -1,6 +1,6 @@
 // Extracted from ./analyticsRoutes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { sql } from "drizzle-orm";
@@ -224,7 +224,7 @@ export function registerCustomerOrdersAnalyticsRoute(app: Express) {
         },
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

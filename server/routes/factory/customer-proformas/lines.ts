@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import {
   syncProformaReservations,
@@ -126,7 +126,7 @@ export function registerFactoryCustomerProformaLineRoutes(app: Express) {
         res.json({ message: "Proforma line deleted" });
       } catch (error: unknown) {
         logger.error("Error deleting proforma line:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

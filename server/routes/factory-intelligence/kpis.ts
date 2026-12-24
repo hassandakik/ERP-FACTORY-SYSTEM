@@ -6,7 +6,7 @@
  */
 import type { Database } from "../../db";
 import type { Express, Request, Response, RequestHandler } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { plusMoney, toMoney } from "../../lib/money";
 import { eq, and, sql, gte, lte } from "drizzle-orm";
@@ -110,7 +110,7 @@ export function registerFactoryKpiRoutes(app: Express, requireAuth: RequestHandl
       res.json(result);
     } catch (error: unknown) {
       logger.error("Error fetching daily KPIs:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -161,7 +161,7 @@ export function registerFactoryKpiRoutes(app: Express, requireAuth: RequestHandl
       res.json(result);
     } catch (error: unknown) {
       logger.error("Error fetching worker KPIs:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -217,7 +217,7 @@ export function registerFactoryKpiRoutes(app: Express, requireAuth: RequestHandl
       res.json(result);
     } catch (error: unknown) {
       logger.error("Error fetching mix KPIs:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

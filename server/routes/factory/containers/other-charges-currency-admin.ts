@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { getClientDate } from "../../../lib/dateUtils";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
@@ -141,7 +141,7 @@ export function registerFactoryContainerOtherChargesCurrencyAdminRoutes(app: Exp
         res.json({ containers: Array.from(grouped.values()) });
       } catch (error: unknown) {
         logger.error("Error previewing other charges currency:", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -286,7 +286,7 @@ export function registerFactoryContainerOtherChargesCurrencyAdminRoutes(app: Exp
         res.json({ fixed });
       } catch (error: unknown) {
         logger.error("Error fixing other charges currency:", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

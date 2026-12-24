@@ -1,14 +1,10 @@
 // Extracted from ./FactoryLoadingDispatchScanner.tsx to keep that module under the source-size cap.
+import { formatNumber } from "@/lib/format";
 import { History, Loader2, Package, Trash2, Weight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  PAGE_CHUNK,
-  fmtCount,
-  fmtKg,
-  useFactoryLoadingDispatchScannerState,
-} from "./useFactoryLoadingDispatchScannerState";
+import { PAGE_CHUNK, fmtCount, useFactoryLoadingDispatchScannerState } from "./useFactoryLoadingDispatchScannerState";
 import { SearchField } from "@/components/ui/search-field";
 import { FactoryLoadingDispatchScannerCardSectionContent } from "./FactoryLoadingDispatchScannerCardSectionContent";
 export function FactoryLoadingDispatchScannerCardSection({
@@ -72,42 +68,44 @@ export function FactoryLoadingDispatchScannerCardSection({
   | "visibleCount"
   | "visibleScans"
 > & { embedded?: boolean }) {
-  const renderButton = () => <div className="flex flex-wrap items-center gap-2" data-testid="dispatch-bulk-scan-controls">
-    <Button
-      size="sm"
-      variant="outline"
-      disabled={filtered.length === 0 || correcting || bulkBusy}
-      onClick={() => selectAllFiltered(!allFilteredSelected)}
-      data-testid="button-select-filtered-dispatch-scans"
-    >
-      {selectionLabel(allFilteredSelected)} ({filtered.length})
-    </Button>
-    <span className="text-xs text-muted-foreground">{activeSelection.length} selected</span>
-    {renderSelectionAction(activeSelection, setSelectedIds)}
-    <Button
-      size="sm"
-      variant="destructive"
-      disabled={renderSelectionState(activeSelection, correcting, bulkBusy, pendingCount)}
-      onClick={() => {
-        setBulkMode("selected");
-      }}
-      data-testid="button-delete-selected-dispatch-scans"
-    >
-      <Trash2 className="me-1.5 h-4 w-4" /> Delete selected ({activeSelection.length})
-    </Button>
-    <Button
-      size="sm"
-      variant="outline"
-      className="border-destructive-soft-border text-destructive-soft-foreground hover:bg-destructive-soft"
-      disabled={active.length === 0 || correcting || bulkBusy || pendingCount > 0}
-      onClick={() => {
-        setBulkMode("all");
-      }}
-      data-testid="button-delete-all-dispatch-scans"
-    >
-      <Trash2 className="me-1.5 h-4 w-4" /> Delete all ({active.length})
-    </Button>
-  </div>;
+  const renderButton = () => (
+    <div className="flex flex-wrap items-center gap-2" data-testid="dispatch-bulk-scan-controls">
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={filtered.length === 0 || correcting || bulkBusy}
+        onClick={() => selectAllFiltered(!allFilteredSelected)}
+        data-testid="button-select-filtered-dispatch-scans"
+      >
+        {selectionLabel(allFilteredSelected)} ({filtered.length})
+      </Button>
+      <span className="text-xs text-muted-foreground">{activeSelection.length} selected</span>
+      {renderSelectionAction(activeSelection, setSelectedIds)}
+      <Button
+        size="sm"
+        variant="destructive"
+        disabled={renderSelectionState(activeSelection, correcting, bulkBusy, pendingCount)}
+        onClick={() => {
+          setBulkMode("selected");
+        }}
+        data-testid="button-delete-selected-dispatch-scans"
+      >
+        <Trash2 className="me-1.5 h-4 w-4" /> Delete selected ({activeSelection.length})
+      </Button>
+      <Button
+        size="sm"
+        variant="outline"
+        className="border-destructive-soft-border text-destructive-soft-foreground hover:bg-destructive-soft"
+        disabled={active.length === 0 || correcting || bulkBusy || pendingCount > 0}
+        onClick={() => {
+          setBulkMode("all");
+        }}
+        data-testid="button-delete-all-dispatch-scans"
+      >
+        <Trash2 className="me-1.5 h-4 w-4" /> Delete all ({active.length})
+      </Button>
+    </div>
+  );
   return (
     <Card className={containerClass(embedded)}>
       <CardContent className={layoutClass(embedded)}>
@@ -121,7 +119,7 @@ export function FactoryLoadingDispatchScannerCardSection({
               {fmtCount(data?.activeCount ?? active.length)} bales
             </Badge>
             <Badge variant="outline">
-              <Weight className="me-1 h-3 w-3" /> {fmtKg(data?.activeWeightKg ?? 0)} kg
+              <Weight className="me-1 h-3 w-3" /> {formatNumber(data?.activeWeightKg ?? 0)} kg
             </Badge>
             <Button size="sm" variant="outline" onClick={() => void refetch()}>
               Refresh
@@ -141,9 +139,7 @@ export function FactoryLoadingDispatchScannerCardSection({
             data-testid="input-search-dispatch-scans"
           />
         )}
-        {canCorrect && active.length > 0 && (
-          renderButton()
-        )}
+        {canCorrect && active.length > 0 && renderButton()}
         {renderLoading(isLoading)}
         {renderError(isError, error)}
         {!isLoading && !isError && filtered.length === 0 && (

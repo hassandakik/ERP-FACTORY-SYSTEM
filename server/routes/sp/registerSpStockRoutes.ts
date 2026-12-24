@@ -1,6 +1,6 @@
 // Extracted from ./spSalesRoutes.ts
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { sendBoundedList } from "../../lib/sqlListPage";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
@@ -27,7 +27,7 @@ export function registerSpStockRoutes(app: Express) {
         count: async () => (await db.select({ n: count() }).from(spStockMovements).where(scope))[0]?.n ?? 0,
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -49,7 +49,7 @@ export function registerSpStockRoutes(app: Express) {
         count: async () => (await db.select({ n: count() }).from(spStockMovements).where(scope))[0]?.n ?? 0,
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

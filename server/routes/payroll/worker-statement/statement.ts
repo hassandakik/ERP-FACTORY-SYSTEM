@@ -6,7 +6,7 @@
  */
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -147,7 +147,7 @@ export function registerWorkerStatementReadRoutes(app: Express) {
     } catch (error: unknown) {
       if (error instanceof PayrollServiceError) return res.status(error.statusCode).json({ message: error.message });
       logger.error("Error fetching factory worker statement:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -249,7 +249,7 @@ export function registerWorkerStatementReadRoutes(app: Express) {
     } catch (err: unknown) {
       if (err instanceof PayrollServiceError) return res.status(err.statusCode).json({ message: err.message });
       logger.error("Worker statement PDF error:", { error: err });
-      if (!res.headersSent) res.status(500).json({ message: getErrorMessage(err) });
+      if (!res.headersSent) sendHttpError(res, err);
     }
   });
 }

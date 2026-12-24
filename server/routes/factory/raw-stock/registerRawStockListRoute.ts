@@ -1,5 +1,5 @@
 // Extracted from ./rawStockReceiptRoutes.ts to keep that module under the source-size cap.
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import type { Express, Request, Response } from "express";
 import { requireAuth } from "../../../auth";
@@ -137,7 +137,7 @@ export function registerRawStockListRoute(app: Express) {
       res.json(responseRows);
     } catch (error: unknown) {
       logger.error("Error fetching factory raw stock:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

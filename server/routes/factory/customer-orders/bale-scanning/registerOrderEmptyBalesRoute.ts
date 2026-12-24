@@ -1,13 +1,16 @@
 // Extracted from ./remove.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { recalculateOrderTotals } from "../../helpers/_helpers";
 import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
 import { reversePriorityAllocationForDeletedBaleTx } from "../priority-auto-allocation/priorityAutoAllocation";
-import { PRIORITY_SCAN_LOCK_NAMESPACE, reactivateAutoCompletedPriorityLoadingsLockedTx } from "../priority-scan-queue/priorityScanQueue";
+import {
+  PRIORITY_SCAN_LOCK_NAMESPACE,
+  reactivateAutoCompletedPriorityLoadingsLockedTx,
+} from "../priority-scan-queue/priorityScanQueue";
 import { customerOrderBaleRemovals, customerOrderBales, customerOrders, factoryBales } from "@shared/schema";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { lockCustomerOrderTx } from "../shared/orderChargeLedger";
@@ -172,7 +175,7 @@ export function registerOrderEmptyBalesRoute(app: Express) {
         });
       } catch (error: unknown) {
         logger.error("Error emptying loading container:", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

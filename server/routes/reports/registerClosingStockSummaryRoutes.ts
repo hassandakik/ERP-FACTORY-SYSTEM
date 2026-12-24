@@ -1,6 +1,6 @@
 // Extracted from ./reportsClosingStockRoutes.ts
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "../../db";
 import { storage } from "../../storage";
@@ -145,7 +145,7 @@ export function registerClosingStockSummaryRoutes(app: Express) {
         },
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

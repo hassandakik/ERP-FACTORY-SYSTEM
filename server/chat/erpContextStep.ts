@@ -1,4 +1,5 @@
 // Extracted from ./erpContext.ts: a stage of erpContext.
+import { utcToday } from "../lib/dateUtils";
 import { db } from "../db";
 import * as schema from "@shared/schema";
 import { and, desc, eq, gte, isNull, sql } from "drizzle-orm";
@@ -168,7 +169,7 @@ export async function erpContextStep({ companyId }: { companyId: number }) {
     .where(and(eq(schema.vouchers.companyId, companyId), isNull(schema.vouchers.deletedAt)));
 
   // ── Today's sales ──────────────────────────────────────────────────
-  const todayStr = new Date().toISOString().split("T")[0];
+  const todayStr = utcToday();
   const monthStartStr = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split("T")[0];
 
   const [todaysSalesRaw, thisMonthSalesRaw, itemProfitabilityRaw] = await Promise.all([

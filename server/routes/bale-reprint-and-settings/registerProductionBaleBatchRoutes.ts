@@ -1,6 +1,6 @@
 // Extracted from ./registerProductionBaleReadRoutes.ts
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { eq, sql } from "drizzle-orm";
 import { db } from "../../db";
@@ -42,7 +42,7 @@ export function registerProductionBaleBatchRoutes(app: Express) {
       res.json(bale);
     } catch (error: unknown) {
       logger.error("Error fetching bale by barcode:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -208,7 +208,7 @@ export function registerProductionBaleBatchRoutes(app: Express) {
         });
       } catch (error: unknown) {
         logger.error("Error creating production bales:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

@@ -3,7 +3,7 @@ import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
-import { getAuthenticatedUserId, getErrorMessage } from "../../lib/httpHandlers";
+import { getAuthenticatedUserId, getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import {
   advanceCurrentSessionAfterPasswordChange,
   replacePasswordAndRevokeSessions,
@@ -61,7 +61,7 @@ export function registerUserAccountRoutes(app: Express) {
         const { password, ...userWithoutPassword } = user;
         res.json(userWithoutPassword);
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -139,7 +139,7 @@ export function registerUserAccountRoutes(app: Express) {
       });
       res.json({ message: "Password changed successfully" });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -159,7 +159,7 @@ export function registerUserAccountRoutes(app: Express) {
         await replacePasswordAndRevokeSessions(userId, await hashPassword(newPassword));
         res.json({ message: `Password reset successfully for user: ${user.username}` });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -168,7 +168,7 @@ export function registerUserAccountRoutes(app: Express) {
     try {
       res.json(await storage.getUserCompaniesWithRoles(req.params.userId));
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

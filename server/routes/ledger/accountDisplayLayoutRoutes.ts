@@ -7,7 +7,7 @@ import type { Express, Request } from "express";
 import { pool } from "../../db";
 import { readAccountDisplayLayout } from "../../services/accounting/readAccountDisplayLayout";
 import { requireAuth, requireRole } from "../../auth";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 
@@ -144,7 +144,7 @@ export function registerAccountDisplayLayoutRoutes(app: Express) {
         await client.query("ROLLBACK").catch(() => {
           // ROLLBACK fails only if the connection is gone, which already aborted the transaction.
         });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       } finally {
         client.release();
       }

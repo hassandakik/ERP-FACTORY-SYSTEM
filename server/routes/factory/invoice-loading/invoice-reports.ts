@@ -6,7 +6,7 @@
  */
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { requireAuth } from "../../../auth";
 import { buildSafeFilename, contentDisposition } from "../../../lib/contentDisposition";
 
@@ -47,7 +47,7 @@ export function registerInvoiceLoadingReportRoutes(app: Express) {
 
         res.type("html").send(renderInvoiceLoadingReportHtml(summary));
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

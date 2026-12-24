@@ -1,7 +1,7 @@
 // Extracted from ./ProformaProgressPanel.tsx
+import { formatNumber } from "@/lib/format";
 import { Layers3, PackageCheck, Scale } from "lucide-react";
 import { DataTable } from "@/components/ui/data-table";
-import { formatNumber } from "../shared/customerLoadingFormat";
 import type { FactoryContainerLoadingScanModel } from "./useFactoryContainerLoadingScanModel";
 
 export function LoadedBalesSummary({ model }: { model: FactoryContainerLoadingScanModel }) {
@@ -40,7 +40,7 @@ export function LoadedBalesSummary({ model }: { model: FactoryContainerLoadingSc
             header: model.tr("weight"),
             align: "end",
             className: "font-mono text-xs",
-            cell: (group) => `${formatNumber(group.totalWeight, 2)} ${model.tr("kgUnit")}`,
+            cell: (group) => `${formatNumber(group.totalWeight)} ${model.tr("kgUnit")}`,
           },
         ]}
         rows={model.orderedGroups}
@@ -70,7 +70,7 @@ export function OrderSummaryCard({ model }: { model: FactoryContainerLoadingScan
         <div className="rounded-xl border bg-muted/20 p-3 text-center">
           <Scale className="mx-auto mb-1.5 h-4 w-4 text-muted-foreground" />
           <div className="font-mono text-base font-semibold" data-testid="text-total-weight">
-            {formatNumber(model.totalWeight, 2)}
+            {formatNumber(model.totalWeight)}
           </div>
           <div className="text-[11px] uppercase tracking-wide text-muted-foreground">{model.tr("kgUnit")}</div>
         </div>

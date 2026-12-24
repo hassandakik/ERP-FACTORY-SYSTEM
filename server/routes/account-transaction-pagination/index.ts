@@ -4,7 +4,7 @@ import type { Express, NextFunction, Request, Response } from "express";
 import { and, eq, isNull } from "drizzle-orm";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { authorizeCompanyIdParam } from "../helpers/supplierBalanceHelpers";
 import { getCustomerByLedgerId } from "../../lib/factoryCustomerLedger";
 import { bankAccounts, customers, employees, fixedAssets, ledgerAccounts } from "@shared/schema";
@@ -27,7 +27,7 @@ export function registerAccountTransactionPaginationRoutes(app: Express): void {
         if (error instanceof ContinuousCursorError) {
           return res.status(400).json({ message: error.message, code: error.code });
         }
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     };
 

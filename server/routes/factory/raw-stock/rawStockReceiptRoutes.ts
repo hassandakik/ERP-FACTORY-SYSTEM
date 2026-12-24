@@ -1,4 +1,4 @@
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { withFactoryValuationEventTx } from "../../../services/factory/factoryStockValueEvents";
 import type { Express, Request, Response } from "express";
@@ -197,7 +197,7 @@ function registerRawStockReceiptCostRoutes(app: Express) {
         res.json({ deducted: deductKg, rowsUpdated: updates.length, adjCreated: adjDeductKg.gt(0) });
       } catch (error: unknown) {
         logger.error("Error deducting received kg:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

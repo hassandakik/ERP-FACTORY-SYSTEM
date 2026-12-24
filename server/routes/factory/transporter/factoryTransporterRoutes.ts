@@ -1,5 +1,5 @@
 import { parseId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -7,7 +7,10 @@ import { getOrCreateLedgerAccount } from "../helpers/_helpers";
 import { factoryTransporters, factoryTransporterTransactions, ledgerAccounts } from "@shared/schema";
 import { eq, and, asc, sql, isNull } from "drizzle-orm";
 import { z } from "zod";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
+import {
+  retireVouchersTx,
+  sessionRetirementActor,
+} from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { registerTransporterWriteRoutes, getCompanyId } from "./registerTransporterWriteRoutes";
 import { ledgerPostingLeafCondition } from "../../../services/accounting/postableLedgerAccountPolicy";
 import {
@@ -73,7 +76,7 @@ export function registerFactoryTransporterRoutes(app: Express) {
         }))
       );
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 
@@ -120,7 +123,7 @@ export function registerFactoryTransporterRoutes(app: Express) {
         outstanding: totalCharged - totalPaid,
       });
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 
@@ -156,7 +159,7 @@ export function registerFactoryTransporterRoutes(app: Express) {
 
         res.json(created);
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -202,7 +205,7 @@ export function registerFactoryTransporterRoutes(app: Express) {
 
         res.json({ ok: true });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -228,7 +231,7 @@ export function registerFactoryTransporterRoutes(app: Express) {
 
       res.json(accounts);
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 }

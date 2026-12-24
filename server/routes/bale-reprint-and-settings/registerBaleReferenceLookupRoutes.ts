@@ -1,6 +1,6 @@
 // Extracted from ./baleLookupRoutes.ts
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { eq, and, desc, sql } from "drizzle-orm";
 import { db } from "../../db";
@@ -79,7 +79,7 @@ export function registerBaleReferenceLookupRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Error looking up reference:", { error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -127,7 +127,7 @@ export function registerBaleReferenceLookupRoutes(app: Express) {
         res.json({ ...updated, scannedByName: scannedUser?.username || null });
       } catch (error: unknown) {
         logger.error("Error scanning label:", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -228,7 +228,7 @@ export function registerBaleReferenceLookupRoutes(app: Express) {
           return res.status(error.status).json({ message: error.message });
         }
         logger.error("Error deleting bale everywhere:", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

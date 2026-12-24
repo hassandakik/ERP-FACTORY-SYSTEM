@@ -1,6 +1,6 @@
 // Extracted from ./registerDashboardCashAccountRoutes.ts
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { requireAuth, requireNonPOS } from "../../auth";
@@ -56,7 +56,7 @@ export function registerDashboardPayableAccountRoutes(app: Express) {
 
         res.json({ success: true });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -84,7 +84,7 @@ export function registerDashboardPayableAccountRoutes(app: Express) {
         );
         res.json({ success: true });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -158,7 +158,7 @@ export function registerDashboardPayableAccountRoutes(app: Express) {
 
       res.json(enrichedAccounts.filter((a) => a !== null));
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -228,7 +228,7 @@ export function registerDashboardPayableAccountRoutes(app: Express) {
 
         res.json({ success: true });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

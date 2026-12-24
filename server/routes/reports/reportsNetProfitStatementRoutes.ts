@@ -8,7 +8,7 @@
  * startDate / endDate on the engine's date basis.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { readNetProfitStatement } from "./readNetProfitStatement";
 import { and, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import { db } from "../../db";
@@ -189,7 +189,7 @@ function drillDownHandler(
       _npsSetCache(cacheKey, result);
       res.json(result);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   };
 }

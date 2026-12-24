@@ -7,7 +7,7 @@ import { restoreRunAdvanceDeductionsTx } from "../../services/payroll/advanceDed
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { HttpError } from "../../lib/httpError";
 import { eq, and, isNull, sql } from "drizzle-orm";
 import { db } from "../../db";
@@ -39,7 +39,7 @@ export function registerPayrollRunLifecycleRoutes(app: Express) {
         await db.delete(erpPayrollRuns).where(eq(erpPayrollRuns.id, runId));
         res.json({ message: "Deleted" });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -170,7 +170,7 @@ export function registerPayrollRunLifecycleRoutes(app: Express) {
         runs: runDetails,
       });
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 }

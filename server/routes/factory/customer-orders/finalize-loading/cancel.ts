@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { getClientDate } from "../../../../lib/dateUtils";
 import { db, type DbTransaction } from "../../../../db";
@@ -200,7 +200,7 @@ export function registerOrderCancelRoutes(app: Express) {
         return res.json(orderAnswer(req.session, restored));
       } catch (error: unknown) {
         logger.error("Error restoring loading order:", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );

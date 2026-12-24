@@ -2,7 +2,7 @@ import type { Express, Request, Response } from "express";
 import { requireAuth } from "../../../../auth";
 import { getExportPriceVisibility } from "../../../../helpers/exportVisibility";
 import { contentDisposition } from "../../../../lib/contentDisposition";
-import { getErrorMessage, getErrorStack } from "../../../../lib/httpHandlers";
+import { getErrorMessage, getErrorStack, sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { parseId } from "../../../../lib/parseId";
 import {
@@ -59,7 +59,7 @@ async function exportInvoiceExcel(req: Request, res: Response) {
       error: getErrorMessage(error),
       stack: getErrorStack(error),
     });
-    if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
+    if (!res.headersSent) sendHttpError(res, error);
   }
 }
 

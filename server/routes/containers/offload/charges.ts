@@ -6,7 +6,7 @@
  */
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth, requireNonPOS } from "../../../auth";
@@ -101,7 +101,7 @@ export function registerContainerOffloadChargeRoutes(app: Express) {
       });
     } catch (err: unknown) {
       logger.error("[offload-charges]", { error: getErrorMessage(err) });
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 }

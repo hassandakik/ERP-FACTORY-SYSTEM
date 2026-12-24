@@ -1,3 +1,4 @@
+import { utcToday } from "../../lib/dateUtils";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { companies, glInventoryCutovers, inventory, ledgerAccounts, locations, stockItems } from "@shared/schema";
 
@@ -115,7 +116,7 @@ export async function planQuickAdjustmentCoreTx(
   options: { lock?: boolean } = {}
 ): Promise<QuickAdjustmentPlanResult> {
   const quantity = toDecimal(input.quantity);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = utcToday();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.businessDate) || input.businessDate !== today) {
     return { status: "blocked", code: "invalid_period" };
   }

@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { buildSafeFilename } from "../../../lib/contentDisposition";
 import { getClientDate } from "../../../lib/dateUtils";
@@ -126,7 +126,7 @@ export function registerShippingWhatsappPreviewRoutes(app: Express) {
         });
       } catch (error: unknown) {
         logger.error("Error building WhatsApp preview:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

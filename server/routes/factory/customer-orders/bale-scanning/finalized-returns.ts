@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../../../db";
 import { logger } from "../../../../lib/logger";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { closedPeriodErrorResponse } from "../../../../lib/closedPeriodError";
 import { toMoney } from "../../../../lib/money";
 import { validateRequest } from "../../../../lib/validateRequest";
@@ -284,7 +284,7 @@ export function registerFinalizedLoadingReturnRoutes(app: Express): void {
           const closed = closedPeriodErrorResponse(error);
           if (closed) return res.status(closed.status).json(closed.body);
           logger.error("Finalized customer loading return failed", { error });
-          return res.status(500).json({ message: getErrorMessage(error) });
+          return sendHttpError(res, error);
         };
         return reportReturnFailure();
       }

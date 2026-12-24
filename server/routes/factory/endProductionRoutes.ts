@@ -6,7 +6,7 @@
  */
 
 import type { Express, RequestHandler } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { db, pool } from "../../db";
 import { factoryProductionSessions, factorySettings } from "@shared/schema";
@@ -114,7 +114,7 @@ export function registerEndProductionRoutes(app: Express, requireAuth: RequestHa
         res.json(session ?? null);
       } catch (err: unknown) {
         logger.error("[endProduction] GET session error:", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -172,7 +172,7 @@ export function registerEndProductionRoutes(app: Express, requireAuth: RequestHa
         });
       } catch (err: unknown) {
         logger.error("[endProduction] POST end-production error:", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -208,7 +208,7 @@ export function registerEndProductionRoutes(app: Express, requireAuth: RequestHa
         res.json({ message: "Worker Matrix PDF sent to WhatsApp.", language, whatsapp: waResult });
       } catch (err: unknown) {
         logger.error("[endProduction] POST manual send error:", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

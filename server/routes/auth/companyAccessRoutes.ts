@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { storage } from "../../storage";
@@ -123,7 +123,7 @@ function registerCompanySelectionRoutes(app: Express) {
         user: await switchedUserPayload(req, userRole.role),
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

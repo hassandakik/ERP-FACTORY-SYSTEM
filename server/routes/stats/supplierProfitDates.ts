@@ -9,7 +9,7 @@
 import type { Express } from "express";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { supplierProfitOptions } from "../../services/reports/supplierProfitOptions";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requirePageAccess, requirePermission } from "../../lib/permissionMiddleware";
 
@@ -33,7 +33,7 @@ export function registerSupplierProfitOptionsRoute(app: Express) {
         return res.json(await supplierProfitOptions(companyId));
       } catch (error) {
         logger.error("Supplier profit options failed", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );

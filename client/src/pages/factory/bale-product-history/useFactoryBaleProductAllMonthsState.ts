@@ -88,8 +88,6 @@ export function useFactoryBaleProductAllMonthsState() {
   );
   const filteredData = columnRules.filteredRows;
 
-  const formatNumber = buildFormatNumber();
-
   const formatDateTime = (dateStr: string) => {
     const d = new Date(dateStr);
     const time = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
@@ -130,15 +128,7 @@ export function useFactoryBaleProductAllMonthsState() {
     sellingPricePerBale,
     filteredData,
     columnRules,
-    formatNumber,
     formatDateTime,
     handleWeightSuccess,
-  };
-}
-
-function buildFormatNumber() {
-  return (num: number) => {
-    if (num % 1 === 0) return num.toLocaleString();
-    return num.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 3 });
   };
 }

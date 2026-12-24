@@ -1,6 +1,6 @@
 import type { Express, Request, RequestHandler, Response } from "express";
 import { randomBytes, randomUUID } from "crypto";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { resultRows } from "../../lib/queryResult";
 import { generateAuthenticationOptions, verifyAuthenticationResponse } from "@simplewebauthn/server";
 import { isoBase64URL } from "@simplewebauthn/server/helpers";
@@ -93,7 +93,7 @@ export function registerPasskeyRoutes(app: Express) {
       `);
       res.json(rows.rows);
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -119,7 +119,7 @@ export function registerPasskeyRoutes(app: Express) {
         }
         res.json({ ok: true });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -193,7 +193,7 @@ function registerAuthenticationOptions(app: Express) {
         req.session.passkeyChallenge = options.challenge;
         res.json(options);
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -297,7 +297,7 @@ function registerPasskeyAuthentication(app: Express) {
         });
         res.json({ ...userWithoutPassword, currentRole: req.session.currentRole ?? null });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

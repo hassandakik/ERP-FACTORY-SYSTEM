@@ -1,7 +1,7 @@
 import { factoryOperationalLocationRefusal } from "../../../../services/factory/operationalLocationPolicy";
 import { logAudit } from "../../../helpers/auditHelpers";
 import { orderAuditIdentifier } from "./orderAuditIdentifier";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { parseOptionalId } from "../../../../lib/parseId";
 import type { Express, Request, Response } from "express";
@@ -144,7 +144,7 @@ function registerBaleLookupRoute(app: Express) {
       res.json(results);
     } catch (error: unknown) {
       logger.error("Error looking up bale:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

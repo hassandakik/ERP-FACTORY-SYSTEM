@@ -1,7 +1,7 @@
 // Extracted from ./rows.ts
 import { normalizeSearchText } from "@shared/searchNormalization";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db, pool } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -121,7 +121,7 @@ export function registerShippingContainerRowCrudRoutes(app: Express) {
       res.json(rows);
     } catch (error: unknown) {
       logger.error("Error fetching shipping container rows:", { error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

@@ -9,7 +9,7 @@ import { poImportBackfillInput } from "./purchaseOrderRouteSchemas";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { logger } from "../../lib/logger";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 /** The company's "PURCHASES" expense ledger account, created when it does not exist yet. */
 async function purchasesLedgerAccount(companyId: number) {
@@ -105,7 +105,7 @@ export function registerPoImportBackfillRoute(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Backfill error:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

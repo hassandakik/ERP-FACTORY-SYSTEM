@@ -1,3 +1,4 @@
+import { formatFixed } from "@/lib/format";
 import type { Dispatch, SetStateAction } from "react";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./FactoryFxAgentWalletCard.tsx to keep that module under the source-size cap.
@@ -5,11 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { confirmAction } from "@/components/ConfirmHost";
-import {
-  FactoryFxAgentWalletCardSection,
-  fmt,
-  useFactoryFxAgentWalletCardState,
-} from "./useFactoryFxAgentWalletCardState";
+import { FactoryFxAgentWalletCardSection, useFactoryFxAgentWalletCardState } from "./useFactoryFxAgentWalletCardState";
 import { FactoryFxAgentWalletForms } from "./FactoryFxAgentWalletForms";
 import { FactoryFxAgentConversionHistory } from "./FactoryFxAgentConversionHistory";
 import { voidAsync } from "@/lib/voidAsync";
@@ -84,7 +81,7 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
                     title: "Reset this unused FX wallet?",
                     description:
                       "It will be reset to the current posted ledger balance. Its activation date will become today. Existing vouchers are unchanged.",
-                    details: [{ label: "Ledger balance (USD)", value: fmt(active.ledgerBookUsd) }],
+                    details: [{ label: "Ledger balance (USD)", value: formatFixed(active.ledgerBookUsd) }],
                     confirmText: "Reset wallet",
                     tone: "warning",
                   })
@@ -132,9 +129,9 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
                 {w.wallet.accountName} <span className="text-muted-foreground">({w.wallet.accountCode})</span>
               </div>
               <div className="flex flex-wrap gap-4 text-sm font-mono">
-                <span>USD {fmt(w.state.usd)}</span>
-                <span>EUR {fmt(w.state.eur)}</span>
-                <span>≈ USD {w.currentUsd == null ? "Rate required" : fmt(w.currentUsd)}</span>
+                <span>USD {formatFixed(w.state.usd)}</span>
+                <span>EUR {formatFixed(w.state.eur)}</span>
+                <span>≈ USD {w.currentUsd == null ? "Rate required" : formatFixed(w.currentUsd)}</span>
                 {!w.synchronized && <span className="text-destructive">Ledger mismatch — blocked</span>}
               </div>
             </div>
@@ -160,9 +157,9 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
               >
                 <h4 className="font-semibold text-sm">USD ledger and FX wallet do not match</h4>
                 <p className="text-sm">
-                  Wallet USD book: <strong>USD {fmt(active.state.totalBookUsd)}</strong>. Posted account balance:{" "}
-                  <strong>USD {fmt(active.ledgerBookUsd)}</strong>. Difference:{" "}
-                  <strong>USD {fmt(active.bookDifferenceUsd)}</strong>.
+                  Wallet USD book: <strong>USD {formatFixed(active.state.totalBookUsd)}</strong>. Posted account
+                  balance: <strong>USD {formatFixed(active.ledgerBookUsd)}</strong>. Difference:{" "}
+                  <strong>USD {formatFixed(active.bookDifferenceUsd)}</strong>.
                 </p>
                 {renderButton()}
               </section>
@@ -247,8 +244,8 @@ function renderWalletSelector(
       )}
       {!!active && (
         <p className="text-xs text-muted-foreground">
-          EUR available: {fmt(active.state.eur)}. Historical USD basis: {fmt(active.state.eurBookUsd)}. Settings EUR
-          rate: {active.currentRateUsdPerEur || "Not set"}.
+          EUR available: {formatFixed(active.state.eur)}. Historical USD basis: {formatFixed(active.state.eurBookUsd)}.
+          Settings EUR rate: {active.currentRateUsdPerEur || "Not set"}.
         </p>
       )}
     </section>

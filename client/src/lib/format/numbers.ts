@@ -70,3 +70,29 @@ export function formatPercent(value: NumericInput, options: NumberFormatOptions 
   const { language } = resolveFormatSettings(options);
   return language === "fr" ? `${formatted}\u202f%` : `${formatted}%`;
 }
+
+/** A number that always shows the same decimals: `formatFixed(1234.5)` → "1,234.50"; blank → "0.00". */
+export function formatFixed(value: NumericInput, decimals = 2): string {
+  const digits = { minimumFractionDigits: decimals, maximumFractionDigits: decimals };
+  return formatNumber(numericValue(value) ?? 0, digits);
+}
+
+/**
+ * Quantity or weight with thousands separators and up to `maxDecimals` decimals.
+ * Pass `minDecimals` when a report needs to keep its fixed scale. Plain decimal
+ * strings already at the requested scale keep their exact digits.
+ */
+export function formatQuantity(value: number | string | null | undefined, maxDecimals = 3, minDecimals = 0): string {
+  const digits = { minimumFractionDigits: minDecimals, maximumFractionDigits: maxDecimals };
+  if (typeof value !== "string") return formatNumber(value, digits);
+  const text = value.trim();
+  const exact = /^-?\d+(?:\.(\d+))?$/.exec(text);
+  const numeric =
+    exact && (exact[1]?.length ?? 0) <= maxDecimals ? (exact[0] as Intl.StringNumericLiteral) : Number.parseFloat(text);
+  return formatNumber(numeric, digits);
+}
+
+/** A weight with its unit: `formatKg(12.34, 1)` → "12.3 kg"; blank or zero → "0 kg". */
+export function formatKg(value: number | string | null | undefined, maxDecimals = 1, minDecimals = 0): string {
+  return `${formatQuantity(value, maxDecimals, minDecimals)} kg`;
+}

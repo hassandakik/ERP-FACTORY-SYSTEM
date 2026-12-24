@@ -1,7 +1,7 @@
 // Extracted from ./balesReportRoutes.ts to keep that module under the source-size cap.
 import { normalizeSearchText } from "@shared/searchNormalization";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
 import { db } from "../../../db";
@@ -36,7 +36,7 @@ export function registerBaleDailySummaryAndHistoryRoutes(app: Express) {
 
       res.json(resultRows(rows));
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -219,7 +219,7 @@ export function registerBaleDailySummaryAndHistoryRoutes(app: Express) {
       res.json(buildPaginatedResponse(dataResult.rows, total, totalBales, totalWeight));
     } catch (error: unknown) {
       logger.error("Error fetching stock entry history:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

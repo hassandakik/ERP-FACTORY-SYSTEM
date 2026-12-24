@@ -9,6 +9,7 @@
  * read them instead, so nothing is counted twice. A report dated before the
  * cut-over keeps the computed figures.
  */
+import { utcToday } from "../../../lib/dateUtils";
 import { db, type DatabaseOrTransaction } from "../../../db";
 import { isPerpetualInventoryActive } from "./cutover";
 
@@ -18,5 +19,5 @@ export async function ledgerCarriesStock(
   asOf?: string | null,
   executor: DatabaseOrTransaction = db
 ): Promise<boolean> {
-  return isPerpetualInventoryActive(executor, companyId, asOf || new Date().toISOString().slice(0, 10));
+  return isPerpetualInventoryActive(executor, companyId, asOf || utcToday());
 }

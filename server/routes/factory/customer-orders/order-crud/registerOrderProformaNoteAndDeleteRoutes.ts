@@ -2,7 +2,7 @@ import { releaseDeletedOrderBales } from "../../../../services/factory/factorySt
 // Extracted from ./registerOrderAgentDateAndContainerRoutes.ts
 import { logAudit } from "../../../helpers/auditHelpers";
 import { orderAuditIdentifier } from "./orderAuditIdentifier";
-import { getErrorMessage, HttpError, sendHttpError } from "../../../../lib/httpHandlers";
+import { HttpError, sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../../db";
@@ -69,7 +69,7 @@ export function registerOrderProformaNoteAndDeleteRoutes(app: Express) {
           return res.status(error.status).json(error.details ?? { message: error.message });
         }
         logger.error("Error linking proforma to loading:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -121,7 +121,7 @@ export function registerOrderProformaNoteAndDeleteRoutes(app: Express) {
         res.json(orderAnswer(req.session, { success: true, order: updated }));
       } catch (error: unknown) {
         logger.error("Error updating loading note:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

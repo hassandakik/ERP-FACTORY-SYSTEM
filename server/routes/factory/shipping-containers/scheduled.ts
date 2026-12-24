@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { factoryScheduledContainers, insertFactoryScheduledContainerSchema } from "@shared/schema";
@@ -30,7 +30,7 @@ export function registerScheduledContainerRoutes(app: Express) {
         .orderBy(desc(factoryScheduledContainers.date));
       res.json(rows);
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 
@@ -48,7 +48,7 @@ export function registerScheduledContainerRoutes(app: Express) {
         const [row] = await db.insert(factoryScheduledContainers).values(parsed.data).returning();
         res.json(row);
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -118,7 +118,7 @@ export function registerScheduledContainerRoutes(app: Express) {
         if (!row) return res.status(404).json({ message: "Not found" });
         res.json(row);
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -137,7 +137,7 @@ export function registerScheduledContainerRoutes(app: Express) {
           .where(and(eq(factoryScheduledContainers.id, id), eq(factoryScheduledContainers.companyId, companyId)));
         res.json({ ok: true });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );

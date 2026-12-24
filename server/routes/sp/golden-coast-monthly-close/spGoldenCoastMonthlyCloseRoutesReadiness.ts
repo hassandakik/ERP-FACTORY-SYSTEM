@@ -6,7 +6,7 @@ import { accountingPostingRequests, spProfitSplits, vouchers } from "@shared/sch
 import { getLatestSpProfitCorrection, isDeveloperForProfitCorrection } from "../shared/spProfitManualCorrections";
 import { db } from "../../../db";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { resultRows } from "../../../lib/queryResult";
 import { PostingValidationError } from "../../../services/accounting/centralPostingEngine";
@@ -197,6 +197,6 @@ export async function readiness(req: Request, res: Response): Promise<void> {
   } catch (error: unknown) {
     logger.error("Golden Coast Phase 11 readiness failed", { error });
     if (respondKnownError(res, error)) return;
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }

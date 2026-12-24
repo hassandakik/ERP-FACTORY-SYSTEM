@@ -1,6 +1,6 @@
 // Extracted from ./creditSalesImportRoutes.ts to keep that module under the source-size cap.
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { PosZmwRateError } from "../../services/pos/posZmwRatePolicy";
 import { logger } from "../../lib/logger";
 import { and, eq } from "drizzle-orm";
@@ -268,7 +268,7 @@ export function registerCreditSalesImportCommitRoutes(app: Express) {
           return res.status(400).json({ code: "IMPORT_EXCHANGE_RATE_INVALID", message: error.message });
         }
         logger.error("Credit Sales Import error:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

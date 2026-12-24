@@ -1,4 +1,5 @@
 // Extracted from ./smartTransferHistoryAnalysis.ts to keep that module under the source-size cap.
+import { utcToday } from "../../lib/dateUtils";
 import { and, desc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import { db } from "../../db";
 import {
@@ -43,7 +44,7 @@ export async function loadRecentMultiSourceTransferHistory(
 ) {
   const uniqueSourceIds = validatedSourceIds(companyId, sourceLocationIds, destinationLocationId);
 
-  const asOfDate = options.asOfDate ?? new Date().toISOString().slice(0, 10);
+  const asOfDate = options.asOfDate ?? utcToday();
   assertIsoDate(asOfDate, "asOfDate");
 
   const requestedLocationIds = [...uniqueSourceIds, destinationLocationId];

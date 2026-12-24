@@ -3,12 +3,12 @@
  * proforma is reusable and never becomes a carryover cap, but the review still
  * shows how this loading compares with the proforma quantities.
  */
+import { formatNumber } from "@/lib/format";
 import { AlertTriangle, CheckCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatNumber } from "../shared/customerLoadingFormat";
 import type { FactoryContainerLoadingScanModel } from "./useFactoryContainerLoadingScanModel";
 
 function ReviewTable({ model }: { model: FactoryContainerLoadingScanModel }) {
@@ -135,7 +135,7 @@ function ReviewTotals({ model }: { model: FactoryContainerLoadingScanModel }) {
         )}
       </div>
       <span className="text-muted-foreground">
-        {bales.length} {model.tr("balesLower")} · {formatNumber(totalWeight, 2)} {model.tr("kgUnit")}
+        {bales.length} {model.tr("balesLower")} · {formatNumber(totalWeight)} {model.tr("kgUnit")}
       </span>
     </div>
   );
@@ -176,7 +176,7 @@ export function FinalizeLoadingDialog({ model }: { model: FactoryContainerLoadin
                 <div className="flex items-center justify-between gap-2">
                   <span>{model.tr("totalWeight")}</span>
                   <span className="font-mono font-semibold" data-testid="text-dialog-total-weight">
-                    {formatNumber(totalWeight, 2)} {model.tr("kgUnit")}
+                    {formatNumber(totalWeight)} {model.tr("kgUnit")}
                   </span>
                 </div>
               </div>

@@ -6,7 +6,7 @@ import { syncContainerTotals } from "./syncContainerTotals";
  * first-match, so that order is behaviour.
  */
 import type { Express, Request } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import {
   assertLegacyPurchasingRepairAllowed,
@@ -203,7 +203,7 @@ export function registerContainerCostingRoutes(app: Express) {
         if (error instanceof PropertiesPurchasingRequired)
           return res.status(409).json({ code: error.code, message: error.message });
         logger.error("[SyncAll] Fatal error:", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logAudit } from "../../helpers/auditHelpers";
 import { isPerpetualInventoryActive } from "../../../services/accounting/perpetualInventory/cutover";
 import { logger } from "../../../lib/logger";
@@ -238,7 +238,7 @@ export function registerFactoryMixBatchConsumeRoutes(app: Express) {
           return res.status(error.statusCode).json({ code: error.code, message: error.message });
         }
         logger.error("Error consuming mix batches:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -274,7 +274,7 @@ export function registerFactoryMixBatchConsumeRoutes(app: Express) {
       res.json(rows);
     } catch (error: unknown) {
       logger.error("Error fetching supplier mix batch history:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }
