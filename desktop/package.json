@@ -23,7 +23,8 @@
     "test:print-agent": "node --test print-agent/*.test.cjs",
     "keys:print-agent": "node print-agent/sign-release.cjs init",
     "release:print-agent": "node print-agent/sign-release.cjs release",
-    "publish:print-agent": "node print-agent/publish.cjs"
+    "publish:print-agent": "node print-agent/publish.cjs",
+    "pinned:print-agent": "node print-agent/build-pinned.cjs"
   },
   "dependencies": {},
   "devDependencies": {

@@ -3,7 +3,7 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const { URL } = require("node:url");
-const VERSION = "1.0.1";
+const VERSION = "1.0.2";
 const MM = Object.freeze({
   A4: [210, 297],
   A5: [148, 210],

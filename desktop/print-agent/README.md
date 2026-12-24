@@ -17,7 +17,7 @@ npm run test:print-agent
 npm run build:print-agent
 ```
 
-The free test installer is `desktop/dist-print-agent-test/HMD-Print-Agent-TEST-1.0.1.exe`.
+The free test installer is `desktop/dist-print-agent-test/HMD-Print-Agent-TEST-1.0.2.exe`.
 Windows may show an unknown publisher. Follow your Windows security policy.
 The test build has no publisher key and never downloads updates. Install a
 keyed build manually to join the update channel. Both use the same workstation
@@ -88,43 +88,51 @@ No setup printer selections are applied to ERP.
   operation. Connector non-tool exclusion: workstation setup/printing is
   device-bound UI, not suitable for a remote HMD AI action.
 
-## Signed updates (administrator release process)
+## Owner-controlled release channel
 
-Run from desktop on a trusted release machine. Choose a new directory outside
-the repository under a restricted Windows account. Create the Ed25519 key pair
-once and keep a secure offline backup. Never distribute private.pem or mount
-the key directory on the server.
+The dedicated static site at https://hmd-print-agent-updates.onrender.com/
+publishes only the output of desktop/agent-feed/build.cjs. Deploy manually from
+the feature branch with auto-deploy off. With no manifest, status.json says
+inactive and there is no installable update. Do not deploy the ERP or change
+its live configuration to release an agent. Verify the free workspace limits
+before publication. A full update downloads approximately 116 MiB per PC.
 
-```powershell
-npm run keys:print-agent -- "$HOME\HMD-Release-Keys"
-npm run release:print-agent -- "$HOME\HMD-Release-Keys"
-```
+1. The owner opens HMD-Signing-Setup.html locally in Edge or Chrome and
+   completes steps 1 and 2 once. Keep the encrypted private JSON and its
+   password offline and separate. No private file or password should be
+   uploaded, checked in, placed on Render or copied to employee PCs.
+   Share only HMD-PUBLIC.pem with the builder. Check its SHA-256 fingerprint
+   against the tool output. The fingerprint covers the DER public key.
+2. From desktop run `npm ci`, `npm run test:print-agent` and
+   `npm run pinned:print-agent -- PATH_TO_HMD_PUBLIC_PEM` on the build machine.
+   Build the initial version 1.0.2 then repeat for version 1.0.3 with the same
+   public key. VERSION in print-agent/service.cjs is the version source.
+   Use distinct version numbers for all subsequent releases. Verify the
+   embedded key, installer name, SHA-256 and version for each build.
+3. The initial pinned installer must be installed manually. The older
+   TEST builds have no trust anchor. The owner verifies the 1.0.3 installer
+   hash through a trusted channel. In the local HTML tool unlock the existing
+   key in step 2, select the exact 1.0.3 EXE in step 3, enter the hash and
+   sign. Only manifest.json needs to go back to the publisher.
+4. From desktop run
+   `node print-agent/stage-feed.cjs EXE MANIFEST TRUSTED_PUBLIC_PEM NEW_FOLDER 1.0.2`.
+   Replace 1.0.2 with the currently installed release when promoting later
+   versions. Copy the new folder's manifest.json, publisher-public.pem and
+   installer directory to agent-feed, replacing all previous parts. Never
+   include other files or use a staging folder containing signing material.
+   Validate by running `node build.cjs` in agent-feed and check the rebuilt
+   EXE hash. Publish the reviewed commit manually. Check the live status,
+   signature and full downloaded hash before connecting pilot PCs.
+5. With printing idle, use the tray's Check for updates. Confirm that
+   Windows restarts the agent and displays 1.0.3 at /setup. Confirm that
+   printer mappings and pairing survive. An unsuccessful install with the
+   same version pair blocks automatic repeat launches. Inspect Windows logs
+   and reinstall the verified version manually if necessary.
 
-For subsequent releases bump VERSION in print-agent/service.cjs and run only
-the release command after testing. The build embeds the public key, signs
-manifest.json for the final EXE and verifies its signature. This is free and
-does not provide Windows Authenticode trust. If a Windows signing certificate
-is configured later, set HMD_REQUIRE_AUTHENTICODE=1 to fail unsigned builds.
-
-Deploy the branch's server code before enabling the channel. Set
-HMD_PRINT_AGENT_RELEASE_DIR to the absolute path of a dedicated persistent
-release folder readable by the server. Copy only the versioned EXE from
-dist-print-agent, verify its hash, then atomically replace manifest.json last.
-To verify the manifest and promote both files on a mounted folder, run
-`npm run publish:print-agent -- dist-print-agent MOUNTED_FOLDER TRUSTED_PUBLIC_PEM`
-from desktop. Supply a separately trusted public key. The command checks
-both signature and SHA-256, rejects stale versions, stages in the destination,
-then renames the manifest last. After an interrupted publish, inspect the
-.publishing directory and ensure no publisher is active before clearing it.
-Keep prior installers available and never overwrite an existing version.
-The public path is https://hmdinternationalgroup.com/downloads/hmd-print-agent/
-and must support direct HTTPS GET without redirects or a login. No release
-folder configured means the route returns 404. The build never publishes.
-
-Install the initial keyed EXE manually on a pilot workstation. Verify a newer
-signed version on Windows before wider rollout. The tray checks at startup
-and every six hours, and attempts the verified installer only while idle.
-A lost signing key requires manually installing a new keyed build.
+Update signing is independent of Windows Authenticode. This free path still
+shows an unknown Windows publisher. Follow Windows security policy. Never
+disable Windows security to run the agent. If the private key is lost, a new
+key requires a manual install. Do not rotate the public key silently.
 
 ## Acceptance checklist (physical workstation)
 

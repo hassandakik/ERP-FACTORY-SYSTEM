@@ -11,11 +11,13 @@ if (!fs.existsSync('manifest.json')) {
   write('status.json',JSON.stringify({product:'HMD Print Agent',channel:'inactive'}));
 } else {
   const manifest=JSON.parse(fs.readFileSync('manifest.json','utf8'));
-  const key=crypto.createPublicKey(fs.readFileSync('publisher-public.pem'));
+  const pem=fs.readFileSync('publisher-public.pem','utf8').trim();
+  if(!/^-----BEGIN PUBLIC KEY-----\s+[A-Za-z0-9+/=]+\s+-----END PUBLIC KEY-----$/.test(pem)) throw Error('Expected a public key only');
+  const key=crypto.createPublicKey(pem);
   const {version,url,sha256,signature}=manifest;
   if (key.asymmetricKeyType!=='ed25519'||!/^\d+\.\d+\.\d+$/.test(version)||!/^[a-f0-9]{64}$/.test(sha256)) throw Error('Invalid release metadata');
   const name='HMD-Print-Agent-'+version+'.exe';
-  if (!process.env.RENDER_EXTERNAL_HOSTNAME||url!=='https://'+process.env.RENDER_EXTERNAL_HOSTNAME+'/'+name) throw Error('Different publication origin');
+  if (url!=='https://hmd-print-agent-updates.onrender.com/'+name) throw Error('Different publication origin');
   if (!crypto.verify(null,Buffer.from([version,url,sha256,''].join('\n')),key,Buffer.from(signature,'base64'))) throw Error('Invalid publisher signature');
   const chunks=fs.readdirSync('installer').filter(n=>/^part-\d{4}$/.test(n)).sort();
   const data=Buffer.concat(chunks.map(n=>fs.readFileSync(path.join('installer',n))));

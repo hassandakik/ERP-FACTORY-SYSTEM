@@ -3,7 +3,7 @@ const fs=require('node:fs/promises');
 const path=require('node:path');
 const {spawn}=require('node:child_process');
 const {VERSION}=require('./service.cjs');
-const ROOT='https://hmdinternationalgroup.com/downloads/hmd-print-agent/';
+const ROOT='https://hmd-print-agent-updates.onrender.com/';
 const semver=/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const newer=(a,b)=>{if(!semver.test(a)||!semver.test(b)||![...a.split('.'),...b.split('.')].every(n=>Number.isSafeInteger(Number(n))))return false;const aa=a.split('.').map(Number),bb=b.split('.').map(Number);for(let i=0;i<3;i++)if(aa[i]!==bb[i])return aa[i]>bb[i];return false;};
 const canonical=m=>[m.version,m.url,m.sha256].join('\n')+'\n';
@@ -32,6 +32,16 @@ function createUpdater({publicKey,dir,isIdle,beginUpdate=()=>isIdle(),cancelUpda
         return false;
       }
       const m=verifyManifest(manifest,publicKey);
+      const receipt=path.join(dir,'handoff.json');
+      let last;
+      try { last=JSON.parse(await fs.readFile(receipt,'utf8')); }
+      catch(e) { if(e.code!=='ENOENT')throw e; }
+      if(last && last.to===m.version && last.from===VERSION)
+        throw Error('The previous update did not finish. Check Windows installation before retrying manually.');
+      if(staged && staged.m.sha256===m.sha256 && staged.m.version===m.version){
+        const previous=await fs.readFile(staged.file).catch(()=>null);
+        if(previous && crypto.createHash('sha256').update(previous).digest('hex')===m.sha256)return true;
+      }
       const bytes=await boundedDownload(m.url,200*1024*1024,fetcher);
       if(crypto.createHash('sha256').update(bytes).digest('hex')!==m.sha256)throw Error('Update content hash mismatch.');
       await fs.mkdir(dir,{recursive:true});
@@ -52,12 +62,14 @@ function createUpdater({publicKey,dir,isIdle,beginUpdate=()=>isIdle(),cancelUpda
     const {file,m}=staged;verifyManifest(m,publicKey);
     const bytes=await fs.readFile(file);
     if(crypto.createHash('sha256').update(bytes).digest('hex')!==m.sha256)throw Error('Staged update was modified.');
+    const receipt=path.join(dir,'handoff.json');
     if(!beginUpdate())return false;
     try {
-    const child=launch(file,['/S'],{detached:true,stdio:'ignore',windowsHide:true});
+    await fs.writeFile(receipt,JSON.stringify({from:VERSION,to:m.version,at:new Date().toISOString()}),{mode:0o600});
+    const child=launch(file,['/S','--updated','--force-run'],{detached:true,stdio:'ignore',windowsHide:true});
     await new Promise((resolve,reject)=>{child.once('spawn',resolve);child.once('error',reject);});
     child.unref();staged=null;quit();return true;
-    } catch(e) { cancelUpdate(); throw e; }
+    } catch(e) { cancelUpdate(); await fs.rm(receipt,{force:true}); throw e; }
     } finally { applying=false; }
   }
   return {check,apply};

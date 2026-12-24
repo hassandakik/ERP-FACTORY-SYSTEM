@@ -2,7 +2,10 @@ const { VERSION } = require('./service.cjs');
 const release = process.env.HMD_RELEASE === '1';
 let publisherKey;
 if (release) {
-  const key = require('node:crypto').createPublicKey(require('node:fs').readFileSync(process.env.HMD_PUBLIC_KEY));
+  const pem = require('node:fs').readFileSync(process.env.HMD_PUBLIC_KEY,'utf8').trim();
+  if (!/^-----BEGIN PUBLIC KEY-----\s+[A-Za-z0-9+/=]+\s+-----END PUBLIC KEY-----$/.test(pem))
+    throw Error('Provide only the exported HMD-PUBLIC.pem file.');
+  const key = require('node:crypto').createPublicKey(pem);
   if (key.asymmetricKeyType !== 'ed25519') throw Error('Expected an Ed25519 publisher key.');
   publisherKey = key.export({ type: 'spki', format: 'pem' });
 }
