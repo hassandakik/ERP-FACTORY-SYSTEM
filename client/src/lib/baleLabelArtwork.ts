@@ -19,15 +19,22 @@ function artworkKey(source: string, mode: string): string | undefined {
   if (source.startsWith("data:image/")) return mode + ":" + source;
   try {
     const url = new URL(source, window.location.href);
-    if (url.origin === window.location.origin && /^\/labels\/hmd-[^/]+\.jpg$/.test(url.pathname) &&
-        /^\d+$/.test(url.searchParams.get("t") ?? "") &&
-        url.searchParams.get("c") === String(scope.companyId) && scope.companyId !== null) return mode + ":" + url.href;
-  } catch { /* An unversioned or malformed URL is not cacheable. */ }
+    if (
+      url.origin === window.location.origin &&
+      /^\/labels\/hmd-[^/]+\.jpg$/.test(url.pathname) &&
+      /^\d+$/.test(url.searchParams.get("t") ?? "") &&
+      url.searchParams.get("c") === String(scope.companyId) &&
+      scope.companyId !== null
+    )
+      return mode + ":" + url.href;
+  } catch {
+    /* An unversioned or malformed URL is not cacheable. */
+  }
 }
 export function getCachedLabelArtwork(source: string, mode: string): string | undefined {
   const key = artworkKey(source, mode);
-  if (!key || !artworkCache.has(key)) return;
-  const value = artworkCache.get(key)!;
+  const value = key ? artworkCache.get(key) : undefined;
+  if (!key || value === undefined) return;
   artworkCache.delete(key);
   artworkCache.set(key, value);
   return value;
@@ -35,8 +42,9 @@ export function getCachedLabelArtwork(source: string, mode: string): string | un
 export function cacheLabelArtwork(source: string, mode: string, value: string): void {
   const key = artworkKey(source, mode);
   if (!key || key.length + value.length > ARTWORK_CACHE_MAX_CHARS) return;
-  if (artworkCache.has(key)) {
-    cachedChars -= key.length + artworkCache.get(key)!.length;
+  const previous = artworkCache.get(key);
+  if (previous !== undefined) {
+    cachedChars -= key.length + previous.length;
     artworkCache.delete(key);
   }
   artworkCache.set(key, value);
@@ -44,7 +52,7 @@ export function cacheLabelArtwork(source: string, mode: string, value: string): 
   while (artworkCache.size > ARTWORK_CACHE_MAX_ENTRIES || cachedChars > ARTWORK_CACHE_MAX_CHARS) {
     const oldest = artworkCache.keys().next().value;
     if (oldest === undefined) break;
-    cachedChars -= oldest.length + artworkCache.get(oldest)!.length;
+    cachedChars -= oldest.length + (artworkCache.get(oldest)?.length ?? 0);
     artworkCache.delete(oldest);
   }
 }
@@ -56,7 +64,7 @@ export function cacheLabelArtwork(source: string, mode: string, value: string): 
 export function monochromeBaleLogo(pixels: ImageData): void {
   const histogram = new Uint32Array(256);
   const data = pixels.data;
-  const luminance = (i: number) => Math.round(.299 * data[i] + .587 * data[i + 1] + .114 * data[i + 2]);
+  const luminance = (i: number) => Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
   let count = 0;
   let total = 0;
   let transparent = false;
@@ -131,7 +139,10 @@ export function trimBaleLabelArtwork(doc: Document): void {
       const image = ctx.getImageData(0, 0, width, height);
       const { data } = image;
       const blank = (i: number) => data[i + 3] < 16 || (data[i] >= 244 && data[i + 1] >= 244 && data[i + 2] >= 244);
-      let left = width, right = -1, top = height, bottom = -1;
+      let left = width,
+        right = -1,
+        top = height,
+        bottom = -1;
       for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
           if (!blank((y * width + x) * 4)) {
@@ -142,9 +153,10 @@ export function trimBaleLabelArtwork(doc: Document): void {
           }
         }
       }
-      const inkWidth = right - left + 1, inkHeight = bottom - top + 1;
+      const inkWidth = right - left + 1,
+        inkHeight = bottom - top + 1;
       // Only trim a clearly padded image, not a tightly framed logo.
-      if (inkWidth < 12 || inkHeight < 12 || (inkWidth > width * .85 && inkHeight > height * .85)) {
+      if (inkWidth < 12 || inkHeight < 12 || (inkWidth > width * 0.85 && inkHeight > height * 0.85)) {
         if (monochrome) {
           monochromeBaleLogo(image);
           ctx.putImageData(image, 0, 0);
@@ -156,7 +168,7 @@ export function trimBaleLabelArtwork(doc: Document): void {
         }
         continue;
       }
-      const pad = Math.max(1, Math.ceil(Math.max(inkWidth, inkHeight) * .025));
+      const pad = Math.max(1, Math.ceil(Math.max(inkWidth, inkHeight) * 0.025));
       left = Math.max(0, left - pad);
       right = Math.min(width - 1, right + pad);
       top = Math.max(0, top - pad);
@@ -170,10 +182,12 @@ export function trimBaleLabelArtwork(doc: Document): void {
       // Clear only the exterior near-white background connected to the outer
       // border; keep white details enclosed inside the logo itself.
       const pixels = output.getImageData(0, 0, cropped.width, cropped.height);
-      const w = cropped.width, h = cropped.height;
+      const w = cropped.width,
+        h = cropped.height;
       const visited = new Uint8Array(w * h);
       const queue = new Int32Array(w * h);
-      let read = 0, write = 0;
+      let read = 0,
+        write = 0;
       const visit = (index: number) => {
         if (visited[index]) return;
         visited[index] = 1;
@@ -194,7 +208,8 @@ export function trimBaleLabelArtwork(doc: Document): void {
       }
       while (read < write) {
         const index = queue[read++];
-        const x = index % w, y = Math.floor(index / w);
+        const x = index % w,
+          y = Math.floor(index / w);
         if (x > 0) visit(index - 1);
         if (x + 1 < w) visit(index + 1);
         if (y > 0) visit(index - w);
