@@ -11,6 +11,7 @@ import { buildErpVoucherEntries, type ErpVoucherLine } from "../accounting/erp-v
 import { writeStockChargeValueMovementTx } from "./stock-transfer-charges/chargeCorrectionEffects";
 import { readChargeSnapshot } from "./stockTransferChargeLifecycleState";
 import { getOrCreateInventoryControlAccount } from "../accounting/inventoryControlAccount";
+import { replaceVoucherEntriesTx } from "../accounting/replaceVoucherEntriesTx";
 
 export interface StockTransferChargeInput {
   description: string;
@@ -277,7 +278,6 @@ export async function syncTransferEntries(
     if (transfer.chargeVoucherId !== voucher.id) throw invalidCharge("Charge linkage changed.");
     await tx.execute(sql`UPDATE stock_transfer_vouchers SET charge_lifecycle=charge_lifecycle ||
       jsonb_build_object('suspending',pg_current_xact_id()::text) WHERE id=${transferId}`);
-    await tx.delete(voucherEntries).where(eq(voucherEntries.voucherId, voucher.id));
   } else {
     const [other] = await tx
       .select({ id: voucherEntries.id })
@@ -287,8 +287,7 @@ export async function syncTransferEntries(
     if (other) throw invalidCharge("Review existing transfer accounting entries before adding costs.");
   }
   const entries = lines.length ? buildErpVoucherEntries(lines) : [];
-  if (entries.length)
-    await tx.insert(voucherEntries).values(entries.map((entry) => ({ ...entry, voucherId: voucher.id })));
+  await replaceVoucherEntriesTx(tx, voucher.id, entries);
   const extra = entries.reduce((sum, row) => sum.plus(toMoney(row.debitAmount)), new MoneyDecimal(0));
   await tx
     .update(vouchers)

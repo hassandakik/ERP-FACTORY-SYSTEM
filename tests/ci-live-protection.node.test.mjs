@@ -29,7 +29,7 @@ test("the current repository policy is satisfied by strict active rules containi
 });
 
 test("the main ruleset draft requires every policy context and keeps release recovery able to push", () => {
-  const draft = JSON.parse(readFileSync(new URL("../config/main-ruleset-draft.json", import.meta.url), "utf8"));
+  const draft = JSON.parse(readFileSync(new URL("../docs/security/main-ruleset-draft.json", import.meta.url), "utf8"));
   assert.deepEqual(validateLiveProtection(draft.rules, policy), []);
   const types = draft.rules.map((rule) => rule.type);
   for (const type of ["pull_request", "required_status_checks", "non_fast_forward", "deletion"]) {

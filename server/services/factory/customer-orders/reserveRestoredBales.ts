@@ -1,13 +1,14 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { customerOrderBales, customerOrders, factoryBales } from "@shared/schema";
 import type { DbTransaction } from "../../../db";
 import { HttpError } from "../../../lib/httpError";
+import { transitionFactoryBalesTx } from "../factoryStockState";
 import { findBaleOnAnotherOrder } from "./baleOnAnotherOrder";
 
 /** Take a restored loading's bales back, unless another order took one of them while this one was cancelled. */
 export async function reserveRestoredBalesTx(tx: DbTransaction, orderId: number): Promise<void> {
   const [order] = await tx
-    .select({ status: customerOrders.status })
+    .select({ status: customerOrders.status, companyId: customerOrders.companyId })
     .from(customerOrders)
     .where(eq(customerOrders.id, orderId))
     .for("update");
@@ -29,8 +30,10 @@ export async function reserveRestoredBalesTx(tx: DbTransaction, orderId: number)
     throw new HttpError(409, `Cannot restore: bale ${bale} is already on order #${taken.orderId}`);
   }
 
-  await tx
-    .update(factoryBales)
-    .set({ status: "RESERVED_FOR_ORDER", updatedAt: new Date() })
-    .where(and(inArray(factoryBales.id, baleIds), eq(factoryBales.status, "IN_STOCK")));
+  await transitionFactoryBalesTx(tx, {
+    companyId: order.companyId,
+    baleIds,
+    fromStatuses: ["IN_STOCK"],
+    toStatus: "RESERVED_FOR_ORDER",
+  });
 }
