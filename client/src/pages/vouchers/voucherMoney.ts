@@ -88,6 +88,11 @@ export function draftInCurrency<T extends object>(draft: T, currency: string): O
   return { ...values, entries: values.entries.map((entry) => ({ ...entry, amount: "" })) };
 }
 
+/** What a stored draft holds for the form, or null when nothing usable was stored. */
+export function draftData(data: unknown, currency: string): object | null {
+  return typeof data === "object" && data !== null ? draftInCurrency(data, currency) : null;
+}
+
 /** The export cell naming the currency of the amounts; dollar vouchers have none. */
 export function currencyCell(currency: string): { Currency?: string } {
   return currency === "USD" ? {} : { Currency: currency };

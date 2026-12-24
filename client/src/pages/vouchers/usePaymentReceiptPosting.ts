@@ -17,6 +17,21 @@ import type { PaymentReceiptForm } from "./usePaymentReceiptForm";
 import type { PaymentReceiptEditor } from "./paymentReceiptEditorTypes";
 import type { VoucherWorkspaceShell } from "./useVoucherWorkspaceShell";
 
+/** Print and export: a wallet payment in its payout currency, any other voucher in the one it posts in. */
+function paperOutput(
+  f: PaymentReceiptForm,
+  activeTab: string,
+  toast: typeof showToast,
+  payout: "EUR" | "USD" | null
+): Pick<PaymentReceiptEditor["output"], "formatAmount" | "exportVoucher"> {
+  const money = payout ? walletMoney(payout) : voucherMoney(f.postingCurrency, f.postingRate);
+  return {
+    formatAmount: money.format,
+    exportVoucher: (detailed) =>
+      void exportVoucherHelper({ formData: f.form.getValues(), activeTab, toast, detailed, currency: money.currency }),
+  };
+}
+
 export interface PaymentReceiptPostingInput {
   shell: VoucherWorkspaceShell;
   form: PaymentReceiptForm;
@@ -133,9 +148,6 @@ export function usePaymentReceiptPosting(input: PaymentReceiptPostingInput): Pic
         }),
     });
 
-  const { currency, format: formatAmount } = isWalletPayment
-    ? walletMoney(wallet.fxPayoutCurrency)
-    : voucherMoney(f.postingCurrency, f.postingRate);
   return {
     paymentPayFromAccounts: wallet.paymentPayFromAccounts,
     fx: {
@@ -154,9 +166,7 @@ export function usePaymentReceiptPosting(input: PaymentReceiptPostingInput): Pic
     output: {
       printRef: input.printRef,
       print: handlePrint,
-      formatAmount,
-      exportVoucher: (detailed) =>
-        void exportVoucherHelper({ formData: form.getValues(), activeTab, toast, detailed, currency }),
+      ...paperOutput(f, activeTab, toast, isWalletPayment ? wallet.fxPayoutCurrency : null),
     },
   };
 }

@@ -214,7 +214,7 @@ export function usePaymentReceiptTabModel({
     (isFxPayment && !fxOptionalDraft && unavailableWallet());
   const saveDisabled = resolveSaveDisabled();
   const totalLabel = total > 0 ? money.format(total) : "—";
-  const projected = projectedBalance(accountBalance, usdTotal, isEditMode ? originalTotal : 0, isPayment);
+  const projected = projectedBalance(accountBalance, usdTotal, originalTotal, isPayment);
 
   // How much of the source account this voucher consumes, purely as a visual cue.
   // Capped at 100% so a voucher larger than the balance simply fills the bar.

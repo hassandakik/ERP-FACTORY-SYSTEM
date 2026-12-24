@@ -1,4 +1,5 @@
 // Extracted from ./useJournalFormModel.tsx to keep that module under the source-size cap.
+import { journalAccountOptions } from "./journalAccountOptions";
 import { useEffect, useMemo, useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
@@ -8,7 +9,7 @@ import type { CombinedAccount } from "@/components/AccountAutocomplete";
 import { useFormDraft } from "@/hooks/useFormDraft";
 import type { JournalFormData, JournalFormProps } from "./types";
 import { journalFormSchema } from "./utils";
-import { draftInCurrency, draftWithCurrency, voucherMoney } from "../voucherMoney";
+import { draftData, draftWithCurrency, voucherMoney } from "../voucherMoney";
 import { useJournalFormSetup } from "./useJournalFormSetup";
 
 export function isOfflineQueued(error: unknown): boolean {
@@ -35,97 +36,6 @@ export function emptyJournal(): JournalFormData {
     notes: "",
     optional: false,
   };
-}
-
-type AccountLists = Pick<
-  ReturnType<typeof useJournalFormSetup>,
-  | "ledgerAccounts"
-  | "bankAccounts"
-  | "suppliers"
-  | "supplierSearchResults"
-  | "employees"
-  | "fixedAssets"
-  | "customers"
-  | "customerSearchResults"
-  | "factorySuppliersList"
->;
-
-/** Every account a journal line can use, by name. */
-function journalAccountOptions({
-  ledgerAccounts,
-  bankAccounts,
-  suppliers,
-  supplierSearchResults,
-  employees,
-  fixedAssets,
-  customers,
-  customerSearchResults,
-  factorySuppliersList,
-}: AccountLists): CombinedAccount[] {
-  const accounts: CombinedAccount[] = [
-    ...ledgerAccounts.map((account) => ({
-      type: "ledger" as const,
-      id: account.id,
-      name: account.name,
-      code: account.code,
-    })),
-    ...bankAccounts.map((account) => ({
-      type: "bank" as const,
-      id: account.id,
-      name: account.bankName,
-      code: account.accountNumber,
-    })),
-    ...suppliers.map((supplier) => ({
-      type: "supplier" as const,
-      id: supplier.id,
-      name: supplier.legalName,
-      code: supplier.code,
-    })),
-    ...supplierSearchResults
-      .filter((supplier) => !suppliers.find((existing) => existing.id === supplier.id))
-      .map((supplier) => ({
-        type: "supplier" as const,
-        id: supplier.id,
-        name: supplier.legalName,
-        code: supplier.code,
-      })),
-    ...employees.map((employee) => ({
-      type: "employee" as const,
-      id: employee.id,
-      name: `${employee.firstName} ${employee.lastName}`,
-      code: employee.code,
-      openingBalance: employee.openingBalance,
-    })),
-    ...fixedAssets.map((asset) => ({
-      type: "fixedAsset" as const,
-      id: asset.id,
-      name: asset.name,
-      code: asset.code,
-      openingBalance: asset.openingBalance,
-    })),
-    ...customers.map((customer) => ({
-      type: "customer" as const,
-      id: customer.id,
-      name: customer.legalName,
-      code: customer.code,
-      openingBalance: customer.openingBalance,
-    })),
-    ...customerSearchResults
-      .filter((customer) => !customers.find((existing) => existing.id === customer.id))
-      .map((customer) => ({
-        type: "customer" as const,
-        id: customer.id,
-        name: customer.legalName,
-        code: customer.code,
-      })),
-    ...factorySuppliersList.map((supplier) => ({
-      type: "factorySupplier" as const,
-      id: supplier.id,
-      name: supplier.name,
-      code: String(supplier.id),
-    })),
-  ];
-  return accounts.sort((left, right) => (left.name || "").localeCompare(right.name || ""));
 }
 
 export function useJournalFormState(props: JournalFormProps) {
@@ -260,11 +170,6 @@ export function useJournalFormState(props: JournalFormProps) {
     return () => subscription.unsubscribe();
   }, [journalForm, scheduleJournalSave, voucherIdToEdit, selectedCurrency]);
 
-  const restorableDraft =
-    typeof journalDraft?.data === "object" && journalDraft.data
-      ? draftInCurrency(journalDraft.data, selectedCurrency)
-      : null;
-
   const [activeJournalRow, setActiveJournalRowState] = useState<number | null>(null);
   return {
     activeJournalRow,
@@ -283,7 +188,7 @@ export function useJournalFormState(props: JournalFormProps) {
     hasJournalDraft,
     hydratedVoucherIdRef,
     isPOS,
-    journalDraft: restorableDraft,
+    journalDraft: draftData(journalDraft?.data, selectedCurrency),
     journalDraftAge,
     journalEffectiveDate,
     journalEntries,

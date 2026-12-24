@@ -164,9 +164,8 @@ export function useJournalAccountSidebar({
   };
 
   useEffect(() => {
-    if (!voucherToEdit || voucherToEdit.voucherType !== "Journal") return;
-    const entries = typedEntries(voucherToEdit, voucherToEdit.entries ?? []);
-    if (!entries.length) return;
+    const entries = journalLines(voucherToEdit);
+    if (!voucherToEdit || !entries.length) return;
     if (hydratedVoucherIdRef.current === voucherToEdit.id) return;
     if (!ledgerAccountsFetched || !bankAccountsFetched) return;
     if (entries.some((entry) => entry.factorySupplierId) && factorySuppliersList.length === 0) return;
@@ -219,8 +218,7 @@ export function useJournalAccountSidebar({
     });
     journalForm.reset(buildResetInput());
     setJournalEffectiveDate(voucherToEdit.effectiveDate || "");
-    const savedRate = Number(voucherToEdit.exchangeRate);
-    if (savedRate > 0) setTransactionRate(savedRate);
+    setTransactionRate(Number(voucherToEdit.exchangeRate) || null);
     hydratedVoucherIdRef.current = voucherToEdit.id;
     rememberHydratedVoucherVersion(voucherToEdit);
   }, [
@@ -262,6 +260,11 @@ export function useJournalAccountSidebar({
     showAccountSidebar,
     showCreateAccountModal,
   };
+}
+
+/** The lines someone typed on a journal opened for editing. */
+function journalLines(voucher: JournalVoucherToEdit | null | undefined): JournalVoucherEntry[] {
+  return voucher?.voucherType === "Journal" ? typedEntries(voucher, voucher.entries ?? []) : [];
 }
 
 /** The side and amount of a saved line as they were typed. */
