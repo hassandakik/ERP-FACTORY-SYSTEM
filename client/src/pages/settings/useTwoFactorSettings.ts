@@ -19,11 +19,16 @@ export interface TwoFactorSetupDetails {
   otpauthUri: string;
 }
 
+/** A malformed answer; the card shows its translated "failed" text for it. */
+class UnexpectedTwoFactorResponse extends Error {
+  override name = "UnexpectedTwoFactorResponse";
+}
+
 /** Read the setup answer; anything else is an error, never a half-drawn step. */
 export function readSetupDetails(body: unknown): TwoFactorSetupDetails {
   const value = (body ?? {}) as Partial<Record<keyof TwoFactorSetupDetails, unknown>>;
   if (typeof value.secret !== "string" || typeof value.otpauthUri !== "string") {
-    throw new Error("Unexpected two-step setup response.");
+    throw new UnexpectedTwoFactorResponse();
   }
   return { secret: value.secret, otpauthUri: value.otpauthUri };
 }
@@ -32,7 +37,7 @@ export function readSetupDetails(body: unknown): TwoFactorSetupDetails {
 export function readRecoveryCodes(body: unknown): string[] {
   const codes = ((body ?? {}) as { recoveryCodes?: unknown }).recoveryCodes;
   if (!Array.isArray(codes) || !codes.every((code) => typeof code === "string")) {
-    throw new Error("Unexpected recovery codes response.");
+    throw new UnexpectedTwoFactorResponse();
   }
   return codes;
 }
