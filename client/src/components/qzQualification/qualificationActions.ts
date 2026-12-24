@@ -21,62 +21,60 @@ import type { Qualification, Session, Trial } from "./useQualificationState";
 
 export const qualificationTitle = (sticker: boolean) => (sticker ? "Native thermal ZPL" : "Accelerated A4 PDF");
 
+const samePrinters = (q: Qualification, run: Session) =>
+  isDualPrinterMode() &&
+  run.printer !== run.other &&
+  getAssignedPrinter(q.sticker ? "sticker" : "paper") === run.printer &&
+  getAssignedPrinter(q.sticker ? "paper" : "sticker") === run.other;
+
 function assertCurrent(q: Qualification, run: Session) {
-  if (
-    q.current.current !== run ||
-    run.scope !== labelBannerCompanyScope() ||
-    run.scope.transitioning ||
-    run.scope.companyId === null ||
-    !isDualPrinterMode() ||
-    run.printer === run.other ||
-    getAssignedPrinter(q.sticker ? "sticker" : "paper") !== run.printer ||
-    getAssignedPrinter(q.sticker ? "paper" : "sticker") !== run.other
-  )
+  const { scope } = run;
+  const sameCompany = scope === labelBannerCompanyScope() && !scope.transitioning && scope.companyId !== null;
+  if (q.current.current !== run || !sameCompany || !samePrinters(q, run))
     throw new Error("Company or printer assignment changed. Start a new comparison.");
 }
 
+export const startBlocked = (q: Qualification) =>
+  q.busy || !q.credential || !q.printer || !q.other || q.printer === q.other || (q.sticker && !q.compatible);
+
+async function beginRun(q: Qualification) {
+  const scope = labelBannerCompanyScope();
+  if (scope.transitioning || scope.companyId === null) throw new Error("Select a company first.");
+  const run: Session = {
+    scope,
+    printer: q.printer,
+    other: q.other,
+    design: NO_LABEL_BRANDING,
+    seed: 100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 899996),
+    samples: [],
+  };
+  q.current.current = run;
+  // Warm the signed connection and load the same artwork for both formats.
+  await validateDualPrinters([q.printer, q.other]);
+  await ensureLabelDesignSlotsForPrint();
+  assertCurrent(q, run);
+  run.design = currentVersionedLabelBanners()[0]?.slug ?? NO_LABEL_BRANDING;
+  q.setSamples([]);
+  q.setSession(run);
+  q.setError("");
+}
+
+const messageOf = (cause: unknown, fallback: string) => (cause instanceof Error ? cause.message : fallback);
+
 export async function start(q: Qualification) {
-  if (
-    q.busy ||
-    q.ownership.current ||
-    !q.credential ||
-    !q.printer ||
-    !q.other ||
-    q.printer === q.other ||
-    !isDualPrinterMode() ||
-    (q.sticker && !q.compatible)
-  )
-    return;
+  if (startBlocked(q) || q.ownership.current || !isDualPrinterMode()) return;
   q.ownership.current = true;
   q.setBusy(true);
   q.setInitializing(true);
   try {
     q.disable();
-    const scope = labelBannerCompanyScope();
-    if (scope.transitioning || scope.companyId === null) throw new Error("Select a company first.");
-    const run: Session = {
-      scope,
-      printer: q.printer,
-      other: q.other,
-      design: NO_LABEL_BRANDING,
-      seed: 100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 899996),
-      samples: [],
-    };
-    q.current.current = run;
-    // Warm the signed connection and load the same artwork for both formats.
-    await validateDualPrinters([q.printer, q.other]);
-    await ensureLabelDesignSlotsForPrint();
-    assertCurrent(q, run);
-    run.design = currentVersionedLabelBanners()[0]?.slug ?? NO_LABEL_BRANDING;
-    q.setSamples([]);
-    q.setSession(run);
-    q.setError("");
+    await beginRun(q);
   } catch (cause) {
     if (q.ownership.current) {
       q.release();
       toast({
         title: "Printer qualification could not start",
-        description: cause instanceof Error ? cause.message : "Check QZ Tray and the printer assignments.",
+        description: messageOf(cause, "Check QZ Tray and the printer assignments."),
         variant: "destructive",
       });
     }
@@ -152,7 +150,7 @@ export async function sendTest(q: Qualification) {
   } catch (cause) {
     if (q.current.current === run)
       q.setError(
-        (cause instanceof Error ? cause.message : "Test print failed.") +
+        messageOf(cause, "Test print failed.") +
           " Check the actual printer and queue before another test. Nothing will be resent automatically."
       );
   }
@@ -166,22 +164,22 @@ export function markOutput(q: Qualification) {
     assertCurrent(q, run);
     q.updateTrial({ ...active, outputMs: performance.now() - active.started });
   } catch (cause) {
-    q.setError(cause instanceof Error ? cause.message : "Test invalidated.");
+    q.setErrormessageOf(cause, "Test invalidated.");
   }
+}
+
+function completedSample(q: Qualification, trial: Trial): QualificationSample | null {
+  const { variant, reference, acknowledgeMs, outputMs } = trial;
+  if (acknowledgeMs === undefined || outputMs === undefined) return null;
+  const scannedReference = q.scanned.trim();
+  return { variant, reference, scannedReference, acknowledgeMs, outputMs, qualityConfirmed: q.quality };
 }
 
 export function record(q: Qualification) {
   const run = q.current.current,
     active = q.pending.current;
-  if (!run || !active || active.acknowledgeMs === undefined || active.outputMs === undefined || q.error) return;
-  const sample: QualificationSample = {
-    variant: active.variant,
-    reference: active.reference,
-    scannedReference: q.scanned.trim(),
-    acknowledgeMs: active.acknowledgeMs,
-    outputMs: active.outputMs,
-    qualityConfirmed: q.quality,
-  };
+  const sample = active && completedSample(q, active);
+  if (!run || !sample || q.error) return;
   try {
     assertCurrent(q, run);
     if (!validQualificationSample(sample))
@@ -193,7 +191,7 @@ export function record(q: Qualification) {
     q.setScanned("");
     q.setQuality(false);
   } catch (cause) {
-    q.setError(cause instanceof Error ? cause.message : "Test invalidated.");
+    q.setErrormessageOf(cause, "Test invalidated.");
   }
 }
 
@@ -216,6 +214,6 @@ export function enable(q: Qualification) {
       description: "Qualified for this browser and selected printer. Manual fallback remains available.",
     });
   } catch (cause) {
-    q.setError(cause instanceof Error ? cause.message : "Cannot save qualification.");
+    q.setErrormessageOf(cause, "Cannot save qualification.");
   }
 }
