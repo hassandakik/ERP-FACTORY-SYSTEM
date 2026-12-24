@@ -1,4 +1,5 @@
 // Extracted from ./SupplierStatement.tsx
+import { formatKg } from "@/lib/format";
 import { StatementResponse } from "./factorySupplierTypes";
 import type { deriveSupplierStatementView } from "./supplierStatementView";
 
@@ -6,13 +7,11 @@ export function SupplierStatementActiveTotals({
   isBrokerStatement,
   activeContainerCount,
   statementData,
-  formatKg,
   sv,
 }: {
   isBrokerStatement: boolean;
   activeContainerCount: number;
   statementData: StatementResponse;
-  formatKg: (val: string) => string;
   sv: ReturnType<typeof deriveSupplierStatementView>;
 }) {
   return (
@@ -33,7 +32,7 @@ export function SupplierStatementActiveTotals({
           <div className="rounded-xl border p-4">
             <div className="text-xs text-muted-foreground">Active Weight</div>
             <div className="text-xl font-bold mt-1" data-testid="text-statement-total-kg">
-              {formatKg(String(sv.activeKg.toFixed(3)))}
+              {formatKg(String(sv.activeKg.toFixed(3)), 0)}
             </div>
           </div>
         </>

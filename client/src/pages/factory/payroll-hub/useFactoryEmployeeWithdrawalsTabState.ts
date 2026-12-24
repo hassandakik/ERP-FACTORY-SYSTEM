@@ -1,4 +1,5 @@
 // Extracted from ./FactoryEmployeeWithdrawalsTab.tsx
+import { formatFixed } from "@/lib/format";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useState, useMemo } from "react";
@@ -8,7 +9,7 @@ import { queryClient } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useToast } from "@/hooks/use-toast";
-import { fmt, today, type Employee, type CashAccount } from "./FactoryEmployeeWithdrawalsTabHelpers";
+import { today, type Employee, type CashAccount } from "./FactoryEmployeeWithdrawalsTabHelpers";
 import { API } from "@/lib/api/endpoints";
 import { readEmployeeDirectory } from "../employees/readEmployeeDirectory";
 
@@ -124,7 +125,7 @@ export function useFactoryEmployeeWithdrawalsTabState() {
     onSuccess: (data) => {
       toast({
         title: "Bulk withdrawal recorded",
-        description: `${data.results?.length ?? 0} employees — Total: ${fmt(data.totalAmount)}`,
+        description: `${data.results?.length ?? 0} employees — Total: ${formatFixed(data.totalAmount)}`,
       });
       setBulkOpen(false);
       setBulkAmounts({});

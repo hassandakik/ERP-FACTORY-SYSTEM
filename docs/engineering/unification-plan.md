@@ -1,0 +1,58 @@
+# Unification plan
+
+Move repeated code onto one shared version, one small PR at a time. The rules in
+[shared-helpers.md](shared-helpers.md) stop new copies; this plan removes the old
+ones. Counts are from 2026-12-23. For covered items, get the current count with:
+
+```bash
+node scripts/audit-shared-helpers.mjs --list
+```
+
+## Phase 1: stop new copies (this PR)
+
+The check, the guide, and a module map that is tested against the real folders.
+
+## Phase 2: convert what already has a shared helper
+
+| Order | Item | Left to convert | Risk and how to do it |
+|---|---|---|---|
+| Done | Browser dates, `escapeHtml` | 1 date left on purpose | Fixed yesterday's date showing just after midnight. The POS draft matcher in `usePosDrafts.ts` compares UTC on both sides, so it stays. |
+| Done | Small helpers: `isRecord`, route ids, paging, old aliases | 1 `isRecord` left on purpose | Page sizes and the wider input the permission guards accept are unchanged. `chatRedaction.ts` skips dates and is pinned by the HMD connector audit, so it stays. |
+| Done | Summary cards, print windows | 15 cards and 7 windows left on purpose | The cards left are thin wrappers around `StatCard`, a list panel and a row of small counters. The windows left print labels and receipts, which keep their own layout. |
+| Done | Number display: plain, fixed-decimal, quantity, kg and US dollar amounts | 40 copies removed | `lib/format` has `formatFixed`, `formatQuantity` and `formatKg`; `lib/moneyDisplay` has `formatUsdOrZero`. |
+| 4 | Dates, and numbers that show blanks or signs their own way | 78 in 68 files | Low to medium. Dates: some screens ignore the user's date format on purpose. Numbers: many hide zeros. Then retire `lib/formatNumber`. |
+| 5 | Error replies | 1,564 in 820 files | Medium. The browser reads some codes and messages. One route folder per PR. |
+| 6 | Server dates | 106 in 94 files | Medium. Decide per use: the user's date, the company's date, or a plain UTC stamp. |
+| 7 | Company selection | 541 in 336 files | High. The shared version also looks at the URL. One route group per PR, with company-isolation tests. |
+| 8 | Money | 77 files | High. Copies differ in rounding and in how they treat bad input. One module per PR, comparing results. |
+
+## Phase 3: build the shared version, then convert
+
+These have no agreed shared version yet. Each gets one, then a rule.
+
+| Item | Found | Shared version to build |
+|---|---|---|
+| "No company selected" replies | 1,314 in 694 server files | `requireActiveCompanyId(req)`: returns the company or throws the standard error |
+| Save actions in the browser | 789 `useMutation` calls in 415 files | One hook for save, success or error message, and list refresh |
+| List refresh after a save | 1,475 `invalidateQueries` calls in 470 files | Named refresh groups, such as "stock changed" |
+| Search, filter and page state | 112 files hold their own search state | Extend `usePaginatedFilterState` (11 files use it) |
+| Database locks | 279 mentions in 226 files | One lock helper with named keys. High risk: old and new keys must match. |
+| Content fingerprints | 166 `createHash` calls in 152 files | One `sha256` helper. Stored fingerprints must not change. |
+| Required-text and id checks in services | About 20 `requiredText` and 45 `positiveId` copies | One validation module that takes the error to throw |
+| PDF documents | 22 files start their own PDF | One base with header, footer, fonts and table |
+| Server Excel files | 47 files build their own workbook | One styled workbook builder |
+| Container tracking | Separate ERP and Factory versions | Finish joining the two; status and saving are already shared |
+| Golden Coast routes | Several near-identical error and readiness handlers | One handler with an error table per phase |
+
+## Phase 4: easier navigation
+
+- Join folder pairs: `stocktransferorder` and `stock-transfer-order`;
+  `factoryproformas` and `factory-proformas`; `factorylocationinventory` and
+  `factory-location-inventory`; `factoryworkerdetail` and `factory-worker-detail`.
+- Use kebab-case folder names that do not repeat the parent: `factory/invoices`,
+  not `factory/factoryinvoices`.
+- Sort the 125 loose files in `server/services/factory/` into topic folders.
+- Do moves in their own PRs, with no other changes.
+
+Joining ERP and Factory suppliers, workers, products and containers is separate
+work: see [single-masters.md](single-masters.md).

@@ -1,24 +1,19 @@
 /**
  * server/services/pos/deductSaleInventory.ts
  *
- * Authoritative in-transaction stock check, row lock, and inventory deduction
- * for one POS sale item.
+ * Authoritative in-transaction stock check, row locks, and inventory deduction
+ * for the lines of one POS sale.
  */
-import { sql } from "drizzle-orm";
 import type Decimal from "decimal.js";
-import { adjustInventory } from "../../inventoryHelper";
+import { inArray } from "drizzle-orm";
+
+import { stockItems } from "@shared/schema";
 import { relievedValue } from "../accounting/perpetualInventory/saleCogs";
 import { inventoryQuantity, inventoryUnitCost, toInventoryDecimal } from "../../lib/inventoryMath";
-import { createDatabaseStockMovementAdapter } from "../inventory/databaseStockMovementAdapter";
-import { postStockMovementTx } from "../inventory/stockMovementIntegrityService";
+import { openInventoryBatchTx } from "../inventory/stock-batch/openInventoryBatch";
+import { openStockMovementBatchTx } from "../inventory/stock-batch/stockMovementBatch";
 import type { DbTransaction } from "../../db";
-import { firstRow } from "../../lib/queryResult";
 import type { ValidatedInventoryItem } from "./posSaleTypes";
-
-/** The inventory row a sale locks FOR UPDATE before deducting from it. */
-type LockedStockRow = { quantity: string; average_rate: string; item_name: string | null };
-
-const canonicalStockMovementAdapter = createDatabaseStockMovementAdapter();
 
 export interface LockedInventoryResult {
   lockedQty: number;
@@ -27,81 +22,105 @@ export interface LockedInventoryResult {
   relieved: Decimal;
 }
 
-export async function lockAndDeductInventoryForSaleItem(
+/** One line of the sale, and the canonical movement key it journals under. */
+export interface SaleStockLine {
+  validatedItem: ValidatedInventoryItem;
+  idempotencyKey?: string;
+}
+
+/**
+ * Locks every row the sale draws on, then deducts line by line: a line that
+ * repeats an item is checked and costed on what the line before it left. The
+ * results are in line order; nothing is kept when a line is refused.
+ */
+export async function lockAndDeductInventoryForSaleItems(
   tx: DbTransaction,
-  parsedLocationId: number,
-  locationId: number,
-  validatedItem: ValidatedInventoryItem,
-  canSellNegativeStock: boolean,
-  companyId: number,
-  canonicalSource?: { sourceId: string; idempotencyKey: string }
-): Promise<LockedInventoryResult> {
-  const { item, currentRate, inventoryRecord, saleQty } = validatedItem;
-
-  const stockLockResult = await tx.execute(sql`
-    SELECT i.quantity, i.average_rate, si.name AS item_name
-    FROM inventory i
-    LEFT JOIN stock_items si ON si.id = i.stock_item_id
-    WHERE i.location_id = ${parsedLocationId} AND i.stock_item_id = ${item.stockItemId}
-    FOR UPDATE OF i
-  `);
-  const lockedRow = firstRow<LockedStockRow>(stockLockResult);
-  const lockedQuantity = toInventoryDecimal(lockedRow?.quantity);
-  const requestedQuantity = toInventoryDecimal(saleQty);
-
-  if (lockedQuantity.lessThan(requestedQuantity) && !canSellNegativeStock) {
-    throw new Error(
-      `Not enough stock for "${lockedRow?.item_name || inventoryRecord?.itemName || item.stockItemId}". Available: ${lockedQuantity.toString()}, requested: ${requestedQuantity.toString()}.`
-    );
+  sale: {
+    locationId: number;
+    companyId: number;
+    lines: readonly SaleStockLine[];
+    canSellNegativeStock: boolean;
+    /** The sale voucher the movements and shortage layers are attributed to. */
+    sourceId?: string;
   }
-
-  const sourceVoucherId = canonicalSource ? Number(canonicalSource.sourceId) : Number.NaN;
-  const attributableVoucherId =
-    Number.isSafeInteger(sourceVoucherId) && sourceVoucherId > 0 ? sourceVoucherId : undefined;
-
-  const issued = await adjustInventory(
-    tx,
-    locationId,
-    item.stockItemId,
-    requestedQuantity.negated().toNumber(),
+): Promise<LockedInventoryResult[]> {
+  const { locationId, companyId, lines, sourceId } = sale;
+  const stockItemIds = [...new Set(lines.map(({ validatedItem }) => validatedItem.item.stockItemId))];
+  const batch = await openInventoryBatchTx(tx, {
     companyId,
-    undefined,
-    attributableVoucherId ? "pos-sale" : undefined,
-    attributableVoucherId
-  );
+    keys: stockItemIds.map((stockItemId) => ({ locationId, stockItemId })),
+    createMissing: true,
+  });
+  const journal = sourceId
+    ? await openStockMovementBatchTx(tx, { companyId, stockItemIds, locationIds: [locationId] })
+    : null;
+  const itemNames = await stockItemNames(tx, stockItemIds);
+  const source = shortageSource(sourceId);
 
-  const costPrice = toInventoryDecimal(lockedRow?.average_rate ?? currentRate);
+  const results = lines.map(({ validatedItem, idempotencyKey }): LockedInventoryResult => {
+    const { item, currentRate, inventoryRecord, saleQty } = validatedItem;
+    const locked = batch.balance(locationId, item.stockItemId);
+    const lockedQuantity = toInventoryDecimal(locked?.quantity);
+    const costPrice = toInventoryDecimal(locked?.average_rate ?? currentRate);
+    const requestedQuantity = toInventoryDecimal(saleQty);
 
-  // Canonical evidence for the stock this sale issued, on the same transaction
-  // that deducted it. The unit cost is the locked average rate the sale was
-  // costed at, which is what the sale line records too.
-  if (canonicalSource) {
-    await postStockMovementTx(
-      tx,
-      {
+    if (lockedQuantity.lessThan(requestedQuantity) && !sale.canSellNegativeStock) {
+      const lockedRow = locked && { item_name: itemNames.get(item.stockItemId) };
+      throw new Error(
+        `Not enough stock for "${lockedRow?.item_name || inventoryRecord?.itemName || item.stockItemId}". Available: ${lockedQuantity.toString()}, requested: ${requestedQuantity.toString()}.`
+      );
+    }
+
+    const issued = batch.adjust({
+      locationId,
+      stockItemId: item.stockItemId,
+      deltaQty: requestedQuantity.negated().toNumber(),
+      ...source,
+    });
+
+    // Canonical evidence for the stock this sale issued, on the same transaction
+    // that deducted it. The unit cost is the locked average rate the sale was
+    // costed at, which is what the sale line records too.
+    if (journal && sourceId && idempotencyKey) {
+      journal.stage({
         companyId,
         stockItemId: item.stockItemId,
         kind: "issue",
         quantity: inventoryQuantity(requestedQuantity),
         unitCost: inventoryUnitCost(costPrice),
-        fromLocationId: parsedLocationId,
+        fromLocationId: locationId,
         occurredAt: new Date().toISOString(),
-        source: {
-          sourceType: "pos-sale",
-          sourceId: canonicalSource.sourceId,
-          idempotencyKey: canonicalSource.idempotencyKey,
-        },
+        source: { sourceType: "pos-sale", sourceId, idempotencyKey },
         // A POS sale may be permitted to go negative by configuration; the
         // journal records what happened rather than re-deciding it.
         allowNegativeStock: true,
-      },
-      canonicalStockMovementAdapter
-    );
-  }
+      });
+    }
 
-  return {
-    lockedQty: lockedQuantity.toNumber(),
-    costPrice: costPrice.toNumber(),
-    relieved: relievedValue(issued),
-  };
+    return {
+      lockedQty: lockedQuantity.toNumber(),
+      costPrice: costPrice.toNumber(),
+      relieved: relievedValue(issued),
+    };
+  });
+
+  await batch.flush();
+  await journal?.flush();
+  return results;
+}
+
+async function stockItemNames(tx: DbTransaction, stockItemIds: number[]): Promise<Map<number, string>> {
+  const rows = await tx
+    .select({ id: stockItems.id, name: stockItems.name })
+    .from(stockItems)
+    .where(inArray(stockItems.id, stockItemIds));
+  return new Map(rows.map((row) => [row.id, row.name]));
+}
+
+/** A shortage layer names the sale voucher only when the source is one. */
+function shortageSource(sourceId: string | undefined) {
+  const voucherId = sourceId ? Number(sourceId) : Number.NaN;
+  return Number.isSafeInteger(voucherId) && voucherId > 0
+    ? { sourceVoucherType: "pos-sale", sourceVoucherId: voucherId }
+    : {};
 }

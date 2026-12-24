@@ -75,6 +75,64 @@ describe("Global Ledger companies and shared pins", () => {
       ]);
     }));
 
+  it("lists exactly the companies and pins whose own accounts the user may open", () =>
+    withFactoryWorld(async (w) => {
+      await erpWorld(w);
+      const ids = [w.companyId];
+      for (const [suffix, role, type, active] of [
+        ["A", "Admin", "erp", true],
+        ["M", "Manager", "erp", true],
+        ["R", "Manager", "supplier_partner", true],
+        ["V", "View Only", "properties", true],
+        ["P", "POS", "erp", true],
+        ["F", "Admin", "factory", true],
+        ["I", "Admin", "erp", false],
+        ["N", null, "erp", true],
+      ] as const) {
+        ids.push(await memberCompany(w, suffix, role, type, active));
+      }
+      const [refusedByFeature, atOneLocation] = [ids[3], await memberCompany(w, "L", "Manager")];
+      ids.push(atOneLocation);
+      await w.q(
+        `INSERT INTO role_feature_permissions (company_id, role, feature_key, enabled)
+         VALUES ($1, 'Manager', 'fld_account_balances', false)`,
+        [refusedByFeature]
+      );
+      const place = await w.one(`INSERT INTO locations (company_id, code, name) VALUES ($1, $2, 'Shop') RETURNING id`, [
+        atOneLocation,
+        `${w.tag}X`,
+      ]);
+      await w.q(`UPDATE user_company_roles SET assigned_location_id = $1 WHERE company_id = $2`, [
+        place,
+        atOneLocation,
+      ]);
+      for (const id of ids) await setting(w, `${PIN}${id}:ledger:${await addLedger(w, id, `K${id}`)}`, "1");
+
+      const compare = async () => {
+        const open: number[] = [];
+        for (const id of ids) {
+          const { status } = await w.agent.get(`/api/global-ledger/${id}/accounts`);
+          expect([200, 403]).toContain(status);
+          if (status === 200) open.push(id);
+        }
+        const listed = await w.agent.get("/api/global-ledger/companies");
+        const listedIds = listed.body.companies.map((company: { id: number }) => company.id);
+        expect(listedIds.sort((a: number, b: number) => a - b)).toEqual(open.sort((a, b) => a - b));
+        const pinned = (await pins(w)).pins.map((pin) => Number(pin.accountKey.split(":")[0]));
+        expect(pinned.sort((a, b) => a - b)).toEqual(open);
+        return open;
+      };
+      const open = await compare();
+      expect(open).toContain(w.companyId);
+      expect(open).toContain(ids[1]);
+      for (const refused of [refusedByFeature, atOneLocation, ids[5], ids[6], ids[7], ids[8]]) {
+        expect(open).not.toContain(refused);
+      }
+      // A hidden balance field closes every company where the user is no administrator.
+      await w.q(`UPDATE users SET hidden_erp_cost_fields = ARRAY['accounts_balances'] WHERE id = $1`, [w.userId]);
+      expect(await compare()).toEqual([w.companyId, ids[1]]);
+    }));
+
   it("pins, groups, moves, renames, removes groups and unpins accounts", () =>
     withFactoryWorld(async (w) => {
       const { key } = await erpWorld(w);

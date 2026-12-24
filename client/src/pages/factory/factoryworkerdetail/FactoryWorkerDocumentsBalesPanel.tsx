@@ -1,3 +1,4 @@
+import { formatUsdOrZero } from "@/lib/moneyDisplay";
 import { useCompany } from "@/contexts/CompanyContext";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
@@ -12,7 +13,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 import { Skeleton } from "@/components/ui/skeleton";
 
-import { fmt } from "./utils";
 import type { useFactoryWorkerDetailModel } from "./useFactoryWorkerDetailModel";
 import { voidAsync } from "@/lib/voidAsync";
 
@@ -87,7 +87,7 @@ export function FactoryWorkerDocumentsBalesPanel({ model }: FactoryWorkerDetailM
                 </TableCell>
                 <TableCell className="text-sm">{bale.productName || "—"}</TableCell>
                 <TableCell className="text-end font-mono text-sm">{parseFloat(bale.weightKg).toFixed(3)}</TableCell>
-                <TableCell className="text-end font-mono text-sm">{fmt(bale.totalCost)}</TableCell>
+                <TableCell className="text-end font-mono text-sm">{formatUsdOrZero(bale.totalCost)}</TableCell>
                 <TableCell>
                   <Badge
                     variant={bale.status === "FINALIZED" || bale.status === "IN_STOCK" ? "default" : "secondary"}

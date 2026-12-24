@@ -1,8 +1,8 @@
 // Extracted from ./ProductionTabPanel.tsx to keep that module under the source-size cap.
+import { formatKg } from "@/lib/format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Filter, FlaskConical, Minus, Scale, Trash2, TrendingDown, TrendingUp } from "lucide-react";
-import { fmtKg } from "../utils";
 import { useCompactDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { StatRow } from "./StatRow";
 import { BalanceOnTableCostRows } from "./BalanceOnTableCostRows";
@@ -52,7 +52,7 @@ function OriginalBatchesCard({
           <SkeletonBox />
         ) : (
           <>
-            <StatRow label="Weight" value={fmtKg(data?.rawMaterial.totalWeightKg ?? 0)} />
+            <StatRow label="Weight" value={formatKg(data?.rawMaterial.totalWeightKg ?? 0)} />
             {!costsHidden && (
               <>
                 <StatRow label="Batch Rate" value={fmtRate(data?.rawMaterial.blendedCostPerKg ?? 0)} sub="per kg" />
@@ -128,7 +128,7 @@ function WipersGarbageCard({
               <span className="text-sm font-extrabold tabular-nums">
                 {(data?.wipersGarbage.totalWipersQty ?? 0) + (data?.wipersGarbage.totalGarbageQty ?? 0)}
                 <span className="text-xs font-normal text-muted-foreground ms-3">
-                  {fmtKg(data?.wipersGarbage.totalWeightKg ?? 0)}
+                  {formatKg(data?.wipersGarbage.totalWeightKg ?? 0)}
                 </span>
               </span>
             </div>
@@ -162,7 +162,7 @@ function BalanceOnTableCard({
         ) : (
           <>
             <div className="space-y-0.5" data-testid="section-overall-balance-on-table">
-              <StatRow label="Weight" value={fmtKg(data?.balanceOnTable.weightKg ?? 0)} />
+              <StatRow label="Weight" value={formatKg(data?.balanceOnTable.weightKg ?? 0)} />
               {!costsHidden && <BalanceOnTableCostRows balance={data?.balanceOnTable} />}
             </div>
             <FilteredTableBalance costsHidden={costsHidden} data={data} />
@@ -181,7 +181,7 @@ function WasteQuantityRows({ data }: Pick<ProductionPanelProps, "data">) {
         <span className="text-sm font-bold">
           <span className="font-bold">{data?.wipersGarbage.totalWipersQty ?? 0}</span>
           <span className="text-xs font-normal text-muted-foreground ms-3">
-            {fmtKg(data?.wipersGarbage.totalWipersKg ?? 0)}
+            {formatKg(data?.wipersGarbage.totalWipersKg ?? 0)}
           </span>
         </span>
       </div>
@@ -190,7 +190,7 @@ function WasteQuantityRows({ data }: Pick<ProductionPanelProps, "data">) {
         <span className="text-sm font-bold flex items-center gap-2">
           <span className="font-bold">{data?.wipersGarbage.totalGarbageQty ?? 0}</span>
           <span className="text-xs font-normal text-muted-foreground">
-            {fmtKg(data?.wipersGarbage.totalGarbageKg ?? 0)}
+            {formatKg(data?.wipersGarbage.totalGarbageKg ?? 0)}
           </span>
         </span>
       </div>
@@ -211,7 +211,7 @@ function FilteredTableBalance({ costsHidden, data }: Pick<ProductionPanelProps, 
         Filtered Balance on Table
         <FilteredBalanceDirection data={data} />
       </div>
-      <StatRow label="Weight" value={fmtKg(data?.filteredBalanceOnTable?.weightKg ?? 0)} />
+      <StatRow label="Weight" value={formatKg(data?.filteredBalanceOnTable?.weightKg ?? 0)} />
       {!costsHidden && (
         <>
           <StatRow label="Period Batch Rate" value={fmtRate(data?.filteredBalanceOnTable?.costPerKg ?? 0)} />

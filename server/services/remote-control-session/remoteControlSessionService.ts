@@ -36,7 +36,8 @@ export { RemoteControlSessionError };
 const DEFAULT_SESSION_MS = 10 * 60 * 1000;
 const MAX_SESSION_MS = 15 * 60 * 1000;
 const MIN_SESSION_MS = 60 * 1000;
-const TAB_PRESENCE_TTL_MS = 30 * 1000;
+// An idle tab beats every 24 seconds (client/src/hooks/use-remote-control-session.ts).
+const TAB_PRESENCE_TTL_MS = 60 * 1000;
 const CONTROLLER_HEARTBEAT_TTL_MS = 20 * 1000;
 const TARGET_HEARTBEAT_TTL_MS = 30 * 1000;
 const COMPLETED_SESSION_RETENTION_MS = 60 * 60 * 1000;

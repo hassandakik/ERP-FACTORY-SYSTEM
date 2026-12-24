@@ -10,7 +10,7 @@ import type { Intent, Json } from "hmd-system-connector/security";
 import { businessWrites } from "../server/services/hmdConnector/businessWrites";
 import { selectedRules } from "../server/services/hmdConnector/isolatedRegistry";
 import { permits } from "../server/services/hmdConnector/isolatedPolicy";
-import { cases, assignProfile, checkRevocation } from "./hmd-action-cases";
+import { cases, assignProfile, checkRevocation, verifyFinancialDrift } from "./hmd-action-cases";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 afterAll(async () => {
@@ -316,8 +316,9 @@ describe("ledger actions", () => {
                     db,
                     companyId,
                     tracking,
-                    fx === "POSTED" || fx === "OFFLOADED",
-                    fx === "OFFLOADED"
+                    ["POSTED", "OFFLOADED", "LINES"].includes(fx),
+                    fx === "OFFLOADED",
+                    fx === "LINES"
                   )
                 : voidJournal
                   ? { voucherId: (await journal()).voucherId }
@@ -377,7 +378,7 @@ describe("ledger actions", () => {
                                                 : rental
                                                   ? await unit()
                                                   : action === "reverse" || optional
-                                                    ? await journal()
+                                                    ? await journal(fx)
                                                     : action === "create"
                                                       ? { name: "Created", code: "NEWLED", accountType: "Asset" }
                                                       : action === "edit"
@@ -430,6 +431,8 @@ describe("ledger actions", () => {
         expect(layer.checkApprovalIntent({ ...actor, employeeId: "foreign" }, post.intent)).toBe(false);
         await expect(invocation(".post", { previewId, request, summary: "altered" }).run()).rejects.toThrow();
         await db.query("savepoint before_write");
+        if (fx === "LINES" || (action === "reverse" && fx !== "USD"))
+          await verifyFinancialDrift(db, companyId, fx, post.run);
         if (optional && action !== "create") {
           await db.query(
             "insert into intercompany_payment_requests(link_id,from_company_id,from_voucher_id,from_voucher_number,from_voucher_date,amount) values(1,$1,$2,'HMDTEST','2025-01-01',10)",
@@ -530,7 +533,7 @@ describe("ledger actions", () => {
           return;
         }
         if (tracking || renumber) {
-          if (fx === "POSTED") await verifyTransit(db, companyId, tracking, fx);
+          await verifyTransit(db, companyId, tracking, fx);
           await expect(post.run()).rejects.toThrow();
           return;
         }

@@ -1,4 +1,5 @@
 // Extracted from ./FactoryBaleTracking.tsx
+import { formatQuantity } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -6,7 +7,6 @@ import { Package, Truck, FileText, CheckCircle, Clock, ArrowRight } from "lucide
 import type { LucideIcon } from "lucide-react";
 import type { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import type { useLocation } from "wouter";
-import { formatNumber } from "@/lib/format/numbers";
 
 export interface BaleSearchResult {
   bale: {
@@ -55,12 +55,6 @@ export const STATUS_CONFIG = {
   },
 };
 
-function fmtNum(n: number | string) {
-  const v = typeof n === "string" ? parseFloat(n) : n;
-  if (isNaN(v)) return "0";
-  return formatNumber(v, { maximumFractionDigits: 3 });
-}
-
 function BaleInfoGrid({
   baleInfo,
   mhd,
@@ -90,7 +84,7 @@ function BaleInfoGrid({
         <div>
           <p className="text-xs text-muted-foreground">Weight</p>
           <p className="font-mono" data-testid="text-bale-weight">
-            {fmtNum(baleInfo.weightKg)} kg
+            {formatQuantity(baleInfo.weightKg)} kg
           </p>
         </div>
       )}
@@ -203,7 +197,7 @@ export function FactoryBaleTrackingDetailsCard({
                 <div>
                   <p className="text-xs text-muted-foreground">Amount</p>
                   <p className="font-mono font-medium">
-                    {dispatch.currency} {fmtNum(dispatch.amount)}
+                    {dispatch.currency} {formatQuantity(dispatch.amount)}
                   </p>
                 </div>
               )}

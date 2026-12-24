@@ -45,6 +45,83 @@ function formatMap(values: Map<string, Decimal>): Record<string, string> {
   );
 }
 
+interface CurrencyTotalsRow {
+  currency: string;
+  native_debit: string;
+  native_credit: string;
+  base_debit: string;
+  base_credit: string;
+  unresolved_count: string;
+  unresolved_raw_net: string;
+}
+
+/** Posted debits and credits by the currency each line was booked in. */
+async function readCurrencyTotals(companyId: number, toDate?: string | null): Promise<CurrencyTotalsRow[]> {
+  const params: unknown[] = [companyId];
+  const dateClause = toDate ? `AND v.voucher_date <= $2::date` : "";
+  if (toDate) params.push(toDate);
+
+  const result = await pool.query<CurrencyTotalsRow>(
+    // OFFSET 0 keeps the grouping on the derived currency. Merged into the outer
+    // query, PostgreSQL estimates tens of thousands of currencies and sorts
+    // every line on disk instead of hashing a handful of groups.
+    `WITH lines AS (
+       SELECT
+         CASE
+           WHEN ve.base_debit_amount IS NOT NULL
+             AND ve.base_credit_amount IS NOT NULL
+             AND ve.transaction_currency IS NOT NULL
+             THEN UPPER(ve.transaction_currency)
+           WHEN COALESCE(UPPER(v.currency), 'USD') = 'USD' THEN 'USD'
+           ELSE '__UNRESOLVED_LEGACY__'
+         END AS currency,
+         COALESCE(UPPER(v.currency), 'USD') = 'USD' AS usd_voucher,
+         ve.debit_amount, ve.credit_amount, ve.base_debit_amount, ve.base_credit_amount,
+         ve.transaction_debit_amount, ve.transaction_credit_amount
+       FROM voucher_entries ve
+       JOIN vouchers v ON v.id = ve.voucher_id
+       WHERE v.company_id = $1
+         AND v.optional = false
+         AND v.deleted_at IS NULL
+         ${dateClause}
+       OFFSET 0
+     )
+     SELECT
+       l.currency,
+       SUM(CASE
+         WHEN l.base_debit_amount IS NOT NULL AND l.base_credit_amount IS NOT NULL
+           THEN COALESCE(l.transaction_debit_amount, l.debit_amount)::numeric
+         WHEN l.usd_voucher THEN l.debit_amount::numeric
+         ELSE 0 END)::text AS native_debit,
+       SUM(CASE
+         WHEN l.base_debit_amount IS NOT NULL AND l.base_credit_amount IS NOT NULL
+           THEN COALESCE(l.transaction_credit_amount, l.credit_amount)::numeric
+         WHEN l.usd_voucher THEN l.credit_amount::numeric
+         ELSE 0 END)::text AS native_credit,
+       SUM(CASE
+         WHEN l.base_debit_amount IS NOT NULL THEN l.base_debit_amount::numeric
+         WHEN l.usd_voucher THEN l.debit_amount::numeric
+         ELSE 0 END)::text AS base_debit,
+       SUM(CASE
+         WHEN l.base_credit_amount IS NOT NULL THEN l.base_credit_amount::numeric
+         WHEN l.usd_voucher THEN l.credit_amount::numeric
+         ELSE 0 END)::text AS base_credit,
+       SUM(CASE
+         WHEN l.base_debit_amount IS NULL AND l.base_credit_amount IS NULL
+           AND NOT l.usd_voucher THEN 1 ELSE 0 END)::text AS unresolved_count,
+       SUM(CASE
+         WHEN l.base_debit_amount IS NULL AND l.base_credit_amount IS NULL
+           AND NOT l.usd_voucher
+           THEN (l.debit_amount::numeric - l.credit_amount::numeric)
+         ELSE 0 END)::text AS unresolved_raw_net
+     FROM lines l
+     GROUP BY l.currency
+     ORDER BY l.currency`,
+    params
+  );
+  return result.rows;
+}
+
 /**
  * Report-level currency provenance. This is intentionally separate from the
  * signed Net Position scalar: legacy consumers keep that field, while this
@@ -55,64 +132,6 @@ export async function getNetPositionCurrencySummary(
   companyId: number,
   toDate?: string | null
 ): Promise<NetPositionCurrencySummary> {
-  const params: unknown[] = [companyId];
-  const dateClause = toDate ? `AND v.voucher_date <= $2::date` : "";
-  if (toDate) params.push(toDate);
-
-  const result = await pool.query<{
-    currency: string;
-    native_debit: string;
-    native_credit: string;
-    base_debit: string;
-    base_credit: string;
-    unresolved_count: string;
-    unresolved_raw_net: string;
-  }>(
-    `SELECT
-       CASE
-         WHEN ve.base_debit_amount IS NOT NULL
-           AND ve.base_credit_amount IS NOT NULL
-           AND ve.transaction_currency IS NOT NULL
-           THEN UPPER(ve.transaction_currency)
-         WHEN COALESCE(UPPER(v.currency), 'USD') = 'USD' THEN 'USD'
-         ELSE '__UNRESOLVED_LEGACY__'
-       END AS currency,
-       SUM(CASE
-         WHEN ve.base_debit_amount IS NOT NULL AND ve.base_credit_amount IS NOT NULL
-           THEN COALESCE(ve.transaction_debit_amount, ve.debit_amount)::numeric
-         WHEN COALESCE(UPPER(v.currency), 'USD') = 'USD' THEN ve.debit_amount::numeric
-         ELSE 0 END)::text AS native_debit,
-       SUM(CASE
-         WHEN ve.base_debit_amount IS NOT NULL AND ve.base_credit_amount IS NOT NULL
-           THEN COALESCE(ve.transaction_credit_amount, ve.credit_amount)::numeric
-         WHEN COALESCE(UPPER(v.currency), 'USD') = 'USD' THEN ve.credit_amount::numeric
-         ELSE 0 END)::text AS native_credit,
-       SUM(CASE
-         WHEN ve.base_debit_amount IS NOT NULL THEN ve.base_debit_amount::numeric
-         WHEN COALESCE(UPPER(v.currency), 'USD') = 'USD' THEN ve.debit_amount::numeric
-         ELSE 0 END)::text AS base_debit,
-       SUM(CASE
-         WHEN ve.base_credit_amount IS NOT NULL THEN ve.base_credit_amount::numeric
-         WHEN COALESCE(UPPER(v.currency), 'USD') = 'USD' THEN ve.credit_amount::numeric
-         ELSE 0 END)::text AS base_credit,
-       SUM(CASE
-         WHEN ve.base_debit_amount IS NULL AND ve.base_credit_amount IS NULL
-           AND COALESCE(UPPER(v.currency), 'USD') <> 'USD' THEN 1 ELSE 0 END)::text AS unresolved_count,
-       SUM(CASE
-         WHEN ve.base_debit_amount IS NULL AND ve.base_credit_amount IS NULL
-           AND COALESCE(UPPER(v.currency), 'USD') <> 'USD'
-           THEN (ve.debit_amount::numeric - ve.credit_amount::numeric)
-         ELSE 0 END)::text AS unresolved_raw_net
-     FROM voucher_entries ve
-     JOIN vouchers v ON v.id = ve.voucher_id
-     WHERE v.company_id = $1
-       AND v.optional = false
-       AND v.deleted_at IS NULL
-       ${dateClause}
-     GROUP BY 1`,
-    params
-  );
-
   const nativeDebit = new Map<string, Decimal>();
   const nativeCredit = new Map<string, Decimal>();
   let historicalDebit = new Decimal(0);
@@ -120,7 +139,7 @@ export async function getNetPositionCurrencySummary(
   let unresolvedCount = 0;
   let unresolvedRawNet = new Decimal(0);
 
-  for (const row of result.rows) {
+  for (const row of await readCurrencyTotals(companyId, toDate)) {
     if (row.currency === "__UNRESOLVED_LEGACY__") {
       unresolvedCount += Number.parseInt(row.unresolved_count || "0", 10) || 0;
       unresolvedRawNet = unresolvedRawNet.plus(decimal(row.unresolved_raw_net));

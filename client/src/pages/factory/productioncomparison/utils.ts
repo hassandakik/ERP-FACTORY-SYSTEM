@@ -8,9 +8,10 @@ import { allBaleGrades } from "@shared/baleArticleCodes";
 import type { MergedRow, ProductRow } from "./types";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { formatNumber } from "@/lib/format/numbers";
+import { getAppDate } from "@/lib/queryClientGetAppDate";
 
 export function todayStr() {
-  return new Date().toISOString().slice(0, 10);
+  return getAppDate();
 }
 
 export function yesterdayStr() {
@@ -74,10 +75,6 @@ export function fmtNum(n: number) {
 export function fmtMoney(n: number) {
   const sign = n < 0 ? "-" : "+";
   return `${sign}$${formatNumber(Math.abs(n), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
-
-export function fmtUsd(n: number) {
-  return `$${formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 export function pctChange(a: number, b: number): number | null {

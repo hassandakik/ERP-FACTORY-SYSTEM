@@ -1,10 +1,11 @@
 // Extracted from ./FactoryCustomerStatement.tsx
+import { formatNumber } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { SearchField } from "@/components/ui/search-field";
 import { TabsContent } from "@/components/ui/tabs";
 import { X } from "lucide-react";
-import { fmtMoney, fmtNum } from "./statementHelpers";
+import { fmtMoney } from "./statementHelpers";
 import { FactoryCustomerStatementTransactionsTable } from "./FactoryCustomerStatementTransactionsTable";
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import type { Dispatch } from "react";
@@ -58,7 +59,7 @@ export function FactoryCustomerStatementTab(props: {
         <div className="rounded-xl border p-3">
           <p className="text-xs text-muted-foreground mb-0.5">Total Bales</p>
           <p className="text-lg font-bold font-mono" data-testid="text-total-bales">
-            {fmtNum(props.totals.totalBales)}
+            {formatNumber(props.totals.totalBales)}
           </p>
         </div>
         <div className="rounded-xl border p-3">

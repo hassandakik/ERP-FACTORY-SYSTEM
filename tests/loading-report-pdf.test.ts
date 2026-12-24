@@ -85,6 +85,7 @@ const summary: LoadingSummary = {
   totals: { invoiceBales: 3, alreadyLoaded: 2, remaining: 1 },
   sessions: [session],
   invoiceBales,
+  currentSessionId: null,
   currentSessionBales: [],
 };
 

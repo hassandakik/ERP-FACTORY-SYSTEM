@@ -36,7 +36,7 @@ export function allHaveGermanGoodsBaleBanners(labels: LabelData[]): boolean {
 }
 
 export function needsFactoryBaleBannerPicker(format: string, designColor: string | undefined, labels: LabelData[]) {
-  return format === "A4" && !designColor && !allHaveGermanGoodsBaleBanners(labels);
+  return format === "A4" && !designColor && (labels.length === 0 || labels.some((label) => !germanGoodsBaleBanner(label) && !label.designColor && !label.customerLogoUrl));
 }
 
 export function withGermanGoodsBaleBrand(labels: LabelData[], companyName?: string | null): LabelData[] {

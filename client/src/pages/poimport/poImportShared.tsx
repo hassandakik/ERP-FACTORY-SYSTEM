@@ -1,15 +1,11 @@
 import { useState } from "react";
 
-export const formatCurrency = (num: number) => {
-  return formatNumber(num, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-};
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Supplier } from "@shared/schema";
-import { formatNumber } from "@/lib/format/numbers";
 
 export interface SupplierComboboxProps {
   value: string;

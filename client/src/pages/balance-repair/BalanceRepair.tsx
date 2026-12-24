@@ -1,3 +1,4 @@
+import { formatFixed } from "@/lib/format";
 import { getErrorDetails } from "@shared/errorUtils";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -7,7 +8,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { DataTable } from "@/components/ui/data-table";
 import { apiRequest } from "@/lib/queryClient";
 import { Loader2, AlertTriangle, CheckCircle2, ScanSearch, Wrench, Undo2, Building2, Link2Off } from "lucide-react";
-import { IssueBadge, MONTHS, ModuleBadge, fmt, useBalanceRepairState } from "./useBalanceRepairState";
+import { IssueBadge, MONTHS, ModuleBadge, useBalanceRepairState } from "./useBalanceRepairState";
 import { BalanceRepairMissingEntriesCard } from "./BalanceRepairMissingEntriesCard";
 import { BalanceRepairDepositMismatchesCard } from "./BalanceRepairDepositMismatchesCard";
 import { voidAsync } from "@/lib/voidAsync";
@@ -43,28 +44,30 @@ export default function BalanceRepair() {
   const busy = ["scanning", "applying", "undoing"].includes(phase);
   const total = scan?.totalDiscrepancies ?? 0;
 
-  const renderCardContent = () => <CardContent className="flex flex-wrap gap-3">
-    <Button variant="outline" onClick={voidAsync(runScan)} disabled={busy} data-testid="button-scan-balances">
-      {phase === "scanning" ? (
-        <Loader2 className="me-2 h-4 w-4 animate-spin" />
-      ) : (
-        <ScanSearch className="me-2 h-4 w-4" />
+  const renderCardContent = () => (
+    <CardContent className="flex flex-wrap gap-3">
+      <Button variant="outline" onClick={voidAsync(runScan)} disabled={busy} data-testid="button-scan-balances">
+        {phase === "scanning" ? (
+          <Loader2 className="me-2 h-4 w-4 animate-spin" />
+        ) : (
+          <ScanSearch className="me-2 h-4 w-4" />
+        )}
+        Scan for Issues
+      </Button>
+      {phase === "scanned" && total > 0 && (
+        <Button onClick={voidAsync(applyFixes)} disabled={busy} data-testid="button-apply-fixes">
+          {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Wrench className="me-2 h-4 w-4" />}
+          Apply {total} Fix{total !== 1 ? "es" : ""}
+        </Button>
       )}
-      Scan for Issues
-    </Button>
-    {phase === "scanned" && total > 0 && (
-      <Button onClick={voidAsync(applyFixes)} disabled={busy} data-testid="button-apply-fixes">
-        {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Wrench className="me-2 h-4 w-4" />}
-        Apply {total} Fix{total !== 1 ? "es" : ""}
-      </Button>
-    )}
-    {phase === "applied" && undoRun && (
-      <Button variant="outline" onClick={voidAsync(undoFixes)} disabled={busy} data-testid="button-undo-repair">
-        {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Undo2 className="me-2 h-4 w-4" />}
-        Undo Repair
-      </Button>
-    )}
-  </CardContent>;
+      {phase === "applied" && undoRun && (
+        <Button variant="outline" onClick={voidAsync(undoFixes)} disabled={busy} data-testid="button-undo-repair">
+          {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Undo2 className="me-2 h-4 w-4" />}
+          Undo Repair
+        </Button>
+      )}
+    </CardContent>
+  );
   return (
     <div className="p-4 md:p-6 w-full min-w-0 max-w-full space-y-6">
       <PageHeader
@@ -133,20 +136,20 @@ export default function BalanceRepair() {
                   header: "Stored Paid",
                   align: "end",
                   className: "text-muted-foreground font-mono",
-                  cell: (d) => fmt(d.storedPaid),
+                  cell: (d) => formatFixed(d.storedPaid),
                 },
                 {
                   id: "actual",
                   header: "Actual Paid",
                   align: "end",
                   className: "font-mono",
-                  cell: (d) => fmt(d.computedPaid),
+                  cell: (d) => formatFixed(d.computedPaid),
                 },
                 {
                   id: "drift",
                   header: "Drift",
                   align: "end",
-                  cell: (d) => <Badge variant="destructive">{fmt(d.diff)}</Badge>,
+                  cell: (d) => <Badge variant="destructive">{formatFixed(d.diff)}</Badge>,
                 },
               ]}
               rows={scan.ledgerDrifts}
@@ -188,7 +191,13 @@ export default function BalanceRepair() {
                   cell: (d) => d.description || "—",
                 },
                 { id: "date", header: "Date", className: "text-muted-foreground", cell: (d) => d.transferDate },
-                { id: "amount", header: "Amount", align: "end", className: "font-mono", cell: (d) => fmt(d.amount) },
+                {
+                  id: "amount",
+                  header: "Amount",
+                  align: "end",
+                  className: "font-mono",
+                  cell: (d) => formatFixed(d.amount),
+                },
                 {
                   id: "side",
                   header: "Broken Side",

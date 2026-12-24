@@ -2,14 +2,7 @@ import { formatDatePattern } from "@/lib/format/dates";
 import { formerStatementTables, type FormerRentalStatement } from "@shared/formerRentalStatement";
 import type { LedgerRow, Payment } from "../types";
 import { fmtMoneyCurrency, MONTH_NAMES } from "../utils";
-
-export const escapeHtml = (value: string | number) =>
-  String(value)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
+import { escapeHtml } from "@shared/escapeHtml";
 
 export function printHistoricalEvidence(statement?: FormerRentalStatement) {
   if (!statement) return "";

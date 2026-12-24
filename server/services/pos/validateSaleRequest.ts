@@ -14,7 +14,7 @@
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { ledgerAccounts, bankAccounts, vouchers, salesItems, userLocations, stockItems } from "@shared/schema";
-import { eq, and, isNull } from "drizzle-orm";
+import { eq, and, isNull, inArray } from "drizzle-orm";
 import type {
   HandlerErrorResult,
   PosLocation,
@@ -231,12 +231,15 @@ export async function validateStockItemsExist(
   companyId: number,
   items: PosSaleItemInput[]
 ): Promise<{ error: HandlerErrorResult } | null> {
+  if (items.length === 0) return null;
+  const itemIds = [...new Set(items.map((item) => item.stockItemId))];
+  const stored = await db
+    .select({ id: stockItems.id, deletedAt: stockItems.deletedAt })
+    .from(stockItems)
+    .where(and(inArray(stockItems.id, itemIds), eq(stockItems.companyId, companyId)));
+  const storedById = new Map(stored.map((row) => [row.id, row]));
   for (const item of items) {
-    const [si] = await db
-      .select({ id: stockItems.id, name: stockItems.name, deletedAt: stockItems.deletedAt })
-      .from(stockItems)
-      .where(and(eq(stockItems.id, item.stockItemId), eq(stockItems.companyId, companyId)))
-      .limit(1);
+    const si = storedById.get(Number(item.stockItemId));
     if (!si) {
       return {
         error: {

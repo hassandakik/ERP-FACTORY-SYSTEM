@@ -102,7 +102,7 @@ function useGlobalLedgerPins(activeCompanyId: number, userId: string) {
     refetchOnMount: "always",
     refetchOnWindowFocus: "always",
     refetchOnReconnect: "always",
-    refetchInterval: 10_000,
+    refetchInterval: 30_000,
   });
 }
 

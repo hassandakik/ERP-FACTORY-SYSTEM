@@ -13,44 +13,26 @@
  */
 import type { Response } from "express";
 
+import { parseListPagination, parsePositiveInt, wantsListPagination, type PaginationOptions } from "./listPagination";
 import { logger } from "./logger";
 
-function readPositiveInt(value: unknown, fallback: number): number {
-  const parsed = Number.parseInt(String(value ?? ""), 10);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
-}
-
 /** Same environment knobs and defaults as the bridge. */
-export const LIST_PAGE_MAX_LIMIT = readPositiveInt(process.env.API_PAGINATION_MAX_LIMIT, 250);
+export const LIST_PAGE_MAX_LIMIT = parsePositiveInt(process.env.API_PAGINATION_MAX_LIMIT, 250);
 export const LIST_PAGE_DEFAULT_LIMIT = Math.min(
-  readPositiveInt(process.env.API_PAGINATION_DEFAULT_LIMIT, 100),
+  parsePositiveInt(process.env.API_PAGINATION_DEFAULT_LIMIT, 100),
   LIST_PAGE_MAX_LIMIT
 );
+
+/** Page size limits for `parseListPagination` on every list sent through this module. */
+export const SQL_LIST_PAGE: PaginationOptions = {
+  defaultPageSize: LIST_PAGE_DEFAULT_LIMIT,
+  maxPageSize: LIST_PAGE_MAX_LIMIT,
+};
 
 /** res.locals flag the bridge checks before slicing a response. */
 export const SQL_PAGINATED_LOCAL = "sqlPaginated";
 
 type Query = Record<string, unknown>;
-
-export function wantsListPagination(query: Query): boolean {
-  return (
-    query.pagination === "1" ||
-    query.page !== undefined ||
-    query.limit !== undefined ||
-    query.pageSize !== undefined ||
-    query.offset !== undefined
-  );
-}
-
-export function parseListPagination(query: Query): { page: number; limit: number; offset: number } {
-  const limit = Math.min(readPositiveInt(query.limit ?? query.pageSize, LIST_PAGE_DEFAULT_LIMIT), LIST_PAGE_MAX_LIMIT);
-  if (query.offset !== undefined) {
-    const offset = Math.max(0, Number.parseInt(String(query.offset), 10) || 0);
-    return { page: Math.floor(offset / limit) + 1, limit, offset };
-  }
-  const page = readPositiveInt(query.page, 1);
-  return { page, limit, offset: (page - 1) * limit };
-}
 
 export function markSqlPaginated(res: Response): void {
   res.locals[SQL_PAGINATED_LOCAL] = true;
@@ -118,7 +100,7 @@ export function sendStructuredListPage<T>(
  * so memory and payload stay bounded. Read per call (API_LEGACY_LIST_CEILING).
  */
 export function legacyListCeiling(): number {
-  return readPositiveInt(process.env.API_LEGACY_LIST_CEILING, 5000);
+  return parsePositiveInt(process.env.API_LEGACY_LIST_CEILING, 5000);
 }
 
 export interface BoundedListQuery<T> {
@@ -140,10 +122,10 @@ export async function sendBoundedList<T>(
   query: BoundedListQuery<T>
 ) {
   if (wantsListPagination(req.query)) {
-    const page = parseListPagination(req.query);
-    const items = await query.rows(page.limit, page.offset);
+    const { page, limit, offset } = parseListPagination(req.query, SQL_LIST_PAGE);
+    const items = await query.rows(limit, offset);
     const total = await query.count();
-    return sendStructuredListPage(res, items, { total, ...page });
+    return sendStructuredListPage(res, items, { total, page, limit, offset });
   }
   const ceiling = legacyListCeiling();
   const rows = await query.rows(ceiling + 1, 0);

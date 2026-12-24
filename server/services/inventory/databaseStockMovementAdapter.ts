@@ -11,7 +11,10 @@ import {
   StockMovementValidationError,
   type StockMovementAdapter,
   type StockMovementRecord,
+  type StockMovementRequest,
   type StockMovementResult,
+  type StockMovementSourceIdentity,
+  type ValidatedStockMovement,
 } from "./stockMovementIntegrityService";
 
 /** The concrete drizzle transaction handle, inferred from the shared client. */
@@ -19,7 +22,7 @@ type DrizzleTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 type JournalRow = typeof canonicalStockMovements.$inferSelect;
 
-function toRecord(row: JournalRow): StockMovementRecord {
+export function toMovementRecord(row: JournalRow): StockMovementRecord {
   return {
     id: Number(row.id),
     companyId: Number(row.companyId),
@@ -39,6 +42,80 @@ function resultRows(result: unknown): Record<string, unknown>[] {
     return result.rows as Record<string, unknown>[];
   }
   return Array.isArray(result) ? (result as Record<string, unknown>[]) : [];
+}
+
+/** Refuses an item of another company, or a location that does not exist. */
+export function assertMovementOwnership(
+  { companyId, stockItemId, locationIds }: { companyId: number; stockItemId: number; locationIds: readonly number[] },
+  ownedItems: ReadonlySet<number>,
+  knownLocations: ReadonlySet<number>
+): void {
+  if (!ownedItems.has(stockItemId)) {
+    throw new StockMovementValidationError(
+      "STOCK_MOVEMENT_ITEM_FOREIGN",
+      `Stock item ${stockItemId} does not belong to company ${companyId}`
+    );
+  }
+  for (const locationId of locationIds) {
+    if (!knownLocations.has(locationId)) {
+      throw new StockMovementValidationError("STOCK_MOVEMENT_LOCATION_MISSING", `Location ${locationId} not found`);
+    }
+  }
+}
+
+/** One movement request's journal rows. */
+export function movementJournalValues(
+  request: StockMovementRequest,
+  rows: ValidatedStockMovement["rows"]
+): Array<typeof canonicalStockMovements.$inferInsert> {
+  return rows.map((row) => ({
+    companyId: request.companyId,
+    stockItemId: request.stockItemId,
+    locationId: row.locationId,
+    quantityDelta: row.quantityDelta,
+    unitCost: row.unitCost,
+    movementKind: request.kind,
+    sourceType: request.source.sourceType,
+    sourceId: request.source.sourceId,
+    idempotencyKey: request.source.idempotencyKey,
+    reversalOfMovementId: request.reversalOfMovementId ?? null,
+    occurredAt: new Date(request.occurredAt),
+  }));
+}
+
+export function movementRequestValues(
+  companyId: number,
+  source: StockMovementSourceIdentity,
+  movementIds: number[]
+): typeof canonicalStockMovementRequests.$inferInsert {
+  return {
+    companyId,
+    idempotencyKey: source.idempotencyKey,
+    sourceType: source.sourceType,
+    sourceId: source.sourceId,
+    movementIds,
+  };
+}
+
+export function movementAuditValues(
+  request: StockMovementRequest,
+  movementIds: number[],
+  quantity: string,
+  value: string
+): typeof canonicalStockMovementAudit.$inferInsert {
+  return {
+    companyId: request.companyId,
+    idempotencyKey: request.source.idempotencyKey,
+    sourceType: request.source.sourceType,
+    sourceId: request.source.sourceId,
+    movementIds,
+    quantity,
+    value,
+    actorUserId: request.actor?.userId == null ? null : String(request.actor.userId),
+    actorUsername: request.actor?.username ?? null,
+    reason: request.actor?.reason ?? null,
+    occurredAt: new Date(request.occurredAt),
+  };
 }
 
 /**
@@ -97,7 +174,7 @@ export function createDatabaseStockMovementAdapter(): StockMovementAdapter<Drizz
       }
 
       return {
-        movements: rows.map(toRecord),
+        movements: rows.map(toMovementRecord),
         // Normalised through Decimal so a replay reports the same string the
         // first attempt returned: the column stores 3 as "3.000000", and a
         // caller comparing the two must not see a difference that is not one.
@@ -171,49 +248,17 @@ export function createDatabaseStockMovementAdapter(): StockMovementAdapter<Drizz
     async appendMovements({ tx, request, rows }): Promise<StockMovementRecord[]> {
       const inserted = await tx
         .insert(canonicalStockMovements)
-        .values(
-          rows.map((row) => ({
-            companyId: request.companyId,
-            stockItemId: request.stockItemId,
-            locationId: row.locationId,
-            quantityDelta: row.quantityDelta,
-            unitCost: row.unitCost,
-            movementKind: request.kind,
-            sourceType: request.source.sourceType,
-            sourceId: request.source.sourceId,
-            idempotencyKey: request.source.idempotencyKey,
-            reversalOfMovementId: request.reversalOfMovementId ?? null,
-            occurredAt: new Date(request.occurredAt),
-          }))
-        )
+        .values(movementJournalValues(request, rows))
         .returning();
-      return inserted.map(toRecord);
+      return inserted.map(toMovementRecord);
     },
 
     async recordIdempotency({ tx, companyId, source, movementIds }): Promise<void> {
-      await tx.insert(canonicalStockMovementRequests).values({
-        companyId,
-        idempotencyKey: source.idempotencyKey,
-        sourceType: source.sourceType,
-        sourceId: source.sourceId,
-        movementIds,
-      });
+      await tx.insert(canonicalStockMovementRequests).values(movementRequestValues(companyId, source, movementIds));
     },
 
     async recordAudit({ tx, request, movementIds, quantity, value }): Promise<void> {
-      await tx.insert(canonicalStockMovementAudit).values({
-        companyId: request.companyId,
-        idempotencyKey: request.source.idempotencyKey,
-        sourceType: request.source.sourceType,
-        sourceId: request.source.sourceId,
-        movementIds,
-        quantity,
-        value,
-        actorUserId: request.actor?.userId == null ? null : String(request.actor.userId),
-        actorUsername: request.actor?.username ?? null,
-        reason: request.actor?.reason ?? null,
-        occurredAt: new Date(request.occurredAt),
-      });
+      await tx.insert(canonicalStockMovementAudit).values(movementAuditValues(request, movementIds, quantity, value));
     },
   };
 }

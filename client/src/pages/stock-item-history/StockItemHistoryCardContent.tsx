@@ -1,4 +1,5 @@
 // Extracted from ./StockItemHistory.tsx
+import { formatFixed } from "@/lib/format";
 import { CardContent } from "@/components/ui/card";
 import {
   CoreErpSummaryGrid,
@@ -25,10 +26,9 @@ import { FilteredNote, MobileFilters, NoMatches } from "@/pages/stock-ledger/col
 export function StockItemHistoryCardContent({
   data,
   formatAmount,
-  formatNumber,
   handleMonthClick,
   filterScope,
-}: Pick<ReturnType<typeof useStockItemHistoryState>, "data" | "formatAmount" | "formatNumber" | "handleMonthClick"> & {
+}: Pick<ReturnType<typeof useStockItemHistoryState>, "data" | "formatAmount" | "handleMonthClick"> & {
   /** Company, item, year and period; a change starts with no header rules. */
   filterScope: string;
 }) {
@@ -99,19 +99,19 @@ export function StockItemHistoryCardContent({
                 >
                   <TableCell className="border-e font-medium">{month.monthName}</TableCell>
                   <TableCell className="text-end tabular-nums">
-                    {month.inwardQty > 0 ? formatNumber(month.inwardQty, 0) : ""}
+                    {month.inwardQty > 0 ? formatFixed(month.inwardQty, 0) : ""}
                   </TableCell>
                   <TableCell className="border-e text-end tabular-nums">
                     {month.inwardValue > 0 ? formatAmount(month.inwardValue) : ""}
                   </TableCell>
                   <TableCell className="text-end tabular-nums">
-                    {month.outwardQty > 0 ? formatNumber(month.outwardQty, 0) : ""}
+                    {month.outwardQty > 0 ? formatFixed(month.outwardQty, 0) : ""}
                   </TableCell>
                   <TableCell className="border-e text-end tabular-nums">
                     {month.outwardValue > 0 ? formatAmount(month.outwardValue) : ""}
                   </TableCell>
                   <TableCell className="text-end font-medium tabular-nums">
-                    {month.closingQty !== 0 ? formatNumber(month.closingQty, 0) : ""}
+                    {month.closingQty !== 0 ? formatFixed(month.closingQty, 0) : ""}
                   </TableCell>
                   <TableCell className="text-end font-medium tabular-nums">
                     {month.closingValue !== 0 ? formatAmount(month.closingValue) : ""}
@@ -122,20 +122,18 @@ export function StockItemHistoryCardContent({
 
             <TableRow className="bg-muted/50 font-bold">
               <TableCell className="border-e">Grand Total</TableCell>
-              <TableCell className="text-end tabular-nums">
-                {formatNumber(data?.grandTotal.inwardQty || 0, 0)}
-              </TableCell>
+              <TableCell className="text-end tabular-nums">{formatFixed(data?.grandTotal.inwardQty || 0, 0)}</TableCell>
               <TableCell className="border-e text-end tabular-nums">
                 {formatAmount(data?.grandTotal.inwardValue || 0)}
               </TableCell>
               <TableCell className="text-end tabular-nums">
-                {formatNumber(data?.grandTotal.outwardQty || 0, 0)}
+                {formatFixed(data?.grandTotal.outwardQty || 0, 0)}
               </TableCell>
               <TableCell className="border-e text-end tabular-nums">
                 {formatAmount(data?.grandTotal.outwardValue || 0)}
               </TableCell>
               <TableCell className="text-end tabular-nums">
-                {formatNumber(data?.grandTotal.closingQty || 0, 0)}
+                {formatFixed(data?.grandTotal.closingQty || 0, 0)}
               </TableCell>
               <TableCell className="text-end tabular-nums">
                 {formatAmount(data?.grandTotal.closingValue || 0)}
@@ -152,7 +150,7 @@ export function StockItemHistoryCardContent({
           )}
           {shownMonths.map((month) => {
             const hasData = month.inwardQty > 0 || month.outwardQty > 0 || month.closingQty !== 0;
-            return renderResponsiveDataListItem(month, hasData, handleMonthClick, formatNumber, formatAmount);
+            return renderResponsiveDataListItem(month, hasData, handleMonthClick, formatAmount);
           })}
         </ResponsiveDataList>
 
@@ -160,21 +158,21 @@ export function StockItemHistoryCardContent({
           <CoreErpSummaryGrid>
             <CoreErpSummaryItem>
               <CoreErpSummaryLabel>Total inwards</CoreErpSummaryLabel>
-              <CoreErpSummaryValue>{formatNumber(data.grandTotal.inwardQty, 0)}</CoreErpSummaryValue>
+              <CoreErpSummaryValue>{formatFixed(data.grandTotal.inwardQty, 0)}</CoreErpSummaryValue>
               <p className="mt-1 wrap-break-word text-xs text-muted-foreground">
                 {formatAmount(data.grandTotal.inwardValue)}
               </p>
             </CoreErpSummaryItem>
             <CoreErpSummaryItem>
               <CoreErpSummaryLabel>Total outwards</CoreErpSummaryLabel>
-              <CoreErpSummaryValue>{formatNumber(data.grandTotal.outwardQty, 0)}</CoreErpSummaryValue>
+              <CoreErpSummaryValue>{formatFixed(data.grandTotal.outwardQty, 0)}</CoreErpSummaryValue>
               <p className="mt-1 wrap-break-word text-xs text-muted-foreground">
                 {formatAmount(data.grandTotal.outwardValue)}
               </p>
             </CoreErpSummaryItem>
             <CoreErpSummaryItem>
               <CoreErpSummaryLabel>Closing balance</CoreErpSummaryLabel>
-              <CoreErpSummaryValue>{formatNumber(data.grandTotal.closingQty, 0)}</CoreErpSummaryValue>
+              <CoreErpSummaryValue>{formatFixed(data.grandTotal.closingQty, 0)}</CoreErpSummaryValue>
               <p className="mt-1 wrap-break-word text-xs text-muted-foreground">
                 {formatAmount(data.grandTotal.closingValue)}
               </p>
@@ -190,7 +188,6 @@ function renderResponsiveDataListItem(
   month: NonNullable<NonNullable<ReturnType<typeof useStockItemHistoryState>["data"]>["monthlyData"]>[number],
   hasData: boolean,
   handleMonthClick: (month: number) => void,
-  formatNumber: (num: number, decimals?: number) => string,
   formatAmount: (
     amount: number | string | null | undefined,
     currency?: import("../../contexts/CurrencyContextValueProvider").Currency
@@ -217,7 +214,7 @@ function renderResponsiveDataListItem(
       <ResponsiveDataListFields>
         <ResponsiveDataListField
           label="Inward quantity"
-          value={month.inwardQty > 0 ? formatNumber(month.inwardQty, 0) : "—"}
+          value={month.inwardQty > 0 ? formatFixed(month.inwardQty, 0) : "—"}
         />
         <ResponsiveDataListField
           label="Inward value"
@@ -225,7 +222,7 @@ function renderResponsiveDataListItem(
         />
         <ResponsiveDataListField
           label="Outward quantity"
-          value={month.outwardQty > 0 ? formatNumber(month.outwardQty, 0) : "—"}
+          value={month.outwardQty > 0 ? formatFixed(month.outwardQty, 0) : "—"}
         />
         <ResponsiveDataListField
           label="Outward value"
@@ -233,7 +230,7 @@ function renderResponsiveDataListItem(
         />
         <ResponsiveDataListField
           label="Closing quantity"
-          value={month.closingQty !== 0 ? formatNumber(month.closingQty, 0) : "—"}
+          value={month.closingQty !== 0 ? formatFixed(month.closingQty, 0) : "—"}
         />
         <ResponsiveDataListField
           label="Closing value"

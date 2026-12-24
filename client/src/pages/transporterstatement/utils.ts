@@ -1,4 +1,5 @@
 import { formatNumber } from "@/lib/format/numbers";
+import { getAppDate } from "@/lib/queryClientGetAppDate";
 /**
  * Pure helpers and lookup tables for the TransporterStatement page.
  *
@@ -20,7 +21,7 @@ export function fmtAmt(v: string | null): string {
 }
 
 export function today(): string {
-  return new Date().toISOString().slice(0, 10);
+  return getAppDate();
 }
 
 export function monthAgo(): string {

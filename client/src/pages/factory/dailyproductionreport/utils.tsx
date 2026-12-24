@@ -5,9 +5,10 @@
  */
 import { formatUsd } from "@/lib/moneyDisplay";
 import { formatNumber } from "@/lib/format/numbers";
+import { getAppDate } from "@/lib/queryClientGetAppDate";
 
 export function todayStr() {
-  return new Date().toISOString().slice(0, 10);
+  return getAppDate();
 }
 
 export function yesterdayStr() {
@@ -65,12 +66,6 @@ export function fmtRate(n: number | null | undefined) {
   // Backend keeps up to 10 decimal places for calculations; the UI intentionally
   // shows at most 4 without mutating the underlying value.
   return formatUsd(n, 3, 4);
-}
-
-export function fmtKg(n: number | null | undefined) {
-  if (n == null || isNaN(n)) return "0 kg";
-  const r = Math.round(n * 10) / 10;
-  return `${formatNumber(r, { minimumFractionDigits: 0, maximumFractionDigits: 1 })} kg`;
 }
 
 export function fmtSalary(n: number): string {

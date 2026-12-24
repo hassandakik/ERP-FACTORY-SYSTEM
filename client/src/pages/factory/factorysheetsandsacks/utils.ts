@@ -1,4 +1,3 @@
-import { formatNumber } from "@/lib/format/numbers";
 /**
  * Pure helpers and lookup tables for the FactorySheetsAndSacks page.
  *
@@ -20,10 +19,6 @@ export const COLOR_PRESETS = [
   { label: "Olive", value: "#6d7d3b" },
   { label: "Teal", value: "#16a085" },
 ] as const;
-
-export function fmt(n: string | number) {
-  return formatNumber(parseFloat(String(n) || "0"), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
 
 export function fmtInt(n: string | number | null | undefined) {
   if (n == null || n === "") return "—";

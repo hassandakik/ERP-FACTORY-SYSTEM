@@ -63,7 +63,7 @@ export function useFactoryLoadingDispatchReportState() {
     enabled: valid && closureValid && Boolean(companyId),
     refetchInterval: closureParam
       ? false
-      : (queryResultIsHistorical) => (queryResultIsHistorical.state.data?.source === "CLOSURE" ? false : 15000),
+      : (queryResultIsHistorical) => (queryResultIsHistorical.state.data?.source === "CLOSURE" ? false : 30_000),
   });
   const report = query.data;
   const summary = report?.comparison.summary;

@@ -239,7 +239,8 @@ export async function transitFixture(
   companyId: number,
   tracking: boolean,
   posted = false,
-  offloaded = false
+  offloaded = false,
+  editLines = false
 ): Promise<Record<string, Json>> {
   const supplier = (
     await db.query(
@@ -294,6 +295,17 @@ export async function transitFixture(
     );
     await db.query("update purchase_orders set voucher_id=$2 where id=$1", [purchaseOrderId, voucher]);
   }
+  if (editLines) {
+    const stock = await db.query(
+      "insert into stock_items(company_id,code,name,uom) values($1,'POTEST','Test','Bale') returning id",
+      [companyId]
+    );
+    const item = await db.query(
+      "insert into po_line_items(po_id,stock_item_id,item_name,quantity,rate,line_total) values($1,$2,'Test',15,10,150) returning id",
+      [purchaseOrderId, stock.rows[0].id]
+    );
+    return { purchaseOrderId, items: [{ lineId: item.rows[0].id, quantity: "12.500", rate: "14.50" }], freight: "10" };
+  }
   if (offloaded) {
     await db.query("update containers set status='OFFLOADED',offload_date=current_date where id=$1", [containerId]);
     await db.query(
@@ -334,6 +346,17 @@ export async function stockInput(db: PoolClient, companyId: number, action: stri
   return { stockItemId: row.rows[0].id };
 }
 export async function verifyTransit(db: PoolClient, companyId: number, tracking: boolean, fx: string) {
+  if (fx === "LINES") {
+    expect(
+      (
+        await db.query(
+          "select p.id from purchase_orders p join po_line_items l on p.id=l.po_id join vouchers v on v.id=p.voucher_id join containers c on c.id=p.container_id where p.company_id=$1 and p.items_total=181.25 and l.quantity=12.5 and l.rate=14.5 and l.line_total=181.25 and c.grand_total=191.25 and v.total_amount=191.25",
+          [companyId]
+        )
+      ).rowCount
+    ).toBe(1);
+    return;
+  }
   if (fx === "OFFLOADED") {
     expect(
       (

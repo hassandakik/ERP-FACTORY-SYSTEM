@@ -29,7 +29,7 @@ function isValidPeriod(from: string, to: string): boolean {
   );
 }
 
-/** The live report of the chosen period, refreshed every 15 seconds while the card is open. */
+/** The live report of the chosen period, refreshed every 30 seconds while the card is open. */
 export function useMachineAttendanceReport(companyId: number, open: boolean, from: string, to: string) {
   const validDates = isValidPeriod(from, to);
   const query = useQuery<MachineAttendanceReport>({
@@ -45,7 +45,7 @@ export function useMachineAttendanceReport(companyId: number, open: boolean, fro
       return data;
     },
     enabled: open && validDates,
-    refetchInterval: open ? 15000 : false,
+    refetchInterval: open ? 30_000 : false,
     retry: false,
   });
   return { query, validDates };

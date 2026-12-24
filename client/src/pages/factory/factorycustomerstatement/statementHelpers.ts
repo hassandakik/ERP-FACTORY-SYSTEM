@@ -80,12 +80,6 @@ export function fmtMoney(value: number | null | undefined): string {
   return `$${formatNumber(abs, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-export function fmtNum(value: number | null | undefined): string {
-  if (value == null || isNaN(value)) return "0";
-  if (value % 1 === 0) return Math.round(value).toLocaleString();
-  return formatNumber(value, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-}
-
 export interface PriceListLine {
   articleCode: string;
   pricePerBale: string | number;

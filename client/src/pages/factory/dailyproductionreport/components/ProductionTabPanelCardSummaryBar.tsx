@@ -1,3 +1,4 @@
+import { formatKg } from "@/lib/format";
 import { useMemo } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
@@ -7,7 +8,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FlaskConical } from "lucide-react";
-import { fmtKg } from "../utils";
 import { useCompactDisplayUsdFormatter, useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter";
 import { ExpandableCard } from "./ExpandableCard";
 import {
@@ -104,7 +104,7 @@ function ProductionWeightSummary({
           testId="text-weight-productions"
           formula={formulas.productions}
         >
-          {fmtKg(productionsKg)}
+          {formatKg(productionsKg)}
         </ProductionSummaryMetric>
       </div>
       <span className="text-muted-foreground text-base font-semibold">&#8722;</span>
@@ -115,7 +115,7 @@ function ProductionWeightSummary({
           testId="text-weight-batches"
           formula={formulas.batches}
         >
-          {fmtKg(origKg)}
+          {formatKg(origKg)}
         </ProductionSummaryMetric>
       </div>
       <span className="text-muted-foreground text-base font-semibold">=</span>
@@ -126,7 +126,7 @@ function ProductionWeightSummary({
           testId="text-weight-total"
           formula={formulas.total}
         >
-          {fmtKg(totalKg)}
+          {formatKg(totalKg)}
         </ProductionSummaryMetric>
       </div>
     </div>
@@ -134,19 +134,20 @@ function ProductionWeightSummary({
 }
 
 type MixRow = NonNullable<ReturnType<typeof useProductionTabPanelState>["data"]>["rawMaterial"]["batches"][number];
-const batchColumns = (costsHidden: boolean) => defineLoadedTableColumns(
-  ["code", "name", "date", "weight", "rate", "cost"] as const,
-  { code: "Batch Code", name: "Name", date: "Date", weight: "Weight (kg)", rate: "Cost / kg", cost: "Total Cost" },
-  { code: "text", name: "text", date: "date", weight: "number", rate: "number", cost: "number" },
-  {
-    rate: (r: MixRow) => costsHidden ? null : String(r.costPerKg),
-    cost: (r: MixRow) => costsHidden ? null : String(r.totalCost),
-    code: (r: MixRow) => r.batchCode,
-    name: (r: MixRow) => r.name,
-    date: (r: MixRow) => (r.batchDate || r.createdAt)?.slice(0, 10) || null,
-    weight: (r: MixRow) => r.totalWeightKg,
-  }
-);
+const batchColumns = (costsHidden: boolean) =>
+  defineLoadedTableColumns(
+    ["code", "name", "date", "weight", "rate", "cost"] as const,
+    { code: "Batch Code", name: "Name", date: "Date", weight: "Weight (kg)", rate: "Cost / kg", cost: "Total Cost" },
+    { code: "text", name: "text", date: "date", weight: "number", rate: "number", cost: "number" },
+    {
+      rate: (r: MixRow) => (costsHidden ? null : String(r.costPerKg)),
+      cost: (r: MixRow) => (costsHidden ? null : String(r.totalCost)),
+      code: (r: MixRow) => r.batchCode,
+      name: (r: MixRow) => r.name,
+      date: (r: MixRow) => (r.batchDate || r.createdAt)?.slice(0, 10) || null,
+      weight: (r: MixRow) => r.totalWeightKg,
+    }
+  );
 
 export function ProductionTabPanelExpandableCardSection({
   costsHidden,
@@ -171,8 +172,7 @@ export function ProductionTabPanelExpandableCardSection({
       data?.valuationMode,
       costsHidden,
     ]),
-    "production-overview-batches",
-
+    "production-overview-batches"
   );
   const renderProductionMixBatchRow = () => (
     <Table mobileLayout="scroll">
@@ -201,10 +201,22 @@ export function ProductionTabPanelExpandableCardSection({
           <td colSpan={3} className="px-4 py-2 text-sm font-semibold text-muted-foreground">
             Totals
           </td>
-          <td className="px-4 py-2 text-end font-mono font-bold">{fmtKg((rules.active ? rules.filteredRows.reduce((sum, row) => sum + Number(row.totalWeightKg), 0) : data?.rawMaterial.totalWeightKg ?? 0))}</td>
+          <td className="px-4 py-2 text-end font-mono font-bold">
+            {formatKg(
+              rules.active
+                ? rules.filteredRows.reduce((sum, row) => sum + Number(row.totalWeightKg), 0)
+                : (data?.rawMaterial.totalWeightKg ?? 0)
+            )}
+          </td>
           {!costsHidden && <td />}
           {!costsHidden && (
-            <td className="px-4 py-2 text-end font-mono font-bold">{fmtMoney((rules.active ? rules.filteredRows.reduce((sum, row) => sum + Number(row.totalCost), 0) : data?.rawMaterial.totalCost ?? 0))}</td>
+            <td className="px-4 py-2 text-end font-mono font-bold">
+              {fmtMoney(
+                rules.active
+                  ? rules.filteredRows.reduce((sum, row) => sum + Number(row.totalCost), 0)
+                  : (data?.rawMaterial.totalCost ?? 0)
+              )}
+            </td>
           )}
         </tr>
       </tfoot>
@@ -231,8 +243,17 @@ export function ProductionTabPanelExpandableCardSection({
         <p className="text-center text-muted-foreground py-6 text-sm">No mix batches in this period</p>
       ) : (
         <div className="table-responsive">
-          {rules.active && <FilteredNote shown={rules.filteredRows.length} total={data.rawMaterial.batches.length} clear={rules.clear} testId="production-overview-batches-filtered" />}
-          {rules.active && !rules.filteredRows.length && <p className="text-sm text-muted-foreground">No batches match the column filters.</p>}
+          {rules.active && (
+            <FilteredNote
+              shown={rules.filteredRows.length}
+              total={data.rawMaterial.batches.length}
+              clear={rules.clear}
+              testId="production-overview-batches-filtered"
+            />
+          )}
+          {rules.active && !rules.filteredRows.length && (
+            <p className="text-sm text-muted-foreground">No batches match the column filters.</p>
+          )}
           {renderProductionMixBatchRow()}
         </div>
       )}
@@ -264,7 +285,7 @@ function ProductionMixBatchRow({
       <TableCell className="font-mono text-sm text-primary hover:underline">{b.batchCode}</TableCell>
       <TableCell className="text-sm text-muted-foreground">{b.name || "—"}</TableCell>
       <TableCell className="text-sm text-muted-foreground">{b.batchDate || b.createdAt?.slice(0, 10) || "—"}</TableCell>
-      <TableCell className="text-end font-mono text-sm">{fmtKg(parseFloat(b.totalWeightKg))}</TableCell>
+      <TableCell className="text-end font-mono text-sm">{formatKg(parseFloat(b.totalWeightKg))}</TableCell>
       {!costsHidden && (
         <TableCell className="text-end font-mono text-sm">{fmtUnitRate(Number(b.costPerKg || 0), 4)}</TableCell>
       )}

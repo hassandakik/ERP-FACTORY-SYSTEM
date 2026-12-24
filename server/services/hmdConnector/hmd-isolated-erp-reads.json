@@ -814,7 +814,7 @@
       "sourceFiles": [
         {
           "path": "shared/schema/erp/stock-movements.ts",
-          "blobSha": "a7bc8f211af5fc0bfed8d769069031abd3a68509"
+          "blobSha": "a01830f77de1289019282936e6934235671e5135"
         },
         {
           "path": "shared/schema/erp/vouchersHelpers.ts",
@@ -852,7 +852,7 @@
       "sourceFiles": [
         {
           "path": "shared/schema/erp/stock-movements.ts",
-          "blobSha": "a7bc8f211af5fc0bfed8d769069031abd3a68509"
+          "blobSha": "a01830f77de1289019282936e6934235671e5135"
         },
         {
           "path": "shared/schema/erp/vouchersHelpers.ts",
@@ -891,7 +891,7 @@
       "sourceFiles": [
         {
           "path": "shared/schema/erp/stock-movements.ts",
-          "blobSha": "a7bc8f211af5fc0bfed8d769069031abd3a68509"
+          "blobSha": "a01830f77de1289019282936e6934235671e5135"
         },
         {
           "path": "shared/schema/erp/vouchersHelpers.ts",
@@ -1322,7 +1322,7 @@
         },
         {
           "path": "shared/schema/erp/stock-movements.ts",
-          "blobSha": "a7bc8f211af5fc0bfed8d769069031abd3a68509"
+          "blobSha": "a01830f77de1289019282936e6934235671e5135"
         },
         {
           "path": "shared/schema/common.ts",
@@ -1368,7 +1368,7 @@
         },
         {
           "path": "shared/schema/erp/stock-movements.ts",
-          "blobSha": "a7bc8f211af5fc0bfed8d769069031abd3a68509"
+          "blobSha": "a01830f77de1289019282936e6934235671e5135"
         },
         {
           "path": "shared/schema/common.ts",
@@ -1405,7 +1405,7 @@
       "sourceFiles": [
         {
           "path": "shared/schema/erp/stock-movements.ts",
-          "blobSha": "a7bc8f211af5fc0bfed8d769069031abd3a68509"
+          "blobSha": "a01830f77de1289019282936e6934235671e5135"
         },
         {
           "path": "shared/schema/erp/vouchersHelpers.ts",
@@ -1450,7 +1450,7 @@
       "sourceFiles": [
         {
           "path": "shared/schema/erp/stock-movements.ts",
-          "blobSha": "a7bc8f211af5fc0bfed8d769069031abd3a68509"
+          "blobSha": "a01830f77de1289019282936e6934235671e5135"
         },
         {
           "path": "shared/schema/erp/vouchersHelpers.ts",
@@ -1496,7 +1496,7 @@
       "sourceFiles": [
         {
           "path": "shared/schema/erp/stock-movements.ts",
-          "blobSha": "a7bc8f211af5fc0bfed8d769069031abd3a68509"
+          "blobSha": "a01830f77de1289019282936e6934235671e5135"
         },
         {
           "path": "shared/schema/erp/vouchersHelpers.ts",
@@ -1688,7 +1688,7 @@
         },
         {
           "path": "shared/schema/erp/stock-movements.ts",
-          "blobSha": "a7bc8f211af5fc0bfed8d769069031abd3a68509"
+          "blobSha": "a01830f77de1289019282936e6934235671e5135"
         },
         {
           "path": "shared/schema/common.ts",
@@ -1734,7 +1734,7 @@
         },
         {
           "path": "shared/schema/erp/stock-movements.ts",
-          "blobSha": "a7bc8f211af5fc0bfed8d769069031abd3a68509"
+          "blobSha": "a01830f77de1289019282936e6934235671e5135"
         },
         {
           "path": "shared/schema/common.ts",
@@ -1771,7 +1771,7 @@
       "sourceFiles": [
         {
           "path": "shared/schema/erp/stock-movements.ts",
-          "blobSha": "a7bc8f211af5fc0bfed8d769069031abd3a68509"
+          "blobSha": "a01830f77de1289019282936e6934235671e5135"
         },
         {
           "path": "shared/schema/erp/vouchersHelpers.ts",
@@ -1816,7 +1816,7 @@
       "sourceFiles": [
         {
           "path": "shared/schema/erp/stock-movements.ts",
-          "blobSha": "a7bc8f211af5fc0bfed8d769069031abd3a68509"
+          "blobSha": "a01830f77de1289019282936e6934235671e5135"
         },
         {
           "path": "shared/schema/erp/vouchersHelpers.ts",
@@ -1862,7 +1862,7 @@
       "sourceFiles": [
         {
           "path": "shared/schema/erp/stock-movements.ts",
-          "blobSha": "a7bc8f211af5fc0bfed8d769069031abd3a68509"
+          "blobSha": "a01830f77de1289019282936e6934235671e5135"
         },
         {
           "path": "shared/schema/erp/vouchersHelpers.ts",
@@ -2056,7 +2056,7 @@
     },
     {
       "path": "server/services/hmdConnector/isolatedPolicy.ts",
-      "blobSha": "d7030f7821bdc9c118930651e05368fc12d1d5c2"
+      "blobSha": "8ee412448066a6a1a70833826169edd4bd79713d"
     },
     {
       "path": "server/services/hmdConnector/purchaseImportBindings.ts",
@@ -2228,11 +2228,11 @@
     },
     {
       "path": "server/services/hmdConnector/linkedPurchaseRuntime.ts",
-      "blobSha": "0f5a68317dac44149c0560c29901f3558475a7f2"
+      "blobSha": "f6177921f27d5685fbbe6c41a31f69017d42efd8"
     },
     {
       "path": "server/services/hmdConnector/linkedReceiptAccess.ts",
-      "blobSha": "d1cb59d65690968bffb9e97f00dd2140ad0256fc"
+      "blobSha": "44cfaa410d26e4c3c42c64603c24c3e052412624"
     },
     {
       "path": "server/services/hmdConnector/linkedReceiptReadback.ts",
@@ -2336,11 +2336,11 @@
     },
     {
       "path": "tests/hmd-connector-linked-purchase.database.test.ts",
-      "blobSha": "5e2a7d533b6eb26cf9f1f885ee8ecc9dc71e12f7"
+      "blobSha": "afd72c2500e5c5dbbeb226b01e7562160b70c014"
     },
     {
       "path": "tests/hmd-connector-linked-receipt-reversal.database.test.ts",
-      "blobSha": "a4aaea4ee038232a4107a3f190d6322e30862453"
+      "blobSha": "21571e250194fe49778cab91d4035a1585a28e95"
     },
     {
       "path": "server/services/hmdConnector/moduleCommercial.ts",
@@ -2460,7 +2460,7 @@
     },
     {
       "path": "server/services/hmdConnector/ledgerVoucher.ts",
-      "blobSha": "8227eca4354c3524bc3fe81880d3e58598b67db6"
+      "blobSha": "584bcf9892398d5a33ae1f9c2b011a5fc7226d14"
     },
     {
       "path": "server/services/accounting/databaseVoucherReversalLoader.ts",
@@ -2488,7 +2488,7 @@
     },
     {
       "path": "tests/hmd-business-writes.database.test.ts",
-      "blobSha": "f1a82a4f1580394548f5649f2d5e2cf28c025fdd"
+      "blobSha": "bcc37c097bd027590f6cbe7dd70e6c7a5d9b9272"
     },
     {
       "path": "server/routes/ledger/ledgerAccountCreate.ts",
@@ -2504,7 +2504,7 @@
     },
     {
       "path": "server/services/hmdConnector/businessReverse.ts",
-      "blobSha": "5a828c3f24463305cf404b71c5211c9520e51f40"
+      "blobSha": "b27bebdf97482d7b3eced30f13c62d0505d16b47"
     },
     {
       "path": "server/services/hmdConnector/businessFinalize.ts",
@@ -2536,7 +2536,7 @@
     },
     {
       "path": "server/services/accounting/genericVoucherPosting.ts",
-      "blobSha": "82e9f05c15dd17f7cc24633cbcc355b3b71c675b"
+      "blobSha": "dd2112c954b113801631f5a9ee4c7fdde6955862"
     },
     {
       "path": "server/services/accounting/voucherCorrectionHelpers.ts",
@@ -2636,7 +2636,7 @@
     },
     {
       "path": "server/routes/stock/groups-items/items.ts",
-      "blobSha": "011e56667f183d0b6494f858b3c4ed7aaea68c3a"
+      "blobSha": "da5bde3868fad6fa497df646d957848e3abb1814"
     },
     {
       "path": "server/routes/stock/transfer-adj/imports.ts",
@@ -2720,7 +2720,7 @@
     },
     {
       "path": "tests/hmd-erp-inventory-fixtures.ts",
-      "blobSha": "a89471b37a9f44f8915ce6b469f178a58190f2f3"
+      "blobSha": "53639c928bfea50a85c1b247133eb01c88629e93"
     },
     {
       "path": "server/routes/helpers/proformaBarcodeHelpers.ts",
@@ -2792,7 +2792,7 @@
     },
     {
       "path": "server/services/hmdConnector/businessCorrection.ts",
-      "blobSha": "990577f84fc479e87732cc6a71185541c52a5367"
+      "blobSha": "23c5ce091b50bda7b20349056836c3be7c9b3abe"
     },
     {
       "path": "server/services/hmdConnector/businessPayroll.ts",
@@ -2800,7 +2800,7 @@
     },
     {
       "path": "server/routes/factory/docs-users/baleRelabelRoutes.ts",
-      "blobSha": "b832fe3314a3eb2d1afab556a6b4f15507138a8b"
+      "blobSha": "afe26ca74266d1d847e2b22ae5b1e2d165058e93"
     },
     {
       "path": "server/routes/factory/raw-stock/createReverseOffload.ts",
@@ -2844,7 +2844,7 @@
     },
     {
       "path": "server/routes/rental/shared/monthly-rows.ts",
-      "blobSha": "7f41fb21771defda7d492f9a604e16bef306d7c4"
+      "blobSha": "912ecf2bd212b6bba437689a5c03f64ed1fdbc31"
     },
     {
       "path": "server/services/hmdConnector/businessClosing.ts",
@@ -2852,7 +2852,7 @@
     },
     {
       "path": "server/services/hmdConnector/businessTransit.ts",
-      "blobSha": "744f1fe45601135733d16e06e13bc444421a8ce1"
+      "blobSha": "6bdd326b7165a12c0ca04d2f85576deaac434211"
     },
     {
       "path": "server/routes/reports/registerClosingStockCarryForwardRoutes.ts",
@@ -2880,7 +2880,7 @@
     },
     {
       "path": "tests/hmd-business-fixtures.ts",
-      "blobSha": "bb678c51053f317c6793a75ff3d0916db237682f"
+      "blobSha": "977c58cbe62469be1d0b5e1398f341c70a3568ea"
     },
     {
       "path": "server/routes/containers/containerFreightWriteRoutesVoucherResync.ts",
@@ -2916,11 +2916,19 @@
     },
     {
       "path": "tests/hmd-action-cases.ts",
-      "blobSha": "99cb7ac9e69b97327b4e61400ff5d13b8b6557c8"
+      "blobSha": "bb3e0591d910caffacfc8229eddade87661dd794"
     },
     {
       "path": "tests/hmd-delegation-parity.test.ts",
       "blobSha": "91b111e216c580985a453357cefba362d962fff4"
+    },
+    {
+      "path": "server/services/hmdConnector/businessPurchaseLines.ts",
+      "blobSha": "9dcc43e2d6b42a425ec30f377dd3ccdf1cbaad48"
+    },
+    {
+      "path": "server/lib/factoryBaleReferenceMax.ts",
+      "blobSha": "a77d290bea3236c27abcfa3ec63d75b4d56410b2"
     }
   ]
 }

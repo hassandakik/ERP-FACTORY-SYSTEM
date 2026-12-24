@@ -1,3 +1,4 @@
+import { formatFixed } from "@/lib/format";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +14,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { fmt, useFactoryEmployeeBonusesTabState } from "./useFactoryEmployeeBonusesTabState";
+import { useFactoryEmployeeBonusesTabState } from "./useFactoryEmployeeBonusesTabState";
 import { FactoryEmployeeBonusesTabSection } from "./FactoryEmployeeBonusesTabSection";
 
 export default function FactoryEmployeeBonusesTab() {
@@ -149,9 +150,9 @@ export default function FactoryEmployeeBonusesTab() {
           <DialogHeader>
             <DialogTitle>Reverse Bonus</DialogTitle>
             <DialogDescription>
-              This will reverse and delete the bonus of <strong>{deleteConfirm && fmt(deleteConfirm.amount)}</strong>{" "}
-              for {deleteConfirm?.firstName} {deleteConfirm?.lastName}. The amount will be deducted from their account
-              balance. This cannot be undone.
+              This will reverse and delete the bonus of{" "}
+              <strong>{deleteConfirm && formatFixed(deleteConfirm.amount)}</strong> for {deleteConfirm?.firstName}{" "}
+              {deleteConfirm?.lastName}. The amount will be deducted from their account balance. This cannot be undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

@@ -1,4 +1,5 @@
 // Extracted from ./FactoryEmployeeBonusesTabSection.tsx
+import { formatFixed } from "@/lib/format";
 import { CalendarDays, Trash2, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -7,7 +8,6 @@ import {
   bonusDate,
   bonusName,
   dateLabel,
-  fmt,
   useFactoryEmployeeBonusesTabState,
 } from "./useFactoryEmployeeBonusesTabState";
 
@@ -82,7 +82,7 @@ export function FactoryEmployeeBonusesTabSectionContent({
                 </TableCell>
                 {visibleColumns.amount && (
                   <TableCell className="py-3.5 text-end font-mono font-semibold tabular-nums text-success-soft-foreground">
-                    {fmt(b.amount)}
+                    {formatFixed(b.amount)}
                   </TableCell>
                 )}
                 {visibleColumns.notes && (
@@ -131,7 +131,7 @@ export function FactoryEmployeeBonusesTabSectionContent({
                 <div className="flex items-center gap-2 shrink-0">
                   {visibleColumns.amount && (
                     <span className="font-mono text-success-soft-foreground text-sm font-semibold tabular-nums">
-                      {fmt(b.amount)}
+                      {formatFixed(b.amount)}
                     </span>
                   )}
                   {recordChanges.allowed && (

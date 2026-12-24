@@ -88,13 +88,13 @@ export function useFactoryLoadingDispatchPosting(
     queryKey: companyQueryKey(previewUrl, companyId),
     queryFn: () => read<Preview>(previewUrl),
     enabled,
-    refetchInterval: mode ? false : 15000,
+    refetchInterval: mode ? false : 30_000,
   });
   const history = useQuery<History>({
     queryKey: companyQueryKey(historyUrl, companyId),
     queryFn: () => read<History>(historyUrl),
     enabled,
-    refetchInterval: mode ? false : 15000,
+    refetchInterval: mode ? false : 30_000,
   });
   const financialStatus = history.data?.financial?.status ?? preview.data?.status ?? "DRAFT";
   const editable = Boolean(preview.data?.canEdit && preview.data.source && preview.data.totals);

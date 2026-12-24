@@ -76,7 +76,8 @@ export function useLabelDesignColors() {
           if (Array.isArray(rows))
             setBannerTimestamps(
               timestamps,
-              colors.filter((c) => !c.hasCustom).map((c) => c.value)
+              colors.filter((c) => !c.hasCustom).map((c) => c.value),
+              colors.map(({ value, label, color }) => ({ value, label, color }))
             );
           return colors;
         });

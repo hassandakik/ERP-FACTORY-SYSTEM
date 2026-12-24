@@ -9,11 +9,12 @@ import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import type { AuthMe } from "@shared/apiTypes";
 import { canAccessErpFeature, type ErpFeatureAccess } from "@/app/erpAccess";
 import { API } from "@/lib/api/endpoints";
+import { salesToolsHubTabImports } from "./salesToolsHubTabImports";
 
-const POSDaybook = lazy(() => import("@/pages/pos/POSDaybook"));
-const StockTransfers = lazy(() => import("@/pages/sales-tools-hub/StockTransfers"));
-const POSPriceList = lazy(() => import("@/pages/pos/POSPriceList"));
-const POSItemReplacement = lazy(() => import("@/pages/item-replacement/POSItemReplacement"));
+const POSDaybook = lazy(salesToolsHubTabImports.daybook);
+const StockTransfers = lazy(salesToolsHubTabImports.transfers);
+const POSPriceList = lazy(salesToolsHubTabImports.pricelist);
+const POSItemReplacement = lazy(salesToolsHubTabImports.replacement);
 
 // These arrays are module-level constants so their references are stable across
 // renders — safe to pass as allowedValues to useHubQueryState without memoising.

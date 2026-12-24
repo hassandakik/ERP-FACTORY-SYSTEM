@@ -12,7 +12,7 @@ export function businessFixtures(
   companyType: string,
   optional: boolean
 ) {
-  async function journal(): Promise<Record<string, Json>> {
+  async function journal(currency = "USD"): Promise<Record<string, Json>> {
     const other = (
       await db.query(
         "insert into ledger_accounts(company_id,code,name,account_type) values($1,'TEMP2','Expense','Expense') returning id",
@@ -41,6 +41,13 @@ export function businessFixtures(
       "insert into voucher_entries(company_id,voucher_id,ledger_account_id,debit_amount,credit_amount) values ($1,$2,$3,10,0),($1,$2,$4,0,10)",
       [companyId, voucherId, accountId, other]
     );
+    if (currency !== "USD") {
+      await db.query("update vouchers set currency=$2,exchange_rate=25 where id=$1", [voucherId, currency]);
+      await db.query(
+        "update voucher_entries set transaction_currency=$2,transaction_debit_amount=debit_amount*25,transaction_credit_amount=credit_amount*25,base_debit_amount=debit_amount,base_credit_amount=credit_amount,historical_exchange_rate=25,rate_convention='TRANSACTION_PER_BASE' where voucher_id=$1",
+        [voucherId, currency]
+      );
+    }
     return optional && action === "edit"
       ? { voucherId, description: "Approved note" }
       : optional

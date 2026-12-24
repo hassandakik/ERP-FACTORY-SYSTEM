@@ -22,6 +22,7 @@ import { fmt } from "./utils";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import { API } from "@/lib/api/endpoints";
+import { getAppDate } from "@/lib/queryClientGetAppDate";
 
 const TRUCK_PLATE_FIELD = {
   placeholder: "e.g. LEB-1234",
@@ -61,7 +62,7 @@ export function useFactoryDispatchBatchDetailState() {
   const recordChanges = useExistingRecordChangeAccess();
 
   const [showBales, setShowBales] = useState(false);
-  const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().split("T")[0]);
+  const [invoiceDate, setInvoiceDate] = useState(getAppDate);
 
   const [rideForm, setRideForm] = useState({
     truckPlate: "",
@@ -78,7 +79,7 @@ export function useFactoryDispatchBatchDetailState() {
       return res.json();
     },
     enabled: Boolean(selectedCompany?.id) && !!batchId,
-    refetchInterval: visibleTabInterval(15_000),
+    refetchInterval: visibleTabInterval(30_000),
   });
 
   const { data: preview, isLoading: previewLoading } = useQuery<InvoicePreview>({

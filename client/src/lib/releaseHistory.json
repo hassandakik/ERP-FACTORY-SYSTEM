@@ -1,10 +1,102 @@
 [
   {
+    "version": "3.43.0",
+    "date": "2026-12-24",
+    "changes": [
+      "Correct quantities and rates on eligible in-transit purchase lines with a matching voucher and container total.",
+      "Reverse eligible Factory ledger journals at their recorded exchange rates and recheck both companies’ access for linked purchases and receipts.",
+      "Allow approved corrections to eligible offloaded purchase order numbers in the isolated connector while keeping received quantities and costs locked.",
+      "Check custom-role and create-only connector coverage against the ERP's reviewed permissions."
+    ]
+  },
+  {
+    "version": "3.42.3",
+    "date": "2026-12-24",
+    "changes": [
+      "Fix QZ Tray printer discovery and automatic label printing by serving the pinned printing library directly from the ERP instead of a blocked external CDN. Existing printer assignments and security settings are unchanged."
+    ]
+  },
+  {
+    "version": "3.42.2",
+    "date": "2026-12-24",
+    "changes": [
+      "Production Comparison, Factory Location Inventory and Supplier Profit Check now use the same summary cards as the other pages.",
+      "Stock Entry History print views show a message when the browser blocks the print window, instead of doing nothing.",
+      "Maintenance: 40 separate copies of number formatting now use one shared version. A few stock and dispatch screens now show thousands and decimal separators in your language instead of the browser's."
+    ]
+  },
+  {
+    "version": "3.42.1",
+    "date": "2026-12-24",
+    "changes": [
+      "Factory stickers now place the barcode directly under the article and weight, enlarge the reference, move the Priority Scan letter to the bottom right, and print the enlarged left logo in black and white without a colored background. Paper labels are unchanged."
+    ]
+  },
+  {
+    "version": "3.42.0",
+    "date": "2026-12-24",
+    "changes": [
+      "Pages open faster: the system checks who is signed in, and Factory access, while the page is still loading.",
+      "After an update the browser downloads only the files that changed, and tabs that are already open keep working without reloading themselves.",
+      "Saving a sale, a stock transfer, a linked receipt, or suspending or restoring a container offload with many lines takes far fewer trips to the database, so long documents save faster. Quantities, costs and journals are unchanged.",
+      "Hubs, group consolidation, invoice loading scan and the full-page proforma forms start loading everything they need at once instead of one step after another.",
+      "Factory Daybook, Bales, bale search, product edits, bulk worker changes and staff statistics open faster. Relabelling now skips references that have no number instead of failing.",
+      "Balances, Net Profit, Factory Net Position and Stock In & Sales are calculated faster with the same totals. Factory Net Position for a past date no longer times out."
+    ]
+  },
+  {
+    "version": "3.41.2",
+    "date": "2026-12-24",
+    "changes": [
+      "Maintenance: list pages, record ids and confirmation dialogs now each use one shared version instead of separate copies. Screens look and work the same.",
+      "Fixed: previewing a label brand that has no color no longer crashes the label settings page.",
+      "Fixed: long tables scroll with the page in older Firefox versions too, instead of showing a second scrollbar."
+    ]
+  },
+  {
+    "version": "3.41.1",
+    "date": "2026-12-23",
+    "changes": [
+      "Forms, reports and export file names now use your company's date. Just after midnight, some showed the day before.",
+      "Maintenance: an automatic check now stops new copies of shared code (money, dates, company selection, error messages) from being added.",
+      "Maintenance: updated the internal guide to where each module lives."
+    ]
+  },
+  {
+    "version": "3.41.0",
+    "date": "2026-12-24",
+    "changes": [
+      "Assign separate paper and sticker printers on each workstation with QZ Tray. Print both automatically from one action with no browser tabs when trusted signing is configured; retain browser fallback for unsent labels."
+    ]
+  },
+  {
+    "version": "3.40.2",
+    "date": "2026-12-24",
+    "changes": [
+      "Remove printed label color captions and pieces text; move the A4 barcode detail and product names slightly lower while leaving clear space for the center cut."
+    ]
+  },
+  {
+    "version": "3.40.1",
+    "date": "2026-12-24",
+    "changes": [
+      "Print large logo artwork on the top and bottom of A4 with one separate reference label on the right; trim empty logo banner space and remove duplicate REF display prefixes.",
+      "Keep the separate sticker print accessible when mobile browsers block the second printing window, without changing Priority Scan assignments or barcode data."
+    ]
+  },
+  {
     "version": "3.40.0",
     "date": "2026-12-23",
     "changes": [
-      "Allow approved corrections to eligible offloaded purchase order numbers in the isolated connector while keeping received quantities and costs locked.",
-      "Check custom-role and create-only connector coverage against the ERP's reviewed permissions."
+      "Use the new full-height brand panel with company-configurable logo artwork and category colors on factory sticker, A4 and A5 bale labels.",
+      "Remove generated HMD and H&M wordmarks; preserve article codes, references, priority colors and letters, and print only after barcode and artwork images load."
+    ]
+  },
+  {
+    "version": "3.39.2",
+    "date": "2026-12-23",
+    "changes": [
+      "Long workspace tables now scroll with the page while wide tables still scroll sideways."
     ]
   },
   {

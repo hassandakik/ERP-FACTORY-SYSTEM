@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { confirmAction } from "@/components/ConfirmHost";
 import { getLabelBannerImageUrl } from "@/lib/labelHtmlHelpers";
+import { LabelBrandingPreview } from "./LabelBrandingPreview";
 import { fetchLabelBannerImage } from "@/lib/labelBannerDownload";
 import { voidAsync } from "@/lib/voidAsync";
 import { type BannerState, type BannerColor, BannerEditActions } from "./BannerEditActions";
@@ -262,6 +263,7 @@ export function LabelBannerColorCard({ c, state }: { c: BannerColor; state: Bann
       <CardContent className="space-y-3">
         <BannerPreview c={c} busy={isUploading || isReverting} />
         <BannerUploadControls c={c} isUploading={isUploading} isReverting={isReverting} isBusy={isBusy} state={state} />
+        <LabelBrandingPreview color={c} category={isEditing ? state.editLabel : c.label} colorHex={isEditing ? state.editColorHex : c.colorHex} />
         <p className="text-xs text-muted-foreground">JPG, PNG or WEBP · max 5 MB</p>
       </CardContent>
     </Card>

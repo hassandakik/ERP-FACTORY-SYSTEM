@@ -69,14 +69,15 @@ export function capturePrints(blocked = false): string[] {
   vi.spyOn(window, "open").mockImplementation(() => {
     if (blocked) return null;
     const frame = document.createElement("iframe");
+    frame.title = "Print window";
     document.body.append(frame);
     const target = frame.contentWindow;
     if (!target) return null;
     vi.spyOn(target.document, "write").mockImplementation((html: string) => {
       pages.push(html);
-      frame.remove();
     });
-    target.print = () => undefined;
+    target.focus = () => undefined;
+    target.print = () => frame.remove();
     return target;
   });
   return pages;

@@ -149,3 +149,56 @@ function checkTotals(rows: Entry[], booked: string) {
     throw new SecurityFault("invalid_request");
   return { total, base };
 }
+
+// Only called after locking the Factory journal and its complete entry set.
+export async function factoryJournalAmounts(
+  tx: DbTransaction,
+  companyId: number,
+  voucherId: number,
+  count: number,
+  reverse: boolean
+) {
+  const [v] = await tx
+    .select()
+    .from(vouchers)
+    .where(and(eq(vouchers.companyId, companyId), eq(vouchers.id, voucherId)));
+  const currency = factoryCurrency(v);
+  const rate = amount(v.exchangeRate);
+  if (!rate.gt(0)) throw new SecurityFault("invalid_request");
+  const rows = await tx
+    .select()
+    .from(voucherEntries)
+    .where(and(eq(voucherEntries.companyId, companyId), eq(voucherEntries.voucherId, voucherId)))
+    .orderBy(voucherEntries.id)
+    .for("share");
+  if (rows.length !== count || count < 2 || count > 250) throw new SecurityFault("invalid_request");
+  await assertLedgers(
+    tx,
+    companyId,
+    rows.map((r) => leg(r, currency, rate))
+  );
+  const { total, base } = checkTotals(rows, v.totalAmount);
+  const lines = rows.map((r) => ({
+    accountId: ledgerTarget(r, currency, rate),
+    debit: amount(reverse ? r.creditAmount : r.debitAmount).toString(),
+    credit: amount(reverse ? r.debitAmount : r.creditAmount).toString(),
+    nativeDebit: amount(reverse ? r.transactionCreditAmount : r.transactionDebitAmount).toString(),
+    nativeCredit: amount(reverse ? r.transactionDebitAmount : r.transactionCreditAmount).toString(),
+    baseDebit: amount(reverse ? r.baseCreditAmount : r.baseDebitAmount).toString(),
+    baseCredit: amount(reverse ? r.baseDebitAmount : r.baseCreditAmount).toString(),
+  }));
+  return { currency, exchangeRate: rate.toString(), nativeTotal: total.toFixed(2), baseTotal: base.toFixed(6), lines };
+}
+function factoryCurrency(v: typeof vouchers.$inferSelect | undefined) {
+  if (
+    !v ||
+    v.sourceModule !== "FACTORY" ||
+    v.voucherType !== "Journal" ||
+    v.optional !== false ||
+    v.deletedAt ||
+    !v.currency ||
+    !["ZMW", "CDF", "CFA", "EUR", "AUD"].includes(v.currency)
+  )
+    throw new SecurityFault("invalid_request");
+  return v.currency;
+}

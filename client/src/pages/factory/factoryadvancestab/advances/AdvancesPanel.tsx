@@ -1,3 +1,4 @@
+import { formatUsdOrZero } from "@/lib/moneyDisplay";
 import { useState } from "react";
 import type { AdvanceRecord } from "../types";
 import { ReceiveRepaymentDialog } from "../dialogs/ReceiveRepaymentDialog";
@@ -10,7 +11,6 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { fmt } from "../utils";
 import { BulkAdvanceDialog } from "../dialogs/BulkAdvanceDialog";
 import { RecordAdvanceDialog } from "../dialogs/RecordAdvanceDialog";
 import { ReverseAdvanceDialog } from "../dialogs/ReverseAdvanceDialog";
@@ -58,8 +58,8 @@ export function AdvancesPanel(props: { model: ReturnType<typeof useAdvancesModel
           <DialogHeader>
             <DialogTitle>Delete Advance</DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete this advance of {fmt(deleteTarget?.amount)} for {deleteTarget?.workerName}
-              ?
+              Are you sure you want to delete this advance of {formatUsdOrZero(deleteTarget?.amount)} for{" "}
+              {deleteTarget?.workerName}?
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

@@ -124,7 +124,7 @@ describe("useLabelDesignColors", () => {
     expect(fixture.setBannerTimestamps).toHaveBeenCalledWith({ navy: 123456, blue: null, royal: null, indigo: null }, [
       "blue",
       "indigo",
-    ]);
+    ], rows.map(({ slug, label, colorHex }) => ({ value: slug, label, color: colorHex })));
   });
 
   it("uses the static palette if the server response is not an array", async () => {
@@ -139,6 +139,6 @@ describe("useLabelDesignColors", () => {
     useLabelDesignColors();
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ json: vi.fn().mockResolvedValue([]) }));
     expect(await getQuery().queryFn()).toEqual([]);
-    expect(fixture.setBannerTimestamps).toHaveBeenCalledWith({}, []);
+    expect(fixture.setBannerTimestamps).toHaveBeenCalledWith({}, [], []);
   });
 });

@@ -12,6 +12,7 @@ import { CustomerLoadingCardSection } from "./CustomerLoadingCardSection";
 import { CustomerLoadingProductList } from "./CustomerLoadingProductList";
 import { phoneActionBarClasses } from "@/components/ui/phone-action-bar";
 import { cn } from "@/lib/utils";
+import { getAppDate } from "@/lib/queryClientGetAppDate";
 
 export default function CustomerLoading() {
   const {
@@ -87,9 +88,7 @@ export default function CustomerLoading() {
       return;
     }
     if (!proformaName.trim())
-      setProformaName(
-        `${loadingQuery.data?.customer.legalName || "Customer"} - ${new Date().toISOString().slice(0, 10)}`
-      );
+      setProformaName(`${loadingQuery.data?.customer.legalName || "Customer"} - ${getAppDate()}`);
     setPreviewOpen(true);
   }
   function moveQtyFocus(productId: number, direction: number) {

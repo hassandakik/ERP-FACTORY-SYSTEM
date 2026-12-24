@@ -1,3 +1,6 @@
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
+import { routeBaleLabelJobs } from "@/lib/baleLabelPrinterRouting";
+import { requiresColorLabelPrinting } from "@/lib/labelPrintBranding";
 import { getErrorDetails } from "@shared/errorUtils";
 import {
   type LabelData,
@@ -40,40 +43,34 @@ type AutoAssignment = {
 export const openBrowserPrint = (
   labels: LabelData[],
   designColor: A4DesignColor | undefined,
-  preOpenedWindowsRef: React.MutableRefObject<{ a4: Window | null; sticker: Window | null } | null>
+  preOpenedWindowsRef: React.MutableRefObject<{ a4: Window | null; sticker: Window | null } | null>,
+  toast?: ToastFn
 ) => {
   // Kick off banner prefetch now (user has clicked Print) so high-res images
   // are ready by the time the print window tries to render them.
   prefetchBannersForPrint();
   const paperFormat = getPaperFormat();
-  // All received bales need their full-size label, even when using the
-  // ordinary HMD banner rather than a custom design or customer logo.
+  // All received bales need their full-size label as well as the sticker.
   const labelsForA4 = labels;
 
   const preOpened = preOpenedWindowsRef.current;
   preOpenedWindowsRef.current = null;
 
-  if (labelsForA4.length > 0) {
-    const labelHtml =
-      paperFormat === "A5" ? generateA5LabelsHtml(labelsForA4) : generateCombinedLabelsHtml(labelsForA4, designColor);
-    const a4Window = preOpened?.a4 && !preOpened.a4.closed ? preOpened.a4 : window.open("", "_blank");
-    if (a4Window) {
-      a4Window.document.write(labelHtml);
-      a4Window.document.close();
-      a4Window.focus();
-      printWhenImagesLoad(a4Window, 200);
-    }
-  } else {
-    if (preOpened?.a4 && !preOpened.a4.closed) preOpened.a4.close();
-  }
-
-  const stickerWindow = preOpened?.sticker && !preOpened.sticker.closed ? preOpened.sticker : window.open("", "_blank");
-  if (stickerWindow) {
-    stickerWindow.document.write(generateStickerLabelsHtml(labels));
-    stickerWindow.document.close();
-    stickerWindow.focus();
-    printWhenImagesLoad(stickerWindow, 300);
-  }
+  routeBaleLabelJobs(
+    labelsForA4.length
+      ? [
+          {
+            format: paperFormat,
+            render: () =>
+              paperFormat === "A5"
+                ? generateA5LabelsHtml(labelsForA4, designColor)
+                : generateCombinedLabelsHtml(labelsForA4, designColor),
+          },
+          { format: "sticker", render: () => generateStickerLabelsHtml(labels, designColor) },
+        ]
+      : [],
+    { preOpened, toast }
+  );
 };
 
 export const printLabels = async (
@@ -121,9 +118,9 @@ export const printLabels = async (
     const labels: LabelData[] = bales.map((bale) => {
       const product = baleProducts?.find((p) => p.id === bale.productId);
       const cartItem = cart.find((c) => c.productId === bale.productId);
-      const hasLogo = cartItem?.overrideLogoId || selectedLogoId;
+      const logoId = cartItem?.overrideLogoId || selectedLogoId;
       const assignment = assignmentMap.get(bale.id);
-      const effectiveColor: A4DesignColor | null = hasLogo
+      const effectiveColor: A4DesignColor | null = logoId
         ? null
         : (product?.labelDesignColor as A4DesignColor | null | undefined) || null;
       return {
@@ -133,6 +130,7 @@ export const printLabels = async (
         approxWeightKg: bale.weightKg || "0",
         productName: bale.productName || "",
         ...(defaultLogo ? { defaultLogo } : {}),
+        ...(logoId ? { customerLogoUrl: erpEndpoints.customerLogoImage(logoId) } : {}),
         ...(assignment
           ? {
               priorityColor: assignment.color,
@@ -144,7 +142,7 @@ export const printLabels = async (
       };
     });
 
-    // Color HMD lettering requires color printing; monochrome Zebra ZPL cannot reproduce it.
+    // Full-color branding and priority boxes cannot be reproduced by raw monochrome ZPL.
     await sendPreparedLabels(labels, toast, preOpenedWindowsRef);
   } catch (error) {
     // Do not leave blank pre-opened print tabs behind when preparation fails.
@@ -156,30 +154,12 @@ export const printLabels = async (
   }
 };
 
-function printWhenImagesLoad(target: Window, delay: number) {
-  const imgs = target.document.images;
-  let loaded = 0;
-  const total = imgs.length;
-  const tryPrint = () => {
-    loaded++;
-    if (loaded >= total) setTimeout(() => target.print(), delay);
-  };
-  if (total === 0) {
-    setTimeout(() => target.print(), delay);
-  } else {
-    for (let i = 0; i < total; i++) {
-      if (imgs[i].complete) tryPrint();
-      else imgs[i].onload = imgs[i].onerror = tryPrint;
-    }
-  }
-}
-
 async function sendPreparedLabels(
   labels: LabelData[],
   toast: ToastFn,
   preOpenedWindowsRef: Parameters<typeof printLabels>[6]
 ) {
-  if (isZebraMode() && !labels.some((label) => label.priorityColor)) {
+  if (isZebraMode() && !requiresColorLabelPrinting(labels)) {
     try {
       await printRawZpl(buildZplBatch(labels, true));
       toast({ title: "Labels sent to Zebra printer" });
@@ -189,16 +169,15 @@ async function sendPreparedLabels(
         preOpenedWindowsRef.current = null;
       }
     } catch {
-      openBrowserPrint(labels, undefined, preOpenedWindowsRef);
+      openBrowserPrint(labels, undefined, preOpenedWindowsRef, toast);
     }
   } else {
     if (isZebraMode()) {
       toast({
-        title: "Priority labels need a color printer",
-        description:
-          "Bales assigned to a priority loading print through the browser so the priority color box is kept.",
+        title: "Color labels use browser printing",
+        description: "Zebra RAW is monochrome; use a color printer to retain the logo panel and priority markings.",
       });
     }
-    openBrowserPrint(labels, undefined, preOpenedWindowsRef);
+    openBrowserPrint(labels, undefined, preOpenedWindowsRef, toast);
   }
 }

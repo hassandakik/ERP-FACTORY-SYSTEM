@@ -11,8 +11,15 @@
  * result, and the numeric columns are declared as the decimal strings the
  * driver really returns rather than being assumed to be numbers.
  */
-import { sql } from "drizzle-orm";
+import { asc, sql } from "drizzle-orm";
+import { inventory } from "@shared/schema";
 import type { DbTransaction, RawQueryRow } from "../db";
+import {
+  sortedStockRowKeys,
+  stockRowKey,
+  stockRowKeyCondition,
+  type StockRowKey,
+} from "../services/inventory/stock-batch/stockRowKeys";
 
 /**
  * The locked row, keyed by database column name because this is a raw query.
@@ -39,4 +46,34 @@ export async function lockInventoryRow(
         FOR UPDATE`
   );
   return result.rows[0];
+}
+
+/**
+ * lockInventoryRow for every row a document touches, in one statement. The
+ * rows are locked in (location, stock item) order whatever order the document
+ * names them in; a row that does not exist is absent from the result, which is
+ * keyed by stockRowKey(locationId, stockItemId).
+ */
+export async function lockInventoryRows(
+  tx: DbTransaction,
+  keys: Iterable<StockRowKey>
+): Promise<Map<string, LockedInventoryRow>> {
+  const ordered = sortedStockRowKeys(keys);
+  if (ordered.length === 0) return new Map();
+  const rows = await tx
+    .select({
+      id: inventory.id,
+      locationId: inventory.locationId,
+      stockItemId: inventory.stockItemId,
+      quantity: inventory.quantity,
+      average_rate: inventory.averageRate,
+      total_value: inventory.totalValue,
+    })
+    .from(inventory)
+    .where(stockRowKeyCondition(inventory.locationId, inventory.stockItemId, ordered))
+    .orderBy(asc(inventory.locationId), asc(inventory.stockItemId))
+    .for("update");
+  return new Map(
+    rows.map(({ locationId, stockItemId, ...balance }) => [stockRowKey(locationId, stockItemId), balance])
+  );
 }

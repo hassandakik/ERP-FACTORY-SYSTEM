@@ -1,3 +1,4 @@
+import { type LineEdit, prepareLines, writeLines } from "./businessPurchaseLines";
 import { lockPurchasePosting, applyPurchasePosting } from "./businessPurchasePosting";
 import { updateContainerTotalsTx } from "../containers/refreshPurchaseOrderContainerTx";
 import { closedObject } from "hmd-system-connector/mcp/schema";
@@ -84,7 +85,7 @@ function transportChanges(row: typeof containers.$inferSelect, cells: Record<str
     const old = row[key as keyof typeof row];
     if (old !== value) changes[key] = { old: old as string | boolean | null, new: value as string | boolean };
   }
-  if (!Object.keys(changes).length) reject();
+
   return { changes, values };
 }
 async function lockTracking(db: PoolClient, companyId: number, { containerId, containerNumber, ...cells }: Row) {
@@ -143,11 +144,22 @@ const chargeFields = {
   discount: charge,
   otherCharges: charge,
 };
-export const numberSchema = closedObject({ purchaseOrderId: id, poNumber: field, ...chargeFields }, [
-  "purchaseOrderId",
-]);
+export const numberSchema = closedObject(
+  {
+    purchaseOrderId: id,
+    poNumber: field,
+    items: {
+      type: "array",
+      minItems: 1,
+      maxItems: 250,
+      items: closedObject({ lineId: id, quantity: field, rate: charge }),
+    },
+    ...chargeFields,
+  },
+  ["purchaseOrderId"]
+);
 type Changes = Partial<Record<keyof typeof chargeFields, string>>;
-type Edit = { purchaseOrderId: number; poNumber?: string } & Changes;
+type Edit = { purchaseOrderId: number; poNumber?: string; items?: LineEdit[] } & Changes;
 async function loadOrder(db: PoolClient, companyId: number, purchaseOrderId: number) {
   const tx = connectorTransaction(db);
   const scope = and(
@@ -226,31 +238,43 @@ function chargeChanges(order: typeof purchaseOrders.$inferSelect, charges: Chang
     if (!value || !/^\d{1,12}(\.\d{1,2})?$/.test(value)) reject();
     if (!storedCents(order[k]).eq(value)) changes[k] = { old: order[k], new: value };
   }
-  if (!Object.keys(changes).length) reject();
+
   return changes;
 }
 function supplierPaid(order: typeof purchaseOrders.$inferSelect) {
   return order.currency === "USD" && order.historicalExchangeRate === null && order.freightPaidBy === "supplier";
 }
 async function lockOrderTerms(db: PoolClient, companyId: number, input: Edit) {
-  const { purchaseOrderId, poNumber: requested, ...charges } = input;
+  const { purchaseOrderId, poNumber: requested, items, ...charges } = input;
   const state = await loadOrder(db, companyId, purchaseOrderId);
   const { order, container, tx } = state;
   const receipt = await checkPurchaseLinks(db, companyId, state);
   const poNumber = requested ?? order.poNumber;
   if (requested !== undefined) await validateOrderNumber(db, companyId, purchaseOrderId, poNumber);
-  const financial = Object.keys(charges).length > 0;
-  if (financial && (receipt || !supplierPaid(order))) reject();
-  if (financial) await openPeriodRevision(tx, companyId, container.importDate);
+  const financial = await checkFinancialEdit(state, companyId, !!receipt, !!items, charges);
   const changes = chargeChanges(order, charges, poNumber);
-  const amounts = purchaseFreightAmounts({ body: charges }, order);
-  if (amounts.newGrandTotal.isNegative()) reject();
   const lines = await tx
     .select()
     .from(poLineItems)
     .where(eq(poLineItems.poId, purchaseOrderId))
     .orderBy(poLineItems.id)
     .for("update");
+  const plan = items ? await prepareLines(tx, order, lines, items) : null;
+  if (plan?.changed.length) {
+    const ids = new Set(plan.changed.map((l) => l.id));
+    changes.lines = {
+      old: JSON.stringify(
+        lines
+          .filter((l) => ids.has(l.id))
+          .map(({ id, stockItemId, quantity, rate, lineTotal }) => ({ id, stockItemId, quantity, rate, lineTotal }))
+      ),
+      new: JSON.stringify(plan.changed),
+    };
+    changes.itemsTotal = { old: order.itemsTotal, new: plan.itemsTotal };
+  }
+  if (!Object.keys(changes).length) reject();
+  const amounts = purchaseFreightAmounts({ body: { ...charges, itemsTotal: plan?.itemsTotal } }, order);
+  if (amounts.newGrandTotal.isNegative()) reject();
   const existing = await tx
     .select()
     .from(containerCharges)
@@ -258,12 +282,13 @@ async function lockOrderTerms(db: PoolClient, companyId: number, input: Edit) {
     .orderBy(containerCharges.id)
     .for("update");
   if (financial && new Set(existing.map((e) => e.chargeType)).size !== existing.length) reject();
-  return { ...state, receipt, lines, existing, changes, amounts, poNumber, financial, charges };
+  return { ...state, receipt, plan, lines, existing, changes, amounts, poNumber, financial, charges };
 }
 export async function numberPlan(db: PoolClient, u: string, companyId: number, input: Json) {
   const actor = await companyActor(connectorTransaction(db), companyId, u, ["Admin", "Owner", "Developer"]);
-  const { tx, scope, order, container, receipt, lines, existing, changes, amounts, poNumber, financial, charges } =
-    await lockOrderTerms(db, companyId, input as Edit);
+  const state = await lockOrderTerms(db, companyId, input as Edit);
+  const { tx, scope, order, container, receipt, plan, lines, existing } = state;
+  const { changes, amounts, poNumber, financial, charges } = state;
   const posting = await lockPurchasePosting(tx, order, amounts);
   const summary = {
     offloadId: receipt?.id ?? null,
@@ -273,14 +298,20 @@ export async function numberPlan(db: PoolClient, u: string, companyId: number, i
     containerNumber: container.containerNumber,
     currency: order.currency,
     lineCount: lines.length,
-    itemsTotal: order.itemsTotal,
+    itemsTotal: plan?.itemsTotal ?? order.itemsTotal,
     total: amounts.newGrandTotal.toFixed(2),
   };
   return {
     summary,
     revision: JSON.stringify([order, container, lines, existing, posting, receipt]),
     async apply() {
-      const update = financial ? { poNumber, ...charges, chargesEdited: true } : { poNumber };
+      if (plan) await writeLines(tx, order.id, plan);
+      const update = {
+        poNumber,
+        ...charges,
+        ...(plan ? { itemsTotal: plan.itemsTotal } : {}),
+        ...(Object.keys(charges).length ? { chargesEdited: true } : {}),
+      };
       const [saved] = await tx.update(purchaseOrders).set(update).where(scope).returning();
       if (!saved || saved.poNumber !== poNumber) reject();
       if (receipt && posting) {
@@ -316,4 +347,17 @@ export async function numberPlan(db: PoolClient, u: string, companyId: number, i
       return "po-edit-" + companyId + "-" + order.id;
     },
   };
+}
+
+async function checkFinancialEdit(
+  state: Awaited<ReturnType<typeof loadOrder>>,
+  companyId: number,
+  received: boolean,
+  hasItems: boolean,
+  charges: Changes
+) {
+  const financial = hasItems || Object.keys(charges).length > 0;
+  if (financial && (received || !supplierPaid(state.order))) reject();
+  if (financial) await openPeriodRevision(state.tx, companyId, state.container.importDate);
+  return financial;
 }

@@ -5,6 +5,7 @@ import { API } from "@/lib/api/endpoints";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { savedReportCatalog } from "@/i18n/catalog/saved-report";
+import { isRecord } from "@shared/typeGuards";
 
 type Quantity = { quantity: number };
 type Group = { id: number; code: string; name: string; itemCount: number; opening: Quantity; closing: Quantity };
@@ -43,10 +44,6 @@ function validQuantity(value: unknown): value is Quantity {
   return (
     !!value && typeof value === "object" && !Array.isArray(value) && finite((value as Record<string, unknown>).quantity)
   );
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
 function isGroup(row: unknown): row is Group {

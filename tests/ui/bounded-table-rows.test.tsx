@@ -1,6 +1,6 @@
 import React from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { useBoundedTableRows } from "../../client/src/hooks/useBoundedTableRows";
 
 function Harness({ count = 500 }: { count?: number }) {
@@ -29,6 +29,11 @@ function Harness({ count = 500 }: { count?: number }) {
 }
 
 describe("useBoundedTableRows", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
   it("keeps the initial DOM bounded while preserving the full scroll height", async () => {
     render(<Harness />);
 
@@ -75,5 +80,46 @@ describe("useBoundedTableRows", () => {
 
     act(() => window.dispatchEvent(new Event("afterprint")));
     await waitFor(() => expect(screen.queryByTestId("row-179")).toBeNull());
+  });
+
+  it("follows the page scroll and its size, and stops when the table goes away", async () => {
+    const watched = new Map<Element, () => void>();
+    let watching = true;
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private readonly changed: () => void) {}
+        observe(element: Element) {
+          watched.set(element, this.changed);
+        }
+        disconnect() {
+          watching = false;
+        }
+      }
+    );
+    const { unmount } = render(
+      <main id="main-content" data-testid="main">
+        <div data-page-scroll="true" data-testid="page">
+          <Harness />
+        </div>
+      </main>
+    );
+    const main = screen.getByTestId("main");
+    const scroller = screen.getByTestId("scroller");
+    expect([...watched.keys()]).toEqual([screen.getByTestId("page"), main]);
+
+    Object.defineProperty(scroller, "scrollTop", { configurable: true, value: 10_000, writable: true });
+    fireEvent.scroll(main);
+    await waitFor(() => expect(screen.getByTestId("row-250")).toBeTruthy());
+
+    scroller.scrollTop = 0;
+    act(() => watched.get(main)?.());
+    await waitFor(() => expect(screen.getByTestId("row-0")).toBeTruthy());
+
+    const cancel = vi.spyOn(window, "cancelAnimationFrame");
+    fireEvent.scroll(main);
+    unmount();
+    expect(cancel).toHaveBeenCalled();
+    expect(watching).toBe(false);
   });
 });

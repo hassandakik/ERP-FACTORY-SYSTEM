@@ -1,3 +1,5 @@
+import { NO_LABEL_BRANDING } from "@/lib/labelPrintBranding";
+import { routeBaleLabelJobs, type LabelPrintJob } from "@/lib/baleLabelPrinterRouting";
 import { withGermanGoodsBaleBrand } from "@/lib/germanGoodsBaleLabels";
 // Extracted from ./FactoryBaleRelabeling.tsx to keep that module under the source-size cap.
 import type { ClientErrorLike } from "@/lib/clientError";
@@ -107,7 +109,7 @@ export function useFactoryBaleRelabelingState() {
       const res = await factoryApiRequest("POST", "/api/factory/bales/relabel/apply", {
         rows: validRows.map((r) => ({ currentRef: r.currentRef })),
         printFormat: printFormatLabel,
-        designColor: printFormats.has("A4") ? designColor : undefined,
+        designColor: designColor === NO_LABEL_BRANDING ? undefined : designColor,
         filename: fileName,
       });
       return res.json();
@@ -162,25 +164,12 @@ export function useFactoryBaleRelabelingState() {
     }
 
     prefetchBannersForPrint();
-    let opened = 0;
-    const formatsToOpen = Array.from(printFormats);
-    for (const fmt of formatsToOpen) {
-      let html: string;
-      if (fmt === "A4") html = generateCombinedLabelsHtml(preparedLabels, designColor);
-      else if (fmt === "A5") html = generateA5LabelsHtml(preparedLabels);
-      else html = generateStickerLabelsHtml(preparedLabels);
-
-      const win = window.open("", "_blank");
-      if (!win) {
-        toast({ title: "Popup blocked", description: "Allow popups to print labels", variant: "destructive" });
-        return;
-      }
-      win.document.write(html);
-      win.document.close();
-      const delay = opened * 600;
-      setTimeout(() => win.print(), 500 + delay);
-      opened++;
-    }
+    const jobs: LabelPrintJob[] = Array.from(printFormats, fmt => ({
+      format: fmt === "STICKER" ? "sticker" : fmt,
+      render: () => fmt === "A4" ? generateCombinedLabelsHtml(preparedLabels, designColor)
+        : fmt === "A5" ? generateA5LabelsHtml(preparedLabels, designColor) : generateStickerLabelsHtml(preparedLabels, designColor),
+    }));
+    routeBaleLabelJobs(jobs, { toast });
   };
 
   const handleReset = () => {

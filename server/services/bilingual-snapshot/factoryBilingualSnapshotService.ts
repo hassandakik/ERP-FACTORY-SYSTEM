@@ -2,6 +2,7 @@ import { sql, type SQL } from "drizzle-orm";
 import { db, type DatabaseOrTransaction } from "../../db";
 import { logger } from "../../lib/logger";
 import {
+  bulkBaleScopeGuard,
   snapshotTargetScopeGuard,
   positiveScopeId,
   type FactoryBilingualSnapshotScope,
@@ -12,6 +13,7 @@ import {
   assertIdentifier,
   referencedTables,
 } from "./factoryBilingualSnapshotServiceHelpers";
+import { loadPropagatedProduct, onlyForProductCandidates, type PropagatedProduct } from "./productSnapshotCandidates";
 export { FACTORY_BILINGUAL_SNAPSHOT_TARGETS } from "./factoryBilingualSnapshotServiceHelpers";
 export type { FactoryBilingualSnapshotScope, FactoryBilingualSnapshotTarget } from "./snapshotTargetScopeGuard";
 
@@ -137,14 +139,15 @@ function requirePositiveId(value: number, label: string): number {
 
 function hasTargetScope(scope: FactoryBilingualSnapshotScope | undefined): boolean {
   if (!scope) return false;
-  return Object.values(scope).some((value) => positiveScopeId(value) !== null);
+  const { baleIds, ...ids } = scope;
+  return Boolean(baleIds?.length) || Object.values(ids).some((value) => positiveScopeId(value) !== null);
 }
 
 function targetScopeGuard(
   item: FactoryBilingualSnapshotTarget,
   scope: FactoryBilingualSnapshotScope | undefined
 ): SQL | null {
-  return snapshotTargetScopeGuard(scope, item);
+  return bulkBaleScopeGuard(scope, item) ?? snapshotTargetScopeGuard(scope, item);
 }
 
 export async function buildFactoryBilingualSnapshotPlan(
@@ -194,12 +197,20 @@ export async function buildFactoryBilingualSnapshotPlan(
   };
 }
 
+/** True when the update would change the row: an unchanged snapshot is left alone, not rewritten. */
+function snapshotDiffers(item: FactoryBilingualSnapshotTarget, current: SQL, name: SQL, category: SQL): SQL {
+  const nameDiffers = sql`${current} IS DISTINCT FROM ${name}`;
+  return item.table === "factory_bales"
+    ? sql`(${nameDiffers} OR t.category_ar IS DISTINCT FROM ${category})`
+    : nameDiffers;
+}
+
 async function applyTargets(
   companyId: number,
   options: {
     overwrite?: boolean;
     includeFinalized?: boolean;
-    productId?: number;
+    product?: PropagatedProduct;
     scope?: FactoryBilingualSnapshotScope;
   } = {},
   executor: DatabaseOrTransaction = db
@@ -222,18 +233,27 @@ async function applyTargets(
     const setCategory = table === "factory_bales" ? sql`, category_ar=${categoryValue}` : sql``;
     const missingGuard = options.overwrite ? sql`true` : sql`NULLIF(BTRIM(t.${sql.identifier(ar)}), '') IS NULL`;
     const finalizedGuard = options.includeFinalized ? sql`true` : sql`NOT (${finalized})`;
-    const productGuard = options.productId
-      ? sql`${resolvedId}=${requirePositiveId(options.productId, "productId")}`
-      : sql`true`;
+    const rule = sql`(${configFragment(item.companyExpression)})=${requirePositiveId(companyId, "companyId")}
+        AND ${missingGuard}
+        AND ${finalizedGuard}
+        AND ${scopeGuard ?? sql`true`}
+        AND NULLIF(BTRIM(${nameValue}), '') IS NOT NULL`;
+    // A propagated product rewrites only its own snapshots, and only those that differ.
+    const rowGuard = options.product
+      ? onlyForProductCandidates(
+          item,
+          {
+            productId: configFragment(item.productIdExpression),
+            articleCode: configFragment(item.articleCodeExpression),
+          },
+          options.product,
+          sql`${resolvedId}=${options.product.id} AND ${snapshotDiffers(item, sql`t.${sql.identifier(ar)}`, nameValue, categoryValue)} AND ${rule}`
+        )
+      : rule;
     const query = sql`
       UPDATE ${sql.identifier(table)} t
       SET ${sql.identifier(ar)}=${nameValue}${setCategory}
-      WHERE (${configFragment(item.companyExpression)})=${requirePositiveId(companyId, "companyId")}
-        AND ${missingGuard}
-        AND ${finalizedGuard}
-        AND ${productGuard}
-        AND ${scopeGuard ?? sql`true`}
-        AND NULLIF(BTRIM(${nameValue}), '') IS NOT NULL
+      WHERE ${rowGuard}
     `;
     const result = await executor.execute(query);
     const count = Number(result.rowCount ?? 0);
@@ -259,10 +279,12 @@ export function applyFactoryBilingualSnapshotBackfillForScope(
   return applyTargets(companyId, { overwrite: false, includeFinalized: false, scope }, executor);
 }
 
-export function propagateFactoryArabicCatalogChange(
+export async function propagateFactoryArabicCatalogChange(
   companyId: number,
   productId: number,
   executor: DatabaseOrTransaction = db
-) {
-  return applyTargets(companyId, { overwrite: true, includeFinalized: false, productId }, executor);
+): Promise<{ updated: number; byTable: Record<string, number> }> {
+  const product = await loadPropagatedProduct(executor, companyId, requirePositiveId(productId, "productId"));
+  if (!product) return { updated: 0, byTable: {} };
+  return applyTargets(companyId, { overwrite: true, includeFinalized: false, product }, executor);
 }
