@@ -9,7 +9,12 @@
       "Spreadsheets keep edits made while a save is running, and say when a save or export failed.",
       "Chat, stock entry history, monthly location summary and import cycle checks say when data could not be loaded instead of showing an empty page.",
       "The item \"Last 1 Month\" and \"Last 6 Months\" periods start on the right date.",
-      "Added automatic checks for POS, Retail, chat, spreadsheets, suppliers and vouchers."
+      "The daily stock summary says when it could not load instead of showing zero bales produced.",
+      "Daybook edits and their history stay inside the selected company.",
+      "Order profitability opens when an article is missing from the catalogue, and bale stock entry history can be filtered by several categories.",
+      "Dates that do not exist are refused on Golden Coast forms, and stock transfer errors say what is wrong.",
+      "Financial ratios show 0 for a company with no liabilities or no equity.",
+      "Added automatic checks for POS, Retail, chat, spreadsheets, suppliers, vouchers and factory screens."
     ]
   },
   {

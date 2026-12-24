@@ -248,24 +248,25 @@ export function registerDaybookEntryEditRoutes(app: Express) {
     }
   );
 
-  app.get("/api/factory/daybook/:entryId/edits", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const entryId = Number(req.params.entryId);
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const edits = await db
-        .select(getTableColumns(factoryDaybookEntryEdits))
-        .from(factoryDaybookEntryEdits)
-        .innerJoin(factoryDaybookEntries, eq(factoryDaybookEntries.id, factoryDaybookEntryEdits.daybookEntryId))
-        .where(
-          and(eq(factoryDaybookEntryEdits.daybookEntryId, entryId), eq(factoryDaybookEntries.companyId, companyId))
-        )
-        .orderBy(desc(factoryDaybookEntryEdits.editedAt));
-      res.json(edits);
-    } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
-    }
-  });
+  app.get("/api/factory/daybook/:entryId/edits", requireAuth, sendEntryEdits);
+}
+
+/** One entry's edit history, read only through the company the entry belongs to. */
+async function sendEntryEdits(req: Request, res: Response) {
+  try {
+    const entryId = Number(req.params.entryId);
+    const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    const edits = await db
+      .select(getTableColumns(factoryDaybookEntryEdits))
+      .from(factoryDaybookEntryEdits)
+      .innerJoin(factoryDaybookEntries, eq(factoryDaybookEntries.id, factoryDaybookEntryEdits.daybookEntryId))
+      .where(and(eq(factoryDaybookEntryEdits.daybookEntryId, entryId), eq(factoryDaybookEntries.companyId, companyId)))
+      .orderBy(desc(factoryDaybookEntryEdits.editedAt));
+    res.json(edits);
+  } catch (error: unknown) {
+    res.status(500).json({ message: getErrorMessage(error) });
+  }
 }
 function daybookPermission(session: Request["session"]) {
   const currentRole = (session.currentRole || session.role || "").toLowerCase();
