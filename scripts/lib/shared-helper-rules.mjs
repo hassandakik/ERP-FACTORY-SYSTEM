@@ -80,7 +80,7 @@ export const SHARED_HELPER_RULES = [
     roots: ["server/routes", "server/middleware"],
     homes: ["server/lib/parseId.ts"],
     pattern: FUNCTION_DEFINITION,
-    names: /^(?:positiveId|parseId|parseOptionalId|parsePositiveId)$/,
+    names: /^(?:positiveId|parseId|parseStrictId|parseOptionalId|parsePositiveId)$/,
     use: "parseId from server/lib/parseId.ts, or validateRequest from server/lib/validateRequest.ts",
   },
   {

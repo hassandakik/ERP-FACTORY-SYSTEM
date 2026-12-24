@@ -7,7 +7,7 @@
  * loading lifecycle and makes pending/in-progress/verified invoices visible
  * before the separate truck-scanning session starts.
  */
-import { parseId } from "../../../lib/parseId";
+import { parseStrictId } from "../../../lib/parseId";
 import type { Express, Request, Response } from "express";
 import { and, eq, sql } from "drizzle-orm";
 import { customers } from "@shared/schema";
@@ -56,7 +56,7 @@ export function registerCustomerLoadingRoutes(app: Express) {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const customerId = parseId(req.query.customerId);
+      const customerId = parseStrictId(req.query.customerId);
       if (!customerId) return res.status(400).json({ message: "Valid customerId is required" });
 
       const customer = await findScopedCustomer(companyId, customerId);
@@ -188,8 +188,8 @@ export function registerCustomerLoadingRoutes(app: Express) {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const customerId = parseId(req.query.customerId);
-      const productId = parseId(req.query.productId);
+      const customerId = parseStrictId(req.query.customerId);
+      const productId = parseStrictId(req.query.productId);
       if (!customerId || !productId) {
         return res.status(400).json({ message: "Valid customerId and productId are required" });
       }

@@ -6,7 +6,7 @@
  * Stock / OTW are CURRENT snapshots, never reconstructed historical balances.
  * No write endpoints, accounting adjustments, or automatic balancing entries.
  */
-import { parseId } from "../../lib/parseId";
+import { parseStrictId } from "../../lib/parseId";
 import type { Express } from "express";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { pool } from "../../db";
@@ -248,8 +248,8 @@ function supplierProfitBucketSql(grouping: "yearly" | "monthly" | "daily") {
 }
 
 function supplierReportFilters(req: import("express").Request) {
-  const supplierId = parseId(req.query.supplierId);
-  const groupId = req.query.groupId === undefined || req.query.groupId === "" ? null : parseId(req.query.groupId);
+  const supplierId = parseStrictId(req.query.supplierId);
+  const groupId = req.query.groupId === undefined || req.query.groupId === "" ? null : parseStrictId(req.query.groupId);
   if (!supplierId || (req.query.groupId && !groupId)) {
     return { error: "Choose a valid supplier and stock group" } as const;
   }
