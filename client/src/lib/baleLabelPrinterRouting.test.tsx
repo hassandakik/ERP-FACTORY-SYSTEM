@@ -1,20 +1,21 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { executeDirectLabelJobs, routeBaleLabelJobs, type LabelPrintJob } from "./baleLabelPrinterRouting";
-import { isAllowedQzMessage, LABEL_PRINT_MM, setPrintMode, setAssignedPrinter, getAssignedPrinter } from "./zebraPrint";
+import { isAllowedQzMessage, LABEL_PRINT_MM, setPrintMode, setAssignedPrinter, getAssignedPrinter, type LabelPdfPrintRequest } from "./zebraPrint";
 import { setLabelBannerCompanyScope } from "./labelBannerCompanyState";
 
 const jobs: LabelPrintJob[] = [{ format: "A4", render: () => "paper" }, { format: "sticker", render: () => "sticker" }];
 function harness() {
   const calls: string[] = [];
+  const send = vi.fn(async (request: LabelPdfPrintRequest) => { request.beforeSend?.(); calls.push("send:" + request.format); });
   const deps = {
     validate: vi.fn(async () => { calls.push("validate"); }),
     build: vi.fn(async (job: LabelPrintJob) => { calls.push("build:" + job.format); return job.format; }),
-    submit: vi.fn(async (job: LabelPrintJob, _printer: string, _pdf: string, start: () => void) => { start(); calls.push("send:" + job.format); }),
+    submitAll: vi.fn(async (requests: LabelPdfPrintRequest[]) => Promise.allSettled(requests.map(send))),
     assertCurrent: vi.fn(),
     printer: (job: LabelPrintJob) => job.format === "sticker" ? "Zebra" : "HP",
   };
-  return { calls, deps };
+  return { calls, deps, send };
 }
 beforeEach(() => { localStorage.clear(); setLabelBannerCompanyScope(1, 1, false); });
 
@@ -23,8 +24,11 @@ describe("dual workstation printer routing", () => {
     const { calls, deps } = harness();
     const result = await executeDirectLabelJobs(jobs, deps);
     expect(calls).toEqual(["validate", "build:A4", "build:sticker", "send:A4", "send:sticker"]);
-    expect(deps.submit).toHaveBeenNthCalledWith(1, jobs[0], "HP", "A4", expect.any(Function));
-    expect(deps.submit).toHaveBeenNthCalledWith(2, jobs[1], "Zebra", "sticker", expect.any(Function));
+    expect(deps.submitAll).toHaveBeenCalledOnce();
+    expect(deps.submitAll).toHaveBeenCalledWith([
+      { format: "A4", printer: "HP", pdf: "A4", beforeSend: expect.any(Function) },
+      { format: "sticker", printer: "Zebra", pdf: "sticker", beforeSend: expect.any(Function) },
+    ]);
     expect(result.pending).toEqual([]);
     expect(result.sent).toEqual(jobs);
   });
@@ -32,25 +36,57 @@ describe("dual workstation printer routing", () => {
     const { deps } = harness();
     deps.validate.mockRejectedValueOnce(new Error("offline"));
     const result = await executeDirectLabelJobs(jobs, deps);
-    expect(deps.submit).not.toHaveBeenCalled();
+    expect(deps.submitAll).not.toHaveBeenCalled();
     expect(result.pending).toEqual(jobs);
     expect(result.uncertain).toBe(false);
   });
   it("never repeats the confirmed paper job when sticker submission fails", async () => {
-    const { deps } = harness();
-    deps.submit.mockImplementationOnce(async (_job, _printer, _pdf, start) => start())
-      .mockImplementationOnce(async (_job, _printer, _pdf, start) => { start(); throw new Error("queue disconnected"); });
+    const { deps, send } = harness();
+    send.mockImplementationOnce(async request => { request.beforeSend?.(); })
+      .mockImplementationOnce(async request => { request.beforeSend?.(); throw new Error("queue disconnected"); });
     const result = await executeDirectLabelJobs(jobs, deps);
     expect(result.sent).toEqual([jobs[0]]);
     expect(result.pending).toEqual([jobs[1]]);
     expect(result.uncertain).toBe(true);
+  });
+  it("overlaps validation and both builds, then waits for both submissions to settle", async () => {
+    const { deps, send } = harness();
+    let releaseValidation!: () => void, releasePaper!: () => void, releaseSticker!: () => void;
+    deps.validate.mockImplementation(() => new Promise<void>(resolve => { releaseValidation = resolve; }));
+    deps.build.mockImplementation(job => new Promise<string>(resolve => {
+      if (job.format === "A4") releasePaper = () => resolve("paper");
+      else releaseSticker = () => resolve("sticker");
+    }));
+    let finishPaper!: () => void;
+    send.mockImplementationOnce(request => {
+      request.beforeSend?.();
+      return new Promise<void>(resolve => { finishPaper = resolve; });
+    }).mockImplementationOnce(async request => { request.beforeSend?.(); throw new Error("sticker failed"); });
+    let finished = false;
+    const running = executeDirectLabelJobs(jobs, deps).then(result => { finished = true; return result; });
+    expect(deps.validate).toHaveBeenCalledOnce();
+    expect(deps.build).toHaveBeenCalledTimes(2);
+    releaseValidation(); releaseSticker();
+    await Promise.resolve();
+    expect(deps.submitAll).not.toHaveBeenCalled();
+    releasePaper();
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
+    expect(finished).toBe(false);
+    finishPaper();
+    expect(await running).toMatchObject({ sent: [jobs[0]], pending: [jobs[1]], uncertain: true });
+  });
+  it("does not submit either label if one render fails", async () => {
+    const { deps } = harness();
+    deps.build.mockRejectedValueOnce(new Error("render failed"));
+    expect(await executeDirectLabelJobs(jobs, deps)).toMatchObject({ sent: [], pending: jobs, uncertain: false });
+    expect(deps.submitAll).not.toHaveBeenCalled();
   });
   it("stops on a changed company and never submits old-company data", async () => {
     const { deps } = harness();
     deps.assertCurrent.mockImplementationOnce(() => { throw new Error("company changed"); });
     const result = await executeDirectLabelJobs(jobs, deps);
     expect(result.sent).toEqual([]);
-    expect(deps.submit).not.toHaveBeenCalled();
+    expect(deps.submitAll).not.toHaveBeenCalled();
   });
   it("retains independent local printer selections and exact sizes", () => {
     setPrintMode("QZ_DUAL"); setAssignedPrinter("paper", "HP"); setAssignedPrinter("sticker", "Zebra");
