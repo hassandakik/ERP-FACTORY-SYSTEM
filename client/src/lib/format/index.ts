@@ -19,7 +19,15 @@ export {
   type FormatSettings,
   type FormatSettingsOverride,
 } from "./formatSettings";
-export { formatCount, formatNumber, formatPercent, type NumberFormatOptions } from "./numbers";
+export {
+  formatCount,
+  formatFixed,
+  formatKg,
+  formatNumber,
+  formatPercent,
+  formatQuantity,
+  type NumberFormatOptions,
+} from "./numbers";
 export { formatMoney, type MoneyFormatOptions } from "./money";
 export {
   dateFnsLocale,

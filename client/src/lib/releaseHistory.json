@@ -9,6 +9,15 @@
     ]
   },
   {
+    "version": "3.42.2",
+    "date": "2026-12-24",
+    "changes": [
+      "Production Comparison, Factory Location Inventory and Supplier Profit Check now use the same summary cards as the other pages.",
+      "Stock Entry History print views show a message when the browser blocks the print window, instead of doing nothing.",
+      "Maintenance: 40 separate copies of number formatting now use one shared version. A few stock and dispatch screens now show thousands and decimal separators in your language instead of the browser's."
+    ]
+  },
+  {
     "version": "3.42.1",
     "date": "2026-12-24",
     "changes": [

@@ -1,8 +1,8 @@
 // Extracted from ./ProductionTabPanelSection.tsx
+import { formatKg } from "@/lib/format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { PackageCheck } from "lucide-react";
-import { fmtKg } from "../utils";
 import { useCompactDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { StatRow } from "./StatRow";
 import { SkeletonBox } from "./SkeletonBox";
@@ -65,7 +65,7 @@ export function BalesProducedCard({
               <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"># Bales</span>
               <span className="text-sm font-bold">{totalBales}</span>
             </div>
-            <StatRow label="Weight" value={fmtKg(data?.production.totalWeightKg ?? 0)} />
+            <StatRow label="Weight" value={formatKg(data?.production.totalWeightKg ?? 0)} />
             {!costsHidden && !isOwner && (
               <>
                 <StatRow

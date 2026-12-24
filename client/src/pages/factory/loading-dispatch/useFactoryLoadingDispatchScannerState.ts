@@ -16,7 +16,7 @@ import {
   type Props,
 } from "./useFactoryLoadingDispatchScannerStateHelpers";
 import { verifiedScanFeedback, type VerifiedDispatchScan } from "./dispatchScanFeedback";
-export { PAGE_CHUNK, fmtCount, fmtKg, type Props } from "./useFactoryLoadingDispatchScannerStateHelpers";
+export { PAGE_CHUNK, fmtCount, type Props } from "./useFactoryLoadingDispatchScannerStateHelpers";
 
 export function useFactoryLoadingDispatchScannerState({
   orderId,

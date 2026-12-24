@@ -1,4 +1,5 @@
 // Extracted from ./AccountVoucherCards.tsx
+import { formatFixed } from "@/lib/format";
 import { useLocation } from "wouter";
 import { FileText, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,7 +9,6 @@ import { formatNumber } from "@/lib/format/numbers";
 // ── Account Query Result Card ────────────────────────────────────────
 export function AccountQueryResultCard({ result, onDismiss }: { result: AccountQueryResult; onDismiss: () => void }) {
   const [, setLocation] = useLocation();
-  const fmt = (n: number) => formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const fmtAmt = (s: string | undefined) =>
     s ? formatNumber(parseFloat(s), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "0.00";
 
@@ -18,18 +18,20 @@ export function AccountQueryResultCard({ result, onDismiss }: { result: AccountQ
 
   const goToAccount = () => setLocation(`/accounts?accountId=${result.accountId}`);
 
-  const renderBalance = () => <div className="px-3 py-3">
-          <p className="text-xs text-muted-foreground mb-1">Current Balance</p>
-          <p
-            className={`text-2xl font-bold ${(result.balance ?? 0) >= 0 ? "text-foreground" : "text-destructive-soft-foreground"}`}
-          >
-            {(result.balance ?? 0) < 0 ? "-" : ""}
-            {fmt(Math.abs(result.balance ?? 0))}
-          </p>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            {(result.balance ?? 0) >= 0 ? "Debit balance (Dr)" : "Credit balance (Cr)"}
-          </p>
-        </div>;
+  const renderBalance = () => (
+    <div className="px-3 py-3">
+      <p className="text-xs text-muted-foreground mb-1">Current Balance</p>
+      <p
+        className={`text-2xl font-bold ${(result.balance ?? 0) >= 0 ? "text-foreground" : "text-destructive-soft-foreground"}`}
+      >
+        {(result.balance ?? 0) < 0 ? "-" : ""}
+        {formatFixed(Math.abs(result.balance ?? 0))}
+      </p>
+      <p className="text-xs text-muted-foreground mt-0.5">
+        {(result.balance ?? 0) >= 0 ? "Debit balance (Dr)" : "Credit balance (Cr)"}
+      </p>
+    </div>
+  );
   return (
     <div className={`mt-2 rounded-md border ${headerColor} overflow-hidden`} data-testid="account-query-result-card">
       <div className={`px-3 py-2 ${headerBg} flex items-center justify-between gap-2`}>
@@ -56,9 +58,7 @@ export function AccountQueryResultCard({ result, onDismiss }: { result: AccountQ
           </Button>
         </div>
       </div>
-      {result.queryType === "balance" && (
-        renderBalance()
-      )}
+      {result.queryType === "balance" && renderBalance()}
 
       {result.queryType === "transactions" && (
         <div>
@@ -106,12 +106,12 @@ export function AccountQueryResultCard({ result, onDismiss }: { result: AccountQ
         <div>
           {!result.matches || result.matches.length === 0 ? (
             <p className="px-3 py-3 text-sm text-muted-foreground">
-              No point found where the balance was close to {fmt(result.targetBalance ?? 0)}.
+              No point found where the balance was close to {formatFixed(result.targetBalance ?? 0)}.
             </p>
           ) : (
             <>
               <p className="px-3 pt-2 text-xs text-muted-foreground">
-                Transactions where balance was ~{fmt(result.targetBalance ?? 0)}:
+                Transactions where balance was ~{formatFixed(result.targetBalance ?? 0)}:
               </p>
               <div className="divide-y">
                 {result.matches.map((m, i) => (
@@ -128,7 +128,7 @@ export function AccountQueryResultCard({ result, onDismiss }: { result: AccountQ
                     </div>
                     <div className="text-end shrink-0">
                       <p className="text-[11px] text-muted-foreground">Balance after</p>
-                      <p className="text-xs font-semibold">{fmt(m.balanceAfter)}</p>
+                      <p className="text-xs font-semibold">{formatFixed(m.balanceAfter)}</p>
                     </div>
                   </div>
                 ))}

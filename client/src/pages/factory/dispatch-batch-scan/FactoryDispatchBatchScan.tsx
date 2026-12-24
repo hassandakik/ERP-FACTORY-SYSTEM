@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -12,7 +13,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertTriangle, Truck, ArrowLeft } from "lucide-react";
-import { fmt, useFactoryDispatchBatchScanState } from "./useFactoryDispatchBatchScanState";
+import { useFactoryDispatchBatchScanState } from "./useFactoryDispatchBatchScanState";
 import { FactoryDispatchBatchScanSummary } from "./FactoryDispatchBatchScanSummary";
 
 const FLASH_COLORS = {
@@ -150,8 +151,8 @@ export default function FactoryDispatchBatchScan() {
           <AlertDialogHeader>
             <AlertDialogTitle>Mark Truck as Dispatched?</AlertDialogTitle>
             <AlertDialogDescription>
-              Ride #{thisRide.rideNumber} has <strong>{rideScans.length}</strong> bales ({fmt(totalWeight)} kg). After
-              dispatching, scanning will be locked for this ride.
+              Ride #{thisRide.rideNumber} has <strong>{rideScans.length}</strong> bales ({formatNumber(totalWeight)}{" "}
+              kg). After dispatching, scanning will be locked for this ride.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -1,4 +1,5 @@
 // Extracted from ./POSContainerDetail.tsx
+import { formatQuantity } from "@/lib/format";
 import { Boxes, CalendarClock, CheckCircle2, FileClock, MapPin, Package, Truck, UserRound } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/PageHeader";
@@ -8,7 +9,6 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
-import { formatNumber } from "@/lib/format/numbers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
 import { voidAsync } from "@/lib/voidAsync";
@@ -46,12 +46,6 @@ export interface PosContainerDetailResponse {
   };
   items: PosContainerItem[];
   totalQty: number;
-}
-
-function formatQty(value: string | number): string {
-  const quantity = Number.parseFloat(String(value));
-  if (!Number.isFinite(quantity)) return "0";
-  return formatNumber(quantity, { minimumFractionDigits: 0, maximumFractionDigits: 3 });
 }
 
 export function POSContainerDetailView({
@@ -110,7 +104,7 @@ export function POSContainerDetailView({
             <Boxes className="h-4 w-4 text-primary" aria-hidden="true" />
           </div>
           <p className="mt-1 text-2xl font-semibold tabular-nums" data-testid="text-pos-container-total-qty">
-            {formatQty(data.totalQty)}
+            {formatQuantity(data.totalQty)}
           </p>
         </div>
         <div className="rounded-xl border bg-card/60 p-3 shadow-xs">
@@ -268,7 +262,7 @@ export function POSContainerDetailView({
                 >
                   <TableCell className="text-center text-muted-foreground tabular-nums">{index + 1}</TableCell>
                   <TableCell className="font-medium">{item.itemName}</TableCell>
-                  <TableCell className="text-end font-medium tabular-nums">{formatQty(item.quantity)}</TableCell>
+                  <TableCell className="text-end font-medium tabular-nums">{formatQuantity(item.quantity)}</TableCell>
                 </TableRow>
               ))
             )}
@@ -277,7 +271,9 @@ export function POSContainerDetailView({
             <TableRow>
               <TableCell />
               <TableCell className="font-semibold">{t("pos.pOSContainerDetailView.totalQty")}</TableCell>
-              <TableCell className="text-end text-base font-bold tabular-nums">{formatQty(data.totalQty)}</TableCell>
+              <TableCell className="text-end text-base font-bold tabular-nums">
+                {formatQuantity(data.totalQty)}
+              </TableCell>
             </TableRow>
           </TableFooter>
         </Table>

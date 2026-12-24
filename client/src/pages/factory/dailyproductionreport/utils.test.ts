@@ -7,6 +7,7 @@
  * pattern stops matching, production silently moves into "Other" and the charts
  * keep drawing as if nothing happened.
  */
+import { formatKg } from "@/lib/format";
 import { describe, expect, it } from "vitest";
 import {
   classifyByGrade,
@@ -14,7 +15,6 @@ import {
   classifyDetailed,
   computeWorkerExpectedSalary,
   daysInCalendarMonth,
-  fmtKg,
   fmtL,
   fmtML,
   fmtMoney,
@@ -114,7 +114,7 @@ describe("money and weight formatting", () => {
     expect(fmtMoney(null)).toBe("$0");
     expect(fmtMoney(undefined)).toBe("$0");
     expect(fmtRate(null)).toBe("$0.000");
-    expect(fmtKg(null)).toBe("0 kg");
+    expect(formatKg(null)).toBe("0 kg");
   });
 
   it("shows a rate per kilo with at most four decimals", () => {
@@ -125,7 +125,7 @@ describe("money and weight formatting", () => {
   });
 
   it("keeps one decimal on a weight", () => {
-    expect(fmtKg(1234.56)).toBe("1,234.6 kg");
+    expect(formatKg(1234.56)).toBe("1,234.6 kg");
   });
 
   it("formats a salary with cents", () => {

@@ -1,8 +1,9 @@
+import { formatFixed } from "@/lib/format";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { resetFormatSettings, setFormatSettings } from "@/lib/format/formatSettings";
 
-import { fmt, fmtKg } from "./utils";
+import { fmt } from "./utils";
 import { buildDispatchPrintHtml } from "./optimizedPrint";
 import { createUsdReportProjection } from "@/lib/usdReportProjection";
 import { formatWasteDispatchViewingAmount } from "./useWasteDispatchMoney";
@@ -16,13 +17,13 @@ describe("waste dispatch formatters", () => {
     expect(fmt(1234.5)).toBe("$1,234.50");
     expect(fmt(0.005)).toBe("$0.01");
     expect(fmt(-12.3)).toBe("$-12.30");
-    expect(fmtKg(1500)).toBe("1,500.0");
+    expect(formatFixed(1500, 1)).toBe("1,500.0");
   });
 
   it("follows the user's language for separators", () => {
     setFormatSettings({ language: "fr" });
     expect(fmt(1234.5)).toBe("$1 234,50");
-    expect(fmtKg(1500)).toBe("1 500,0");
+    expect(formatFixed(1500, 1)).toBe("1 500,0");
   });
 });
 

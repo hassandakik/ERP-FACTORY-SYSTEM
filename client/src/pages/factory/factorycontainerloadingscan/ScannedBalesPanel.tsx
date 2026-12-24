@@ -3,6 +3,7 @@
  * Ignore-Proforma and Excel import controls, the last-scanned banner, the
  * grouped bale list and the removal log.
  */
+import { formatNumber } from "@/lib/format";
 import { useMemo } from "react";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -10,7 +11,6 @@ import { AlignJustify, ChevronDown, ChevronUp, History, Rows3, ScanLine, Trash2,
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatNumber } from "../shared/customerLoadingFormat";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { canEmptyFactoryLoadingContainer } from "@shared/factoryPermissionCatalog";
@@ -48,7 +48,7 @@ function RemovalLogRows({
           <TableCell className="text-end font-mono">
             {r.weightKg ? (
               <>
-                {formatNumber(parseFloat(r.weightKg), 2)} {model.tr("kgUnit")}
+                {formatNumber(parseFloat(r.weightKg))} {model.tr("kgUnit")}
               </>
             ) : (
               "—"
@@ -154,64 +154,62 @@ export function ScannedBalesPanel({ model }: { model: FactoryContainerLoadingSca
     [bales]
   );
 
-  const renderAlignJustify = () => <div className="flex flex-wrap items-center justify-end gap-1.5">
-    <Badge
-      variant="info"
-      className="rounded-full border px-3 py-1 font-semibold"
-      data-testid="badge-bale-count"
-    >
-      {bales.length} {model.tr("balesLower")}
-    </Badge>
-    {bales.length > 0 && (
-      <Badge variant="outline" className="rounded-lg px-2.5 py-1 font-mono" data-testid="badge-total-weight">
-        {formatNumber(totalWeight, 2)} {model.tr("kgUnit")}
+  const renderAlignJustify = () => (
+    <div className="flex flex-wrap items-center justify-end gap-1.5">
+      <Badge variant="info" className="rounded-full border px-3 py-1 font-semibold" data-testid="badge-bale-count">
+        {bales.length} {model.tr("balesLower")}
       </Badge>
-    )}
+      {bales.length > 0 && (
+        <Badge variant="outline" className="rounded-lg px-2.5 py-1 font-mono" data-testid="badge-total-weight">
+          {formatNumber(totalWeight)} {model.tr("kgUnit")}
+        </Badge>
+      )}
 
-    {model.orderId && (
+      {model.orderId && (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="h-8 border-blue-300 bg-blue-50 px-2.5 text-blue-700 hover:bg-blue-100 dark:border-blue-500/40 dark:bg-blue-500/10 dark:text-sky-200 dark:hover:bg-blue-500/20"
+          onClick={() => navigate("/factory/sales/loading/dispatch/" + model.orderId)}
+          title="Open truck dispatch verification for this loading"
+          data-testid="button-loading-dispatch"
+        >
+          <Truck className="me-1.5 h-3.5 w-3.5" />
+          Dispatch
+        </Button>
+      )}
+
+      {model.canChangeExistingRecords && canEmptyContainer && (
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          onClick={() => model.setShowEmptyContainerConfirm(true)}
+          disabled={bales.length === 0 || model.emptyContainerMutation.isPending}
+          className="h-8 px-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive sm:px-2.5"
+          title={model.tr("emptyContainerTitle")}
+          data-testid="button-empty-container"
+        >
+          <Trash2 className="h-3.5 w-3.5 shrink-0 sm:me-1.5" />
+          <span className="hidden sm:inline">
+            {model.emptyContainerMutation.isPending ? model.tr("emptying") : model.tr("empty")}
+          </span>
+        </Button>
+      )}
+
       <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        className="h-8 border-blue-300 bg-blue-50 px-2.5 text-blue-700 hover:bg-blue-100 dark:border-blue-500/40 dark:bg-blue-500/10 dark:text-sky-200 dark:hover:bg-blue-500/20"
-        onClick={() => navigate("/factory/sales/loading/dispatch/" + model.orderId)}
-        title="Open truck dispatch verification for this loading"
-        data-testid="button-loading-dispatch"
+        size="icon"
+        variant={viewMode === "detailed" ? "secondary" : "ghost"}
+        className="h-8 w-8"
+        onClick={() => model.setViewMode(viewMode === "detailed" ? "condensed" : "detailed")}
+        title={viewMode === "detailed" ? model.tr("switchCondensed") : model.tr("switchDetailed")}
+        data-testid="button-toggle-view-mode"
       >
-        <Truck className="me-1.5 h-3.5 w-3.5" />
-        Dispatch
+        {viewMode === "detailed" ? <Rows3 className="h-4 w-4" /> : <AlignJustify className="h-4 w-4" />}
       </Button>
-    )}
-
-    {model.canChangeExistingRecords && canEmptyContainer && (
-      <Button
-        type="button"
-        size="sm"
-        variant="ghost"
-        onClick={() => model.setShowEmptyContainerConfirm(true)}
-        disabled={bales.length === 0 || model.emptyContainerMutation.isPending}
-        className="h-8 px-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive sm:px-2.5"
-        title={model.tr("emptyContainerTitle")}
-        data-testid="button-empty-container"
-      >
-        <Trash2 className="h-3.5 w-3.5 shrink-0 sm:me-1.5" />
-        <span className="hidden sm:inline">
-          {model.emptyContainerMutation.isPending ? model.tr("emptying") : model.tr("empty")}
-        </span>
-      </Button>
-    )}
-
-    <Button
-      size="icon"
-      variant={viewMode === "detailed" ? "secondary" : "ghost"}
-      className="h-8 w-8"
-      onClick={() => model.setViewMode(viewMode === "detailed" ? "condensed" : "detailed")}
-      title={viewMode === "detailed" ? model.tr("switchCondensed") : model.tr("switchDetailed")}
-      data-testid="button-toggle-view-mode"
-    >
-      {viewMode === "detailed" ? <Rows3 className="h-4 w-4" /> : <AlignJustify className="h-4 w-4" />}
-    </Button>
-  </div>;
+    </div>
+  );
   return (
     <div className="flex min-h-0 min-w-0 flex-col xl:w-[60%]">
       <div

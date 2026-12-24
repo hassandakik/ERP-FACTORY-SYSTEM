@@ -78,6 +78,8 @@ test("comments, tests and the shared helper itself are not reported", () => {
   assert.deepEqual(audit([change("server/a.test.ts", null, MONEY)]), []);
   assert.deepEqual(audit([change("server/lib/money.ts", null, MONEY)]), []);
   assert.equal(findMatches(rule("print-document"), 'const url = "https://x"; popup.print();').length, 1);
+  assert.equal(findMatches(rule("print-document"), 'window.open("", "_blank");').length, 1);
+  assert.equal(findMatches(rule("print-document"), "window.print();").length, 0);
 });
 
 test("an exception covers one rule in one file and must be complete and current", () => {

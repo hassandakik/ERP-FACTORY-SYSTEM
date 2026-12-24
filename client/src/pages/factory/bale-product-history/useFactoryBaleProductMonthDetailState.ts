@@ -72,12 +72,7 @@ export function useFactoryBaleProductMonthDetailState() {
       parseInt(year) > 0 &&
       parseInt(month) > 0,
   });
-  const {
-    data: responseData,
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery<BaleDetailResponse>(buildUseQueryInput());
+  const { data: responseData, isLoading, isError, refetch } = useQuery<BaleDetailResponse>(buildUseQueryInput());
 
   const data = responseData?.bales;
   const sellingPricePerBale = parseFloat(responseData?.sellingPrice || "0");
@@ -101,11 +96,6 @@ export function useFactoryBaleProductMonthDetailState() {
 
   const monthNames = buildMonthNames();
   const monthName = monthNames[parseInt(month)] || month;
-
-  const formatNumber = (num: number) => {
-    if (num % 1 === 0) return num.toLocaleString();
-    return num.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 3 });
-  };
 
   const formatDateTime = (dateStr: string) => {
     const d = new Date(dateStr);
@@ -151,7 +141,6 @@ export function useFactoryBaleProductMonthDetailState() {
     filteredData,
     columnRules,
     monthName,
-    formatNumber,
     formatDateTime,
     handleWeightSuccess,
   };

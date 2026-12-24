@@ -1,6 +1,6 @@
 import React from "react";
-import { fireEvent,render,screen } from "@testing-library/react";
-import { beforeEach,describe,expect,it,vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type Kids = { children?: React.ReactNode };
 interface MutationConfigStub {
@@ -153,13 +153,6 @@ vi.mock("@/pages/factory/factorylocationinventory/utils", () => ({
   catColor: () => "",
   isSpecialFactoryCategory: () => false,
 }));
-vi.mock("@/pages/factory/factorylocationinventory/components/StatCard", () => ({
-  StatCard: ({ label, value, sub }: { label: string; value: React.ReactNode; sub?: React.ReactNode }) => (
-    <div data-testid={`stat-${label.replace(/\s+/g, "-").toLowerCase()}`}>
-      {label}:{value}:{sub ?? ""}
-    </div>
-  ),
-}));
 vi.mock("@/pages/factory/factory-location-inventory/dialogs/FinalizeProformaDialog", () => ({
   FinalizeProformaDialog: () => null,
 }));
@@ -224,9 +217,9 @@ describe("factory location inventory page behavior", () => {
     const kgCard = screen.getByText("Regular KG").closest("[data-responsive-stat-card]");
     expect(kgCard).toHaveTextContent(/Total KG\s*650/);
     expect(kgCard).toHaveTextContent(/Regular KG\s*650/);
-    expect(screen.getByTestId("stat-categories")).toHaveTextContent("2");
-    expect(screen.queryByTestId("stat-cost-value")).not.toBeInTheDocument();
-    expect(screen.getByTestId("stat-sell-value")).toHaveTextContent("$156.00");
+    expect(screen.getByTestId("card-stat-categories")).toHaveTextContent("2");
+    expect(screen.queryByTestId("card-stat-cost-value")).not.toBeInTheDocument();
+    expect(screen.getByTestId("card-stat-sell-value")).toHaveTextContent("$156.00");
     expect(screen.getByTestId("row-product-7")).toHaveTextContent("Shirts");
     expect(screen.getByTestId("row-product-8")).toHaveTextContent("Pants");
   });

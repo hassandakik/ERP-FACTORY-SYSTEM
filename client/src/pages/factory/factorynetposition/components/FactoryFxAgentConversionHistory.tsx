@@ -1,7 +1,7 @@
 // Extracted from ./FactoryFxAgentWalletCardView.tsx
+import { formatFixed } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { confirmAction } from "@/components/ConfirmHost";
-import { fmt } from "./useFactoryFxAgentWalletCardState";
 import type { useFactoryFxAgentWalletCardState } from "./useFactoryFxAgentWalletCardState";
 import { voidAsync } from "@/lib/voidAsync";
 
@@ -58,8 +58,8 @@ export function FactoryFxAgentConversionHistory({
                         description:
                           "The USD amount will be restored by deducting exactly the EUR amount. Original entries will remain in the audit trail.",
                         details: [
-                          { label: "USD restored", value: fmt(item.usdAmount) },
-                          { label: "EUR deducted", value: fmt(item.eurAmount) },
+                          { label: "USD restored", value: formatFixed(item.usdAmount) },
+                          { label: "EUR deducted", value: formatFixed(item.eurAmount) },
                         ],
                         confirmText: "Reverse",
                         tone: "destructive",
@@ -96,7 +96,7 @@ function ConversionSummary({
     <div className="flex flex-wrap justify-between gap-2 text-sm">
       <div>
         <p className="font-medium">
-          USD {fmt(item.usdAmount)} → EUR {fmt(item.eurAmount)}
+          USD {formatFixed(item.usdAmount)} → EUR {formatFixed(item.eurAmount)}
         </p>
         <p className="text-xs text-muted-foreground">
           {item.date.slice(0, 10)} · 1 EUR = USD {item.rate}

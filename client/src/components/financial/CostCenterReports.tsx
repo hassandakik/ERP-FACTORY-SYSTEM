@@ -1,9 +1,10 @@
+import { formatFixed } from "@/lib/format";
 import { type CostCenter } from "@/api/costCentersApi";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { LineChart, Line, CartesianGrid, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { RefreshCw, BarChart3 } from "lucide-react";
-import { fmt, message, useCostCenterReportsState } from "./useCostCenterReportsState";
+import { message, useCostCenterReportsState } from "./useCostCenterReportsState";
 import {
   CostCenterReportsToolbar,
   CostCenterReportsControls,
@@ -65,7 +66,7 @@ export function CostCenterReports(props: { baseUrl: string; centers: CostCenter[
       <CartesianGrid strokeDasharray="3 3" />
       <XAxis dataKey="month" fontSize={11} />
       <YAxis fontSize={11} width={65} />
-      <Tooltip formatter={(v) => fmt(String(v))} />
+      <Tooltip formatter={(v) => formatFixed(String(v))} />
       <Legend />
       <Line type="monotone" dataKey="Expense" stroke="#2463af" dot={false} strokeWidth={2} />
       <Line type="monotone" dataKey="Budget" stroke="#c68624" dot={false} strokeWidth={2} />
@@ -139,7 +140,7 @@ export function CostCenterReports(props: { baseUrl: string; centers: CostCenter[
               ).map(([label, value]) => (
                 <div key={label} className="rounded-md border p-3 min-w-0">
                   <p className="text-xs text-muted-foreground">{label}</p>
-                  <p className="font-semibold font-mono break-all">{value === "—" ? "—" : fmt(value)}</p>
+                  <p className="font-semibold font-mono break-all">{value === "—" ? "—" : formatFixed(value)}</p>
                 </div>
               ))}
             </div>

@@ -1,7 +1,8 @@
 /** Factory advances tab: worker deductions, repayments and which tabs a user has. */
+import { formatUsdOrZero } from "@/lib/moneyDisplay";
 import { describe, expect, it } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { assertRecordChange, fmt } from "@/pages/factory/factoryadvancestab/utils";
+import { assertRecordChange } from "@/pages/factory/factoryadvancestab/utils";
 import { respond } from "../../pageHarness";
 import type { FakeRequest } from "../../fakeApi";
 import { completeReadAnswer } from "../../completeReadStubs";
@@ -188,7 +189,11 @@ describe("a user who may not change records", () => {
     expect(() => assertRecordChange({ allowed: false, reason: "Read only" })).toThrow("Read only");
     expect(() => assertRecordChange({ allowed: false })).toThrow("");
     expect(() => assertRecordChange({ allowed: true })).not.toThrow();
-    expect([fmt("12.5"), fmt(null), fmt("abc")]).toEqual(["$12.50", "$0.00", "$0.00"]);
+    expect([formatUsdOrZero("12.5"), formatUsdOrZero(null), formatUsdOrZero("abc")]).toEqual([
+      "$12.50",
+      "$0.00",
+      "$0.00",
+    ]);
   });
 
   it("sees the deductions without a way to change them", async () => {

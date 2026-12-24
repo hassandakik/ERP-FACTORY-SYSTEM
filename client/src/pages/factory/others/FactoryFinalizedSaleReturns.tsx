@@ -1,3 +1,4 @@
+import { formatFixed } from "@/lib/format";
 import { voidAsync } from "@shared/voidAsync";
 import { renderInvoiceSearch } from "./renderInvoiceSearch";
 import { useMemo, useRef, useState } from "react";
@@ -9,10 +10,6 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { useFactoryFinalizedSaleReturnsState } from "./useFactoryFinalizedSaleReturnsState";
-import { formatNumber } from "@/lib/format/numbers";
-
-const fmt = (value: string | number) =>
-  formatNumber(Number(value || 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function FactoryFinalizedSaleReturns() {
   const model = useFactoryFinalizedSaleReturnsState();
@@ -36,7 +33,8 @@ export default function FactoryFinalizedSaleReturns() {
             {detail.order.invoiceNumber} · {detail.order.containerNumber || model.copy.noContainer}
           </h3>
           <p className="text-sm">
-            {model.copy.currentInvoice} {fmt(detail.order.grandTotal)} · {detail.order.totalQtyBales} {model.copy.bales}
+            {model.copy.currentInvoice} {formatFixed(detail.order.grandTotal)} · {detail.order.totalQtyBales}{" "}
+            {model.copy.bales}
           </p>
           {detail.blockedReason && <p className="font-semibold text-destructive">{detail.blockedReason}</p>}
           {model.groups.map((group) => {
@@ -73,7 +71,7 @@ export default function FactoryFinalizedSaleReturns() {
                     />
                     <strong>{bale.referenceNumber}</strong>
                     <span>
-                      {fmt(bale.priceUsed)} · {bale.weightKg} kg
+                      {formatFixed(bale.priceUsed)} · {bale.weightKg} kg
                     </span>
                     <span className="ms-auto text-muted-foreground">
                       {bale.status === "IN_STOCK" ? model.copy.alreadyInStock : bale.status}
@@ -85,7 +83,7 @@ export default function FactoryFinalizedSaleReturns() {
           })}
           <p className="text-sm">
             <strong>{model.chosen.length}</strong> {model.copy.selectedBales} · {model.copy.historicalPrice}{" "}
-            {fmt(model.priced)}. {model.copy.priceNote}
+            {formatFixed(model.priced)}. {model.copy.priceNote}
           </p>
           <Button
             onClick={voidAsync(async () => {
@@ -98,7 +96,7 @@ export default function FactoryFinalizedSaleReturns() {
                     description: model.copy.physicalConfirm,
                     details: [
                       { label: model.copy.selectedBales, value: model.chosen.length },
-                      { label: model.copy.historicalPrice, value: fmt(model.priced) },
+                      { label: model.copy.historicalPrice, value: formatFixed(model.priced) },
                     ],
                     tone: "warning",
                   })
@@ -121,7 +119,7 @@ export default function FactoryFinalizedSaleReturns() {
           {model.result && (
             <p className="text-sm" role="status">
               {model.copy.posted} {model.result.quantity} {model.copy.returnedBales} · {model.copy.reducedBy}{" "}
-              {fmt(model.result.customerCredit)}.
+              {formatFixed(model.result.customerCredit)}.
               {model.result.warning && <span className="block text-destructive">{model.result.warning}</span>}
             </p>
           )}
