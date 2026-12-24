@@ -19,7 +19,7 @@ import { report, cell, col, rankChart } from "./reportBuilder";
 import { loadRawFlow } from "./reconciliationFlows";
 import { comparisonName, previousContext, type ReportContext } from "./reportContext";
 import { coreAlerts, coreKpis, type Extra, loadFloor, type Floor } from "./dashboardFloor";
-import { profitExtra, breakEvenExtra, laborExtra, agingExtra, deadExtra, reconciliationExtra } from "./dashboardExtras";
+import { profitExtra, agingExtra, deadExtra, reconciliationExtra } from "./dashboardExtras";
 
 const LIVE: { id: "category" | "item" | "machine" | "worker" | "department"; title: string }[] = [
   { id: "category", title: "Production by category" },
@@ -95,14 +95,12 @@ async function loadLane(context: ReportContext, loaders: Loader[]): Promise<Extr
   return found;
 }
 
-async function loadExtras(context: ReportContext, facts: ProductionFacts): Promise<Extra[]> {
+async function loadExtras(context: ReportContext): Promise<Extra[]> {
   const money = context.costs && context.selling;
   // Two lanes keep the page quick without taking many database connections at once.
   const lanes = await Promise.all([
     loadLane(context, [
       { feature: "live-profit", shown: money, load: () => profitExtra(context) },
-      { feature: "break-even", shown: money, load: () => breakEvenExtra(context) },
-      { feature: "labor-cost", shown: context.costs, load: () => laborExtra(context, totalFact(facts).kg) },
       { feature: "stock-aging", load: () => agingExtra(context) },
       { feature: "dead-stock", load: () => deadExtra(context) },
     ]),
@@ -124,7 +122,7 @@ export async function dashboardReport(context: ReportContext): Promise<OwnerDash
     context.from === context.to ? loadDailyKg(context.companyId, addDays(context.to, 1 - TREND_DAYS), context.to) : [],
   ]);
   const data: Floor = { facts, material, target, floor, rawKg, pressing };
-  const extras = await loadExtras(context, facts);
+  const extras = await loadExtras(context);
   const rank: Record<Severity, number> = { critical: 0, warning: 1, info: 2 };
   // The alerts already say what is missing, with a link.
   context.warnings.clear();

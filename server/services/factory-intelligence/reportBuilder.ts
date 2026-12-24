@@ -67,12 +67,10 @@ export function rankChart(id: string, title: string, kind: ValueKind, field: str
 
 /** The figures shown large next to the headline; the headline itself is not repeated. */
 const PRIMARY: Record<IntelligenceFeatureKey, readonly string[]> = {
-  "owner-dashboard": ["achievement", "profit", "break_even", "labor"],
-  "live-profit": ["value", "cost", "margin", "profit_kg"],
-  "break-even": ["achievement", "remaining_kg", "reach_time", "above"],
+  "owner-dashboard": ["achievement", "profit"],
+  "live-profit": ["bales", "kg", "value", "material", "profit", "profit_kg"],
   "expected-actual": ["achievement", "variance", "forecast", "pressing"],
   "price-simulator": [],
-  "labor-cost": ["total", "kg_person", "kg_hour", "value_share"],
   "stock-aging": ["bales", "age", "over180", "cost"],
   "dead-stock": ["dead_items", "dead_cost", "at_risk", "slow"],
   "production-planning": ["kg", "days", "raw", "high"],
@@ -99,7 +97,8 @@ const TIME = new Set(["day", "week", "month"]);
 function withoutEmptyBreakdowns({ from, to }: ReportContext, charts: ReportChart[], tables: ReportTable[]) {
   // One day has nothing to compare by day, week or month.
   const useful = tables.filter((table) => from !== to || !TIME.has(table.id) || table.rows.length > 1);
-  const empty = useful.filter((table) => BREAKDOWNS.has(table.id) && !says(table.rows));
+  const empty = useful.filter((table) => BREAKDOWNS.has(table.id) && !says(table.rows) &&
+    !(table.id === "destination" && table.rows.some((row) => Number(row.containers) > 0)));
   return {
     charts: charts.filter((chart) => chart.type !== "rank" || (says(chart.rows) && chart.rows.length > 1)),
     tables: useful.filter((table) => !empty.includes(table)),
@@ -107,7 +106,7 @@ function withoutEmptyBreakdowns({ from, to }: ReportContext, charts: ReportChart
   };
 }
 
-const SHOWS_EXPENSES = new Set<IntelligenceFeatureKey>(["live-profit", "break-even", "price-simulator"]);
+const SHOWS_EXPENSES = new Set<IntelligenceFeatureKey>(["live-profit", "price-simulator"]);
 
 export function report(
   context: ReportContext,
@@ -121,7 +120,7 @@ export function report(
   const primary = new Set(PRIMARY[feature]);
   const shows =
     SHOWS_EXPENSES.has(feature) ||
-    (feature === "owner-dashboard" && (context.switches["live-profit"] || context.switches["break-even"]));
+    (feature === "owner-dashboard" && context.switches["live-profit"]);
   return {
     feature,
     title: intelligenceFeature(feature).label,

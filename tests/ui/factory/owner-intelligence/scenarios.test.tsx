@@ -1,4 +1,4 @@
-/** What-if pages: break-even, price simulator and production planning, and the scenarios saved from them. */
+/** What-if pages: price simulator and production planning, and the scenarios saved from them. */
 import { describe, expect, it } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { SimulatorBaseline } from "@shared/factoryIntelligence/breakEven";
@@ -10,7 +10,6 @@ import {
   asked,
   cellsOf,
   choose,
-  lastWrite,
   openFeature,
   press,
   reportOf,
@@ -50,129 +49,6 @@ function serveScenarios(api: FakeApi, feature: ScenarioFeature, rows: Stored[]) 
     return { deleted: true };
   });
 }
-
-describe("break-even", () => {
-  const point = { fixedCost: 1000, valuePerKg: 2, variablePerKg: 1.5, actualKg: 1000, kgPerBale: 50 };
-  const report = reportOf("break-even", { point });
-  const open = (rows: Stored[] = [], options = {}) =>
-    openFeature("break-even", { report, api: (api) => serveScenarios(api, "break-even", rows), ...options });
-  const name = async (page: FeatureScreen, text: string) => {
-    const dialog = await screen.findByRole("dialog");
-    type("Name", text, dialog);
-    await press(page, "Save", dialog);
-  };
-  const pickScenario = (page: FeatureScreen, option: string) => choose(page, "Open a scenario", option);
-
-  it("moves costs and value by a percentage next to the current break-even", async () => {
-    const page = open();
-    expect(cellsOf("Current", await screen.findByTestId("table-scenarios"))).toEqual([
-      "Current",
-      "$1,000.00",
-      "$2.0000",
-      "$1.5000",
-      "$0.5000",
-      "2,000.00",
-      "40",
-      "50.00%",
-    ]);
-    type("Fixed cost change %", "-50");
-    type("Selling value change %", "50");
-    type("Variable cost change %", "0");
-    const table = screen.getByTestId("table-scenarios");
-    expect(cellsOf("Simulated", table).slice(1, 7)).toEqual([
-      "$500.00",
-      "$3.0000",
-      "$1.5000",
-      "$1.5000",
-      "333.33",
-      "7",
-    ]);
-    type("Fixed cost change %", "");
-    expect(cellsOf("Simulated", table)[1]).toBe("$1,000.00");
-    await press(page, "Reset");
-    expect(screen.getByLabelText("Selling value change %")).toHaveValue("0");
-  });
-
-  it("saves, reopens, renames, copies and deletes a scenario", async () => {
-    const rows: Stored[] = [];
-    const page = open(rows);
-    await screen.findByTestId("table-scenarios");
-    type("Fixed cost change %", "10");
-    await press(page, "Save as new");
-    await press(page, "Save", await screen.findByRole("dialog"));
-    expect(page.sent("POST", `${SUITE}/break-even/scenarios`)).toEqual([]);
-    await name(page, " Rent up ");
-    expect(await lastWrite(page, "POST", "break-even/scenarios")).toEqual({
-      name: "Rent up",
-      payload: { fixedPercent: 10, valuePercent: 0, variablePercent: 0 },
-    });
-    await waitFor(() => expect(screen.getByRole("combobox", { name: "Open a scenario" })).toHaveTextContent("Rent up"));
-    type("Fixed cost change %", "12");
-    await press(page, "Save changes");
-    expect(await lastWrite(page, "PUT", "break-even/scenarios/10")).toEqual({
-      payload: { fixedPercent: 12, valuePercent: 0, variablePercent: 0 },
-    });
-    await press(page, "Rename");
-    await name(page, "New rent");
-    expect(await lastWrite(page, "PUT", "break-even/scenarios/10", 2)).toEqual({ name: "New rent" });
-    await waitFor(() =>
-      expect(screen.getByRole("combobox", { name: "Open a scenario" })).toHaveTextContent("New rent")
-    );
-    await press(page, "Duplicate");
-    expect(await screen.findByLabelText("Name")).toHaveValue("New rent copy");
-    await press(page, "Save", screen.getByRole("dialog"));
-    await waitFor(() => expect(rows.map((row) => row.name)).toEqual(["New rent", "New rent copy"]));
-    expect(rows[1].payload).toEqual(rows[0].payload);
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    await press(page, "Delete");
-    await press(page, "Cancel", await screen.findByRole("alertdialog"));
-    expect(rows).toHaveLength(2);
-    await press(page, "Delete");
-    await press(page, "Delete", await screen.findByRole("alertdialog"));
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Rename" })).not.toBeInTheDocument());
-    expect(rows.map((row) => row.name)).toEqual(["New rent"]);
-  });
-
-  it("compares saved scenarios and loads one into the fields", async () => {
-    const payload = { fixedPercent: 100, valuePercent: 0, variablePercent: 0 };
-    const page = open([{ id: 5, name: "Double rent", payload }]);
-    const table = await screen.findByTestId("table-scenarios");
-    await choose(page, "Compare scenarios", "Double rent");
-    await page.user.keyboard("{Escape}");
-    expect(cellsOf("Double rent", table)[1]).toBe("$2,000.00");
-    await choose(page, "Compare scenarios", "Double rent");
-    await page.user.keyboard("{Escape}");
-    expect(within(table).queryByText("Double rent")).not.toBeInTheDocument();
-    await pickScenario(page, "Double rent");
-    expect(screen.getByLabelText("Fixed cost change %")).toHaveValue("100");
-    await press(page, "Reset");
-    expect(screen.getByLabelText("Fixed cost change %")).toHaveValue("0");
-    expect(screen.queryByRole("button", { name: "Rename" })).not.toBeInTheDocument();
-  });
-
-  it("keeps the name dialog open when the name is already used", async () => {
-    const payload = { fixedPercent: 0, valuePercent: 0, variablePercent: 0 };
-    const page = open([{ id: 5, name: "Double rent", payload }]);
-    await screen.findByTestId("table-scenarios");
-    await press(page, "Save as new");
-    await name(page, "Double rent");
-    expect(await screen.findByText("The scenario was not saved")).toBeInTheDocument();
-    expect(screen.getByText("A scenario with this name already exists.")).toBeInTheDocument();
-    expect(screen.getByLabelText("Name")).toHaveValue("Double rent");
-    await press(page, "Cancel", screen.getByRole("dialog"));
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-  });
-
-  it("leaves unknown values empty", async () => {
-    open([], { report: reportOf("break-even", { point: { ...point, valuePerKg: null } }) });
-    expect(cellsOf("Current", await screen.findByTestId("table-scenarios")).slice(2, 6)).toEqual([
-      "—",
-      "$1.5000",
-      "—",
-      "—",
-    ]);
-  });
-});
 
 describe("price simulator", () => {
   const row = { item: "A1", label: "Shirt mix", category: "Shirts", grade: "A", destination: "Beira", bales: 10 };
