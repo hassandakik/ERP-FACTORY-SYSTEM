@@ -75,8 +75,8 @@ export async function renderAccountStatementPdf({
           doc.text(part, x, at.y + height, { lineBreak: false });
           x += doc.widthOfString(part);
         }
-        height += lineHeight;
       }
+      if (draw) height += lineHeight;
       return size;
     }
     for (const paragraph of value.split("\n")) {
