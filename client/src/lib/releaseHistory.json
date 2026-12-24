@@ -1,5 +1,15 @@
 [
   {
+    "version": "3.45.2",
+    "date": "2026-12-24",
+    "changes": [
+      "Print Settings: the approver check now lives in a Factory service, and its tests run against the real database.",
+      "Label printing tests run the real print queue and routing, replacing only QZ Tray, PDF building and print windows.",
+      "Fixed three Label Print Settings tests broken by the Print Settings lock.",
+      "Documentation index: classified and linked the linked-freight and QZ printing guides, and corrected the route count."
+    ]
+  },
+  {
     "version": "3.45.1",
     "date": "2026-12-24",
     "changes": [

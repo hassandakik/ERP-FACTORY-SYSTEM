@@ -1,86 +1,108 @@
-import express from "express";
+/**
+ * The live Print Settings authorization, over HTTP in one rolled-back company per test.
+ *
+ * A privileged role opens Print Settings without a password. Anyone else needs an
+ * active approver who holds Admin, Owner or Developer in this company; the
+ * approval never changes the caller's own session or role.
+ */
 import request from "supertest";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { PRINT_SETTINGS_AUTHORIZATION_PATH } from "../shared/printSettingsAuthorization";
-import { registerPrintSettingsAuthorizationRoutes } from "../server/routes/factory/docs-users/printSettingsAuthorizationRoutes";
+import { rolledBackApp, withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 
-const mocks = vi.hoisted(() => ({
-  context: vi.fn(),
-  select: vi.fn(),
-  verify: vi.fn(),
-  session: {} as Record<string, unknown>,
-}));
-vi.mock("../server/auth", () => ({
-  requireAuth: (req: express.Request, res: express.Response, next: express.NextFunction) => {
-    if (!mocks.session.userId) return res.sendStatus(401);
-    Object.assign(req, { session: mocks.session });
-    next();
-  },
-}));
-vi.mock("../server/authHelpers", () => ({ authorizeExplicitCompanyScope: () => true }));
-vi.mock("../server/db", () => ({ db: { select: mocks.select } }));
-vi.mock("../server/services/security/activeCompanyPermissionContext", () => ({
-  getActiveCompanyPermissionContext: mocks.context,
-}));
-vi.mock("../server/routes/helpers/passwordHelpers", () => ({ verifyLoginPassword: mocks.verify }));
-vi.mock("../server/lib/logger", () => ({ logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn() } }));
+const PASSWORD = "rolledback-pass-123";
+type Agent = ReturnType<typeof request.agent>;
+const submit = (agent: Agent, body: Record<string, unknown>) =>
+  agent.post(PRINT_SETTINGS_AUTHORIZATION_PATH).send(body);
 
-const app = express();
-app.use(express.json());
-registerPrintSettingsAuthorizationRoutes(app);
-const submit = (body: Record<string, unknown>) => request(app).post(PRINT_SETTINGS_AUTHORIZATION_PATH).send(body);
-const validCredentials = { username: "approver", password: "synthetic-password" };
-const user = { id: "approver-id", active: true, password: "synthetic-hash" };
-function setupApprover(account: typeof user | undefined, roles: { companyId: number; role: string }[], valid = true) {
-  mocks.select.mockReturnValueOnce({
-    from: () => ({ where: () => ({ limit: async () => (account ? [account] : []) }) }),
-  });
-  mocks.select.mockReturnValueOnce({ from: () => ({ where: async () => roles }) });
-  mocks.verify.mockResolvedValue(valid);
+/** A second user of this company with the given role, as an approver who never signs in. */
+async function approver(w: FactoryWorld, role: string) {
+  await w.agentFor(role);
+  const [row] = await w.q<{ username: string; id: string }>(
+    `SELECT u.username, u.id FROM users u JOIN user_company_roles r ON r.user_id = u.id
+      WHERE r.company_id = $1 AND r.role = $2 AND u.id <> $3 ORDER BY u.id DESC LIMIT 1`,
+    [w.companyId, role, w.userId]
+  );
+  return row;
 }
-beforeEach(() => {
-  mocks.session = { userId: "employee", currentRole: "Normal User" };
-  mocks.context.mockReset().mockResolvedValue({ userId: "employee", companyId: 1, role: "Normal User" });
-  mocks.select.mockReset();
-  mocks.verify.mockReset();
-});
+
+/** A Normal User of this company who may use the Factory module, signed in. */
+async function employeeOf(w: FactoryWorld) {
+  await w.q(
+    `INSERT INTO role_feature_permissions (company_id, role, feature_key, enabled) VALUES ($1, 'Normal User', 'mod_factory', true)`,
+    [w.companyId]
+  );
+  return w.agentFor("Normal User");
+}
+
+async function roleOf(agent: Agent) {
+  const me = await agent.get("/api/auth/me");
+  expect(me.status).toBe(200);
+  return me.body.currentRole ?? me.body.role;
+}
 
 describe("live print settings authorization route", () => {
-  it("requires authentication", async () => {
-    mocks.session = {};
-    expect((await submit({})).status).toBe(401);
+  it("requires a signed-in user", async () => {
+    const response = await submit(request.agent(await rolledBackApp()), {});
+    expect(response.status).toBe(401);
   });
-  it.each(["Admin", "Owner", "Developer"])("recognizes canonical %s without credentials", async (role) => {
-    mocks.context.mockResolvedValue({ userId: "employee", companyId: 1, role });
-    expect((await submit({})).body).toEqual({ authorized: true });
-    expect(mocks.select).not.toHaveBeenCalled();
-  });
-  it("does not trust a session override or caller-supplied role", async () => {
-    mocks.session.factoryAdminOverrideUntil = Date.now() + 100000;
-    expect((await submit({})).body).toEqual({ authorized: false });
-    expect((await submit({ role: "Admin" })).status).toBe(400);
-  });
-  it.each(["Admin", "Owner", "Developer"])(
-    "accepts active %s and does not elevate the employee session",
-    async (role) => {
-      setupApprover(user, [{ companyId: 1, role }]);
-      const before = { ...mocks.session };
-      expect((await submit(validCredentials)).body).toEqual({ authorized: true });
-      expect(mocks.session).toEqual(before);
-    }
+
+  it.each(["Admin", "Owner", "Developer"])("opens for %s without credentials", (role) =>
+    withFactoryWorld(async (w) => {
+      await w.setRole(role);
+      const response = await submit(w.agent, {});
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({ authorized: true });
+      expect(response.headers["cache-control"]).toBe("no-store");
+    })
   );
-  it("rejects a bad password", async () => {
-    setupApprover(user, [{ companyId: 1, role: "Admin" }], false);
-    expect((await submit(validCredentials)).status).toBe(403);
-  });
-  it("rejects inactive, unprivileged and other-company admins", async () => {
-    setupApprover({ ...user, active: false }, []);
-    expect((await submit(validCredentials)).status).toBe(403);
-    mocks.select.mockReset();
-    setupApprover(user, [{ companyId: 1, role: "Manager" }]);
-    expect((await submit(validCredentials)).status).toBe(403);
-    mocks.select.mockReset();
-    setupApprover(user, [{ companyId: 2, role: "Admin" }]);
-    expect((await submit(validCredentials)).status).toBe(403);
-  });
+
+  it("does not trust a role sent by the caller", () =>
+    withFactoryWorld(async (w) => {
+      const employee = await employeeOf(w);
+      expect((await submit(employee, {})).body).toEqual({ authorized: false });
+      expect((await submit(employee, { role: "Admin" })).status).toBe(400);
+    }));
+
+  it.each(["Admin", "Owner", "Developer"])("accepts an active %s approver without changing the session", (role) =>
+    withFactoryWorld(async (w) => {
+      const employee = await employeeOf(w);
+      const before = await roleOf(employee);
+      const boss = await approver(w, role);
+
+      const response = await submit(employee, { username: boss.username, password: PASSWORD });
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({ authorized: true });
+      expect(await roleOf(employee)).toBe(before);
+    })
+  );
+
+  it("refuses a wrong password, an unknown user, an inactive or unprivileged approver, and another company's admin", () =>
+    withFactoryWorld(async (w) => {
+      const employee = await employeeOf(w);
+      const boss = await approver(w, "Admin");
+      const refused = async (body: Record<string, unknown>) => {
+        const response = await submit(employee, body);
+        expect(response.status).toBe(403);
+        expect(response.body).not.toHaveProperty("authorized");
+      };
+
+      await refused({ username: boss.username, password: "not-the-password" });
+      await refused({ username: `${boss.username}_missing`, password: PASSWORD });
+
+      const manager = await approver(w, "Manager");
+      await refused({ username: manager.username, password: PASSWORD });
+
+      await w.q(`UPDATE users SET active = false WHERE id = $1`, [boss.id]);
+      await refused({ username: boss.username, password: PASSWORD });
+      await w.q(`UPDATE users SET active = true WHERE id = $1`, [boss.id]);
+
+      const other = await w.one(
+        `INSERT INTO companies (code, name, company_type, base_currency) VALUES ($1::varchar, $1::text, 'factory', 'USD') RETURNING id`,
+        [`${w.tag}O`]
+      );
+      await w.q(`UPDATE user_company_roles SET company_id = $1 WHERE user_id = $2`, [other, boss.id]);
+      await refused({ username: boss.username, password: PASSWORD });
+    }));
 });

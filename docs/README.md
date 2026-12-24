@@ -111,6 +111,7 @@ Posting, vouchers, valuation, financial close and accounting runbooks.
 | [hmd-kinshasa-shop-rent-phase3-reconciliation-2026-11-10.md](accounting/hmd-kinshasa-shop-rent-phase3-reconciliation-2026-11-10.md) | HMD Kinshasa rent reconciliation |
 | [hmd-kinshasa-shop-rent-phase4-permanent-prevention-2026-11-10.md](accounting/hmd-kinshasa-shop-rent-phase4-permanent-prevention-2026-11-10.md) | HMD Kinshasa rent permanent safeguards |
 | [inventory-cost-memory-policy.md](accounting/inventory-cost-memory-policy.md) | Cost-memory rules for the current implementation |
+| [linked-third-party-freight.md](accounting/linked-third-party-freight.md) | Adding third-party freight and charges to an open linked Properties import, and how each allocation posts |
 | [october-2026-paid-payroll-overlap-reclassification-20261103.md](accounting/october-2026-paid-payroll-overlap-reclassification-20261103.md) | Current safeguards and backdated accounting evidence for approved paid-payroll overlap reclassification |
 | [october-2026-salary-reconciliation-20261103.md](accounting/october-2026-salary-reconciliation-20261103.md) | Read-only October payroll, paid cash and salary advances reconciliation (no journal edits) |
 | [vouchers-flow.md](accounting/vouchers-flow.md) | Voucher lifecycle |
@@ -218,6 +219,8 @@ Working in the codebase: standards, testing, migrations and the quality programm
 | [architecture-optimization-program.md](engineering/architecture-optimization-program.md) | 12-phase architecture program: measured before/after, verification evidence, exceptions and backlog |
 | [code-file-line-policy-phase1.md](engineering/code-file-line-policy-phase1.md) | ERP + Factory 300-line warning and 500-line source-code cap |
 | [contributing.md](engineering/contributing.md) | Project layout and how to work in it |
+| [qz-print-fast-formats.md](engineering/qz-print-fast-formats.md) | Opt-in native sticker and hybrid A4 QZ Tray formats, and qualifying them on a workstation |
+| [qz-print-performance.md](engineering/qz-print-performance.md) | Continuous QZ Tray printing: the ordered print queue, failure handling and qualification evidence |
 | [shared-helpers.md](engineering/shared-helpers.md) | The one shared helper for each common need; new copies fail the PR check |
 | [unification-plan.md](engineering/unification-plan.md) | What is left to unify, in order, with counts and risk |
 | [account-rename-resilience.md](engineering/account-rename-resilience.md) | Account rename resilience |
