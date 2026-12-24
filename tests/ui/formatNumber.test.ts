@@ -112,6 +112,16 @@ describe("formatCurrencyWithLabel", () => {
     expect(formatCurrencyWithLabel(500, "CFA")).toBe("CFA 500");
   });
 
+  it("always shows ngwee for Kwacha", () => {
+    expect(formatCurrencyWithLabel(250, "ZMW")).toMatch(/^K250[.,]00$/);
+    expect(formatCurrencyWithLabel(250.5, "ZMW")).toMatch(/^K250[.,]50$/);
+  });
+
+  it("shows decimals for other currencies only when there are any", () => {
+    expect(formatCurrencyWithLabel(80, "EUR")).toMatch(/^\D+80$/);
+    expect(formatCurrencyWithLabel(80.5, "EUR")).toMatch(/^\D+80[.,]50$/);
+  });
+
   it("returns an empty string for unparseable input", () => {
     expect(formatCurrencyWithLabel("not-a-number", "USD")).toBe("");
     expect(formatCurrencyWithLabel(NaN, "USD")).toBe("");
