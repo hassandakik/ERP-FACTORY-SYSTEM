@@ -68,7 +68,7 @@ export function rankChart(id: string, title: string, kind: ValueKind, field: str
 /** The figures shown large next to the headline; the headline itself is not repeated. */
 const PRIMARY: Record<IntelligenceFeatureKey, readonly string[]> = {
   "owner-dashboard": ["achievement", "profit"],
-  "live-profit": ["value", "cost", "margin", "profit_kg"],
+  "live-profit": ["bales", "kg", "value", "material", "profit", "profit_kg"],
   "expected-actual": ["achievement", "variance", "forecast", "pressing"],
   "price-simulator": [],
   "stock-aging": ["bales", "age", "over180", "cost"],
@@ -97,7 +97,8 @@ const TIME = new Set(["day", "week", "month"]);
 function withoutEmptyBreakdowns({ from, to }: ReportContext, charts: ReportChart[], tables: ReportTable[]) {
   // One day has nothing to compare by day, week or month.
   const useful = tables.filter((table) => from !== to || !TIME.has(table.id) || table.rows.length > 1);
-  const empty = useful.filter((table) => BREAKDOWNS.has(table.id) && !says(table.rows));
+  const empty = useful.filter((table) => BREAKDOWNS.has(table.id) && !says(table.rows) &&
+    !(table.id === "destination" && table.rows.some((row) => Number(row.containers) > 0)));
   return {
     charts: charts.filter((chart) => chart.type !== "rank" || (says(chart.rows) && chart.rows.length > 1)),
     tables: useful.filter((table) => !empty.includes(table)),
