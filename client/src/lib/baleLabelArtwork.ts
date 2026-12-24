@@ -1,3 +1,48 @@
+/** Convert a logo bitmap to black and white without changing its transparency.
+ * Choose the darkest/lightest separation from the actual artwork, so pale
+ * and dark banner colors retain their artwork contrast on thermal stock.
+ */
+export function monochromeBaleLogo(pixels: ImageData): void {
+  const histogram = new Uint32Array(256);
+  const data = pixels.data;
+  const luminance = (i: number) => Math.round(.299 * data[i] + .587 * data[i + 1] + .114 * data[i + 2]);
+  let count = 0;
+  let total = 0;
+  let transparent = false;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 16) {
+      transparent = true;
+      continue;
+    }
+    const gray = luminance(i);
+    histogram[gray]++;
+    total += gray;
+    count++;
+  }
+  let threshold = 245;
+  let darkCount = 0;
+  let darkSum = 0;
+  let best = 0;
+  for (let gray = 0; gray < 255; gray++) {
+    darkCount += histogram[gray];
+    darkSum += gray * histogram[gray];
+    const lightCount = count - darkCount;
+    if (!darkCount || !lightCount) continue;
+    const contrast = darkSum / darkCount - (total - darkSum) / lightCount;
+    const score = darkCount * lightCount * contrast * contrast;
+    if (score > best) {
+      best = score;
+      threshold = gray;
+    }
+  }
+  // White single-color artwork on transparent stock also needs black ink.
+  if (transparent && count && total / count > 245 && best < count * count * 100) threshold = 255;
+  for (let i = 0; i < data.length; i += 4) {
+    const ink = luminance(i) <= threshold ? 0 : 255;
+    data[i] = data[i + 1] = data[i + 2] = ink;
+  }
+}
+
 /**
  * Remove only exterior empty white/transparent padding from uploaded banner
  * artwork. Older wide A4 banners may contain a small centered circular logo.
@@ -9,6 +54,7 @@ export function trimBaleLabelArtwork(doc: Document): void {
     if (!img.complete || !img.naturalWidth || !img.naturalHeight || img.dataset.trimmed) continue;
     img.dataset.trimmed = "true";
     const source = img.src;
+    const monochrome = Boolean(img.closest(".sticker-page"));
     if (cache.has(source)) {
       const cropped = cache.get(source);
       if (cropped) img.src = cropped;
@@ -41,7 +87,15 @@ export function trimBaleLabelArtwork(doc: Document): void {
       const inkWidth = right - left + 1, inkHeight = bottom - top + 1;
       // Only trim a clearly padded image, not a tightly framed logo.
       if (inkWidth < 12 || inkHeight < 12 || (inkWidth > width * .85 && inkHeight > height * .85)) {
-        cache.set(source, "");
+        if (monochrome) {
+          monochromeBaleLogo(image);
+          ctx.putImageData(image, 0, 0);
+          const result = canvas.toDataURL("image/png");
+          cache.set(source, result);
+          img.src = result;
+        } else {
+          cache.set(source, "");
+        }
         continue;
       }
       const pad = Math.max(1, Math.ceil(Math.max(inkWidth, inkHeight) * .025));
@@ -88,6 +142,7 @@ export function trimBaleLabelArtwork(doc: Document): void {
         if (y > 0) visit(index - w);
         if (y + 1 < h) visit(index + w);
       }
+      if (monochrome) monochromeBaleLogo(pixels);
       output.putImageData(pixels, 0, 0);
       const result = cropped.toDataURL("image/png");
       cache.set(source, result);

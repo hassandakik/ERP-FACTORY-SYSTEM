@@ -37,7 +37,10 @@ async function rasterizeLabelPage(page: HTMLElement, rect: DOMRect, html2canvas:
     ctx.fillStyle =
       page.ownerDocument.defaultView?.getComputedStyle(logo.parentElement ?? logo).backgroundColor || "#fff";
     ctx.fillRect(x, y, w, h);
+    ctx.save();
+    if (logo.closest(".sticker-page")) ctx.filter = "grayscale(1)";
     ctx.drawImage(logo, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+    ctx.restore();
   }
   // Restore each barcode from its already loaded image using nearest-neighbor
   // interpolation to avoid introducing gray scan edges in the raster PDF.

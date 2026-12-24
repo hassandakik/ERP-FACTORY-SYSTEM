@@ -273,7 +273,21 @@ function formatCss(format: BrandedLabelFormat, preview: boolean): string {
         : "")
     );
   }
-  return page + (preview ? ".sticker-priority {width:11.81cqw;height:13.12cqw;font-size:11.11cqw;}" : "");
+  // Sticker-only layout: keep the barcode immediately below the ruled row,
+  // with the large readable reference and fixed Priority Scan letter below.
+  return (
+    page +
+    ".sticker-page .branded-label {grid-template-columns:30% minmax(0,1fr);}" +
+    ".sticker-page .brand-panel {background:#fff;padding:1.2cqw .5cqw;gap:0;}" +
+    ".sticker-page .brand-artwork {filter:grayscale(1);}" +
+    ".sticker-page .label-details {padding:1.5cqw 2cqw 1.5cqw 1cqw;grid-template-columns:minmax(0,1fr) 12.5cqw;grid-template-rows:minmax(0,1fr) 12% 36% 23%;gap:.65cqw;}" +
+    ".sticker-page .product-name,.sticker-page .article-row,.sticker-page .barcode-area {grid-column:1/-1;}" +
+    ".sticker-page .product-name {grid-row:1;}.sticker-page .article-row {grid-row:2;}.sticker-page .barcode-area {grid-row:3;}" +
+    ".sticker-page .reference {grid-row:4;grid-column:1;font-size:6.3cqw;letter-spacing:0;}" +
+    ".sticker-page .metadata {grid-row:4;grid-column:2;align-items:center;justify-content:flex-end;}" +
+    ".sticker-page .metadata:empty ~ .reference {grid-column:1/-1;}" +
+    ".sticker-page .sticker-priority {width:100%;height:100%;font-size:11.11cqw;}"
+  );
 }
 
 /** One shared HTML document for preview and actual printer entry points. */
