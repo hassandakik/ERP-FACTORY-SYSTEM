@@ -121,15 +121,17 @@ export function createContainerDocumentDownloadHandler(db: Pick<Database, "selec
       // nosemgrep: javascript.express.security.audit.express-path-join-resolve-traversal.express-path-join-resolve-traversal, javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
       const diskPath = path.resolve(path.join(uploadsDir, defined(asset.storageKey, "container document storage key")));
       if (!diskPath.startsWith(uploadsDir + path.sep)) return res.status(404).json({ message: "Not found" });
+      // Answer before the file headers: the refusal is JSON, not a download of the asked type.
+      const cached = fs.existsSync(diskPath);
+      if (!cached && !asset.fileData) return res.status(404).json({ message: "Not found" });
 
       res.setHeader("Content-Type", mimeType);
       res.setHeader("Content-Disposition", attachmentContentDisposition(safeFileName));
       res.setHeader("X-Content-Type-Options", "nosniff");
       res.setHeader("Cache-Control", "private, no-store");
 
-      if (fs.existsSync(diskPath)) return res.sendFile(diskPath);
-      if (!asset.fileData) return res.status(404).json({ message: "Not found" });
-      return res.send(Buffer.from(asset.fileData, "base64"));
+      if (cached) return res.sendFile(diskPath);
+      return res.send(Buffer.from(asset.fileData ?? "", "base64"));
     } catch (error) {
       return sendDownloadRefusal(error, res, next);
     }
