@@ -26,9 +26,9 @@ function randomFlake(width: number, height: number, startAbove = false): Flake {
   const size = 0.85 + Math.random() * 2.25;
   return {
     x: Math.random() * width,
-    y: startAbove ? -Math.random() * 45 : Math.random() * height,
+    y: startAbove ? -Math.random() * 12 : Math.random() * height,
     size,
-    fallSpeed: 13 + Math.random() * 28,
+    fallSpeed: 7 + Math.random() * 13,
     driftSpeed: -7 + Math.random() * 14,
     swing: Math.random() * Math.PI * 2,
     swingSpeed: 0.55 + Math.random() * 0.85,
@@ -70,8 +70,8 @@ export class SnowfallAnimation {
   ) {}
 
   private resizeCanvas() {
-    const nextWidth = Math.max(1, window.innerWidth);
-    const nextHeight = Math.max(1, window.innerHeight);
+    const nextWidth = Math.max(1, this.element.parentElement?.clientWidth || window.innerWidth);
+    const nextHeight = Math.max(1, this.element.parentElement?.clientHeight || window.innerHeight);
     const previousWidth = this.width;
     const previousHeight = this.height;
     this.width = nextWidth;
@@ -190,7 +190,13 @@ export class SnowfallAnimation {
     this.resume();
   };
 
+  private observer?: ResizeObserver;
+
   start() {
+    if (typeof ResizeObserver !== "undefined" && this.element.parentElement) {
+      this.observer = new ResizeObserver(this.scheduleResize);
+      this.observer.observe(this.element.parentElement);
+    }
     this.resizeCanvas();
     window.addEventListener("resize", this.scheduleResize, { passive: true });
     window.addEventListener("beforeprint", this.onBeforePrint);
@@ -202,6 +208,7 @@ export class SnowfallAnimation {
   }
 
   destroy() {
+    this.observer?.disconnect();
     this.destroyed = true;
     this.stop();
     window.removeEventListener("resize", this.scheduleResize);
