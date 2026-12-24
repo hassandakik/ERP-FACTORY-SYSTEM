@@ -187,7 +187,10 @@ function Loaded({ report, parts, onReload, state }: LoadedProps) {
       <ReportWarnings
         warnings={report.warnings.filter(
           // The expense card above says it already.
-          (warning) => !isCritical(warning) && !(report.setup && warning.code === "missing_costs")
+          (warning) =>
+            !isCritical(warning) &&
+            !(report.feature === "expected-actual" && warning.code === "typical_target") &&
+            !(report.setup && warning.code === "missing_costs")
         )}
       />
       {parts.forms}
