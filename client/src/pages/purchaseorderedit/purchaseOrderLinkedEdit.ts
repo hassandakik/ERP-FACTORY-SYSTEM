@@ -165,6 +165,22 @@ function assertAdjustmentEvidence(form: LinkedEditForm) {
     throw new Error("Confirm the real supplier adjustment document and evidence before saving");
 }
 
+/** Only the existing source-side carrier can receive the narrowly authorized amount increase. */
+function isAdditionalCarrierFreight(data: PurchaseOrderUpdate, po: PurchaseOrder, linked: LinkedPoEditContext) {
+  const before = Number(po.freight ?? 0),
+    after = Number(data.freight ?? 0);
+  return (
+    linked.additionalCarrierFreightAllowed === true &&
+    linked.freightContext?.payer === "parent" &&
+    linked.freightContext.freightEditable &&
+    before > 0 &&
+    after > before &&
+    chargeFields
+      .filter((key) => key !== "freight")
+      .every((key) => sameAmount(data[key as keyof PurchaseOrderUpdate], po[key as keyof PurchaseOrder]))
+  );
+}
+
 /** Validates a linked PO save and returns the linked-trade request body (without its request key). */
 export function buildLinkedEditPayload(
   data: PurchaseOrderUpdate,
@@ -191,6 +207,9 @@ export function buildLinkedEditPayload(
           documentEvidence: adjustmentReason.trim(),
           confirmedNewSupplierAdjustment: true,
           ...(freightPayerChange ? { freightPayerChange } : {}),
+          ...(!freightPayerChange && isAdditionalCarrierFreight(data, po, linked)
+            ? { additionalCarrierFreight: true as const }
+            : {}),
         }
       : {}),
   };

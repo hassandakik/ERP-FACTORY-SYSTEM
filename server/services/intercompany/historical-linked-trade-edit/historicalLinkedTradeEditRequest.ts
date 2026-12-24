@@ -15,6 +15,7 @@ export type HistoricalLineAdjustmentInput = Omit<LinkedTradeEditInput, "lines"> 
   confirmedNewSupplierAdjustment: true;
   charges?: HistoricalChargeAmounts;
   freightPayerChange?: HistoricalFreightPayerChange;
+  additionalCarrierFreight?: true;
 };
 
 type Trade = TradeData["trade"];
@@ -27,7 +28,8 @@ export function assertHistoricalEditAuthority(tx: DbTransaction, identity: EditI
     (process.env.NODE_ENV === "test" && hasRolePermission(identity.actorRole, "system.developer")) ||
     hasCommittedHistoricalLifecycleAuthority(tx, trade.id, "goods-adjustment") ||
     hasCommittedHistoricalLifecycleAuthority(tx, trade.id, "locked-freight") ||
-    hasCommittedHistoricalLifecycleAuthority(tx, trade.id, "initial-freight")
+    hasCommittedHistoricalLifecycleAuthority(tx, trade.id, "initial-freight") ||
+    hasCommittedHistoricalLifecycleAuthority(tx, trade.id, "additional-carrier-freight")
   ))
     throw new Error("Historical PO edit requires an authorized trade operation");
 }
@@ -96,6 +98,7 @@ export function historicalEditFingerprint(
     lines: [...input.lines].sort((a, b) => a.lineLinkId - b.lineLinkId),
     ...(input.charges ? { charges: normalizeHistoricalCharges(input.charges) } : {}),
     ...(input.freightPayerChange ? { freightPayerChange: input.freightPayerChange } : {}),
+    ...(input.additionalCarrierFreight ? { additionalCarrierFreight: true } : {}),
   });
 }
 
