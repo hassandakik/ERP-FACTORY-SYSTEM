@@ -137,6 +137,8 @@ DECLARE
   x record;
   stock_id integer;
 BEGIN
+  -- Match the locked order's tenant for this transaction only.
+  PERFORM set_config('app.current_company_id','1',true);
   SELECT s.id AS tid,t.id AS vid,j.id AS jid,t.voucher_number AS ref,s.charge_lifecycle AS state
     INTO x FROM public.stock_transfer_vouchers s
     JOIN public.vouchers t ON t.id=s.voucher_id

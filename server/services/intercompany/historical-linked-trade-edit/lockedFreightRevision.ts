@@ -28,3 +28,58 @@ export function freightOnlyPatch(plan: { changed: readonly string[]; goodsDelta:
   if (plan.goodsDelta !== "0.00" || plan.changed.length !== 1 || plan.changed[0] !== "freight") return undefined;
   return { freight: plan.after.freight, chargesEdited: true };
 }
+
+/** Initial outstanding carrier freight is not a creditor reallocation of an
+ * existing liability. Accept only zero -> positive, a single external ledger
+ * credit, zero goods/supplier delta, and all other fields unchanged. */
+export function assertInitialFreightRevision(
+  prepared:
+    | {
+        plan: {
+          changed: readonly string[];
+          goodsDelta: string;
+          totalDelta: string;
+          before: { freight: string };
+          after: { freight: string };
+          supplierDelta: string;
+          freightDelta: string;
+        };
+        evidence: {
+          version: number;
+          payerBefore?: { payer: string; accountId: number | null };
+          payerAfter?: { payer: string; accountId: number | null };
+          confirmedUnpaidFreight?: boolean;
+          freightLegs?: readonly { accountId: number; amount: string }[];
+        };
+        payerChanged: boolean;
+      }
+    | undefined
+    | null,
+  changedLines: boolean,
+  postingDate: string,
+  businessDate: string
+) {
+  assertLockedFreightRevision(prepared?.plan, changedLines, false, postingDate, businessDate);
+  if (!prepared) throw new Error("Verified initial freight plan required");
+  const { plan, evidence } = prepared;
+  const leg = evidence.freightLegs?.[0];
+  if (
+    !prepared.payerChanged ||
+    plan.before.freight !== "0.00" ||
+    !/^\d+\.\d{2}$/.test(plan.after.freight) ||
+    Number(plan.after.freight) <= 0 ||
+    plan.totalDelta !== plan.after.freight ||
+    plan.freightDelta !== plan.after.freight ||
+    plan.supplierDelta !== "0.00" ||
+    evidence.version !== 3 ||
+    evidence.payerBefore?.payer !== "supplier" ||
+    evidence.payerBefore.accountId !== null ||
+    evidence.payerAfter?.payer !== "parent" ||
+    !evidence.payerAfter.accountId ||
+    evidence.confirmedUnpaidFreight !== true ||
+    evidence.freightLegs?.length !== 1 ||
+    leg?.accountId !== evidence.payerAfter.accountId ||
+    leg.amount !== plan.after.freight
+  )
+    throw new Error("Initial freight requires zero existing freight and one verified carrier liability credit");
+}
