@@ -9,7 +9,12 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { auditWriteEvidence, compareBacklog, JOURNAL_WRITER, STOCK_BALANCE_HELPER } from "../scripts/audit-write-evidence.mjs";
+import {
+  auditWriteEvidence,
+  compareBacklog,
+  JOURNAL_WRITER,
+  STOCK_BALANCE_HELPER,
+} from "../scripts/audit-write-evidence.mjs";
 import { readRatchet } from "../scripts/lib/ratchets.mjs";
 
 const baseline = readRatchet("write-evidence-baseline") as {
