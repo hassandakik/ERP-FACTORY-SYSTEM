@@ -13,6 +13,8 @@
 import type { Express, Request, RequestHandler, Response } from "express";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
+import { HttpError } from "../../lib/httpError";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { storage } from "../../storage";
@@ -133,7 +135,8 @@ function forPendingSignIn(action: string, handler: PendingHandler) {
       await handler(req, res, pending);
     } catch (error: unknown) {
       logger.error(`[Auth] Two-factor ${action} failed:`, { error });
-      res.status(500).json({ message: "Internal server error" });
+      // Never echo an unexpected error's text from a sign-in step.
+      sendHttpError(res, error instanceof HttpError ? error : new HttpError(500, "Internal server error"));
     }
   };
 }
