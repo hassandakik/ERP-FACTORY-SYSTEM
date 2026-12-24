@@ -9,7 +9,7 @@ import type { BonusDialogProps } from "./BonusDialogTabsContent";
 import type { PayrollActionEnv, PendingBonus, PendingBonusMap } from "./payrollContracts";
 import { getThisMonthRange } from "./payrollSchemas";
 import type { BaleBonusRow, SalesPreview } from "./payrollTypes";
-import { decodeLocationOption, errorMessage } from "./payrollUtils";
+import { decodeLocationOption, encodeLocationOption, errorMessage } from "./payrollUtils";
 import type { PayrollDirectory } from "./usePayrollData";
 
 /** Bonuses saved from the single-employee dialog, waiting to be deposited together. */
@@ -37,6 +37,13 @@ function emptyBalesRow(rate: string): BaleBonusRow {
   return { locationId: "", sourceCompanyId: "", qty: "", rate, preview: null, loading: false };
 }
 
+/** The saved sales-bonus location as a picker value, read from the saved source company (else the employee's own). */
+function savedSalesLocation(employee: Employee): string {
+  const { salesBonusPctLocationId, salesBonusPctSourceCompanyId, companyId } = employee;
+  if (!salesBonusPctLocationId) return "";
+  return encodeLocationOption(salesBonusPctLocationId, salesBonusPctSourceCompanyId ?? companyId);
+}
+
 /** The sales % tab: location, period, loaded sales summary and the percentage. */
 function useBonusSalesTab(env: PayrollActionEnv) {
   const [bonusSalesPeriod, setBonusSalesPeriod] = useState<BonusPeriod>("thisMonth");
@@ -50,7 +57,7 @@ function useBonusSalesTab(env: PayrollActionEnv) {
   const reset = (employee: Employee) => {
     setBonusSalesPreview(null);
     setBonusSalesCustomPct(employee.salesBonusPct ? String(employee.salesBonusPct) : "");
-    setBonusSalesLocationId(employee.salesBonusPctLocationId ? String(employee.salesBonusPctLocationId) : "");
+    setBonusSalesLocationId(savedSalesLocation(employee));
     setBonusSalesPeriod("thisMonth");
     setBonusSalesStart("");
     setBonusSalesEnd("");

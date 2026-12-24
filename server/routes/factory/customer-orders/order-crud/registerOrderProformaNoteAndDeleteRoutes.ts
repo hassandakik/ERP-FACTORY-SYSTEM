@@ -24,6 +24,7 @@ import {
   CustomDeleteWindowRefusal,
 } from "../../../../services/security/customBusinessActionGate";
 import { getSessionUserId } from "../../../../lib/requestContext";
+import { orderAnswer } from "../bookingInfo";
 
 // proformaId null/0/"0" unlinks; a string id is parseInt-ed by the handler.
 const linkProformaInput = {
@@ -59,10 +60,10 @@ export function registerOrderProformaNoteAndDeleteRoutes(app: Express) {
         if (!isUnlink && (proformaIdInt === null || isNaN(proformaIdInt)))
           return res.status(400).json({ message: "Invalid proformaId" });
 
-        // Lock, checks and write run in one transaction (see linkProformaAtomic.ts):
-        // a link made during loading is reference-only and re-linking the same
-        // proforma keeps the order's expected plan.
-        res.json(await linkOrderProformaAtomically({ companyId, orderId, proformaId: proformaIdInt }));
+        // One transaction (see linkProformaAtomic.ts): a link made during loading is reference-only,
+        // and re-linking the same proforma keeps the order's expected plan.
+        const linked = await linkOrderProformaAtomically({ companyId, orderId, proformaId: proformaIdInt });
+        res.json(orderAnswer(req.session, linked));
       } catch (error: unknown) {
         if (error instanceof LinkOrderProformaError) {
           return res.status(error.status).json(error.details ?? { message: error.message });
@@ -117,7 +118,7 @@ export function registerOrderProformaNoteAndDeleteRoutes(app: Express) {
           );
           return written;
         });
-        res.json({ success: true, order: updated });
+        res.json(orderAnswer(req.session, { success: true, order: updated }));
       } catch (error: unknown) {
         logger.error("Error updating loading note:", { error: error });
         sendHttpError(res, error);

@@ -1,4 +1,5 @@
 // Extracted from ./JournalEntriesEditor.tsx to keep that module under the source-size cap.
+import { balanceAfterLine } from "../voucherMoney";
 import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
@@ -12,7 +13,7 @@ import { JournalEntriesTableHead } from "./JournalEntriesTableHead";
 export function JournalEntriesEditorSection({
   activeJournalRow,
   appendJournal,
-  convertToUSD,
+  money,
   filteredJournalAccounts,
   formatAmount,
   getAccountBalance,
@@ -27,7 +28,6 @@ export function JournalEntriesEditorSection({
   model,
   removeJournal,
   scheduleAccountBlur,
-  selectedCurrency,
   setAccountPickersNeeded,
   setActiveJournalRow,
   setJournalAccountHighlightedIndex,
@@ -37,7 +37,7 @@ export function JournalEntriesEditorSection({
   ReturnType<typeof useJournalEntriesEditorState>,
   | "activeJournalRow"
   | "appendJournal"
-  | "convertToUSD"
+  | "money"
   | "filteredJournalAccounts"
   | "formatAmount"
   | "getAccountBalance"
@@ -52,20 +52,12 @@ export function JournalEntriesEditorSection({
   | "model"
   | "removeJournal"
   | "scheduleAccountBlur"
-  | "selectedCurrency"
   | "setAccountPickersNeeded"
   | "setActiveJournalRow"
   | "setJournalAccountHighlightedIndex"
   | "setJournalAccountSearchTerm"
   | "setShowAccountSidebar"
 >) {
-  // An amount typed in the display currency is stored in USD once the cell is left.
-  const storeAmountInUsd = (index: number, typed: string) => {
-    const value = Number(typed);
-    if (!isNaN(value) && value > 0 && selectedCurrency !== "USD") {
-      journalForm.setValue(`entries.${index}.amount`, convertToUSD(value).toFixed(2));
-    }
-  };
   return (
     <div className="voucher-journal-table hidden sm:block border rounded-xl overflow-hidden overflow-x-auto">
       <table className="w-full min-w-[500px]">
@@ -74,8 +66,7 @@ export function JournalEntriesEditorSection({
           {journalFields.map((field, index) => {
             const entry = journalEntries[index];
             const currentBalance = entry?.accountId > 0 ? getAccountBalance(entry.accountType, entry.accountId) : 0;
-            const entryAmount = parseFloat(entry?.amount || "0");
-            const displayBalance = entry?.type === "DR" ? currentBalance + entryAmount : currentBalance - entryAmount;
+            const displayBalance = balanceAfterLine(currentBalance, entry, money);
             return (
               <tr key={field.id} className="border-t hover:bg-muted/20 transition-colors">
                 <JournalEntryRowInputs
@@ -137,23 +128,23 @@ export function JournalEntriesEditorSection({
                                 }
                                 const applyEventKeyArrowRight = () => {
                                   if (event.key === "ArrowRight" || (event.key === "Tab" && !event.shiftKey)) {
-                                  event.preventDefault();
-                                  focusInput(`[data-testid="input-journal-amount-${index}"]`, true);
-                                } else if (event.key === "ArrowUp" && index > 0) {
-                                  event.preventDefault();
-                                  focusInput(`[data-testid="input-journal-account-${index - 1}"]`);
-                                } else if (event.key === "ArrowDown" && index < journalFields.length - 1) {
-                                  event.preventDefault();
-                                  focusInput(`[data-testid="input-journal-account-${index + 1}"]`);
-                                } else if (event.key === "ArrowLeft") {
-                                  event.preventDefault();
-                                  focusInput(`[data-testid="input-journal-type-${index}"]`);
-                                }
+                                    event.preventDefault();
+                                    focusInput(`[data-testid="input-journal-amount-${index}"]`, true);
+                                  } else if (event.key === "ArrowUp" && index > 0) {
+                                    event.preventDefault();
+                                    focusInput(`[data-testid="input-journal-account-${index - 1}"]`);
+                                  } else if (event.key === "ArrowDown" && index < journalFields.length - 1) {
+                                    event.preventDefault();
+                                    focusInput(`[data-testid="input-journal-account-${index + 1}"]`);
+                                  } else if (event.key === "ArrowLeft") {
+                                    event.preventDefault();
+                                    focusInput(`[data-testid="input-journal-type-${index}"]`);
+                                  }
                                 };
                                 applyEventKeyArrowRight();
                               }}
                             />
-                            {entry?.accountId > 0 && (
+                            {entry?.accountId > 0 && Number.isFinite(displayBalance) && (
                               <div className="text-xs text-muted-foreground ps-1">
                                 New Bal:{" "}
                                 <span
@@ -192,7 +183,6 @@ export function JournalEntriesEditorSection({
                             aria-label={`Amount, line ${index + 1}`}
                             data-testid={`input-journal-amount-${index}`}
                             onKeyDown={(event) => handleJournalKeyDown(event, index, "amount")}
-                            onBlur={(event) => storeAmountInUsd(index, event.target.value)}
                           />
                         </FormControl>
                         <FormMessage />

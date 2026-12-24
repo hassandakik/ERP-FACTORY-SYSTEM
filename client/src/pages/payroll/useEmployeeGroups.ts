@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import type { Employee } from "@shared/schema";
+import { useMutation, useQuery, type QueryKey } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { fetchEmployeeGroupMembers } from "@/lib/api/payrollReads";
 import type { PayrollActionEnv, PayrollMutation } from "./payrollContracts";
@@ -20,9 +19,22 @@ export interface EmployeeGroupsController {
   groupMembersDialogOpen: boolean;
   setGroupMembersDialogOpen: (open: boolean) => void;
   selectedGroupForMembers: EmployeeGroup | null;
-  groupMembers: Employee[];
+  /** Membership rows: `id` is the membership, `employeeId` the person. */
+  groupMembers: { employeeId: number }[];
   addWorkerToGroupMutation: PayrollMutation<MembershipChange>;
   removeWorkerFromGroupMutation: PayrollMutation<MembershipChange>;
+}
+
+type GroupMember = { employeeId: number };
+
+/** The open group's membership rows, each naming the employee it holds. */
+function useGroupMembers(group: EmployeeGroup | null, queryKey: QueryKey): GroupMember[] {
+  const { data = [] } = useQuery<GroupMember[]>({
+    queryKey,
+    queryFn: async () => (group ? ((await fetchEmployeeGroupMembers<GroupMember>(group.id)) ?? []) : []),
+    enabled: !!group,
+  });
+  return data;
 }
 
 export function useEmployeeGroups(env: PayrollActionEnv): {
@@ -54,12 +66,7 @@ export function useEmployeeGroups(env: PayrollActionEnv): {
     onError: env.showError("Save failed"),
   });
 
-  const { data: groupMembers = [] } = useQuery<Employee[]>({
-    queryKey: membersKey,
-    queryFn: async () =>
-      selectedGroupForMembers ? ((await fetchEmployeeGroupMembers<Employee>(selectedGroupForMembers.id)) ?? []) : [],
-    enabled: !!selectedGroupForMembers,
-  });
+  const groupMembers = useGroupMembers(selectedGroupForMembers, membersKey);
 
   const addWorkerToGroupMutation = useMutation({
     mutationFn: async ({ groupId, employeeId }: MembershipChange) => {

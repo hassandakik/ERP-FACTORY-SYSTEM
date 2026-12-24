@@ -3265,6 +3265,11 @@
     "fr": "Impossible de charger les scans de pressage"
   },
   {
+    "en": "Failed to load daily production summary",
+    "ar": "تعذّر تحميل ملخص الإنتاج اليومي",
+    "fr": "Impossible de charger le résumé de production du jour"
+  },
+  {
     "en": "Could not load pressing filter options",
     "ar": "تعذّر تحميل خيارات تصفية الكبس",
     "fr": "Impossible de charger les options de filtre du pressage"
@@ -12913,6 +12918,81 @@
     "en": "Correct the raw stock or batch quantities first; these suppliers cannot be replayed until then.",
     "ar": "صحّح كميات المخزون الخام أو الدفعات أولاً؛ لا يمكن إعادة احتساب هؤلاء الموردين قبل ذلك.",
     "fr": "Corrigez d’abord les quantités de stock brut ou de lots ; ces fournisseurs ne peuvent pas être recalculés avant cela."
+  },
+  {
+    "en": "Failed to load order details",
+    "ar": "تعذر تحميل تفاصيل الطلب",
+    "fr": "Impossible de charger les détails de la commande"
+  },
+  {
+    "en": "Failed to load charges",
+    "ar": "تعذّر تحميل الرسوم",
+    "fr": "Échec du chargement des frais"
+  },
+  {
+    "en": "The prepaid containers have not loaded yet. Please try again.",
+    "ar": "لم يتم تحميل الحاويات المدفوعة مسبقاً بعد. يرجى المحاولة مرة أخرى.",
+    "fr": "Les conteneurs prépayés ne sont pas encore chargés. Veuillez réessayer."
+  },
+  {
+    "en": "Failed to fetch employee groups",
+    "ar": "تعذر جلب مجموعات الموظفين",
+    "fr": "Échec du chargement des groupes d'employés"
+  },
+  {
+    "en": "Failed to fetch employee rates",
+    "ar": "تعذر جلب أسعار الموظف",
+    "fr": "Échec du chargement des tarifs de l'employé"
+  },
+  {
+    "en": "Cancel new customer",
+    "ar": "إلغاء العميل الجديد",
+    "fr": "Annuler le nouveau client"
+  },
+  {
+    "en": "Import Tracking Excel",
+    "ar": "استيراد ملف Excel للتتبع",
+    "fr": "Importer le fichier Excel de suivi"
+  },
+  {
+    "en": "Loans & Bank Accounts",
+    "ar": "القروض والحسابات البنكية",
+    "fr": "Prêts et comptes bancaires"
+  },
+  {
+    "en": "Could not save.",
+    "ar": "تعذر الحفظ.",
+    "fr": "Enregistrement impossible."
+  },
+  {
+    "en": "Upload .xlsx",
+    "ar": "رفع ملف ‎.xlsx",
+    "fr": "Importer un fichier .xlsx"
+  },
+  {
+    "en": "Manually add or remove stock.",
+    "ar": "إضافة المخزون أو إزالته يدويًا.",
+    "fr": "Ajouter ou retirer du stock manuellement."
+  },
+  {
+    "en": "The exchange rate could not be loaded. Type it to convert this charge to USD.",
+    "ar": "تعذر تحميل سعر الصرف. اكتبه لتحويل هذه الرسوم إلى الدولار.",
+    "fr": "Le taux de change n'a pas pu être chargé. Saisissez-le pour convertir ces frais en USD."
+  },
+  {
+    "en": "Freight exchange rate",
+    "ar": "سعر صرف الشحن",
+    "fr": "Taux de change du fret"
+  },
+  {
+    "en": "Other charges exchange rate",
+    "ar": "سعر صرف الرسوم الأخرى",
+    "fr": "Taux de change des autres frais"
+  },
+  {
+    "en": "Extra charge exchange rate",
+    "ar": "سعر صرف الرسوم الإضافية",
+    "fr": "Taux de change des frais supplémentaires"
   },
   {
     "en": "A correction or balance, not a running cost.",

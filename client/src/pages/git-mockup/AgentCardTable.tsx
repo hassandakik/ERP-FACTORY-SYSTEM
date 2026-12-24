@@ -49,7 +49,7 @@ export function AgentCardTable(props: AgentCardTableProps) {
                 key={h}
                 className="px-2.5 py-2.5 text-center text-[10px] font-bold uppercase tracking-wide sm:text-[11px]"
               >
-                {h}
+                {h || <span className="sr-only">Actions</span>}
               </th>
             ))}
           </tr>
@@ -205,15 +205,15 @@ export function AgentCardTable(props: AgentCardTableProps) {
                   );
                 const adjAbs = Math.abs(adjustedBalance);
                 const adjLabel = adjustedBalance >= 0 ? "Dr" : "Cr";
-                const resolveAdjRowCls = () => isMismatch && !allBudgetDesignated
-                  ? "bg-destructive text-white font-bold"
-                  : adjustedBalance > 0
-                    ? "bg-green-600 text-white font-bold"
-                    : adjustedBalance < 0
-                      ? "bg-destructive text-white font-bold"
-                      : "bg-slate-500 text-white font-bold";
-                const adjRowCls =
-                  resolveAdjRowCls();
+                const resolveAdjRowCls = () =>
+                  isMismatch && !allBudgetDesignated
+                    ? "bg-destructive text-white font-bold"
+                    : adjustedBalance > 0
+                      ? "bg-green-600 text-white font-bold"
+                      : adjustedBalance < 0
+                        ? "bg-destructive text-white font-bold"
+                        : "bg-slate-500 text-white font-bold";
+                const adjRowCls = resolveAdjRowCls();
                 return <AgentBalanceRow className={adjRowCls} amount={adjAbs} side={adjLabel} mergedTrailingCells />;
               }
               return <AgentBalanceRow className={baseCls} amount={Math.abs(rawBal)} side={balLabel} />;

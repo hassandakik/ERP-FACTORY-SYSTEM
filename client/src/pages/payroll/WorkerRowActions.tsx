@@ -41,6 +41,30 @@ export interface WorkersTableProps {
   canChangeExistingRecords: boolean;
 }
 
+type AssignGroupProps = { worker: PayrollWorker; workerGroups: WorkerGroup[]; actions: WorkerRowCallbacks };
+
+/** Put an ungrouped worker into a group. */
+function AssignGroupSelect({ worker, workerGroups, actions }: AssignGroupProps) {
+  return (
+    <Select onValueChange={(groupValue) => actions.assignWorkerToGroup(parseInt(groupValue), worker.id)}>
+      <SelectTrigger
+        className="hidden h-8 w-32 text-xs xl:flex"
+        aria-label="Assign group"
+        data-testid={`select-move-group-${worker.id}`}
+      >
+        <SelectValue placeholder="Assign group" />
+      </SelectTrigger>
+      <SelectContent>
+        {workerGroups.map((group) => (
+          <SelectItem key={group.id} value={String(group.id)}>
+            {group.name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
 export function WorkerRowActions({
   groupId,
   workerGroups,
@@ -55,20 +79,7 @@ export function WorkerRowActions({
   const canAssignGroup = !groupId && workerGroups.length > 0;
   return (
     <div className="flex items-center justify-end gap-1">
-      {canAssignGroup && (
-        <Select onValueChange={(groupValue) => actions.assignWorkerToGroup(parseInt(groupValue), worker.id)}>
-          <SelectTrigger className="hidden h-8 w-32 text-xs xl:flex" data-testid={`select-move-group-${worker.id}`}>
-            <SelectValue placeholder="Assign group" />
-          </SelectTrigger>
-          <SelectContent>
-            {workerGroups.map((group) => (
-              <SelectItem key={group.id} value={String(group.id)}>
-                {group.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      )}
+      {canAssignGroup && <AssignGroupSelect worker={worker} workerGroups={workerGroups} actions={actions} />}
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>

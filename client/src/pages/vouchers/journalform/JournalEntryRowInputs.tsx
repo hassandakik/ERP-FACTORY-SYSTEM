@@ -14,7 +14,6 @@ export function JournalEntryRowInputs({
     ReturnType<typeof useJournalEntriesEditorState>,
     | "activeJournalRow"
     | "appendJournal"
-    | "convertToUSD"
     | "filteredJournalAccounts"
     | "formatAmount"
     | "getAccountBalance"
@@ -29,7 +28,6 @@ export function JournalEntryRowInputs({
     | "model"
     | "removeJournal"
     | "scheduleAccountBlur"
-    | "selectedCurrency"
     | "setAccountPickersNeeded"
     | "setActiveJournalRow"
     | "setJournalAccountHighlightedIndex"
@@ -42,7 +40,6 @@ export function JournalEntryRowInputs({
     ReturnType<typeof useJournalEntriesEditorState>,
     | "activeJournalRow"
     | "appendJournal"
-    | "convertToUSD"
     | "filteredJournalAccounts"
     | "formatAmount"
     | "getAccountBalance"
@@ -57,7 +54,6 @@ export function JournalEntryRowInputs({
     | "model"
     | "removeJournal"
     | "scheduleAccountBlur"
-    | "selectedCurrency"
     | "setAccountPickersNeeded"
     | "setActiveJournalRow"
     | "setJournalAccountHighlightedIndex"

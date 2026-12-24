@@ -9,11 +9,9 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { exportFileName } from "@/lib/exportFile";
 import { containerExportItemRows } from "./containerExportItemRows";
 import { exportContainerWithoutCost } from "./containerDetailExports";
-import { emptyFreightPayment, freightPaymentSchema } from "./components/ContainerDetailDialog1";
-import { useContainerDetailDataModel, type PaymentFormValues } from "./useContainerDetailDataModel";
+import { useContainerDetailDataState } from "./useContainerDetailDataState";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
-import { API } from "@/lib/api/endpoints";
 export const saleFormSchema = z.object({
   customerId: z.string().min(1, "Customer is required"),
   commission: z
@@ -27,31 +25,7 @@ export function useContainerDetailMutations(
   idProp: { id?: string; forceErp?: boolean }["id"],
   forceErp: { id?: string; forceErp?: boolean }["forceErp"]
 ) {
-  const d = useContainerDetailDataModel({ idProp, forceErp });
-
-  const paymentForm = useForm<PaymentFormValues>({
-    resolver: zodResolver(freightPaymentSchema),
-    mode: "onTouched",
-    defaultValues: emptyFreightPayment(),
-  });
-
-  const addPaymentMutation = useMutation({
-    mutationFn: async ({ freightId, data }: { freightId: number; data: PaymentFormValues }) => {
-      if (!d.recordChanges.allowed) throw new Error(d.recordChanges.reason ?? "");
-      const res = await apiRequest("POST", `/api/factory/freight/${freightId}/payments`, data);
-      return res.json();
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.containers.path, d.containerId, "freight"] });
-      d.setShowPaymentDialog(null);
-      paymentForm.reset(emptyFreightPayment());
-      d.toast({ title: "Payment recorded" });
-    },
-    onError: (e: ClientErrorLike) => {
-      if (e?._handledGlobally) return;
-      d.toast({ title: "Failed", description: e.message, variant: "destructive" });
-    },
-  });
+  const d = useContainerDetailDataState(idProp, forceErp);
 
   const handleExportContainer = async () => {
     const { utils, writeFile } = await import("@/lib/excelHelper");
@@ -172,8 +146,6 @@ export function useContainerDetailMutations(
   });
   return {
     d,
-    paymentForm,
-    addPaymentMutation,
     handleExportContainer,
     handleExportContainerNoCost,
     backUrl,

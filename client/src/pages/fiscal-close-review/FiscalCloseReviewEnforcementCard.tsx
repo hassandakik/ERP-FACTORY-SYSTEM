@@ -37,16 +37,18 @@ export function FiscalCloseReviewEnforcementCard({
             </p>
             <div className="grid sm:grid-cols-2 gap-3">
               <div>
-                <Label>Owner reason for policy change</Label>
+                <Label htmlFor="review-policy-reason">Owner reason for policy change</Label>
                 <Input
+                  id="review-policy-reason"
                   value={policyReason}
                   onChange={(e) => setPolicyReason(e.target.value)}
                   placeholder="Explain why the fiscal-close requirement changes"
                 />
               </div>
               <div>
-                <Label>Type POLICY CHANGE to confirm</Label>
+                <Label htmlFor="review-policy-confirm">Type POLICY CHANGE to confirm</Label>
                 <Input
+                  id="review-policy-confirm"
                   value={policyConfirm}
                   onChange={(e) => setPolicyConfirm(e.target.value)}
                   placeholder="POLICY CHANGE"

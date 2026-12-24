@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   createReportBuilderApi,
   type TemplateSummary,
@@ -49,6 +49,8 @@ function useOpenedTemplate(api: PilotApi, work: PanelWork) {
     [inspection, setInspection] = useState<unknown>(null);
   // The version the editor started from: saving moves `opened` on without restarting the editor.
   const [start, setStart] = useState({ versionId: "", session: 0 });
+  // Raised when another version is opened or the editor closes, so a late save answer cannot replace what is shown.
+  const generation = useRef(0);
   async function open(templateId: string, versionId?: string) {
     const page = await api.versions(templateId);
     const chosen = versionId ?? page.items[0]?.id;
@@ -56,6 +58,7 @@ function useOpenedTemplate(api: PilotApi, work: PanelWork) {
     const value = await api.read(templateId, chosen);
     if (value.template.id !== templateId || value.version.id !== chosen) throw Error("Version mismatch");
     if (work.alive.current) {
+      generation.current += 1;
       setVersions(page.items);
       setOpened(value);
       setStart(({ session }) => ({
@@ -65,11 +68,14 @@ function useOpenedTemplate(api: PilotApi, work: PanelWork) {
     }
   }
   async function saveDraft(command: Parameters<PilotApi["save"]>[0]) {
+    const from = generation.current;
     const saved = await api.save(command);
-    if (work.alive.current && !versions.some((v) => v.id === saved.id)) {
-      setVersions([saved, ...versions]);
-      setOpened((current) => current && { ...current, version: saved });
-    }
+    if (!work.alive.current) return saved;
+    // The template may be showing another version by now, or be closed: its version list still gains the draft.
+    setVersions((list) =>
+      list[0]?.templateId !== saved.templateId || list.some((v) => v.id === saved.id) ? list : [saved, ...list]
+    );
+    if (from === generation.current) setOpened((current) => current && { ...current, version: saved });
     return saved;
   }
   function changeVersion(templateId: string, id: string) {
@@ -77,7 +83,12 @@ function useOpenedTemplate(api: PilotApi, work: PanelWork) {
       if (ok) void work.run(() => open(templateId, id));
     });
   }
-  return { opened, setOpened, start, versions, inspection, setInspection, open, saveDraft, changeVersion };
+  function close() {
+    generation.current += 1;
+    setOpened(null);
+    setInspection(null);
+  }
+  return { opened, close, start, versions, inspection, setInspection, open, saveDraft, changeVersion };
 }
 
 export function usePilotWorkspace(companyId: number) {
@@ -123,8 +134,7 @@ export function usePilotWorkspace(companyId: number) {
     void confirmAction({ title: "Close this editor?", description: "Unsaved changes will be discarded." }).then(
       (ok) => {
         if (ok) {
-          editor.setOpened(null);
-          editor.setInspection(null);
+          editor.close();
           void work.run(() => list.refresh());
         }
       }

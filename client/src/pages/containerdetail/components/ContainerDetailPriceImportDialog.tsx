@@ -1,3 +1,4 @@
+import { HiddenFileInput } from "@/components/ui/hidden-file-input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -64,11 +65,10 @@ export function ContainerDetailPriceImportDialog({ model }: { model: Model }) {
                 Columns: <code>barcode</code> and <code>price</code> (or A/B if no headers)
               </span>
             </p>
-            <input
+            <HiddenFileInput
               ref={priceImportFileRef}
-              type="file"
               accept=".xlsx,.xls"
-              className="hidden"
+              aria-label="Import Pricing from Excel"
               data-testid="input-price-import-file"
               onChange={(e) => {
                 const file = e.target.files?.[0];

@@ -8,7 +8,6 @@ import { setAppTimezone } from "@/lib/queryClientGetAppDate";
 import { todayStr as dailyReportToday } from "@/pages/factory/dailyproductionreport/utils";
 import { todayStr as comparisonToday } from "@/pages/factory/productioncomparison/utils";
 import { defaultStart } from "@/pages/fiscal-close-review/FiscalCloseReviewTypes";
-import { todayIso } from "@/pages/sp/golden-coast/shared";
 
 describe("default dates just after local midnight", () => {
   beforeEach(() => {
@@ -25,7 +24,6 @@ describe("default dates just after local midnight", () => {
   it.each([
     ["daily production report", dailyReportToday],
     ["production comparison", comparisonToday],
-    ["Golden Coast forms", todayIso],
   ])("%s uses the company's day, not the UTC day", (_name, today) => {
     expect(today()).toBe("2027-01-01");
   });

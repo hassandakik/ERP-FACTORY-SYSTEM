@@ -80,11 +80,7 @@ function useAccountSources(shell: VoucherWorkspaceShell, activeRowIndex: number 
 
 export function usePaymentReceiptBase(shell: VoucherWorkspaceShell) {
   const { activeTab, voucherIdToEdit } = shell;
-  const {
-    formatHistoricalBaseAmount: formatAmount,
-    selectedCurrency,
-    exchangeRate: dailyExchangeRate,
-  } = useCurrencyContext();
+  const { selectedCurrency, exchangeRate: dailyExchangeRate } = useCurrencyContext();
   const [transactionRate, setTransactionRate] = useState<number | null>(null);
   const [effectiveDate, setEffectiveDate] = useState<string>("");
   const printRef = useRef<HTMLDivElement>(null);
@@ -149,7 +145,6 @@ export function usePaymentReceiptBase(shell: VoucherWorkspaceShell) {
     requestPickers: sources.requestPickers,
     picker,
     rate,
-    formatAmount,
     printRef,
     createAccountContext,
     setCreateAccountContext,

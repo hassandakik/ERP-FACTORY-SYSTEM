@@ -263,7 +263,8 @@ describe("Supplier Partner and Golden Coast sales", () => {
 
     expect(lastRequest()).toEqual(["POST", "/api/pos/sales", { ...SALE, targetCompanyId: 4 }]);
     expect(harness.invalidateQueries).toHaveBeenCalledWith({ queryKey: ["/api/sp/stock"] });
-    expect(harness.invalidateLocationInventoryQueries).not.toHaveBeenCalled();
+    // The till shows quantities from the shop's inventory list, which this sale reduced.
+    expect(harness.invalidateLocationInventoryQueries).toHaveBeenCalledWith(12);
   });
 
   it("asks a Supplier Partner whether it is Golden Coast, then posts the HADI sale with its revenue voucher", async () => {

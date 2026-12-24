@@ -1,3 +1,4 @@
+import { HiddenFileInput } from "@/components/ui/hidden-file-input";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -84,12 +85,11 @@ export default function AICommandCenter() {
                   ) : (
                     <p className="text-xs text-muted-foreground">Attach an Excel file (optional)</p>
                   )}
-                  <input
+                  <HiddenFileInput
                     ref={fileRef}
-                    type="file"
                     accept=".xlsx,.xls,.csv"
-                    className="hidden"
                     onChange={(e) => setUploadedFile(e.target.files?.[0] ?? null)}
+                    aria-label="Attach an Excel file (optional)"
                     data-testid="input-file-upload"
                   />
                 </div>

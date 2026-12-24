@@ -3,8 +3,8 @@ import { searchAny } from "@shared/searchNormalization";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { parseDateLocal } from "@/components/vouchers/PrintTemplate";
 import type { CombinedAccount } from "@/components/AccountAutocomplete";
-import { formatNumber } from "@/lib/formatNumber";
-import type { JournalFormData, JournalVoucherEntry } from "./types";
+import type { JournalVoucherEntry, JournalVoucherToEdit } from "./types";
+import { typedAmount, typedEntries } from "../voucherMoney";
 import { emptyJournal, useJournalFormState } from "./useJournalFormState";
 import { rememberHydratedVoucherVersion } from "@/lib/voucherEditVersion";
 
@@ -25,6 +25,7 @@ export function useJournalAccountSidebar({
   setActiveJournalRowState,
   setJournalEffectiveDate,
   setLiveAccountSearch,
+  setTransactionRate,
   sidebarAccounts,
   suppliers,
   suppliersFetched,
@@ -47,6 +48,7 @@ export function useJournalAccountSidebar({
   | "setActiveJournalRowState"
   | "setJournalEffectiveDate"
   | "setLiveAccountSearch"
+  | "setTransactionRate"
   | "sidebarAccounts"
   | "suppliers"
   | "suppliersFetched"
@@ -77,16 +79,9 @@ export function useJournalAccountSidebar({
   // so an old 200ms blur cannot clear a newly focused row/sidebar search.
   const setActiveJournalRow = (nextRow: number | null) => {
     if (nextRow === null && isJournalAccountSearchFocused()) return;
-    if (nextRow !== null) {
-      setJournalAccountSearchTermState("");
-      setJournalAccountHighlightedIndex(0);
-    }
+    setJournalAccountSearchTermState("");
+    if (nextRow !== null) setJournalAccountHighlightedIndex(0);
     setActiveJournalRowState(nextRow);
-  };
-
-  const setJournalAccountSearchTerm = (nextTerm: string) => {
-    if (nextTerm === "" && isJournalAccountSearchFocused()) return;
-    setJournalAccountSearchTermState(nextTerm);
   };
 
   useEffect(() => setLiveAccountSearch(journalAccountSearchTerm), [journalAccountSearchTerm, setLiveAccountSearch]);
@@ -162,20 +157,15 @@ export function useJournalAccountSidebar({
       );
       const remaining = debits - otherCredits;
       if (currentAmount === 0 && remaining > 0) {
-        journalForm.setValue(`entries.${index}.amount`, formatNumber(remaining));
+        journalForm.setValue(`entries.${index}.amount`, String(Math.round(remaining * 100) / 100));
       }
     }
     focusVisibleJournalInput([`input-journal-account-${index}`, `input-journal-account-mobile-${index}`], false);
   };
 
   useEffect(() => {
-    const entries =
-      voucherToEdit?.currency === "ZMW"
-        ? voucherToEdit?.entries?.filter(
-            (entry) => !(entry.transactionCurrency === "USD" && entry.narration === "Base currency rounding difference")
-          )
-        : voucherToEdit?.entries;
-    if (!voucherToEdit || voucherToEdit.voucherType !== "Journal" || !entries?.length) return;
+    const entries = journalLines(voucherToEdit);
+    if (!voucherToEdit || !entries.length) return;
     if (hydratedVoucherIdRef.current === voucherToEdit.id) return;
     if (!ledgerAccountsFetched || !bankAccountsFetched) return;
     if (entries.some((entry) => entry.factorySupplierId) && factorySuppliersList.length === 0) return;
@@ -185,48 +175,40 @@ export function useJournalAccountSidebar({
     const resolveAccount = (entry: JournalVoucherEntry) => {
       if (entry.bankAccountId) {
         const accountId = entry.bankAccountId;
-        return { accountType: "bank" as const, accountId, accountName: bankAccounts.find((account) => account.id === accountId)?.bankName || "" };
+        return account("bank", accountId, bankAccounts.find((account) => account.id === accountId)?.bankName);
       }
       if (entry.ledgerAccountId) {
         const accountId = entry.ledgerAccountId;
-        return { accountType: "ledger" as const, accountId, accountName: ledgerAccounts.find((account) => account.id === accountId)?.name || "" };
+        return account("ledger", accountId, ledgerAccounts.find((account) => account.id === accountId)?.name);
       }
       if (entry.supplierId) {
         const accountId = entry.supplierId;
-        return { accountType: "supplier" as const, accountId, accountName: suppliers.find((supplier) => supplier.id === accountId)?.legalName || "" };
+        return account("supplier", accountId, suppliers.find((supplier) => supplier.id === accountId)?.legalName);
       }
       if (entry.factorySupplierId) {
         const accountId = entry.factorySupplierId;
-        return { accountType: "factorySupplier" as const, accountId, accountName: factorySuppliersList.find((supplier) => supplier.id === accountId)?.name || "" };
+        return account(
+          "factorySupplier",
+          accountId,
+          factorySuppliersList.find((supplier) => supplier.id === accountId)?.name
+        );
       }
       if (entry.employeeId) {
         const accountId = entry.employeeId;
         const employee = employees.find((candidate) => candidate.id === accountId);
-        return { accountType: "employee" as const, accountId, accountName: employee ? `${employee.firstName} ${employee.lastName}` : "" };
+        return account("employee", accountId, employee ? `${employee.firstName} ${employee.lastName}` : undefined);
       }
       if (entry.fixedAssetId) {
         const accountId = entry.fixedAssetId;
-        return { accountType: "fixedAsset" as const, accountId, accountName: fixedAssets.find((asset) => asset.id === accountId)?.name || "" };
+        return account("fixedAsset", accountId, fixedAssets.find((asset) => asset.id === accountId)?.name);
       }
       if (entry.customerId) {
         const accountId = entry.customerId;
-        return { accountType: "customer" as const, accountId, accountName: customers.find((customer) => customer.id === accountId)?.legalName || "" };
+        return account("customer", accountId, customers.find((customer) => customer.id === accountId)?.legalName);
       }
-      return { accountType: "ledger" as const, accountId: 0, accountName: "" };
+      return account("ledger", 0);
     };
-    const formEntries: JournalFormData["entries"] = entries.map((entry: JournalVoucherEntry) => {
-      const { accountType, accountId, accountName } = resolveAccount(entry);
-      const usesLockedZmw = voucherToEdit.currency === "ZMW";
-      const { debit, credit } = readJournalAmounts(usesLockedZmw, entry);
-      return {
-        type: debit > 0 ? "DR" : "CR",
-        accountType,
-        accountId,
-        accountName,
-        amount: String(debit > 0 ? debit : credit),
-        narration: entry.narration || "",
-      };
-    });
+    const formEntries = entries.map((entry) => ({ ...resolveAccount(entry), ...typedLine(entry, voucherToEdit) }));
     if (formEntries.some((entry) => entry.accountId > 0 && entry.accountName === "")) return;
     const buildResetInput = () => ({
       voucherDate: parseDateLocal(voucherToEdit.voucherDate),
@@ -236,6 +218,7 @@ export function useJournalAccountSidebar({
     });
     journalForm.reset(buildResetInput());
     setJournalEffectiveDate(voucherToEdit.effectiveDate || "");
+    setTransactionRate(Number(voucherToEdit.exchangeRate) || null);
     hydratedVoucherIdRef.current = voucherToEdit.id;
     rememberHydratedVoucherVersion(voucherToEdit);
   }, [
@@ -255,6 +238,7 @@ export function useJournalAccountSidebar({
     journalForm,
     hydratedVoucherIdRef,
     setJournalEffectiveDate,
+    setTransactionRate,
   ]);
   return {
     createAccountContext,
@@ -269,7 +253,7 @@ export function useJournalAccountSidebar({
     setActiveJournalRow,
     setCreateAccountContext,
     setJournalAccountHighlightedIndex,
-    setJournalAccountSearchTerm,
+    setJournalAccountSearchTerm: setJournalAccountSearchTermState,
     setJournalAccountSearchTermState,
     setShowAccountSidebar,
     setShowCreateAccountModal,
@@ -278,8 +262,26 @@ export function useJournalAccountSidebar({
   };
 }
 
-function readJournalAmounts(usesLockedZmw: boolean, entry: JournalVoucherEntry) {
-  const debit = parseFloat(String((usesLockedZmw ? entry.transactionDebitAmount : entry.debitAmount) || "0"));
-  const credit = parseFloat(String((usesLockedZmw ? entry.transactionCreditAmount : entry.creditAmount) || "0"));
-  return { debit, credit };
+/** The lines someone typed on a journal opened for editing. */
+function journalLines(voucher: JournalVoucherToEdit | null | undefined): JournalVoucherEntry[] {
+  return voucher?.voucherType === "Journal" ? typedEntries(voucher, voucher.entries ?? []) : [];
 }
+
+/** The side and amount of a saved line as they were typed. */
+function typedLine(entry: JournalVoucherEntry, voucher: JournalVoucherToEdit) {
+  const debit = parseFloat(typedAmount(entry, "debit", voucher)) || 0;
+  const amount = debit > 0 ? debit : parseFloat(typedAmount(entry, "credit", voucher)) || 0;
+  return {
+    type: debit > 0 ? ("DR" as const) : ("CR" as const),
+    amount: String(amount),
+    narration: entry.narration || "",
+  };
+}
+
+type EntryAccountType = "bank" | "ledger" | "supplier" | "factorySupplier" | "employee" | "fixedAsset" | "customer";
+
+const account = (accountType: EntryAccountType, accountId: number, accountName = "") => ({
+  accountType,
+  accountId,
+  accountName,
+});

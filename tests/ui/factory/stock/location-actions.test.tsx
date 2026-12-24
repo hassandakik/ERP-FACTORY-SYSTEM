@@ -6,6 +6,8 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import { respond, type RenderedPage } from "../../pageHarness";
+import * as zebra from "@/lib/zebraPrint";
+import { capturePrints } from "../downloads";
 import { openLocations, openMain } from "./locationFixtures";
 
 const REMOVE_URL = "/api/factory/stock-entry/remove-by-product";
@@ -167,8 +169,17 @@ function reprintApi(page: { get: RenderedPage["api"]["get"]; post: RenderedPage[
     })),
   }));
   page.post(REPRINT_URL, { priorityAllocation: null });
-  // Not a list: the built-in label designs are offered.
-  page.get("/api/factory/label-design-colors", {});
+  page.get("/api/factory/label-design-colors", [
+    {
+      id: 1,
+      slug: "purple",
+      label: "Purple",
+      colorHex: "#5B21B6",
+      hasCustom: false,
+      isDefault: true,
+      lastModified: null,
+    },
+  ]);
 }
 
 describe("Reprint bale labels", () => {
@@ -190,7 +201,7 @@ describe("Reprint bale labels", () => {
     expect(page.sent("POST", PREFLIGHT_URL)).toEqual([{ items: [{ baleId: 501 }, { baleId: 502 }] }]);
 
     const designs = within(await screen.findByRole("dialog", { name: "Choose Label Design" }));
-    await page.user.click(designs.getAllByTestId(/^button-inv-design-(?!cancel)/)[0]);
+    await page.user.click(designs.getAllByTestId(/^button-inv-design-(?!cancel|none)/)[0]);
     expect(open).toHaveBeenCalledTimes(2);
     expect(await screen.findByText("Print popups blocked")).toBeInTheDocument();
   });
@@ -208,6 +219,31 @@ describe("Reprint bale labels", () => {
     expect(await screen.findByText("Reprint preparation failed")).toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "Print Barcodes — Shirts" })).toBeInTheDocument();
     expect(open).not.toHaveBeenCalled();
+  });
+
+  it("sends the labels to the Zebra printer, or to the browser when it fails", async () => {
+    vi.spyOn(zebra, "isZebraMode").mockReturnValue(true);
+    const print = vi
+      .spyOn(zebra, "printRawZpl")
+      .mockResolvedValueOnce()
+      .mockRejectedValue(new Error("Printer offline"));
+    const prints = capturePrints();
+    const page = await openMain({ api: reprintApi });
+    const reprint = async () => {
+      await page.user.click(
+        within(screen.getByTestId("row-product-7")).getByRole("button", { name: "Print barcodes" })
+      );
+      await page.user.click(await screen.findByRole("button", { name: "Print 2 Label(s)" }));
+    };
+    await reprint();
+    expect(await screen.findByText("2 label(s) sent to Zebra printer")).toBeInTheDocument();
+    expect(print.mock.calls[0][0]).toContain("REF-501");
+    await reprint();
+    expect(await screen.findByText("Printer offline")).toBeInTheDocument();
+    const designs = within(await screen.findByRole("dialog", { name: "Choose Label Design" }));
+    await page.user.click(designs.getAllByTestId(/^button-inv-design-(?!cancel|none)/)[0]);
+    await waitFor(() => expect(prints).toHaveLength(2));
+    expect(prints[0]).toContain("BC-502");
   });
 
   it("says when no bale is in stock and closes when the list cannot load", async () => {

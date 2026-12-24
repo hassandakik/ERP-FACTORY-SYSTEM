@@ -1,7 +1,6 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -10,6 +9,7 @@ import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { BonusDialogBalesTab } from "./BonusDialogBalesTab";
 import { BonusDialogTabsContent, type BonusDialogProps } from "./BonusDialogTabsContent";
 export type { BonusDialogProps } from "./BonusDialogTabsContent";
+import { LabelledInput } from "@/components/ui/labelled-input";
 
 export function BonusDialog({
   open,
@@ -122,21 +122,21 @@ export function BonusDialog({
         <Separator />
 
         <div className="space-y-3">
-          <div className="space-y-1">
-            <Label>Date</Label>
-            <Input
-              type="date"
-              value={bonusDate}
-              onChange={(e) => setBonusDate(e.target.value)}
-              data-testid="input-bonus-date"
-            />
-          </div>
+          <LabelledInput
+            label="Date"
+            wrapperClassName="space-y-1"
+            type="date"
+            value={bonusDate}
+            onChange={(e) => setBonusDate(e.target.value)}
+            data-testid="input-bonus-date"
+          />
           <div className="space-y-1">
             <Label>Notes (Optional)</Label>
             <Textarea
               placeholder="Reason for bonus..."
               value={bonusNotes}
               onChange={(e) => setBonusNotes(e.target.value)}
+              aria-label="Notes (Optional)"
               data-testid="input-bonus-notes"
             />
           </div>

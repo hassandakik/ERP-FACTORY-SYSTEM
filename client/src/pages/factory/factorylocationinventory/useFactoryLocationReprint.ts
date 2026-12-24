@@ -1,8 +1,8 @@
-import { routeBaleLabelJobs } from "@/lib/baleLabelPrinterRouting";
 import { requiresColorLabelPrinting } from "@/lib/labelPrintBranding";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { needsFactoryBaleBannerPicker, withGermanGoodsBaleBrand } from "@/lib/germanGoodsBaleLabels";
 import { assertReprintMatchesPrepared, preparePriorityPrintLabels } from "@/lib/priorityPrintPreflight";
+import { printLabelSheets } from "@/lib/labelPrintWindows";
 import { useState } from "react";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
@@ -11,14 +11,7 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { isZebraMode, printRawZpl } from "@/lib/zebraPrint";
 import { buildZplBatch } from "@/lib/zplBuilder";
 import { getPaperFormat } from "@/components/LabelPrintSettings";
-import {
-  generateA5LabelsHtml,
-  generateCombinedLabelsHtml,
-  generateStickerLabelsHtml,
-  prefetchBannersForPrint,
-  type A4DesignColor,
-  type LabelData,
-} from "@/lib/labelHtml";
+import { prefetchBannersForPrint, type A4DesignColor, type LabelData } from "@/lib/labelHtml";
 
 import type { FactoryBaleProduct, Location } from "./types";
 
@@ -67,11 +60,7 @@ export function useFactoryLocationReprint(selectedLocation: Location | null) {
       setReprintDesignPickerOpen(true);
       return;
     }
-
-    routeBaleLabelJobs([
-      { format, render: () => format === "A5" ? generateA5LabelsHtml(labels, designColor) : generateCombinedLabelsHtml(labels, designColor) },
-      { format: "sticker", render: () => generateStickerLabelsHtml(labels, designColor) },
-    ], { toast });
+    printLabelSheets(labels, designColor, { toast });
   };
 
   const handleReprintProduct = async (product: FactoryBaleProduct) => {
@@ -136,7 +125,11 @@ export function useFactoryLocationReprint(selectedLocation: Location | null) {
         openBrowserReprintLabels(labels);
       }
     } else {
-      if (isZebraMode()) toast({ title: "Color labels use browser printing", description: "Zebra RAW is monochrome; use a color printer to retain the logo panel and priority markings." });
+      if (isZebraMode())
+        toast({
+          title: "Color labels use browser printing",
+          description: "Zebra RAW is monochrome; use a color printer to retain the logo panel and priority markings.",
+        });
       openBrowserReprintLabels(labels);
     }
   };

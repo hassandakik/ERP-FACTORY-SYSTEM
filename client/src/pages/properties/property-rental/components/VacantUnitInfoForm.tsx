@@ -1,3 +1,4 @@
+import { LabelledInput } from "@/components/ui/labelled-input";
 import type { ClientErrorLike } from "@/lib/clientError";
 /**
  * VacantUnitInfoForm — extracted sub-component.
@@ -8,8 +9,6 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import type { Unit } from "../types";
 import { useApiBase } from "../shared";
@@ -38,23 +37,21 @@ function VacantUnitInfoForm({ unit, testIdPrefix }: { unit: Unit; testIdPrefix: 
   return (
     <div className="space-y-4 pt-3">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <Label>Unit Name</Label>
-          <Input
-            value={unitNumber}
-            onChange={(e) => setUnitNumber(e.target.value.toUpperCase())}
-            data-testid={`input-${testIdPrefix}-vacant-unit-number`}
-          />
-        </div>
-        <div>
-          <Label>Dimensions</Label>
-          <Input
-            value={dimensions}
-            onChange={(e) => setDimensions(e.target.value)}
-            placeholder="e.g. 35 X 12"
-            data-testid={`input-${testIdPrefix}-vacant-dimensions`}
-          />
-        </div>
+        <LabelledInput
+          label="Unit Name"
+          wrapperClassName=""
+          value={unitNumber}
+          onChange={(e) => setUnitNumber(e.target.value.toUpperCase())}
+          data-testid={`input-${testIdPrefix}-vacant-unit-number`}
+        />
+        <LabelledInput
+          label="Dimensions"
+          wrapperClassName=""
+          value={dimensions}
+          onChange={(e) => setDimensions(e.target.value)}
+          placeholder="e.g. 35 X 12"
+          data-testid={`input-${testIdPrefix}-vacant-dimensions`}
+        />
       </div>
       <div className="flex justify-end">
         <Button

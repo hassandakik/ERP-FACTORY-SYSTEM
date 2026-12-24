@@ -62,6 +62,7 @@ export function DocumentUploadPanel(props: UploadPanelProps) {
       <input
         ref={inputRef}
         type="file"
+        aria-label="Upload file"
         accept={accept}
         className="sr-only"
         tabIndex={-1}

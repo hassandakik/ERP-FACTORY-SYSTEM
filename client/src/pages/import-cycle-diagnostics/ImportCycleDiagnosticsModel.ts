@@ -44,7 +44,7 @@ export function useImportCycleDiagnosticsModel() {
     enabled: !!selectedCompany,
   });
 
-  const { data: diagnosticsData, isLoading: diagnosticsLoading } = useQuery<DiagnosticsData>({
+  const diagnosticsQuery = useQuery<DiagnosticsData>({
     queryKey: ["/api/stats/import-cycle-diagnostics", selectedCompany?.id, appMode],
     queryFn: () =>
       modeApiRequest("GET", "/api/stats/import-cycle-diagnostics").then((r) => {
@@ -86,8 +86,7 @@ export function useImportCycleDiagnosticsModel() {
     isLoading,
     error,
     refetch,
-    diagnosticsData,
-    diagnosticsLoading,
+    diagnosticsQuery,
     recalculateMutation,
     auditData,
     canLoadDetailedAudit,

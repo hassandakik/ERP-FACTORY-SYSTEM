@@ -19,7 +19,6 @@ export function JournalEntriesEditor(props: { model: Model }) {
   const {
     activeJournalRow,
     appendJournal,
-    convertToUSD,
     filteredJournalAccounts,
     formatAmount,
     getAccountBalance,
@@ -35,9 +34,9 @@ export function JournalEntriesEditor(props: { model: Model }) {
     journalForm,
     journalMutation,
     model,
+    money,
     removeJournal,
     scheduleAccountBlur,
-    selectedCurrency,
     setAccountPickersNeeded,
     setActiveJournalRow,
     setJournalAccountHighlightedIndex,
@@ -53,7 +52,7 @@ export function JournalEntriesEditor(props: { model: Model }) {
       <JournalEntriesMobileCards
         activeJournalRow={activeJournalRow}
         appendJournal={appendJournal}
-        convertToUSD={convertToUSD}
+        money={money}
         filteredJournalAccounts={filteredJournalAccounts}
         formatAmount={formatAmount}
         getAccountBalance={getAccountBalance}
@@ -65,7 +64,6 @@ export function JournalEntriesEditor(props: { model: Model }) {
         journalForm={journalForm}
         removeJournal={removeJournal}
         scheduleAccountBlur={scheduleAccountBlur}
-        selectedCurrency={selectedCurrency}
         setAccountPickersNeeded={setAccountPickersNeeded}
         setActiveJournalRow={setActiveJournalRow}
         setJournalAccountHighlightedIndex={setJournalAccountHighlightedIndex}
@@ -78,7 +76,7 @@ export function JournalEntriesEditor(props: { model: Model }) {
       <JournalEntriesEditorSection
         activeJournalRow={activeJournalRow}
         appendJournal={appendJournal}
-        convertToUSD={convertToUSD}
+        money={money}
         filteredJournalAccounts={filteredJournalAccounts}
         formatAmount={formatAmount}
         getAccountBalance={getAccountBalance}
@@ -93,7 +91,6 @@ export function JournalEntriesEditor(props: { model: Model }) {
         model={model}
         removeJournal={removeJournal}
         scheduleAccountBlur={scheduleAccountBlur}
-        selectedCurrency={selectedCurrency}
         setAccountPickersNeeded={setAccountPickersNeeded}
         setActiveJournalRow={setActiveJournalRow}
         setJournalAccountHighlightedIndex={setJournalAccountHighlightedIndex}
@@ -105,13 +102,13 @@ export function JournalEntriesEditor(props: { model: Model }) {
         <div className="rounded-lg border bg-muted/40 px-4 py-2 flex flex-col gap-0.5">
           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">Total Debit</span>
           <span className="text-sm font-semibold font-mono text-success-soft-foreground">
-            {formatAmount(totalDebit)}
+            {money.format(totalDebit)}
           </span>
         </div>
         <div className="rounded-lg border bg-muted/40 px-4 py-2 flex flex-col gap-0.5">
           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">Total Credit</span>
           <span className="text-sm font-semibold font-mono text-destructive-soft-foreground">
-            {formatAmount(totalCredit)}
+            {money.format(totalCredit)}
           </span>
         </div>
         <div
@@ -131,7 +128,7 @@ export function JournalEntriesEditor(props: { model: Model }) {
             <>
               <AlertTriangle className="h-4 w-4 text-destructive-soft-foreground shrink-0" />
               <span className="text-sm font-medium text-destructive-soft-foreground">
-                Off by {formatAmount(Math.abs(totalDebit - totalCredit))}
+                Off by {money.format(Math.abs(totalDebit - totalCredit))}
               </span>
             </>
           )}
@@ -158,11 +155,11 @@ export function JournalEntriesEditor(props: { model: Model }) {
         disabled={Math.abs(totalDebit - totalCredit) > 0.01}
         saveTestId="button-save-journal-voucher"
         data-testid="journal-actions"
-        phoneSummary={`Dr ${formatAmount(totalDebit)} · Cr ${formatAmount(totalCredit)}`}
+        phoneSummary={`Dr ${money.format(totalDebit)} · Cr ${money.format(totalCredit)}`}
         // The totals and balance state are already shown above the notes; phones repeat them in the bar.
         phoneStatus={{
           ok: isBalanced,
-          label: isBalanced ? "Balanced" : `Off by ${formatAmount(Math.abs(totalDebit - totalCredit))}`,
+          label: isBalanced ? "Balanced" : `Off by ${money.format(Math.abs(totalDebit - totalCredit))}`,
         }}
         optional={
           <FormField

@@ -105,7 +105,7 @@ export function AgentCardTransit(props: AgentCardTransitProps) {
                     key={h}
                     className="px-2.5 py-2.5 text-center text-[10px] font-bold uppercase tracking-wide sm:text-[11px]"
                   >
-                    {h}
+                    {h || <span className="sr-only">Actions</span>}
                   </th>
                 ))}
               </tr>

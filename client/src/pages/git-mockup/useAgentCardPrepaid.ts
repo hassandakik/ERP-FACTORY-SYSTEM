@@ -34,7 +34,6 @@ export function useAgentCardPrepaid(
   const prepaidQKey = [`/api/git/agent-prepaid/${companyId}/${encodeURIComponent(agent.agentName)}`];
   const { data: prepaidData } = useQuery<{ designations: PrepaidDesignation[] }>({
     queryKey: prepaidQKey,
-    initialData: { designations: [] },
     staleTime: 120_000,
   });
   const dbPrepaidIds = useMemo(() => (prepaidData?.designations ?? []).map((d) => d.containerId), [prepaidData]);
@@ -46,6 +45,8 @@ export function useAgentCardPrepaid(
         containerIds,
       }),
     onMutate: async (containerIds) => {
+      // The whole list is replaced, so it must be known first or the saved containers would be lost.
+      if (!prepaidData) throw new Error("The prepaid containers have not loaded yet. Please try again.");
       await queryClient.cancelQueries({ queryKey: prepaidQKey });
       const previous = queryClient.getQueryData(prepaidQKey);
       queryClient.setQueryData(prepaidQKey, { designations: containerIds.map((id) => ({ containerId: id })) });

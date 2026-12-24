@@ -23,7 +23,7 @@ function PhoneStatementBalance({
 }: StatementBalanceProps) {
   return showNativeBalance && nativeWallet ? (
     <div className="mt-2">
-      <FxAgentNativeBalance wallet={nativeWallet} compact />
+      <FxAgentNativeBalance wallet={nativeWallet} />
     </div>
   ) : (
     <p
@@ -111,30 +111,32 @@ export function AccountStatementViewAccountStatementPhoneHeader({
         compact
       />
     );
-  const renderFileDown = () => <div className="mt-3 grid grid-cols-2 gap-2 *:min-h-11" data-testid="account-statement-phone-actions">
-    <Button
-      type="button"
-      variant="outline"
-      className={showWhatsApp && waRule?.enabled && !isEurTab ? undefined : "col-span-2"}
-      onClick={voidAsync(() => openPdf(phonePdfLanguage))}
-      data-testid="button-pdf-phone"
-    >
-      <FileDown className="me-2 h-4 w-4" aria-hidden="true" />
-      {isEurTab ? "EUR PDF" : "PDF"}
-    </Button>
-    {!isEurTab && showWhatsApp && waRule?.enabled && (
+  const renderFileDown = () => (
+    <div className="mt-3 grid grid-cols-2 gap-2 *:min-h-11" data-testid="account-statement-phone-actions">
       <Button
         type="button"
         variant="outline"
-        onClick={sendWaStatement}
-        disabled={sendWaStatementMutation.isPending}
-        data-testid="button-wa-send-phone"
+        className={showWhatsApp && waRule?.enabled && !isEurTab ? undefined : "col-span-2"}
+        onClick={voidAsync(() => openPdf(phonePdfLanguage))}
+        data-testid="button-pdf-phone"
       >
-        <Send className="me-2 h-4 w-4" aria-hidden="true" />
-        WhatsApp
+        <FileDown className="me-2 h-4 w-4" aria-hidden="true" />
+        {isEurTab ? "EUR PDF" : "PDF"}
       </Button>
-    )}
-  </div>;
+      {!isEurTab && showWhatsApp && waRule?.enabled && (
+        <Button
+          type="button"
+          variant="outline"
+          onClick={sendWaStatement}
+          disabled={sendWaStatementMutation.isPending}
+          data-testid="button-wa-send-phone"
+        >
+          <Send className="me-2 h-4 w-4" aria-hidden="true" />
+          WhatsApp
+        </Button>
+      )}
+    </div>
+  );
   return (
     <div className="space-y-3" data-testid="account-statement-phone-header">
       <div className="rounded-lg border bg-card p-3">

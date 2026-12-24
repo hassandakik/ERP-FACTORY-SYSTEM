@@ -39,15 +39,6 @@ export function MixBatchesDialogSection({
   | "sourceBatchId"
   | "unlinkedBales"
 >) {
-  const renderButton = () => <Button
-              disabled={!sourceBatchId || selectedBaleIds.size === 0 || overLimit || assignMutation.isPending}
-              data-testid="button-confirm-assign"
-              onClick={() => assignMutation.mutate()}
-            >
-              {assignMutation.isPending
-                ? "Assigning…"
-                : `Assign ${selectedBaleIds.size > 0 ? selectedBaleIds.size : ""} Bale${selectedBaleIds.size !== 1 ? "s" : ""}`}
-            </Button>;
   return (
     <Dialog
       open={assignDialogOpen}
@@ -82,7 +73,7 @@ export function MixBatchesDialogSection({
                   setSelectedBaleIds(new Set());
                 }}
               >
-                <SelectTrigger data-testid="select-source-batch">
+                <SelectTrigger aria-label="Pick a batch…" data-testid="select-source-batch">
                   <SelectValue placeholder="Pick a batch…" />
                 </SelectTrigger>
                 <SelectContent>
@@ -156,7 +147,9 @@ export function MixBatchesDialogSection({
                   <Table mobileLayout="cards">
                     <TableHeader>
                       <TableRow>
-                        <TableHead className="w-10"></TableHead>
+                        <TableHead className="w-10">
+                          <span className="sr-only">Select</span>
+                        </TableHead>
                         <TableHead>Bale Code</TableHead>
                         <TableHead>Product</TableHead>
                         <TableHead className="text-end">Weight (kg)</TableHead>
@@ -168,14 +161,7 @@ export function MixBatchesDialogSection({
                         <TableRow
                           key={bale.id}
                           className="cursor-pointer"
-                          onClick={() =>
-                            setSelectedBaleIds((prev) => {
-                              const next = new Set(prev);
-                              if (next.has(bale.id)) next.delete(bale.id);
-                              else next.add(bale.id);
-                              return next;
-                            })
-                          }
+                          onClick={() => setSelectedBaleIds((prev) => toggled(prev, bale.id))}
                           data-testid={`row-unlinked-bale-${bale.id}`}
                         >
                           <TableCell>
@@ -183,6 +169,7 @@ export function MixBatchesDialogSection({
                               type="checkbox"
                               checked={selectedBaleIds.has(bale.id)}
                               readOnly
+                              aria-label={bale.baleCode}
                               className="cursor-pointer"
                             />
                           </TableCell>
@@ -215,10 +202,35 @@ export function MixBatchesDialogSection({
             <Button variant="outline" onClick={() => setAssignDialogOpen(false)} data-testid="button-cancel-assign">
               Cancel
             </Button>
-            {renderButton()}
+            <AssignButton {...{ assignMutation, overLimit, selectedBaleIds, sourceBatchId }} />
           </div>
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function toggled(selected: Set<number>, id: number) {
+  const next = new Set(selected);
+  if (!next.delete(id)) next.add(id);
+  return next;
+}
+
+function AssignButton({
+  assignMutation,
+  overLimit,
+  selectedBaleIds,
+  sourceBatchId,
+}: Pick<ReturnType<typeof useMixBatchesState>, "assignMutation" | "overLimit" | "selectedBaleIds" | "sourceBatchId">) {
+  return (
+    <Button
+      disabled={!sourceBatchId || selectedBaleIds.size === 0 || overLimit || assignMutation.isPending}
+      data-testid="button-confirm-assign"
+      onClick={() => assignMutation.mutate()}
+    >
+      {assignMutation.isPending
+        ? "Assigning…"
+        : `Assign ${selectedBaleIds.size > 0 ? selectedBaleIds.size : ""} Bale${selectedBaleIds.size !== 1 ? "s" : ""}`}
+    </Button>
   );
 }

@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Account } from "@/components/AccountSidebar";
 import { VoucherEntriesTable } from "@/components/vouchers/VoucherEntriesTable";
 import { Form } from "@/components/ui/form";
+import { voucherMoney, walletMoney } from "@/pages/vouchers/voucherMoney";
 import type { VoucherFormData } from "@/pages/vouchers/voucherTypes";
 import { renderPage, type RenderPageOptions } from "../../pageHarness";
 
@@ -21,7 +22,7 @@ const rent: Line = { accountType: "ledger", accountId: 11, accountName: "Rent", 
 interface HostProps {
   lines?: Line[];
   factory?: boolean;
-  currency?: "EUR";
+  currency?: "EUR" | "CFA";
   onCreate?: (name: string) => Promise<Account | null>;
   onCommit?: (index: number) => void;
   onLines: (lines: Line[]) => void;
@@ -44,7 +45,7 @@ function VoucherHost({ lines = [blank], factory, currency, onCreate, onCommit, o
         fieldArray={fieldArray}
         entries={entries}
         total={entries.reduce((sum, line) => sum + (Number(line.amount) || 0), 0)}
-        amountCurrencyOverride={currency}
+        money={currency === "EUR" ? walletMoney("EUR") : voucherMoney(currency ?? "USD", null)}
         mode="payment"
         onAmountCommit={onCommit}
         activeRow={active}
@@ -176,12 +177,14 @@ describe("Factory companies", () => {
 describe("Currency", () => {
   const shown = { currency: { base: "USD", display: "CFA", rate: 600, selected: "CFA" } } as const;
 
-  it("keeps USD in the voucher when the amount is typed in the display currency", async () => {
+  it("keeps an amount as typed in the voucher's currency, and shows it so", async () => {
     const onCommit = vi.fn();
-    const { page, lines } = renderLines({ lines: [{ ...rent, amount: "" }], onCommit }, shown);
+    const { page, lines } = renderLines({ lines: [{ ...rent, amount: "" }], onCommit, currency: "CFA" }, shown);
+    expect(screen.getByRole("columnheader", { name: "Amount (CFA)" })).toBeInTheDocument();
     await page.user.type(amount(1), "1200");
     fireEvent.blur(amount(1));
-    await waitFor(() => expect(lines()[0].amount).toBe("2.00"));
+    expect(lines()[0].amount).toBe("1200");
+    expect(screen.getByTestId("text-running-0")).toHaveTextContent("CFA 1,200");
     expect(onCommit).toHaveBeenLastCalledWith(0);
   });
 

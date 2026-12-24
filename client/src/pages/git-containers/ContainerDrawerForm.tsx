@@ -1,7 +1,6 @@
+import { LabelledInput, LabelledNumericInput, LabelledTextarea } from "@/components/ui/labelled-input";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { NumericInput } from "@/components/ui/numeric-input";
-import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
@@ -36,38 +35,43 @@ export function ContainerDrawerForm({
           ? "(+14d)"
           : "";
 
-  const renderMaxOffload = () => <div className="grid grid-cols-2 gap-3">
-          <div>
-            <p className="text-xs text-muted-foreground">Max Offload Date</p>
-            <p
-              className={cn(
-                "text-sm font-medium",
-                maxOffload && new Date(maxOffload) < new Date() ? "text-destructive-soft-foreground" : ""
-              )}
-            >
-              {fmtDate(maxOffload)}
-              {maxOffload && form.transporter && (
-                <span className="text-xs text-muted-foreground ms-1">{transLabel}</span>
-              )}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground">Days Delayed</p>
-            <p className={cn("text-sm font-medium", daysDelayed ? "text-destructive-soft-foreground" : "text-muted-foreground")}>
-              {daysDelayed ? `-${daysDelayed}d` : "—"}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground">Offload Overdue</p>
-            <p className="text-sm font-medium">
-              {container.isOverdue ? (
-                <span className="text-destructive-soft-foreground">Yes</span>
-              ) : (
-                <span className="text-muted-foreground">—</span>
-              )}
-            </p>
-          </div>
-        </div>;
+  const renderMaxOffload = () => (
+    <div className="grid grid-cols-2 gap-3">
+      <div>
+        <p className="text-xs text-muted-foreground">Max Offload Date</p>
+        <p
+          className={cn(
+            "text-sm font-medium",
+            maxOffload && new Date(maxOffload) < new Date() ? "text-destructive-soft-foreground" : ""
+          )}
+        >
+          {fmtDate(maxOffload)}
+          {maxOffload && form.transporter && <span className="text-xs text-muted-foreground ms-1">{transLabel}</span>}
+        </p>
+      </div>
+      <div>
+        <p className="text-xs text-muted-foreground">Days Delayed</p>
+        <p
+          className={cn(
+            "text-sm font-medium",
+            daysDelayed ? "text-destructive-soft-foreground" : "text-muted-foreground"
+          )}
+        >
+          {daysDelayed ? `-${daysDelayed}d` : "—"}
+        </p>
+      </div>
+      <div>
+        <p className="text-xs text-muted-foreground">Offload Overdue</p>
+        <p className="text-sm font-medium">
+          {container.isOverdue ? (
+            <span className="text-destructive-soft-foreground">Yes</span>
+          ) : (
+            <span className="text-muted-foreground">—</span>
+          )}
+        </p>
+      </div>
+    </div>
+  );
   return (
     <div className="space-y-4 pt-2">
       {!canEdit && (
@@ -87,28 +91,26 @@ export function ContainerDrawerForm({
       <Separator />
 
       {/* ── Shop Name ── */}
-      <div className="space-y-1">
-        <Label className="text-xs">Shop Name</Label>
-        <Input
-          placeholder="e.g. ABC SHOP"
-          value={form.shopName}
-          onChange={(e) => set("shopName", e.target.value)}
-          disabled={!canEdit}
-          data-testid="input-drawer-shop-name"
-        />
-      </div>
+      <LabelledInput
+        label="Shop Name"
+        wrapperClassName="space-y-1"
+        placeholder="e.g. ABC SHOP"
+        value={form.shopName}
+        onChange={(e) => set("shopName", e.target.value)}
+        disabled={!canEdit}
+        data-testid="input-drawer-shop-name"
+      />
 
       {/* ── ETA DAS ── */}
-      <div className="space-y-1">
-        <Label className="text-xs">ETA DAS</Label>
-        <Input
-          type="date"
-          value={form.eta}
-          onChange={(e) => set("eta", e.target.value)}
-          disabled={!canEdit}
-          data-testid="input-drawer-eta"
-        />
-      </div>
+      <LabelledInput
+        label="ETA DAS"
+        wrapperClassName="space-y-1"
+        type="date"
+        value={form.eta}
+        onChange={(e) => set("eta", e.target.value)}
+        disabled={!canEdit}
+        data-testid="input-drawer-eta"
+      />
 
       {/* ── Transporter + Transport Fee ── */}
       <div className="grid grid-cols-2 gap-3">
@@ -119,7 +121,7 @@ export function ContainerDrawerForm({
             onValueChange={(v) => set("transporter", v === "__none" ? "" : v)}
             disabled={!canEdit}
           >
-            <SelectTrigger data-testid="select-drawer-transporter">
+            <SelectTrigger aria-label="Transporter" data-testid="select-drawer-transporter">
               <SelectValue placeholder="—" />
             </SelectTrigger>
             <SelectContent>
@@ -131,50 +133,50 @@ export function ContainerDrawerForm({
             </SelectContent>
           </Select>
         </div>
-        <div className="space-y-1">
-          <Label className="text-xs">Transport Fee ($)</Label>
-          <NumericInput
-            placeholder="0"
-            value={form.transportFee}
-            onChange={(e) => set("transportFee", e.target.value)}
-            disabled={!canEdit}
-            data-testid="input-drawer-transport-fee"
-          />
-        </div>
+        <LabelledNumericInput
+          label="Transport Fee ($)"
+          wrapperClassName="space-y-1"
+          placeholder="0"
+          value={form.transportFee}
+          onChange={(e) => set("transportFee", e.target.value)}
+          disabled={!canEdit}
+          data-testid="input-drawer-transport-fee"
+        />
       </div>
 
       {/* ── Truck + Location ── */}
       <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
-        <div className="space-y-1">
-          <Label className="text-xs">Truck / Number Plate</Label>
-          <Input
-            placeholder="T123ABC"
-            value={form.numberPlate}
-            onChange={(e) => set("numberPlate", e.target.value)}
-            disabled={!canEdit}
-            data-testid="input-drawer-plate"
-          />
-        </div>
-        <div className="space-y-1">
-          <Label className="text-xs">Location</Label>
-          <Input
-            placeholder="e.g. Kasumbalesa"
-            value={form.trackingLocation}
-            onChange={(e) => set("trackingLocation", e.target.value)}
-            disabled={!canEdit}
-            data-testid="input-drawer-location"
-          />
-        </div>
+        <LabelledInput
+          label="Truck / Number Plate"
+          wrapperClassName="space-y-1"
+          placeholder="T123ABC"
+          value={form.numberPlate}
+          onChange={(e) => set("numberPlate", e.target.value)}
+          disabled={!canEdit}
+          data-testid="input-drawer-plate"
+        />
+        <LabelledInput
+          label="Location"
+          wrapperClassName="space-y-1"
+          placeholder="e.g. Kasumbalesa"
+          value={form.trackingLocation}
+          onChange={(e) => set("trackingLocation", e.target.value)}
+          disabled={!canEdit}
+          data-testid="input-drawer-location"
+        />
       </div>
 
       {/* ── Border Date ── */}
       <div className="space-y-1">
-        <Label className="text-xs">Border Date</Label>
+        <Label htmlFor="drawer-border-date" className="text-xs">
+          Border Date
+        </Label>
         <Input
           type="date"
           value={form.borderDate}
           onChange={(e) => set("borderDate", e.target.value)}
           disabled={!canEdit}
+          id="drawer-border-date"
           data-testid="input-drawer-border-date"
         />
         <p className="text-xs text-muted-foreground">Used to calculate Max Offload Date based on transporter</p>
@@ -182,26 +184,24 @@ export function ContainerDrawerForm({
 
       {/* ── Declarant + Duty Fee ── */}
       <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
-        <div className="space-y-1">
-          <Label className="text-xs">Declarant / Agent</Label>
-          <Input
-            placeholder="e.g. ATLAS"
-            value={form.agent}
-            onChange={(e) => set("agent", e.target.value)}
-            disabled={!canEdit}
-            data-testid="input-drawer-agent"
-          />
-        </div>
-        <div className="space-y-1">
-          <Label className="text-xs">Duty Fee ($)</Label>
-          <NumericInput
-            placeholder="0"
-            value={form.dutyFee}
-            onChange={(e) => set("dutyFee", e.target.value)}
-            disabled={!canEdit}
-            data-testid="input-drawer-duty-fee"
-          />
-        </div>
+        <LabelledInput
+          label="Declarant / Agent"
+          wrapperClassName="space-y-1"
+          placeholder="e.g. ATLAS"
+          value={form.agent}
+          onChange={(e) => set("agent", e.target.value)}
+          disabled={!canEdit}
+          data-testid="input-drawer-agent"
+        />
+        <LabelledNumericInput
+          label="Duty Fee ($)"
+          wrapperClassName="space-y-1"
+          placeholder="0"
+          value={form.dutyFee}
+          onChange={(e) => set("dutyFee", e.target.value)}
+          disabled={!canEdit}
+          data-testid="input-drawer-duty-fee"
+        />
       </div>
 
       {/* ── Docs ── */}
@@ -210,6 +210,7 @@ export function ContainerDrawerForm({
           <Label className="text-xs">Docs Received</Label>
           <div className="flex items-center gap-2 pt-1">
             <Switch
+              aria-label="Docs Received"
               checked={form.docReceived}
               onCheckedChange={(v) => set("docReceived", v)}
               disabled={!canEdit}
@@ -218,55 +219,51 @@ export function ContainerDrawerForm({
             <span className="text-sm">{form.docReceived ? "Yes" : "No"}</span>
           </div>
         </div>
-        <div className="space-y-1">
-          <Label className="text-xs">Docs Sent to Transporter</Label>
-          <Input
-            type="date"
-            value={form.docsSentDate}
-            onChange={(e) => set("docsSentDate", e.target.value)}
-            disabled={!canEdit}
-            data-testid="input-drawer-docs-sent"
-          />
-        </div>
+        <LabelledInput
+          label="Docs Sent to Transporter"
+          wrapperClassName="space-y-1"
+          type="date"
+          value={form.docsSentDate}
+          onChange={(e) => set("docsSentDate", e.target.value)}
+          disabled={!canEdit}
+          data-testid="input-drawer-docs-sent"
+        />
       </div>
 
       {/* ── Tracking Link ── */}
-      <div className="space-y-1">
-        <Label className="text-xs">Tracking Link</Label>
-        <Input
-          placeholder="https://…"
-          value={form.trackingLink}
-          onChange={(e) => set("trackingLink", e.target.value)}
-          disabled={!canEdit}
-          data-testid="input-drawer-tracking"
-        />
-      </div>
+      <LabelledInput
+        label="Tracking Link"
+        wrapperClassName="space-y-1"
+        placeholder="https://…"
+        value={form.trackingLink}
+        onChange={(e) => set("trackingLink", e.target.value)}
+        disabled={!canEdit}
+        data-testid="input-drawer-tracking"
+      />
 
       {/* ── Notes ── */}
-      <div className="space-y-1">
-        <Label className="text-xs">Notes</Label>
-        <Textarea
-          rows={3}
-          placeholder="Additional notes…"
-          value={form.trackingDescription}
-          onChange={(e) => set("trackingDescription", e.target.value)}
-          disabled={!canEdit}
-          data-testid="input-drawer-notes"
-        />
-      </div>
+      <LabelledTextarea
+        label="Notes"
+        wrapperClassName="space-y-1"
+        rows={3}
+        placeholder="Additional notes…"
+        value={form.trackingDescription}
+        onChange={(e) => set("trackingDescription", e.target.value)}
+        disabled={!canEdit}
+        data-testid="input-drawer-notes"
+      />
 
       {/* ── BL Docs ── */}
-      <div className="space-y-1">
-        <Label className="text-xs">BL Docs</Label>
-        <Textarea
-          rows={3}
-          placeholder="BL document notes…"
-          value={form.blDocs}
-          onChange={(e) => set("blDocs", e.target.value)}
-          disabled={!canEdit}
-          data-testid="input-drawer-bl-docs"
-        />
-      </div>
+      <LabelledTextarea
+        label="BL Docs"
+        wrapperClassName="space-y-1"
+        rows={3}
+        placeholder="BL document notes…"
+        value={form.blDocs}
+        onChange={(e) => set("blDocs", e.target.value)}
+        disabled={!canEdit}
+        data-testid="input-drawer-bl-docs"
+      />
     </div>
   );
 }

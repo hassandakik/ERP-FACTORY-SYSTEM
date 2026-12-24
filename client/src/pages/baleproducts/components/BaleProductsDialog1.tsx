@@ -128,7 +128,7 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
           <div className="space-y-2">
             <Label>Category</Label>
             <Select value={editForm.categoryId} onValueChange={(val) => setEditForm({ ...editForm, categoryId: val })}>
-              <SelectTrigger data-testid="select-edit-product-category">
+              <SelectTrigger aria-label="Category" data-testid="select-edit-product-category">
                 <SelectValue placeholder="Select category" />
               </SelectTrigger>
               <SelectContent>
@@ -159,7 +159,7 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
           <div className="space-y-2">
             <Label>Grade</Label>
             <Select value={selectedGrade} onValueChange={(val) => setEditForm({ ...editForm, grade: val })}>
-              <SelectTrigger data-testid="select-edit-product-grade">
+              <SelectTrigger aria-label="Grade" data-testid="select-edit-product-grade">
                 <SelectValue placeholder="Select grade" />
               </SelectTrigger>
               <SelectContent>

@@ -2,7 +2,6 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AccountStatementCards } from "./AccountStatementCards";
 import type { AccountStatementRow } from "./AccountTransactionRows";
-import type { Account } from "./accountTypes";
 
 vi.mock("@/contexts/ApplicationLanguageContext", () => ({
   useApplicationLanguage: () => ({ t: (key: string) => key }),
@@ -34,7 +33,6 @@ function renderCards(rows: AccountStatementRow[], onOpen = vi.fn()) {
       hideBalances={false}
       openingBalance={50}
       closingBalance={-50}
-      selectedAccount={{ type: "ledger", accountId: 1, name: "Atlas" } as Account}
       formatDisplayDate={(date) => String(date)}
     />
   );

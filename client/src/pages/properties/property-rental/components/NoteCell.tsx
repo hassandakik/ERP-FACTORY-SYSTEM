@@ -57,7 +57,6 @@ function NoteCell({ contractId, note, testId }: { contractId: number; note: stri
       </div>
     );
   }
-
   if (editing) {
     return (
       <StopRowActivation className="flex flex-col gap-1 min-w-[160px]">
@@ -86,6 +85,7 @@ function NoteCell({ contractId, note, testId }: { contractId: number; note: stri
             variant="ghost"
             className="h-6 px-2 text-xs"
             onClick={() => setEditing(false)}
+            aria-label="Cancel"
             data-testid={`${testId}-note-cancel`}
           >
             <X className="h-3 w-3" />

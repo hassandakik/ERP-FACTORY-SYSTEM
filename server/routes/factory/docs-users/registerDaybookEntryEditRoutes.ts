@@ -9,12 +9,13 @@ import { requireAuth } from "../../../auth";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { factoryDaybookEntries, factoryDaybookEntryEdits, vouchers } from "@shared/schema";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, getTableColumns } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";
 import {
   editPostedFactoryVoucherTx,
   sendVoucherCorrectionRefusal,
 } from "../../../services/factory/factoryVoucherCorrection";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { voucherFxRate } from "./daybookEditPolicy";
 
 // entryId may be negative (a voucher-backed synthetic row); the handler parses it.
@@ -118,7 +119,10 @@ export function registerDaybookEntryEditRoutes(app: Express) {
           // ── Synthetic row: backed by a voucher not yet in factory_daybook_entries ──
           // Negative ID means Math.abs(rawEntryId) is the voucher ID.
           const realVoucherId = Math.abs(rawEntryId);
-          const [sourceVoucher] = await db.select().from(vouchers).where(eq(vouchers.id, realVoucherId));
+          const [sourceVoucher] = await db
+            .select()
+            .from(vouchers)
+            .where(and(eq(vouchers.id, realVoucherId), eq(vouchers.companyId, companyId)));
           if (!sourceVoucher) return res.status(404).json({ message: "Source voucher not found" });
           const blockedReason = voucherMutationBlockReason(sourceVoucher);
           if (blockedReason) return res.status(409).json({ message: blockedReason });
@@ -245,19 +249,27 @@ export function registerDaybookEntryEditRoutes(app: Express) {
     }
   );
 
-  app.get("/api/factory/daybook/:entryId/edits", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const entryId = Number(req.params.entryId);
-      const edits = await db
-        .select()
-        .from(factoryDaybookEntryEdits)
-        .where(eq(factoryDaybookEntryEdits.daybookEntryId, entryId))
-        .orderBy(desc(factoryDaybookEntryEdits.editedAt));
-      res.json(edits);
-    } catch (error: unknown) {
-      sendHttpError(res, error);
-    }
-  });
+  app.get("/api/factory/daybook/:entryId/edits", requireAuth, (req: Request, res: Response) =>
+    sendEntryEdits(req, res)
+  );
+}
+
+/** One entry's edit history, read only through the company the entry belongs to. */
+async function sendEntryEdits(req: Request, res: Response) {
+  try {
+    const entryId = Number(req.params.entryId);
+    const companyId = resolveActiveCompanyId(req);
+    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    const edits = await db
+      .select(getTableColumns(factoryDaybookEntryEdits))
+      .from(factoryDaybookEntryEdits)
+      .innerJoin(factoryDaybookEntries, eq(factoryDaybookEntries.id, factoryDaybookEntryEdits.daybookEntryId))
+      .where(and(eq(factoryDaybookEntryEdits.daybookEntryId, entryId), eq(factoryDaybookEntries.companyId, companyId)))
+      .orderBy(desc(factoryDaybookEntryEdits.editedAt));
+    res.json(edits);
+  } catch (error: unknown) {
+    sendHttpError(res, error);
+  }
 }
 function daybookPermission(session: Request["session"]) {
   const currentRole = (session.currentRole || session.role || "").toLowerCase();

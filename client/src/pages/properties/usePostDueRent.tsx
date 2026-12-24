@@ -32,3 +32,14 @@ export function usePostDueRent(apiBase: string, toast: ReturnType<typeof useProp
   });
   return postDue;
 }
+
+export function useRunMonthlyRent(apiBase: string, toast: ReturnType<typeof usePropertyRentalPageUiState>["toast"]) {
+  return useMutation({
+    mutationFn: () => apiRequest("POST", apiBase + "/run-monthly"),
+    onSuccess: () => {
+      toast({ title: "Monthly ledger updated" });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
+    },
+    onError: (e) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
+  });
+}

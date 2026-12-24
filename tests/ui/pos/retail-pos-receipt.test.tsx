@@ -126,3 +126,65 @@ it("prints discount reasons and distinguishes refunds from issued store credit",
   expect(container).toHaveTextContent("CUSTOMER CREDIT ISSUED");
   expect(container).toHaveTextContent("REVERSED CREDIT");
 });
+
+it("prints tax, returned units and what an adjusted line was reduced from", () => {
+  const item = defined(RECEIPT_SALE.items[0], "receipt item");
+  const { container } = render(
+    <RetailReceipt
+      companyName="Coast Retail"
+      locationName="Downtown Store"
+      sale={{
+        ...RECEIPT_SALE,
+        customerName: null,
+        status: "cancelled",
+        taxEnabled: true,
+        taxLabel: "VAT",
+        taxRate: 0.16,
+        taxAmount: 6.4,
+        payments: [],
+        items: [
+          { ...item, originalUnitPrice: 25, grossUnitPrice: 20, lineTotal: 40, taxAmount: 6.4, returnedQuantity: 1 },
+        ],
+      }}
+    />
+  );
+  expect(container).toHaveTextContent("Coast RetailDowntown StoreReceipt #915");
+  expect(container).toHaveTextContent("Customer: Walk-in");
+  expect(container).toHaveTextContent("2 × 20.00 (was 25.00)40.00");
+  expect(container).toHaveTextContent("VAT6.40");
+  expect(container).toHaveTextContent("Returned 1-20.00");
+  expect(container).toHaveTextContent("VAT (16%)6.40");
+  expect(container).toHaveTextContent("*** CANCELLED ***");
+});
+
+it("tells refunds, reversed credit and account credit apart in the sale summary", async () => {
+  const [cash, credit] = RECEIPT_SALE.payments ?? [];
+  const page = openPos({
+    api: (api) =>
+      api.post("/api/pos/retail/sales", {
+        replayed: false,
+        sale: {
+          ...RECEIPT_SALE,
+          items: [
+            {
+              ...RECEIPT_SALE.items[0],
+              sackOrigin: { sacks: [{ sackId: 1, sackReference: "SACK-1", quantity: 1 }], legacyQuantity: 1 },
+            },
+          ],
+          payments: [
+            { ...cash, id: 1, paymentType: "refund" },
+            { ...credit, id: 2, paymentType: "refund" },
+            { ...credit, id: 3, method: "store_credit", paymentType: "refund" },
+          ],
+        },
+      }),
+  });
+  await addToSale(page, /Add Linen Shirt/);
+  await chooseTender(page, "Till Cash");
+  await saveSale(page);
+  const summary = await screen.findByTestId("last-sale");
+  expect(summary).toHaveTextContent("Refund50.00");
+  expect(summary).toHaveTextContent("Credit reversed31.00");
+  expect(summary).toHaveTextContent("Customer account credited31.00");
+  expect(summary).toHaveTextContent("SACK-1: 1 · Untracked: 1");
+});

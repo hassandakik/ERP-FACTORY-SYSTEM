@@ -40,70 +40,69 @@ export function ChatbotSettingsTabsContentSection({
   | "setViewAllChats"
   | "viewAllChats"
 >) {
-  const renderEmptyState = () => (viewAllChats ? allHistoryLoading : mySessionsLoading) ? (
-              <div className="flex items-center justify-center py-8">
-                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-              </div>
-            ) : (viewAllChats ? allSessions : mySessions).length === 0 ? (
-              <EmptyState
-                icon={MessageCircle}
-                title="No conversations yet."
-                description="Start a chat to see history here."
-                className="py-10"
-              />
-            ) : (
-              <ScrollArea className="h-[440px] max-sm:h-auto">
-                <div className="space-y-0.5 p-2">
-                  {(viewAllChats ? allSessions : mySessions).map((session) => {
-                    const sid = session.sessionId ?? "";
-                    const preview = viewAllChats
-                      ? (session as (typeof allSessions)[0]).username
-                      : (session as MySession).preview;
-                    const msgCount = viewAllChats
-                      ? (session as (typeof allSessions)[0]).messages.length
-                      : (session as MySession).messageCount;
-                    const lastTime = session.lastMessageTime;
-                    return (
-                      <div
-                        key={sid}
-                        className={`group flex items-start gap-1 w-full rounded-md transition-colors ${
-                          selectedSession === sid ? "bg-primary/10" : "hover-elevate"
-                        }`}
-                      >
-                        <button
-                          onClick={() => setSelectedSession(sid)}
-                          className="flex-1 min-w-0 text-start p-3"
-                          data-testid={`button-session-${sid}`}
-                        >
-                          <div className="flex items-center gap-2">
-                            <p className="text-sm font-medium truncate flex-1">{preview}</p>
-                            <Badge variant="outline" className="text-xs shrink-0">
-                              {msgCount}
-                            </Badge>
-                          </div>
-                          <p className="text-xs text-muted-foreground mt-0.5">
-                            {format(new Date(lastTime), "MMM d, h:mm a")}
-                          </p>
-                        </button>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="h-8 w-8 mt-1.5 me-1 opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity shrink-0 text-destructive"
-                          onClick={voidAsync(async () => {
-                            if (await confirmDestructive("Delete")) deleteSessionMutation.mutate(sid);
-                          })}
-                          disabled={deleteSessionMutation.isPending}
-                          title="Delete conversation"
-                          data-testid={`button-delete-session-${sid}`}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      </div>
-                    );
+  const renderEmptyState = () =>
+    (viewAllChats ? allHistoryLoading : mySessionsLoading) ? (
+      <div className="flex items-center justify-center py-8">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    ) : (viewAllChats ? allSessions : mySessions).length === 0 ? (
+      <EmptyState
+        icon={MessageCircle}
+        title="No conversations yet."
+        description="Start a chat to see history here."
+        className="py-10"
+      />
+    ) : (
+      <ScrollArea className="h-[440px] max-sm:h-auto">
+        <div className="space-y-0.5 p-2">
+          {(viewAllChats ? allSessions : mySessions).map((session) => {
+            const sid = session.sessionId ?? "";
+            const preview = viewAllChats
+              ? (session as (typeof allSessions)[0]).username
+              : (session as MySession).preview;
+            const msgCount = viewAllChats
+              ? (session as (typeof allSessions)[0]).messages.length
+              : (session as MySession).messageCount;
+            const lastTime = session.lastMessageTime;
+            return (
+              <div
+                key={sid}
+                className={`group flex items-start gap-1 w-full rounded-md transition-colors ${
+                  selectedSession === sid ? "bg-primary/10" : "hover-elevate"
+                }`}
+              >
+                <button
+                  onClick={() => setSelectedSession(sid)}
+                  className="flex-1 min-w-0 text-start p-3"
+                  data-testid={`button-session-${sid}`}
+                >
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-medium truncate flex-1">{preview}</p>
+                    <Badge variant="outline" className="text-xs shrink-0">
+                      {msgCount}
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-0.5">{format(new Date(lastTime), "MMM d, h:mm a")}</p>
+                </button>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="h-8 w-8 mt-1.5 me-1 opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity shrink-0 text-destructive"
+                  onClick={voidAsync(async () => {
+                    if (await confirmDestructive("Delete")) deleteSessionMutation.mutate(sid);
                   })}
-                </div>
-              </ScrollArea>
+                  disabled={deleteSessionMutation.isPending}
+                  title="Delete conversation"
+                  data-testid={`button-delete-session-${sid}`}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </div>
             );
+          })}
+        </div>
+      </ScrollArea>
+    );
   return (
     <TabsContent value="history" className="space-y-4">
       {/* Admin toggle between My Chats / All Chats */}
@@ -147,9 +146,7 @@ export function ChatbotSettingsTabsContentSection({
               )}
             </CardTitle>
           </CardHeader>
-          <CardContent className="p-0">
-            {renderEmptyState()}
-          </CardContent>
+          <CardContent className="p-0">{renderEmptyState()}</CardContent>
         </Card>
 
         {/* Message view */}

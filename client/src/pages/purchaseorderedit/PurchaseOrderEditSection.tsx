@@ -1,3 +1,4 @@
+import { ActionsHead } from "@/components/ui/actions-head";
 import type { StockItem, LineItem } from "./types";
 // Extracted from ./PurchaseOrderEdit.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
@@ -79,7 +80,7 @@ export function PurchaseOrderEditSection({
               <TableHead className="text-end">Quantity</TableHead>
               <TableHead className="text-end">Rate</TableHead>
               <TableHead className="text-end">Line Total</TableHead>
-              <TableHead className="w-12"></TableHead>
+              <ActionsHead className="w-12" />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -135,28 +136,13 @@ export function PurchaseOrderEditSection({
                       }
                     }}
                     placeholder="Type to search..."
+                    aria-label="Item"
                     className="w-full h-9 px-3 rounded-md border bg-background outline-hidden focus:ring-2 focus:ring-ring"
                     data-testid={`input-item-name-${index}`}
                   />
                 </TableCell>
-                <TableCell>
-                  <NumericInput
-                    step="0.01"
-                    value={item.quantity}
-                    onChange={(event) => handleItemChange(index, "quantity", event.target.value)}
-                    className="text-end"
-                    data-testid={`input-quantity-${index}`}
-                  />
-                </TableCell>
-                <TableCell>
-                  <NumericInput
-                    step="0.01"
-                    value={item.rate}
-                    onChange={(event) => handleItemChange(index, "rate", event.target.value)}
-                    className="text-end"
-                    data-testid={`input-rate-${index}`}
-                  />
-                </TableCell>
+                <LineNumberCell {...{ item, index, handleItemChange }} field="quantity" label="Quantity" />
+                <LineNumberCell {...{ item, index, handleItemChange }} field="rate" label="Rate" />
                 <TableCell className="text-end font-mono">
                   {priceSymbol}
                   {formatCurrency(parseFloat(lineTotals[index] || "0"))}
@@ -236,4 +222,26 @@ function navigatePurchaseItems({
     setShowItemSidebar(false);
     setSearchTerm("");
   }
+}
+
+function LineNumberCell(
+  props: Pick<ReturnType<typeof usePurchaseOrderEditState>, "handleItemChange"> & {
+    item: LineItem;
+    index: number;
+    field: "quantity" | "rate";
+    label: string;
+  }
+) {
+  return (
+    <TableCell>
+      <NumericInput
+        step="0.01"
+        value={props.item[props.field]}
+        onChange={(event) => props.handleItemChange(props.index, props.field, event.target.value)}
+        className="text-end"
+        aria-label={props.label}
+        data-testid={`input-${props.field}-${props.index}`}
+      />
+    </TableCell>
+  );
 }
