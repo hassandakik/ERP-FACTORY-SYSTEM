@@ -7,7 +7,6 @@ const ROOT = process.cwd();
 const read = (file) => fs.readFile(path.join(ROOT, file), "utf8");
 
 const confirmDialog = await read("client/src/components/ConfirmDialog.tsx");
-const confirmationShim = await read("client/src/components/ConfirmationDialog.tsx");
 const dialog = await read("client/src/components/ui/dialog.tsx");
 const alertDialog = await read("client/src/components/ui/alert-dialog.tsx");
 // Since #2173 both dialogs build their frame (viewport bound, width, overflow) from the shared
@@ -34,10 +33,6 @@ for (const token of [
   "disabled={isLoading}",
 ]) {
   if (!confirmDialog.includes(token)) failures.push(`Canonical confirmation contract missing: ${token}`);
-}
-
-for (const token of ["ConfirmDialog", "DeleteConfirmDialog", 'tone="destructive"']) {
-  if (!confirmationShim.includes(token)) failures.push(`Confirmation compatibility contract missing: ${token}`);
 }
 
 for (const token of [

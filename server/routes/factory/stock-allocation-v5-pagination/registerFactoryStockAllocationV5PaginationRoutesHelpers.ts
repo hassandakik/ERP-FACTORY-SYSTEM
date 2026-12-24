@@ -1,11 +1,12 @@
 // Extracted from ./registerFactoryStockAllocationV5PaginationRoutes.ts
+import { parseListPagination } from "../../../lib/listPagination";
 import type { Request, Response } from "express";
 import { pool } from "../../../db";
 import { getAuthoritativeAvailableStockSnapshot } from "../../../services/factory/authoritativeAvailableStock";
 import { buildArticleCodeStockCountRecord } from "../../../services/factory/authoritativeStockPatch";
 import {
   ACTIVE_ORDER_STATUSES,
-  parsePagination,
+  PAGE_SIZES,
   queryText,
   type PageRow,
   type ProformaDetail,
@@ -26,7 +27,7 @@ export function stockAllocationV5RequestStep1(req: Request, res: Response) {
   const fromDate = queryText(req.query.fromDate);
   const toDate = queryText(req.query.toDate);
   const hideZero = req.query.hideZero === "true";
-  const { page, limit, offset } = parsePagination(req);
+  const { page, limit, offset } = parseListPagination(req.query, PAGE_SIZES);
   return {
     done: false as const,
     companyId,

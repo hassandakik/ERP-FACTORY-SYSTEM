@@ -1,6 +1,6 @@
 [
   {
-    "version": "3.41.3",
+    "version": "3.41.4",
     "date": "2026-12-24",
     "changes": [
       "A supplier's opening balance in their favour now shows on the correct side of the factory statement.",
@@ -13,7 +13,7 @@
     ]
   },
   {
-    "version": "3.41.2",
+    "version": "3.41.3",
     "date": "2026-12-24",
     "changes": [
       "Editing an employee no longer clears their bale rates or group when those failed to load, and a new employee keeps the chosen group.",
@@ -34,6 +34,15 @@
       "Linked container sales without a commission account can be posted, and refused transport-fee edits show the reason.",
       "The assistant and the containers PDF no longer list containers already offloaded, and the assistant's bank balances leave out deleted vouchers.",
       "Added automatic checks for the remaining ERP pages, container loading, offline mode, payroll and server features."
+    ]
+  },
+  {
+    "version": "3.41.2",
+    "date": "2026-12-24",
+    "changes": [
+      "Maintenance: list pages, record ids and confirmation dialogs now each use one shared version instead of separate copies. Screens look and work the same.",
+      "Fixed: previewing a label brand that has no color no longer crashes the label settings page.",
+      "Fixed: long tables scroll with the page in older Firefox versions too, instead of showing a second scrollbar."
     ]
   },
   {

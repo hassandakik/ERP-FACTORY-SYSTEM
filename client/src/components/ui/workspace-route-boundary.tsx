@@ -1,4 +1,3 @@
-import "@/styles/mobile/workspace-page-tables.css";
 import { bindWorkspaceHeaders } from "./workspace-table-scroll";
 import { RetainedWorkspace } from "./retained-workspace";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";

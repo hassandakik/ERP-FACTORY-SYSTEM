@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Pencil, Trash2 } from "lucide-react";
-import { ConfirmationDialog } from "@/components/ConfirmationDialog";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import type { useCurrencyContext } from "@/contexts/CurrencyContext";
 import type { WorkerPaymentMap } from "./payrollContracts";
 import type { WorkerGroup } from "./payrollTypes";
@@ -61,7 +61,7 @@ export function WorkersTabGroupSection({
             Manage
           </Button>
           {canChangeExistingRecords && (
-            <ConfirmationDialog
+            <ConfirmDialog
               trigger={
                 <Button
                   aria-label="Delete"
@@ -76,7 +76,7 @@ export function WorkersTabGroupSection({
               title="Delete Worker Group"
               description={`Delete "${group.name}"? Workers will become ungrouped.`}
               confirmText="Delete"
-              variant="destructive"
+              tone="destructive"
               onConfirm={() => deleteWorkerGroup(group.id)}
             />
           )}

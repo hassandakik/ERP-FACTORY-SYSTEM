@@ -4,38 +4,13 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { containerSales, containers, customers } from "@shared/schema";
-import { parsePositiveInt } from "../../lib/listPagination";
+import { parseListPagination, wantsListPagination } from "../../lib/listPagination";
 import { enrichContainerListOffloadingCost } from "../../services/containers/enrichContainerListOffloadingCost";
 import { projectLinkedContainerList } from "../../services/containers/projectLinkedContainerList";
 import { linkedDestinationSaleExists, linkedSaleSupplier } from "../../services/containers/linkedContainerSaleRead";
 import { hasIntercompanyTradesTable } from "../../lib/intercompanyTradeAvailability";
 
-const DEFAULT_PAGE_SIZE = 250;
-const MAX_PAGE_SIZE = 250;
-
-function wantsPagination(req: Request): boolean {
-  return (
-    req.query.pagination === "1" ||
-    req.query.page !== undefined ||
-    req.query.limit !== undefined ||
-    req.query.pageSize !== undefined ||
-    req.query.offset !== undefined
-  );
-}
-
-function parsePagination(req: Request): {
-  page: number;
-  limit: number;
-  offset: number;
-} {
-  const limit = Math.min(MAX_PAGE_SIZE, parsePositiveInt(req.query.limit ?? req.query.pageSize, DEFAULT_PAGE_SIZE));
-  if (req.query.offset !== undefined) {
-    const offset = Math.max(0, Number.parseInt(String(req.query.offset), 10) || 0);
-    return { page: Math.floor(offset / limit) + 1, limit, offset };
-  }
-  const page = parsePositiveInt(req.query.page, 1);
-  return { page, limit, offset: (page - 1) * limit };
-}
+const PAGE_SIZES = { defaultPageSize: 250, maxPageSize: 250 };
 
 function sendPage(res: Response, items: unknown[], total: number, page: number, limit: number): Response {
   const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
@@ -55,11 +30,26 @@ function sendPage(res: Response, items: unknown[], total: number, page: number, 
   });
 }
 
+/** Containers not yet sold that the company owns or shares through an active intercompany trade. */
+function openContainersCondition(companyId: number, hasTradeTable: boolean) {
+  const ownOrLinked = hasTradeTable
+    ? or(
+        eq(containers.companyId, companyId),
+        sql`EXISTS (SELECT 1 FROM intercompany_trades trade WHERE trade.physical_container_id = "containers"."id" AND trade.source_company_id = "containers"."company_id" AND trade.destination_company_id = ${companyId} AND trade.state = 'active')`
+      )
+    : eq(containers.companyId, companyId);
+  return and(
+    ownOrLinked,
+    ne(containers.status, "SOLD"),
+    hasTradeTable ? sql`NOT (${linkedDestinationSaleExists(companyId)})` : undefined
+  );
+}
+
 export function registerContainerListPaginationRoutes(app: Express): void {
   const guard =
     (handler: (req: Request, res: Response) => Promise<Response | void>) =>
     async (req: Request, res: Response, next: NextFunction) => {
-      if (!wantsPagination(req)) return next();
+      if (!wantsListPagination(req.query)) return next();
       try {
         await handler(req, res);
       } catch (error: unknown) {
@@ -74,15 +64,9 @@ export function registerContainerListPaginationRoutes(app: Express): void {
     guard(async (req, res) => {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const { page, limit, offset } = parsePagination(req);
+      const { page, limit, offset } = parseListPagination(req.query, PAGE_SIZES);
       const hasTradeTable = await hasIntercompanyTradesTable();
-      const ownOrLinked = hasTradeTable
-        ? or(
-            eq(containers.companyId, companyId),
-            sql`EXISTS (SELECT 1 FROM intercompany_trades trade WHERE trade.physical_container_id = "containers"."id" AND trade.source_company_id = "containers"."company_id" AND trade.destination_company_id = ${companyId} AND trade.state = 'active')`
-          )
-        : eq(containers.companyId, companyId);
-      const condition = and(ownOrLinked, ne(containers.status, "SOLD"), hasTradeTable ? sql`NOT (${linkedDestinationSaleExists(companyId)})` : undefined);
+      const condition = openContainersCondition(companyId, hasTradeTable);
       const [countRows, items] = await Promise.all([
         db
           .select({ total: sql<number>`count(*)::int` })
@@ -92,7 +76,9 @@ export function registerContainerListPaginationRoutes(app: Express): void {
           .select({
             ...getTableColumns(containers),
             linkedParentCompanyName: hasTradeTable
-              ? sql<string | null>`(SELECT parent.name FROM intercompany_trades trade JOIN companies parent ON parent.id=trade.source_company_id WHERE trade.physical_container_id="containers"."id" AND trade.destination_company_id=${companyId} AND trade.state='active' LIMIT 1)`
+              ? sql<
+                  string | null
+                >`(SELECT parent.name FROM intercompany_trades trade JOIN companies parent ON parent.id=trade.source_company_id WHERE trade.physical_container_id="containers"."id" AND trade.destination_company_id=${companyId} AND trade.state='active' LIMIT 1)`
               : sql<string | null>`NULL::text`,
           })
           .from(containers)
@@ -118,7 +104,7 @@ export function registerContainerListPaginationRoutes(app: Express): void {
     guard(async (req, res) => {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const { page, limit, offset } = parsePagination(req);
+      const { page, limit, offset } = parseListPagination(req.query, PAGE_SIZES);
       const hasTradeTable = await hasIntercompanyTradesTable();
       const ownSold = and(eq(containers.companyId, companyId), eq(containers.status, "SOLD"));
       const condition = hasTradeTable ? or(ownSold, linkedDestinationSaleExists(companyId)) : ownSold;
@@ -148,7 +134,10 @@ export function registerContainerListPaginationRoutes(app: Express): void {
             notes: containerSales.notes,
           })
           .from(containers)
-          .innerJoin(containerSales, and(eq(containers.id, containerSales.containerId),eq(containerSales.companyId,companyId)))
+          .innerJoin(
+            containerSales,
+            and(eq(containers.id, containerSales.containerId), eq(containerSales.companyId, companyId))
+          )
           .innerJoin(customers, eq(containerSales.customerId, customers.id))
           .where(condition)
           .orderBy(desc(containerSales.saleDate), desc(containerSales.id))
@@ -166,7 +155,7 @@ export function registerContainerListPaginationRoutes(app: Express): void {
     guard(async (req, res) => {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const { page, limit, offset } = parsePagination(req);
+      const { page, limit, offset } = parseListPagination(req.query, PAGE_SIZES);
       const hasTradeTable = await hasIntercompanyTradesTable();
       const condition = hasTradeTable
         ? or(
@@ -200,7 +189,7 @@ export function registerContainerListPaginationRoutes(app: Express): void {
           .limit(limit)
           .offset(offset),
       ]);
-      return sendPage(res, await projectLinkedContainerList(items,companyId), countRows[0]?.total ?? 0, page, limit);
+      return sendPage(res, await projectLinkedContainerList(items, companyId), countRows[0]?.total ?? 0, page, limit);
     })
   );
 }

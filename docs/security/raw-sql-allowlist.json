@@ -13472,6 +13472,11 @@
           "expression": "baseCtes",
           "source": "DaybookQueryInput.baseCtes and daybookCursorCondition in server/services/voucher/runDaybookChunkQuery.ts (runDaybookChunkQuery)",
           "validation": "The daybook builder assembles voucher and offload predicates using positional values. Cursor fields are bound via placeholder, order is ASC or DESC and the chunk limit is capped after positive integer parsing."
+        },
+        {
+          "expression": "limit",
+          "source": "parseListPagination(req.query, PAGE_SIZES).limit in server/lib/listPagination.ts",
+          "validation": "A positive integer capped at PAGE_SIZES.maxPageSize (250). It reaches the query only as a bound value through placeholder(values.push(limit + 1)), never as SQL text."
         }
       ],
       "reason": "The daybook builder assembles voucher and offload predicates using positional values. Cursor fields are bound via placeholder, order is ASC or DESC and the chunk limit is capped after positive integer parsing."

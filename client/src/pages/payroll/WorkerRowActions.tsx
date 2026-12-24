@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MoreHorizontal, MinusCircle, Pencil, Trash2 } from "lucide-react";
-import { ConfirmationDialog } from "@/components/ConfirmationDialog";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import type { Employee } from "@shared/schema";
 import type { WorkerGroup } from "@/pages/payroll/payrollTypes";
 import type { WorkerPaymentMap } from "./payrollContracts";
@@ -111,7 +111,7 @@ export function WorkerRowActions({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <ConfirmationDialog
+      <ConfirmDialog
         trigger={
           <Button
             aria-label="Delete"
@@ -126,7 +126,7 @@ export function WorkerRowActions({
         title="Delete Worker"
         description={`Are you sure you want to delete ${[worker.firstName, worker.lastName].filter(Boolean).join(" ")}? This action cannot be undone.`}
         confirmText="Delete"
-        variant="destructive"
+        tone="destructive"
         onConfirm={() => actions.deleteWorker(worker)}
       />
     </div>

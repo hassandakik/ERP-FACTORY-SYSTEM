@@ -28,12 +28,12 @@ function Harness({ count = 500 }: { count?: number }) {
   );
 }
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
-
 describe("useBoundedTableRows", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
   it("keeps the initial DOM bounded while preserving the full scroll height", async () => {
     render(<Harness />);
 
@@ -82,38 +82,44 @@ describe("useBoundedTableRows", () => {
     await waitFor(() => expect(screen.queryByTestId("row-179")).toBeNull());
   });
 
-  it("follows the page when the table scrolls with it, and stops when it closes", async () => {
-    const observed: Element[] = [];
-    const disconnect = vi.fn();
+  it("follows the page scroll and its size, and stops when the table goes away", async () => {
+    const watched = new Map<Element, () => void>();
+    let watching = true;
     vi.stubGlobal(
       "ResizeObserver",
       class {
-        observe = (element: Element) => observed.push(element);
-        disconnect = disconnect;
+        constructor(private readonly changed: () => void) {}
+        observe(element: Element) {
+          watched.set(element, this.changed);
+        }
+        disconnect() {
+          watching = false;
+        }
       }
     );
     const { unmount } = render(
-      <main id="main-content">
+      <main id="main-content" data-testid="main">
         <div data-page-scroll="true" data-testid="page">
           <Harness />
         </div>
       </main>
     );
-    const main = screen.getByRole("main");
+    const main = screen.getByTestId("main");
     const scroller = screen.getByTestId("scroller");
-    expect(observed).toEqual([screen.getByTestId("page"), main]);
+    expect([...watched.keys()]).toEqual([screen.getByTestId("page"), main]);
 
-    scroller.style.setProperty("--workspace-page-table", "1");
-    vi.spyOn(scroller, "getBoundingClientRect").mockReturnValue(new DOMRect(0, -10_000, 300, 20_000));
+    Object.defineProperty(scroller, "scrollTop", { configurable: true, value: 10_000, writable: true });
     fireEvent.scroll(main);
     await waitFor(() => expect(screen.getByTestId("row-250")).toBeTruthy());
-    expect(screen.queryByTestId("row-0")).toBeNull();
 
-    const cancelled = vi.spyOn(window, "cancelAnimationFrame");
-    fireEvent.scroll(main);
+    scroller.scrollTop = 0;
+    act(() => watched.get(main)?.());
+    await waitFor(() => expect(screen.getByTestId("row-0")).toBeTruthy());
+
+    const cancel = vi.spyOn(window, "cancelAnimationFrame");
     fireEvent.scroll(main);
     unmount();
-    expect(cancelled).toHaveBeenCalledTimes(1);
-    expect(disconnect).toHaveBeenCalled();
+    expect(cancel).toHaveBeenCalled();
+    expect(watching).toBe(false);
   });
 });
