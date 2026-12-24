@@ -72,7 +72,7 @@ const FEATURE_BY_KEY: Record<IntelligenceFeatureKey, IntelligenceFeature> = {
     flag: "expectedActualEnabled",
     needsCosts: false,
     description:
-      "Targets against output by item, category, worker, machine, hour and day, adjusted to the time of day.",
+      "Compare production with targets by item, review categories and bale counts by worker, and track daily trends.",
   }),
   "price-simulator": feature("price-simulator", {
     label: "Price Simulator",

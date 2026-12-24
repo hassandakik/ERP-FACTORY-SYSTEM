@@ -88,18 +88,6 @@ export function expectedCharts(
   const days = periodLines(recent?.facts ?? facts, recent?.target ?? target, (day) => day);
   return [
     {
-      id: "hour",
-      title: context.from === context.to ? "Production by hour" : "Production by hour of the day (whole period)",
-      type: "bar",
-      kind: "kg",
-      labelKey: "label",
-      series: [
-        { key: "actual_kg", label: "Actual KG" },
-        { key: "full_kg", label: "Target KG" },
-      ],
-      rows: hourLines(context, facts, target).map((line) => lineRow(context, line)),
-    },
-    {
       id: "day",
       title: recent ? `Actual and target, last ${TREND_DAYS} days` : "Actual and target by day",
       type: "bar",
