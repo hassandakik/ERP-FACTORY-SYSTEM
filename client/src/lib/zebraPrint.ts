@@ -57,7 +57,9 @@ function loadQzTray(): Promise<QzTray> {
   if (!loadingQz) {
     loadingQz = new Promise<QzTray>((resolve, reject) => {
       const script = document.createElement("script");
-      script.src = "https://cdn.jsdelivr.net/npm/qz-tray@2.2.5/qz-tray.min.js";
+      // QZ's pinned, unmodified browser SDK is served by this ERP origin.
+      // Production CSP intentionally permits only same-origin scripts.
+      script.src = "/vendor/qz-tray/2.2.5/qz-tray.js";
       const timer = setTimeout(() => {
         script.remove();
         reject(new Error("QZ Tray library timed out."));
@@ -66,12 +68,15 @@ function loadQzTray(): Promise<QzTray> {
         clearTimeout(timer);
         const qz = (window as WindowWithQz).qz;
         if (qz) resolve(qz);
-        else reject(new Error("QZ Tray library failed to load."));
+        else {
+          script.remove();
+          reject(new Error("HMD printing library could not load. Refresh the ERP and try again."));
+        }
       };
       script.onerror = () => {
         clearTimeout(timer);
         script.remove();
-        reject(new Error("QZ Tray library failed to load."));
+        reject(new Error("HMD printing library could not load. Refresh the ERP and try again."));
       };
       document.head.appendChild(script);
     }).catch((error) => {
