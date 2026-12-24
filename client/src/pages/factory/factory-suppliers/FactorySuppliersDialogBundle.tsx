@@ -1,4 +1,4 @@
-import { DeleteConfirmDialog } from "@/components/ConfirmationDialog";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { SupplierDialogs } from "./SupplierDialogs";
 import { FactorySuppliersMoveContainerDialog } from "./FactorySuppliersMoveContainerDialog";
 import type { useFactorySuppliersModel } from "./useFactorySuppliersModel";
@@ -60,7 +60,7 @@ export function FactorySuppliersDialogBundle({
       />
       <FactorySuppliersMoveContainerDialog model={model} />
       {includeDeleteConfirm && (
-        <DeleteConfirmDialog
+        <ConfirmDialog
           open={!!model.pendingDelete}
           onOpenChange={(open) => {
             if (!open) model.setPendingDelete(null);
@@ -69,6 +69,10 @@ export function FactorySuppliersDialogBundle({
             model.pendingDelete?.();
             model.setPendingDelete(null);
           }}
+          title="ARE YOU SURE YOU WANT TO DELETE THIS?"
+          description="This action cannot be undone."
+          confirmText="Delete"
+          tone="destructive"
         />
       )}
       {model.AdminDialog}

@@ -1,10 +1,9 @@
 // Extracted from ./factoryStockEntryHistoryPaginationRoutes.ts
 import type { Request } from "express";
 import { getClientDate } from "../../lib/dateUtils";
-import { parsePositiveInt } from "../../lib/listPagination";
+import { parseListPagination, parsePositiveInt, type ListPagination } from "../../lib/listPagination";
 
-const DEFAULT_PAGE_SIZE = 100;
-const MAX_PAGE_SIZE = 250;
+const PAGE_SIZES = { defaultPageSize: 100, maxPageSize: 250 };
 const SCREEN_FULL_LOAD_LIMIT = 9999;
 export const GROUP_ORDER_SQL = `
   "stockEntryDate" DESC,
@@ -16,28 +15,6 @@ export const GROUP_ORDER_SQL = `
   "productId" ASC NULLS LAST,
   "articleCode" ASC NULLS LAST
 `;
-
-export function wantsPagination(req: Request): boolean {
-  return (
-    req.query.pagination === "1" ||
-    req.query.page !== undefined ||
-    req.query.limit !== undefined ||
-    req.query.pageSize !== undefined ||
-    req.query.offset !== undefined
-  );
-}
-
-function parsePagination(req: Request): { page: number; limit: number; offset: number } {
-  const requestedLimit = parsePositiveInt(req.query.limit ?? req.query.pageSize, DEFAULT_PAGE_SIZE);
-  const limit =
-    requestedLimit === SCREEN_FULL_LOAD_LIMIT ? SCREEN_FULL_LOAD_LIMIT : Math.min(MAX_PAGE_SIZE, requestedLimit);
-  if (req.query.offset !== undefined) {
-    const offset = Math.max(0, Number.parseInt(String(req.query.offset), 10) || 0);
-    return { page: Math.floor(offset / limit) + 1, limit, offset };
-  }
-  const page = parsePositiveInt(req.query.page, 1);
-  return { page, limit, offset: (page - 1) * limit };
-}
 
 function parseCsvPositiveIds(value: unknown): number[] {
   if (typeof value !== "string" || !value.trim()) return [];
@@ -103,13 +80,19 @@ type HistoryRequest = {
   search: string;
   includeUnassigned: boolean;
   lite: boolean;
-} & ReturnType<typeof parsePagination>;
+} & Pick<ListPagination, "page" | "limit" | "offset">;
 
 /** The toolbar scope and page of one paged history request (dates default to the client's today). */
 export function readHistoryRequest(req: Request): HistoryRequest {
   const { query, session } = req;
   const userRole = String(session.currentRole || session.factoryRole || "");
   const today = getClientDate(req);
+  // The screen's full load asks for exactly this many rows; any other size is capped as usual.
+  const fullLoad = parsePositiveInt(query.limit ?? query.pageSize, 0) === SCREEN_FULL_LOAD_LIMIT;
+  const { page, limit, offset } = parseListPagination(
+    query,
+    fullLoad ? { ...PAGE_SIZES, maxPageSize: SCREEN_FULL_LOAD_LIMIT } : PAGE_SIZES
+  );
   const text = (value: unknown) => (typeof value === "string" ? value : "");
   return {
     isPrivileged: ["Admin", "Owner", "Manager", "Developer"].includes(userRole),
@@ -124,6 +107,8 @@ export function readHistoryRequest(req: Request): HistoryRequest {
     search: text(query.search).trim(),
     includeUnassigned: query.includeUnassigned !== "false",
     lite: query.lite === "1",
-    ...parsePagination(req),
+    page,
+    limit,
+    offset,
   };
 }

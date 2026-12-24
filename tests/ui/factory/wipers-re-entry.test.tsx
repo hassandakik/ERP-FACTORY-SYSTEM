@@ -200,10 +200,10 @@ describe("wipers re-entry", () => {
     }
     for (const button of ["button-print-a4", "button-print-all"]) {
       await page.user.click(screen.getByTestId(button));
-      const design = within(await screen.findByRole("dialog", { name: "Choose A4 Label Design" }));
+      const design = within(await screen.findByRole("dialog", { name: "Choose Label Design" }));
       expect(written).toEqual([]);
       await page.user.click(design.getByRole("button", { name: "Red" }));
-      expect(written.join("")).toContain("REF71");
+      await waitFor(() => expect(written.join("")).toContain("REF71"));
       written = [];
     }
     localStorage.setItem("label_paper_format", "A5");

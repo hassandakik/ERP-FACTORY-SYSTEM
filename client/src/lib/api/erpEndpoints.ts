@@ -7,6 +7,8 @@ export const erpEndpoints = {
   pressingMachineActor: "/api/factory/pressing-machines/me",
   parsePosImport: "/api/pos-import/parse",
   barcode: (barcode: string | number) => `/api/barcode/${encodeURIComponent(barcode)}`,
+  labelDesignColors: "/api/factory/label-design-colors",
+  customerLogoImage: (logoId: string | number) => `/api/factory/customer-logos/${logoId}/image`,
   container: (containerId: string | number | null | undefined) => `/api/containers/${containerId}`,
   orderLoadingDispatches: (orderId: string | number | null | undefined) =>
     `/api/factory/customer-orders/${orderId}/loading-dispatches`,

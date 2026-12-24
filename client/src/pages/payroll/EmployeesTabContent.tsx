@@ -9,7 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ChevronDown, TrendingUp, DollarSign, TrendingDown, Pencil, Trash2 } from "lucide-react";
-import { ConfirmationDialog } from "@/components/ConfirmationDialog";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { NativeSalaryDisplay } from "./NativeSalaryDisplay";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { getEmpAvatarColor, getEmpInitials } from "./payrollSchemas";
@@ -162,7 +162,7 @@ export function EmployeesTabContent({
                       <Pencil className="h-4 w-4" />
                     </Button>
 
-                    <ConfirmationDialog
+                    <ConfirmDialog
                       trigger={
                         <Button
                           size="icon"
@@ -179,7 +179,7 @@ export function EmployeesTabContent({
                         .filter(Boolean)
                         .join(" ")}? This action cannot be undone.`}
                       confirmText="Delete"
-                      variant="destructive"
+                      tone="destructive"
                       onConfirm={() => actions.deleteEmployee(employee)}
                     />
                   </>

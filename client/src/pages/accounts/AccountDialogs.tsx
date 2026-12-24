@@ -1,5 +1,5 @@
 import { SearchField } from "@/components/ui/search-field";
-import { CheckCircle2, Loader2, Send } from "lucide-react";
+import { Loader2, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -10,10 +10,11 @@ import {
   DialogFooter,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { DeleteConfirmDialog } from "@/components/ConfirmationDialog";
+import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { AccountDialogsProps } from "./accountTypes";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EditAccountDialog } from "./EditAccountDialog";
+import { formatChatId, WhatsAppChatChoices } from "./WhatsAppChatChoices";
 import { AccountDialogsContent } from "./AccountDialogsContent";
 
 export function AccountDialogs({
@@ -54,39 +55,9 @@ export function AccountDialogs({
   // inferred employee/contact match. Require the user to choose it explicitly.
   const phoneSearch = waChatSearch.trim();
   const phoneDigits = phoneSearch.replace(/[\s()-]/g, "");
-  const manualChatId = /^\+[1-9][0-9]{6,14}$/.test(phoneDigits)
-    ? `${phoneDigits.slice(1)}@c.us`
-    : null;
+  const manualChatId = /^\+[1-9][0-9]{6,14}$/.test(phoneDigits) ? `${phoneDigits.slice(1)}@c.us` : null;
   const selectedChatId = waRuleDraft.whatsappChatId;
   const selectedChat = filteredWaChats.find((chat) => chat.id === selectedChatId);
-  const formatChatId = (id: string) => id.endsWith("@c.us") ? `+${id.slice(0, -5)}` : id;
-  const renderCheckCircle2 = () => waChatsLoading ? (
-                  <div className="p-4 text-center text-sm text-muted-foreground">Loading chats...</div>
-                ) : waChatsError && filteredWaChats.length === 0 ? (
-                  <div className="p-4 text-center text-sm text-destructive">Unable to load WhatsApp contacts. Refresh contacts or enter a full international phone number.</div>
-                ) : filteredWaChats.length === 0 ? (
-                  <div className="p-4 text-center text-sm text-muted-foreground">{waChatSearch.trim() ? "No matching chats. Try another name or enter a full international phone number." : "No chats returned. Refresh contacts or enter a full international phone number."}</div>
-                ) : (
-                  filteredWaChats.map((chat) => (
-                    <button
-                      type="button"
-                      key={chat.id}
-                      className={`w-full text-start px-3 py-2 text-sm hover:bg-muted transition-colors flex items-center justify-between ${
-                        waRuleDraft.whatsappChatId === chat.id ? "bg-primary/10" : ""
-                      }`}
-                      onClick={() => setWaRuleDraft({ ...waRuleDraft, whatsappChatId: chat.id })}
-                    >
-                      <span className="min-w-0 break-words">
-                        <span className="block">{chat.contactName || chat.name}</span>
-                        {chat.contactName && chat.contactName !== chat.name && chat.name !== chat.id && (
-                          <span className="block text-xs text-muted-foreground">{chat.name}</span>
-                        )}
-                        <span className="block text-xs text-muted-foreground">{formatChatId(chat.id)}</span>
-                      </span>
-                      {waRuleDraft.whatsappChatId === chat.id && <CheckCircle2 className="w-4 h-4 text-primary" />}
-                    </button>
-                  ))
-                );
   return (
     <>
       <DeleteConfirmDialog
@@ -124,23 +95,43 @@ export function AccountDialogs({
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <Label>WhatsApp Chat</Label>
-                <Button type="button" variant="outline" size="sm" disabled={waChatsLoading} onClick={() => refetchWaChats()}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={waChatsLoading}
+                  onClick={() => refetchWaChats()}
+                >
                   Refresh contacts
                 </Button>
               </div>
-              <SearchField value={waChatSearch} onValueChange={setWaChatSearch} placeholder="Search name or phone number..." />
+              <SearchField
+                value={waChatSearch}
+                onValueChange={setWaChatSearch}
+                placeholder="Search name or phone number..."
+              />
               {selectedChatId && (
                 <div className="flex items-center justify-between gap-2 rounded-md border p-2 text-sm">
                   <span className="min-w-0 break-words">
-                    Selected: {selectedChat ? `${selectedChat.contactName || selectedChat.name} (${formatChatId(selectedChatId)})` : formatChatId(selectedChatId)}
+                    Selected:{" "}
+                    {selectedChat
+                      ? `${selectedChat.contactName || selectedChat.name} (${formatChatId(selectedChatId)})`
+                      : formatChatId(selectedChatId)}
                   </span>
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setWaRuleDraft({ ...waRuleDraft, whatsappChatId: "" })}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setWaRuleDraft({ ...waRuleDraft, whatsappChatId: "" })}
+                  >
                     Clear
                   </Button>
                 </div>
               )}
               <div className="border rounded-md max-h-48 overflow-y-auto mt-2">
-                {renderCheckCircle2()}
+                <WhatsAppChatChoices
+                  {...{ filteredWaChats, waChatSearch, waChatsLoading, waChatsError, waRuleDraft, setWaRuleDraft }}
+                />
               </div>
               {manualChatId && !filteredWaChats.some((chat) => chat.id === manualChatId) && (
                 <Button
@@ -153,8 +144,8 @@ export function AccountDialogs({
                 </Button>
               )}
               <p className="text-xs text-muted-foreground">
-                If the contact is missing, enter its full number starting with + and the country code.
-                Verify the selected recipient before saving; statements contain account information.
+                If the contact is missing, enter its full number starting with + and the country code. Verify the
+                selected recipient before saving; statements contain account information.
               </p>
             </div>
 

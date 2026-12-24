@@ -1,54 +1,150 @@
 // @vitest-environment jsdom
 import { webcrypto } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-const sign = vi.hoisted(() => vi.fn(async (_credential: unknown, hash: string) => "signature:" + hash));
-vi.mock("./qzWorkstationCredentials", () => ({
-  readQzCredential: async () => ({ id: "pc1", certificate: "trusted-cert", key: {} }),
-  signQzMessage: sign,
-}));
-import { listPrinters, printLabelPdf, setPrintMode, validateDualPrinters } from "./zebraPrint";
+import { isAllowedQzMessage, listPrinters, printLabelPdf, setPrintMode, validateDualPrinters } from "./zebraPrint";
+
+/** Just enough IndexedDB to hold the one workstation credential. */
+function credentialStore(credential: unknown) {
+  const request = (result: unknown) => {
+    const req: { result: unknown; onsuccess?: () => void } = { result };
+    queueMicrotask(() => req.onsuccess?.());
+    return req;
+  };
+  const store = { get: () => request(credential) };
+  return { open: () => request({ transaction: () => ({ objectStore: () => store }), close: () => undefined }) };
+}
 
 function fakeQz() {
   let hash: (message: string) => Promise<string>;
   let signer: (digest: string) => Promise<string>;
   let active = false;
   let certificate: () => Promise<string>;
-  const signCall = async (call: string, params: unknown) => signer(await hash(JSON.stringify({ call, params, timestamp: Date.now() })));
+  const signed: { digest: string; signature: string }[] = [];
+  const signCall = async (call: string, params: unknown) => {
+    const digest = await hash(JSON.stringify({ call, params, timestamp: Date.now() }));
+    signed.push({ digest, signature: await signer(digest) });
+  };
   const config = vi.fn((name: string, options: unknown) => ({ name, options }));
   const qz = {
-    api: { setSha256Type: (fn: typeof hash) => { hash = fn; } },
+    api: {
+      setSha256Type: (fn: typeof hash) => {
+        hash = fn;
+      },
+    },
     security: {
-      setCertificatePromise: (fn: typeof certificate) => { certificate = fn; },
+      setCertificatePromise: (fn: typeof certificate) => {
+        certificate = fn;
+      },
       setSignatureAlgorithm: vi.fn(),
-      setSignaturePromise: (fn: typeof signer) => { signer = fn; },
+      setSignaturePromise: (fn: typeof signer) => {
+        signer = fn;
+      },
     },
     websocket: {
       isActive: () => active,
-      connect: vi.fn(async () => { expect(await certificate()).toBe("trusted-cert"); active = true; }),
-      disconnect: vi.fn(async () => { active = false; }),
+      connect: vi.fn(async () => {
+        expect(await certificate()).toBe("trusted-cert");
+        active = true;
+      }),
+      disconnect: vi.fn(async () => {
+        active = false;
+      }),
     },
-    printers: { find: vi.fn(async () => { await signCall("printers.find", {}); return ["HP", "Zebra"]; }) },
+    printers: {
+      find: vi.fn(async () => {
+        await signCall("printers.find", {});
+        return ["HP", "Zebra"];
+      }),
+    },
     configs: { create: config },
     print: vi.fn(async (cfg: { name: string; options: unknown }, data: unknown) => {
       await signCall("print", { printer: { name: cfg.name }, options: cfg.options, data });
     }),
   };
-  return qz;
+  return { qz, signed };
 }
-beforeEach(() => { localStorage.clear(); setPrintMode("QZ_DUAL"); vi.stubGlobal("crypto", webcrypto); sign.mockClear(); });
-afterEach(() => { vi.unstubAllGlobals(); delete (window as Window & { qz?: unknown }).qz; });
+let verifyKey: webcrypto.CryptoKey;
+beforeEach(async () => {
+  localStorage.clear();
+  setPrintMode("QZ_DUAL");
+  const algorithm = {
+    name: "RSASSA-PKCS1-v1_5",
+    hash: "SHA-512",
+    modulusLength: 2048,
+    publicExponent: new Uint8Array([1, 0, 1]),
+  };
+  const { privateKey, publicKey } = await webcrypto.subtle.generateKey(algorithm, false, ["sign", "verify"]);
+  verifyKey = publicKey;
+  vi.stubGlobal("crypto", webcrypto);
+  vi.stubGlobal("indexedDB", credentialStore({ id: "pc1", certificate: "trusted-cert", key: privateKey }));
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  delete (window as Window & { qz?: unknown }).qz;
+});
 
 describe("QZ SHA256-to-RSA signature flow", () => {
   it("signs the actual QZ-style hash and routes two independent PDF jobs with fixed dimensions", async () => {
-    const qz = fakeQz();
+    const { qz, signed } = fakeQz();
     Object.assign(window, { qz });
     expect(await listPrinters()).toEqual(["HP", "Zebra"]);
     await validateDualPrinters(["HP", "Zebra"]);
     await printLabelPdf("HP", "A4", "JVBERi0=");
     await printLabelPdf("Zebra", "sticker", "JVBERi0y");
-    expect(qz.configs.create).toHaveBeenNthCalledWith(1, "HP", expect.objectContaining({ size: { width: 210, height: 297 }, scaleContent: false }));
-    expect(qz.configs.create).toHaveBeenNthCalledWith(2, "Zebra", expect.objectContaining({ size: { width: 76.2, height: 50.038 }, scaleContent: false }));
+    expect(qz.configs.create).toHaveBeenNthCalledWith(
+      1,
+      "HP",
+      expect.objectContaining({ size: { width: 210, height: 297 }, scaleContent: false })
+    );
+    expect(qz.configs.create).toHaveBeenNthCalledWith(
+      2,
+      "Zebra",
+      expect.objectContaining({ size: { width: 76.2, height: 50.038 }, scaleContent: false })
+    );
     expect(qz.print).toHaveBeenCalledTimes(2);
-    for (const call of sign.mock.calls) expect(call[1]).toMatch(/^[a-f0-9]{64}$/);
+    expect(signed.length).toBeGreaterThanOrEqual(3);
+    for (const { digest, signature } of signed) {
+      expect(digest).toMatch(/^[a-f0-9]{64}$/);
+      const bytes = Buffer.from(signature, "base64");
+      expect(await webcrypto.subtle.verify("RSASSA-PKCS1-v1_5", verifyKey, bytes, Buffer.from(digest))).toBe(true);
+    }
+  });
+});
+
+describe("QZ label printing refusals", () => {
+  it("names an assigned printer that is missing or not configured", async () => {
+    Object.assign(window, { qz: fakeQz().qz });
+    await expect(validateDualPrinters(["HP", "Gone"])).rejects.toThrow("Assigned printer is missing: Gone");
+    await expect(validateDualPrinters([""])).rejects.toThrow("Assigned printer is missing: not configured");
+  });
+
+  it("needs the workstation certificate before it contacts a printer", async () => {
+    const { qz } = fakeQz();
+    Object.assign(window, { qz });
+    vi.stubGlobal("indexedDB", credentialStore(undefined));
+    await expect(printLabelPdf("HP", "A4", "JVBERi0=")).rejects.toThrow("Set up a trusted workstation signing");
+    expect(qz.websocket.connect).not.toHaveBeenCalled();
+  });
+
+  it("signs only a fresh request to print the chosen label on the chosen printer", () => {
+    const job = { printer: "HP", data: "JVBERi0=" };
+    const item = { type: "pixel", format: "pdf", flavor: "base64", data: job.data };
+    const message = (params: object, call = "print", timestamp = Date.now()) =>
+      JSON.stringify({ call, params, timestamp });
+
+    expect(isAllowedQzMessage(message({ printer: "HP", data: [item] }), job)).toBe(true);
+    expect(isAllowedQzMessage(message({ printer: { name: "HP" }, data: [item] }), job)).toBe(true);
+
+    expect(isAllowedQzMessage(message({ printer: "Other", data: [item] }), job)).toBe(false);
+    expect(isAllowedQzMessage(message({ printer: "HP", data: [{ ...item, data: "other" }] }), job)).toBe(false);
+    expect(isAllowedQzMessage(message({ printer: "HP", data: [item, item] }), job)).toBe(false);
+    expect(isAllowedQzMessage(message({ printer: { name: "HP", file: "/tmp/x" }, data: [item] }), job)).toBe(false);
+    expect(isAllowedQzMessage(message({ printer: "HP", data: [item] }), null)).toBe(false);
+    expect(isAllowedQzMessage(message({ printer: "HP", data: [item] }, "print", Date.now() - 180_000), job)).toBe(
+      false
+    );
+    expect(isAllowedQzMessage(message({}, "file.read"), job, true)).toBe(false);
+    expect(isAllowedQzMessage(message({}, "printers.find"), null)).toBe(false);
+    expect(isAllowedQzMessage("not json", job)).toBe(false);
   });
 });
