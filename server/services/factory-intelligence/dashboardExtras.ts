@@ -4,9 +4,10 @@ import type { OwnerAlert } from "@shared/factoryIntelligence/report";
 import { addDays } from "@shared/factoryIntelligence/calendar";
 import { loadAging } from "./agingReport";
 import { breakEvenKpis } from "./breakEvenKpis";
-import { loadBreakEven, spreadContext } from "./breakEvenModel";
+import { breakEvenContext, loadBreakEven } from "./breakEvenModel";
 import { isDead, loadStockItems } from "./deadStockReport";
 import { type Amount, dec, known, minus, ratio, spoken } from "./decimal";
+import { expensesConfigured } from "./expenseSetup";
 import { countChecks } from "./integrityChecks";
 import { INTEGRITY_CHECKS } from "./integrityCatalog";
 import { loadLaborFacts } from "./laborFacts";
@@ -19,16 +20,22 @@ import { routeOf, type Extra, alert } from "./dashboardFloor";
 
 export async function profitExtra(context: ReportContext): Promise<Extra> {
   const { totals } = await loadProfitModel(context);
+  const complete = expensesConfigured(context.config);
   const href = routeOf("live-profit");
   return {
     kpis: [
-      kpi("profit", "Estimated production profit", totals.operatingProfit, {
-        kind: "money",
-        source: "estimated",
-        note: "Operating profit from Live Factory Profit.",
-        tone: profitTone(totals.operatingProfit),
-        href,
-      }),
+      kpi(
+        "profit",
+        complete ? "Estimated production profit" : "Profit before factory expenses",
+        totals.operatingProfit,
+        {
+          kind: "money",
+          source: "estimated",
+          note: "Operating profit from Live Factory Profit.",
+          tone: profitTone(totals.operatingProfit),
+          href,
+        }
+      ),
       kpi("margin", "Estimated margin", totals.marginPercent, {
         kind: "percent",
         source: "estimated",
@@ -42,7 +49,7 @@ export async function profitExtra(context: ReportContext): Promise<Extra> {
 }
 
 export async function breakEvenExtra(request: ReportContext): Promise<Extra> {
-  const context = spreadContext(request);
+  const context = breakEvenContext(request);
   const point = await loadBreakEven(context);
   const href = routeOf("break-even");
   const { achievementPercent, achievable, breakEvenKg } = point.result;
@@ -57,7 +64,7 @@ export async function breakEvenExtra(request: ReportContext): Promise<Extra> {
         href,
       })
     );
-  else if (achievementPercent?.lt(100))
+  else if (achievementPercent?.lt(100) && expensesConfigured(context.config))
     alerts.push(
       alert(context, {
         id: "break_even",

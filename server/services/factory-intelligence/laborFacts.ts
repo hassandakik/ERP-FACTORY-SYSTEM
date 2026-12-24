@@ -10,7 +10,7 @@ import { resultRows } from "../../lib/queryResult";
 import { sqlArray } from "../../lib/sqlArray";
 import { BALE_DAY, BALE_ELIGIBLE, UNASSIGNED } from "./baleSql";
 import { dec, ZERO } from "./decimal";
-import { type ReportContext, warn, once } from "./reportContext";
+import { partialDay, type ReportContext, warn, once } from "./reportContext";
 
 export const LABOR_DIMENSIONS = ["total", "day", "month", "person", "department"] as const;
 export type LaborDimension = (typeof LABOR_DIMENSIONS)[number];
@@ -60,6 +60,12 @@ const WEIGHT = sql.raw(
 );
 const MONTH_DAYS = sql.raw("EXTRACT(DAY FROM (date_trunc('month', d.day) + interval '1 month - 1 day'))::numeric");
 
+/** A day in progress has earned only the hours that have passed; piecework follows the output itself. */
+function dayPart(context: ReportContext, day: SQL): SQL {
+  const partial = partialDay(context);
+  return partial ? sql`(CASE WHEN ${day} = ${partial.day}::date THEN ${partial.share}::numeric ELSE 1 END)` : sql`1`;
+}
+
 /**
  * Same daily rates as payroll (workerPayAmounts): weekly pay over 7 calendar days, bi-weekly over 14,
  * daily and hourly pay on attended days, monthly pay over the days of the month. A monthly worker with
@@ -100,7 +106,7 @@ function accrualDays(context: ReportContext, through: string): SQL {
              COALESCE(w.salary_type, '') AS salary_type, ${WEIGHT}::numeric AS weight, a.status, m.worker_id IS NULL AS unmarked,
              ${MONTH_DAYS} AS month_days, w.base_salary, w.weekly_salary, w.bi_weekly_salary, w.hourly_rate,
              w.overtime_rate, w.transport_allowance, w.per_bale_rate, w.per_kg_rate, p.bales, p.kg,
-             ap.regular_minutes, ap.overtime_minutes
+             ap.regular_minutes, ap.overtime_minutes, ${dayPart(context, sql`d.day`)}::numeric AS part
         FROM factory_workers w CROSS JOIN days d
         LEFT JOIN factory_attendance a ON a.company_id = ${companyId} AND a.worker_id = w.id AND a.attendance_date = d.day
         LEFT JOIN attended_months m ON m.worker_id = w.id AND m.month = date_trunc('month', d.day)
@@ -115,14 +121,14 @@ function accrualDays(context: ReportContext, through: string): SQL {
              (CASE WHEN salary_type = 'Per Bale' THEN COALESCE(bales, 0) * per_bale_rate
                    WHEN salary_type = 'Per KG' THEN COALESCE(kg, 0) * per_kg_rate
                    WHEN frequency = 'Hourly' OR salary_type = 'Hourly'
-                     THEN hourly_rate * COALESCE(regular_minutes / 60, weight * ${minutes}::numeric / 60)
-                   WHEN frequency = 'Weekly' THEN COALESCE(NULLIF(weekly_salary, 0), base_salary) / 7
-                   WHEN frequency = 'Bi-Weekly' THEN COALESCE(NULLIF(bi_weekly_salary, 0), base_salary) / 14
-                   WHEN frequency = 'Daily' OR salary_type = 'Daily' THEN base_salary * weight
-                   ELSE base_salary * (CASE WHEN unmarked THEN 1 ELSE weight END) / month_days END) AS base,
-             COALESCE(transport_allowance, 0) * (CASE WHEN unmarked THEN 1 ELSE weight END) / month_days AS transport,
+                     THEN hourly_rate * COALESCE(regular_minutes / 60, weight * part * ${minutes}::numeric / 60)
+                   WHEN frequency = 'Weekly' THEN part * COALESCE(NULLIF(weekly_salary, 0), base_salary) / 7
+                   WHEN frequency = 'Bi-Weekly' THEN part * COALESCE(NULLIF(bi_weekly_salary, 0), base_salary) / 14
+                   WHEN frequency = 'Daily' OR salary_type = 'Daily' THEN part * base_salary * weight
+                   ELSE part * base_salary * (CASE WHEN unmarked THEN 1 ELSE weight END) / month_days END) AS base,
+             part * COALESCE(transport_allowance, 0) * (CASE WHEN unmarked THEN 1 ELSE weight END) / month_days AS transport,
              COALESCE(overtime_rate, 0) * COALESCE(overtime_minutes, 0) / 60 AS overtime,
-             COALESCE(regular_minutes / 60, weight * ${minutes}::numeric / 60) AS hours,
+             COALESCE(regular_minutes / 60, weight * part * ${minutes}::numeric / 60) AS hours,
              COALESCE(overtime_minutes, 0) / 60 AS overtime_hours, unmarked AS uncovered
         FROM worker_day
     )`;
@@ -132,6 +138,7 @@ function accrualDays(context: ReportContext, through: string): SQL {
 function payrollDays(context: ReportContext, through: string): SQL {
   const { companyId, from, config } = context;
   const minutes = scheduledMinutes(config.schedule);
+  const part = dayPart(context, sql`c.day`);
   return sql`
     chosen AS (
       SELECT DISTINCT ON (p.worker_id, d.day) p.*, d.day::date AS day, (p.period_end - p.period_start + 1)::numeric AS length
@@ -144,9 +151,9 @@ function payrollDays(context: ReportContext, through: string): SQL {
     earned AS (
       SELECT 'w' || w.id AS key, w.full_name AS label, COALESCE(NULLIF(w.department, ''), ${UNASSIGNED}) AS department,
              c.day, ${WEIGHT}::numeric AS weight,
-             (COALESCE(c.base_salary, 0) + COALESCE(c.bale_earnings, 0) + COALESCE(c.kg_earnings, 0)) / c.length AS base,
-             COALESCE(c.transport, 0) / c.length AS transport, COALESCE(c.overtime_pay, 0) / c.length AS overtime,
-             ${WEIGHT}::numeric * ${minutes}::numeric / 60 AS hours, COALESCE(c.overtime_hours, 0) / c.length AS overtime_hours,
+             (COALESCE(c.base_salary, 0) + COALESCE(c.bale_earnings, 0) + COALESCE(c.kg_earnings, 0)) * ${part} / c.length AS base,
+             COALESCE(c.transport, 0) * ${part} / c.length AS transport, COALESCE(c.overtime_pay, 0) * ${part} / c.length AS overtime,
+             ${WEIGHT}::numeric * ${part} * ${minutes}::numeric / 60 AS hours, COALESCE(c.overtime_hours, 0) * ${part} / c.length AS overtime_hours,
              false AS uncovered
         FROM chosen c JOIN factory_workers w ON w.id = c.worker_id AND w.company_id = ${companyId}
         LEFT JOIN factory_attendance a ON a.company_id = ${companyId} AND a.worker_id = w.id AND a.attendance_date = c.day
@@ -156,12 +163,13 @@ function payrollDays(context: ReportContext, through: string): SQL {
 function officeDays(context: ReportContext, through: string): SQL {
   const { companyId, from, config } = context;
   if (!config.labor.includeOfficeEmployees) return sql``;
+  const part = dayPart(context, sql`d.day`);
   return sql`
     UNION ALL
     SELECT 'e' || e.id, BTRIM(COALESCE(e.first_name, '') || ' ' || COALESCE(e.last_name, '')),
            COALESCE(NULLIF(e.department, ''), 'Office'), d.day, ${WEIGHT}::numeric,
-           COALESCE(e.monthly_salary, 0) * ${WEIGHT} / ${MONTH_DAYS}, 0, 0,
-           ${WEIGHT}::numeric * ${scheduledMinutes(config.schedule)}::numeric / 60, 0, false
+           COALESCE(e.monthly_salary, 0) * ${WEIGHT} * ${part} / ${MONTH_DAYS}, 0, 0,
+           ${WEIGHT}::numeric * ${part} * ${scheduledMinutes(config.schedule)}::numeric / 60, 0, false
       FROM employees e
       JOIN employee_attendance a ON a.employee_id = e.id AND a.company_id = ${companyId}
       CROSS JOIN LATERAL (SELECT a.attendance_date AS day) d

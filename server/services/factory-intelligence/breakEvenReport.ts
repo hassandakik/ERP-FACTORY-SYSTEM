@@ -6,9 +6,10 @@ import type { BreakEvenReport, ReportChart } from "@shared/factoryIntelligence/r
 import { type Amount, dec, minus, out, ratio, times, ZERO } from "./decimal";
 import { loadProfitModel, type ProfitModel } from "./profitModel";
 import { breakEvenKpis } from "./breakEvenKpis";
+import { breakEvenHeadline } from "./headlines";
 import { cell, col, report } from "./reportBuilder";
 import { type ReportContext, warn, withPeriod } from "./reportContext";
-import { spreadContext, unitRates, type BreakEvenModel, loadBreakEven } from "./breakEvenModel";
+import { breakEvenContext, unitRates, type BreakEvenModel, loadBreakEven } from "./breakEvenModel";
 
 const HISTORY_DAYS = 14;
 
@@ -125,7 +126,7 @@ function breakEvenCharts(point: BreakEvenModel, history: ReturnType<typeof histo
 }
 
 export async function breakEvenReport(request: ReportContext): Promise<BreakEvenReport> {
-  const context = spreadContext(request);
+  const context = breakEvenContext(request);
   const point = await loadBreakEven(context);
   if (point.result.achievable === false)
     warn(
@@ -139,6 +140,7 @@ export async function breakEvenReport(request: ReportContext): Promise<BreakEven
   const history = historyRows(historyContext, short ? await loadProfitModel(historyContext) : point.model);
   const { valuePerKg, variablePerKg, kgPerBale } = point.rates;
   const base = report(context, "break-even", {
+    headline: breakEvenHeadline(context, point),
     kpis: breakEvenKpis(context, point),
     charts: breakEvenCharts(point, history),
     tables: [

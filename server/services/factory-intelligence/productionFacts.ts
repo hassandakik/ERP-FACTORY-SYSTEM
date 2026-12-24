@@ -3,7 +3,7 @@ import type Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { resultRows } from "../../lib/queryResult";
-import { baleCte, UNASSIGNED } from "./baleSql";
+import { BALE_DAY, BALE_ELIGIBLE, UNASSIGNED, baleCte } from "./baleSql";
 import { type Amount, dec, known, ZERO, spoken } from "./decimal";
 import { type ReportContext, warn, once } from "./reportContext";
 
@@ -141,6 +141,21 @@ function noteMissing(context: ReportContext, total: ProductionFact | undefined) 
       `${total.unversionedPrices} bales were made before price history was recorded; they use the current price.`,
       "info"
     );
+}
+
+/** KG of each day with production: enough for a trend, without the breakdowns. */
+export async function loadDailyKg(
+  companyId: number,
+  from: string,
+  to: string
+): Promise<{ day: string; kg: Decimal }[]> {
+  const rows = resultRows<{ day: string; kg: string }>(
+    await db.execute(sql`
+      SELECT ${BALE_DAY}::text AS day, SUM(b.weight_kg) AS kg FROM factory_bales b
+       WHERE b.company_id = ${companyId} AND ${BALE_ELIGIBLE} AND ${BALE_DAY} BETWEEN ${from}::date AND ${to}::date
+       GROUP BY 1 HAVING SUM(b.weight_kg) > 0 ORDER BY 1`)
+  );
+  return rows.map((row) => ({ day: row.day, kg: dec(row.kg) }));
 }
 
 export function totalFact(facts: ProductionFacts): ProductionFact {
