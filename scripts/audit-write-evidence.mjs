@@ -32,7 +32,10 @@ function createsTableRow(source, table, camel) {
   return drizzle.test(source) || raw.test(source);
 }
 
-const STOCK_BALANCE_HELPER = /\b(?:adjustInventory|reverseInventoryByExactValue|restoreInventoryByExactValue)\s*\(/;
+// openInventoryBatchTx is adjustInventory for a whole document: a file that opens a
+// batch moves balances, so it must leave journal evidence like any other caller.
+export const STOCK_BALANCE_HELPER =
+  /\b(?:adjustInventory|reverseInventoryByExactValue|restoreInventoryByExactValue|openInventoryBatchTx)\s*\(/;
 const STOCK_BALANCE_HELPER_MODULES = new Set([
   "server/inventoryHelper.ts",
   "server/services/inventory/value-exact-reversal/exactValueInventory.ts",
@@ -41,6 +44,10 @@ const STOCK_BALANCE_HELPER_MODULES = new Set([
   "server/services/inventory/value-exact-reversal/valueExactReversal.ts",
   "server/services/inventory/conservedStockTransfer.ts",
   "server/services/inventory/creditNoteInventory.ts",
+  // The batched form of adjustInventory. Its callers are measured through
+  // openInventoryBatchTx above.
+  "server/services/inventory/stock-batch/inventoryBatch.ts",
+  "server/services/inventory/stock-batch/openInventoryBatch.ts",
   // The named non-movement balance operations (valuation overwrite, stock-item
   // merge and unmerge). They change rows without moving units; the overwrite
   // records inventory_valuation_overrides and merges record their merge log.
@@ -52,7 +59,8 @@ function mutatesStock(file, source) {
   return writesTable(source, "inventory", "inventory") || STOCK_BALANCE_HELPER.test(source);
 }
 
-const JOURNAL_WRITER = /\b(?:postStockMovementTx|journalStockTransferLeg|applyStockTransferInventoryTx)\b/;
+export const JOURNAL_WRITER =
+  /\b(?:postStockMovementTx|journalStockTransferLeg|applyStockTransferInventoryTx|openStockMovementBatchTx)\b/;
 
 const REQUEST_IDENTITY =
   /\b(?:clientRequestId|resolveStockDocumentRequestId|stockDocumentIdempotencyKey|postBalancedVoucherTx|insertInfrastructureVoucherTx|insertInfrastructureVoucher|withDurableFinancialOperation|resolveFinancialOperationKey|financialOperationFingerprint)\b/;

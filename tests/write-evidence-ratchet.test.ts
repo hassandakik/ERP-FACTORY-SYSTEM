@@ -9,7 +9,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { auditWriteEvidence, compareBacklog } from "../scripts/audit-write-evidence.mjs";
+import { auditWriteEvidence, compareBacklog, JOURNAL_WRITER, STOCK_BALANCE_HELPER } from "../scripts/audit-write-evidence.mjs";
 import { readRatchet } from "../scripts/lib/ratchets.mjs";
 
 const baseline = readRatchet("write-evidence-baseline") as {
@@ -230,5 +230,12 @@ describe("write evidence ratchet", () => {
   it("credits the write paths that do carry evidence", () => {
     expect(measured.journalledStockWrites).toBeGreaterThan(0);
     expect(measured.voucherWritesWithRequestIdentity).toBeGreaterThan(0);
+  });
+
+  it("measures a batched stock write, and credits only its journal batch", () => {
+    const opensBatch = "const rows = await openInventoryBatchTx(tx, { companyId, keys, createMissing: true });";
+    expect(STOCK_BALANCE_HELPER.test(opensBatch)).toBe(true);
+    expect(JOURNAL_WRITER.test(opensBatch)).toBe(false);
+    expect(JOURNAL_WRITER.test("const journal = await openStockMovementBatchTx(tx, { companyId });")).toBe(true);
   });
 });
