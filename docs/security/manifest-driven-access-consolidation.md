@@ -44,7 +44,10 @@ of every API registrar. For each `/api` request it:
    the rule does not allow, and opens
    the tenant runtime context and database scope that row-level security reads.
 4. **Runs the rule's checks** inside that scope, in this order:
-   `permissions-v2`, `privileged-maintenance` → module permission keys → the
+   the route's own session-role list (`roles.session.allow`, the same rule
+   `requireRole` applies; with several registrations, the union of their lists,
+   and none when any registration declares none) → `permissions-v2`,
+   `privileged-maintenance` → module permission keys → the
    other policies → company-role rule → remaining permission keys →
    `factory-page-access`, `admin-company-scope` → the `:companyId` URL
    parameter.
@@ -199,6 +202,10 @@ direction:
 - **Order of refusals.** All checks now run before the business boundaries and
   responder middleware that used to sit between the mounts. A request that two
   checks would refuse may receive the other refusal's code.
+- **Role refusal before record lookup.** A role the route's `requireRole`
+  refuses gets 403 `ROLE_FORBIDDEN` before any policy looks a record up, so it
+  cannot tell from a 404 or 409 whether a company, user or record exists.
+  `tests/role-before-record-lookup.test.ts` covers it.
 - **Role refusal before action key.** For an import or bulk-maintenance route
   that also had an action prerequisite, a denied role now gets
   `OPERATIONAL_ROLE_DENIED` rather than the permission-key refusal.

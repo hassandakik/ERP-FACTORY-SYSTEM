@@ -132,11 +132,12 @@ describe("account display layout PUT", () => {
       );
       const read = await manager.get(FACTORY_PATH);
       expect(read.status).toBe(403);
-      // Account Groups is an Admin page, so the first refusal is the role check.
+      // Account Groups is an Admin page: the read is refused by the factory page role,
       expect(read.body.code).toBe("FACTORY_ROLE_ACCESS_DENIED");
+      // and the write by the manifest's session-role check, before any lookup.
       const write = await manager.put(FACTORY_PATH).send({ nodes: [group] });
       expect(write.status).toBe(403);
-      expect(write.body.code).toBe("FACTORY_ROLE_ACCESS_DENIED");
+      expect(write.body.code).toBe("ROLE_FORBIDDEN");
 
       // An Accounts reader gets the order its list follows, but cannot save it.
       await w.q(

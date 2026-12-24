@@ -1,3 +1,7 @@
+import {
+  historicalPurchaseDaybookAmountSql,
+  historicalOriginalPurchaseDaybookAmountSql,
+} from "../../services/intercompany/historicalPurchaseDaybook";
 import { gcCancelledOffloadVoucherIdsSql, gcDaybookCtes } from "./goldenCoastDaybookSql";
 // Extracted from ./daybookPaginationRoutes.ts
 import { groupedLinkedOffloadDaybookRows, linkedOffloadDaybookCte } from "./linkedOffloadDaybookSql";
@@ -13,8 +17,18 @@ export function daybookBaseCtes(
   hideStockTransferAmountsParam: string,
   retailTransferCte?: string,
   retailReceiptCte?: string,
-  includeLinkedOffloads = false
+  includeLinkedOffloads = false,
+  includeHistoricalPurchases = false,
+  preferOriginalHistoricalPurchase = false
 ): string {
+  const amount = includeHistoricalPurchases
+    ? preferOriginalHistoricalPurchase
+      ? historicalOriginalPurchaseDaybookAmountSql
+      : historicalPurchaseDaybookAmountSql
+    : "v.total_amount";
+  const voucherWhere = voucherConditions.map((condition) =>
+    condition.startsWith("v.total_amount::numeric ") ? condition.replace("v.total_amount", `(${amount})`) : condition
+  );
   return `
         ${gcDaybookCtes(voucherConditions, hideStockTransferAmountsParam)},
         gc_cancelled_offload_vouchers AS (${gcCancelledOffloadVoucherIdsSql}),
@@ -82,7 +96,7 @@ export function daybookBaseCtes(
                        AND la_gcow.sub_type = 'gc_owner_withdrawal_clearing'
                    )
                     THEN v.total_amount::numeric / 2
-                  ELSE v.total_amount
+                  ELSE (${amount})
                 END,
               'currency', v.currency,
               'optional', v.optional,
@@ -94,7 +108,7 @@ export function daybookBaseCtes(
               'createdAt', v.created_at
             ) AS payload
           FROM vouchers v
-          WHERE ${voucherConditions.join(" AND ")}
+          WHERE ${voucherWhere.join(" AND ")}
             AND NOT EXISTS (SELECT 1 FROM gc_sources s WHERE s.voucher_id = v.id AND s.company_id = v.company_id)
             AND NOT EXISTS (SELECT 1 FROM gc_cancelled_offload_vouchers cv
               WHERE cv.company_id = v.company_id AND v.id IN (cv.original_voucher_id, cv.reversal_voucher_id))

@@ -96,12 +96,22 @@ describe("QZ SHA256-to-RSA signature flow", () => {
     expect(qz.configs.create).toHaveBeenNthCalledWith(
       1,
       "HP",
-      expect.objectContaining({ size: { width: 210, height: 297 }, scaleContent: true, rasterize: false, orientation: "portrait" })
+      expect.objectContaining({
+        size: { width: 210, height: 297 },
+        scaleContent: true,
+        rasterize: false,
+        orientation: "portrait",
+      })
     );
     expect(qz.configs.create).toHaveBeenNthCalledWith(
       2,
       "Zebra",
-      expect.objectContaining({ size: { width: 76.2, height: 50.038 }, scaleContent: true, rasterize: false, orientation: "portrait" })
+      expect.objectContaining({
+        size: { width: 76.2, height: 50.038 },
+        scaleContent: true,
+        rasterize: false,
+        orientation: "portrait",
+      })
     );
     expect(qz.print).toHaveBeenCalledTimes(2);
     expect(signed.length).toBeGreaterThanOrEqual(3);
@@ -128,31 +138,45 @@ describe("QZ SHA256-to-RSA signature flow", () => {
   it("overlaps signed paper and sticker submissions without losing either authorization", async () => {
     const { qz, signed } = fakeQz();
     Object.assign(window, { qz });
-    const originalPrint = qz.print.getMockImplementation()!;
+    const originalPrint = qz.print.getMockImplementation();
+    if (!originalPrint) throw new Error("expected the fake QZ print implementation");
     let releasePaper!: () => void;
-    qz.print.mockImplementationOnce(async (config, data) => {
-      await new Promise<void>(resolve => { releasePaper = resolve; });
-      await originalPrint(config, data);
-    }).mockImplementationOnce(async (config, data) => {
-      await originalPrint(config, data);
-      throw new Error("sticker failed after submission");
-    });
+    qz.print
+      .mockImplementationOnce(async (config, data) => {
+        await new Promise<void>((resolve) => {
+          releasePaper = resolve;
+        });
+        await originalPrint(config, data);
+      })
+      .mockImplementationOnce(async (config, data) => {
+        await originalPrint(config, data);
+        throw new Error("sticker failed after submission");
+      });
     let finished = false;
     const running = printLabelPdfs([
       { printer: "HP", format: "A4", pdf: "JVBERi0=" },
       { printer: "Zebra", format: "sticker", pdf: "JVBERi0y" },
-    ]).then(result => { finished = true; return result; });
+    ]).then((result) => {
+      finished = true;
+      return result;
+    });
     await vi.waitFor(() => expect(qz.print).toHaveBeenCalledTimes(2));
     await vi.waitFor(() => expect(signed).toHaveLength(1));
     expect(finished).toBe(false);
     releasePaper();
     const result = await running;
-    expect(result.map(item => item.status)).toEqual(["fulfilled", "rejected"]);
+    expect(result.map((item) => item.status)).toEqual(["fulfilled", "rejected"]);
     expect(signed).toHaveLength(2);
     for (const { digest, signature } of signed)
-      expect(await webcrypto.subtle.verify("RSASSA-PKCS1-v1_5", verifyKey, Buffer.from(signature, "base64"), Buffer.from(digest))).toBe(true);
+      expect(
+        await webcrypto.subtle.verify(
+          "RSASSA-PKCS1-v1_5",
+          verifyKey,
+          Buffer.from(signature, "base64"),
+          Buffer.from(digest)
+        )
+      ).toBe(true);
   });
-
 });
 
 describe("QZ label printing refusals", () => {
@@ -221,11 +245,11 @@ describe("same-origin QZ library loading", () => {
       expect(requested[0].isConnected).toBe(false);
       await expect(printing.listPrinters()).resolves.toEqual(["HP", "Zebra"]);
       expect(requested).toHaveLength(2);
-      expect(requested.every(script => script.getAttribute("src") === "/vendor/qz-tray/2.2.5/qz-tray.js")).toBe(true);
+      expect(requested.every((script) => script.getAttribute("src") === "/vendor/qz-tray/2.2.5/qz-tray.js")).toBe(true);
       expect(qz.websocket.connect).toHaveBeenCalledTimes(1);
     } finally {
       spy.mockRestore();
-      requested.forEach(script => script.remove());
+      requested.forEach((script) => script.remove());
     }
   });
 });
@@ -236,7 +260,10 @@ describe("early signed QZ discovery", () => {
     setAssignedPrinter("paper", "HP");
     setAssignedPrinter("sticker", "Zebra");
   });
-  afterEach(() => { setLabelBannerCompanyScope(null, 2, false); setPrintMode("BROWSER"); });
+  afterEach(() => {
+    setLabelBannerCompanyScope(null, 2, false);
+    setPrintMode("BROWSER");
+  });
   it("preloads only the SDK, then shares the explicit print-intent discovery", async () => {
     const { qz, signed } = fakeQz();
     Object.assign(window, { qz });
@@ -244,9 +271,12 @@ describe("early signed QZ discovery", () => {
     expect(qz.websocket.connect).not.toHaveBeenCalled();
     expect(qz.printers.find).not.toHaveBeenCalled();
     let release!: () => void;
-    const find = qz.printers.find.getMockImplementation()!;
+    const find = qz.printers.find.getMockImplementation();
+    if (!find) throw new Error("expected the fake QZ printer discovery");
     qz.printers.find.mockImplementationOnce(async () => {
-      await new Promise<void>(resolve => { release = resolve; });
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
       return find();
     });
     warmDualPrinterConnection();

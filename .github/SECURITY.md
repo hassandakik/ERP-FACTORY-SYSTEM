@@ -16,6 +16,8 @@ For a suspected vulnerability:
 
 Please allow the maintainer to validate and remediate the issue before public disclosure.
 
+The full policy, with response targets, scope and safe harbor, is in [docs/security/vulnerability-disclosure-policy.md](../docs/security/vulnerability-disclosure-policy.md). The production site publishes the same contact at `/.well-known/security.txt`.
+
 ## Security expectations for changes
 
 Changes should preserve the repository's existing security gates and must not bypass or weaken required checks. In particular:

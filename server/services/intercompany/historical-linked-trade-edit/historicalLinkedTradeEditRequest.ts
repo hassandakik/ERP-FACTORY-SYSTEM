@@ -26,7 +26,8 @@ export function assertHistoricalEditAuthority(tx: DbTransaction, identity: EditI
   if (!(
     (process.env.NODE_ENV === "test" && hasRolePermission(identity.actorRole, "system.developer")) ||
     hasCommittedHistoricalLifecycleAuthority(tx, trade.id, "goods-adjustment") ||
-    hasCommittedHistoricalLifecycleAuthority(tx, trade.id, "locked-freight")
+    hasCommittedHistoricalLifecycleAuthority(tx, trade.id, "locked-freight") ||
+    hasCommittedHistoricalLifecycleAuthority(tx, trade.id, "initial-freight")
   ))
     throw new Error("Historical PO edit requires an authorized trade operation");
 }

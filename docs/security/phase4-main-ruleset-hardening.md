@@ -1,5 +1,9 @@
 # Phase 4 — main ruleset hardening (administrator action required)
 
+> **Update 2026-12-23:** the live ruleset now requires no status checks and has
+> no force-push rule. The drafted fix, which also keeps release recovery
+> working, is in [main-ruleset-require-ci.md](main-ruleset-require-ci.md).
+
 Repository: `Hassan-Merhi/ERP-FACTORY-SYSTEM`
 
 Live ruleset: [Protect main](https://github.com/Hassan-Merhi/ERP-FACTORY-SYSTEM/rules/24630833), ID `24630833`.
