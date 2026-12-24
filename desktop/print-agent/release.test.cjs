@@ -46,3 +46,24 @@ test('test install and signed channel use separate names and no private material
   assert.equal(release.extraMetadata.publisherKey, fs.readFileSync(process.env.HMD_PUBLIC_KEY, 'utf8'));
   assert.doesNotMatch(JSON.stringify(release), /PRIVATE KEY|private.pem|sign-release/);
 });
+
+test('publishing checks trust, immutable installer bytes and manifest order', t => {
+  const {publish} = require('./publish.cjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hmd-channel-'));
+  t.after(() => fs.rmSync(dir, {recursive:true,force:true}));
+  const live = path.join(dir,'served'), keys = path.join(dir,'keys');
+  fs.mkdirSync(live);
+  initKeys(keys);
+  const key = path.join(keys,'public.pem');
+  const bytes = Buffer.from('MZfixture');
+  const m = sign(bytes,fs.readFileSync(path.join(keys,'private.pem')),fs.readFileSync(key));
+  const file = path.join(dir,path.basename(m.url));
+  fs.writeFileSync(path.join(dir,'manifest.json'),JSON.stringify(m));
+  fs.writeFileSync(file,'changed');
+  assert.throws(()=>publish(dir,live,key),/mismatch/);
+  assert.deepEqual(fs.readdirSync(live),[]);
+  fs.writeFileSync(file,bytes);
+  assert.equal(publish(dir,live,key),VERSION);
+  assert.equal(fs.readdirSync(live).length,2);
+  assert.throws(()=>publish(dir,live,key),/newer/);
+});

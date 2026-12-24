@@ -5,7 +5,7 @@ const {spawn}=require('node:child_process');
 const {VERSION}=require('./service.cjs');
 const ROOT='https://hmdinternationalgroup.com/downloads/hmd-print-agent/';
 const semver=/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
-const newer=(a,b)=>{if(!semver.test(a)||!semver.test(b))return false;const aa=a.split('.').map(Number),bb=b.split('.').map(Number);for(let i=0;i<3;i++)if(aa[i]!==bb[i])return aa[i]>bb[i];return false;};
+const newer=(a,b)=>{if(!semver.test(a)||!semver.test(b)||![...a.split('.'),...b.split('.')].every(n=>Number.isSafeInteger(Number(n))))return false;const aa=a.split('.').map(Number),bb=b.split('.').map(Number);for(let i=0;i<3;i++)if(aa[i]!==bb[i])return aa[i]>bb[i];return false;};
 const canonical=m=>[m.version,m.url,m.sha256].join('\n')+'\n';
 function verifyManifest(m,key,version=VERSION){
   if(!m||typeof m.version!=='string'||!newer(m.version,version)||m.url!==ROOT+'HMD-Print-Agent-'+m.version+'.exe'||typeof m.sha256!=='string'||!/^[a-f0-9]{64}$/.test(m.sha256)||typeof m.signature!=='string')throw Error('Invalid update manifest.');

@@ -11,7 +11,7 @@ module.exports = {
   productName: 'HMD Print Agent',
   directories: { output: release ? 'dist-print-agent' : 'dist-print-agent-test' },
   toolsets: { wine: '1.0.1', winCodeSign: '1.1.0' },
-  files: ['main','service','print','updates'].map(name => 'print-agent/' + name + '.cjs'),
+  files: ['main','service','print','updates'].map(name => 'print-agent/' + name + '.cjs').concat(['print-agent/setup.html','print-agent/samples/*.png']),
   extraMetadata: { publisherKey, main: 'print-agent/main.cjs', name: 'hmd-print-agent', version: VERSION, description: 'HMD workstation print agent' },
   forceCodeSigning: release && process.env.HMD_REQUIRE_AUTHENTICODE === '1',
   win: {

@@ -20,7 +20,7 @@ async function fixture(t){
   async function req(route,method='GET',data,origin=ORIGIN,auth=token){
     const r=await fetch(local()+route,{method,headers:{Origin:origin,...(data?{'Content-Type':'application/json'}:{}),...(auth?{Authorization:'Bearer '+auth}:{})},...(data?{body:JSON.stringify(data)}:{})});return {status:r.status,body:await r.json()};
   }
-  async function code(){const page=await (await fetch(local()+'/setup')).text();const csrf=/csrf:"([a-f0-9]+)"/.exec(page)[1];return (await req('/setup','POST',{action:'code',csrf},local())).body.code;}
+  async function code(){const page=await (await fetch(local()+'/setup')).text();const csrf=/csrf:\s*"([a-f0-9]+)"/.exec(page)[1];return (await req('/setup','POST',{action:'code',csrf},local())).body.code;}
   async function pair(){token=(await req('/v1/pair','POST',{code:await code()})).body.token;assert.match(token,/^[a-f0-9]{64}$/);return token;}
   async function configure(){await pair();assert.equal((await req('/v1/settings','PUT',{paper:'HP',sticker:'Zebra'})).status,200);}
   async function restart(){await service.close();service=createService({file,backend,port:0,now:()=>clock});port=await service.listen();}
@@ -84,4 +84,32 @@ test('startup recovery never replays queued or in-flight jobs',async t=>{
   await f.req('/v1/jobs','POST',j1);await f.req('/v1/jobs','POST',j2);
   const state=JSON.parse(await fs.readFile(f.file,'utf8'));state.jobs[j1.id].state='queued';state.jobs[j2.id].state='submitting';await fs.writeFile(f.file,JSON.stringify(state));
   await f.restart();assert.equal((await f.req('/v1/jobs/'+j1.id)).body.state,'rejected');assert.equal((await f.req('/v1/jobs/'+j2.id)).body.state,'uncertain');
+});
+
+test('local diagnostic actions require same-origin setup and cannot inject pages or replay a job',async t=>{
+  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'hmd-pilot-'));
+  const calls=[];
+  const service=createService({file:path.join(dir,'state.json'),port:0,backend:{
+    printers:async()=>[{name:'HP'},{name:'Zebra'}],
+    print:async(job,start)=>{start();calls.push(job);}
+  }});
+  const local='http://127.0.0.1:'+await service.listen();
+  t.after(async()=>{await service.close();await fs.rm(dir,{recursive:true,force:true});});
+  const url=local+'/setup';
+  const html=await (await fetch(url)).text();
+  const csrf=/csrf:\s*"([a-f0-9]+)"/.exec(html)[1];
+  const post=(data,origin=local)=>fetch(url,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({csrf,...data})});
+  const job={action:'sample',paper:'HP',sticker:'Zebra',format:'A4',id:crypto.randomUUID(),pages:['invalid']};
+  assert.equal((await post(job,ORIGIN)).status,403);
+  assert.equal((await post({...job,csrf:'invalid'})).status,403);
+  assert.equal((await post({...job,format:'../A4'})).status,400);
+  assert.equal((await post({...job,paper:'Zebra'})).status,400);
+  assert.equal((await post(job)).status,200);
+  assert.equal((await post(job)).status,200);
+  for(const format of ['A5','sticker'])assert.equal((await post({...job,format,id:crypto.randomUUID()})).status,200);
+  assert.deepEqual(calls.map(j=>[j.printer,j.pages.length]),[['HP',1],['HP',2],['Zebra',1]]);
+  for(const j of calls)validatePages(j.format,j.pages);
+  assert.equal(service.beginUpdate(),true);
+  assert.equal((await post({...job,id:crypto.randomUUID()})).status,503);
+  assert.equal(calls.length,3);
 });

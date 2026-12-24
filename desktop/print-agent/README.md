@@ -17,11 +17,26 @@ npm run test:print-agent
 npm run build:print-agent
 ```
 
-The free test installer is `desktop/dist-print-agent-test/HMD-Print-Agent-TEST-1.0.0.exe`.
+The free test installer is `desktop/dist-print-agent-test/HMD-Print-Agent-TEST-1.0.1.exe`.
 Windows may show an unknown publisher. Follow your Windows security policy.
 The test build has no publisher key and never downloads updates. Install a
 keyed build manually to join the update channel. Both use the same workstation
 identity, so install only one at a time. No CI or publishing is required.
+
+### Local test before ERP deployment
+
+On the printer PC, launch the installed agent and open http://127.0.0.1:17843/setup.
+Choose two distinct printers and print A4 and sticker samples. Use A5 only when
+the A5 stock is loaded. A5 prints two pages, the second has no barcode.
+These fixed 300 DPI samples were rendered with the branch's branded label
+renderer and synthetic artwork. The reference HMDTEST01 is for the local
+barcode field only. No live ERP or Priority Scan entries are required.
+Compare the priority letter D, check artwork, measure the media and scan both
+labels separately. Save the report before refreshing the page. It includes
+printer names and spooler responses. It cannot prove physical print quality.
+No setup printer selections are applied to ERP.
+
+### ERP acceptance on a test deployment
 
 1. Install the Windows drivers for the A4/A5 printer and the sticker printer.
    Set the appropriate paper/media size and color capability in the driver.
@@ -95,6 +110,12 @@ Deploy the branch's server code before enabling the channel. Set
 HMD_PRINT_AGENT_RELEASE_DIR to the absolute path of a dedicated persistent
 release folder readable by the server. Copy only the versioned EXE from
 dist-print-agent, verify its hash, then atomically replace manifest.json last.
+To verify the manifest and promote both files on a mounted folder, run
+`npm run publish:print-agent -- dist-print-agent MOUNTED_FOLDER TRUSTED_PUBLIC_PEM`
+from desktop. Supply a separately trusted public key. The command checks
+both signature and SHA-256, rejects stale versions, stages in the destination,
+then renames the manifest last. After an interrupted publish, inspect the
+.publishing directory and ensure no publisher is active before clearing it.
 Keep prior installers available and never overwrite an existing version.
 The public path is https://hmdinternationalgroup.com/downloads/hmd-print-agent/
 and must support direct HTTPS GET without redirects or a login. No release

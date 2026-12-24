@@ -22,7 +22,8 @@
     "build:print-agent": "electron-builder --config print-agent/electron-builder.config.cjs --win --x64 --publish never",
     "test:print-agent": "node --test print-agent/*.test.cjs",
     "keys:print-agent": "node print-agent/sign-release.cjs init",
-    "release:print-agent": "node print-agent/sign-release.cjs release"
+    "release:print-agent": "node print-agent/sign-release.cjs release",
+    "publish:print-agent": "node print-agent/publish.cjs"
   },
   "dependencies": {},
   "devDependencies": {
