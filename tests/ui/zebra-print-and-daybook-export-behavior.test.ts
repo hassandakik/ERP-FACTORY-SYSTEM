@@ -21,8 +21,17 @@ import {
 import { buildDetailedDaybookRows } from "@/lib/daybook-export";
 
 type Qz = {
-  security: { setCertificatePromise: ReturnType<typeof vi.fn>; setSignaturePromise: ReturnType<typeof vi.fn> };
-  websocket: { isActive: ReturnType<typeof vi.fn>; connect: ReturnType<typeof vi.fn> };
+  api: { setSha256Type: ReturnType<typeof vi.fn> };
+  security: {
+    setCertificatePromise: ReturnType<typeof vi.fn>;
+    setSignatureAlgorithm: ReturnType<typeof vi.fn>;
+    setSignaturePromise: ReturnType<typeof vi.fn>;
+  };
+  websocket: {
+    isActive: ReturnType<typeof vi.fn>;
+    connect: ReturnType<typeof vi.fn>;
+    disconnect: ReturnType<typeof vi.fn>;
+  };
   printers: { find: ReturnType<typeof vi.fn> };
   configs: { create: ReturnType<typeof vi.fn> };
   print: ReturnType<typeof vi.fn>;
@@ -31,8 +40,14 @@ type QzWindow = Window & { qz?: Qz };
 
 function fakeQz(active = true): Qz {
   return {
-    security: { setCertificatePromise: vi.fn(), setSignaturePromise: vi.fn() },
-    websocket: { isActive: vi.fn(() => active), connect: vi.fn(async () => undefined) },
+    // QZ 2.2 setup hooks, which the unsigned (legacy ZPL) connection also installs.
+    api: { setSha256Type: vi.fn() },
+    security: { setCertificatePromise: vi.fn(), setSignatureAlgorithm: vi.fn(), setSignaturePromise: vi.fn() },
+    websocket: {
+      isActive: vi.fn(() => active),
+      connect: vi.fn(async () => undefined),
+      disconnect: vi.fn(async () => undefined),
+    },
     printers: { find: vi.fn(async () => ["ZD420", "Office"]) },
     configs: { create: vi.fn((printer: string) => ({ printer })) },
     print: vi.fn(async () => undefined),
@@ -85,7 +100,7 @@ describe("QZ Tray printing", () => {
 
     await expect(listPrinters()).resolves.toEqual(["ZD420", "Office"]);
     expect(document.head.querySelector("script")?.getAttribute("src")).toBe(
-      "https://cdn.jsdelivr.net/npm/qz-tray@2/qz-tray.min.js"
+      "https://cdn.jsdelivr.net/npm/qz-tray@2.2.5/qz-tray.min.js"
     );
     expect(qz.security.setCertificatePromise).toHaveBeenCalledTimes(1);
     expect(await qz.security.setSignaturePromise.mock.calls[0][0]()).toBe("");
@@ -95,12 +110,15 @@ describe("QZ Tray printing", () => {
   });
 
   it.each([
-    ["the script cannot load", "error" as const, "Failed to load QZ Tray script"],
+    ["the script cannot load", "error" as const, "QZ Tray library failed to load"],
     ["the library is missing after loading", "empty" as const, "QZ Tray library failed to load"],
   ])("fails clearly when %s", async (_label, outcome, message) => {
+    // The library loads once per page; start from a page that has not loaded it.
+    vi.resetModules();
+    const fresh = await import("@/lib/zebraPrint");
     onScript(outcome);
 
-    await expect(listPrinters()).rejects.toThrow(message);
+    await expect(fresh.listPrinters()).rejects.toThrow(message);
   });
 
   it("connects a closed socket, and explains a connection failure", async () => {
@@ -111,7 +129,9 @@ describe("QZ Tray printing", () => {
     expect(qz.websocket.connect).toHaveBeenCalledTimes(1);
 
     qz.websocket.connect.mockRejectedValueOnce(new Error("refused"));
-    await expect(listPrinters()).rejects.toThrow(/Make sure QZ Tray is installed and running.*Error: refused/);
+    await expect(listPrinters()).rejects.toThrow(
+      /Cannot connect to QZ Tray\. Check that QZ Tray is installed, running and trusted on this PC\. refused/
+    );
   });
 
   it("prints raw ZPL to the given or saved printer", async () => {
