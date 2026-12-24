@@ -1,137 +1,47 @@
-/** Live Factory Profit: totals, how they differ from the Overview's Production Profit, and breakdowns. */
-import type { IntelligenceReport, ReportChart, ReportKpi, ReportRow } from "@shared/factoryIntelligence/report";
-import { addDays } from "@shared/factoryIntelligence/calendar";
-import { type Amount, dec, ratio } from "./decimal";
-import { loadOverviewProfit, loadProfitModel } from "./profitModel";
-import { kpi, profitTone, report } from "./reportBuilder";
-import { profitHeadline } from "./headlines";
-import { previousContext, type ReportContext, withPeriod } from "./reportContext";
-import { costTable, overviewTable, materialTable, breakdownTable, supplierFacts, trendRows } from "./profitTables";
+/** Live Factory Profit uses the material inside finished bales. */
+import type { IntelligenceReport, ReportKpi, ReportRow } from "@shared/factoryIntelligence/report";
+import { dec, minus, ratio } from "./decimal";
+import { loadProfitModel } from "./profitModel";
+import { cell, kpi, profitTone, report } from "./reportBuilder";
+import { previousContext, type ReportContext } from "./reportContext";
+import { materialTable, breakdownTable, supplierFacts } from "./profitTables";
 
 export const TREND_DAYS = 14;
-type DaySpec = Parameters<typeof breakdownTable>[2];
 type Totals = Awaited<ReturnType<typeof loadProfitModel>>["totals"];
-type Overview = Awaited<ReturnType<typeof loadOverviewProfit>>;
 
-function unitKpis(totals: Totals): ReportKpi[] {
-  const perKg = (value: Amount) => ratio(value, totals.kg);
-  const bales = dec(totals.bales);
-  return [
-    kpi("cost_kg", "Cost per KG", perKg(totals.totalCost), {
-      kind: "rate",
-      source: "estimated",
-      note: "Total cost ÷ finished KG.",
-      table: "costs",
-    }),
-    kpi("profit_kg", "Profit per KG", perKg(totals.operatingProfit), {
-      kind: "rate",
-      source: "estimated",
-      note: "Operating profit ÷ finished KG.",
-      table: "item",
-    }),
-    kpi("cost_bale", "Cost per bale", ratio(totals.totalCost, bales), {
-      kind: "money",
-      source: "estimated",
-      note: "Total cost ÷ bales.",
-      table: "costs",
-    }),
-    kpi("profit_bale", "Profit per bale", ratio(totals.operatingProfit, bales), {
-      kind: "money",
-      source: "estimated",
-      note: "Operating profit ÷ bales.",
-      table: "item",
-    }),
-  ];
+function figures(totals: Totals) {
+  const value = cell(totals.value, "money");
+  const material = cell(totals.materialCost, "money");
+  const profit = minus(value === null ? null : dec(value), material === null ? null : dec(material));
+  return { value, material, profit, rate: ratio(profit, totals.kg) };
 }
 
-function profitKpis(totals: Totals, previous: Totals | null, overview: Overview): ReportKpi[] {
+function profitKpis(totals: Totals, previous: Totals | null): ReportKpi[] {
+  const current = figures(totals);
+  const prior = previous && figures(previous);
+  const recorded = { source: "recorded", table: "item" } as const;
+  const estimated = { source: "estimated", table: "item" } as const;
   return [
-    kpi("value", "Production value", totals.value, {
-      kind: "money",
-      source: "estimated",
-      note: "Finished bales × the configured price.",
-      previous: previous?.value,
-      table: "item",
+    kpi("bales", "Bales", totals.bales, {
+      ...recorded, kind: "bales", note: "Finished bales.", previous: previous?.bales,
     }),
-    kpi("cost", "Total production cost", totals.totalCost, {
-      kind: "money",
-      source: "estimated",
-      note: "Material, waste, labor and expenses.",
-      previous: previous?.totalCost,
-      table: "costs",
+    kpi("kg", "KG", totals.kg, {
+      ...recorded, kind: "kg", note: "Weight of finished bales.", previous: previous?.kg,
     }),
-    kpi("gross", "Gross production profit", totals.grossProfit, {
-      kind: "money",
-      source: "estimated",
-      note: "Value less direct costs.",
-      previous: previous?.grossProfit,
-      tone: profitTone(totals.grossProfit),
-      table: "costs",
+    kpi("value", "Value", current.value, {
+      ...estimated, kind: "money", note: "Finished bales at the selected prices.", previous: prior?.value,
     }),
-    kpi("operating", "Operating profit", totals.operatingProfit, {
-      kind: "money",
-      source: "estimated",
-      note: "Gross profit less indirect costs. Not the realized accounting profit.",
-      previous: previous?.operatingProfit,
-      tone: profitTone(totals.operatingProfit),
-      table: "overview",
+    kpi("material", "Material", current.material, {
+      ...recorded, kind: "money", note: "Material in finished bales.", previous: prior?.material,
     }),
-    kpi("margin", "Operating margin", totals.marginPercent, {
-      kind: "percent",
-      source: "estimated",
-      note: "Operating profit ÷ production value.",
-      previous: previous?.marginPercent,
-      tone: profitTone(totals.marginPercent),
+    kpi("profit", "Profit", current.profit, {
+      ...estimated, kind: "money", note: "Value minus Material.", previous: prior?.profit,
+      tone: profitTone(current.profit),
     }),
-    kpi("kg", "Finished KG", totals.kg, {
-      kind: "kg",
-      source: "recorded",
-      note: "Weight of the bales produced.",
-      previous: previous?.kg,
-      table: "item",
+    kpi("profit_kg", "Profit / KG", current.rate, {
+      ...estimated, kind: "rate", note: "Profit divided by finished KG.", previous: prior?.rate,
+      tone: profitTone(current.rate),
     }),
-    ...unitKpis(totals),
-    kpi("overview_profit", "Production Profit (Overview)", overview.profit, {
-      kind: "money",
-      source: "recorded",
-      note: "The existing Overview figure: value less material only.",
-      table: "overview",
-    }),
-  ];
-}
-
-/** One day is a single point, so its charts show the two weeks that lead to it. */
-async function recentRows(context: ReportContext, spec: DaySpec): Promise<ReportRow[]> {
-  const recent = withPeriod(context, addDays(context.to, 1 - TREND_DAYS), context.to);
-  const wide = await loadProfitModel(recent);
-  return breakdownTable(recent, wide, { ...spec, facts: wide.facts.day }).rows;
-}
-
-async function profitCharts(context: ReportContext, spec: DaySpec, days: ReportRow[]): Promise<ReportChart[]> {
-  const single = context.from === context.to;
-  const trend = single ? await recentRows(context, spec) : days;
-  return [
-    {
-      id: "trend",
-      title: single ? `Value and cost, last ${TREND_DAYS} days` : "Value and cost",
-      type: "line",
-      kind: "money",
-      labelKey: "label",
-      series: [
-        { key: "value", label: "Value" },
-        { key: "cost", label: "Cost" },
-      ],
-      rows: trendRows(context, trend, ["value", "cost"]),
-    },
-    {
-      id: "profit",
-      title: single ? `Operating profit, last ${TREND_DAYS} days` : "Operating profit",
-      type: "bar",
-      kind: "money",
-      labelKey: "label",
-      series: [{ key: "profit", label: "Profit" }],
-      rows: trendRows(context, trend, ["profit"]),
-    },
   ];
 }
 
@@ -139,7 +49,10 @@ export async function liveProfitReport(context: ReportContext): Promise<Intellig
   const before = previousContext(context);
   const model = await loadProfitModel(context);
   const previous = context.allTime ? null : (await loadProfitModel(before)).totals;
-  const overview = await loadOverviewProfit(context, model);
+  const kpis = profitKpis(model.totals, previous);
+  // Use the period figures before rounding individual rows to cents.
+  const total: ReportRow = { label: "Total" };
+  for (const entry of kpis) total[entry.id] = entry.value;
   const suppliers = await supplierFacts(context.companyId, model.facts.batch);
   const { facts } = model;
   const daySpec = {
@@ -158,16 +71,13 @@ export async function liveProfitReport(context: ReportContext): Promise<Intellig
   ) => breakdownTable(context, model, { id, title, first, facts: facts[id], detail: id });
   return report(context, "live-profit", {
     previous: context.allTime ? undefined : before,
-    headline: profitHeadline(context, model.totals, previous ? { totals: previous, period: before } : null),
-    kpis: profitKpis(model.totals, previous, overview),
-    charts: await profitCharts(context, daySpec, day.rows),
+    kpis,
+    charts: [],
     tables: [
-      costTable(model),
-      overviewTable(model, overview),
       materialTable(model),
       day,
-      table("item", "By item", "Item"),
-      table("category", "By category", "Category"),
+      { ...table("item", "By item", "Item"), total },
+      { ...table("category", "By category", "Category"), total },
       table("grade", "By grade", "Grade"),
       table("batch", "By mix batch", "Mix batch"),
       breakdownTable(context, model, {
