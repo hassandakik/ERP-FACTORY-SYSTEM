@@ -12,6 +12,25 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { LoadingSummaryResponse } from "./types";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 
+class LoadingSummaryError extends Error {
+  constructor(
+    message: string,
+    readonly status: number
+  ) {
+    super(message);
+  }
+}
+
+async function readLoadingSummary(url: string): Promise<LoadingSummaryResponse> {
+  const res = await fetch(url, { credentials: "include" });
+  if (!res.ok) throw new LoadingSummaryError((await res.json()).message, res.status);
+  return res.json();
+}
+
+/** One retry for a dropped or failed read. A missing invoice stays missing, so it is reported at once. */
+const retryLoadingSummary = (failures: number, error: Error) =>
+  failures < 1 && !(error instanceof LoadingSummaryError && error.status === 404);
+
 export function useFactoryInvoiceLoadingScanData() {
   const [, navigate] = useLocation();
   const [, params] = useRoute("/factory/invoices/:id/loading-scan");
@@ -78,34 +97,32 @@ export function useFactoryInvoiceLoadingScanData() {
   const [baleRefLine, setBaleRefLine] = useState<{ code: string; name: string } | null>(null);
   const [viewSessionId, setViewSessionId] = useState<number | null>(null);
 
-  const summaryKey = [`/api/factory/invoices/${invoiceId}/loading-summary`, activeSessionId];
+  const summaryUrl = `/api/factory/invoices/${invoiceId}/loading-summary`;
   const {
     data: summary,
+    dataUpdatedAt,
     isLoading,
     isError,
     error,
   } = useQuery<LoadingSummaryResponse>({
-    queryKey: summaryKey,
-    queryFn: async () => {
-      const url = activeSessionId
-        ? `/api/factory/invoices/${invoiceId}/loading-summary?sessionId=${activeSessionId}`
-        : `/api/factory/invoices/${invoiceId}/loading-summary`;
-      const res = await fetch(url, { credentials: "include" });
-      if (!res.ok) throw new Error((await res.json()).message);
-      return res.json();
-    },
+    queryKey: [summaryUrl, activeSessionId],
+    queryFn: () => readLoadingSummary(`${summaryUrl}?sessionId=${activeSessionId ?? "open"}`),
     enabled: !!invoiceId,
     refetchInterval: visibleTabInterval(10_000),
-    retry: 1,
+    retry: retryLoadingSummary,
   });
 
   useEffect(() => {
     if (!summary || activeSessionId) return;
     const openSession = summary.sessions.find((s) => s.status === "OPEN");
     if (openSession) {
+      const sessionKey = [summaryUrl, openSession.id];
+      // This answer already details the open session, so resuming it needs no second request.
+      if (summary.currentSessionId === openSession.id && !queryClient.getQueryData(sessionKey))
+        queryClient.setQueryData(sessionKey, summary, { updatedAt: dataUpdatedAt });
       setActiveSessionId(openSession.id);
     }
-  }, [activeSessionId, summary]);
+  }, [activeSessionId, dataUpdatedAt, summary, summaryUrl]);
 
   useEffect(() => {
     if (activeSessionId && scanRef.current) {

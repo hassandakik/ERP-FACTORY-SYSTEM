@@ -5,6 +5,7 @@ import { apiRequest } from "@/lib/queryClient";
 import type { useToast } from "@/hooks/use-toast";
 import { groupBySupplier } from "./helpers";
 import type { EnrichedContainerApi } from "./types";
+import { getAppDate } from "@/lib/queryClientGetAppDate";
 
 export const shopOf = (r: EnrichedContainerApi) => r.shopName ?? r.companyName ?? "Unknown";
 
@@ -144,7 +145,7 @@ export async function sendTruckReportToWhatsApp(
   try {
     const sourceCanvas = await captureReport(printRef.current);
 
-    const today = new Date().toISOString().substring(0, 10);
+    const today = getAppDate();
     const fileName = `TruckLocation_${today}.jpg`;
     const imageBase64 = encodeReportImage(sourceCanvas, fileName);
 

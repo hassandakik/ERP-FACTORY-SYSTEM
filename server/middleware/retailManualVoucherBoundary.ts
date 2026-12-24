@@ -1,3 +1,4 @@
+import { parseId } from "../lib/parseId";
 import type { Express, NextFunction, Request, Response } from "express";
 import { and, eq, inArray } from "drizzle-orm";
 import { companies, voucherEntries, vouchers } from "@shared/schema";
@@ -54,11 +55,6 @@ export function isRetailManualVoucherTypeBlocked(type: unknown): boolean {
   );
 }
 
-function positiveId(value: unknown): number | null {
-  const id = typeof value === "string" && /^\d+$/.test(value.trim()) ? Number(value) : value;
-  return typeof id === "number" && Number.isSafeInteger(id) && id > 0 ? id : null;
-}
-
 async function voucherTypesById(companyId: number, ids: number[]): Promise<string[]> {
   if (!ids.length) return [];
   const rows = await db
@@ -75,14 +71,14 @@ async function targetedVoucherTypes(req: Request, path: string, companyId: numbe
 
   if (/^\/api\/vouchers\/bulk-delete\/?$/i.test(path)) {
     const raw: unknown[] = Array.isArray(req.body?.voucherIds) ? req.body.voucherIds : [];
-    const ids = raw.map(positiveId).filter((id): id is number => id !== null);
+    const ids = raw.map(parseId).filter((id): id is number => id !== null);
     return voucherTypesById(companyId, ids);
   }
 
   // Admin bulk reclassification moves existing lines to another ledger account.
   if (/^\/api\/voucher-entries\/transfer-account\/?$/i.test(path)) {
     const raw: unknown[] = Array.isArray(req.body?.entryIds) ? req.body.entryIds : [];
-    const ids = raw.map(positiveId).filter((id): id is number => id !== null);
+    const ids = raw.map(parseId).filter((id): id is number => id !== null);
     if (!ids.length) return [];
     const rows = await db
       .select({ voucherType: vouchers.voucherType })
@@ -93,7 +89,7 @@ async function targetedVoucherTypes(req: Request, path: string, companyId: numbe
   }
 
   if (/^\/api\/voucher-entries\/?$/i.test(path)) {
-    const voucherId = positiveId(req.body?.voucherId);
+    const voucherId = parseId(req.body?.voucherId);
     return voucherId ? voucherTypesById(companyId, [voucherId]) : [];
   }
 
@@ -148,7 +144,7 @@ export async function retailManualVoucherBoundary(req: Request, res: Response, n
     const bulkDelete = method === "POST" && /^\/api\/vouchers\/bulk-delete\/?$/i.test(path);
     if (singleDelete || bulkDelete) {
       const raw: unknown[] = getRaw(singleDelete, req);
-      const ids = raw.map(positiveId).filter((id): id is number => id !== null);
+      const ids = raw.map(parseId).filter((id): id is number => id !== null);
       if (ids.length) {
         const rows = await db
           .select()

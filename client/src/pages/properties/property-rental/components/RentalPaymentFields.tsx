@@ -13,6 +13,7 @@ import type { CashAccount, Contract, LedgerRow } from "../types";
 import { CURRENCIES, MONTH_NAMES, buildPaymentAllocations, fmtMoneyCurrency } from "../utils";
 import { AccountSearchSelect } from "./AccountSearchSelect";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { getAppDate } from "@/lib/queryClientGetAppDate";
 
 export type PaymentFormProps = {
   contract: Contract;
@@ -210,7 +211,7 @@ function ScheduleRentalPayment({
   Parameters<typeof RentalPaymentFields>[0],
   "form" | "scheduleFuturePayment" | "setScheduleFuturePayment" | "testIdPrefix"
 >) {
-  if (form.paymentDate <= new Date().toISOString().slice(0, 10)) return null;
+  if (form.paymentDate <= getAppDate()) return null;
   return (
     <div className="sm:col-span-2 flex items-center gap-3">
       <Switch

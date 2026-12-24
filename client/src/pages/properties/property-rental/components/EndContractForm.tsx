@@ -15,6 +15,7 @@ import { fmtMoneyCurrency } from "../utils";
 import { useApiBase } from "../shared";
 import { AccountSearchSelect } from "./AccountSearchSelect";
 import { API } from "@/lib/api/endpoints";
+import { getAppDate } from "@/lib/queryClientGetAppDate";
 
 export function EndContractForm({
   contract,
@@ -33,7 +34,7 @@ export function EndContractForm({
   const { toast } = useToast();
   const tenantPays = apiBase.includes("/erp/") || apiBase.includes("/factory/");
 
-  const [endDate, setEndDate] = useState(new Date().toISOString().slice(0, 10));
+  const [endDate, setEndDate] = useState(getAppDate);
   const [notes, setNotes] = useState("");
 
   const totalGuarantee = parseFloat(contract.guaranteeAmount || "0");
@@ -67,51 +68,53 @@ export function EndContractForm({
     onClose,
   });
 
-  const renderAccountSearchSelect = () => <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-border/40">
-              <div>
-                <Label htmlFor={`refund-amount-${contract.id}`}>Refund amount</Label>
-                <NumericInput
-                  step="0.01"
-                  id={`refund-amount-${contract.id}`}
-                  value={refundAmount}
-                  onChange={(e) => setRefundAmount(e.target.value)}
-                  data-testid={`input-${testIdPrefix}-refund-amount`}
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <Label>{tenantPays ? "Cash account (received back into)" : "Cash account (paid out from)"}</Label>
-                <AccountSearchSelect
-                  accounts={cashAccounts}
-                  value={refundAccountId}
-                  onChange={setRefundAccountId}
-                  placeholder="Select account…"
-                  testId={`select-${testIdPrefix}-refund-account`}
-                />
-                {refundGuarantee && !refundAccountId && (
-                  <p className="text-xs text-warning-soft-foreground mt-1">
-                    No account selected — refund will be recorded without an accounting entry.
-                  </p>
-                )}
-              </div>
-              <div className="sm:col-span-2">
-                <Label htmlFor={`refund-notes-${contract.id}`}>Notes (optional)</Label>
-                <Textarea
-                  rows={2}
-                  id={`refund-notes-${contract.id}`}
-                  value={refundNotes}
-                  onChange={(e) => setRefundNotes(e.target.value)}
-                  placeholder="e.g. Returned by bank transfer"
-                  data-testid={`input-${testIdPrefix}-refund-notes`}
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <p className="text-xs text-muted-foreground">
-                  {tenantPays
-                    ? "Posts: Dr Cash / Cr Security Deposits Paid — clears the asset and brings cash in."
-                    : "Posts: Dr Tenant Deposits / Cr Cash — reduces the liability and pays out cash."}
-                </p>
-              </div>
-            </div>;
+  const renderAccountSearchSelect = () => (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-border/40">
+      <div>
+        <Label htmlFor={`refund-amount-${contract.id}`}>Refund amount</Label>
+        <NumericInput
+          step="0.01"
+          id={`refund-amount-${contract.id}`}
+          value={refundAmount}
+          onChange={(e) => setRefundAmount(e.target.value)}
+          data-testid={`input-${testIdPrefix}-refund-amount`}
+        />
+      </div>
+      <div className="sm:col-span-2">
+        <Label>{tenantPays ? "Cash account (received back into)" : "Cash account (paid out from)"}</Label>
+        <AccountSearchSelect
+          accounts={cashAccounts}
+          value={refundAccountId}
+          onChange={setRefundAccountId}
+          placeholder="Select account…"
+          testId={`select-${testIdPrefix}-refund-account`}
+        />
+        {refundGuarantee && !refundAccountId && (
+          <p className="text-xs text-warning-soft-foreground mt-1">
+            No account selected — refund will be recorded without an accounting entry.
+          </p>
+        )}
+      </div>
+      <div className="sm:col-span-2">
+        <Label htmlFor={`refund-notes-${contract.id}`}>Notes (optional)</Label>
+        <Textarea
+          rows={2}
+          id={`refund-notes-${contract.id}`}
+          value={refundNotes}
+          onChange={(e) => setRefundNotes(e.target.value)}
+          placeholder="e.g. Returned by bank transfer"
+          data-testid={`input-${testIdPrefix}-refund-notes`}
+        />
+      </div>
+      <div className="sm:col-span-2">
+        <p className="text-xs text-muted-foreground">
+          {tenantPays
+            ? "Posts: Dr Cash / Cr Security Deposits Paid — clears the asset and brings cash in."
+            : "Posts: Dr Tenant Deposits / Cr Cash — reduces the liability and pays out cash."}
+        </p>
+      </div>
+    </div>
+  );
   return (
     <div className="space-y-3 pt-3">
       <div className="bg-destructive-soft border border-destructive-soft-border rounded-md p-3 text-sm">
@@ -180,9 +183,7 @@ export function EndContractForm({
               </Label>
             </div>
           </div>
-          {refundGuarantee && (
-            renderAccountSearchSelect()
-          )}
+          {refundGuarantee && renderAccountSearchSelect()}
         </div>
       )}
 

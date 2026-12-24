@@ -1,0 +1,153 @@
+/**
+ * shared-helper-rules.mjs
+ *
+ * The rules enforced by scripts/audit-shared-helpers.mjs. Each rule names a
+ * pattern people keep re-implementing and the one shared helper to use instead.
+ * docs/engineering/shared-helpers.md is the readable version;
+ * tests/ci-shared-helpers.node.test.mjs fails when the two disagree or a home
+ * no longer exists.
+ *
+ * Add a rule only when its shared helper already exists.
+ *
+ *   id           stable name, shown in the failure and in the guide
+ *   roots        directories the rule scans
+ *   homes        files that hold the shared helper (never reported)
+ *   ignore       other files the rule does not apply to
+ *   pattern      global regular expression, run on source with comments blanked
+ *   names        with FUNCTION_DEFINITION: which function names the rule covers
+ *   use          what to write instead
+ *   cleanOnTouch true: a changed file must have no match left at all. Only for
+ *                rules where the swap cannot change a figure, a date, a company
+ *                or a permission. Otherwise only new matches fail.
+ */
+
+/** Any function declaration, or constant holding a function. The first or second group is its name. */
+const FUNCTION_DEFINITION =
+  /\bfunction\s+(\w+)\s*[<(]|\bconst\s+(\w+)\s*(?::[^=\n]+)?=\s*(?:async\s*)?(?:<[^>\n]*>\s*)?(?:\([^()\n]*(?:\([^()\n]*\)[^()\n]*)*\)\s*(?::[^=\n]+)?=>|\w+\s*=>|function\b)/g;
+
+const UTC_TODAY =
+  /\bnew Date\(\)\s*\.toISOString\(\)\s*\.(?:slice\(\s*0,\s*10\s*\)|substring\(\s*0,\s*10\s*\)|split\(\s*["'`]T["'`]\s*\))/g;
+
+export const SHARED_HELPER_RULES = [
+  {
+    id: "session-company",
+    roots: ["server"],
+    homes: ["server/routes/helpers/resolveActiveCompanyId.ts"],
+    ignore: ["server/services/security/activeCompanyPermissionPolicy.ts"],
+    pattern:
+      /\bfactoryCompanyId\s*(?:\|\||\?\?)\s*[\w.?!]*\bcurrentCompanyId\b|\bcurrentCompanyId\s*(?:\|\||\?\?)\s*[\w.?!]*\bfactoryCompanyId\b/g,
+    use: "resolveActiveCompanyId(req) from server/routes/helpers/resolveActiveCompanyId.ts",
+  },
+  {
+    id: "business-date-client",
+    roots: ["client/src"],
+    homes: ["client/src/lib/queryClientGetAppDate.ts"],
+    pattern: UTC_TODAY,
+    use: "getAppDate() from client/src/lib/queryClientGetAppDate.ts (the company's date, not the UTC date)",
+  },
+  {
+    id: "business-date-server",
+    roots: ["server"],
+    homes: ["server/lib/dateUtils.ts"],
+    pattern: UTC_TODAY,
+    use: "getClientDate(req) or getCompanyBusinessDate(timezone) from server/lib/dateUtils.ts",
+  },
+  {
+    id: "money-helper",
+    roots: ["server"],
+    homes: ["server/lib/money.ts"],
+    pattern: FUNCTION_DEFINITION,
+    names: /^(?:money|roundMoney|round2|roundCents|toCents|moneyString|toMoney|sumMoney)$/,
+    use: "toMoney, sumMoney, roundCents or moneyString from server/lib/money.ts",
+  },
+  {
+    id: "error-reply",
+    roots: ["server/routes"],
+    homes: ["server/lib/httpHandlers.ts"],
+    pattern: /\.status\(\s*500\s*\)\s*\.(?:json|send)\(/g,
+    use: "sendHttpError(res, error) from server/lib/httpHandlers.ts",
+  },
+  {
+    id: "error-responder",
+    roots: ["server/routes"],
+    homes: ["server/lib/httpHandlers.ts"],
+    pattern: FUNCTION_DEFINITION,
+    names: /^(?:sendError|errorResponse|sendFailure|respondError|sendRouteError|respondKnownError)$/,
+    use: "throw HttpError (server/lib/httpError.ts) and answer with sendHttpError from server/lib/httpHandlers.ts",
+  },
+  {
+    id: "route-id",
+    roots: ["server/routes", "server/middleware"],
+    homes: ["server/lib/parseId.ts"],
+    pattern: FUNCTION_DEFINITION,
+    names: /^(?:positiveId|parseId|parseStrictId|parseOptionalId|parsePositiveId)$/,
+    use: "parseId from server/lib/parseId.ts, or validateRequest from server/lib/validateRequest.ts",
+  },
+  {
+    id: "list-pagination",
+    roots: ["server"],
+    homes: ["server/lib/listPagination.ts"],
+    pattern: FUNCTION_DEFINITION,
+    names: /^(?:parsePagination|parseListPagination|wantsPagination|wantsStructuredPagination)$/,
+    use: "parseListPagination from server/lib/listPagination.ts",
+  },
+  {
+    id: "escape-html",
+    roots: ["client/src", "server", "shared"],
+    homes: ["shared/escapeHtml.ts"],
+    pattern: FUNCTION_DEFINITION,
+    names: /^(?:escapeHtml|escapeHTML|htmlEscape)$/,
+    use: "escapeHtml from shared/escapeHtml.ts",
+    cleanOnTouch: true,
+  },
+  {
+    id: "is-record",
+    roots: ["client/src", "server", "shared"],
+    homes: ["shared/typeGuards.ts"],
+    pattern: FUNCTION_DEFINITION,
+    names: /^(?:isRecord|isPlainRecord)$/,
+    use: "isRecord from shared/typeGuards.ts",
+  },
+  {
+    id: "display-format",
+    roots: ["client/src"],
+    homes: [
+      "client/src/lib/format/numbers.ts",
+      "client/src/lib/format/money.ts",
+      "client/src/lib/format/dates.ts",
+      "client/src/lib/formatNumber.ts",
+    ],
+    pattern: FUNCTION_DEFINITION,
+    names: /^(?:formatNumber|formatMoney|formatCurrency|formatQty|formatQuantity|formatKg|formatDate|fmt|fmtNum|fmtKg|fmtDate|fmtMoney|fmtUsd)$/,
+    use: "client/src/lib/format (formatNumber, formatMoney, formatDate); formatKg and formatQuantity are in client/src/lib/formatNumber.ts",
+  },
+  {
+    id: "stat-card",
+    roots: ["client/src"],
+    homes: ["client/src/components/StatCard.tsx"],
+    pattern: FUNCTION_DEFINITION,
+    names: /^(?:\w*(?:StatCard|KpiCard|KPICard|MetricCard|StatTile)|SummaryCard)$/,
+    use: "StatCard from client/src/components/StatCard.tsx",
+  },
+  {
+    id: "print-document",
+    roots: ["client/src"],
+    homes: ["client/src/lib/printDocument.ts"],
+    pattern: /\.print\(\s*\)/g,
+    use: "printDocument(html) from client/src/lib/printDocument.ts",
+  },
+  {
+    id: "old-alias",
+    roots: ["client/src"],
+    homes: ["client/src/hooks/use-debounce.ts", "client/src/components/ConfirmDialog.tsx"],
+    pattern: /\bfrom\s+["'][^"']*\/(?:useDebouncedValue|ConfirmationDialog|KPICard)["']/g,
+    use: "useDebounce (hooks/use-debounce), ConfirmDialog (components/ConfirmDialog) or StatCard (components/StatCard)",
+  },
+];
+
+/**
+ * Reviewed exceptions: { rule, file, reason, owner, expires: "YYYY-MM-DD" }.
+ * One rule and one file each, no wildcards. The owner approves each entry in
+ * the PR that adds it, and an expired entry fails the check.
+ */
+export const SHARED_HELPER_EXCEPTIONS = [];

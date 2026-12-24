@@ -11,11 +11,12 @@ vi.mock("../server/db", async () => {
   const rowsFor = (table: never, distinct: boolean) => {
     const name = getTableName(table);
     if (distinct) return [];
-    if (name === "inventory") return [{ stockItemId: 10, quantity: "0.3", averageRate: "1", totalValue: "0.3" }];
+    if (name === "inventory")
+      return [{ locationId: 3, stockItemId: 10, quantity: "0.3", averageRate: "1", totalValue: "0.3" }];
     if (name === "sales_items")
       return [
-        { stockItemId: 10, quantity: "0.1", costPrice: "1", totalCost: "0.1" },
-        { stockItemId: 10, quantity: "0.2", costPrice: "1", totalCost: "0.2" },
+        { locationId: 3, stockItemId: 10, quantity: "0.1", costPrice: "1", totalCost: "0.1" },
+        { locationId: 3, stockItemId: 10, quantity: "0.2", costPrice: "1", totalCost: "0.2" },
       ];
     if (name === "stock_items") return [{ id: 10, code: "I10", name: "Item", uom: "kg", active: true }];
     return [];
@@ -44,7 +45,9 @@ describe("historical location inventory", () => {
   beforeEach(() => execute.mockReset().mockResolvedValue({ rows: [] }));
 
   it("reverses legacy linked receipts from the historical closing quantity and value", async () => {
-    execute.mockResolvedValueOnce({ rows: [{ stockItemId: 10, quantityDelta: "0.2", valueDelta: "0.2" }] });
+    execute.mockResolvedValueOnce({
+      rows: [{ locationId: 3, stockItemId: 10, quantityDelta: "0.2", valueDelta: "0.2" }],
+    });
     const [row] = await calculateHistoricalLocationInventory(3, 9, "2026-11-30");
     expect(row).toMatchObject({ stockItemId: 10, quantity: "0.4", totalValue: "0.4" });
   });

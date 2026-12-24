@@ -443,8 +443,8 @@
       "reason": "The only argument is a drizzle sql template literal written in server/services/accounting/integrity/auditTrailChecks.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
     },
     {
-      "id": "106e2aacb9e575505df7",
-      "path": "server/inventoryHelper.ts",
+      "id": "44f2d0fa32f5ab82bb04",
+      "path": "server/services/inventory/stock-batch/inventoryMovementPlan.ts",
       "kind": "assembled-sql-text",
       "context": "inventoryReceiptValue",
       "classification": "not-sql-text",
@@ -1375,22 +1375,6 @@
         }
       ],
       "reason": "Only hard-coded SQL timestamp expressions from file constants reach the text; code/name bound as parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
-    },
-    {
-      "id": "196519a238747e675a7f",
-      "path": "server/services/factory/netpositionhistoricalpipeline/netPositionHistoricalOtw.ts",
-      "kind": "sql.raw",
-      "context": "voucherKnownBy.known",
-      "classification": "allowlisted-identifier",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "alias",
-          "source": "server/services/factory/netpositionhistoricalpipeline/netPositionHistoricalPipeline.ts:33 known(alias) inside voucherKnownBy; called only with \"nv\" and \"rv\" (:37-:38)",
-          "validation": "closure-local helper; alias fixed to the two literals"
-        }
-      ],
-      "reason": "alias is a closure-local parameter only ever given the literals \"nv\" or \"rv\" in the same function, so the raw fragment is code-owned."
     },
     {
       "id": "1974bbf77cf03ad29898",
@@ -5089,22 +5073,6 @@
         }
       ],
       "reason": "Disposable tables created and dropped by the injection regression suite on the test database; their names are a literal prefix plus numeric process/timestamp digits, and the hostile payload strings are passed only as bound values or rejected by allowlists."
-    },
-    {
-      "id": "61d70ce3327428880edd",
-      "path": "server/services/accounting/balances/ledgerBalanceEngineLiveVouchersOf.ts",
-      "kind": "sql.raw",
-      "context": "loadLines",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "noNonCustomerTarget(\"p\")",
-          "source": "noNonCustomerTarget(\"p\") literal call, ledgerBalanceEngine.ts:229",
-          "validation": "alias is the literal \"p\"; columns from NON_CUSTOMER_TARGET_COLUMNS constant (partyLineRules.ts:32-39)"
-        }
-      ],
-      "reason": "At this call site the alias is a literal and the column names are a code constant, so the fragment is fully code-owned."
     },
     {
       "id": "620daffb66e40199df3f",
@@ -9795,10 +9763,10 @@
       "reason": "SET LOCAL ROLE to the random probe role inside the test transaction (line 113). Test-only SQL in the report-builder schema node test run against a disposable PostgreSQL database created by the test itself; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "c5c5aaff43a3d3050347",
+      "id": "880a83f801072b08415d",
       "path": "server/inventoryHelperReceiptOutcome.ts",
       "kind": "assembled-sql-text",
-      "context": "settleNegativeLayers",
+      "context": "consumeNegativeLayers",
       "classification": "not-sql-text",
       "userControlled": "no",
       "dynamicInputs": [
@@ -10850,27 +10818,27 @@
       "reason": "Query text at :56 is the content of repo-committed migration files whose names are hard-coded in the test; applying those migrations to the probe schema is the purpose of the test. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "d9cd2eb811d3228b23c2",
+      "id": "b3e22960a331c84722ed",
       "path": "server/routes/helpers/calculateHistoricalLocationInventory.ts",
       "kind": "assembled-sql-text",
-      "context": "calculateHistoricalLocationInventory",
+      "context": "replayInventory",
       "classification": "not-sql-text",
       "userControlled": "no",
       "dynamicInputs": [
         {
           "expression": "currentQty",
-          "source": "toMoney(currentSample?.quantity).toString() of a DB numeric, server/routes/helpers/inventoryHistoryHelpers.ts:318",
-          "validation": "Decimal.toString() yields only a numeric literal; the string is passed to logger.info at :322, never to a query"
+          "source": "toMoney(currentSample?.quantity).toString() of a DB numeric, server/routes/helpers/calculateHistoricalLocationInventory.ts replayInventory",
+          "validation": "Decimal.toString() yields only a numeric literal; the string is passed to logger.info, never to a query"
         },
         {
           "expression": "reversedQty",
-          "source": "MoneyDecimal sum of adjustment quantities, inventoryHistoryHelpers.ts:320",
-          "validation": "Decimal value; logger.info sink at :322"
+          "source": "MoneyDecimal sum of adjustment quantities, server/routes/helpers/calculateHistoricalLocationInventory.ts replayInventory",
+          "validation": "Decimal value; logger.info sink only"
         },
         {
           "expression": "historicalQty",
-          "source": "MoneyDecimal from inventoryMap, inventoryHistoryHelpers.ts:321",
-          "validation": "Decimal value; logger.info sink at :322"
+          "source": "MoneyDecimal from the reconstructed stock map, server/routes/helpers/calculateHistoricalLocationInventory.ts replayInventory",
+          "validation": "Decimal value; logger.info sink only"
         }
       ],
       "reason": "False positive: the template is a DEBUG log line (inventoryHistoryHelpers.ts:322-325, guarded by DEBUG_HISTORICAL_INVENTORY) and is never passed to a query executor; the values are Decimal numerics anyway."
@@ -11823,7 +11791,7 @@
       "reason": "ALTER SEQUENCE ... AS uses the manifest's quoted sequence identity and catalog-rendered integer type name only. scripts/db/lib/schemaDdl.mjs is imported only by the operator CLI scripts/db/migrate.mjs (and isLosslessTypeChange by its test); no server route or request can supply manifest entries, and the live database's own catalog text never becomes DDL."
     },
     {
-      "id": "ece85ef5db631f1a7ab7",
+      "id": "7cc355f464de45b9cb54",
       "path": "server/routes/factory/pagination/linkedProductionBalesSql.ts",
       "kind": "assembled-sql-text",
       "context": "linkedProductionBalesSql",
@@ -11851,7 +11819,7 @@
           "validation": "The token is produced from values.length. The session company ID itself travels in the separate values array."
         }
       ],
-      "reason": "The bale and product aliases, JSON audit traversal, lateral expansion and ordering are fixed. Runtime tenant and date values travel in the bound parameter list."
+      "reason": "The bale and product aliases, the audit-event lookups (indexed for the table owner, parsed once under row security), the row_security_active check and the ordering are fixed text. Runtime tenant and date values travel in the bound parameter list."
     },
     {
       "id": "ecf6dd9caddd546f6c82",
@@ -13197,7 +13165,7 @@
       "reason": "The projection uses PRESSING_LOCAL_DATE_SQL and a fixed PRESSING_TIME_ZONE from the shared module. Neither column SQL nor the zone literal is selected by a report filter."
     },
     {
-      "id": "2d3856bb0880e3fd5a44",
+      "id": "c4650d36d52e69501317",
       "path": "server/services/accounting/monetary-fx/monetaryFxValuationService.ts",
       "kind": "assembled-sql-text",
       "context": "loadNativeMovements",
@@ -13207,15 +13175,15 @@
         {
           "expression": "customerLinksBody(\"$1\")",
           "source": "partyLineRules customerLinksBody and noNonCustomerTarget in server/services/accounting/monetary-fx/monetaryFxValuationService.ts (loadNativeMovements)",
-          "validation": "The link expression receives the literal $1 placeholder and the non-customer predicate receives the constant alias p. Customer identifiers and dates remain query values."
+          "validation": "The link expression receives the literal $1 placeholder and the non-customer predicate receives the constant alias ve. Customer identifiers and dates remain query values."
         },
         {
-          "expression": "noNonCustomerTarget(\"p\")",
+          "expression": "noNonCustomerTarget(\"ve\")",
           "source": "partyLineRules customerLinksBody and noNonCustomerTarget in server/services/accounting/monetary-fx/monetaryFxValuationService.ts (loadNativeMovements)",
-          "validation": "The link expression receives the literal $1 placeholder and the non-customer predicate receives the constant alias p. Customer identifiers and dates remain query values."
+          "validation": "The link expression receives the literal $1 placeholder and the non-customer predicate receives the constant alias ve. Customer identifiers and dates remain query values."
         }
       ],
-      "reason": "The link expression receives the literal $1 placeholder and the non-customer predicate receives the constant alias p. Customer identifiers and dates remain query values."
+      "reason": "The link expression receives the literal $1 placeholder and the non-customer predicate receives the constant alias ve. Customer identifiers and dates remain query values."
     },
     {
       "id": "2f146b18d77928dadc3d",
@@ -13472,6 +13440,11 @@
           "expression": "baseCtes",
           "source": "DaybookQueryInput.baseCtes and daybookCursorCondition in server/services/voucher/runDaybookChunkQuery.ts (runDaybookChunkQuery)",
           "validation": "The daybook builder assembles voucher and offload predicates using positional values. Cursor fields are bound via placeholder, order is ASC or DESC and the chunk limit is capped after positive integer parsing."
+        },
+        {
+          "expression": "limit",
+          "source": "parseListPagination(req.query, PAGE_SIZES).limit in server/lib/listPagination.ts",
+          "validation": "A positive integer capped at PAGE_SIZES.maxPageSize (250). It reaches the query only as a bound value through placeholder(values.push(limit + 1)), never as SQL text."
         }
       ],
       "reason": "The daybook builder assembles voucher and offload predicates using positional values. Cursor fields are bound via placeholder, order is ASC or DESC and the chunk limit is capped after positive integer parsing."
@@ -14694,6 +14667,38 @@
         }
       ],
       "reason": "Node test that creates, migrates and drops its own disposable database and login role on the MIGRATION_TEST_ADMIN_URL test server (skipped when unset). The interpolated names are generated by the test itself; no HTTP request, cookie, import file or production data reaches this text."
+    },
+    {
+      "id": "64771beca8b3eebb889c",
+      "path": "server/services/bilingual-snapshot/factoryBilingualSnapshotService.ts",
+      "kind": "dynamic-identifier",
+      "context": "applyTargets",
+      "classification": "allowlisted-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "ar",
+          "source": "item.arabicColumn from the frozen FACTORY_BILINGUAL_SNAPSHOT_TARGETS table (factoryBilingualSnapshotServiceHelpers.ts)",
+          "validation": "assertIdentifier /^[a-z_][a-z0-9_]*$/ at the top of the loop, then sql.identifier quoting"
+        }
+      ],
+      "reason": "The Arabic column whose current value is compared with the propagated one comes only from the frozen, code-owned target table and is emitted as a quoted identifier; the compared values are resolver sub-selects with bound ids."
+    },
+    {
+      "id": "722863cebe5f39385572",
+      "path": "tests/factory-daybook-stock-entry-events.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "linkedProductionBalesSql(\"$1\", DATE, [\"b.company_id = $1\", \"b.deleted_at IS NULL\"])",
+          "source": "The production builder under test, called with literal arguments written in this test file.",
+          "validation": "DATE and both conditions are string literals; the company id is bound as $1."
+        }
+      ],
+      "reason": "Test-only statement that runs the builder under test inside a rolled-back transaction; every fragment is a literal and the company id is a bound parameter."
     }
   ]
 }

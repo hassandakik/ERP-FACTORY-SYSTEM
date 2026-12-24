@@ -14,6 +14,8 @@ beforeEach(() => {
   connected = true;
   printed = [];
   vi.stubGlobal("qz", {
+    api: { setSha256Type: () => undefined },
+    security: { setCertificatePromise: () => undefined, setSignaturePromise: () => undefined },
     websocket: {
       isActive: () => false,
       connect: async () => {
@@ -43,7 +45,9 @@ async function settings() {
 describe("Label print settings", () => {
   it("remembers the paper size", async () => {
     const page = await settings();
-    expect(screen.getByText(/Each A4 sheet prints one label/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Each A4 sheet prints the logo at the top and bottom, one barcode label/)
+    ).toBeInTheDocument();
     await page.pick("Paper Format", /^A5/);
     expect(screen.getByText(/Each bale prints 2 A5 portrait pages/)).toBeInTheDocument();
     expect(getPaperFormat()).toBe("A5");

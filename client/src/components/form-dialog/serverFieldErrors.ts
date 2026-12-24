@@ -1,3 +1,4 @@
+import { isRecord } from "@shared/typeGuards";
 import type { FieldPath, FieldValues, UseFormReturn } from "react-hook-form";
 
 /** One field-level refusal from the server, keyed by the request body path ("name", "lines.0.qty"). */
@@ -11,10 +12,6 @@ interface ErrorWithFields {
   errors?: unknown;
   field?: unknown;
   message?: unknown;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object";
 }
 
 /**

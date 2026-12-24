@@ -13166,8 +13166,8 @@
   },
   {
     "en": "Below target",
-    "ar": "أقل من الهدف",
-    "fr": "Sous l’objectif"
+    "ar": "دون الهدف",
+    "fr": "En dessous de l’objectif"
   },
   {
     "en": "Near target",
@@ -13182,7 +13182,7 @@
   {
     "en": "No target",
     "ar": "لا يوجد هدف",
-    "fr": "Pas d’objectif"
+    "fr": "Aucun objectif"
   },
   {
     "en": "Insufficient information",

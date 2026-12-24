@@ -99,6 +99,8 @@ export const ENVIRONMENT_DEPENDENT = {
     "Launches a real headless Chromium for the IndexedDB acceptance; requires google-chrome/chromium or CHROME_BIN (CI ubuntu runners provide Chrome).",
   "verify-nightly-transaction-reconciliation.mjs":
     "Reads disposable heliumdb fixture and browser reports; requires a local test database plus NODE_ENV=test, ERP_E2E_DISPOSABLE_DB=1 and TRAINING_SANDBOX_VERIFIED=1. Fails closed when run on an unseeded checkout.",
+  "audit-shared-helpers.mjs":
+    "Requires the PR merge-base and full Git history; the Shared helper rules PR job runs it with fetch-depth: 0.",
   "audit-account-selector-new-code.mjs":
     "Requires the PR merge-base and full Git history to diff account-selector source; the UI Quality PR job enforces this ratchet with fetch-depth: 0. CI Repository Audits uses a source archive without .git.",
 };

@@ -73,6 +73,7 @@ self.addEventListener("message", (event) => {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
 
+  forgetEarlyAnswersOnWrite(request);
   if (request.method !== "GET" || request.headers.has("range")) return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
@@ -83,8 +84,9 @@ self.addEventListener("fetch", (event) => {
     // Private HTTP cache only: never serve a stored photo before server authorization.
     event.respondWith(revalidateRetailMedia(request));
   } else if (url.pathname.startsWith("/api/")) {
-    event.respondWith(networkOnlyApi(request));
+    event.respondWith(answerApi(event, url));
   } else if (request.mode === "navigate") {
+    startEarlyReads(event, url);
     event.respondWith(navigationHandler(event));
   } else if (HASHED_ASSET_RE.test(url.pathname)) {
     event.respondWith(cacheFirstHashedAsset(request, event));
@@ -236,6 +238,95 @@ async function networkOnlyApi(request) {
       headers: { "Content-Type": "application/json" },
     });
   }
+}
+
+// ── Early start-up reads ─────────────────────────────────────────────────────
+// Opening a page used to wait for the HTML and the scripts before the page
+// could ask who is signed in, and a Factory page waited once more for its
+// access. The worker asks for those answers as soon as the page starts to open
+// and hands each one to that page's own request.
+//
+// The answers are private, so they stay in memory (never in a cache), belong to
+// the one page being opened, are used once and expire. Any write drops them:
+// signing in or out and switching company are writes, so an answer from before
+// such a change is never used. Every server check runs as for any other read.
+const EARLY_BOOTSTRAP = "/api/bootstrap";
+const EARLY_FACTORY_READS = ["/api/factory/my-access", "/api/factory/settings", "/api/my-permissions"];
+const EARLY_ANSWER_MAX_AGE_MS = 30_000;
+// Background reports that change neither the signed-in user nor the company.
+const WRITES_KEEPING_EARLY_ANSWERS = ["/api/screen-feed/", "/api/client-metrics/", "/api/csp-report"];
+const earlyPages = new Map();
+
+function forgetEarlyAnswersOnWrite(request) {
+  if (earlyPages.size === 0 || request.method === "GET" || request.method === "HEAD") return;
+  const path = new URL(request.url).pathname;
+  if (!WRITES_KEEPING_EARLY_ANSWERS.some((prefix) => path.startsWith(prefix))) earlyPages.clear();
+}
+
+function readEarly(path) {
+  return fetch(new Request(path, { cache: "no-store", credentials: "same-origin" })).catch(() => null);
+}
+
+/** The company the session was in when the reads were made. */
+async function earlyCompany(answer) {
+  try {
+    const response = await answer;
+    if (!response?.ok) return null;
+    const { companyId, company } = await response.clone().json();
+    return { id: String(companyId), type: String(company?.companyType) };
+  } catch {
+    return null;
+  }
+}
+
+function startEarlyReads(event, url) {
+  const pageId = event.resultingClientId;
+  if (!pageId || event.request.destination === "iframe" || /^\/login(\/|$)/.test(url.pathname)) return;
+  for (const [id, page] of earlyPages) {
+    if (Date.now() - page.startedAt > EARLY_ANSWER_MAX_AGE_MS) earlyPages.delete(id);
+  }
+  const answers = new Map();
+  const start = (path) => {
+    if (!answers.has(path)) answers.set(path, readEarly(path));
+  };
+  start(EARLY_BOOTSTRAP);
+  const company = earlyCompany(answers.get(EARLY_BOOTSTRAP));
+  if (/^\/factory(\/|$)/.test(url.pathname)) EARLY_FACTORY_READS.forEach(start);
+  const page = { startedAt: Date.now(), answers, company };
+  earlyPages.set(pageId, page);
+  event.waitUntil(
+    company.then((current) => {
+      // Any page of a Factory company needs the same access reads.
+      const stillOpening = earlyPages.get(pageId) === page;
+      if (stillOpening && current?.type.startsWith("factory")) EARLY_FACTORY_READS.forEach(start);
+      return Promise.all(answers.values());
+    })
+  );
+}
+
+/** The early answer for this page's request, or null to ask the server as usual. */
+async function takeEarlyAnswer(event, url) {
+  const page = earlyPages.get(event.clientId);
+  if (!page || event.request.method !== "GET" || url.search || !page.answers.has(url.pathname)) return null;
+  const answer = page.answers.get(url.pathname);
+  page.answers.delete(url.pathname);
+  if (Date.now() - page.startedAt > EARLY_ANSWER_MAX_AGE_MS) return null;
+  const response = await answer;
+  if (url.pathname === EARLY_BOOTSTRAP) {
+    await page.company;
+    // A confirmed 401 is an answer too: the visitor is signed out.
+    if (!response || !(response.ok || response.status === 401)) return null;
+  } else {
+    const company = await page.company;
+    const expectedId = event.request.headers.get("X-Expected-Company-Id");
+    if (!response?.ok || !company || (expectedId && expectedId !== company.id)) return null;
+  }
+  // A write while the answer was on its way makes it out of date.
+  return earlyPages.get(event.clientId) === page ? response : null;
+}
+
+async function answerApi(event, url) {
+  return (await takeEarlyAnswer(event, url)) ?? networkOnlyApi(event.request);
 }
 
 async function navigationHandler(event) {

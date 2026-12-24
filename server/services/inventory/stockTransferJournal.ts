@@ -1,6 +1,6 @@
 import { nextCanonicalSourceRevision } from "./canonicalSourceRevision";
 import { createDatabaseStockMovementAdapter } from "./databaseStockMovementAdapter";
-import { postStockMovementTx } from "./stockMovementIntegrityService";
+import { postStockMovementTx, type StockMovementRequest } from "./stockMovementIntegrityService";
 import type { CompanyScopedTransaction } from "../security/transactionCompanyScope";
 
 const canonicalStockMovementAdapter = createDatabaseStockMovementAdapter();
@@ -31,45 +31,49 @@ export interface StockTransferJournalLeg {
  */
 export async function journalStockTransferLeg(
   tx: CompanyScopedTransaction,
-  input: {
-    companyId: number;
-    transferId: number;
-    revision: number;
-    phase: "issue" | "reverse";
-    fromLocationId: number;
-    toLocationId: number;
-    leg: StockTransferJournalLeg;
-  }
+  input: StockTransferLegEvidence
 ): Promise<void> {
+  const movement = stockTransferLegMovement(input);
+  if (movement) await postStockMovementTx(tx, movement, canonicalStockMovementAdapter);
+}
+
+export interface StockTransferLegEvidence {
+  companyId: number;
+  transferId: number;
+  revision: number;
+  phase: "issue" | "reverse";
+  fromLocationId: number;
+  toLocationId: number;
+  leg: StockTransferJournalLeg;
+}
+
+/** The journal movement of one leg, or null for a leg that moves nothing. */
+export function stockTransferLegMovement(input: StockTransferLegEvidence): StockMovementRequest | null {
   // A leg whose source and destination are the same location moves nothing
   // between locations and has no balanced pair to record. The create path
   // declines to invent a movement there and so does this.
-  if (input.fromLocationId === input.toLocationId) return;
-  if (!Number.isFinite(input.leg.quantity) || input.leg.quantity === 0) return;
+  if (input.fromLocationId === input.toLocationId) return null;
+  if (!Number.isFinite(input.leg.quantity) || input.leg.quantity === 0) return null;
 
-  await postStockMovementTx(
-    tx,
-    {
-      companyId: input.companyId,
-      stockItemId: input.leg.stockItemId,
-      kind: "transfer",
-      quantity: Math.abs(input.leg.quantity).toFixed(3),
-      unitCost: Number(input.leg.rate ?? 0).toFixed(2),
-      fromLocationId: input.fromLocationId,
-      toLocationId: input.toLocationId,
-      occurredAt: new Date().toISOString(),
-      source: {
-        sourceType: STOCK_TRANSFER_SOURCE_TYPE,
-        sourceId: String(input.transferId),
-        idempotencyKey: `${STOCK_TRANSFER_SOURCE_TYPE}:${input.transferId}:rev${input.revision}:${input.phase}:${input.leg.stockItemId}`,
-      },
-      // The journal records what the transfer did. Stock transfers deliberately
-      // permit negative inventory, and evidence must not impose a rule the
-      // operation itself does not enforce.
-      allowNegativeStock: true,
+  return {
+    companyId: input.companyId,
+    stockItemId: input.leg.stockItemId,
+    kind: "transfer",
+    quantity: Math.abs(input.leg.quantity).toFixed(3),
+    unitCost: Number(input.leg.rate ?? 0).toFixed(2),
+    fromLocationId: input.fromLocationId,
+    toLocationId: input.toLocationId,
+    occurredAt: new Date().toISOString(),
+    source: {
+      sourceType: STOCK_TRANSFER_SOURCE_TYPE,
+      sourceId: String(input.transferId),
+      idempotencyKey: `${STOCK_TRANSFER_SOURCE_TYPE}:${input.transferId}:rev${input.revision}:${input.phase}:${input.leg.stockItemId}`,
     },
-    canonicalStockMovementAdapter
-  );
+    // The journal records what the transfer did. Stock transfers deliberately
+    // permit negative inventory, and evidence must not impose a rule the
+    // operation itself does not enforce.
+    allowNegativeStock: true,
+  };
 }
 
 /** The revision index this operation's legs should share. */

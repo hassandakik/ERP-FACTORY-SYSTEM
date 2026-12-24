@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import { round2, type AccountBalance } from "../../netPositionHelper";
 import { logger } from "../../lib/logger";
+import { storage } from "../../storage";
 import { loadNetProfitData } from "./netProfitDataLoad";
 import {
   separateGoldenCoastSalesCash,
@@ -125,9 +126,11 @@ export function registerGoldenCoastResidualEquityProjection(app: Express): void 
     if (!companyId) return next();
 
     try {
+      // Every company passes here: load the ledger only for the type this projection is for.
+      const company = await storage.getCompanyById(companyId);
+      if (company?.companyType !== "supplier_partner") return next();
       const toDate = req.query.toDate ? String(req.query.toDate) : null;
       const reportData = await loadNetProfitData(companyId, toDate);
-      if (reportData.companyRecord?.companyType !== "supplier_partner") return next();
       if (!goldenCoastRoles(reportData.companyAccounts as LedgerRow[])) return next();
 
       const originalJson = res.json.bind(res);

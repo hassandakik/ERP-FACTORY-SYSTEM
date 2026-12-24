@@ -1,13 +1,80 @@
 [
   {
-    "version": "3.40.0",
-    "date": "2026-12-23",
+    "version": "3.43.0",
+    "date": "2026-12-24",
     "changes": [
       "Factory Intelligence pages open with one clear figure, a short explanation and progress to the goal, with fewer large cards, ranked bars and tables in tabs.",
       "Factory output is compared with your target or a typical day. Pressing hall targets are compared with pressed KG only.",
       "Today is compared with the last working day at the same time, and pay and expenses count only up to now.",
       "Profit and break-even say when factory expenses are missing, and owners can choose the expense accounts in one step.",
       "Smart Production Planning covers all companies you can open until you choose some, and breakdowns nobody records are no longer shown as empty charts."
+    ]
+  },
+  {
+    "version": "3.42.0",
+    "date": "2026-12-24",
+    "changes": [
+      "Pages open faster: the system checks who is signed in, and Factory access, while the page is still loading.",
+      "After an update the browser downloads only the files that changed, and tabs that are already open keep working without reloading themselves.",
+      "Saving a sale, a stock transfer, a linked receipt, or suspending or restoring a container offload with many lines takes far fewer trips to the database, so long documents save faster. Quantities, costs and journals are unchanged.",
+      "Hubs, group consolidation, invoice loading scan and the full-page proforma forms start loading everything they need at once instead of one step after another.",
+      "Factory Daybook, Bales, bale search, product edits, bulk worker changes and staff statistics open faster. Relabelling now skips references that have no number instead of failing.",
+      "Balances, Net Profit, Factory Net Position and Stock In & Sales are calculated faster with the same totals. Factory Net Position for a past date no longer times out."
+    ]
+  },
+  {
+    "version": "3.41.2",
+    "date": "2026-12-24",
+    "changes": [
+      "Maintenance: list pages, record ids and confirmation dialogs now each use one shared version instead of separate copies. Screens look and work the same.",
+      "Fixed: previewing a label brand that has no color no longer crashes the label settings page.",
+      "Fixed: long tables scroll with the page in older Firefox versions too, instead of showing a second scrollbar."
+    ]
+  },
+  {
+    "version": "3.41.1",
+    "date": "2026-12-23",
+    "changes": [
+      "Forms, reports and export file names now use your company's date. Just after midnight, some showed the day before.",
+      "Maintenance: an automatic check now stops new copies of shared code (money, dates, company selection, error messages) from being added.",
+      "Maintenance: updated the internal guide to where each module lives."
+    ]
+  },
+  {
+    "version": "3.41.0",
+    "date": "2026-12-24",
+    "changes": [
+      "Assign separate paper and sticker printers on each workstation with QZ Tray. Print both automatically from one action with no browser tabs when trusted signing is configured; retain browser fallback for unsent labels."
+    ]
+  },
+  {
+    "version": "3.40.2",
+    "date": "2026-12-24",
+    "changes": [
+      "Remove printed label color captions and pieces text; move the A4 barcode detail and product names slightly lower while leaving clear space for the center cut."
+    ]
+  },
+  {
+    "version": "3.40.1",
+    "date": "2026-12-24",
+    "changes": [
+      "Print large logo artwork on the top and bottom of A4 with one separate reference label on the right; trim empty logo banner space and remove duplicate REF display prefixes.",
+      "Keep the separate sticker print accessible when mobile browsers block the second printing window, without changing Priority Scan assignments or barcode data."
+    ]
+  },
+  {
+    "version": "3.40.0",
+    "date": "2026-12-23",
+    "changes": [
+      "Use the new full-height brand panel with company-configurable logo artwork and category colors on factory sticker, A4 and A5 bale labels.",
+      "Remove generated HMD and H&M wordmarks; preserve article codes, references, priority colors and letters, and print only after barcode and artwork images load."
+    ]
+  },
+  {
+    "version": "3.39.2",
+    "date": "2026-12-23",
+    "changes": [
+      "Long workspace tables now scroll with the page while wide tables still scroll sideways."
     ]
   },
   {

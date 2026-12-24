@@ -2,6 +2,12 @@ import express from "express";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 
+import { createHash } from "node:crypto";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+import { importMapScriptSources } from "../server/security/importMapScriptSource";
 import { securityHeadersMiddleware } from "../server/security/securityHeaders";
 
 function appWithSecurityHeaders(nodeEnv: string) {
@@ -51,5 +57,27 @@ describe("security headers CSP", () => {
     expect(cspDirective(csp, "script-src-attr")).toBe("script-src-attr 'none'");
     expect(cspDirective(csp, "frame-src")).toBe("frame-src 'self' blob:");
     expect(cspDirective(csp, "upgrade-insecure-requests")).toBeUndefined();
+  });
+
+  it("allows the build's import map by its exact hash and no other inline script", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "erp-import-map-"));
+    try {
+      const map = '{"imports":{"/assets/a-1.js":"/assets/a-2.js"}}';
+      const index = path.join(dir, "index.html");
+      writeFileSync(index, `<head><script type="importmap">${map}</script><script>alert(1)</script></head>`);
+      const hash = `'sha256-${createHash("sha256").update(map).digest("base64")}'`;
+      expect(importMapScriptSources(index)).toEqual([hash]);
+
+      const app = express();
+      app.use(securityHeadersMiddleware("production", importMapScriptSources(index)));
+      app.get("/", (_req, res) => res.send("ok"));
+      const response = await request(app).get("/").expect(200);
+      expect(cspDirective(String(response.headers["content-security-policy"]), "script-src")).toBe(
+        `script-src 'self' ${hash}`
+      );
+      expect(importMapScriptSources(path.join(dir, "missing.html"))).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

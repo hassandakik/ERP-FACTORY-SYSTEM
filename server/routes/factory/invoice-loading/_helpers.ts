@@ -22,11 +22,16 @@ export function getCompanyId(req: Request): number | null {
   return req.session.factoryCompanyId || req.session.currentCompanyId || null;
 }
 
+/** The session whose bales a summary details: a known one, or the one still open for scanning. */
+export function summarySessionId(sessions: { id: number; status: string }[], requested?: number | "open") {
+  return requested === "open" ? sessions.find((session) => session.status === "OPEN")?.id : requested;
+}
+
 /**
  * Build a full loading summary for an invoice.
  * "loaded" counts only OPEN and COMPLETED sessions — CANCELLED sessions are excluded.
  */
-export async function buildLoadingSummary(invoiceId: number, companyId: number, activeSessionId?: number) {
+export async function buildLoadingSummary(invoiceId: number, companyId: number, detailSession?: number | "open") {
   // 1. Invoice + customer
   const [invoiceRow] = await db
     .select({
@@ -97,6 +102,7 @@ export async function buildLoadingSummary(invoiceId: number, companyId: number, 
     )
     .orderBy(factoryInvoiceLoadingSessions.startedAt);
 
+  const activeSessionId = summarySessionId(sessions, detailSession);
   // 5. All loading bale rows for ACTIVE (non-cancelled) sessions only
   const activeSessions = sessions.filter((s) => s.status !== "CANCELLED");
   const activeSessionIds = activeSessions.map((s) => s.id);
@@ -199,10 +205,7 @@ export async function buildLoadingSummary(invoiceId: number, companyId: number, 
   });
 
   // 11. If there's an active session, return its scanned bales
-  let currentSessionBales: typeof loadedBaleRows = [];
-  if (activeSessionId) {
-    currentSessionBales = loadedBaleRows.filter((b) => b.sessionId === activeSessionId);
-  }
+  const currentSessionBales = loadedBaleRows.filter((b) => b.sessionId === activeSessionId);
 
   return {
     invoice: invoiceRow,
@@ -214,6 +217,7 @@ export async function buildLoadingSummary(invoiceId: number, companyId: number, 
     },
     sessions: sessionsWithTotals,
     invoiceBales: invoiceBalesWithStatus,
+    currentSessionId: activeSessionId ?? null,
     currentSessionBales,
   };
 }

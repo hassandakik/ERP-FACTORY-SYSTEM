@@ -189,10 +189,10 @@ describe("Reprint bale labels", () => {
     await waitFor(() => expect(page.sent("POST", REPRINT_URL)).toEqual([{ baleId: 501 }, { baleId: 502 }]));
     expect(page.sent("POST", PREFLIGHT_URL)).toEqual([{ items: [{ baleId: 501 }, { baleId: 502 }] }]);
 
-    const designs = within(await screen.findByRole("dialog", { name: "Choose A4 Label Design" }));
+    const designs = within(await screen.findByRole("dialog", { name: "Choose Label Design" }));
     await page.user.click(designs.getAllByTestId(/^button-inv-design-(?!cancel)/)[0]);
     expect(open).toHaveBeenCalledTimes(2);
-    expect(await screen.findByText("Please allow pop-ups to print labels")).toBeInTheDocument();
+    expect(await screen.findByText("Print popups blocked")).toBeInTheDocument();
   });
 
   it("stops before printing when the reprint cannot be recorded", async () => {

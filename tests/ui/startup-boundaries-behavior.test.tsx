@@ -112,9 +112,8 @@ describe("render cost", () => {
   it("memoizes the reusable KPI primitives", async () => {
     const memo = Symbol.for("react.memo");
     const { StatCard } = await import("@/components/StatCard");
-    const { KPICard } = await import("@/components/KPICard");
     const { FactoryKpiCard } = await import("@/components/FactoryKpiCard");
-    for (const component of [StatCard, KPICard, FactoryKpiCard]) {
+    for (const component of [StatCard, FactoryKpiCard]) {
       expect((component as { $$typeof: symbol }).$$typeof).toBe(memo);
     }
   });

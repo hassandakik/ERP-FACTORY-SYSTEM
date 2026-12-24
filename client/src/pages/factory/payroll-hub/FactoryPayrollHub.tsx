@@ -15,9 +15,10 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { FactoryHubAccessState, isFactoryHubAccessReady } from "../FactoryHubAccessState";
 import { API } from "@/lib/api/endpoints";
+import { payrollHubSectionImports } from "./payrollHubSectionImports";
 
-const FactoryEmployeesHub = lazyRetry(() => import("@/pages/factory/payroll-hub/FactoryEmployeesHub"));
-const FactoryInsurance = lazyRetry(() => import("@/pages/factory/payroll-hub/FactoryInsurance"));
+const FactoryEmployeesHub = lazyRetry(payrollHubSectionImports.employees);
+const FactoryInsurance = lazyRetry(payrollHubSectionImports.insurance);
 
 type Section = "workers" | "employees" | "insurance";
 const SECTIONS: Section[] = ["workers", "employees", "insurance"];

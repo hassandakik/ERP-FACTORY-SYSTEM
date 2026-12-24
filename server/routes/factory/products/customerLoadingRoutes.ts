@@ -7,6 +7,7 @@
  * loading lifecycle and makes pending/in-progress/verified invoices visible
  * before the separate truck-scanning session starts.
  */
+import { parseStrictId } from "../../../lib/parseId";
 import type { Express, Request, Response } from "express";
 import { and, eq, sql } from "drizzle-orm";
 import { customers } from "@shared/schema";
@@ -35,12 +36,6 @@ type CustomerLoadingProductRow = {
   lastLoadedAt: Date | string | null;
 };
 
-function parsePositiveId(value: unknown): number | null {
-  if (typeof value !== "string" || !/^\d+$/.test(value)) return null;
-  const parsed = Number(value);
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
-}
-
 function asNumber(value: unknown): number {
   const parsed = typeof value === "number" ? value : Number(value ?? 0);
   return Number.isFinite(parsed) ? parsed : 0;
@@ -61,7 +56,7 @@ export function registerCustomerLoadingRoutes(app: Express) {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const customerId = parsePositiveId(req.query.customerId);
+      const customerId = parseStrictId(req.query.customerId);
       if (!customerId) return res.status(400).json({ message: "Valid customerId is required" });
 
       const customer = await findScopedCustomer(companyId, customerId);
@@ -193,8 +188,8 @@ export function registerCustomerLoadingRoutes(app: Express) {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const customerId = parsePositiveId(req.query.customerId);
-      const productId = parsePositiveId(req.query.productId);
+      const customerId = parseStrictId(req.query.customerId);
+      const productId = parseStrictId(req.query.productId);
       if (!customerId || !productId) {
         return res.status(400).json({ message: "Valid customerId and productId are required" });
       }

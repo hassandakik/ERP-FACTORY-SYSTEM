@@ -1,5 +1,6 @@
+import { bindWorkspaceHeaders } from "./workspace-table-scroll";
 import { RetainedWorkspace } from "./retained-workspace";
-import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { LoadingState } from "@/components/ui/page-state";
@@ -45,8 +46,15 @@ export function WorkspaceConsistencyBoundary({
   fill = false,
   routeKey,
 }: WorkspaceConsistencyBoundaryProps) {
+  const page = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!fill && page.current) return bindWorkspaceHeaders(page.current);
+  }, [fill, routeKey]);
+
   return (
     <div
+      ref={page}
+      data-page-scroll={fill ? undefined : "true"}
       data-ux-consistency-boundary="true"
       data-workspace-route={routeKey}
       className={cn(workspaceConsistencyClasses, fill && "h-full min-h-0", className)}

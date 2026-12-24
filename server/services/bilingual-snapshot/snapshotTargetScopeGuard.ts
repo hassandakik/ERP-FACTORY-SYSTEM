@@ -1,5 +1,6 @@
 // Extracted from ./factoryBilingualSnapshotService.ts
 import { sql, type SQL } from "drizzle-orm";
+import { sqlArray } from "../../lib/sqlArray";
 
 export interface FactoryBilingualSnapshotTarget {
   table: string;
@@ -19,6 +20,8 @@ export interface FactoryBilingualSnapshotScope {
   orderLineId?: number;
   proformaId?: number;
   baleId?: number;
+  /** The factory_bales rows changed by one bulk edit. */
+  baleIds?: readonly number[];
   posSaleId?: number;
   v3LoadId?: number;
   invoiceLoadingId?: number;
@@ -91,4 +94,13 @@ function resolveLoadScope(scope: FactoryBilingualSnapshotScope, item: FactoryBil
   if (recodeSessionId && item.table === "bale_recode_items") return sql`t.session_id=${recodeSessionId}`;
 
   return null;
+}
+
+/** The bales of one bulk edit; null for every other scope and table. */
+export function bulkBaleScopeGuard(
+  scope: FactoryBilingualSnapshotScope | undefined,
+  item: FactoryBilingualSnapshotTarget
+): SQL | null {
+  if (!scope?.baleIds?.length || item.table !== "factory_bales") return null;
+  return sql`t.id=ANY(${sqlArray([...scope.baleIds])})`;
 }

@@ -14,6 +14,7 @@ import { createPdfExportDocument, exportFileName } from "@/lib/exportFile";
 import { printDocument } from "@/lib/printDocument";
 import type { CellFormat } from "./useCellFormat";
 import { isNumericKind } from "./useCellFormat";
+import { escapeHtml } from "@shared/escapeHtml";
 
 /** Words the report itself does not carry, already in the reader's language. */
 export interface ExportLabels {
@@ -193,8 +194,6 @@ export async function exportPdf(input: ExportInput) {
   doc.save(exportFileName(report.title, "pdf", { from: report.period.from ?? undefined, to: report.period.to }));
 }
 
-const escapeHtml = (value: string) =>
-  value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const row = (tag: "th" | "td", cells: readonly string[], numeric: readonly boolean[] = []) =>
   `<tr>${cells.map((cell, index) => `<${tag}${numeric[index] ? ' class="num"' : ""}>${escapeHtml(cell)}</${tag}>`).join("")}</tr>`;
 const section = (title: string, head: string, body: string, foot = "") =>

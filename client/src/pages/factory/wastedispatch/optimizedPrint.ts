@@ -1,15 +1,7 @@
 import type { HistoryBale, PrintDispatch } from "./optimizedTypes";
 import { fmt, fmtKg } from "./utils";
 import { printDocument } from "@/lib/printDocument";
-
-function escapeHtml(value: unknown): string {
-  return String(value ?? "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#039;");
-}
+import { escapeHtml } from "@shared/escapeHtml";
 
 /** All monetary cells share the screen's selected-currency formatter. */
 export function buildDispatchPrintHtml(

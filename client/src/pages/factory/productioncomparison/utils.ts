@@ -8,9 +8,10 @@ import { allBaleGrades } from "@shared/baleArticleCodes";
 import type { MergedRow, ProductRow } from "./types";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { formatNumber } from "@/lib/format/numbers";
+import { getAppDate } from "@/lib/queryClientGetAppDate";
 
 export function todayStr() {
-  return new Date().toISOString().slice(0, 10);
+  return getAppDate();
 }
 
 export function yesterdayStr() {

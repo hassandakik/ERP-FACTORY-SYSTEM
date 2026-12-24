@@ -51,7 +51,7 @@ export function useLabelBannersSettingsData() {
     isError,
     refetch,
   } = useQuery<ColorRow[]>({
-    queryKey: companyQueryKey("/api/factory/label-design-colors", selectedCompany?.id),
+    queryKey: [...companyQueryKey("/api/factory/label-design-colors", selectedCompany?.id), "settings"],
     enabled: Boolean(selectedCompany?.id),
     queryFn: fetchColors,
   });
