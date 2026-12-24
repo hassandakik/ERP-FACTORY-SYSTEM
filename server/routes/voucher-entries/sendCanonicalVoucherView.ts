@@ -40,6 +40,7 @@ export async function sendCanonicalVoucherView(scope: VoucherViewScope, res: Vou
       accountCode: item.stockItemCode || "-",
       isStockItem: true,
       totalAmount: isPOSUser ? null : item.totalAmount,
+      ...(!isPOSUser && item.extraCost != null ? { extraCost: item.extraCost, transferCosts: item.transferCosts } : {}),
       sourceLocationName: item.sourceLocationName,
     }));
     return res.json(itemsWithDetails);

@@ -1,5 +1,5 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
-import { auditLog, ledgerAccounts, stockTransferVouchers, vouchers } from "@shared/schema";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { auditLog, ledgerAccounts, stockTransferVouchers, voucherEntries, vouchers } from "@shared/schema";
 import { isSupportedAccountingCurrency, normalizeAccountingCurrencyAlias } from "@shared/currencyCatalog";
 import { allocateTransferChargeCosts } from "@shared/stockTransferChargeAllocation";
 import type { DbTransaction } from "../../db";
@@ -7,9 +7,8 @@ import { HttpError } from "../../lib/httpError";
 import { MoneyDecimal, toMoney } from "../../lib/money";
 import { lockInventoryRow } from "../../storage/inventoryRowLock";
 import { classifyAccountType } from "../accounting/account/accountClassification";
-import { postErpVoucherTx, type ErpVoucherLine } from "../accounting/erp-voucher-posting/erpVoucherPosting";
+import { buildErpVoucherEntries, type ErpVoucherLine } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 import { writeStockChargeValueMovementTx } from "./stock-transfer-charges/chargeCorrectionEffects";
-import { stockChargeJournalDescription } from "./stock-transfer-charges/chargeJournalDescriptions";
 import { readChargeSnapshot } from "./stockTransferChargeLifecycleState";
 import { getOrCreateInventoryControlAccount } from "../accounting/inventoryControlAccount";
 
@@ -46,7 +45,7 @@ function normalizeStockTransferCharge(charge: StockTransferChargeInput) {
   const currency = normalizeAccountingCurrencyAlias(charge.currency);
   if (!isValidChargeInput(charge, description, currency)) {
     throw invalidCharge(
-      "Enter a description, Inventory, a different liability account, and a valid amount and historical FX rate."
+      "Enter a description, Stock in Hand, a different liability account, and a valid amount and historical FX rate."
     );
   }
   const amount = toMoney(charge.amount);
@@ -76,7 +75,47 @@ export async function chargeJournalLines(
   companyId: number,
   charges: NormalizedStockTransferCharges
 ) {
-  const control = await getOrCreateInventoryControlAccount(tx, companyId);
+  const findStock = () =>
+    tx
+      .select()
+      .from(ledgerAccounts)
+      .where(
+        and(
+          eq(ledgerAccounts.companyId, companyId),
+          sql`(${ledgerAccounts.code}='STOCK_IN_HAND' OR
+      (lower(trim(${ledgerAccounts.name}))='stock in hand' AND ${ledgerAccounts.code} NOT IN ('SP-STOCK','RETAIL-INVENTORY')))`
+        )
+      )
+      .for("share");
+  let matches = await findStock();
+  if (!matches.length) {
+    const former = await getOrCreateInventoryControlAccount(tx, companyId);
+    if (charges.some((row) => row.debitAccountId !== former.id)) throw invalidCharge("Select Stock in Hand.");
+    await tx
+      .insert(ledgerAccounts)
+      .values({
+        companyId,
+        code: "STOCK_IN_HAND",
+        name: "Stock in Hand",
+        accountType: "Asset",
+        subType: "Current Asset",
+        openingBalance: "0",
+        openingBalanceSide: "Dr",
+        active: true,
+      })
+      .onConflictDoNothing();
+    matches = await findStock();
+  }
+  if (matches.length !== 1) throw invalidCharge("Review duplicate Stock in Hand accounts before posting.");
+  const [stock] = matches;
+  if (stock && (!stock.active || stock.deletedAt || classifyAccountType(stock.accountType, stock.subType) !== "asset"))
+    throw invalidCharge("Stock in Hand must be an active asset.");
+  const control = stock;
+  // Accept the former control ID from a saved draft, never an arbitrary debit.
+  if (stock && charges.some((row) => row.debitAccountId !== stock.id)) {
+    const former = await getOrCreateInventoryControlAccount(tx, companyId);
+    for (const row of charges) if (row.debitAccountId === former.id) row.debitAccountId = stock.id;
+  }
   const ids = [...new Set(charges.map((charge) => charge.creditAccountId))].sort((a, b) => a - b);
   const creditors = await tx
     .select()
@@ -96,13 +135,11 @@ export async function chargeJournalLines(
     creditors.length !== ids.length ||
     creditors.some((row) => classifyAccountType(row.accountType, row.subType) !== "liability")
   ) {
-    throw invalidCharge(
-      "The debit must be the company Inventory control account and each credit must be an active liability in that company."
-    );
+    throw invalidCharge("The debit must be Stock in Hand and each credit must be an active liability in that company.");
   }
   const total = charges.reduce((sum, charge) => sum.plus(charge.amountUsd), new MoneyDecimal(0));
   const lines: ErpVoucherLine[] = [
-    { ledgerAccountId: control.id, debit: total, narration: "Capitalized stock transfer charges" },
+    { ledgerAccountId: control.id, debit: total, narration: "Stock in Hand · capitalized transfer charges" },
     ...charges.map((charge) => ({
       ledgerAccountId: charge.creditAccountId,
       credit: charge.amountUsd,
@@ -210,28 +247,64 @@ async function recordChargePostingTx(
   return transfer;
 }
 
-export async function postStockTransferChargesTx(tx: DbTransaction, input: ChargePosting) {
-  const { companyId, transferId, locationId, charges } = input;
-  const { total, lines } = await chargeJournalLines(tx, companyId, charges);
-  const allocation = allocateChargePosting(input, total);
-  const { voucher, replayed } = await postErpVoucherTx(tx, {
-    companyId,
-    voucherType: "Journal",
-    voucherDate: input.date,
-    locationId,
-    currency: "USD",
-    exchangeRate: "1",
-    description: stockChargeJournalDescription(input.transferVoucherNumber),
-    source: { type: "stock-transfer-order-charges", id: transferId, revision: input.revision },
-    actor: { userId: input.actorUserId, username: input.actorUserId },
-    lines,
-  });
-  if (replayed) throw new HttpError(409, "A charge journal already exists for this transfer.");
-  // Seal after inserting entries, including journals later detached by a return to Optional.
+// Only the locked transfer lifecycle may replace these entries. Preserve original
+// issue values for reversals and derive the header afresh on every edit.
+export async function syncTransferEntries(
+  tx: DbTransaction,
+  companyId: number,
+  transferId: number,
+  lines: ErpVoucherLine[],
+  replacing: boolean
+) {
+  const [order] = await tx
+    .select({ voucher: vouchers, transfer: stockTransferVouchers })
+    .from(stockTransferVouchers)
+    .innerJoin(vouchers, eq(vouchers.id, stockTransferVouchers.voucherId))
+    .where(
+      and(
+        eq(stockTransferVouchers.id, transferId),
+        eq(vouchers.companyId, companyId),
+        eq(vouchers.voucherType, "Stock Transfer"),
+        eq(vouchers.optional, false),
+        isNull(vouchers.deletedAt)
+      )
+    )
+    .for("update");
+  if (!order) throw invalidCharge("An active stock transfer is required.");
+  const { voucher, transfer } = order;
+  await tx.execute(sql`SELECT public.erp_assert_accounting_date_open(${companyId},${voucher.voucherDate}::date)`);
+  if (replacing) {
+    if (transfer.chargeVoucherId !== voucher.id) throw invalidCharge("Charge linkage changed.");
+    await tx.execute(sql`UPDATE stock_transfer_vouchers SET charge_lifecycle=charge_lifecycle ||
+      jsonb_build_object('suspending',pg_current_xact_id()::text) WHERE id=${transferId}`);
+    await tx.delete(voucherEntries).where(eq(voucherEntries.voucherId, voucher.id));
+  } else {
+    const [other] = await tx
+      .select({ id: voucherEntries.id })
+      .from(voucherEntries)
+      .where(eq(voucherEntries.voucherId, voucher.id))
+      .limit(1);
+    if (other) throw invalidCharge("Review existing transfer accounting entries before adding costs.");
+  }
+  const entries = lines.length ? buildErpVoucherEntries(lines) : [];
+  if (entries.length)
+    await tx.insert(voucherEntries).values(entries.map((entry) => ({ ...entry, voucherId: voucher.id })));
+  const extra = entries.reduce((sum, row) => sum.plus(toMoney(row.debitAmount)), new MoneyDecimal(0));
   await tx
     .update(vouchers)
-    .set({ sourceModule: "STOCK_TRANSFER_ORDER_CHARGES" })
-    .where(and(eq(vouchers.id, voucher.id), eq(vouchers.companyId, companyId)));
+    .set({
+      totalAmount: sql`(SELECT sum(${entries.length ? sql`value_moved` : sql`total_amount`})
+    FROM stock_transfer_items WHERE transfer_id=${transferId}) + ${extra.toFixed(2)}::numeric`,
+    })
+    .where(eq(vouchers.id, voucher.id));
+  return voucher;
+}
+
+export async function postStockTransferChargesTx(tx: DbTransaction, input: ChargePosting) {
+  const { companyId, transferId, charges } = input;
+  const { total, lines } = await chargeJournalLines(tx, companyId, charges);
+  const allocation = allocateChargePosting(input, total);
+  const voucher = await syncTransferEntries(tx, companyId, transferId, lines, false);
   await capitalizeChargesTx(tx, input, allocation, voucher.voucherNumber);
   return recordChargePostingTx(tx, input, allocation, voucher.id);
 }
