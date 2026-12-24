@@ -145,6 +145,7 @@ vi.mock("../server/services/inventory/stockMovementIntegrityService", () => ({
 vi.mock("../server/services/accounting/voucher/voucherNumbering", () => ({
   allocateVoucherNumberTx: vi.fn(async () => "ST-4-2026-000001"),
 }));
+vi.mock("../server/services/accounting/replaceVoucherEntriesTx", () => ({ replaceVoucherEntriesTx: vi.fn() }));
 vi.mock("drizzle-orm", () => ({
   eq: (column: unknown, value: unknown) => ({ column, value }),
   and: (...conditions: unknown[]) => conditions,
