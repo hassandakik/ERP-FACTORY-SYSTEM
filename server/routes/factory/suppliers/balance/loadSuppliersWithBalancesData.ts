@@ -25,6 +25,7 @@ import {
   entryStoredUsdAmounts,
   voucherEntryCurrencyColumns,
 } from "../../../../services/factory/voucherEntryCurrency";
+import { standingOffloadCharges } from "../../../../services/factory/post-offload-charge/standingCharges";
 
 // Balances are summed as exact decimals (server/lib/money.ts) and only turned
 // into numbers or fixed-point strings when the response is built.
@@ -161,7 +162,7 @@ export async function loadSuppliersWithBalancesData(req: Request, res: Response)
           .from(factoryOffloadAdditionalCharges)
           .where(
             and(
-              eq(factoryOffloadAdditionalCharges.companyId, companyId),
+              standingOffloadCharges(companyId),
               sql`${factoryOffloadAdditionalCharges.supplierId} = ANY(${sqlArray(allSupplierIds)})`
             )
           )

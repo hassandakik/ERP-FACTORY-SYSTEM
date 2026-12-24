@@ -1,7 +1,14 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { executeDirectLabelJobs, routeBaleLabelJobs, type LabelPrintJob } from "./baleLabelPrinterRouting";
-import { isAllowedQzMessage, LABEL_PRINT_MM, setPrintMode, setAssignedPrinter, getAssignedPrinter, type LabelPrintRequest } from "./zebraPrint";
+import {
+  isAllowedQzMessage,
+  LABEL_PRINT_MM,
+  setPrintMode,
+  setAssignedPrinter,
+  getAssignedPrinter,
+  type LabelPrintRequest,
+} from "./zebraPrint";
 import { setLabelBannerCompanyScope } from "./labelBannerCompanyState";
 import { prepareDirectLabelJobs, submitPreparedLabelJobs } from "./baleLabelDirectJobs";
 
@@ -11,10 +18,18 @@ const jobs: LabelPrintJob[] = [
 ];
 function harness() {
   const calls: string[] = [];
-  const send = vi.fn(async (request: LabelPrintRequest) => { request.beforeSend?.(); calls.push("send:" + request.format); });
+  const send = vi.fn(async (request: LabelPrintRequest) => {
+    request.beforeSend?.();
+    calls.push("send:" + request.format);
+  });
   const deps = {
-    validate: vi.fn(async () => { calls.push("validate"); }),
-    build: vi.fn(async (job: LabelPrintJob) => { calls.push("build:" + job.format); return job.format; }),
+    validate: vi.fn(async () => {
+      calls.push("validate");
+    }),
+    build: vi.fn(async (job: LabelPrintJob): Promise<string> => {
+      calls.push("build:" + job.format);
+      return job.format;
+    }),
     submitAll: vi.fn(async (requests: LabelPrintRequest[]) => Promise.allSettled(requests.map(send))),
     assertCurrent: vi.fn(),
     printer: (job: LabelPrintJob) => (job.format === "sticker" ? "Zebra" : "HP"),

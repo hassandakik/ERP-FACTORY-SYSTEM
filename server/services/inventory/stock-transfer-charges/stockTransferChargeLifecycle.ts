@@ -10,8 +10,6 @@ import {
   chargeJournalLines,
   postStockTransferChargesTx,
   syncTransferEntries,
-  type StockTransferChargeInput,
-  type NormalizedStockTransferCharges,
 } from "../stockTransferChargePosting";
 import {
   assertUnchangedChargeSnapshot,
@@ -30,22 +28,10 @@ import {
   type ChargeCorrectionContext,
 } from "./chargeCorrectionEffects";
 
-import { assertFirstChargeOrder, assertFirstChargeStock, type ExpectedOrder } from "./firstChargeEligibility";
+import { assertFirstChargeOrder, assertFirstChargeStock, readFirstChargeStart } from "./firstChargeEligibility";
 
-export interface LifecycleInput {
-  expectedOrder?: ExpectedOrder;
-  clearDraftCharges?: true;
-  keepDraft?: boolean;
-  companyId: number;
-  transferId: number;
-  userId: string;
-  date: string;
-  action: "attach" | "save-draft" | "finalize" | "revise" | "reverse" | "make-optional" | "reopen" | "repost";
-  expectedRevision: number;
-  requestId: string;
-  digest: string;
-  charges?: StockTransferChargeInput[];
-}
+import type { LifecycleInput, ChargeTransitionFor } from "./chargeLifecycleInput";
+export type { LifecycleInput } from "./chargeLifecycleInput";
 
 async function lockOrder(tx: DbTransaction, input: LifecycleInput) {
   const [order] = await tx
@@ -80,14 +66,7 @@ async function getOrderItems(tx: DbTransaction, transferId: number) {
 }
 
 type LockedOrder = Awaited<ReturnType<typeof lockOrder>>;
-type ChargeTransition = {
-  input: LifecycleInput;
-  order: LockedOrder;
-  previous: StockChargeLifecycleState;
-  charges: NormalizedStockTransferCharges;
-  revision: number;
-  lastRequest: { id: string; digest: string };
-};
+type ChargeTransition = ChargeTransitionFor<LockedOrder>;
 
 async function readCostedOrderItems(tx: DbTransaction, transferId: number) {
   return (await getOrderItems(tx, transferId)).map((row) => {
@@ -451,12 +430,13 @@ async function attachCharges(tx: DbTransaction, input: LifecycleInput, order: Lo
   const rows = await getOrderItems(tx, input.transferId);
   assertFirstChargeOrder(order, rows, input.expectedOrder);
   await verifyOrderBales(tx, input, rows);
+  const previous = await readFirstChargeStart(tx, input.companyId, input.transferId);
   const change: ChargeTransition = {
     input,
     order,
-    previous: { status: "draft", revision: 0, charges: [] },
+    previous,
     charges: normalizeStockTransferCharges(input.charges),
-    revision: 1,
+    revision: previous.revision + 1,
     lastRequest: { id: input.requestId, digest: input.digest },
   };
   if (order.voucher.optional) {

@@ -2784,7 +2784,7 @@
     },
     {
       "path": "server/routes/factory/customer-orders/finalize-loading/cancel.ts",
-      "blobSha": "cc5e018200c2437cf6d92ee23624d422c6994dc0"
+      "blobSha": "51749fe12d8815655ada9da2512a3f061c1d1716"
     },
     {
       "path": "server/routes/factory/customer-orders/finalize-loading/unfinalize.ts",

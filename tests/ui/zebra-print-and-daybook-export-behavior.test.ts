@@ -82,9 +82,7 @@ describe("QZ Tray printing", () => {
     const qz = onScript("load");
 
     await expect(zebra.listPrinters()).resolves.toEqual(["ZD420", "Office"]);
-    expect(document.head.querySelector("script")?.getAttribute("src")).toBe(
-      "https://cdn.jsdelivr.net/npm/qz-tray@2.2.5/qz-tray.min.js"
-    );
+    expect(document.head.querySelector("script")?.getAttribute("src")).toBe("/vendor/qz-tray/2.2.5/qz-tray.js");
     expect(await qz.security.setCertificatePromise.mock.calls[0][0]()).toBe("");
     expect(await qz.security.setSignaturePromise.mock.calls[0][0]()).toBe("");
 
@@ -93,8 +91,8 @@ describe("QZ Tray printing", () => {
   });
 
   it.each([
-    ["the script cannot load", "error" as const, "QZ Tray library failed to load"],
-    ["the library is missing after loading", "empty" as const, "QZ Tray library failed to load"],
+    ["the script cannot load", "error" as const, "HMD printing library could not load"],
+    ["the library is missing after loading", "empty" as const, "HMD printing library could not load"],
   ])("fails clearly when %s", async (_label, outcome, message) => {
     onScript(outcome);
 

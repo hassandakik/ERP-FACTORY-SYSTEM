@@ -10,6 +10,24 @@
     ]
   },
   {
+    "version": "3.45.3",
+    "date": "2026-12-24",
+    "changes": [
+      "Broker visual statement and linked supplier totals no longer count freight you paid yourself as owed to the supplier. They now match the supplier balance.",
+      "Undoing a charge added after a container was received now lowers the raw stock cost again.",
+      "Restoring a cancelled loading is refused when one of its bales is already on another order, and the message names the bale.",
+      "Charges can be added again to a stock transfer order that went back to draft and had its charges removed.",
+      "An undone late container charge no longer counts in supplier balances, statements, the settlement page or the raw material reconciliation."
+    ]
+  },
+  {
+    "version": "3.45.2",
+    "date": "2026-12-24",
+    "changes": [
+      "Editing, suspending, revising or deleting a stock transfer that takes one item from several locations now records every movement in the stock journal, so the transfer can be posted again."
+    ]
+  },
+  {
     "version": "3.45.1",
     "date": "2026-12-24",
     "changes": [
