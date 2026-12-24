@@ -143,10 +143,7 @@ export function trimBaleLabelArtwork(doc: Document): void {
       const image = ctx.getImageData(0, 0, width, height);
       const { data } = image;
       const blank = (i: number) => data[i + 3] < 16 || (data[i] >= 244 && data[i + 1] >= 244 && data[i + 2] >= 244);
-      let left = width,
-        right = -1,
-        top = height,
-        bottom = -1;
+      let [left, right, top, bottom] = [width, -1, height, -1];
       for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
           if (!blank((y * width + x) * 4)) {
@@ -157,8 +154,7 @@ export function trimBaleLabelArtwork(doc: Document): void {
           }
         }
       }
-      const inkWidth = right - left + 1,
-        inkHeight = bottom - top + 1;
+      const [inkWidth, inkHeight] = [right - left + 1, bottom - top + 1];
       // Only trim a clearly padded image, not a tightly framed logo.
       if (inkWidth < 12 || inkHeight < 12 || (inkWidth > width * 0.85 && inkHeight > height * 0.85)) {
         if (monochrome) {
@@ -186,12 +182,10 @@ export function trimBaleLabelArtwork(doc: Document): void {
       // Clear only the exterior near-white background connected to the outer
       // border; keep white details enclosed inside the logo itself.
       const pixels = output.getImageData(0, 0, cropped.width, cropped.height);
-      const w = cropped.width,
-        h = cropped.height;
+      const { width: w, height: h } = cropped;
       const visited = new Uint8Array(w * h);
       const queue = new Int32Array(w * h);
-      let read = 0,
-        write = 0;
+      let [read, write] = [0, 0];
       const visit = (index: number) => {
         if (visited[index]) return;
         visited[index] = 1;
