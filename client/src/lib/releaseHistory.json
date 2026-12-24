@@ -1,9 +1,18 @@
 [
   {
-    "version": "3.45.4",
+    "version": "3.45.5",
     "date": "2026-12-24",
     "changes": [
       "The Christmas header keeps its colours in the shared palette, so the style checks pass again. Nothing looks different."
+    ]
+  },
+  {
+    "version": "3.45.4",
+    "date": "2026-12-24",
+    "changes": [
+      "Fixed the Christmas sleigh and countdown tests to follow the new sky lane and shared scene.",
+      "Fixed lint errors in the hybrid A4 label test.",
+      "Documentation index: classified and linked the linked-freight guide, and linked the QZ printing guides."
     ]
   },
   {

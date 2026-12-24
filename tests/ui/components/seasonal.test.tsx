@@ -11,15 +11,21 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { markChristmasLoginEntrancePending } from "@/lib/christmasLoginEntrance";
 
 let hidden = false;
+let bar: HTMLElement;
 
 beforeEach(() => {
   hidden = false;
   vi.spyOn(document, "hidden", "get").mockImplementation(() => hidden);
   vi.useFakeTimers({ now: new Date(2026, 11, 20, 12) });
+  bar = document.createElement("div");
+  bar.dataset.slot = "app-top-bar";
+  vi.spyOn(bar, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 10, 900, 60));
+  document.body.append(bar);
 });
 
 afterEach(() => {
   cleanup();
+  bar.remove();
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -143,7 +149,9 @@ describe("Sleigh", () => {
     await wait(2400);
     expect(sleigh()).not.toBeInTheDocument();
     await wait(200);
+    // It flies in its own lane of the shared scene, not pinned to the top bar.
     expect(sleigh()).toBeInTheDocument();
+    expect(sleigh()?.parentElement).toHaveClass("christmas-flight-path");
     await wait(11_000);
     expect(sleigh()).not.toBeInTheDocument();
     await wait(60_000);
@@ -157,7 +165,7 @@ describe("Sleigh", () => {
     expect(sleigh()).toBeInTheDocument();
   });
 
-  it("can be previewed, is cut short by hiding the tab, and stays away when off", async () => {
+  it("can be previewed, is cut short by hiding the tab, stays away when off, and needs no top bar", async () => {
     const view = render(<ChristmasSleighFlyover enabled />);
     const preview = () => act(() => void window.dispatchEvent(new Event("christmas:sleigh-preview")));
     preview();
@@ -173,8 +181,10 @@ describe("Sleigh", () => {
     preview();
     view.rerender(<ChristmasSleighFlyover enabled={false} />);
     expect(sleigh()).not.toBeInTheDocument();
-    await wait(6 * 60_000);
-    expect(sleigh()).not.toBeInTheDocument();
+    bar.remove();
+    view.rerender(<ChristmasSleighFlyover enabled />);
+    await wait(2600);
+    expect(sleigh()).toBeInTheDocument();
   });
 });
 
@@ -192,16 +202,17 @@ describe("Countdown, surprise gift and corner", () => {
     expect(daysUntilChristmas(from)).toBe(days);
   });
 
-  it("shows the countdown and moves on at midnight", async () => {
+  it("shows the countdown in the shared scene and moves on at midnight", async () => {
     vi.setSystemTime(new Date(2026, 11, 23, 23, 59, 30));
     render(extras({ countdown: true }));
-    const chip = screen.getByTestId("christmas-countdown");
-    expect(chip).toHaveTextContent("2 days to Christmas");
+    const countdown = () => screen.getByTestId("christmas-countdown");
+    expect(countdown()).toHaveTextContent("2 days to Christmas");
+    expect(bar).not.toContainElement(countdown());
     await wait(60_000);
-    expect(chip).toHaveTextContent("1 day to Christmas");
+    expect(countdown()).toHaveTextContent("1 day to Christmas");
     vi.setSystemTime(new Date(2026, 11, 25));
     setHidden(false);
-    expect(chip).toHaveTextContent("Merry Christmas!");
+    expect(countdown()).toHaveTextContent("Merry Christmas!");
   });
 
   it("offers a gift that opens into a short greeting", async () => {
