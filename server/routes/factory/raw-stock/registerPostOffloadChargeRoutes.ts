@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { chargeAccounting, loadChargeContainer } from "./postOffloadChargeChecks";
 // Extracted from ./rawStockContainerRoutes.ts to keep that module under the source-size cap.
 import { parseId } from "../../../lib/parseId";
@@ -37,7 +38,7 @@ export function registerPostOffloadChargeRoutes(app: Express) {
     validateRequest(createPostOffloadChargesInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const containerId = validatedInput(req, createPostOffloadChargesInput).params.id;
 
@@ -184,7 +185,7 @@ export function registerPostOffloadChargeRoutes(app: Express) {
   // Returns charge history (active + undone) for a container, newest first.
   app.get("/api/factory/containers/:id/post-offload-charges", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const containerId = parseId(req.params.id);
       if (containerId === null) return res.status(400).json({ message: "Invalid id" });

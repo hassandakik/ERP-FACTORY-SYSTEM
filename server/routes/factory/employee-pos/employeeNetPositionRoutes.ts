@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { loadNetPositionFxActivity } from "../../../services/accounting/net-position-fx-activity/netPositionFxActivity";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -10,7 +11,7 @@ export function registerEmployeeNetPositionRoutes(app: Express) {
   // The Net Position evidence drill-down shares the parent page's Factory
   // permission boundary. It reads vouchers and rate changes but creates none.
   app.get("/api/factory/net-position/fx-activity", requireAuth, async (req: Request, res: Response) => {
-    const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+    const companyId = resolveActiveCompanyId(req);
     if (!companyId) return res.status(400).json({ message: "No company selected" });
     res.setHeader("Cache-Control", "private, no-store");
     try {

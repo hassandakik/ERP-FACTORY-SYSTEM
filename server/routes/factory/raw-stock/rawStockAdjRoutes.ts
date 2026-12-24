@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { parseId } from "../../../lib/parseId";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -35,7 +36,7 @@ function registerRawStockReceiptEditRoutes(app: Express) {
     validateRequest(deleteBatchSourceInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const batchId = parseId(req.body.batchId) ?? -1;
@@ -117,7 +118,7 @@ function registerRawStockReceiptEditRoutes(app: Express) {
     validateRequest(deleteReceiptInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const rawStockId = parseId(req.params.rawStockId);
@@ -177,7 +178,7 @@ function registerRawStockReceiptEditRoutes(app: Express) {
     validateRequest(patchReceiptInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const rawStockId = parseId(req.params.rawStockId);
@@ -219,7 +220,7 @@ function registerRawStockReceiptEditRoutes(app: Express) {
 
   app.get("/api/factory/raw-stock/by-container", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const results = await db

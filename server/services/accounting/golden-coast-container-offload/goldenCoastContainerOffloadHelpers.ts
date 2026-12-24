@@ -1,4 +1,5 @@
 // Extracted from ./goldenCoastContainerOffload.ts
+import { moneyString } from "../../../lib/money";
 import Decimal from "decimal.js";
 import {
   GoldenCoastPhase8Error,
@@ -7,7 +8,6 @@ import {
   decimal,
   digest,
   isoDate,
-  money,
   optionalText,
   positiveId,
   postingAccount,
@@ -46,8 +46,10 @@ export function parseGoldenCoastPhase8OffloadInput(input: {
     return {
       chargeType: charge.chargeType,
       description: optionalText(charge.description, `charges[${index}].description`, 500),
-      amountUsd: money(amount),
-      ...(charge.fundingAccount == null ? {} : { fundingAccount: postingAccount(charge.fundingAccount, `charges[${index}].fundingAccount`) }),
+      amountUsd: moneyString(amount),
+      ...(charge.fundingAccount == null
+        ? {}
+        : { fundingAccount: postingAccount(charge.fundingAccount, `charges[${index}].fundingAccount`) }),
     };
   });
   return {
@@ -63,7 +65,10 @@ export function parseGoldenCoastPhase8OffloadInput(input: {
 }
 
 /** Group exact charge credits by the selected account. Old single-account requests retain their original digest/posting. */
-export function resolveGoldenCoastChargeFunding(offload: GoldenCoastPhase8OffloadInput, funded: GoldenCoastPhase8FundedContainerState) {
+export function resolveGoldenCoastChargeFunding(
+  offload: GoldenCoastPhase8OffloadInput,
+  funded: GoldenCoastPhase8FundedContainerState
+) {
   const direct = funded.origin === "cutover" || funded.origin === "fresh_start_excel";
   const hasIndividual = offload.charges.some((charge) => charge.fundingAccount != null);
   if (!direct) {
@@ -75,17 +80,22 @@ export function resolveGoldenCoastChargeFunding(offload: GoldenCoastPhase8Offloa
   if (hasIndividual && (offload.chargeFundingAccount || offload.charges.some((charge) => !charge.fundingAccount))) {
     throw new GoldenCoastPhase8Error("Select a funding account for every charge, without a shared funding account");
   }
-  const grouped = new Map<string, { account: NonNullable<GoldenCoastPhase8ChargeInput["fundingAccount"]>; amount: Decimal }>();
+  const grouped = new Map<
+    string,
+    { account: NonNullable<GoldenCoastPhase8ChargeInput["fundingAccount"]>; amount: Decimal }
+  >();
   for (const charge of offload.charges) {
     const account = charge.fundingAccount ?? offload.chargeFundingAccount;
-    if (!account) throw new GoldenCoastPhase8Error(
-      "chargeFundingAccount is required for every cutover charge", "GC_PHASE8_CHARGE_FUNDING_REQUIRED"
-    );
+    if (!account)
+      throw new GoldenCoastPhase8Error(
+        "chargeFundingAccount is required for every cutover charge",
+        "GC_PHASE8_CHARGE_FUNDING_REQUIRED"
+      );
     const key = `${account.kind}:${account.id}`;
     const previous = grouped.get(key);
     grouped.set(key, { account, amount: (previous?.amount ?? new Decimal(0)).plus(charge.amountUsd) });
   }
-  return [...grouped.values()].map(({ account, amount }) => ({ account, amountUsd: money(amount) }));
+  return [...grouped.values()].map(({ account, amount }) => ({ account, amountUsd: moneyString(amount) }));
 }
 
 export function planGoldenCoastPhase8Offload(input: {
@@ -115,7 +125,7 @@ export function planGoldenCoastPhase8Offload(input: {
     resolveGoldenCoastChargeFunding(offload, funded);
   } else if (actual.gt(reserve)) {
     throw new GoldenCoastPhase8Error(
-      `Actual container charges ${money(actual)} exceed the funded reserve ${money(reserve)}`,
+      `Actual container charges ${moneyString(actual)} exceed the funded reserve ${moneyString(reserve)}`,
       "GC_PHASE8_RESERVE_EXCEEDED"
     );
   }
@@ -146,12 +156,12 @@ export function planGoldenCoastPhase8Offload(input: {
     };
   });
   return {
-    goodsCostUsd: money(goods),
-    reserveUsd: money(reserve),
-    actualChargesUsd: money(actual),
-    unusedReserveUsd: money(unused),
+    goodsCostUsd: moneyString(goods),
+    reserveUsd: moneyString(reserve),
+    actualChargesUsd: moneyString(actual),
+    unusedReserveUsd: moneyString(unused),
     totalQty: totalQty.toDecimalPlaces(QUANTITY_SCALE).toFixed(QUANTITY_SCALE),
-    totalFinalCostUsd: money(goods.plus(actual)),
+    totalFinalCostUsd: moneyString(goods.plus(actual)),
     lines,
     digest: digest({
       companyId: offload.companyId,

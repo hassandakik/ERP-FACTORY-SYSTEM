@@ -1,4 +1,5 @@
 // Extracted from ./balesCrudRoutes.ts to keep that module under the source-size cap.
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
@@ -53,7 +54,7 @@ export function registerBaleBulkUpdateRoutes(app: Express) {
     validateRequest(bulkStatusInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const { ids, status } = req.body;
@@ -152,7 +153,7 @@ export function registerBaleBulkUpdateRoutes(app: Express) {
     validateRequest(bulkDateInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const { ids, stockEntryDate } = req.body;

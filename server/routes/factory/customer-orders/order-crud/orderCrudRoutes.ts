@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import { factoryOperationalLocationRefusal } from "../../../../services/factory/operationalLocationPolicy";
 import { logAudit } from "../../../helpers/auditHelpers";
 import { orderAuditIdentifier } from "./orderAuditIdentifier";
@@ -50,7 +51,7 @@ export function registerOrderCrudRoutes(app: Express) {
     validateRequest(createOrderInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const parsed = insertCustomerOrderSchema.parse({ ...req.body, companyId, status: "DRAFT" });
@@ -116,7 +117,7 @@ function registerBaleLookupRoute(app: Express) {
 
   app.get("/api/factory/bale-lookup", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const code = req.query.code as string;

@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { pool } from "../../../db";
@@ -26,7 +27,7 @@ export function registerFactoryCustomerPriceListRoutes(app: Express) {
     requireAuth,
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const customerId = parseInt(req.params.customerId, 10);
         if (!Number.isInteger(customerId) || customerId <= 0) {
@@ -65,7 +66,7 @@ export function registerFactoryCustomerPriceListRoutes(app: Express) {
     requireAuth,
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const customerId = parseInt(req.params.customerId, 10);
         if (isNaN(customerId)) return res.status(400).json({ message: "Invalid customerId" });
@@ -111,7 +112,7 @@ export function registerFactoryCustomerPriceListRoutes(app: Express) {
     validateRequest(priceListFromProformaInput),
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const customerId = parseInt(req.params.customerId, 10);
         const proformaId = parseInt(req.params.proformaId, 10);
@@ -170,7 +171,7 @@ export function registerFactoryCustomerPriceListRoutes(app: Express) {
     validateRequest(savePriceListInput),
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const customerId = parseInt(req.params.customerId, 10);
         if (isNaN(customerId)) return res.status(400).json({ message: "Invalid customerId" });
@@ -223,7 +224,7 @@ export function registerFactoryCustomerPriceListRoutes(app: Express) {
     validateRequest(deletePriceListEntryInput),
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const customerId = parseInt(req.params.customerId, 10);
         if (isNaN(customerId)) return res.status(400).json({ message: "Invalid customerId" });

@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, NextFunction, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
 import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
@@ -45,7 +46,7 @@ export function registerFactoryProductImageRoutes(app: Express) {
 
   app.get("/api/factory/bale-product-images", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const { articleCode } = req.query;
       const conditions = [eq(factoryBaleProductImages.companyId, companyId)];
@@ -76,7 +77,7 @@ export function registerFactoryProductImageRoutes(app: Express) {
     validateRequest(uploadProductImageInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         if (!req.file) return res.status(400).json({ message: "No image uploaded" });
         const { articleCode, productId } = req.body;
@@ -106,7 +107,7 @@ export function registerFactoryProductImageRoutes(app: Express) {
     validateRequest(deleteFactoryByIdInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const id = parseId(req.params.id);
         if (id === null) return res.status(400).json({ message: "Invalid id" });

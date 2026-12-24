@@ -1,4 +1,5 @@
 // Extracted from ./orderChargesRoutes.ts
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { getClientDate } from "../../../../lib/dateUtils";
@@ -107,7 +108,7 @@ export function registerOrderChargeCreateRoutes(app: Express) {
     validateRequest(addChargeInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const orderId = validatedInput(req, addChargeInput).params.id;
@@ -200,7 +201,7 @@ export function registerOrderChargeCreateRoutes(app: Express) {
     validateRequest(relinkChargeVouchersInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const orderId = validatedInput(req, relinkChargeVouchersInput).params.id;

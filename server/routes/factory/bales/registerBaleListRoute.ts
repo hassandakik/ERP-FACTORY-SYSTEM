@@ -1,4 +1,5 @@
 // Extracted from ./registerBaleBulkUpdateRoutes.ts
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { parseListPagination, wantsListPagination } from "../../../lib/listPagination";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
@@ -18,7 +19,7 @@ import {
 export function registerBaleListRoute(app: Express) {
   app.get("/api/factory/bales", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const {

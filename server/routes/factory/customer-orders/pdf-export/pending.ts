@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Workbook, Worksheet } from "exceljs";
 import { toArrayBuffer } from "../../../../lib/bufferCompatibility";
 /**
@@ -24,7 +25,7 @@ import { toMoney } from "../../../../lib/money";
 export function registerOrderPendingExportRoutes(app: Express) {
   app.get("/api/factory/customer-orders/:id/pending-export", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const orderId = parseId(req.params.id);

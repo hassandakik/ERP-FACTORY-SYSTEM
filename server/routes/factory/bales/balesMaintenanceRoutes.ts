@@ -5,6 +5,7 @@
  * Registered by registerBalesCrudRoutes in ./balesCrudRoutes.ts at the
  * original position; Express resolves first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { logAudit } from "../../helpers/auditHelpers";
 import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
@@ -31,7 +32,7 @@ export function registerBalesMaintenanceRoutes(app: Express) {
     validateRequest(productNameInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const id = parseId(req.params.id);
@@ -93,7 +94,7 @@ export function registerBalesMaintenanceRoutes(app: Express) {
     validateRequest(repackInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const id = parseId(req.params.id);

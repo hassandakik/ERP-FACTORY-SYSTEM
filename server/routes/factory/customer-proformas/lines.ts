@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -31,7 +32,7 @@ export function registerFactoryCustomerProformaLineRoutes(app: Express) {
     validateRequest(createProformaLineInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const parsed = insertCustomerProformaLineSchema.parse(req.body);
         const [proforma] = await db
@@ -105,7 +106,7 @@ export function registerFactoryCustomerProformaLineRoutes(app: Express) {
     validateRequest(deleteProformaLineInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const { id } = validatedInput(req, deleteProformaLineInput).params;
 

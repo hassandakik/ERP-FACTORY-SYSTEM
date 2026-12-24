@@ -1,3 +1,4 @@
+import { moneyString } from "../../../lib/money";
 import { createHash } from "node:crypto";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import type { CentralPostingRequest, PostingActor } from "../centralPostingEngine";
@@ -5,7 +6,6 @@ import { buildGenericVoucherPostingRequest } from "../genericVoucherPosting";
 import { GOLDEN_COAST_CUTOVER_DATE } from "../golden-coast/goldenCoastCutoverFifo";
 import {
   GoldenCoastPhase10SettlementError,
-  money,
   positiveMoney,
   nonNegativeMoney,
   type GoldenCoastPhase10CashAccount,
@@ -120,8 +120,8 @@ export function parseGoldenCoastPhase10SettlementInput(input: {
   return {
     companyId,
     settlementDate: settlementDate(raw.settlementDate),
-    amountUsd: money(positiveMoney(raw.amountUsd, "amountUsd")),
-    transferFeeUsd: money(nonNegativeMoney(raw.transferFeeUsd ?? "0", "transferFeeUsd")),
+    amountUsd: moneyString(positiveMoney(raw.amountUsd, "amountUsd")),
+    transferFeeUsd: moneyString(nonNegativeMoney(raw.transferFeeUsd ?? "0", "transferFeeUsd")),
     clientRequestId: clientRequestId(raw.clientRequestId),
     // receiptAccount is accepted as a compatibility alias for older clients,
     // but all new UI calls use the correct paymentAccount name.
@@ -141,8 +141,8 @@ export function goldenCoastPhase10SettlementDigest(input: {
       JSON.stringify({
         companyId: input.settlement.companyId,
         settlementDate: input.settlement.settlementDate,
-        amountUsd: money(positiveMoney(input.settlement.amountUsd, "amountUsd")),
-        transferFeeUsd: money(nonNegativeMoney(input.settlement.transferFeeUsd, "transferFeeUsd")),
+        amountUsd: moneyString(positiveMoney(input.settlement.amountUsd, "amountUsd")),
+        transferFeeUsd: moneyString(nonNegativeMoney(input.settlement.transferFeeUsd, "transferFeeUsd")),
         clientRequestId: input.settlement.clientRequestId,
         paymentAccount: input.settlement.paymentAccount,
         reference: input.settlement.reference,

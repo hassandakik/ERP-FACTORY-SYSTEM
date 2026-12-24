@@ -4,37 +4,12 @@
  * No transactions, business state, network calls, or external image assets.
  */
 import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import { CalendarDays, Flame, Gift, Minus, Sparkles, Star, TreePine } from "lucide-react";
 import type { ChristmasIntensity } from "@/hooks/useChristmasMode";
 import { useSeasonalMotionRestricted } from "@/hooks/useSeasonalMotionRestricted";
 import "@/styles/palette/christmas.css";
 import "@/styles/christmas-visual-extras.css";
 import "@/styles/christmas-ambient-scene.css";
-
-const TOP_BAR_SELECTOR = '[data-slot="app-top-bar"], [data-slot="pos-top-bar"]';
-
-function useVisibleTopBar(active: boolean) {
-  const [header, setHeader] = useState<HTMLElement | null>(null);
-  useEffect(() => {
-    if (!active) {
-      setHeader(null);
-      return;
-    }
-    const find = () => {
-      const next =
-        Array.from(document.querySelectorAll<HTMLElement>(TOP_BAR_SELECTOR)).find((node) => {
-          const rect = node.getBoundingClientRect();
-          return rect.width > 120 && rect.height > 24;
-        }) ?? null;
-      setHeader((previous) => (previous === next ? previous : next));
-    };
-    find();
-    const timer = window.setInterval(find, 1600);
-    return () => window.clearInterval(timer);
-  }, [active]);
-  return header;
-}
 
 /** Local-calendar countdown; UTC day numbers avoid daylight-saving errors. */
 export function daysUntilChristmas(now: Date): number {
@@ -47,7 +22,6 @@ export function daysUntilChristmas(now: Date): number {
 }
 
 function ChristmasCountdown() {
-  const header = useVisibleTopBar(true);
   const [days, setDays] = useState(() => daysUntilChristmas(new Date()));
 
   useEffect(() => {
@@ -63,14 +37,12 @@ function ChristmasCountdown() {
     };
   }, []);
 
-  if (!header) return null;
   const message = days === 0 ? "Merry Christmas!" : `${days} day${days === 1 ? "" : "s"} to Christmas`;
-  return createPortal(
+  return (
     <span className="christmas-countdown-chip" aria-label={message} data-testid="christmas-countdown">
       <CalendarDays aria-hidden="true" />
       <span>{message}</span>
-    </span>,
-    header
+    </span>
   );
 }
 

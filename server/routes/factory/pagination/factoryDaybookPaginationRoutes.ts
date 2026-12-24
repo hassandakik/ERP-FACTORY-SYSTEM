@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { wantsListPagination } from "../../../lib/listPagination";
 import type { Express, NextFunction, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
@@ -255,7 +256,7 @@ function resolveIncludeProduction(txType: string | undefined, currencyCode: stri
 }
 
 function isUnscopedLegacyRequest(req: Request, paginated: boolean, optionsOnly: boolean) {
-  return !paginated && !optionsOnly && !(req.session.factoryCompanyId || req.session.currentCompanyId);
+  return !paginated && !optionsOnly && !resolveActiveCompanyId(req);
 }
 function daybookPageBounds(paginated: boolean, limit: number, offset: number) {
   return paginated ? { limit, offset } : { limit: LIST_PAGE_DEFAULT_LIMIT, offset: 0 };
