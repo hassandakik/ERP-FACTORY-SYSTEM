@@ -7,6 +7,7 @@
 import { spawnSync } from "node:child_process";
 import { build as viteBuild } from "vite";
 import * as esbuild from "esbuild";
+import { retainPreviousAssets } from "./scripts/lib/retainPreviousAssets.mjs";
 import { databaseFreeEnv } from "./scripts/lib/database-free-env.mjs";
 
 // A duplicate, missing or edited migration makes `npm start` refuse to boot, so
@@ -39,6 +40,9 @@ console.log("[build] accounting gate: passed");
 console.log("[build] vite: building client...");
 await viteBuild();
 console.log("[build] vite: done");
+
+// Tabs that are still open on an earlier release keep finding their files.
+await retainPreviousAssets({ publicDir: "dist/public", origin: process.env.RENDER_EXTERNAL_URL });
 
 // ── 2. Backend (esbuild) ─────────────────────────────────────────────────────
 console.log("[build] esbuild: bundling server...");

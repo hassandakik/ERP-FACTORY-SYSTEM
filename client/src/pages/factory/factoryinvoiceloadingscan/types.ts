@@ -71,6 +71,8 @@ export interface LoadingSummaryResponse {
   totals: { invoiceBales: number; alreadyLoaded: number; remaining: number };
   sessions: SessionSummary[];
   invoiceBales: InvoiceBale[];
+  /** Session that `currentSessionBales` and the lines' `currentSessionLoaded` describe. */
+  currentSessionId?: number | null;
   currentSessionBales: CurrentSessionBale[];
 }
 

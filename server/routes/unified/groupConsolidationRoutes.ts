@@ -22,6 +22,8 @@ function validDay(s: string) {
   const t = new Date(s + "T00:00:00.000Z");
   return /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(t.valueOf()) && t.toISOString().slice(0, 10) === s;
 }
+/** Every active company the user may read, as offered by the consolidation company list. */
+const ALL_ACCESSIBLE = "all";
 function companyIds(raw: string) {
   if (!/^\d+(,\d+)*$/.test(raw))
     throw Object.assign(new Error("companyIds must be a comma-separated list of company IDs"), { status: 400 });
@@ -60,13 +62,22 @@ function sendError(res: Response, error: unknown) {
     message: status === 500 ? "Could not calculate the intercompany report" : msg,
   });
 }
+function accessibleCompanies<T extends { id: number; active?: boolean | null }>(all: T[], allowed: Set<number>) {
+  return all.filter((c) => c.active !== false && allowed.has(c.id));
+}
 async function validated(req: Request) {
   const parsed = querySchema.parse(req.query);
   const allowed = await allowedCompanies(req);
-  const ids = companyIds(parsed.companyIds);
+  const all = await storage.getAllCompanies();
+  const ids = companyIds(
+    parsed.companyIds === ALL_ACCESSIBLE
+      ? accessibleCompanies(all, allowed)
+          .map((c) => c.id)
+          .join(",")
+      : parsed.companyIds
+  );
   if (ids.some((id) => !allowed.has(id)))
     throw Object.assign(new Error("Selected company is not authorized for this user"), { status: 403 });
-  const all = await storage.getAllCompanies();
   if (ids.some((id) => !all.some((c) => c.id === id && c.active !== false)))
     throw Object.assign(new Error("Selected company is inactive or unavailable"), { status: 400 });
   const asOfDate = parsed.asOfDate ?? businessDay(req);
@@ -81,8 +92,7 @@ export function registerGroupConsolidationRoutes(app: Express) {
     try {
       const allowed = await allowedCompanies(req);
       const all = await storage.getAllCompanies();
-      const items = all
-        .filter((c) => c.active !== false && allowed.has(c.id))
+      const items = accessibleCompanies(all, allowed)
         .sort((a, b) => a.name.localeCompare(b.name))
         .map((c) => ({
           id: c.id,

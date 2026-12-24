@@ -1,5 +1,17 @@
 [
   {
+    "version": "3.42.0",
+    "date": "2026-12-24",
+    "changes": [
+      "Pages open faster: the system checks who is signed in, and Factory access, while the page is still loading.",
+      "After an update the browser downloads only the files that changed, and tabs that are already open keep working without reloading themselves.",
+      "Saving a sale, a stock transfer, a linked receipt, or suspending or restoring a container offload with many lines takes far fewer trips to the database, so long documents save faster. Quantities, costs and journals are unchanged.",
+      "Hubs, group consolidation, invoice loading scan and the full-page proforma forms start loading everything they need at once instead of one step after another.",
+      "Factory Daybook, Bales, bale search, product edits, bulk worker changes and staff statistics open faster. Relabelling now skips references that have no number instead of failing.",
+      "Balances, Net Profit, Factory Net Position and Stock In & Sales are calculated faster with the same totals. Factory Net Position for a past date no longer times out."
+    ]
+  },
+  {
     "version": "3.41.2",
     "date": "2026-12-24",
     "changes": [

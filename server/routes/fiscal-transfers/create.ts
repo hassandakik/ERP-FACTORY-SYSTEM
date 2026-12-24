@@ -12,14 +12,15 @@ import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
 import { logger } from "../../lib/logger";
-import { inventory, locations } from "@shared/schema";
-import { eq, and } from "drizzle-orm";
+import { locations } from "@shared/schema";
+import { eq } from "drizzle-orm";
 import { parseMoneyInput, toMoney } from "../../lib/money";
 import { sendTransferWhatsApp } from "../../helpers/sendTransferWhatsApp";
 import { DuplicateStockTransferError, StockTransferPolicyError } from "../../storage/stock-ops/transfers-create";
 import { isPhase9LanPrimary } from "../../edge/posOutbox";
 import { sendBaleMirrorMovementRefusal } from "../../services/accounting/perpetualInventory/cutoverRefusal";
 import { StockDocumentIdempotencyError } from "../../services/inventory/stockDocumentIdempotency";
+import { existingSourceLocationIds, withSourceRates } from "../../services/inventory/stock-batch/transferSourceLines";
 import { readStockTransferCreateBody } from "./readStockTransferCreateBody";
 import { validateRequest } from "../../lib/validateRequest";
 import { createStockTransferInput } from "./createSchemas";
@@ -199,18 +200,18 @@ export function registerStockTransferCreateRoutes(app: Express) {
         return res.status(404).json({ message: "Voucher not found" });
       }
 
-      // Validate items and their source locations
-      for (const item of items) {
-        const itemRefusal = transferItemRefusal(item, destinationLocationId);
-        if (itemRefusal) return res.status(400).json({ message: itemRefusal });
-
-        // Validate that source location exists
-        const sourceLocation = await storage.getLocationById(item.sourceLocationId);
-        if (!sourceLocation) {
-          return res.status(404).json({
-            message: `Source location with ID ${item.sourceLocationId} not found`,
-          });
-        }
+      // Validate items and their source locations, refusing the first bad line.
+      const firstRefused = items.findIndex((item) => transferItemRefusal(item, destinationLocationId));
+      const wellFormed = firstRefused === -1 ? items : items.slice(0, firstRefused);
+      const knownSources = await existingSourceLocationIds(wellFormed);
+      const item = wellFormed.find((line) => !knownSources.has(Number(line.sourceLocationId)));
+      if (item) {
+        return res.status(404).json({
+          message: `Source location with ID ${item.sourceLocationId} not found`,
+        });
+      }
+      if (firstRefused !== -1) {
+        return res.status(400).json({ message: transferItemRefusal(items[firstRefused], destinationLocationId) });
       }
 
       logger.info("[Stock Transfer] Creating transfer:", {
@@ -220,19 +221,7 @@ export function registerStockTransferCreateRoutes(app: Express) {
       });
 
       // Auto-fill rate from inventory for items with no rate (e.g. POS users who don't see cost)
-      const itemsWithRate = await Promise.all(
-        items.map(async (item) => {
-          if (!item.rate || (parseMoneyInput(item.rate)?.isZero() ?? false)) {
-            const [invRow] = await db
-              .select({ averageRate: inventory.averageRate })
-              .from(inventory)
-              .where(and(eq(inventory.locationId, item.sourceLocationId), eq(inventory.stockItemId, item.stockItemId)))
-              .limit(1);
-            return { ...item, rate: String(invRow?.averageRate ?? "0") };
-          }
-          return { ...item, rate: String(item.rate) };
-        })
-      );
+      const itemsWithRate = await withSourceRates(items, companyId);
 
       const transfer = await storage.createStockTransfer(voucherId, destinationLocationId, notes || "", itemsWithRate, {
         allowNegativeInventory: allowNegativeInventory !== false,

@@ -9,8 +9,10 @@ import { stockTransferItems, stockTransferVouchers, vouchers } from "@shared/sch
 import type { DbTransaction } from "../../db";
 import { MoneyDecimal, toMoney } from "../../lib/money";
 import { allocateVoucherNumberTx } from "../accounting/voucher/voucherNumbering";
-import { lockInventoryRow } from "../../storage/inventoryRowLock";
+import { lockInventoryRows } from "../../storage/inventoryRowLock";
 import { applyStockTransferInventoryTx, assertTransferCompanyScopeTx } from "../../storage/stock-ops/transfers-create";
+import { insertTransferLinesTx } from "./stock-batch/transferLineRows";
+import { stockRowKey } from "./stock-batch/stockRowKeys";
 import { stockTransferNarrationTx } from "./stockTransferNarration";
 import {
   findExistingStockDocumentTx,
@@ -58,34 +60,33 @@ async function insertTransferItemsTx(
   movementItems: ReturnType<typeof normalizedTransferItems>
 ) {
   let totalAmount = new MoneyDecimal(0);
-  const transferItems = [];
-  const inventoryItems: { sourceLocationId: number; stockItemId: number; quantity: string; rate: string }[] = [];
-  for (const item of movementItems) {
+  const locked = await lockInventoryRows(
+    tx,
+    movementItems.map(({ sourceLocationId, stockItemId }) => ({ locationId: sourceLocationId, stockItemId }))
+  );
+  const lines = movementItems.map((item): typeof stockTransferItems.$inferInsert => {
     const quantity = toMoney(item.quantity);
-    const sourceInv = await lockInventoryRow(tx, item.sourceLocationId, item.stockItemId);
+    const sourceInv = locked.get(stockRowKey(item.sourceLocationId, item.stockItemId));
     const rateText = sourceInv?.average_rate ?? item.rate ?? "0";
     const rate = toMoney(String(rateText || "0"));
     const totalItemAmount = quantity.times(rate).toDecimalPlaces(2);
     totalAmount = totalAmount.plus(totalItemAmount);
-    const [insertedItem] = await tx
-      .insert(stockTransferItems)
-      .values({
-        transferId,
-        stockItemId: item.stockItemId,
-        sourceLocationId: item.sourceLocationId,
-        quantity: quantity.toString(),
-        rate: rate.toFixed(2),
-        totalAmount: totalItemAmount.toFixed(2),
-      })
-      .returning();
-    transferItems.push(insertedItem);
-    inventoryItems.push({
+    return {
+      transferId,
+      stockItemId: item.stockItemId,
       sourceLocationId: item.sourceLocationId,
-      stockItemId: insertedItem.stockItemId,
-      quantity: insertedItem.quantity,
-      rate: insertedItem.rate,
-    });
-  }
+      quantity: quantity.toString(),
+      rate: rate.toFixed(2),
+      totalAmount: totalItemAmount.toFixed(2),
+    };
+  });
+  const transferItems = await insertTransferLinesTx(tx, lines);
+  const inventoryItems = transferItems.map((line, index) => ({
+    sourceLocationId: movementItems[index].sourceLocationId,
+    stockItemId: line.stockItemId,
+    quantity: line.quantity,
+    rate: line.rate,
+  }));
   return { totalAmount, transferItems, inventoryItems };
 }
 

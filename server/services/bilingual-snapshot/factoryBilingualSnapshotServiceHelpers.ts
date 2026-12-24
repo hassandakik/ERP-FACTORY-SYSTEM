@@ -1,5 +1,6 @@
 // Extracted from ./factoryBilingualSnapshotService.ts
 import { type FactoryBilingualSnapshotTarget } from "./snapshotTargetScopeGuard";
+import { PRODUCT_OF_LINKED_BALE } from "./productSnapshotCandidates";
 
 const IDENTIFIER = /^[a-z_][a-z0-9_]*$/;
 
@@ -52,7 +53,7 @@ export const FACTORY_BILINGUAL_SNAPSHOT_TARGETS: readonly Readonly<FactoryBiling
       arabicColumn: "bale_name_ar",
       englishColumn: "bale_name",
       companyExpression: "(SELECT o.company_id FROM customer_orders o WHERE o.id=t.order_id)",
-      productIdExpression: "(SELECT b.product_id FROM factory_bales b WHERE b.id=t.bale_id)",
+      productIdExpression: PRODUCT_OF_LINKED_BALE,
       articleCodeExpression:
         "COALESCE(t.article_code,(SELECT b.article_code FROM factory_bales b WHERE b.id=t.bale_id))",
       finalizedExpression:
@@ -63,7 +64,7 @@ export const FACTORY_BILINGUAL_SNAPSHOT_TARGETS: readonly Readonly<FactoryBiling
       arabicColumn: "bale_name_ar",
       englishColumn: "bale_name",
       companyExpression: "(SELECT o.company_id FROM customer_orders o WHERE o.id=t.order_id)",
-      productIdExpression: "(SELECT b.product_id FROM factory_bales b WHERE b.id=t.bale_id)",
+      productIdExpression: PRODUCT_OF_LINKED_BALE,
       articleCodeExpression:
         "COALESCE(t.article_code,(SELECT b.article_code FROM factory_bales b WHERE b.id=t.bale_id))",
       finalizedExpression: "true",
@@ -91,7 +92,7 @@ export const FACTORY_BILINGUAL_SNAPSHOT_TARGETS: readonly Readonly<FactoryBiling
       arabicColumn: "product_name_ar",
       englishColumn: "product_name",
       companyExpression: "(SELECT o.company_id FROM customer_orders o WHERE o.id=t.order_id)",
-      productIdExpression: "(SELECT b.product_id FROM factory_bales b WHERE b.id=t.bale_id)",
+      productIdExpression: PRODUCT_OF_LINKED_BALE,
       articleCodeExpression:
         "COALESCE(t.article_code,(SELECT b.article_code FROM factory_bales b WHERE b.id=t.bale_id))",
       finalizedExpression: "true",
@@ -101,7 +102,7 @@ export const FACTORY_BILINGUAL_SNAPSHOT_TARGETS: readonly Readonly<FactoryBiling
       arabicColumn: "product_name_ar",
       englishColumn: "product_name",
       companyExpression: "(SELECT l.company_id FROM factory_v3_loads l WHERE l.id=t.load_id)",
-      productIdExpression: "(SELECT b.product_id FROM factory_bales b WHERE b.id=t.bale_id)",
+      productIdExpression: PRODUCT_OF_LINKED_BALE,
       articleCodeExpression:
         "COALESCE(t.article_code,(SELECT b.article_code FROM factory_bales b WHERE b.id=t.bale_id))",
       finalizedExpression: "false",
@@ -111,7 +112,7 @@ export const FACTORY_BILINGUAL_SNAPSHOT_TARGETS: readonly Readonly<FactoryBiling
       arabicColumn: "product_name_ar",
       englishColumn: "product_name",
       companyExpression: "(SELECT l.company_id FROM factory_invoice_loadings l WHERE l.id=t.loading_id)",
-      productIdExpression: "(SELECT b.product_id FROM factory_bales b WHERE b.id=t.bale_id)",
+      productIdExpression: PRODUCT_OF_LINKED_BALE,
       articleCodeExpression:
         "COALESCE(t.article_code,(SELECT b.article_code FROM factory_bales b WHERE b.id=t.bale_id))",
       finalizedExpression: "false",
@@ -121,7 +122,7 @@ export const FACTORY_BILINGUAL_SNAPSHOT_TARGETS: readonly Readonly<FactoryBiling
       arabicColumn: "product_name_ar",
       englishColumn: "product_name",
       companyExpression: "(SELECT d.company_id FROM customer_dispatch_batches d WHERE d.id=t.batch_id)",
-      productIdExpression: "(SELECT b.product_id FROM factory_bales b WHERE b.id=t.bale_id)",
+      productIdExpression: PRODUCT_OF_LINKED_BALE,
       articleCodeExpression:
         "COALESCE(t.article_code,(SELECT b.article_code FROM factory_bales b WHERE b.id=t.bale_id))",
       finalizedExpression: "false",

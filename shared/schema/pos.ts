@@ -59,17 +59,21 @@ export type DraftPosSaleWrite = Omit<InsertDraftPosSale, "paymentAccountType" | 
 };
 export type DraftPosSale = typeof draftPosSales.$inferSelect;
 
-export const draftPosSaleItems = pgTable("draft_pos_sale_items", {
-  id: serial("id").primaryKey(),
-  draftId: integer("draft_id").notNull(),
-  stockItemId: integer("stock_item_id")
-    .notNull()
-    .references(() => stockItems.id, { onDelete: "cascade" }),
-  quantity: decimal("quantity", { precision: 15, scale: 3 }).notNull(),
-  rate: decimal("rate", { precision: 20, scale: 6 }).notNull(),
-  amount: decimal("amount", { precision: 15, scale: 2 }).notNull(),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+export const draftPosSaleItems = pgTable(
+  "draft_pos_sale_items",
+  {
+    id: serial("id").primaryKey(),
+    draftId: integer("draft_id").notNull(),
+    stockItemId: integer("stock_item_id")
+      .notNull()
+      .references(() => stockItems.id, { onDelete: "cascade" }),
+    quantity: decimal("quantity", { precision: 15, scale: 3 }).notNull(),
+    rate: decimal("rate", { precision: 20, scale: 6 }).notNull(),
+    amount: decimal("amount", { precision: 15, scale: 2 }).notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("draft_pos_sale_items_draft_idx").on(t.draftId)]
+);
 
 export const insertDraftPosSaleItemSchema = createInsertSchema(draftPosSaleItems)
   .omit({

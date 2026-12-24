@@ -31,6 +31,7 @@ import { adjustInventory } from "../../inventoryHelper";
 import { MoneyDecimal, toMoney, type MoneyInput } from "../../lib/money";
 import { firstRow, resultRows } from "../../lib/queryResult";
 import { postInventoryMovementJournalTx } from "../accounting/perpetualInventory/inventoryMovementJournal";
+import type { InventoryAdjustment } from "./stock-batch/inventoryMovementPlan";
 import { restoreIssuedValueTx, reverseReceivedValueTx, reversalDate } from "./value-exact-reversal/valueExactReversal";
 
 const ZERO = new MoneyDecimal(0);
@@ -60,40 +61,59 @@ export interface ConservedTransferResult {
   destinationDelta: Decimal;
 }
 
+type LegMovement = Pick<InventoryAdjustment, "deltaQty" | "incomingRate" | "options">;
+
+/** What a leg takes out of its source. */
+export function transferLegIssue(leg: Pick<ConservedTransferLeg, "quantity" | "fallbackRate">): LegMovement {
+  const fallbackRate = toMoney(leg.fallbackRate);
+  return {
+    deltaQty: toMoney(leg.quantity).abs().negated().toNumber(),
+    incomingRate: fallbackRate.isNegative() ? 0 : fallbackRate.toNumber(),
+  };
+}
+
+/** What a leg puts into its destination: exactly the value its issue relieved (not quantity × a rounded rate). */
+export function transferLegReceipt(
+  leg: Pick<ConservedTransferLeg, "quantity">,
+  issue: { valueDelta: string }
+): Omit<ConservedTransferResult, "destinationDelta"> & { movement: LegMovement } {
+  const quantity = toMoney(leg.quantity).abs();
+  const sourceDelta = toMoney(issue.valueDelta);
+  const relieved = sourceDelta.isNegative() ? sourceDelta.negated() : ZERO;
+  const rate = quantity.gt(0) ? relieved.dividedBy(quantity) : ZERO;
+  return {
+    relieved,
+    rate,
+    sourceDelta,
+    movement: {
+      deltaQty: quantity.toNumber(),
+      incomingRate: rate.toNumber(),
+      options: { incomingValue: relieved.toFixed(2) },
+    },
+  };
+}
+
 /** Moves one leg: the destination receives exactly what the source relieved. */
 export async function moveTransferLegConservedTx(
   tx: DbTransaction,
   leg: ConservedTransferLeg
 ): Promise<ConservedTransferResult> {
-  const quantity = toMoney(leg.quantity).abs();
-  const fallbackRate = toMoney(leg.fallbackRate);
-  const issue = await adjustInventory(
-    tx,
-    leg.sourceLocationId,
-    leg.stockItemId,
-    quantity.negated().toNumber(),
-    leg.companyId,
-    fallbackRate.isNegative() ? 0 : fallbackRate.toNumber(),
-    leg.sourceVoucherType,
-    leg.sourceVoucherId
-  );
-  const sourceDelta = toMoney(issue.valueDelta);
-  const relieved = sourceDelta.isNegative() ? sourceDelta.negated() : ZERO;
-  const rate = quantity.gt(0) ? relieved.dividedBy(quantity) : ZERO;
-  // The destination receives exactly the relieved value (not quantity × a
-  // rounded rate).
-  const receipt = await adjustInventory(
-    tx,
-    leg.destinationLocationId,
-    leg.stockItemId,
-    quantity.toNumber(),
-    leg.companyId,
-    rate.toNumber(),
-    leg.sourceVoucherType,
-    leg.sourceVoucherId,
-    { incomingValue: relieved.toFixed(2) }
-  );
-  return { relieved, rate, sourceDelta, destinationDelta: toMoney(receipt.valueDelta) };
+  const adjust = (locationId: number, { deltaQty, incomingRate, options }: LegMovement) =>
+    adjustInventory(
+      tx,
+      locationId,
+      leg.stockItemId,
+      deltaQty,
+      leg.companyId,
+      incomingRate,
+      leg.sourceVoucherType,
+      leg.sourceVoucherId,
+      options
+    );
+  const issue = await adjust(leg.sourceLocationId, transferLegIssue(leg));
+  const { movement, ...moved } = transferLegReceipt(leg, issue);
+  const receipt = await adjust(leg.destinationLocationId, movement);
+  return { ...moved, destinationDelta: toMoney(receipt.valueDelta) };
 }
 
 /** Moves one leg back exactly: the destination gives back `value`, the source takes it. */
@@ -200,6 +220,7 @@ export async function recordTransferValueMovedTx(
     const key = `${row.source_location_id ?? fallbackSourceLocationId}:${row.stock_item_id}`;
     groups.set(key, [...(groups.get(key) ?? []), row]);
   }
+  const shares: Array<{ id: number; value_moved: string }> = [];
   for (const [key, groupRows] of groups) {
     const relieved = relievedByGroup.get(key);
     if (!relieved) continue;
@@ -213,9 +234,23 @@ export async function recordTransferValueMovedTx(
             ? relieved.times(toMoney(row.quantity).abs()).dividedBy(totalQuantity).toDecimalPlaces(2)
             : ZERO;
       allocated = allocated.plus(share);
-      await tx.execute(sql`UPDATE stock_transfer_items SET value_moved = ${share.toFixed(2)} WHERE id = ${row.id}`);
+      shares.push({ id: row.id, value_moved: share.toFixed(2) });
     }
   }
+  await writeLineValuesTx(tx, shares);
+}
+
+async function writeLineValuesTx(
+  tx: DbTransaction,
+  shares: ReadonlyArray<{ id: number; value_moved: string }>
+): Promise<void> {
+  if (shares.length === 0) return;
+  await tx.execute(sql`
+    UPDATE stock_transfer_items AS i
+       SET value_moved = s.value_moved
+      FROM jsonb_to_recordset(${JSON.stringify(shares)}::jsonb) AS s(id int, value_moved numeric)
+     WHERE i.id = s.id
+  `);
 }
 
 /** The movement date of a transfer: its voucher's date. */

@@ -12,8 +12,6 @@ import {
   stockAdjustmentVouchers,
   stockGroups,
   stockItems,
-  stockTransferItems,
-  stockTransferVouchers,
   vouchers,
 } from "@shared/schema";
 import {
@@ -137,7 +135,7 @@ export function addCommonItemFilters(
   );
 }
 
-export function addTransferItemFilters(conditions: SQL[], filters: StockInSalesReportFilters, extras: SQL[]): void {
+function addTransferItemFilters(conditions: SQL[], filters: StockInSalesReportFilters, extras: SQL[]): void {
   if (filters.stockGroupIds.length > 0) conditions.push(inArray(stockItems.stockGroupId, filters.stockGroupIds));
   if (!filters.search) return;
   conditions.push(
@@ -181,39 +179,6 @@ export async function getStockInRows(filters: StockInSalesReportFilters): Promis
     .innerJoin(containers, eq(containerOffloads.containerId, containers.id))
     .innerJoin(stockItems, eq(containerOffloadItems.stockItemId, stockItems.id))
     .innerJoin(locations, eq(containerOffloads.locationId, locations.id))
-    .leftJoin(stockGroups, eq(stockItems.stockGroupId, stockGroups.id))
-    .where(and(...conditions))
-    .groupBy(periodKey)
-    .execute();
-}
-
-export async function getTransferInRows(filters: StockInSalesReportFilters): Promise<AggregateRow[]> {
-  const periodKey = buildPeriodKeyExpression(sql<string>`${vouchers.voucherDate}`, filters.grouping);
-  const conditions: SQL[] = [
-    eq(vouchers.companyId, filters.companyId),
-    eq(vouchers.optional, false),
-    isNull(vouchers.deletedAt),
-    eq(stockItems.companyId, filters.companyId),
-  ];
-  if (filters.startDate) conditions.push(gte(vouchers.voucherDate, filters.startDate));
-  if (filters.endDate) conditions.push(lte(vouchers.voucherDate, filters.endDate));
-  if (filters.locationIds.length > 0)
-    conditions.push(inArray(stockTransferVouchers.destinationLocationId, filters.locationIds));
-  addTransferItemFilters(
-    conditions,
-    filters,
-    filters.search ? [punctuationInsensitiveSearch(vouchers.voucherNumber, filters.search)] : []
-  );
-  return db
-    .select({
-      periodKey,
-      stockInQty: sql<string>`COALESCE(SUM(${stockTransferItems.quantity}), 0)`,
-      stockInValue: sql<string>`COALESCE(SUM(${stockTransferItems.totalAmount}), 0)`,
-    })
-    .from(stockTransferItems)
-    .innerJoin(stockTransferVouchers, eq(stockTransferItems.transferId, stockTransferVouchers.id))
-    .innerJoin(vouchers, eq(stockTransferVouchers.voucherId, vouchers.id))
-    .innerJoin(stockItems, eq(stockTransferItems.stockItemId, stockItems.id))
     .leftJoin(stockGroups, eq(stockItems.stockGroupId, stockGroups.id))
     .where(and(...conditions))
     .groupBy(periodKey)

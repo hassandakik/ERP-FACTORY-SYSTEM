@@ -1,13 +1,19 @@
 import { sql } from "drizzle-orm";
+import { defined } from "@shared/defined";
 import type { InventoryReconciliation, InventoryReconciliationRow } from "@shared/erpInventoryReconciliation";
 import { db } from "../../db";
 import { sumMoney } from "../../lib/money";
-import { calculateHistoricalLocationInventory } from "../../routes/helpers/calculateHistoricalLocationInventory";
+import { calculateHistoricalInventoryByLocation } from "../../routes/helpers/calculateHistoricalLocationInventory";
 import { factoryBaleMirrorStockItemIds } from "../accounting/perpetualInventory/factoryValuation";
 import { ledgerCarriesStock } from "../accounting/perpetualInventory/reportBasis";
 import { saleShortageEffect } from "./inventoryReconciliationMath";
 import { readInventoryReconciliationSales } from "./inventoryReconciliationSales";
 import { readInventoryReconciliationReceipts, verifiedReceiptShortageEffect } from "./inventoryReconciliationReceipts";
+
+/** One location's stock rows by item; every requested location has an entry. */
+function rowsByItem(stock: Awaited<ReturnType<typeof calculateHistoricalInventoryByLocation>>, location: number) {
+  return new Map(defined(stock.get(location), "historical stock of the location").map((row) => [row.stockItemId, row]));
+}
 
 /** Read-only, repeatable-read reconciliation of one company's ERP day. The
  * caller has already validated the company and the day. */
@@ -35,19 +41,11 @@ export async function readInventoryReconciliation(
       const mirror = await factoryBaleMirrorStockItemIds(tx, companyId);
       const rows: InventoryReconciliationRow[] = [];
       const zero = { quantity: 0, totalValue: 0 };
+      const stockBefore = await calculateHistoricalInventoryByLocation(locations, companyId, previousDay, tx);
+      const stockAfter = await calculateHistoricalInventoryByLocation(locations, companyId, day, tx);
       for (const location of locations) {
-        const before = new Map(
-          (await calculateHistoricalLocationInventory(location, companyId, previousDay, tx)).map((row) => [
-            row.stockItemId,
-            row,
-          ])
-        );
-        const after = new Map(
-          (await calculateHistoricalLocationInventory(location, companyId, day, tx)).map((row) => [
-            row.stockItemId,
-            row,
-          ])
-        );
+        const before = rowsByItem(stockBefore, location);
+        const after = rowsByItem(stockAfter, location);
 
         reconcileSaleShortages();
 

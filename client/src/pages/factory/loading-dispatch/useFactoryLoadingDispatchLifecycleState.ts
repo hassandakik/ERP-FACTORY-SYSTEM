@@ -163,7 +163,7 @@ export function useFactoryLoadingDispatchLifecycleState({
     queryKey: companyQueryKey(lifecycleUrl, companyId),
     queryFn: () => getJson<Lifecycle>(lifecycleUrl),
     enabled: Boolean(companyId),
-    refetchInterval: 15000,
+    refetchInterval: 30_000,
   });
   const frozenUrl = frozenClosureId ? lifecycleUrl + "/closures/" + frozenClosureId : lifecycleUrl;
   const frozen = useQuery<FrozenSnapshot>({
@@ -239,14 +239,13 @@ export function useFactoryLoadingDispatchLifecycleState({
   const s = preview.data?.summary;
   const issues = preview.data?.issues ?? [];
   const hasApproval = Boolean(preview.data?.needsApproval);
-  const resolveCanCloseCloseConfirmed = () => canClose &&
+  const resolveCanCloseCloseConfirmed = () =>
+    canClose &&
     preview.data &&
     preview.data.status === "OPEN" &&
     preview.data.hasAnyScans &&
     (!hasApproval || (supervisory && discrepancyReason.trim().length >= 10 && discrepancyReason.trim().length <= 1000));
-  const canConfirmEnd = Boolean(
-    resolveCanCloseCloseConfirmed()
-  );
+  const canConfirmEnd = Boolean(resolveCanCloseCloseConfirmed());
   // Historical closure records may have incomplete snapshots. Never allow
   // missing review data to crash the active dispatch page.
   const { closures, latest } = readClosureHistory(history);
