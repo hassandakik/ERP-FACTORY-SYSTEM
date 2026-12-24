@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../../lib/httpHandlers";
 import { db } from "../../../../db";
@@ -20,7 +21,7 @@ export function registerPosSalesReadRoutes(app: Express) {
   app.get("/api/factory/pos/account-options", requireAuth, async (req: Request, res: Response) => {
     try {
       // Always scope to the active Factory company; never accept companyId from query/body.
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const accounts = await db
         .select({
@@ -47,7 +48,7 @@ export function registerPosSalesReadRoutes(app: Express) {
 
   app.get("/api/factory/pos/sales", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const scope = eq(factoryPosSales.companyId, companyId);
       return await sendBoundedList(req, res, {
@@ -69,7 +70,7 @@ export function registerPosSalesReadRoutes(app: Express) {
   // GET /api/factory/pos/sales/:id — single sale with items
   app.get("/api/factory/pos/sales/:id", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const saleId = parseInt(req.params.id);
       const [sale] = await db

@@ -6,6 +6,7 @@
  * factoryBalesRoutes.ts as a sub-registrar, matching the pattern already
  * used for mix-batch and bale-export routes; behaviour is unchanged.
  */
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { and, desc, eq, count } from "drizzle-orm";
@@ -70,7 +71,7 @@ function rateResponse(resolution: FactoryFxRateResolution) {
 export function registerFactoryFxRatesRoutes(app: Express) {
   app.get("/api/factory/fx-rates", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const { currencyCode } = req.query;
       // Only return manually-set rates in the UI list (auto rows are internal cache only)
@@ -105,7 +106,7 @@ export function registerFactoryFxRatesRoutes(app: Express) {
   // company's business date: a rate dated after it is never returned.
   app.get("/api/factory/fx-rates/latest/:currencyCode", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const currency = req.params.currencyCode.toUpperCase();
       const today = await companyBusinessDate(companyId);
@@ -121,7 +122,7 @@ export function registerFactoryFxRatesRoutes(app: Express) {
 
   app.get("/api/factory/fx-rates/:currencyCode/:date", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const currency = req.params.currencyCode.toUpperCase();
       const dateISO = req.params.date;
@@ -152,7 +153,7 @@ export function registerFactoryFxRatesRoutes(app: Express) {
     validateRequest(saveFetchedRateInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const currencyCode = String(req.body?.currencyCode ?? "")
           .trim()
@@ -185,7 +186,7 @@ export function registerFactoryFxRatesRoutes(app: Express) {
     validateRequest(saveManualRateInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const today = getClientDate(req);
         const parsed = insertFactoryFxRateSchema.parse({
@@ -218,7 +219,7 @@ export function registerFactoryFxRatesRoutes(app: Express) {
     validateRequest(removeRateRowInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const rateId = validatedInput(req, removeRateRowInput).params.id;
         const result = await removeFactoryFxRateById(
@@ -244,7 +245,7 @@ export function registerFactoryFxRatesRoutes(app: Express) {
     validateRequest(deleteCurrencyRatesInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const currency = req.params.currency.toUpperCase();
         const result = await deleteFactoryFxRates(

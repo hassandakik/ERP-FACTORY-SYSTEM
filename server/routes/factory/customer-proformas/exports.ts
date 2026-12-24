@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWorkbookStyle";
 import { toArrayBuffer } from "../../../lib/bufferCompatibility";
 /**
@@ -25,7 +26,7 @@ import { apiError } from "@shared/i18n/serverMessages";
 export function registerFactoryCustomerProformaExportRoutes(app: Express) {
   app.get("/api/factory/customer-proformas/:id/export/excel", requireAuth, async (req: Request, res: Response) => {
     try {
-      const resolveCompanyId = () => req.session.factoryCompanyId || req.session.currentCompanyId;
+      const resolveCompanyId = () => resolveActiveCompanyId(req);
       const companyId = resolveCompanyId();
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const id = parseId(req.params.id);

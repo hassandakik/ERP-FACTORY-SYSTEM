@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { maskMixCosts } from "../../../services/security/factoryReportFieldPolicy";
 import { requireFactoryReportReadAccess } from "../../../services/security/factoryReportReadAccess";
 /**
@@ -39,7 +40,7 @@ export function registerFactoryMixBatchSourceRoutes(app: Express) {
     validateRequest(assignBalesInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const mixBatchId = parseId(req.params.id);
@@ -121,7 +122,7 @@ export function registerFactoryMixBatchSourceRoutes(app: Express) {
 
   app.get("/api/factory/mix-batches/:id/sources", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const reportAccess = await requireFactoryReportReadAccess(req, res, companyId, { wholeCompany: true });
       if (!reportAccess) return;

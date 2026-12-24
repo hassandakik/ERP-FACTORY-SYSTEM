@@ -2,6 +2,7 @@
  * factoryPayrollRoutes: FactoryPayrollUpdate endpoints. The update itself is
  * services/payroll/factoryPayrollUpdate.ts; this handler parses and answers.
  */
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import type { Database } from "../../db";
 import type { Express, Request, Response, RequestHandler } from "express";
 import { validateRequest } from "../../lib/validateRequest";
@@ -24,7 +25,7 @@ export function registerFactoryPayrollUpdateRoutes(app: Express, requireAuth: Re
       try {
         const id = parseId(req.params.id);
         if (id === null) return res.status(400).json({ message: "Invalid id" });
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const updated = await updateFactoryPayroll(db, {
           id,

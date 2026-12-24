@@ -1,4 +1,5 @@
 // Extracted from ./registerOrderPricingRoutes.ts
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../../db";
@@ -173,7 +174,7 @@ export function registerOrderRepricingRoutes(app: Express) {
     validateRequest(repairPerKgPricesInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         // Find all LOADING / PENDING_VERIFICATION orders that have a proforma

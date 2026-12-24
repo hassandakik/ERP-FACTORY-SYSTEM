@@ -1,4 +1,5 @@
 // Extracted from ./rawStockAdjRoutes.ts to keep that module under the source-size cap.
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { parseId } from "../../../lib/parseId";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -22,7 +23,7 @@ export const ZERO = new MoneyDecimal(0);
 export function registerRawStockAdjustmentReadRoutes(app: Express) {
   app.get("/api/factory/raw-stock/adjustments", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const scope = and(
         eq(factoryRawMaterialAdjustments.companyId, companyId),
@@ -70,7 +71,7 @@ export function registerRawStockAdjustmentReadRoutes(app: Express) {
   // Returns adjustments + mix batch usage sorted newest-first
   app.get("/api/factory/raw-stock/history/:supplierId", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const supplierId = parseId(req.params.supplierId);
       if (supplierId === null) return res.status(400).json({ message: "Invalid id" });

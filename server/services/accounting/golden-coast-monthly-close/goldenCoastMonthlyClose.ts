@@ -1,3 +1,4 @@
+import { moneyString } from "../../../lib/money";
 import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
@@ -6,7 +7,6 @@ import { buildGenericVoucherPostingRequest } from "../genericVoucherPosting";
 import { GOLDEN_COAST_PHASE11_SOURCE_TYPE } from "../shared/goldenCoastCloseIdentity";
 import {
   GoldenCoastPhase11CloseError,
-  money,
   parseMonth,
   type GoldenCoastPhase11CloseInput,
   type GoldenCoastPhase11ClosePlan,
@@ -89,56 +89,56 @@ export function buildGoldenCoastPhase11MonthlyClosePosting(input: {
   if (revenue.gt(0)) {
     entries.push({
       ledgerAccountId: accounts.salesAccountId,
-      debitAmount: money(revenue),
+      debitAmount: moneyString(revenue),
       creditAmount: "0",
       narration: description,
     });
     entries.push({
       ledgerAccountId: accounts.profitPendingDistributionAccountId,
       debitAmount: "0",
-      creditAmount: money(revenue),
+      creditAmount: moneyString(revenue),
       narration: description,
     });
   } else if (revenue.lt(0)) {
     const contraRevenue = revenue.abs();
     entries.push({
       ledgerAccountId: accounts.profitPendingDistributionAccountId,
-      debitAmount: money(contraRevenue),
+      debitAmount: moneyString(contraRevenue),
       creditAmount: "0",
       narration: description,
     });
     entries.push({
       ledgerAccountId: accounts.salesAccountId,
       debitAmount: "0",
-      creditAmount: money(contraRevenue),
+      creditAmount: moneyString(contraRevenue),
       narration: description,
     });
   }
   if (cogs.gt(0)) {
     entries.push({
       ledgerAccountId: accounts.profitPendingDistributionAccountId,
-      debitAmount: money(cogs),
+      debitAmount: moneyString(cogs),
       creditAmount: "0",
       narration: description,
     });
     entries.push({
       ledgerAccountId: accounts.cogsAccountId,
       debitAmount: "0",
-      creditAmount: money(cogs),
+      creditAmount: moneyString(cogs),
       narration: description,
     });
   } else if (cogs.lt(0)) {
     const contraCogs = cogs.abs();
     entries.push({
       ledgerAccountId: accounts.cogsAccountId,
-      debitAmount: money(contraCogs),
+      debitAmount: moneyString(contraCogs),
       creditAmount: "0",
       narration: description,
     });
     entries.push({
       ledgerAccountId: accounts.profitPendingDistributionAccountId,
       debitAmount: "0",
-      creditAmount: money(contraCogs),
+      creditAmount: moneyString(contraCogs),
       narration: description,
     });
   }
@@ -151,28 +151,28 @@ export function buildGoldenCoastPhase11MonthlyClosePosting(input: {
     if (shared.gt(0)) {
       entries.push({
         ledgerAccountId: accounts.profitPendingDistributionAccountId,
-        debitAmount: money(shared),
+        debitAmount: moneyString(shared),
         creditAmount: "0",
         narration: description,
       });
       entries.push({
         ledgerAccountId: accounts.sharedChargesAccountId,
         debitAmount: "0",
-        creditAmount: money(shared),
+        creditAmount: moneyString(shared),
         narration: description,
       });
     } else {
       const contraShared = shared.abs();
       entries.push({
         ledgerAccountId: accounts.sharedChargesAccountId,
-        debitAmount: money(contraShared),
+        debitAmount: moneyString(contraShared),
         creditAmount: "0",
         narration: description,
       });
       entries.push({
         ledgerAccountId: accounts.profitPendingDistributionAccountId,
         debitAmount: "0",
-        creditAmount: money(contraShared),
+        creditAmount: moneyString(contraShared),
         narration: description,
       });
     }
@@ -187,40 +187,40 @@ export function buildGoldenCoastPhase11MonthlyClosePosting(input: {
   if (net.gt(0)) {
     entries.push({
       ledgerAccountId: accounts.profitPendingDistributionAccountId,
-      debitAmount: money(net),
+      debitAmount: moneyString(net),
       creditAmount: "0",
       narration: description,
     });
     entries.push({
       ledgerAccountId: accounts.freshStartEquityAccountId,
       debitAmount: "0",
-      creditAmount: money(new Decimal(plan.freshStartShareUsd)),
+      creditAmount: moneyString(new Decimal(plan.freshStartShareUsd)),
       narration: description,
     });
     entries.push({
       ledgerAccountId: accounts.hassanEquityAccountId,
       debitAmount: "0",
-      creditAmount: money(new Decimal(plan.hassanShareUsd)),
+      creditAmount: moneyString(new Decimal(plan.hassanShareUsd)),
       narration: description,
     });
   } else if (net.lt(0)) {
     const loss = net.abs();
     entries.push({
       ledgerAccountId: accounts.freshStartEquityAccountId,
-      debitAmount: money(new Decimal(plan.freshStartShareUsd).abs()),
+      debitAmount: moneyString(new Decimal(plan.freshStartShareUsd).abs()),
       creditAmount: "0",
       narration: description,
     });
     entries.push({
       ledgerAccountId: accounts.hassanEquityAccountId,
-      debitAmount: money(new Decimal(plan.hassanShareUsd).abs()),
+      debitAmount: moneyString(new Decimal(plan.hassanShareUsd).abs()),
       creditAmount: "0",
       narration: description,
     });
     entries.push({
       ledgerAccountId: accounts.profitPendingDistributionAccountId,
       debitAmount: "0",
-      creditAmount: money(loss),
+      creditAmount: moneyString(loss),
       narration: description,
     });
   }
@@ -263,7 +263,7 @@ function addCloseAdjustment(
         "GC_PHASE11_ACCOUNT_INVALID"
       );
     }
-    const amount = money(adjustment.abs());
+    const amount = moneyString(adjustment.abs());
     entries.push({
       ledgerAccountId: accounts.correctionSuspenseAccountId,
       debitAmount: adjustment.gt(0) ? amount : "0",

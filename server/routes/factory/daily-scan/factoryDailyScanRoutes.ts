@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { pool } from "../../../db";
@@ -15,7 +16,7 @@ export function registerFactoryDailyScanRoutes(app: Express) {
     requireAuth,
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const date = String(req.query.date || "");
         if (!date) return res.status(400).json({ message: "date query param required (YYYY-MM-DD)" });
@@ -70,7 +71,7 @@ export function registerFactoryDailyScanRoutes(app: Express) {
     requireAuth,
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const pagination = parseListPagination(req.query, { defaultPageSize: 90, maxPageSize: 365, force: true });
         const params: unknown[] = [companyId];
@@ -113,7 +114,7 @@ export function registerFactoryDailyScanRoutes(app: Express) {
     requireAuth,
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const date = String(req.query.date || "");
         if (!date) return res.status(400).json({ message: "date query param required (YYYY-MM-DD)" });
@@ -199,7 +200,7 @@ export function registerFactoryDailyScanRoutes(app: Express) {
     async (req: import("express").Request, res: import("express").Response) => {
       const startedAt = Date.now();
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const userId = req.session.userId;
         logger.info("Factory bale scan started", {
@@ -266,7 +267,7 @@ function registerDailyScanRemovalRoute(app: Express) {
     validateRequest(deleteDailyScanInput),
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const id = Number.parseInt(req.params.id, 10);
         if (!Number.isFinite(id)) return res.status(400).json({ message: "Invalid id" });

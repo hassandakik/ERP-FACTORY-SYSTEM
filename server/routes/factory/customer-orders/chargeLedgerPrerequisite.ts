@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, NextFunction, Request, Response } from "express";
 import { and, eq } from "drizzle-orm";
 import { customers, customerOrders } from "@shared/schema";
@@ -11,7 +12,7 @@ const POSTING_STATUSES = new Set(["FINALIZED"]);
 
 async function ensureCustomerLedgerForChargeWrite(req: Request, res: Response, next: NextFunction) {
   try {
-    const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+    const companyId = resolveActiveCompanyId(req);
     const orderId = parseId(req.params.id);
 
     // Preserve the existing route's validation/error messages when the request
@@ -64,14 +65,6 @@ async function ensureCustomerLedgerForChargeWrite(req: Request, res: Response, n
  * customer ledger is prepared at finalization instead.
  */
 export function registerChargeLedgerPrerequisite(app: Express) {
-  app.post(
-    "/api/factory/customer-orders/:id/charges",
-    requireAuth,
-    ensureCustomerLedgerForChargeWrite
-  );
-  app.patch(
-    "/api/factory/customer-orders/:id/charges/:chargeId",
-    requireAuth,
-    ensureCustomerLedgerForChargeWrite
-  );
+  app.post("/api/factory/customer-orders/:id/charges", requireAuth, ensureCustomerLedgerForChargeWrite);
+  app.patch("/api/factory/customer-orders/:id/charges/:chargeId", requireAuth, ensureCustomerLedgerForChargeWrite);
 }

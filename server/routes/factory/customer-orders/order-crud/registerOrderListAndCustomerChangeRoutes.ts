@@ -1,4 +1,5 @@
 // Extracted from ./orderCrudRoutes.ts to keep that module under the source-size cap.
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import { logAudit } from "../../../helpers/auditHelpers";
 import { orderAuditIdentifier } from "./orderAuditIdentifier";
 import { HttpError, sendHttpError } from "../../../../lib/httpHandlers";
@@ -54,7 +55,7 @@ export function registerOrderListAndCustomerChangeRoutes(app: Express) {
     validateRequest(changeCustomerInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         if (!canReassignLoading(req)) {
           return res.status(403).json({ message: "Only Admin, Owner or Developer can reassign loadings" });
@@ -135,7 +136,7 @@ export function registerOrderListAndCustomerChangeRoutes(app: Express) {
 
   app.get("/api/factory/customer-orders", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const conditions = [eq(customerOrders.companyId, companyId), isNull(customerOrders.deletedAt)];

@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
@@ -31,7 +32,7 @@ const saveSettingsInput = {
     requestKey: settingsNumber.nullable().optional(),
   }),
 } satisfies RequestSchemas;
-const companyFor = (req: Request) => Number(req.session.factoryCompanyId || req.session.currentCompanyId) || null;
+const companyFor = (req: Request) => Number(resolveActiveCompanyId(req)) || null;
 function hasBonusAccess(req: Request, res: Response): boolean {
   const role = String(req.session.currentRole || req.user?.role || "");
   if (isPrivilegedRole(role) || Number(req.session.factoryAdminOverrideUntil || 0) > Date.now()) return true;

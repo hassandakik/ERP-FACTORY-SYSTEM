@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { logAudit } from "../../helpers/auditHelpers";
 import { errorStatus, getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
@@ -21,7 +22,7 @@ function registerBaleNameBulkEditRoutes(app: Express) {
   // GET /api/factory/bales/export-names.xlsx — Export all bales for bulk product-name editing
   app.get("/api/factory/bales/export-names.xlsx", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       // Read the first batch before any byte is written so a query error
@@ -47,7 +48,7 @@ function registerBaleNameBulkEditRoutes(app: Express) {
       if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const wb = await readUploadedWorkbook(req.file.buffer, { file: req.file });

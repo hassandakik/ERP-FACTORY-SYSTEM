@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, NextFunction, Request, Response } from "express";
 import rateLimit from "express-rate-limit";
 import { requireAuth } from "../../../auth";
@@ -25,7 +26,7 @@ async function authoritativeInventoryStockMiddleware(req: Request, res: Response
   if (!isInventoryJsonTarget(req)) return next();
 
   try {
-    const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+    const companyId = resolveActiveCompanyId(req);
     if (!companyId) return next();
 
     const locationId = parseId(req.params.locationId);

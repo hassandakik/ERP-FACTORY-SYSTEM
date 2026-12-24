@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import type { Express, Request, Response } from "express";
@@ -21,7 +22,7 @@ export function registerEmployeeAttendanceRoutes(app: Express) {
 function registerPayrollBreakdownRoute(app: Express) {
   app.get("/api/factory/net-position/payroll-breakdown", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       res.setHeader("Cache-Control", "private, no-store");
@@ -56,7 +57,7 @@ function registerMonthlySalarySummaryRoute(app: Express) {
   // Returns month totals prorated to the given date (defaults to today)
   app.get("/api/factory/monthly-salary-summary", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const dateParam =

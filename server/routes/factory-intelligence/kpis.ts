@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import type { Database } from "../../db";
 import type { Express, Request, Response, RequestHandler } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
@@ -76,7 +77,7 @@ function summarizeMixKpi(
 export function registerFactoryKpiRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
   app.get("/api/factory/kpis/daily", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const from = req.query.from as string;
@@ -116,7 +117,7 @@ export function registerFactoryKpiRoutes(app: Express, requireAuth: RequestHandl
 
   app.get("/api/factory/kpis/workers", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const from = req.query.from as string;
@@ -167,7 +168,7 @@ export function registerFactoryKpiRoutes(app: Express, requireAuth: RequestHandl
 
   app.get("/api/factory/kpis/mixes", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const from = req.query.from as string;

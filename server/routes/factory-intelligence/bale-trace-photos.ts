@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import type { AppDb, AuthMiddleware } from "../shared/routeBoundaryTypes";
 import { sendHttpError } from "../../lib/httpHandlers";
@@ -57,7 +58,7 @@ async function sessionCompanyBale(
   db: AppDb,
   req: Request
 ): Promise<{ companyId: number; baleId: number } | { status: number; message: string }> {
-  const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+  const companyId = resolveActiveCompanyId(req);
   if (!companyId) return { status: 400, message: "No company selected" };
   const baleId = Number(req.params.id);
   if (!Number.isSafeInteger(baleId) || baleId <= 0) return { status: 400, message: "Invalid bale id" };
@@ -71,7 +72,7 @@ async function sessionCompanyBale(
 export function registerFactoryBaleTracePhotoRoutes(app: Express, requireAuth: AuthMiddleware, db: AppDb) {
   app.get("/api/factory/bales/:id/trace", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const baleId = parseInt(req.params.id);
@@ -170,7 +171,7 @@ export function registerFactoryBaleTracePhotoRoutes(app: Express, requireAuth: A
 
   app.get("/api/factory/bales/:id/photos", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const baleId = parseInt(req.params.id);
@@ -228,7 +229,7 @@ export function registerFactoryBaleTracePhotoRoutes(app: Express, requireAuth: A
     validateRequest(deleteBalePhotoInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const photoId = parseInt(req.params.photoId);
