@@ -1,9 +1,16 @@
 [
   {
-    "version": "3.44.5",
+    "version": "3.44.6",
     "date": "2026-12-24",
     "changes": [
       "Maintenance: the \"No company selected\" reply and the fingerprints used to spot changed data now each come from one shared place. Nothing you see changes."
+    ]
+  },
+  {
+    "version": "3.44.5",
+    "date": "2026-12-24",
+    "changes": [
+      "Permit an Owner or Developer to add first unpaid carrier freight to a verified historical open Lubumbashi container, keeping original vouchers, other costs and the goods supplier balance unchanged."
     ]
   },
   {
