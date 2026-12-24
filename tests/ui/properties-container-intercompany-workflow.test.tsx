@@ -299,6 +299,7 @@ describe("embedded editor and lifecycle", () => {
     act(() => {
       result.current.setInvoiceKey("INV-7");
       result.current.setInvoiceEvidence("Carrier invoice 7");
+      result.current.setFreightCreditor("88");
       result.current.setFace("20.00");
       result.current.setProposal({
         faceAmount: "20.00",
@@ -313,6 +314,7 @@ describe("embedded editor and lifecycle", () => {
       `${BASE}/shared-charges/confirm`,
       expect.objectContaining({
         invoiceKey: "INV-7",
+        creditorAccountId: 88,
         faceAmount: "20.00",
         allocations: [{ tradeId: 11, expectedVersion: 2, amount: "20.00" }],
       })

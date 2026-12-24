@@ -5,6 +5,7 @@ import { OffloadDialog } from "@/components/OffloadDialog";
 import { ContainerDetailPriceImportDialog } from "./ContainerDetailPriceImportDialog";
 import type { useContainerDetailModel } from "../useContainerDetailModel";
 import { Link } from "wouter";
+import { LinkedContainerChargePanel } from "../LinkedContainerChargePanel";
 import { useContainerDetailErpViewModel, deriveContainerErpView } from "./ContainerDetailErpViewModel";
 import { ContainerErpSellDialog } from "./ContainerErpSellDialog";
 import { ContainerErpPurchaseOrders } from "./ContainerErpPurchaseOrders";
@@ -100,6 +101,10 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
         Number(m.linkedTrade.received.localChargeTotal ?? 0) > 0 && (
           <LinkedReceivedCostCard m={m} v={v} received={m.linkedTrade.received} />
         )}
+      {m.isPropertiesContainer && m.linkedTrade && !m.linkedTrade.destinationView && (
+        <LinkedContainerChargePanel containerId={Number(m.containerId)} />
+      )}
+
       {m.isPropertiesContainer && m.linkedTrade && (
         <p className="text-sm text-muted-foreground">
           For shared invoices or linked receipt management,{" "}

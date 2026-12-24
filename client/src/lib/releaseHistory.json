@@ -10,6 +10,13 @@
     ]
   },
   {
+    "version": "3.44.2",
+    "date": "2026-12-24",
+    "changes": [
+      "Add freight to an open linked Properties container, select the freight creditor, and synchronize destination landed costs and intercompany balances without crediting the goods supplier."
+    ]
+  },
+  {
     "version": "3.44.1",
     "date": "2026-12-24",
     "changes": [
