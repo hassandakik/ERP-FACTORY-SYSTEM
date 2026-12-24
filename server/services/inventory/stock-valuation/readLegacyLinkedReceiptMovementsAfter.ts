@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import type { DatabaseOrTransaction } from "../../../db";
 import { GC_LSHI_MOVEMENT_COMPANY_ID } from "@shared/gcLshiMovement";
 
-type ReceiptMovement = { stockItemId: number; quantityDelta: string; valueDelta: string };
+type ReceiptMovement = { locationId: number; stockItemId: number; quantityDelta: string; valueDelta: string };
 
 /** Standard linked receipts changed the live inventory and saved canonical
  * receipt items, but did not write a dated valuation row. Replay that verified
@@ -10,12 +10,12 @@ type ReceiptMovement = { stockItemId: number; quantityDelta: string; valueDelta:
 export async function readLegacyLinkedReceiptMovementsAfter(
   executor: DatabaseOrTransaction,
   companyId: number,
-  locationId: number,
+  locationIds: number[],
   asOfDate: string
 ): Promise<ReceiptMovement[]> {
   if (companyId === GC_LSHI_MOVEMENT_COMPANY_ID) return [];
   const result = await executor.execute<ReceiptMovement>(sql`
-    SELECT i.stock_item_id AS "stockItemId", i.quantity::text AS "quantityDelta",
+    SELECT r.location_id AS "locationId", i.stock_item_id AS "stockItemId", i.quantity::text AS "quantityDelta",
       i.value_moved::text AS "valueDelta"
     FROM intercompany_destination_receipts r
     JOIN companies c ON c.id=r.destination_company_id AND c.company_type='erp'
@@ -34,7 +34,7 @@ export async function readLegacyLinkedReceiptMovementsAfter(
       AND a.payload->>'locationId'=r.location_id::text
       AND a.payload->>'accountingBasis'=r.accounting_basis
       AND a.payload->>'stockEvidenceVersion'='linked-receipt-stock-v1'
-    WHERE r.destination_company_id=${companyId} AND r.location_id=${locationId}
+    WHERE r.destination_company_id=${companyId} AND r.location_id IN ${locationIds}
       AND r.posting_date>${asOfDate}::date
       AND NOT EXISTS (
         SELECT 1 FROM inventory_value_movements v

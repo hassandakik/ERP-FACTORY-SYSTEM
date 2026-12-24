@@ -78,27 +78,8 @@ export async function loadMonetaryMasters(tx: DbTransaction, companyId: number):
   return resultRows<MonetaryMasterRow & Record<string, unknown>>(result);
 }
 
-/**
- * Mirror ledgerBalanceEngine.loadLines attribution. The native and historical
- * columns are derived from the SAME voucher line, with the SAME posted filter.
- * A legacy USD voucher with no dual-currency metadata is explicitly USD; an
- * incomplete foreign voucher is UNRESOLVED, never implicitly USD.
- *
- * Only source entries booked through the company business date enter the
- * current-day valuation. This function must not be used for historic-report
- * reconstruction without enforcing historical created/deleted knowledge.
- */
-export async function loadNativeMovements(
-  tx: DbTransaction,
-  companyId: number,
-  businessDate: string
-): Promise<NativeMovementRow[]> {
-  const result = await tx.execute(
-    readSql(
-      `
-    WITH customer_links AS (${customerLinksBody("$1")}),
-    latest_fx AS (${latestPostedRevaluationSql}),
-    manual_keys AS (
+/** Accounts whose posted revaluation carries operator-confirmed book amounts. */
+const manualBookKeysSql = `
       SELECT DISTINCT jsonb_array_elements_text(
         CASE WHEN jsonb_typeof(a.changes #> '{fxCorrection,new,bookOverrideKeys}')='array'
           THEN a.changes #> '{fxCorrection,new,bookOverrideKeys}' ELSE '[]'::jsonb END
@@ -122,11 +103,37 @@ export async function loadNativeMovements(
             AND a.changes #>> '{row,old,voucher_id}'=f.id::text
             AND a.changes #>> '{row,old,ledger_account_id}'=e.ledger_account_id::text
             AND a.changes #>> '{row,old,rate_convention}'='BASE_ONLY_REVALUATION'
-        )
-    ),
-    posted AS (
-      SELECT ve.ledger_account_id, ve.bank_account_id, ve.fixed_asset_id,
-             ve.supplier_id, ve.employee_id, ve.factory_supplier_id, ve.customer_id,
+        )`;
+
+/**
+ * Mirror ledgerBalanceEngine.loadLines attribution. The native and historical
+ * columns are derived from the SAME voucher line, with the SAME posted filter.
+ * A legacy USD voucher with no dual-currency metadata is explicitly USD; an
+ * incomplete foreign voucher is UNRESOLVED, never implicitly USD.
+ *
+ * Only source entries booked through the company business date enter the
+ * current-day valuation. This function must not be used for historic-report
+ * reconstruction without enforcing historical created/deleted knowledge.
+ */
+export async function loadNativeMovements(
+  tx: DbTransaction,
+  companyId: number,
+  businessDate: string
+): Promise<NativeMovementRow[]> {
+  const result = await tx.execute(
+    readSql(
+      `
+    WITH customer_links AS (${customerLinksBody("$1")}),
+    latest_fx AS (${latestPostedRevaluationSql}),
+    manual_keys AS (${manualBookKeysSql}),
+    -- Only ledger, bank and customer-only lines are valued. They are summed per
+    -- raw target and currency first, so the account and customer-link lookups
+    -- run once per target; OFFSET 0 keeps that grouping (postedLineTotals.ts).
+    lines AS (
+      SELECT CASE WHEN ve.ledger_account_id IS NOT NULL THEN 'ledger'
+                  WHEN ve.bank_account_id IS NOT NULL THEN 'bank'
+                  ELSE 'customer' END AS target_kind,
+             COALESCE(ve.ledger_account_id, ve.bank_account_id, ve.customer_id) AS target_id,
              CASE
                WHEN ve.transaction_currency IS NOT NULL
                 AND ve.transaction_debit_amount IS NOT NULL AND ve.transaction_credit_amount IS NOT NULL
@@ -163,39 +170,40 @@ export async function loadNativeMovements(
         FROM voucher_entries ve JOIN vouchers v ON v.id = ve.voucher_id
        WHERE v.company_id = $1 AND v.optional = false AND v.deleted_at IS NULL
          AND COALESCE(v.effective_date,v.voucher_date) <= $2::date
+         AND (ve.ledger_account_id IS NOT NULL OR ve.bank_account_id IS NOT NULL
+              OR (ve.customer_id IS NOT NULL AND ${noNonCustomerTarget("ve")}))
+      OFFSET 0
+    ),
+    posted AS (
+      SELECT l.target_kind, l.target_id, l.entry_currency, SUM(l.native_net) AS native_net,
+             SUM(l.historical_base_net) AS historical_base_net, SUM(l.posted_net) AS posted_net,
+             COUNT(*) FILTER (WHERE l.entry_currency = '__UNRESOLVED__') AS unresolved_count
+        FROM lines l
+       GROUP BY l.target_kind, l.target_id, l.entry_currency
     ),
     attributed AS (
       SELECT
         CASE
-          WHEN p.ledger_account_id IS NOT NULL AND la.id IS NULL THEN 'missingAccount'
-          WHEN p.ledger_account_id IS NOT NULL AND cl.customer_id IS NOT NULL THEN 'customer'
-          WHEN p.ledger_account_id IS NOT NULL THEN 'ledger'
-          WHEN p.bank_account_id IS NOT NULL THEN 'bank'
-          WHEN p.fixed_asset_id IS NOT NULL THEN 'fixedAsset'
-          WHEN p.supplier_id IS NOT NULL THEN 'supplier'
-          WHEN p.employee_id IS NOT NULL THEN 'employee'
-          WHEN p.factory_supplier_id IS NOT NULL THEN 'factorySupplier'
-          WHEN p.customer_id IS NOT NULL AND ${noNonCustomerTarget("p")} THEN 'customer'
-          ELSE 'unassigned'
+          WHEN p.target_kind = 'ledger' AND la.id IS NULL THEN 'missingAccount'
+          WHEN cl.customer_id IS NOT NULL THEN 'customer'
+          ELSE p.target_kind
         END AS kind,
-        CASE WHEN cl.customer_id IS NOT NULL THEN cl.customer_id
-             ELSE COALESCE(p.ledger_account_id,p.bank_account_id,p.fixed_asset_id,
-                           p.supplier_id,p.employee_id,p.factory_supplier_id,p.customer_id)
-        END AS target_id,
-        p.entry_currency, p.native_net, p.historical_base_net, p.posted_net
+        COALESCE(cl.customer_id, p.target_id) AS target_id,
+        p.entry_currency, p.native_net, p.historical_base_net, p.posted_net, p.unresolved_count
       FROM posted p
-      LEFT JOIN ledger_accounts la ON la.id = p.ledger_account_id AND la.company_id = $1
+      LEFT JOIN ledger_accounts la ON p.target_kind = 'ledger' AND la.id = p.target_id AND la.company_id = $1
       LEFT JOIN customer_links cl ON cl.ledger_account_id = la.id
     )
     SELECT kind, target_id, entry_currency,
            SUM(native_net)::text AS native_net,
            SUM(historical_base_net)::text AS historical_base_net,
            SUM(posted_net)::text AS posted_net,
-           COUNT(*) FILTER (WHERE entry_currency = '__UNRESOLVED__')::text AS unresolved_count,
+           SUM(unresolved_count)::text AS unresolved_count,
            EXISTS (SELECT 1 FROM manual_keys mk WHERE mk.account_key=kind || ':' || target_id::text) AS manual_fx_book_override
     FROM attributed
     WHERE kind IN ('ledger', 'bank', 'customer') AND target_id IS NOT NULL
     GROUP BY kind, target_id, entry_currency
+    ORDER BY kind, target_id, entry_currency
   `,
       companyId,
       businessDate

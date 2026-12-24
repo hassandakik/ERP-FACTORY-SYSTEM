@@ -3,7 +3,8 @@ import { sql, type SQL } from "drizzle-orm";
 import type Decimal from "decimal.js";
 import type { DatabaseOrTransaction } from "../../../db";
 import { MoneyDecimal } from "../../../lib/money";
-import { customerLinksBody, intLiteral, noNonCustomerTarget } from "./partyLineRules";
+import { customerLinksBody, intLiteral } from "./partyLineRules";
+import { postedLineTotalsCtes, requestedTargetLines } from "./postedLineTotals";
 import type { FactoryNetPositionAsOf } from "@shared/factoryNetPositionAsOf";
 import {
   netPositionKnownTransactionThrough,
@@ -137,8 +138,8 @@ export function scopeFilter(scope: BalanceScope, kindColumn: SQL, idColumn: SQL)
 
 export async function loadLines(executor: DatabaseOrTransaction, scope: BalanceScope) {
   const { companyId, from } = scope;
-  const beforeFrom = from ? sql`a.booked_on < ${from}::date` : sql`FALSE`;
-  const inPeriod = from ? sql`a.booked_on >= ${from}::date` : sql`TRUE`;
+  const beforeFrom = from ? sql`l.booked_on < ${from}::date` : sql`FALSE`;
+  const inPeriod = from ? sql`l.booked_on >= ${from}::date` : sql`TRUE`;
   const closingJournalFilter = scope.excludeFiscalClose ? sql` AND ${notFiscalClosingVoucher("v")}` : sql``;
   const postedCut = scope.knownAt
     ? sql`v.company_id = ${companyId} AND v.optional = false
@@ -151,7 +152,7 @@ export async function loadLines(executor: DatabaseOrTransaction, scope: BalanceS
   // rewriting immutable posted voucher history.
   const mergedHadiRentTarget =
     companyId === HADI_ERP_RENT_MERGE.companyId
-      ? sql`WHEN p.ledger_account_id = ${HADI_ERP_RENT_MERGE.legacyLedgerId}
+      ? sql`WHEN p.target_kind = 'ledger' AND p.target_id = ${HADI_ERP_RENT_MERGE.legacyLedgerId}
            AND EXISTS (
              SELECT 1 FROM ledger_accounts rent_alias
              WHERE rent_alias.id = ${HADI_ERP_RENT_MERGE.legacyLedgerId}
@@ -164,49 +165,37 @@ export async function loadLines(executor: DatabaseOrTransaction, scope: BalanceS
       : sql``;
   const result = await executor.execute<RawLineRow & Record<string, unknown>>(sql`
     WITH ${customerLinksCte(companyId)},
-    posted AS (
-      SELECT ve.ledger_account_id, ve.bank_account_id, ve.fixed_asset_id, ve.supplier_id, ve.employee_id,
-             ve.factory_supplier_id, ve.customer_id,
-             COALESCE(ve.debit_amount, 0) - COALESCE(ve.credit_amount, 0) AS net,
-             COALESCE(ve.base_debit_amount, ve.debit_amount, 0) - COALESCE(ve.base_credit_amount, ve.credit_amount, 0)
-               AS base_net,
-             ${VOUCHER_BOOKED_ON} AS booked_on
-        FROM voucher_entries ve
-        JOIN vouchers v ON v.id = ve.voucher_id
-       WHERE ${postedCut}${closingJournalFilter}
-    ), attributed AS (
+    ${postedLineTotalsCtes({
+      bookedOn: VOUCHER_BOOKED_ON,
+      where: sql`${postedCut}${closingJournalFilter}${requestedTargetLines(scope)}`,
+      beforeFrom,
+      inPeriod,
+    })}, attributed AS (
       SELECT
         CASE
-          WHEN p.ledger_account_id IS NOT NULL AND la.id IS NULL THEN 'missingAccount'
-          WHEN p.ledger_account_id IS NOT NULL AND cl.customer_id IS NOT NULL THEN 'customer'
-          WHEN p.ledger_account_id IS NOT NULL THEN 'ledger'
-          WHEN p.bank_account_id IS NOT NULL THEN 'bank'
-          WHEN p.fixed_asset_id IS NOT NULL THEN 'fixedAsset'
-          WHEN p.supplier_id IS NOT NULL THEN 'supplier'
-          WHEN p.employee_id IS NOT NULL THEN 'employee'
-          WHEN p.factory_supplier_id IS NOT NULL THEN 'factorySupplier'
-          WHEN p.customer_id IS NOT NULL AND ${sql.raw(noNonCustomerTarget("p"))} THEN 'customer'
-          ELSE 'unassigned'
+          WHEN p.target_kind = 'ledger' AND la.id IS NULL THEN 'missingAccount'
+          WHEN cl.customer_id IS NOT NULL THEN 'customer'
+          ELSE p.target_kind
         END AS kind,
         CASE
           WHEN cl.customer_id IS NOT NULL THEN cl.customer_id
           ${mergedHadiRentTarget}
-          ELSE COALESCE(p.ledger_account_id, p.bank_account_id, p.fixed_asset_id, p.supplier_id, p.employee_id,
-                        p.factory_supplier_id, p.customer_id)
+          ELSE p.target_id
         END AS target_id,
-        p.net, p.base_net, p.booked_on
+        p.carried, p.period_debit, p.period_credit, p.base_net
       FROM posted p
-      LEFT JOIN ledger_accounts la ON la.id = p.ledger_account_id AND la.company_id = ${companyId}
+      LEFT JOIN ledger_accounts la ON p.target_kind = 'ledger' AND la.id = p.target_id AND la.company_id = ${companyId}
       LEFT JOIN customer_links cl ON cl.ledger_account_id = la.id
     )
     SELECT a.kind, a.target_id,
-           COALESCE(SUM(a.net) FILTER (WHERE ${beforeFrom}), 0)::text AS carried,
-           COALESCE(SUM(GREATEST(a.net, 0)) FILTER (WHERE ${inPeriod}), 0)::text AS period_debit,
-           COALESCE(SUM(GREATEST(-a.net, 0)) FILTER (WHERE ${inPeriod}), 0)::text AS period_credit,
+           COALESCE(SUM(a.carried), 0)::text AS carried,
+           COALESCE(SUM(a.period_debit), 0)::text AS period_debit,
+           COALESCE(SUM(a.period_credit), 0)::text AS period_credit,
            COALESCE(SUM(a.base_net), 0)::text AS base_movement
       FROM attributed a
      WHERE ${scopeFilter(scope, sql`a.kind`, sql`a.target_id`)}
      GROUP BY a.kind, a.target_id
+     ORDER BY a.kind, a.target_id
   `);
   return result.rows;
 }

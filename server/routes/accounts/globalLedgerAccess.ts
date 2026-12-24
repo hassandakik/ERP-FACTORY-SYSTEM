@@ -1,11 +1,15 @@
 import type { Request, Response } from "express";
+import type { Company, UserCompanyRole } from "@shared/schema";
 import { storage } from "../../storage";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { isGlobalLedgerCompanyType } from "@shared/globalLedgerPolicy";
 import { hasCompanyFeaturePermissions } from "../../lib/permissionMiddleware";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { resolveCanonicalContext } from "../../security/access/companyScopeStageHelpers";
-import { ActiveCompanyPermissionContextError } from "../../services/security/activeCompanyPermissionContext";
+import {
+  ActiveCompanyPermissionContextError,
+  permissionContextFromRoleRows,
+} from "../../services/security/activeCompanyPermissionContext";
 import { loadErpReportHiddenFields } from "../../services/security/filterReportReadAccess";
 import {
   createTenantDatabaseScope,
@@ -33,12 +37,37 @@ export function canManagePins(req: Request): boolean {
   );
 }
 
-export async function allowed(req: Request): Promise<boolean> {
+/** What a list over several source companies reads once for all of them. Each
+ * company is still judged on its own role, fields and feature permissions. */
+export interface SourceFacts {
+  userId: string;
+  accessible: ReadonlySet<number>;
+  companies: ReadonlyMap<number, Company>;
+  roleRows: readonly UserCompanyRole[];
+  hiddenFields: () => Promise<string[]>;
+}
+
+export async function loadSourceFacts(req: Request, accessible: ReadonlySet<number>): Promise<SourceFacts> {
+  const { userId } = await resolveCanonicalContext(req, false);
+  const companies = await storage.getAllCompanies();
+  const roleRows = await storage.getUserCompaniesWithRoles(userId);
+  let hidden: Promise<string[]> | undefined;
+  return {
+    userId,
+    accessible,
+    companies: new Map(companies.map((company) => [company.id, company])),
+    roleRows,
+    hiddenFields: () => (hidden ??= loadErpReportHiddenFields(userId)),
+  };
+}
+
+export async function allowed(req: Request, facts?: SourceFacts): Promise<boolean> {
   const context = await resolveCanonicalContext(req, false);
   req._activeCompanyPermissionContext = context;
   if (context.assignedLocationId !== null || context.posViewOnly || hasRolePermission(context.role, "pos.terminal"))
     return false;
-  const hidden = hasRolePermission(context.role, "system.admin") ? [] : await loadErpReportHiddenFields(context.userId);
+  const readHidden = facts?.hiddenFields ?? (() => loadErpReportHiddenFields(context.userId));
+  const hidden = hasRolePermission(context.role, "system.admin") ? [] : await readHidden();
   return (
     !hidden.includes("accounts_balances") &&
     !hidden.includes("voucher_amounts") &&
@@ -46,27 +75,57 @@ export async function allowed(req: Request): Promise<boolean> {
   );
 }
 
-/** Only after canonical membership is proven, derive a request-local source
- * company. Never mutate the real session or loosen the target database scope. */
-export async function withSource<T>(
+interface SourceTarget {
+  targetId: number;
+  accessible: ReadonlySet<number>;
+  query: Request["query"];
+  facts?: SourceFacts;
+}
+
+type SourceReader<T> = (scoped: Request, company: Company) => Promise<T>;
+
+/** Runs `run` in one source company, or returns null when it is closed to the user. */
+export function withSource<T>(
   req: Request,
   targetId: number,
   accessible: ReadonlySet<number>,
   query: Request["query"],
-  run: (scoped: Request) => Promise<T>
+  run: SourceReader<T>
+): Promise<T | null> {
+  return openSource(req, { targetId, accessible, query }, run);
+}
+
+/** withSource for one company of a list, judged on the facts the list already read. */
+export function withListedSource<T>(
+  req: Request,
+  targetId: number,
+  facts: SourceFacts,
+  run: SourceReader<T>
+): Promise<T | null> {
+  return openSource(req, { targetId, accessible: facts.accessible, query: {}, facts }, run);
+}
+
+/** Only after canonical membership is proven, derive a request-local source
+ * company. Never mutate the real session or loosen the target database scope. */
+async function openSource<T>(
+  req: Request,
+  { targetId, accessible, query, facts }: SourceTarget,
+  run: SourceReader<T>
 ): Promise<T | null> {
   if (!accessible.has(targetId)) return null;
+  // Without a role row the canonical lookup decides, as for a single source.
+  const knownContext = facts ? permissionContextFromRoleRows(facts.userId, targetId, facts.roleRows) : null;
   const scoped = Object.create(req) as Request;
   Object.defineProperties(scoped, {
     session: { value: { ...req.session, currentCompanyId: targetId, factoryCompanyId: undefined } },
     query: { value: query },
-    _activeCompanyPermissionContext: { value: undefined, writable: true },
+    _activeCompanyPermissionContext: { value: knownContext ?? undefined, writable: true },
   });
   return runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(targetId), async () => {
-    const company = await storage.getCompanyById(targetId);
+    const company = facts ? facts.companies.get(targetId) : await storage.getCompanyById(targetId);
     if (!company?.active || !isGlobalLedgerCompanyType(company.companyType)) return null;
     try {
-      if (!(await allowed(scoped))) return null;
+      if (!(await allowed(scoped, facts))) return null;
     } catch (error) {
       if (error instanceof ActiveCompanyPermissionContextError) return null;
       throw error;
@@ -83,7 +142,7 @@ export async function withSource<T>(
         method: req.method,
         path: req.path,
       },
-      () => run(scoped)
+      () => run(scoped, company)
     );
   });
 }
