@@ -1,6 +1,7 @@
 import { customerOrders } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { db } from "../../../db";
+
 /**
  * Booking Info is a private customer-order field: only Admin, Owner and
  * Developer see it in order listings, and it is free text of bounded length.
@@ -16,6 +17,9 @@ export function canViewBookingInfo(session: { currentRole?: string | null; role?
 export function isValidBookingInfo(value: unknown): value is string {
   return typeof value === "string" && value.length <= BOOKING_INFO_MAX_LENGTH;
 }
+
+/** Sent, but not text of an allowed length. */
+export const isRefusedBookingInfo = (value: unknown) => value !== undefined && !isValidBookingInfo(value);
 
 const PRIVATE_FIELDS = ["bookingInfo", "agentName"];
 /** Where an answer carries whole orders besides itself. */

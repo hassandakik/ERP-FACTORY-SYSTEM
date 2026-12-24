@@ -10,7 +10,7 @@ import { requireAuth } from "../../../../auth";
 import { customerOrders } from "@shared/schema";
 import { and, eq, sql } from "drizzle-orm";
 import { resultRows } from "../../../../lib/queryResult";
-import { canViewBookingInfo, isValidBookingInfo, orderAnswer } from "../bookingInfo";
+import { canViewBookingInfo, isRefusedBookingInfo, orderAnswer } from "../bookingInfo";
 import { registerOrderProformaNoteAndDeleteRoutes } from "./registerOrderProformaNoteAndDeleteRoutes";
 
 import { z } from "zod";
@@ -184,7 +184,7 @@ export function registerOrderAgentDateAndContainerRoutes(app: Express) {
         const normalizedContainer = normalizeText(containerNumber, 100, "Container");
         const normalizedShipping = normalizeText(shippingCompany, 200, "Shipping company");
         const normalizedNotes = normalizeText(containerNotes, 10000, "Notes");
-        if (requestedBookingInfo !== undefined && !isValidBookingInfo(requestedBookingInfo)) {
+        if (isRefusedBookingInfo(requestedBookingInfo)) {
           return res.status(400).json({ message: "Booking info must be text up to 2000 characters" });
         }
         const normalizedBooking = normalizeText(requestedBookingInfo, 2000, "Booking info");
