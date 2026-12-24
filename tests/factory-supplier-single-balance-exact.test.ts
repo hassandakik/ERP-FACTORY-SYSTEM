@@ -63,7 +63,12 @@ describe("factory supplier single balance", () => {
     harness.queue = [[supplier], [], payments, [], [], []];
     let body: { balance: number; outstandingUsd: number; operationalMemo: { outstandingUsd: string } } | undefined;
     await balanceHandler()(
-      { session: { factoryCompanyId: 7 }, params: { id: "5" }, query: {} },
+      {
+        session: { factoryCompanyId: 7 },
+        originalUrl: "/api/factory/suppliers/5/balance",
+        params: { id: "5" },
+        query: {},
+      },
       balanceResponse<typeof body>((b) => (body = b))
     );
 

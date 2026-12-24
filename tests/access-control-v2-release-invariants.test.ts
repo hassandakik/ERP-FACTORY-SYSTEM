@@ -14,6 +14,7 @@ import {
   type AccessControlResource,
 } from "../shared/accessControlV2";
 import { functionDefinition, tableRowLevelSecurity } from "./helpers/schemaManifest";
+import { isPrintSettingsAuthorization } from "../shared/printSettingsAuthorization";
 
 const RESOURCES: readonly string[] = ACCESS_CONTROL_RESOURCES;
 const ACTIONS: readonly string[] = ACCESS_CONTROL_ACTIONS;
@@ -51,7 +52,9 @@ describe("Phase 7 deny-by-default inventory and data integrity release contract"
         !m[2].startsWith("/api/auth/") &&
         !m[2].startsWith("/api/user-presence") &&
         !m[2].startsWith("/api/screen-feed") &&
-        !personalNotificationWrites.has(`${m[1]} ${m[2]}`)
+        !personalNotificationWrites.has(`${m[1]} ${m[2]}`) &&
+        // Checks an approver's password and saves nothing (#4232).
+        !isPrintSettingsAuthorization(m[1], m[2])
     );
     const verified = [...Object.values(CREATE_ONLY_VERIFIED_CREATE_SIGNATURES).flat()].sort();
     expect(businessAllowed.map((match) => `${match[1]} ${match[2]}`).sort()).toEqual(verified);
