@@ -8866,7 +8866,7 @@
       "findingId": "RSQL-0384",
       "id": "b3e22960a331c84722ed",
       "path": "server/routes/helpers/calculateHistoricalLocationInventory.ts",
-      "line": 87,
+      "line": 88,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "replayInventory",

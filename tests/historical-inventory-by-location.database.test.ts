@@ -161,6 +161,25 @@ describe("historical inventory for several locations at once", () => {
       }
     }));
 
+  it("gives an empty list, and a zero value, to locations of a company without any stock", () =>
+    withRolledBackPool(async (client) => {
+      const { rows: companies } = await client.query<{ id: number }>(
+        `INSERT INTO companies (code, name, company_type, base_currency) VALUES ('HINOSTOCK', 'No stock', 'erp', 'USD')
+         RETURNING id`
+      );
+      const { rows: locations } = await client.query<{ id: number }>(
+        `INSERT INTO locations (company_id, code, name) SELECT $1, 'HINOSTOCK' || n, 'Empty ' || n
+           FROM generate_series(1, 2) n RETURNING id`,
+        [companies[0].id]
+      );
+      const ids = locations.map((row) => row.id);
+      expect(await calculateHistoricalInventoryByLocation(ids, companies[0].id, DAYS[0])).toEqual(
+        new Map(ids.map((id) => [id, []]))
+      );
+      const valuation = await companyStockValuationAsOf(db, companies[0].id, DAYS[0]);
+      expect(valuation.locations.map((row) => Number(row.value))).toEqual([0, 0]);
+    }));
+
   it("reads nothing for no locations", async () => {
     expect((await calculateHistoricalInventoryByLocation([], 1, DAYS[0])).size).toBe(0);
   });

@@ -39,7 +39,8 @@ export async function calculateHistoricalLocationInventory(
 /**
  * The same quantities and values for several locations at once, for readers
  * that add them up: every document is read once for all locations instead of
- * once per location. Items that hold no stock row and did not move after the
+ * once per location. Every requested location has an entry, empty when it has
+ * no stock. Items that hold no stock row and did not move after the
  * date (all zero) are left out. Quantities and values are exact sums, so they
  * do not depend on the order lines are read in; the averageRate remembered by a
  * row without positive stock does, so do not report that one from here.
@@ -232,7 +233,7 @@ async function replayInventory(
   }
 
   const stockItemIdList = [...new Set(Array.from(stock.values()).flatMap((items) => Array.from(items.keys())))];
-  if (stockItemIdList.length === 0) return new Map();
+  if (stockItemIdList.length === 0) return new Map(locationIds.map((id) => [id, []]));
 
   const itemDetails = await loadHistoricalItems(executor).where(inArray(stockItemsTable.id, stockItemIdList));
 
