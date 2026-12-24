@@ -69,6 +69,7 @@ function FullScreenButton() {
 }
 
 type Props = {
+  compact?: boolean;
   report: IntelligenceReport | undefined;
   busy: boolean;
   refreshSeconds: number;
@@ -81,6 +82,7 @@ type Props = {
 };
 
 export function ReportToolbar({
+  compact,
   report,
   busy,
   refreshSeconds,
@@ -99,30 +101,38 @@ export function ReportToolbar({
       <div className="flex flex-wrap items-center gap-2">
         {period}
         <div className="flex flex-wrap items-center gap-2 lg:ms-auto">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onRefresh}
-            disabled={busy}
-            data-testid="button-refresh"
-          >
-            <RefreshCw
-              className={cn("h-4 w-4", busy && "animate-spin motion-reduce:animate-none")}
-              aria-hidden="true"
-            />
-            {t("factory.ownerIntelligence.refresh")}
-          </Button>
-          <RefreshSelect value={refreshSeconds} onChange={onRefreshSeconds} />
+          {!compact && (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onRefresh}
+                disabled={busy}
+                data-testid="button-refresh"
+              >
+                <RefreshCw
+                  className={cn("h-4 w-4", busy && "animate-spin motion-reduce:animate-none")}
+                  aria-hidden="true"
+                />
+                {t("factory.ownerIntelligence.refresh")}
+              </Button>
+              <RefreshSelect value={refreshSeconds} onChange={onRefreshSeconds} />
+            </>
+          )}
           {exports}
-          <Button type="button" variant="outline" size="sm" onClick={onCustomize} data-testid="button-customize">
-            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-            {t("factory.ownerIntelligence.customize")}
-          </Button>
-          <Button type="button" variant="outline" size="sm" onClick={onReset} data-testid="button-reset-filters">
-            <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            {t("factory.ownerIntelligence.resetFilters")}
-          </Button>
+          {!compact && (
+            <>
+              <Button type="button" variant="outline" size="sm" onClick={onCustomize} data-testid="button-customize">
+                <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+                {t("factory.ownerIntelligence.customize")}
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={onReset} data-testid="button-reset-filters">
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                {t("factory.ownerIntelligence.resetFilters")}
+              </Button>
+            </>
+          )}
           <FullScreenButton />
         </div>
       </div>
