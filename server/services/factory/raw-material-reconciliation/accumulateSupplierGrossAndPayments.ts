@@ -18,6 +18,7 @@ import {
 } from "../voucherEntryCurrency";
 import { amountOf, times } from "./rawMaterialReconciliationHelpers";
 import type { rawMaterialReconciliationStep } from "./rawMaterialReconciliationStep";
+import { standingOffloadCharges } from "../post-offload-charge/standingCharges";
 
 type RawMaterialReconciliationStepResult = Awaited<ReturnType<typeof rawMaterialReconciliationStep>>;
 
@@ -169,7 +170,7 @@ async function accumulateAdditionalCharges(state: RawMaterialReconciliationStepR
   const allOffloadCharges = await db
     .select()
     .from(factoryOffloadAdditionalCharges)
-    .where(eq(factoryOffloadAdditionalCharges.companyId, companyId));
+    .where(standingOffloadCharges(companyId));
   for (const oc of allOffloadCharges) {
     const supplierId = oc.supplierId ?? allContainersById.get(oc.containerId)?.supplierId ?? null;
     if (!supplierId) continue;

@@ -74,7 +74,7 @@ export function registerFactoryContainerListRoutes(app: Express) {
               END
             )
             FROM factory_offload_additional_charges foac
-            WHERE foac.container_id = ${factoryContainers.id}
+            WHERE foac.container_id = ${factoryContainers.id} AND foac.deleted_at IS NULL
             AND foac.company_id = ${factoryContainers.companyId}
           ), 0)`,
           preRegisteredChargesSum: sql<string>`COALESCE((

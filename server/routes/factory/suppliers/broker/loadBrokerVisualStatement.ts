@@ -13,6 +13,7 @@ import { eq, and, sql, inArray, isNull } from "drizzle-orm";
 import { toMoney } from "../../../../lib/money";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
+import { supplierPaidFreight } from "../_supplierStatementHelpers";
 
 export async function loadBrokerVisualStatement(req: Request, res: Response) {
   const companyId = resolveActiveCompanyId(req);
@@ -68,7 +69,7 @@ export async function loadBrokerVisualStatement(req: Request, res: Response) {
       ratePerKg: rate.toNumber(),
       goodsAmount: kg.times(rate).toNumber(),
       goodsCurrency: c.currencyCode || "USD",
-      freightAmount: toMoney(c.freight).toNumber(),
+      freightAmount: supplierPaidFreight(c).toNumber(),
       // Freight with no currency of its own is in the container's currency (as every other reader).
       freightCurrency: c.freightCurrencyCode || c.currencyCode || "USD",
       commissionAmount: toMoney(c.commissionAmount).toNumber(),

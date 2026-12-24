@@ -63,6 +63,8 @@ const REVIEWED_UNGUARDED_ROUTES: Record<string, string> = {
   "GET /api/factory/bale-import-batches/:id/bales": "Bales of a past import batch; a read, not an import.",
   "GET /api/factory/bale-products/arabic-import/capabilities/import":
     "Capability probe that answers whether the user may import; the route checks act_import_data itself.",
+  "POST /api/factory/print-settings-authorize":
+    "Password check that opens the printer settings dialog; not a print. Limited to staff who can open the Factory label pages. It answers yes only for an Admin, Owner or Developer of the active company (signed in, or by that person's own password), is rate limited, and changes no data, role or session.",
   "POST /api/factory/raw-stock/recalc/mix-batches-preview": "Admin-only preview; it writes nothing.",
   "POST /api/factory/finalized-sale-returns/import-preview":
     "Admin/Developer-only, read-only match of uploaded bale references to finalized invoices (#3198); it writes nothing. Posting goes through /api/factory/finalized-sale-returns/apply.",

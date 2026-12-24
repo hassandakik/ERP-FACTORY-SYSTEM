@@ -16,6 +16,7 @@ import { resolveStoredFxRate } from "../../../services/factory/currencyConversio
 import { getRawMaterialReconciliation } from "../../../services/factory/raw-material-reconciliation/rawMaterialReconciliation";
 import { lineAmount } from "../../../lib/money";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { standingOffloadCharges } from "../../../services/factory/post-offload-charge/standingCharges";
 
 export const ADMIN_ROLES = ["Admin", "Developer"] as const;
 
@@ -68,12 +69,7 @@ export function registerSupplierFxDiagnosticRoute(app: Express) {
         const offloadCharges = await db
           .select()
           .from(factoryOffloadAdditionalCharges)
-          .where(
-            and(
-              eq(factoryOffloadAdditionalCharges.companyId, companyId),
-              ne(factoryOffloadAdditionalCharges.currencyCode, "USD")
-            )
-          );
+          .where(and(standingOffloadCharges(companyId), ne(factoryOffloadAdditionalCharges.currencyCode, "USD")));
 
         const commissions = await db
           .select()
