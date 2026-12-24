@@ -22152,7 +22152,7 @@
       "findingId": "RSQL-0999",
       "id": "cc41f81cd5b3cad81a09",
       "path": "tests/access-control-v2-create-only-http.test.ts",
-      "line": 63,
+      "line": 64,
       "category": "query-text",
       "sink": "pool.query",
       "context": "fingerprint",
