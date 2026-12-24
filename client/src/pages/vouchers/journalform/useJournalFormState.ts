@@ -5,7 +5,6 @@ import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
 import { format } from "date-fns";
 import { useZmwVoucherRate } from "@/hooks/useZmwVoucherRate";
-import type { CombinedAccount } from "@/components/AccountAutocomplete";
 import { useFormDraft } from "@/hooks/useFormDraft";
 import type { JournalFormData, JournalFormProps } from "./types";
 import { journalFormSchema } from "./utils";

@@ -22,9 +22,10 @@ function paperOutput(
   f: PaymentReceiptForm,
   activeTab: string,
   toast: typeof showToast,
-  payout: "EUR" | "USD" | null
+  isWalletPayment: boolean,
+  payout: "EUR" | "USD"
 ): Pick<PaymentReceiptEditor["output"], "formatAmount" | "exportVoucher"> {
-  const money = payout ? walletMoney(payout) : voucherMoney(f.postingCurrency, f.postingRate);
+  const money = isWalletPayment ? walletMoney(payout) : voucherMoney(f.postingCurrency, f.postingRate);
   return {
     formatAmount: money.format,
     exportVoucher: (detailed) =>
@@ -166,7 +167,7 @@ export function usePaymentReceiptPosting(input: PaymentReceiptPostingInput): Pic
     output: {
       printRef: input.printRef,
       print: handlePrint,
-      ...paperOutput(f, activeTab, toast, isWalletPayment ? wallet.fxPayoutCurrency : null),
+      ...paperOutput(f, activeTab, toast, isWalletPayment, wallet.fxPayoutCurrency),
     },
   };
 }
