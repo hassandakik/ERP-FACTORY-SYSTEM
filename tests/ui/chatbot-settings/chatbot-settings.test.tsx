@@ -54,8 +54,11 @@ async function openPage(api: RenderPageOptions["api"] = () => undefined) {
 }
 
 describe("the provider and repository", () => {
-  it("switches provider and says when it was refused", async () => {
-    const page = await openPage((api) => api.patch("/api/chatbot/provider", respond(403, { message: "Owners only" })));
+  it("lets a Developer switch provider and says when it was refused", async () => {
+    const page = await openPage((api) => {
+      api.get("/api/chatbot/status", { ...status, canChangeProvider: true });
+      api.patch("/api/chatbot/provider", respond(403, { message: "Owners only" }));
+    });
     const provider = await screen.findByRole("combobox", { name: "AI Provider" });
     expect(screen.getByText("API Key Configured")).toBeInTheDocument();
     await choose(page, provider, "Grok (xAI)");

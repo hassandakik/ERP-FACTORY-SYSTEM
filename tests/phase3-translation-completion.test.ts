@@ -16,8 +16,8 @@ describe("Phase 3 translation completion", () => {
     // 8326 when the invoice revert dialog's one question became a title and a
     // question describing what reverting actually does (2026-12-02); 8328 when
     // the renamed location-delete and stock-import toasts got their entries back
-    // (2026-12-10).
-    expect(entries).toHaveLength(8328);
+    // (2026-12-10); 8329 with the Developer-only AI provider phrase (#4226).
+    expect(entries).toHaveLength(8329);
     expect(new Set(entries.map((entry) => entry.en)).size).toBe(entries.length);
   });
 
