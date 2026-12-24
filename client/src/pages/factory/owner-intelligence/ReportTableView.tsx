@@ -240,6 +240,7 @@ function profitTotals(rows: readonly ReportRow[], visible: readonly ReportColumn
   const profit = value === null || material === null ? null : (value - material) / 100;
   const total: ReportRow = {
     label: "Total",
+    containers: sum("containers"),
     bales: sum("bales"),
     kg: kg === null ? null : kg / 1000,
     value: value === null ? null : value / 100,
@@ -282,7 +283,7 @@ export function ReportTableView({ table, scope, visible, onRow, action }: Props)
   const [all, setAll] = useState(false);
   const short = !all && table.rows.length > SHORT_ROWS + 3;
   const showProfitTotal =
-    (table.id === "item" || table.id === "category") &&
+    (table.id === "item" || table.id === "category" || table.id === "destination") &&
     ["value", "material", "profit", "profit_kg"].every((id) => table.columns.some((column) => column.id === id));
   const columns = columnsFor(table, visible, format, short);
   if (action) columns.push({ id: "row_action", header: action.header, cell: action.render, phone: "actions" });
