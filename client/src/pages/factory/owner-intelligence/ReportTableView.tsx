@@ -224,7 +224,34 @@ function RowsButton({ table, all, onToggle }: { table: ReportTable; all: boolean
 const leadsSomewhere = (table: ReportTable) =>
   !!table.detail || table.rows.some((row) => typeof row.table === "string");
 
-/** Totals belong to the full list, and filters need it, so the short list has neither. */
+function profitTotals(rows: readonly ReportRow[], visible: readonly ReportColumn[], format: CellFormat, short: boolean) {
+  const sum = (key: string, scale = 1) => {
+    let total = 0;
+    for (const row of rows) {
+      const value = row[key];
+      if (typeof value !== "number") return null;
+      total += Math.round(value * scale);
+    }
+    return total;
+  };
+  const value = sum("value", 100);
+  const material = sum("material", 100);
+  const kg = sum("kg", 1000);
+  const profit = value === null || material === null ? null : (value - material) / 100;
+  const total: ReportRow = {
+    label: short ? `Total (all ${rows.length})` : "Total",
+    bales: sum("bales"),
+    kg: kg === null ? null : kg / 1000,
+    value: value === null ? null : value / 100,
+    material: material === null ? null : material / 100,
+    profit,
+    profit_kg: profit !== null && kg ? (profit * 1000) / kg : null,
+    unpriced: sum("unpriced"),
+  };
+  return Object.fromEntries(visible.map(({ id, kind }) => [id, id in total ? format.cell(total[id], kind) : ""]));
+}
+
+/** Static report totals and filters are only shown on the full list. */
 function columnsFor(table: ReportTable, visible: readonly ReportColumn[], format: CellFormat, short: boolean) {
   const bar = barOf(table, visible);
   if (!short) return tableColumns(visible, format, table.total, bar);
@@ -252,6 +279,9 @@ export function ReportTableView({ table, scope, visible, onRow, action }: Props)
   const format = useCellFormat();
   const [all, setAll] = useState(false);
   const short = !all && table.rows.length > SHORT_ROWS + 3;
+  const showProfitTotal =
+    (table.id === "item" || table.id === "category") &&
+    ["value", "material", "profit", "profit_kg"].every((id) => table.columns.some((column) => column.id === id));
   const columns = columnsFor(table, visible, format, short);
   if (action) columns.push({ id: "row_action", header: action.header, cell: action.render, phone: "actions" });
   const clickable = !!onRow && leadsSomewhere(table);
@@ -263,6 +293,9 @@ export function ReportTableView({ table, scope, visible, onRow, action }: Props)
     <div className="space-y-2">
       <ExcelDataTable
         columns={columns}
+        filteredFooters={showProfitTotal
+          ? (rows) => profitTotals(short ? table.rows : rows, visible, format, short)
+          : undefined}
         rows={short ? table.rows.slice(0, SHORT_ROWS) : table.rows}
         maxHeight={all ? "70vh" : undefined}
         rowKey={(row, index) => String(row.key ?? row.id ?? index)}
