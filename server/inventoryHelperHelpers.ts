@@ -1,31 +1,14 @@
 // Extracted from ./inventoryHelper.ts
-import Decimal from "decimal.js";
+import type Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
+import { inventory } from "@shared/schema";
+import type { DbTransaction } from "./db";
 import { logger } from "./lib/logger";
-import { firstRow } from "./lib/queryResult";
-import {
-  QTY_DP,
-  QTY_EPSILON,
-  RATE_DP,
-  VALUE_DP,
-  ZERO,
-  createNegativeLayer,
-  incrementalShortage,
-  money,
-  toDecimal,
-  type Dec,
-  type InventoryRow,
-  type TxOrDb,
-} from "./inventoryHelperCreateNegativeLayer";
-
-export interface ExactReversalResult {
-  previousQuantity: number;
-  newQuantity: number;
-  previousTotalValue: number;
-  newTotalValue: number;
-  /** Signed change of the stored total_value (2dp): minus the value reversed. */
-  valueDelta: string;
-}
+import { firstRow, resultRows } from "./lib/queryResult";
+import { createNegativeLayer, type InventoryRow, type TxOrDb } from "./inventoryHelperCreateNegativeLayer";
+import { planExactReversal, type ExactReversalResult } from "./services/inventory/stock-batch/inventoryMovementPlan";
+import { statementChunks, type StockRowKey } from "./services/inventory/stock-batch/stockRowKeys";
+export type { ExactReversalResult } from "./services/inventory/stock-batch/inventoryMovementPlan";
 
 /**
  * Reverse an exact qty + value previously written to inventory.
@@ -67,30 +50,16 @@ export async function reverseInventoryByExactValue(
     return null;
   }
 
-  const currentQty = toDecimal(existing.quantity);
-  const currentValue = money(toDecimal(existing.total_value));
-  const currentRate = toDecimal(existing.average_rate);
-
-  const reverseQty = toDecimal(qtyToReverse);
-  const reverseValue = money(toDecimal(valueToReverse));
-
-  let newQty = currentQty.minus(reverseQty);
-  if (newQty.abs().lt(QTY_EPSILON)) newQty = ZERO;
-  const newValue = currentValue.minus(reverseValue);
-
-  const newRate = reversalRate(newQty, newValue, currentRate);
-
-  const shortageQty = incrementalShortage(currentQty, newQty);
+  const plan = planExactReversal(existing, qtyToReverse, valueToReverse, negativeLayerRateOverride);
   const layerCompanyId = companyId ?? existing.company_id;
-  if (shortageQty.gt(QTY_EPSILON) && layerCompanyId) {
-    const provisionalRate = shortageRate(newRate, reverseQty, reverseValue, negativeLayerRateOverride);
+  if (plan.shortage && layerCompanyId) {
     await createNegativeLayer(
       tx,
       layerCompanyId,
       locationId,
       stockItemId,
-      shortageQty,
-      provisionalRate,
+      plan.shortage.qty,
+      plan.shortage.rate,
       sourceVoucherType,
       sourceVoucherId
     );
@@ -98,30 +67,54 @@ export async function reverseInventoryByExactValue(
 
   await tx.execute(sql`
     UPDATE inventory
-    SET quantity     = ${newQty.toFixed(QTY_DP)},
-        average_rate = ${newRate.toFixed(RATE_DP)},
-        total_value  = ${newValue.toFixed(VALUE_DP)},
+    SET quantity     = ${plan.write.quantity},
+        average_rate = ${plan.write.averageRate},
+        total_value  = ${plan.write.totalValue},
         last_updated = NOW()
     WHERE id = ${existing.id}
   `);
 
-  return {
-    previousQuantity: currentQty.toNumber(),
-    newQuantity: newQty.toNumber(),
-    previousTotalValue: currentValue.toNumber(),
-    newTotalValue: newValue.toNumber(),
-    valueDelta: newValue.minus(currentValue).toFixed(VALUE_DP),
-  };
+  return plan.result;
 }
 
-function reversalRate(quantity: Dec, value: Dec, currentRate: Dec) {
-  const matchingSign = (quantity.gt(ZERO) && value.gt(ZERO)) || (quantity.isNegative() && value.isNegative());
-  const rate = matchingSign ? value.dividedBy(quantity) : currentRate;
-  return rate.isNegative() ? ZERO : rate;
+/** Claims stock rows that do not exist yet, empty. A row another document created first is left to it. */
+export async function createEmptyInventoryRows(tx: DbTransaction, companyId: number, keys: readonly StockRowKey[]) {
+  const created = [];
+  for (const chunk of statementChunks(keys)) {
+    const inserted = await tx
+      .insert(inventory)
+      .values(chunk.map(({ locationId, stockItemId }) => ({ companyId, locationId, stockItemId })))
+      .onConflictDoNothing({ target: [inventory.locationId, inventory.stockItemId] })
+      .returning({ id: inventory.id, locationId: inventory.locationId, stockItemId: inventory.stockItemId });
+    created.push(...inserted);
+  }
+  return created;
 }
 
-function shortageRate(rate: Dec, qty: Dec, value: Dec, override?: Decimal.Value) {
-  if (override !== undefined) return toDecimal(override).abs();
-  if (rate.gt(ZERO)) return rate;
-  return qty.gt(ZERO) ? value.dividedBy(qty).abs() : ZERO;
+/** Writes the balances an inventory batch planned for rows it holds locked, all of them or none. */
+export async function writeInventoryBalances(
+  tx: DbTransaction,
+  companyId: number,
+  rows: readonly InventoryRow[]
+): Promise<void> {
+  const balances = rows.map(({ id, quantity, average_rate, total_value }) => ({
+    id,
+    quantity,
+    average_rate,
+    total_value,
+  }));
+  const written = await tx.execute(sql`
+    UPDATE inventory AS i
+    SET quantity     = b.quantity,
+        average_rate = b.average_rate,
+        total_value  = b.total_value,
+        last_updated = NOW()
+    FROM jsonb_to_recordset(${JSON.stringify(balances)}::jsonb)
+      AS b(id int, quantity numeric, average_rate numeric, total_value numeric)
+    WHERE i.id = b.id AND i.company_id = ${companyId}
+    RETURNING i.id
+  `);
+  if (resultRows(written).length !== rows.length) {
+    throw new Error("inventory-batch-row-not-written");
+  }
 }

@@ -58,7 +58,7 @@ export function useShippingAvailabilityTableState() {
     queryKey: companyQueryKey(AVAIL_KEY, selectedCompany?.id, selectedCompany?.role),
     enabled: Boolean(selectedCompany?.id),
     placeholderData: () => undefined,
-    refetchInterval: 5000,
+    refetchInterval: 30_000,
     refetchOnWindowFocus: true,
   });
 

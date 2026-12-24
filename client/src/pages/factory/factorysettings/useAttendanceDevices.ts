@@ -41,7 +41,7 @@ export function useAttendanceDevices(companyId: number, open: boolean) {
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[1] === companyId && previousQuery.queryKey[2] === deviceId ? previous : undefined,
     enabled: open,
-    refetchInterval: open ? 15000 : false,
+    refetchInterval: open ? 30_000 : false,
     retry: false,
   });
   const chooseDevice = (id: number) => {

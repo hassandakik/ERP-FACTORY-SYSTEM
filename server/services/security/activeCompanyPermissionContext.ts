@@ -38,6 +38,11 @@ declare global {
   }
 }
 
+type CompanyRoleRow = Pick<ActiveCompanyPermissionContext, "companyId" | "role"> & {
+  [K in Exclude<keyof ActiveCompanyPermissionContext, "userId" | "companyId" | "role" | "developerBypass">]:
+    ActiveCompanyPermissionContext[K] | null;
+};
+
 /**
  * Resolve active-company role and operational permission fields from canonical
  * storage. This intentionally does not trust cached session role/POS fields.
@@ -80,8 +85,8 @@ export async function getActiveCompanyPermissionContext(req: Request): Promise<A
     .from(userCompanyRoles)
     .where(eq(userCompanyRoles.userId, userId));
 
-  const selected = chooseActiveCompanyRole(companyId, rows);
-  if (!selected) {
+  const context = permissionContextFromRoleRows(userId, companyId, rows);
+  if (!context) {
     throw new ActiveCompanyPermissionContextError(
       "You no longer have access to the active company.",
       403,
@@ -89,8 +94,20 @@ export async function getActiveCompanyPermissionContext(req: Request): Promise<A
     );
   }
 
+  req._activeCompanyPermissionContext = context;
+  return context;
+}
+
+/** One company's context from the user's canonical role rows, or null when they give no role there. */
+export function permissionContextFromRoleRows(
+  userId: string,
+  companyId: number,
+  rows: readonly CompanyRoleRow[]
+): ActiveCompanyPermissionContext | null {
+  const selected = chooseActiveCompanyRole(companyId, rows);
+  if (!selected) return null;
   const activeRow = rows.find((row) => row.companyId === companyId) ?? null;
-  const context: ActiveCompanyPermissionContext = {
+  return {
     userId,
     companyId,
     role: selected.role,
@@ -104,6 +121,4 @@ export async function getActiveCompanyPermissionContext(req: Request): Promise<A
     canAccessCustomers: selected.developerBypass ? true : (activeRow?.canAccessCustomers ?? false),
     canDeleteRecords: selected.developerBypass ? true : (activeRow?.canDeleteRecords ?? false),
   };
-  req._activeCompanyPermissionContext = context;
-  return context;
 }

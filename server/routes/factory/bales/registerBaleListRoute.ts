@@ -1,10 +1,10 @@
 // Extracted from ./registerBaleBulkUpdateRoutes.ts
 import { parseListPagination, wantsListPagination } from "../../../lib/listPagination";
-import { normalizeSearchText } from "@shared/searchNormalization";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
+import { separatorInsensitiveTextMatch } from "../../../lib/separatorInsensitiveTextMatch";
 import { requireAuth } from "../../../auth";
 import { baleLabelPrints, factoryBaleProducts, factoryBales, factoryMixBatches } from "@shared/schema";
 import { eq, inArray, not, sql } from "drizzle-orm";
@@ -167,30 +167,19 @@ function applyBaleSearch(
 
   // Match both the stored bale name and the current linked catalogue name before pagination.
   if (normalizedSearch) {
-    const raw = normalizedSearch;
-    const q = `%${raw}%`;
-    const compact = `%${normalizeSearchText(raw)}%`;
+    const matches = separatorInsensitiveTextMatch(normalizedSearch);
     conditions.push(
       sql`(
-            ${factoryBales.baleCode} ILIKE ${q}
-            OR ${factoryBales.articleCode} ILIKE ${q}
-            OR ${factoryBales.productName} ILIKE ${q}
-            OR ${factoryBales.referenceNumber} ILIKE ${q}
+            ${matches(factoryBales.baleCode)}
+            OR ${matches(factoryBales.articleCode)}
+            OR ${matches(factoryBales.productName)}
+            OR ${matches(factoryBales.referenceNumber)}
             OR EXISTS (
               SELECT 1 FROM ${factoryBaleProducts}
               WHERE ${factoryBaleProducts.id} = ${factoryBales.productId}
                 AND ${factoryBaleProducts.companyId} = ${factoryBales.companyId}
-                AND (
-                  ${factoryBaleProducts.name} ILIKE ${q}
-                  OR ${factoryBaleProducts.articleCode} ILIKE ${q}
-                  OR regexp_replace(lower(coalesce(${factoryBaleProducts.name}::text, '')), '[^[:alnum:]]+', '', 'g') LIKE ${compact}
-                  OR regexp_replace(lower(coalesce(${factoryBaleProducts.articleCode}::text, '')), '[^[:alnum:]]+', '', 'g') LIKE ${compact}
-                )
+                AND (${matches(factoryBaleProducts.name)} OR ${matches(factoryBaleProducts.articleCode)})
             )
-            OR regexp_replace(lower(coalesce(${factoryBales.baleCode}::text, '')), '[^[:alnum:]]+', '', 'g') LIKE ${compact}
-            OR regexp_replace(lower(coalesce(${factoryBales.articleCode}::text, '')), '[^[:alnum:]]+', '', 'g') LIKE ${compact}
-            OR regexp_replace(lower(coalesce(${factoryBales.productName}::text, '')), '[^[:alnum:]]+', '', 'g') LIKE ${compact}
-            OR regexp_replace(lower(coalesce(${factoryBales.referenceNumber}::text, '')), '[^[:alnum:]]+', '', 'g') LIKE ${compact}
           )`
     );
   }

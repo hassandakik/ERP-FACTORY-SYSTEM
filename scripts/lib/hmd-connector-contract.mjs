@@ -104,7 +104,7 @@ export function verifySignInDelta(review,earlier,read){
   return verifyReviewedRouteDelta(review,earlier,read,{pattern:SIGN_IN_ID,additions:3,guardChanges:4});
 }
 
-// Two-step sign-in from My Settings and the admin reset (ERP 3.42.0) are a
+// Two-step sign-in from My Settings and the admin reset (ERP 3.43.0) are a
 // reviewed, non-tool auth exclusion chained after the sign-in review: six
 // signed-in account routes, no guard changes. Undoing exactly those rows must
 // restore the sign-in-era manifest bytes.

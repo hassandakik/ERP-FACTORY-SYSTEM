@@ -12,16 +12,13 @@ import type { FactoryMyAccess } from "@shared/apiTypes";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { API } from "@/lib/api/endpoints";
+import { employeesHubTabImports } from "./employeesHubTabImports";
 
-const FactoryEmployeePayrollTab = lazyRetry(() => import("@/pages/factory/payroll-hub/FactoryEmployeePayrollTab"));
-const FactoryEmployeeAttendanceTab = lazyRetry(
-  () => import("@/pages/factory/payroll-hub/FactoryEmployeeAttendanceTab")
-);
-const FactoryEmployeeAdvancesTab = lazyRetry(() => import("@/pages/factory/payroll-hub/FactoryEmployeeAdvancesTab"));
-const FactoryEmployeeBonusesTab = lazyRetry(() => import("@/pages/factory/payroll-hub/FactoryEmployeeBonusesTab"));
-const FactoryEmployeeWithdrawalsTab = lazyRetry(
-  () => import("@/pages/factory/payroll-hub/FactoryEmployeeWithdrawalsTab")
-);
+const FactoryEmployeePayrollTab = lazyRetry(employeesHubTabImports.payroll);
+const FactoryEmployeeAttendanceTab = lazyRetry(employeesHubTabImports.attendance);
+const FactoryEmployeeAdvancesTab = lazyRetry(employeesHubTabImports.advances);
+const FactoryEmployeeBonusesTab = lazyRetry(employeesHubTabImports.bonuses);
+const FactoryEmployeeWithdrawalsTab = lazyRetry(employeesHubTabImports.withdrawals);
 
 type TabValue = "employees" | "payroll" | "attendance" | "advances" | "bonuses" | "withdrawals";
 

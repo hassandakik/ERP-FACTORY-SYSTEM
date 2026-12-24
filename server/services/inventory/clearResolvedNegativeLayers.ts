@@ -13,6 +13,25 @@ import { logger } from "../../lib/logger";
 
 type Executor = { execute: (query: SQL) => Promise<unknown> };
 
+/** Whether a row holding this quantity has no outstanding shortage. */
+export function leavesNoShortage(remainingStockQuantity: string | number): boolean {
+  return !(Number(remainingStockQuantity) < -0.0005);
+}
+
+export function warnResolvedLayers(
+  row: { companyId: number; locationId: number; stockItemId: number },
+  removed: ReadonlyArray<{ qty: string | number }>
+): void {
+  if (!removed.length) return;
+  logger.warn("[inventory] Removed stale negative-stock shortage layers for non-negative stock", {
+    companyId: row.companyId,
+    locationId: row.locationId,
+    stockItemId: row.stockItemId,
+    outstandingLayerCount: removed.length,
+    removedQuantity: removed.reduce((sum, layer) => sum + Number(layer.qty), 0),
+  });
+}
+
 export async function clearResolvedNegativeLayers(
   tx: Executor,
   companyId: number,
@@ -20,7 +39,7 @@ export async function clearResolvedNegativeLayers(
   stockItemId: number,
   remainingStockQuantity: string | number
 ): Promise<void> {
-  if (Number(remainingStockQuantity) < -0.0005) return;
+  if (!leavesNoShortage(remainingStockQuantity)) return;
   const result = await tx.execute(sql`
     DELETE FROM inventory_negative_layers
     WHERE company_id = ${companyId}
@@ -28,13 +47,5 @@ export async function clearResolvedNegativeLayers(
       AND stock_item_id = ${stockItemId}
     RETURNING id, qty
   `);
-  const rows = resultRows<{ id: number; qty: string | number }>(result);
-  if (!rows.length) return;
-  logger.warn("[inventory] Removed stale negative-stock shortage layers for non-negative stock", {
-    companyId,
-    locationId,
-    stockItemId,
-    outstandingLayerCount: rows.length,
-    removedQuantity: rows.reduce((sum, row) => sum + Number(row.qty), 0),
-  });
+  warnResolvedLayers({ companyId, locationId, stockItemId }, resultRows<{ id: number; qty: string | number }>(result));
 }

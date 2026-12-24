@@ -308,6 +308,7 @@ export const API = {
     contacts: resource("/api/factory/contacts"),
     customerOrders: resource("/api/factory/customer-orders"),
     customerProformaLines: resource("/api/factory/customer-proforma-lines"),
+    customerProformas: resource("/api/factory/customer-proformas"),
     customers: list("/api/factory/customers"),
     daybook: resource("/api/factory/daybook"),
     employeeAttendance: resource("/api/factory/employee-attendance"),

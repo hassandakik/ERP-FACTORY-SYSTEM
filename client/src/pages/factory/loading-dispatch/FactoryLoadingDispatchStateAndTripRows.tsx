@@ -56,13 +56,13 @@ export function useFactoryLoadingDispatchState() {
     queryKey: companyQueryKey(listUrl, companyId),
     queryFn: () => getJson<DispatchList>(listUrl),
     enabled: validOrder && Boolean(companyId),
-    refetchInterval: 15000,
+    refetchInterval: 30_000,
   });
   const orderQuery = useQuery<LoadingOrder>({
     queryKey: companyQueryKey(orderUrl, companyId),
     queryFn: () => getJson<LoadingOrder>(orderUrl),
     enabled: validOrder && Boolean(companyId),
-    refetchInterval: 15000,
+    refetchInterval: 30_000,
   });
   // An inactive detail observer must not replace the list query's fetch function.
   // In overview mode there is no detail URL, so give it a separate disabled key.
@@ -72,7 +72,7 @@ export function useFactoryLoadingDispatchState() {
       : companyQueryKey(listUrl, companyId, "no-selected-dispatch"),
     queryFn: selectedUrl ? () => getJson<DispatchTrip>(selectedUrl) : skipToken,
     enabled: validOrder && validDispatch && Boolean(selectedUrl) && Boolean(companyId),
-    refetchInterval: selectedUrl ? 15000 : false,
+    refetchInterval: selectedUrl ? 30_000 : false,
   });
   const selectedQuery = useQuery<DispatchTrip>(buildUseQueryInput());
   const { canViewFinancialDashboard, canDeleteDispatch, canEdit } = resolveDispatchRole(user);

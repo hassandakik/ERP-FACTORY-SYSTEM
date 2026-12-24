@@ -52,7 +52,9 @@ export function registerInvoiceLoadingSessionRoutes(app: Express) {
       if (invoiceId === null) return res.status(400).json({ message: "Invalid id" });
       if (isNaN(invoiceId)) return res.status(400).json({ message: "Invalid invoice ID" });
 
-      const activeSessionId = req.query.sessionId ? (parseOptionalId(req.query.sessionId) ?? undefined) : undefined;
+      // The scanner opens without knowing the session it will resume, so it asks for the open one.
+      const resumesOpenSession = req.query.sessionId === "open";
+      const activeSessionId = resumesOpenSession ? "open" : (parseOptionalId(req.query.sessionId) ?? undefined);
 
       const summary = await buildLoadingSummary(invoiceId, companyId, activeSessionId);
       if (!summary) return res.status(404).json({ message: "Invoice not found" });
@@ -157,10 +159,7 @@ export function registerInvoiceLoadingSessionRoutes(app: Express) {
           createdBy: userId || null,
           createdByName: username,
         });
-        const [session] = await db
-          .insert(factoryInvoiceLoadingSessions)
-          .values(buildValuesInput())
-          .returning();
+        const [session] = await db.insert(factoryInvoiceLoadingSessions).values(buildValuesInput()).returning();
 
         const summary = await buildLoadingSummary(invoiceId, companyId, session.id);
         res.status(201).json({ session, summary });

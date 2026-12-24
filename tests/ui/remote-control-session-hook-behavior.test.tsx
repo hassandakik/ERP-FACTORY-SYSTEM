@@ -1,9 +1,9 @@
 /**
  * useRemoteControlSession tells a target tab whether a support agent is
- * controlling it. It sends a heartbeat on mount, every 12 seconds and when the
- * tab becomes visible, follows the server's control event stream, accepts only
- * well-formed active sessions, stops a session on the user's emergency stop,
- * and goes quiet (and reports lost auth) once the server answers 401.
+ * controlling it. It sends a heartbeat on mount, every 24 seconds (every 12
+ * while a session is live) and when the tab becomes visible, follows the
+ * server's control event stream, accepts only well-formed active sessions,
+ * stops a session on the user's emergency stop, and goes quiet (and reports lost auth) once the server answers 401.
  */
 import { act, renderHook, waitFor } from "@testing-library/react";
 
@@ -144,13 +144,17 @@ describe("useRemoteControlSession", () => {
     expect(result.current.session).toBeNull();
   });
 
-  it("beats every 12 seconds and when the tab becomes visible again", async () => {
+  it("beats every 24 seconds while idle and when the tab becomes visible again", async () => {
     vi.useFakeTimers();
     harness.apiRequest.mockResolvedValue(answer({}, 204));
     const { unmount } = renderHook(() => useRemoteControlSession());
     await act(async () => undefined);
     expect(heartbeats()).toHaveLength(1);
 
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(12_000);
+    });
+    expect(heartbeats()).toHaveLength(1);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(12_000);
     });
@@ -265,7 +269,7 @@ describe("useRemoteControlSession", () => {
     expect(result.current.session).toBeNull();
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(12_000);
+      await vi.advanceTimersByTimeAsync(24_000);
     });
 
     expect(result.current.session?.id).toBe("s-1");

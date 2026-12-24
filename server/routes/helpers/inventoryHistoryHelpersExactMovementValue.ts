@@ -56,6 +56,21 @@ export function applyHistoricalMovement(
   inventoryMap.set(stockItemId, existing);
 }
 
+/** Reconstructed stock by location, then by stock item. */
+export type LocationStock = Map<number, Map<number, HistoricalStock>>;
+
+/** applyHistoricalMovement at one of the reconstructed locations. */
+export function applyLocationMovement(
+  stock: LocationStock,
+  locationId: number | null,
+  stockItemId: number,
+  quantity: Decimal,
+  value: Decimal
+): void {
+  const inventoryMap = locationId === null ? undefined : stock.get(locationId);
+  if (inventoryMap) applyHistoricalMovement(inventoryMap, stockItemId, quantity, value);
+}
+
 /** Plain decimal text; zero is always "0", never "-0". */
 export function plainNumber(value: Decimal): string {
   return value.isZero() ? "0" : value.toFixed();

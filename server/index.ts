@@ -11,6 +11,7 @@
  *                                           errorHandler
  *   - server/security/csrfProtection.ts     CSRF token + enforcement
  */
+import path from "node:path";
 import express from "express";
 import { createHttpApp } from "./httpApp";
 import { registerFactoryEdgeBoundary } from "./edge/edgeBoundary";
@@ -21,6 +22,7 @@ import {
 } from "./offline/pcLocal/localReadOnlyGuard";
 import { readFactoryEdgeConfiguration, shouldStartEdgeBackgroundJobs } from "./edge/edgeRuntimePolicy.mjs";
 import compression from "compression";
+import { importMapScriptSources } from "./security/importMapScriptSource";
 import { securityHeadersMiddleware } from "./security/securityHeaders";
 import { UPLOADED_FILE_DOWNLOAD_PATHS, uploadedFileResponseGuard } from "./security/uploadedFileResponse";
 import { registerRoutes } from "./routes";
@@ -94,7 +96,12 @@ app.use(
 // HSTS, Referrer-Policy, etc.), mounted ahead of every route. The CSP is the one
 // enforced policy built in server/security/securityHeaders.ts; violations are
 // collected at /api/csp-report.
-app.use(securityHeadersMiddleware());
+app.use(
+  securityHeadersMiddleware(
+    process.env.NODE_ENV,
+    importMapScriptSources(path.resolve(import.meta.dirname, "public", "index.html"))
+  )
+);
 // User-uploaded files may only render inline as raster images or PDF; anything
 // else is forced to a sandboxed download (server/security/uploadedFileResponse.ts).
 app.use(UPLOADED_FILE_DOWNLOAD_PATHS, uploadedFileResponseGuard);

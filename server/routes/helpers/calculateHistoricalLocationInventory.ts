@@ -17,10 +17,11 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { MoneyDecimal, toMoney } from "../../lib/money";
 import {
   DEBUG_HISTORICAL_INVENTORY,
-  applyHistoricalMovement,
+  applyLocationMovement,
   exactMovementValue,
   plainNumber,
   type HistoricalLocationInventoryRow,
+  type HistoricalStock,
 } from "./inventoryHistoryHelpersExactMovementValue";
 import { collectLocationInventoryMovements } from "./collectLocationInventoryMovements";
 
@@ -31,15 +32,39 @@ export async function calculateHistoricalLocationInventory(
   asOfDate: string,
   executor: DatabaseOrTransaction = db
 ): Promise<HistoricalLocationInventoryRow[]> {
-  const locationInventoryMovementsResult = await collectLocationInventoryMovements(
-    asOfDate,
-    executor,
-    locationId,
-    companyId
-  );
-  if (locationInventoryMovementsResult.done) return locationInventoryMovementsResult.value;
-  const { cutoffDateStr, currentInventory, evidenceAfterDate, inventoryMap, adjustmentsAfterDate } =
-    locationInventoryMovementsResult;
+  const byLocation = await replayInventory([locationId], companyId, asOfDate, executor, true);
+  return byLocation.get(locationId) ?? [];
+}
+
+/**
+ * The same quantities and values for several locations at once, for readers
+ * that add them up: every document is read once for all locations instead of
+ * once per location. Every requested location has an entry, empty when it has
+ * no stock. Items that hold no stock row and did not move after the
+ * date (all zero) are left out. Quantities and values are exact sums, so they
+ * do not depend on the order lines are read in; the averageRate remembered by a
+ * row without positive stock does, so do not report that one from here.
+ */
+export async function calculateHistoricalInventoryByLocation(
+  requestedLocationIds: readonly number[],
+  companyId: number,
+  asOfDate: string,
+  executor: DatabaseOrTransaction = db
+): Promise<Map<number, HistoricalLocationInventoryRow[]>> {
+  const locationIds = [...new Set(requestedLocationIds)];
+  if (locationIds.length === 0) return new Map();
+  return replayInventory(locationIds, companyId, asOfDate, executor, false);
+}
+
+async function replayInventory(
+  locationIds: number[],
+  companyId: number,
+  asOfDate: string,
+  executor: DatabaseOrTransaction,
+  includeIdleItems: boolean
+): Promise<Map<number, HistoricalLocationInventoryRow[]>> {
+  const { cutoffDateStr, currentInventory, evidenceAfterDate, stock, adjustmentsAfterDate } =
+    await collectLocationInventoryMovements(asOfDate, executor, locationIds, companyId, includeIdleItems);
   // TEMP DEBUG (historical opening-stock audit): show the reversal effect for
   // one sample stock item so a "stock added today, exported for a past range"
   // scenario can be verified end-to-end (current vs. after-cutoff adjustments
@@ -47,19 +72,26 @@ export async function calculateHistoricalLocationInventory(
   const matchesAdjustmentsAfterDate = () => DEBUG_HISTORICAL_INVENTORY && adjustmentsAfterDate.length > 0;
   if (matchesAdjustmentsAfterDate()) {
     const sample = adjustmentsAfterDate[0];
-    const currentSample = currentInventory.find((i) => i.stockItemId === sample.stockItemId);
+    const currentSample = currentInventory.find(
+      (i) => i.stockItemId === sample.stockItemId && i.locationId === sample.locationId
+    );
     const currentQty = toMoney(currentSample?.quantity).toString();
-    const adjustmentsForSample = adjustmentsAfterDate.filter((a) => a.stockItemId === sample.stockItemId);
+    const adjustmentsForSample = adjustmentsAfterDate.filter(
+      (a) => a.stockItemId === sample.stockItemId && a.locationId === sample.locationId
+    );
     const reversedQty = adjustmentsForSample.reduce((s, a) => s.plus(toMoney(a.quantity)), new MoneyDecimal(0));
-    const historicalQty = (inventoryMap.get(sample.stockItemId)?.quantity ?? new MoneyDecimal(0)).toString();
+    const historicalQty = (
+      stock.get(sample.locationId)?.get(sample.stockItemId)?.quantity ?? new MoneyDecimal(0)
+    ).toString();
     logger.info(
-      `[calculateHistoricalLocationInventory] DEBUG sample stockItemId=${sample.stockItemId} locationId=${locationId} cutoff=${cutoffDateStr} ` +
+      `[calculateHistoricalLocationInventory] DEBUG sample stockItemId=${sample.stockItemId} locationId=${sample.locationId} cutoff=${cutoffDateStr} ` +
         `currentQty=${currentQty} afterCutoffAdjustmentsQty(signed,reversed)=${reversedQty} historicalOpeningQty=${historicalQty}`
     );
   }
 
   const transfersInAfterDate = await executor
     .select({
+      locationId: stockTransferVouchers.destinationLocationId,
       stockItemId: stockTransferItems.stockItemId,
       quantity: stockTransferItems.quantity,
       rate: stockTransferItems.rate,
@@ -72,7 +104,7 @@ export async function calculateHistoricalLocationInventory(
     .where(
       and(
         eq(vouchers.companyId, companyId),
-        eq(stockTransferVouchers.destinationLocationId, locationId),
+        inArray(stockTransferVouchers.destinationLocationId, locationIds),
         eq(vouchers.optional, false),
         isNull(vouchers.deletedAt),
         sql`COALESCE(${vouchers.effectiveDate}, ${vouchers.voucherDate}) > ${cutoffDateStr}`
@@ -83,11 +115,12 @@ export async function calculateHistoricalLocationInventory(
   for (const transfer of transfersInAfterDate) {
     const qty = toMoney(transfer.quantity);
     const value = exactMovementValue(transfer.totalAmount, qty, toMoney(transfer.rate), transfer.valueMoved);
-    applyHistoricalMovement(inventoryMap, transfer.stockItemId, qty.negated(), value.negated());
+    applyLocationMovement(stock, transfer.locationId, transfer.stockItemId, qty.negated(), value.negated());
   }
 
   const transfersOutAfterDate = await executor
     .select({
+      locationId: stockTransferItems.sourceLocationId,
       stockItemId: stockTransferItems.stockItemId,
       quantity: stockTransferItems.quantity,
       rate: stockTransferItems.rate,
@@ -100,7 +133,7 @@ export async function calculateHistoricalLocationInventory(
     .where(
       and(
         eq(vouchers.companyId, companyId),
-        eq(stockTransferItems.sourceLocationId, locationId),
+        inArray(stockTransferItems.sourceLocationId, locationIds),
         eq(vouchers.optional, false),
         isNull(vouchers.deletedAt),
         sql`COALESCE(${vouchers.effectiveDate}, ${vouchers.voucherDate}) > ${cutoffDateStr}`
@@ -111,11 +144,12 @@ export async function calculateHistoricalLocationInventory(
   for (const transfer of transfersOutAfterDate) {
     const qty = toMoney(transfer.quantity);
     const value = exactMovementValue(transfer.totalAmount, qty, toMoney(transfer.rate), transfer.valueMoved);
-    applyHistoricalMovement(inventoryMap, transfer.stockItemId, qty, value);
+    applyLocationMovement(stock, transfer.locationId, transfer.stockItemId, qty, value);
   }
 
   const offloadsAfterDate = await executor
     .select({
+      locationId: containerOffloads.locationId,
       stockItemId: containerOffloadItems.stockItemId,
       quantity: containerOffloadItems.quantity,
       rate: containerOffloadItems.rate,
@@ -128,7 +162,7 @@ export async function calculateHistoricalLocationInventory(
     .where(
       and(
         eq(containers.companyId, companyId),
-        eq(containerOffloads.locationId, locationId),
+        inArray(containerOffloads.locationId, locationIds),
         // A suspended (optional) offload's stock is already out of inventory.
         eq(containerOffloads.optional, false),
         // Dated as the stock-in journal dates it: the container's offload date,
@@ -144,9 +178,9 @@ export async function calculateHistoricalLocationInventory(
     // PO line returned stock (its value_moved is negative too), so it is
     // replayed as an issue, not as a receipt of a negative amount.
     const amount = exactMovementValue(offload.totalValue, qty, toMoney(offload.rate), offload.valueMoved);
-    const resolveValue = () => qty.isNegative() ? amount.negated() : amount;
+    const resolveValue = () => (qty.isNegative() ? amount.negated() : amount);
     const value = resolveValue();
-    applyHistoricalMovement(inventoryMap, offload.stockItemId, qty.negated(), value.negated());
+    applyLocationMovement(stock, offload.locationId, offload.stockItemId, qty.negated(), value.negated());
   }
   // Reverse credit/debit notes AFTER the target date. Credit Notes restored
   // stock (were inward) so reverse by subtracting; Debit Notes reduced stock
@@ -154,6 +188,7 @@ export async function calculateHistoricalLocationInventory(
   // used in the monthly-summary month buckets.
   const creditDebitNotesAfterDate = await executor
     .select({
+      locationId: creditNoteItems.locationId,
       stockItemId: creditNoteItems.stockItemId,
       quantity: creditNoteItems.quantity,
       inventoryCost: creditNoteItems.inventoryCost,
@@ -165,7 +200,7 @@ export async function calculateHistoricalLocationInventory(
     .where(
       and(
         eq(vouchers.companyId, companyId),
-        eq(creditNoteItems.locationId, locationId),
+        inArray(creditNoteItems.locationId, locationIds),
         // An optional note is not in the ledger (wave 15).
         eq(vouchers.optional, false),
         isNull(vouchers.deletedAt),
@@ -178,9 +213,9 @@ export async function calculateHistoricalLocationInventory(
     const qty = toMoney(note.quantity);
     const value = exactMovementValue(null, qty, toMoney(note.inventoryCost), note.valueMoved);
     if (note.noteType === "Credit Note") {
-      applyHistoricalMovement(inventoryMap, note.stockItemId, qty.negated(), value.negated());
+      applyLocationMovement(stock, note.locationId, note.stockItemId, qty.negated(), value.negated());
     } else {
-      applyHistoricalMovement(inventoryMap, note.stockItemId, qty, value);
+      applyLocationMovement(stock, note.locationId, note.stockItemId, qty, value);
     }
   }
 
@@ -188,44 +223,49 @@ export async function calculateHistoricalLocationInventory(
   // change it made to the row.
   for (const movement of evidenceAfterDate) {
     if (movement.stockItemId === null) continue;
-    applyHistoricalMovement(
-      inventoryMap,
+    applyLocationMovement(
+      stock,
+      movement.locationId,
       movement.stockItemId,
       toMoney(movement.quantityDelta ?? 0).negated(),
       toMoney(movement.valueDelta).negated()
     );
   }
 
-  const stockItemIdList = Array.from(inventoryMap.keys());
-  if (stockItemIdList.length === 0) return [];
+  const stockItemIdList = [...new Set(Array.from(stock.values()).flatMap((items) => Array.from(items.keys())))];
+  if (stockItemIdList.length === 0) return new Map(locationIds.map((id) => [id, []]));
 
   const itemDetails = await loadHistoricalItems(executor).where(inArray(stockItemsTable.id, stockItemIdList));
 
   const detailMap = new Map(itemDetails.map((d) => [d.id, d]));
 
-  const results: HistoricalLocationInventoryRow[] = [];
-  for (const [stockItemId, data] of Array.from(inventoryMap.entries())) {
-    const accumulateDetail = () => {
-      const detail = detailMap.get(stockItemId);
-      results.push({
-        stockItemId,
-        quantity: plainNumber(data.quantity),
-        averageRate: data.rate.toString(),
-        totalValue: plainNumber(data.totalValue),
-        stockItemCode: detail?.code ?? "",
-        stockItemName: detail?.name ?? "",
-        stockItemUom: detail?.uom ?? "",
-        stockGroupId: detail?.stockGroupId ?? null,
-        stockGroupName: detail?.stockGroupName ?? "",
-        stockGroupCode: detail?.stockGroupCode ?? "",
-        categoryId: detail?.categoryId ?? null,
-        categoryName: detail?.categoryName ?? null,
-        stockItemActive: detail?.active ?? true,
-      });
+  return new Map(Array.from(stock, ([locationId, items]) => [locationId, historicalRows(items, detailMap)]));
+}
+
+type HistoricalItem = Awaited<ReturnType<typeof loadHistoricalItems>>[number];
+
+function historicalRows(
+  items: Map<number, HistoricalStock>,
+  detailMap: Map<number, HistoricalItem>
+): HistoricalLocationInventoryRow[] {
+  return Array.from(items, ([stockItemId, data]) => {
+    const detail = detailMap.get(stockItemId);
+    return {
+      stockItemId,
+      quantity: plainNumber(data.quantity),
+      averageRate: data.rate.toString(),
+      totalValue: plainNumber(data.totalValue),
+      stockItemCode: detail?.code ?? "",
+      stockItemName: detail?.name ?? "",
+      stockItemUom: detail?.uom ?? "",
+      stockGroupId: detail?.stockGroupId ?? null,
+      stockGroupName: detail?.stockGroupName ?? "",
+      stockGroupCode: detail?.stockGroupCode ?? "",
+      categoryId: detail?.categoryId ?? null,
+      categoryName: detail?.categoryName ?? null,
+      stockItemActive: detail?.active ?? true,
     };
-    accumulateDetail();
-  }
-  return results;
+  });
 }
 
 function loadHistoricalItems(executor: DatabaseOrTransaction) {

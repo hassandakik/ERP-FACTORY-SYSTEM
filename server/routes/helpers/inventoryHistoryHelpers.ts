@@ -3,7 +3,10 @@ import { sql } from "drizzle-orm";
 import type Decimal from "decimal.js";
 import { toMoney } from "../../lib/money";
 export type { HistoricalLocationInventoryRow } from "./inventoryHistoryHelpersExactMovementValue";
-export { calculateHistoricalLocationInventory } from "./calculateHistoricalLocationInventory";
+export {
+  calculateHistoricalInventoryByLocation,
+  calculateHistoricalLocationInventory,
+} from "./calculateHistoricalLocationInventory";
 
 /**
  * Evidenced movements after `asOfDate` that name no stock item (a transfer's
