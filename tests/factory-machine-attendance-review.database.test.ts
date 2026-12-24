@@ -10,20 +10,20 @@ import type {
 } from "@shared/factoryMachineAttendanceContract";
 import { MACHINE_ATTENDANCE_PATH } from "@shared/factoryMachineAttendanceContract";
 import { FACTORY_ATTENDANCE_DEVICE_PATH } from "@shared/factoryAttendanceDeviceContract";
+import { rowInserter } from "./helpers/insertRow";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 
 const MONDAY = "2025-12-01";
 
 async function attendanceWorld(world: FactoryWorld) {
   const { one, q, agent, companyId, locationId, tag } = world;
-  const worker = (name: string, extra: Record<string, unknown> = {}) => {
-    const values = { company_id: companyId, full_name: name, employee_code: `${tag}-${name}`, ...extra };
-    const names = Object.keys(values);
-    return one(
-      `INSERT INTO factory_workers(${names.join(",")}) VALUES(${names.map((_, i) => `$${i + 1}`).join(",")}) RETURNING id`,
-      Object.values(values)
-    );
-  };
+  const worker = (name: string, extra: Record<string, unknown> = {}) =>
+    rowInserter(one)("factory_workers", {
+      company_id: companyId,
+      full_name: name,
+      employee_code: `${tag}-${name}`,
+      ...extra,
+    });
   const employee = (first: string, joined = "2025-01-01") =>
     one(
       `INSERT INTO employees(company_id, code, first_name, last_name, join_date) VALUES($1,$2,$3,'Office',$4) RETURNING id`,

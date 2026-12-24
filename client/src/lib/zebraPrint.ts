@@ -8,8 +8,8 @@ const STICKER_PRINTER_KEY = "LABEL_STICKER_PRINTER_NAME";
 export type PrintMode = "BROWSER" | "ZEBRA_RAW" | "QZ_DUAL";
 export type PrinterRole = "paper" | "sticker";
 
-type PrintData = { type: "raw"; format: "plain"; data: string }
-  | { type: "pixel"; format: "pdf"; flavor: "base64"; data: string };
+type PrintData =
+  { type: "raw"; format: "plain"; data: string } | { type: "pixel"; format: "pdf"; flavor: "base64"; data: string };
 
 interface QzTray {
   api: { setSha256Type: (hash: (message: string) => Promise<string>) => void };
@@ -28,17 +28,27 @@ export function getPrintMode(): PrintMode {
   const mode = localStorage.getItem(PRINT_MODE_KEY);
   return mode === "QZ_DUAL" || mode === "ZEBRA_RAW" ? mode : "BROWSER";
 }
-export function setPrintMode(mode: PrintMode) { localStorage.setItem(PRINT_MODE_KEY, mode); }
-export function getPrinterName(): string { return localStorage.getItem(PRINTER_NAME_KEY) || ""; }
-export function setPrinterName(name: string) { localStorage.setItem(PRINTER_NAME_KEY, name); }
+export function setPrintMode(mode: PrintMode) {
+  localStorage.setItem(PRINT_MODE_KEY, mode);
+}
+export function getPrinterName(): string {
+  return localStorage.getItem(PRINTER_NAME_KEY) || "";
+}
+export function setPrinterName(name: string) {
+  localStorage.setItem(PRINTER_NAME_KEY, name);
+}
 export function getAssignedPrinter(role: PrinterRole): string {
   return localStorage.getItem(role === "paper" ? PAPER_PRINTER_KEY : STICKER_PRINTER_KEY) || "";
 }
 export function setAssignedPrinter(role: PrinterRole, name: string): void {
   localStorage.setItem(role === "paper" ? PAPER_PRINTER_KEY : STICKER_PRINTER_KEY, name);
 }
-export function isZebraMode(): boolean { return getPrintMode() === "ZEBRA_RAW"; }
-export function isDualPrinterMode(): boolean { return getPrintMode() === "QZ_DUAL"; }
+export function isZebraMode(): boolean {
+  return getPrintMode() === "ZEBRA_RAW";
+}
+export function isDualPrinterMode(): boolean {
+  return getPrintMode() === "QZ_DUAL";
+}
 
 let loadingQz: Promise<QzTray> | undefined;
 function loadQzTray(): Promise<QzTray> {
@@ -48,15 +58,26 @@ function loadQzTray(): Promise<QzTray> {
     loadingQz = new Promise<QzTray>((resolve, reject) => {
       const script = document.createElement("script");
       script.src = "https://cdn.jsdelivr.net/npm/qz-tray@2.2.5/qz-tray.min.js";
-      const timer = setTimeout(() => { script.remove(); reject(new Error("QZ Tray library timed out.")); }, 8000);
+      const timer = setTimeout(() => {
+        script.remove();
+        reject(new Error("QZ Tray library timed out."));
+      }, 8000);
       script.onload = () => {
         clearTimeout(timer);
         const qz = (window as WindowWithQz).qz;
-        if (qz) resolve(qz); else reject(new Error("QZ Tray library failed to load."));
+        if (qz) resolve(qz);
+        else reject(new Error("QZ Tray library failed to load."));
       };
-      script.onerror = () => { clearTimeout(timer); script.remove(); reject(new Error("QZ Tray library failed to load.")); };
+      script.onerror = () => {
+        clearTimeout(timer);
+        script.remove();
+        reject(new Error("QZ Tray library failed to load."));
+      };
       document.head.appendChild(script);
-    }).catch(error => { loadingQz = undefined; throw error; });
+    }).catch((error) => {
+      loadingQz = undefined;
+      throw error;
+    });
   }
   return loadingQz;
 }
@@ -64,10 +85,15 @@ function loadQzTray(): Promise<QzTray> {
 async function qzDeadline<T>(operation: Promise<T>, timeout: number, message: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    return await Promise.race([operation, new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error(message)), timeout);
-    })]);
-  } finally { if (timer !== undefined) clearTimeout(timer); }
+    return await Promise.race([
+      operation,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(message)), timeout);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
 }
 
 let connectionIdentity: string | undefined;
@@ -76,27 +102,42 @@ let discoveryAllowed = false;
 const authorizedHashes = new Set<string>();
 async function qzSha256(message: string): Promise<string> {
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(message));
-  return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, "0")).join("");
+  return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 /** Only authorize discovery and the precise in-memory PDF sent to a selected printer.
  * Never authorize filesystem, socket, USB, raw or arbitrary network operations. */
 export function isAllowedQzMessage(message: string, job: typeof allowedPdf, discovery = false): boolean {
   try {
-    const request = JSON.parse(message) as { call?: string; params?: { printer?: string | { name?: string; host?: string; file?: string; port?: number }; data?: PrintData[] }; timestamp?: number };
+    const request = JSON.parse(message) as {
+      call?: string;
+      params?: {
+        printer?: string | { name?: string; host?: string; file?: string; port?: number };
+        data?: PrintData[];
+      };
+      timestamp?: number;
+    };
     if (typeof request.timestamp !== "number" || Math.abs(Date.now() - request.timestamp) > 120_000) return false;
     if (request.call === "printers.find") return discovery;
     if (request.call !== "print" || !job || request.params?.data?.length !== 1) return false;
     const printer = request.params.printer;
     if (printer && typeof printer === "object" && (printer.file || printer.host || printer.port)) return false;
     const item = request.params.data[0];
-    return (typeof printer === "string" ? printer : printer?.name) === job.printer
-      && item.type === "pixel" && item.format === "pdf" && item.flavor === "base64" && item.data === job.data;
-  } catch { return false; }
+    return (
+      (typeof printer === "string" ? printer : printer?.name) === job.printer &&
+      item.type === "pixel" &&
+      item.format === "pdf" &&
+      item.flavor === "base64" &&
+      item.data === job.data
+    );
+  } catch {
+    return false;
+  }
 }
 
 async function getConnection(signed: boolean): Promise<QzTray> {
   const credential = signed ? await readQzCredential() : null;
-  if (signed && !credential) throw new Error("Set up a trusted workstation signing certificate in Print Settings first.");
+  if (signed && !credential)
+    throw new Error("Set up a trusted workstation signing certificate in Print Settings first.");
   const identity = credential?.id ?? "legacy";
   const qz = await loadQzTray();
   if (qz.websocket.isActive() && connectionIdentity !== identity) await qz.websocket.disconnect();
@@ -106,7 +147,8 @@ async function getConnection(signed: boolean): Promise<QzTray> {
     // Inspect the original JSON at the documented hash hook, then authorize
     // that exact SHA-256 digest once. QZ signs the digest text with RSA/SHA512.
     qz.api.setSha256Type(async (message) => {
-      if (!isAllowedQzMessage(message, allowedPdf, discoveryAllowed)) throw new Error("QZ request is outside the authorized label print.");
+      if (!isAllowedQzMessage(message, allowedPdf, discoveryAllowed))
+        throw new Error("QZ request is outside the authorized label print.");
       const hash = await qzSha256(message);
       authorizedHashes.add(hash);
       return hash;
@@ -123,9 +165,14 @@ async function getConnection(signed: boolean): Promise<QzTray> {
     qz.security.setSignaturePromise(async () => "");
   }
   if (!qz.websocket.isActive()) {
-    try { await qzDeadline(qz.websocket.connect(), 20_000, "QZ Tray connection timed out."); }
-    catch (error) {
-      throw new Error("Cannot connect to QZ Tray. Check that QZ Tray is installed, running and trusted on this PC. " + getErrorDetails(error).message, { cause: error });
+    try {
+      await qzDeadline(qz.websocket.connect(), 20_000, "QZ Tray connection timed out.");
+    } catch (error) {
+      throw new Error(
+        "Cannot connect to QZ Tray. Check that QZ Tray is installed, running and trusted on this PC. " +
+          getErrorDetails(error).message,
+        { cause: error }
+      );
     }
   }
   connectionIdentity = identity;
@@ -140,17 +187,23 @@ function withQz<T>(signed: boolean, action: (qz: QzTray) => Promise<T>): Promise
 }
 async function discoverPrinters(qz: QzTray): Promise<string[]> {
   discoveryAllowed = true;
-  try { return await qzDeadline(qz.printers.find(), 15_000, "Printer discovery timed out."); }
-  finally { discoveryAllowed = false; authorizedHashes.clear(); }
+  try {
+    return await qzDeadline(qz.printers.find(), 15_000, "Printer discovery timed out.");
+  } finally {
+    discoveryAllowed = false;
+    authorizedHashes.clear();
+  }
 }
 export function listPrinters(): Promise<string[]> {
   return withQz(isDualPrinterMode(), discoverPrinters);
 }
 export function printRawZpl(zplData: string, printerName?: string): Promise<void> {
-  return withQz(false, async qz => {
+  return withQz(false, async (qz) => {
     const printer = printerName || getPrinterName();
     if (!printer) throw new Error("No Zebra printer selected. Go to Print Settings and select your label printer.");
-    await qz.print(qz.configs.create(printer, { altPrinting: false }), [{ type: "raw", format: "plain", data: zplData }]);
+    await qz.print(qz.configs.create(printer, { altPrinting: false }), [
+      { type: "raw", format: "plain", data: zplData },
+    ]);
   });
 }
 export type PixelPrintFormat = "A4" | "A5" | "sticker";
@@ -161,23 +214,43 @@ export const LABEL_PRINT_MM = {
 } as const;
 export async function validateDualPrinters(names: string[]): Promise<void> {
   const printers = await withQz(true, discoverPrinters);
-  for (const name of names) if (!name || !printers.includes(name)) throw new Error("Assigned printer is missing: " + (name || "not configured"));
+  for (const name of names)
+    if (!name || !printers.includes(name))
+      throw new Error("Assigned printer is missing: " + (name || "not configured"));
 }
 
 /** The driver must support the requested paper stock. A resolved promise means
  * QZ accepted the job, not that a physical sheet exited the printer. */
-export function printLabelPdf(printer: string, format: PixelPrintFormat, pdf: string, beforeSend: () => void = () => {}): Promise<void> {
-  return withQz(true, async qz => {
+export function printLabelPdf(
+  printer: string,
+  format: PixelPrintFormat,
+  pdf: string,
+  beforeSend?: () => void
+): Promise<void> {
+  return withQz(true, async (qz) => {
     const size = LABEL_PRINT_MM[format];
     const config = qz.configs.create(printer, {
-      units: "mm", size, margins: 0, orientation: "portrait", copies: 1,
-      scaleContent: false, interpolation: "nearest-neighbor", colorType: format === "sticker" ? "default" : "color",
+      units: "mm",
+      size,
+      margins: 0,
+      orientation: "portrait",
+      copies: 1,
+      scaleContent: false,
+      interpolation: "nearest-neighbor",
+      colorType: format === "sticker" ? "default" : "color",
       jobName: "Factory " + format + " label",
     });
     allowedPdf = { printer, data: pdf };
     try {
-      beforeSend();
-      await qzDeadline(qz.print(config, [{ type: "pixel", format: "pdf", flavor: "base64", data: pdf }]), 60_000, "QZ Tray did not confirm job submission. Check the printer queue.");
-    } finally { allowedPdf = null; authorizedHashes.clear(); }
+      beforeSend?.();
+      await qzDeadline(
+        qz.print(config, [{ type: "pixel", format: "pdf", flavor: "base64", data: pdf }]),
+        60_000,
+        "QZ Tray did not confirm job submission. Check the printer queue."
+      );
+    } finally {
+      allowedPdf = null;
+      authorizedHashes.clear();
+    }
   });
 }

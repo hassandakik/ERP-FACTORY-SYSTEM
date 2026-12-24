@@ -3,18 +3,13 @@ import type { Response as AgentResponse } from "superagent";
 import { describe, expect, it } from "vitest";
 import { db } from "../server/db";
 import { syncEmployeeBalancesFromEntries } from "../server/routes/helpers/employeeHelpers";
+import { rowInserter } from "./helpers/insertRow";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { ledger } from "./helpers/voucherReadFixture";
 
 const RANGE = { from: "2026-05-01", to: "2026-05-31" };
-const worker = (w: FactoryWorld, name: string, extra: Record<string, unknown> = {}) => {
-  const cols = Object.keys(extra);
-  return w.one(
-    `INSERT INTO factory_workers (company_id, full_name${cols.map((c) => `, ${c}`).join("")})
-     VALUES ($1, $2${cols.map((_, i) => `, $${i + 3}`).join("")}) RETURNING id`,
-    [w.companyId, name, ...Object.values(extra)]
-  );
-};
+const worker = (w: FactoryWorld, name: string, extra: Record<string, unknown> = {}) =>
+  rowInserter(w.one)("factory_workers", { company_id: w.companyId, full_name: name, ...extra });
 const dayFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 
 describe("production indicators", () => {

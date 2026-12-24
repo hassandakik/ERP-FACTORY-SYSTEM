@@ -27,8 +27,8 @@ export const BRANDED_LABEL_DIMENSIONS = {
   A5: { width: "148mm", height: "210mm", ratio: "148 / 420" },
 } as const;
 
-function safeBrandColor(hex: string): string {
-  const value = hex.trim();
+function safeBrandColor(hex: string | null | undefined): string {
+  const value = (hex ?? "").trim();
   if (/^#[0-9a-f]{6}$/i.test(value)) return value;
   if (/^#[0-9a-f]{3}$/i.test(value)) {
     return (

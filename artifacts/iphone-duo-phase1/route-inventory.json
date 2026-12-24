@@ -12,7 +12,7 @@
       "workspace": "factory",
       "companyCode": "PHASE9-FACTORY",
       "requiredRole": "Developer",
-      "staticRoutes": 120,
+      "staticRoutes": 131,
       "parameterizedRoutes": 28
     },
     {
@@ -51,7 +51,7 @@
       "parameterizedRoutes": 0
     }
   ],
-  "staticRoutes": 303,
+  "staticRoutes": 314,
   "detailRoutesRequiringFixtures": 63,
   "issues": []
 }

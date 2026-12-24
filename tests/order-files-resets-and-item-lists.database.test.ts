@@ -1,5 +1,6 @@
 /** Reading a purchase order file, repairing impossible stock values, resetting a company's books, the stock item list and the country calendar. */
 import { describe, expect, it } from "vitest";
+import { rowInserter } from "./helpers/insertRow";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { workbookFile, type SheetCell } from "./helpers/workbookFile";
 
@@ -175,8 +176,7 @@ describe("the stock item list", () => {
   it("filters by group, grade, category, state and column, and lists a column's values", () =>
     withFactoryWorld(async (w) => {
       await erp(w);
-      const named = (table: string, name: string) =>
-        w.one(`INSERT INTO ${table} (company_id, name) VALUES ($1, $2) RETURNING id`, [w.companyId, name]);
+      const named = (table: string, name: string) => rowInserter(w.one)(table, { company_id: w.companyId, name });
       const group = await w.one(
         `INSERT INTO stock_groups (company_id, code, name) VALUES ($1, $2, 'Shoes') RETURNING id`,
         [w.companyId, `${w.tag}G`]

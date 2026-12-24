@@ -278,6 +278,18 @@ const REMOVERS: Record<string, { table: string; remove: typeof removeCustomerOrd
   customerOrder: { table: "customer_orders", remove: removeCustomerOrder },
 };
 
+/** The record to delete, or the refusal: only Admin and Owner may, as for every other type (permanentDeleteStep). */
+function deletionTarget(
+  req: Request
+): { itemId: number; companyId: number } | { status: number; body: { message: string } } {
+  if (!PERMANENT_DELETE_ROLES.has(req.user?.role ?? "")) return { status: 403, body: apiError("ROLE_FORBIDDEN") };
+  const itemId = Number.parseInt(req.params.id, 10);
+  if (!Number.isSafeInteger(itemId) || itemId <= 0) return { status: 400, body: { message: "Invalid item ID" } };
+  const companyId = req.session.currentCompanyId;
+  if (!companyId) return { status: 400, body: { message: "No company selected" } };
+  return { itemId, companyId };
+}
+
 /**
  * Handles permanent deletion for records whose dependent tables are not fully
  * represented by the older Deleted Items route. Register this route before
@@ -292,21 +304,12 @@ export function registerDependentDeletedItemPermanentRoutes(app: Express): void 
     },
     requireAuth,
     requireNonPOS,
-    // The same Admin/Owner rule as every other deleted item type (permanentDeleteStep).
-    (req: Request, res: Response, next: NextFunction) =>
-      PERMANENT_DELETE_ROLES.has(req.user?.role ?? "") ? next() : res.status(403).json(apiError("ROLE_FORBIDDEN")),
     validateRequest(permanentDeleteInput),
     async (req: Request, res: Response) => {
       const { type } = req.params;
-      const itemId = Number.parseInt(req.params.id, 10);
-      if (!Number.isSafeInteger(itemId) || itemId <= 0) {
-        return res.status(400).json({ message: "Invalid item ID" });
-      }
-
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
-      }
+      const target = deletionTarget(req);
+      if ("status" in target) return res.status(target.status).json(target.body);
+      const { itemId, companyId } = target;
 
       try {
         const deleted = await db.transaction(async (tx) => {
