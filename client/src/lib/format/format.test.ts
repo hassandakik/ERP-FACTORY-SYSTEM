@@ -6,12 +6,13 @@ import {
   formatCurrencyWithLabel,
   formatNumber as legacyFormatNumber,
 } from "@/lib/formatNumber";
-import { formatNativeMoney } from "@/lib/moneyDisplay";
+import { formatNativeMoney, formatUsdOrZero } from "@/lib/moneyDisplay";
 import {
   formatCount,
   formatDate,
   formatDatePattern,
   formatDateTime,
+  formatFixed,
   formatMoney,
   formatNumber,
   formatPercent,
@@ -52,6 +53,19 @@ describe("number formatters", () => {
     expect(formatMoney(1250.5, { currency: "USD", minimumFractionDigits: 2 })).toBe("$1,250.50");
     expect(formatMoney(1250.5, { currency: "USD", minimumFractionDigits: 2, language: "fr" })).toBe("$1 250,50");
     expect(formatMoney(250, { currency: "ZMW" })).toBe("K250.00");
+  });
+
+  it("keeps the same decimals for whole, blank and invalid values", () => {
+    expect(formatFixed(1234)).toBe("1,234.00");
+    expect(formatFixed("1234.5")).toBe("1,234.50");
+    expect(formatFixed(12.345, 1)).toBe("12.3");
+    for (const blank of [null, undefined, "", "abc", Number.NaN]) {
+      expect(formatFixed(blank)).toBe("0.00");
+      expect(formatFixed(blank, 0)).toBe("0");
+      expect(formatUsdOrZero(blank)).toBe("$0.00");
+    }
+    expect(formatUsdOrZero("1234.5")).toBe("$1,234.50");
+    expect(formatUsdOrZero(1234.5, 0)).toBe("$1,235");
   });
 
   it("follows the language the provider last set", () => {

@@ -1,6 +1,7 @@
 // Extracted from ./FactoryBaleProductMonthDetail.tsx
+import { formatQuantity } from "@/lib/format";
 import { Pencil } from "lucide-react";
-import { Table,TableBody,TableCell,TableHead,TableHeader,TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { BaleHistoryStatusBadge } from "./BaleHistoryStatusBadge";
 import { useFactoryBaleProductMonthDetailState } from "./useFactoryBaleProductMonthDetailState";
 
@@ -9,7 +10,6 @@ export function FactoryBaleProductMonthDetailContent({
   filteredData,
   formatAmount,
   formatDateTime,
-  formatNumber,
   hiddenCost,
   navigate,
   sellingPricePerBale,
@@ -21,7 +21,6 @@ export function FactoryBaleProductMonthDetailContent({
   | "filteredData"
   | "formatAmount"
   | "formatDateTime"
-  | "formatNumber"
   | "hiddenCost"
   | "navigate"
   | "sellingPricePerBale"
@@ -59,7 +58,7 @@ export function FactoryBaleProductMonthDetailContent({
                 </TableCell>
                 <TableCell className="text-end font-mono" data-testid={`text-weight-${bale.id}`}>
                   <span className="inline-flex items-center gap-1.5 group">
-                    {formatNumber(Number(bale.weightKg))}
+                    {formatQuantity(Number(bale.weightKg))}
                     <button
                       className="opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity p-0.5 rounded-sm hover:bg-muted"
                       onClick={() =>

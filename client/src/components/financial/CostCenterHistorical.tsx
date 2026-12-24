@@ -1,9 +1,9 @@
+import { formatFixed } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { AlertTriangle, History } from "lucide-react";
 import { type CostCenter } from "@/api/costCentersApi";
-import { fmt } from "./CostCenterHistoricalTypes";
 import { useCostCenterHistoricalState } from "./useCostCenterHistoricalState";
 import { CostCenterHistoricalReconciliation, CostCenterHistoricalPanels } from "./CostCenterHistoricalPanels";
 import { CostCenterHistoricalContent } from "./CostCenterHistoricalContent";
@@ -108,8 +108,8 @@ export function CostCenterHistorical(props: { baseUrl: string; centers: CostCent
               <Badge variant="secondary">No allocations written</Badge>
             </div>
             <p className="text-sm">
-              Historical source USD {fmt(preview.sourceUsdTotal)}; planned allocation USD{" "}
-              {fmt(preview.allocatedUsdTotal)}. Native currencies are preserved individually by source.
+              Historical source USD {formatFixed(preview.sourceUsdTotal)}; planned allocation USD{" "}
+              {formatFixed(preview.allocatedUsdTotal)}. Native currencies are preserved individually by source.
             </p>
             <p className="text-xs text-muted-foreground">
               Preview expires after {preview.expiresInMinutes} minutes. Source changes invalidate it immediately. Apply
@@ -135,11 +135,11 @@ export function CostCenterHistorical(props: { baseUrl: string; centers: CostCent
                       </td>
                       <td className="p-2">{row.accountName}</td>
                       <td className="p-2 text-end">
-                        {row.currency} {fmt(row.amountNative)}
+                        {row.currency} {formatFixed(row.amountNative)}
                       </td>
-                      <td className="p-2 text-end">{fmt(row.amountUsd)}</td>
+                      <td className="p-2 text-end">{formatFixed(row.amountUsd)}</td>
                       <td className="p-2 text-end">
-                        {fmt(row.allocations.reduce((s, a) => s + Number(a.amountUsd), 0))}
+                        {formatFixed(row.allocations.reduce((s, a) => s + Number(a.amountUsd), 0))}
                       </td>
                     </tr>
                   ))}
@@ -182,8 +182,8 @@ export function CostCenterHistorical(props: { baseUrl: string; centers: CostCent
         )}
         {applied && (
           <p role="status" className="text-sm font-medium">
-            Applied {applied.sourceCount} historical source allocations, USD {fmt(applied.allocatedUsdTotal)}. No
-            vouchers or accounting balances were changed.
+            Applied {applied.sourceCount} historical source allocations, USD {formatFixed(applied.allocatedUsdTotal)}.
+            No vouchers or accounting balances were changed.
           </p>
         )}
         <div className="space-y-2 border-t pt-3">
@@ -208,7 +208,7 @@ export function CostCenterHistorical(props: { baseUrl: string; centers: CostCent
                     <p className="text-xs text-muted-foreground">
                       {row.request.fromDate} – {row.request.toDate}
                       {" · "}
-                      {row.candidateCount} sources · USD {fmt(row.sourceUsdTotal)}
+                      {row.candidateCount} sources · USD {formatFixed(row.sourceUsdTotal)}
                     </p>
                     <p className="text-xs text-muted-foreground">{row.request.reason}</p>
                   </div>

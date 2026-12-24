@@ -1,3 +1,4 @@
+import { formatQuantity } from "@/lib/format";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { Package, Pencil } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
@@ -40,7 +41,6 @@ export function FactoryBaleProductMonthDetail() {
     filteredData,
     columnRules,
     monthName,
-    formatNumber,
     formatDateTime,
     handleWeightSuccess,
   } = useFactoryBaleProductMonthDetailState();
@@ -145,7 +145,6 @@ export function FactoryBaleProductMonthDetail() {
             noRuleMatches={columnRules.noMatches}
             formatAmount={formatAmount}
             formatDateTime={formatDateTime}
-            formatNumber={formatNumber}
             hiddenCost={hiddenCost}
             navigate={navigate}
             sellingPricePerBale={sellingPricePerBale}
@@ -192,7 +191,7 @@ export function FactoryBaleProductMonthDetail() {
                         <Pencil className="h-2.5 w-2.5 text-muted-foreground" />
                       </button>
                     </div>
-                    <div className="font-mono">{formatNumber(Number(bale.weightKg))} KG</div>
+                    <div className="font-mono">{formatQuantity(Number(bale.weightKg))} KG</div>
                   </div>
 
                   {!hiddenCost.includes("bale_history_total_cost") && (

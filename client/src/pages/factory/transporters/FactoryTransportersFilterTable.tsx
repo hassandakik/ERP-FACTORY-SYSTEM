@@ -1,7 +1,7 @@
+import { formatUsdOrZero } from "@/lib/moneyDisplay";
 import type { ReactNode } from "react";
 import { activationProps } from "@/lib/keyboardActivation";
 import { useMobileCardTable } from "@/components/ui/mobile-card-table";
-import { fmtUsd } from "./FactoryTransportersPaymentDialog";
 import {
   transporterFields,
   transporterKinds,
@@ -71,17 +71,17 @@ export function FactoryTransportersFilterTable({
                   {t.phone || "—"}
                 </td>
                 <td data-mobile-cell="field" className="px-4 py-3 text-end tabular-nums">
-                  {fmtUsd(t.totalCharged)}
+                  {formatUsdOrZero(t.totalCharged)}
                 </td>
                 <td
                   className={`px-4 py-3 text-end tabular-nums ${t.totalPaid > 0 ? "text-success-soft-foreground" : ""}`}
                 >
-                  {fmtUsd(t.totalPaid)}
+                  {formatUsdOrZero(t.totalPaid)}
                 </td>
                 <td
                   className={`px-4 py-3 text-end tabular-nums font-medium ${t.outstanding > 0 ? "text-destructive-soft-foreground" : t.outstanding < 0 ? "text-success-soft-foreground" : ""}`}
                 >
-                  {fmtUsd(t.outstanding)}
+                  {formatUsdOrZero(t.outstanding)}
                 </td>
               </tr>
             ))}

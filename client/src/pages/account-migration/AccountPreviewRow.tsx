@@ -1,8 +1,9 @@
 // Extracted from ./AccountMigration.tsx to keep that module under the source-size cap.
+import { formatFixed } from "@/lib/format";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { BookOpen, ChevronDown, ChevronUp } from "lucide-react";
-import { fmt, fmtSigned, type AccountPreviewItem } from "./AccountMultiSelect";
+import { fmtSigned, type AccountPreviewItem } from "./AccountMultiSelect";
 
 export function AccountPreviewRow({ item }: { item: AccountPreviewItem }) {
   const [expanded, setExpanded] = useState(false);
@@ -39,16 +40,16 @@ export function AccountPreviewRow({ item }: { item: AccountPreviewItem }) {
           <div className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-4">
             <div>
               <p className="text-xs text-muted-foreground">Debits</p>
-              <p className="font-mono font-medium">{fmt(item.totalDebit)}</p>
+              <p className="font-mono font-medium">{formatFixed(item.totalDebit)}</p>
             </div>
             <div>
               <p className="text-xs text-muted-foreground">Credits</p>
-              <p className="font-mono font-medium">{fmt(item.totalCredit)}</p>
+              <p className="font-mono font-medium">{formatFixed(item.totalCredit)}</p>
             </div>
             <div>
               <p className="text-xs text-muted-foreground">Opening balance</p>
               <p className="font-mono font-medium">
-                {ob !== 0 ? `${fmt(ob)} ${item.account.openingBalanceSide}` : "—"}
+                {ob !== 0 ? `${formatFixed(ob)} ${item.account.openingBalanceSide}` : "—"}
               </p>
             </div>
             <div>

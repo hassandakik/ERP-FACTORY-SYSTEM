@@ -1,4 +1,5 @@
 // Extracted from ./DispatchHistoryPanel.tsx
+import { formatFixed } from "@/lib/format";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, Loader2, Trash2 } from "lucide-react";
@@ -7,7 +8,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { fetchHistoryBales } from "../optimizedData";
-import { fmtKg } from "../utils";
 import { WasteDispatchViewingAmount } from "../WasteDispatchViewingAmount";
 import type { useWasteDispatchModel } from "../useWasteDispatchModel";
 import type { HistoryBale } from "../optimizedTypes";
@@ -106,7 +106,7 @@ export function DispatchHistoryItem({
           <span className="text-muted-foreground">
             {dispatch.totalBales} bale{dispatch.totalBales !== 1 ? "s" : ""}
           </span>
-          <span className="text-muted-foreground">{fmtKg(dispatch.totalWeightKg)} kg</span>
+          <span className="text-muted-foreground">{formatFixed(dispatch.totalWeightKg, 1)} kg</span>
           <Badge variant="outline" className="border-destructive/30 text-xs text-destructive">
             <WasteDispatchViewingAmount value={dispatch.totalCostWrittenOff} />
           </Badge>
@@ -163,7 +163,7 @@ function HistoryBaleTable({ bales }: { bales: HistoryBale[] }) {
             <tr key={bale.id} className="border-b border-border/40 last:border-0">
               <td className="py-1 font-mono text-primary">{bale.referenceNumber}</td>
               <td className="py-1">{bale.productName}</td>
-              <td className="py-1 text-end">{fmtKg(Number(bale.weightKg || 0))}</td>
+              <td className="py-1 text-end">{formatFixed(Number(bale.weightKg || 0), 1)}</td>
               <td className="py-1 text-end">
                 <WasteDispatchViewingAmount value={Number(bale.totalCost || 0)} />
               </td>

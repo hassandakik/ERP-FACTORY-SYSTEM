@@ -5,7 +5,7 @@ import { AlertTriangle, Package, Scale, BarChart3, TrendingUp, Coins, Layers3 } 
 import { fmtDateRange, fmtKg, fmtNum } from "./utils";
 import { useSignedDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { BaleComparisonFilters } from "./components/BaleComparisonFilters";
-import { StatCard } from "./components/StatCard";
+import { StatCard, type StatValueTone } from "@/components/StatCard";
 import { ComparisonPresetPicker } from "./components/ComparisonPresetPicker";
 import { PeriodOverviewCard } from "./components/PeriodOverviewCard";
 import type { RouteComponentProps } from "wouter";
@@ -60,15 +60,17 @@ function PeriodRangeInputs(props: {
   );
 }
 
+/** Green above zero, red below, plain at zero or when there is no figure. */
+function signTone(value: number | null | undefined): StatValueTone {
+  if (!value) return "default";
+  return value > 0 ? "success" : "destructive";
+}
+
 /** `embedded`: rendered as the Others hub "Comparison" tab, whose PageHeader already titles the page. */
 export default function ProductionComparison({ embedded = false }: EmbeddablePageProps) {
   const fmtMoney = useSignedDisplayUsdFormatter();
   const m = useProductionComparisonModel();
 
-  const renderWeightDifference = () =>
-    m.kgDiff > 0 ? "text-success-soft-foreground" : m.kgDiff < 0 ? "text-destructive-soft-foreground" : "";
-  const renderBaleDifference = () =>
-    m.baleDiff > 0 ? "text-success-soft-foreground" : m.baleDiff < 0 ? "text-destructive-soft-foreground" : "";
   const renderFetchState = () =>
     !m.isLoading &&
     m.fetchError && (
@@ -80,16 +82,10 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
         </div>
       </div>
     );
-  const secondProfitColor = () =>
-    m.profitB != null ? (m.profitB > 0 ? "green" : m.profitB < 0 ? "red" : "neutral") : "neutral";
-  const firstProfitColor = () =>
-    m.profitA != null ? (m.profitA > 0 ? "green" : m.profitA < 0 ? "red" : "neutral") : "neutral";
   const compareProfits = () =>
     m.profitDiff != null && m.profitB != null && m.profitB !== 0
       ? " · " + ((m.profitDiff / Math.abs(m.profitB)) * 100).toFixed(1) + "%"
       : "";
-  const profitDeltaColor = () =>
-    m.profitDiff != null ? (m.profitDiff > 0 ? "green" : m.profitDiff < 0 ? "red" : "neutral") : "neutral";
   const renderTrendingUp = () =>
     !m.costsHidden &&
     (m.profitA != null || m.profitB != null) && (
@@ -97,28 +93,25 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
         <StatCard
           title={m.labelA + " — Production Profit"}
           value={m.profitA != null ? fmtMoney(m.profitA) : "—"}
-          sub={fmtDateRange(m.rangeA[0], m.rangeA[1])}
-          tone="amber"
-          accent={firstProfitColor()}
-          valueClass={profitClass(m.profitA)}
+          hint={fmtDateRange(m.rangeA[0], m.rangeA[1])}
+          tone="warning"
+          valueTone={signTone(m.profitA)}
           icon={<Coins className="h-5 w-5" />}
         />
         <StatCard
           title={m.labelB + " — Production Profit"}
           value={m.profitB != null ? fmtMoney(m.profitB) : "—"}
-          sub={fmtDateRange(m.rangeB[0], m.rangeB[1])}
-          tone="violet"
-          accent={secondProfitColor()}
-          valueClass={profitClass(m.profitB)}
+          hint={fmtDateRange(m.rangeB[0], m.rangeB[1])}
+          tone="chart-3"
+          valueTone={signTone(m.profitB)}
           icon={<Coins className="h-5 w-5" />}
         />
         <StatCard
           title="Profit Difference"
           value={m.profitDiff != null ? fmtMoney(m.profitDiff) : "—"}
-          sub={m.labelA + " vs " + m.labelB + compareProfits()}
-          tone="teal"
-          accent={profitDeltaColor()}
-          valueClass={profitClass(m.profitDiff)}
+          hint={m.labelA + " vs " + m.labelB + compareProfits()}
+          tone="info"
+          valueTone={signTone(m.profitDiff)}
           icon={<TrendingUp className="h-5 w-5" />}
         />
       </>
@@ -202,30 +195,28 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
             <StatCard
               title="Bale Difference"
               value={(m.baleDiff > 0 ? "+" : "") + fmtNum(m.baleDiff)}
-              sub={
+              hint={
                 m.labelA +
                 " vs " +
                 m.labelB +
                 (m.totalBBales > 0 ? " · " + ((m.baleDiff / m.totalBBales) * 100).toFixed(1) + "%" : "")
               }
-              accent={m.baleDiff > 0 ? "green" : m.baleDiff < 0 ? "red" : "neutral"}
-              tone="emerald"
+              tone="success"
               icon={<Package className="h-5 w-5" />}
-              valueClass={renderBaleDifference()}
+              valueTone={signTone(m.baleDiff)}
             />
             <StatCard
               title="Kilogram Difference"
               value={(m.kgDiff > 0 ? "+" : "") + fmtKg(m.kgDiff) + " kg"}
-              sub={
+              hint={
                 m.labelA +
                 " vs " +
                 m.labelB +
                 (m.totalBKg > 0 ? " · " + ((m.kgDiff / m.totalBKg) * 100).toFixed(1) + "%" : "")
               }
-              accent={m.kgDiff > 0 ? "green" : m.kgDiff < 0 ? "red" : "neutral"}
-              tone="blue"
+              tone="primary"
               icon={<Scale className="h-5 w-5" />}
-              valueClass={renderWeightDifference()}
+              valueTone={signTone(m.kgDiff)}
             />
             {renderTrendingUp()}
           </div>
@@ -271,9 +262,4 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
       )}
     </div>
   );
-}
-
-function profitClass(amount: number | null | undefined) {
-  if (amount == null || amount === 0) return "";
-  return amount > 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground";
 }

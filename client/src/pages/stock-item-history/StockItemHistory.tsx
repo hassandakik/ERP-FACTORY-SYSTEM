@@ -27,7 +27,6 @@ export default function StockItemHistory() {
     years,
     chartData,
     handleMonthClick,
-    formatNumber,
   } = useStockItemHistoryState();
   const { selectedCompany } = useCompany();
 
@@ -115,7 +114,6 @@ export default function StockItemHistory() {
         <StockItemHistoryCardContent
           data={data}
           formatAmount={formatAmount}
-          formatNumber={formatNumber}
           handleMonthClick={handleMonthClick}
           filterScope={[
             selectedCompany?.id ?? "none",

@@ -1,5 +1,6 @@
+import { formatFixed } from "@/lib/format";
 import type { HistoryBale, PrintDispatch } from "./optimizedTypes";
-import { fmt, fmtKg } from "./utils";
+import { fmt } from "./utils";
 import { printDocument } from "@/lib/printDocument";
 import { escapeHtml } from "@shared/escapeHtml";
 
@@ -16,7 +17,7 @@ export function buildDispatchPrintHtml(
       (bale) => `<tr>
         <td>${escapeHtml(bale.referenceNumber)}</td>
         <td>${escapeHtml(bale.productName)}</td>
-        <td class="num">${fmtKg(Number(bale.weightKg || 0))}</td>
+        <td class="num">${formatFixed(Number(bale.weightKg || 0), 1)}</td>
         <td class="num">${escapeHtml(formatAmount(Number(bale.totalCost || 0)))}</td>
       </tr>`
     )
@@ -33,7 +34,7 @@ export function buildDispatchPrintHtml(
     <div class="sub">Dispatch No: ${escapeHtml(dispatch.dispatchNumber)} &nbsp;|&nbsp; Date: ${escapeHtml(dispatch.dispatchDate)}</div>
     ${dispatch.notes ? `<div class="note">Note: ${escapeHtml(dispatch.notes)}</div>` : ""}
     <table><thead><tr><th>Reference</th><th>Product</th><th class="num">Weight (kg)</th><th class="num">Cost Written Off</th></tr></thead>
-    <tbody>${rows}</tbody><tfoot><tr class="total"><td colspan="2">TOTAL — ${bales.length} bale(s)</td><td class="num">${fmtKg(totalWeight)}</td><td class="num">${escapeHtml(formatAmount(totalCost))}</td></tr></tfoot></table>
+    <tbody>${rows}</tbody><tfoot><tr class="total"><td colspan="2">TOTAL — ${bales.length} bale(s)</td><td class="num">${formatFixed(totalWeight, 1)}</td><td class="num">${escapeHtml(formatAmount(totalCost))}</td></tr></tfoot></table>
     </body></html>`;
 }
 

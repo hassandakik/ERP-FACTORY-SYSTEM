@@ -1,3 +1,4 @@
+import { formatFixed } from "@/lib/format";
 import {
   Boxes,
   CalendarDays,
@@ -17,7 +18,6 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { PageHeader } from "@/components/PageHeader";
 import { FactorySalesDispatchSwitcher } from "./shared/FactorySalesDispatchSwitcher";
 import { Textarea } from "@/components/ui/textarea";
-import { fmtKg } from "./wastedispatch/utils";
 import { WasteDispatchViewingAmount } from "./wastedispatch/WasteDispatchViewingAmount";
 import { useWasteDispatchModel } from "./wastedispatch/useWasteDispatchModel";
 import { WasteBaleGroupTable } from "./wastedispatch/components/WasteBaleGroupTable";
@@ -145,7 +145,7 @@ function WasteDispatchPage() {
                   <div className="flex items-center gap-1.5">
                     <Weight className="h-3.5 w-3.5 text-muted-foreground" />
                     <span className="text-sm" data-testid="text-total-weight">
-                      {fmtKg(selectedTotals.weight)} kg
+                      {formatFixed(selectedTotals.weight, 1)} kg
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5">

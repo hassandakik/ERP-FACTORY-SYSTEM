@@ -1,3 +1,4 @@
+import { formatQuantity } from "@/lib/format";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { Package, Pencil } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
@@ -34,7 +35,6 @@ export function FactoryBaleProductAllMonths() {
     sellingPricePerBale,
     filteredData,
     columnRules,
-    formatNumber,
     formatDateTime,
     handleWeightSuccess,
   } = useFactoryBaleProductAllMonthsState();
@@ -136,7 +136,7 @@ export function FactoryBaleProductAllMonths() {
                     </TableCell>
                     <TableCell className="text-end font-mono" data-testid={`text-weight-${bale.id}`}>
                       <span className="inline-flex items-center gap-1.5 group">
-                        {formatNumber(Number(bale.weightKg))}
+                        {formatQuantity(Number(bale.weightKg))}
                         {recordChanges.allowed && (
                           <button
                             className="opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity p-0.5 rounded-sm hover:bg-muted"
@@ -230,7 +230,7 @@ export function FactoryBaleProductAllMonths() {
                         </button>
                       )}
                     </div>
-                    <div className="font-mono">{formatNumber(Number(bale.weightKg))} KG</div>
+                    <div className="font-mono">{formatQuantity(Number(bale.weightKg))} KG</div>
                   </div>
 
                   {!hiddenCost.includes("bale_history_total_cost") && (

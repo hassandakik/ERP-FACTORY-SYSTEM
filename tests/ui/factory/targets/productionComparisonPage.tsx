@@ -51,17 +51,17 @@ export function reportQueries(page: RenderedPage): string[] {
 }
 
 /** The value line of a stat card, found by its title. */
-export function statValue(title: string): string | null {
-  const titleEl = screen.getByText(title, { selector: "p" });
-  const card = titleEl.closest("[class*='rounded-2xl']") as HTMLElement;
-  return card.querySelectorAll("p")[1]?.textContent ?? null;
+function statCard(title: string): HTMLElement {
+  return screen.getByText(title).closest('[data-responsive-stat-card="true"]') as HTMLElement;
 }
 
+export function statValue(title: string): string | null {
+  return within(statCard(title)).getByTestId(/^text-stat-value-/).textContent;
+}
+
+/** The small line under the value. */
 export function statSub(title: string): string | null {
-  const titleEl = screen.getByText(title, { selector: "p" });
-  const card = titleEl.closest("[class*='rounded-2xl']") as HTMLElement;
-  const paragraphs = card.querySelectorAll("p");
-  return paragraphs[paragraphs.length - 1]?.textContent ?? null;
+  return within(statCard(title)).getByTestId(/^text-stat-value-/).nextElementSibling?.textContent ?? null;
 }
 
 export function productRow(name: string): HTMLElement {

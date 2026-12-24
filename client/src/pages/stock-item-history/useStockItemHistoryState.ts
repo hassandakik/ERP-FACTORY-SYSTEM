@@ -56,9 +56,6 @@ export function useStockItemHistoryState() {
     navigate(`/stock-items/${stockItemId}/history/${selectedYear}/${month}`);
   };
 
-  const formatNumber = (num: number, decimals = 2) => {
-    return num.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-  };
   return {
     filterScope: JSON.stringify([stockItemId, selectedYear, periodFilter.fromDate, periodFilter.toDate]),
     handleBack,
@@ -74,6 +71,5 @@ export function useStockItemHistoryState() {
     years,
     chartData,
     handleMonthClick,
-    formatNumber,
   };
 }

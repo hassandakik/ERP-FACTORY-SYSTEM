@@ -1,7 +1,8 @@
 // Extracted from ./CostCenterReports.tsx
+import { formatFixed } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
-import { CostCenterReportsSection, fmt } from "./useCostCenterReportsState";
+import { CostCenterReportsSection } from "./useCostCenterReportsState";
 import type { Summary } from "@/components/financial/useCostCenterReportsStateHelpers";
 import type { Activity } from "@/components/financial/useCostCenterReportsStateHelpers";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
@@ -189,5 +190,12 @@ export function CostCenterReportsTables({
 
 type Amount = string | number | null | undefined;
 function usdColumn<Row>(id: string, header: string, read: (row: Row) => Amount): DataTableColumn<Row> {
-  return { id, header, numeric: true, className: "font-mono", value: read, format: (value) => fmt(value as Amount) };
+  return {
+    id,
+    header,
+    numeric: true,
+    className: "font-mono",
+    value: read,
+    format: (value) => formatFixed(value as Amount),
+  };
 }

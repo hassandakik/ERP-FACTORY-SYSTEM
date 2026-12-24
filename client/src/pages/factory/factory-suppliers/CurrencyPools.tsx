@@ -1,3 +1,4 @@
+import { formatKg } from "@/lib/format";
 import type { CurrencyGroup } from "./factorySupplierTypes";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -15,7 +16,6 @@ interface CurrencyPoolsProps {
   collapsedStmtSections: Set<string>;
   toggleStmtSection: (key: string) => void;
   today: string;
-  formatKg: (val: string) => string;
   formatNum: (val: string) => string;
   setFxSourceType: (val: "supplier" | "commission" | "both") => void;
   setFxConversionForm: SuppliersModel["setFxConversionForm"];
@@ -37,7 +37,6 @@ export function CurrencyPools({
   collapsedStmtSections,
   toggleStmtSection,
   today,
-  formatKg,
   formatNum,
   setFxSourceType,
   setFxConversionForm,
@@ -117,7 +116,7 @@ export function CurrencyPools({
                         {isCrossFreightPool ? "—" : group.containers.length}
                       </TableCell>
                       <TableCell className="text-end text-sm tabular-nums">
-                        {isCrossFreightPool ? "—" : formatKg(group.totalKg)}
+                        {isCrossFreightPool ? "—" : formatKg(group.totalKg, 0)}
                       </TableCell>
                       <TableCell className="text-end text-sm tabular-nums font-medium">
                         {isCrossFreightPool

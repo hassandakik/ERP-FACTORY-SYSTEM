@@ -1,4 +1,5 @@
-import { EnrichedContainerRow, parseNum, fmt } from "./gitContainerTypes";
+import { formatFixed } from "@/lib/format";
+import { EnrichedContainerRow, parseNum } from "./gitContainerTypes";
 
 interface ContainerSummaryStatsProps {
   filteredContainers: EnrichedContainerRow[];
@@ -25,7 +26,7 @@ export function useContainerSummaryStats({ filteredContainers }: ContainerSummar
     arrived,
     delayed,
     offloadOverdue,
-    totalCost: `${fmt(totalCost)}`,
+    totalCost: `${formatFixed(totalCost, 0)}`,
     totalCostUsd: totalCost,
     totalTransportUsd: totalTransport,
     totalDutyUsd: totalDuty,

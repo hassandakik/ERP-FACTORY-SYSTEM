@@ -8,6 +8,7 @@
  * useWasteDispatchModel.
  */
 
+import { formatFixed } from "@/lib/format";
 import { Fragment } from "react";
 import { Boxes, Loader2, ChevronDown, ChevronRight, Trash2 } from "lucide-react";
 import { PaginationBar } from "@/components/PaginationBar";
@@ -18,7 +19,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ErrorState } from "@/components/ui/page-state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { baleMatchesSearch } from "../optimizedData";
-import { fmtKg } from "../utils";
 import { WasteDispatchViewingAmount } from "../WasteDispatchViewingAmount";
 import type { WasteBale } from "../optimizedTypes";
 import { SearchField } from "@/components/ui/search-field";
@@ -216,7 +216,7 @@ function WasteBaleGroupRow({
         className="cursor-pointer px-3 py-2 text-end text-sm"
         onClick={() => toggleExpandGroup(group.productId)}
       >
-        {fmtKg(group.totalWeight)}
+        {formatFixed(group.totalWeight, 1)}
       </TableCell>
       <TableCell
         className="cursor-pointer px-3 py-2 text-end text-xs text-muted-foreground"
@@ -278,7 +278,7 @@ function WasteBaleDetailRow({
         </div>
       </TableCell>
       <TableCell className="px-3 py-1.5 text-end">1</TableCell>
-      <TableCell className="px-3 py-1.5 text-end">{fmtKg(bale.weightKg)}</TableCell>
+      <TableCell className="px-3 py-1.5 text-end">{formatFixed(bale.weightKg, 1)}</TableCell>
       <TableCell className="px-3 py-1.5 text-end text-muted-foreground">
         <WasteDispatchViewingAmount value={bale.totalCost} positiveOnly />
       </TableCell>

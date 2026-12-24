@@ -153,7 +153,6 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
         }}
         formatNum={model.formatNum}
         formatDate={model.formatDate}
-        formatKg={model.formatKg}
         today={model.today}
         fxConversionOpen={model.fxConversionOpen}
         setFxConversionOpen={model.setFxConversionOpen}
