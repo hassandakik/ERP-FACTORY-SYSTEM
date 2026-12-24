@@ -71,8 +71,8 @@ async function withFinalizedContainers(context: ReportContext, table: ReportTabl
     return { ...row, containers };
   });
   for (const [label, containers] of counts) {
-    rows.push({ label, key: null, containers, bales: 0, kg: 0, value: 0, material: 0, cost: 0,
-      profit: 0, margin: null, profit_kg: null, unpriced: 0 });
+    rows.push({ label, key: null, containers, bales: 0, kg: 0, value: 0, material: 0,
+      profit: 0, profit_kg: null, unpriced: 0 });
   }
   const columns = [...table.columns];
   columns.splice(1, 0, col("containers", "Finalized containers", "count"));
@@ -124,7 +124,7 @@ export async function liveProfitReport(context: ReportContext): Promise<Intellig
         facts: suppliers,
         note: "Estimated: each batch's output is divided by the KG its suppliers put in.",
       }),
-      await withFinalizedContainers(context, table("destination", "By destination", "Destination")),
+      await withFinalizedContainers(context, { ...table("destination", "By destination", "Destination"), total }),
       table("department", "By department", "Department"),
     ],
   });
