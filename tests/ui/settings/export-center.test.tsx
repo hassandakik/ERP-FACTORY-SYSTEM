@@ -221,7 +221,8 @@ describe("export progress", () => {
         }),
     });
     expect(await screen.findByText(/your ZIP file is downloading now/)).toBeInTheDocument();
-    expect(downloads).toEqual(["/api/export/download/j2"]);
+    // The download starts just after the message is on screen.
+    await waitFor(() => expect(downloads).toEqual(["/api/export/download/j2"]));
   });
 
   it("shows why an export failed", async () => {
