@@ -26,10 +26,7 @@ export function parseTripNumber(raw: unknown): number {
   return number;
 }
 
-export function isUniqueViolation(error: unknown): boolean {
-  const candidate = error as { code?: string; cause?: { code?: string } } | null;
-  return candidate?.code === "23505" || candidate?.cause?.code === "23505";
-}
+export { isUniqueViolation } from "../../../../lib/httpHandlers";
 
 export async function resolveOrder(req: Request, res: Response) {
   const state = await getFactoryAccessState(req);

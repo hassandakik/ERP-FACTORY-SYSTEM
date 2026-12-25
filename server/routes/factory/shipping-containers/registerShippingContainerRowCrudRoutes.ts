@@ -1,7 +1,7 @@
 // Extracted from ./rows.ts
 import { normalizeSearchText } from "@shared/searchNormalization";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError, isUniqueViolation } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db, pool } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -184,7 +184,7 @@ export function registerShippingContainerRowCrudRoutes(app: Express) {
         res.status(201).json(newRow);
       } catch (error: unknown) {
         logger.error("Error creating shipping container row:", { error: error });
-        if ((error as { code?: string }).code === "23505") {
+        if (isUniqueViolation(error)) {
           return res.status(409).json({ message: "This invoice already has a shipping container row" });
         }
         res.status(400).json({ message: getErrorMessage(error) });
