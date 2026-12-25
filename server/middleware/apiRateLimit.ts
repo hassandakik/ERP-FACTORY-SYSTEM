@@ -33,7 +33,8 @@ const AUTHED_WRITE_MAX = readPositiveInt(process.env.API_RATE_LIMIT_WRITE_MAX, 1
 const AUTHED_ACCESS_MAX = readPositiveInt(process.env.API_RATE_LIMIT_ACCESS_MAX, 120);
 const ANON_MAX = readPositiveInt(process.env.API_RATE_LIMIT_ANON_MAX, 120);
 
-function clientKey(req: Request): string {
+/** Rate-limit bucket: the signed-in user, or the client address before sign-in. */
+export function apiClientRateLimitKey(req: Request): string {
   const sessionUserId = req.session?.userId;
   if (sessionUserId !== undefined && sessionUserId !== null && String(sessionUserId) !== "") {
     return `user:${String(sessionUserId)}`;
@@ -68,7 +69,7 @@ function buildLimiter(max: number, store?: Store): RequestHandler {
     max,
     standardHeaders: true,
     legacyHeaders: false,
-    keyGenerator: clientKey,
+    keyGenerator: apiClientRateLimitKey,
     skip: isExempt,
     handler: tooManyRequests,
     ...(store ? { store, passOnStoreError: true } : {}),

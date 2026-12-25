@@ -6,7 +6,8 @@
  * value by that residue showed a closing rate in the trillions.
  */
 import { describe, expect, it, vi } from "vitest";
-import type { Request, Response } from "express";
+import express, { type Request, type Response } from "express";
+import request from "supertest";
 
 const harness = vi.hoisted(() => ({
   rows: {} as Record<string, unknown[]>,
@@ -138,5 +139,26 @@ describe("location monthly voucher ledger", () => {
     harness.locationCompanyId = 8;
     expect(await requestStatus()).toBe(404);
     harness.locationCompanyId = 7;
+  });
+
+  it("gives one signed-in user a bounded number of monthly rebuilds without affecting another user", async () => {
+    const app = express();
+    app.use((req, _res, next) => {
+      Object.assign(req, { session: { userId: req.headers["x-test-user"] } });
+      next();
+    });
+    registerLocationMonthlyVoucherRoutes(app);
+    // An invalid month is refused before any database work, but still counts.
+    const send = (user: string) =>
+      request(app).get("/api/locations/1/stock-items/1/vouchers/2026/99").set("x-test-user", user);
+    const first = await send("limit-a");
+    expect(first.status).not.toBe(429);
+    const budget = Number(first.headers["ratelimit-remaining"]);
+    expect(budget).toBe(239);
+    for (let i = 0; i < budget; i++) await send("limit-a");
+    const refused = await send("limit-a");
+    expect(refused.status).toBe(429);
+    expect(refused.body.code).toBe("API_RATE_LIMITED");
+    expect((await send("limit-b")).status).not.toBe(429);
   });
 });

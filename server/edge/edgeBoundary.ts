@@ -22,7 +22,7 @@ import { hasVerifiedPhase7WriterAuthority } from "./writerGate.mjs";
 import { Phase9StatusRefusal, readPhase9OperationStatus } from "./operationStatus.mjs";
 import { registerCloudEdgeSyncReceiver } from "./edgeSyncReceiver";
 import { registerPhase10OperatorRoutes } from "./operatorRoutes";
-import { edgeStatusRateLimit } from "./edgeRateLimit";
+import { edgeStatusRateLimit, makeEdgeWriteRateLimit } from "./edgeRateLimit";
 import { summarizeLanEvidence } from "./handover.mjs";
 import { canOperateLanSite } from "./siteOperatorScope.mjs";
 import {
@@ -145,6 +145,7 @@ export function registerFactoryEdgeBoundary(app: Express): void {
   }
   app.use(
     "/api",
+    makeEdgeWriteRateLimit(config),
     makeFactoryEdgeWriteGuard(
       config,
       provisioned,

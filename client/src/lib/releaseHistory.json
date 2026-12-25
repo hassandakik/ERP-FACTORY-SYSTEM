@@ -1,5 +1,14 @@
 [
   {
+    "version": "3.45.15",
+    "date": "2026-12-25",
+    "changes": [
+      "Security: fixed the code-scanning findings in the application code. Two outside packages were updated, live streams escape what they send, heavy stock reports and factory-server writes have request limits, and report filters refuse malformed values.",
+      "Security: every change is now scanned for code vulnerabilities before it can be merged.",
+      "Maintenance: the nightly system check finishes again, and nightly training recordings are published from the repository's new address."
+    ]
+  },
+  {
     "version": "3.45.14",
     "date": "2026-12-25",
     "changes": [

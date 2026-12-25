@@ -128,7 +128,9 @@ export function requestedOutsideAssignedScope(assignedLocationId: number | null,
 }
 
 export function outsideAssignedScope(assignedLocationId: number | null | undefined, locationIds: number[]): boolean {
-  return assignedLocationId != null && (locationIds.length !== 1 || locationIds[0] !== assignedLocationId);
+  if (assignedLocationId == null) return false;
+  // Exactly the assigned location and nothing else; anything that is not a list is refused.
+  return !Array.isArray(locationIds) || locationIds.length !== 1 || locationIds[0] !== assignedLocationId;
 }
 
 export function offlinePageSizeSupported(limit: number): boolean {

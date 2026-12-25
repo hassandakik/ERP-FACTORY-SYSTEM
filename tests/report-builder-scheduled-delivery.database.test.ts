@@ -14,6 +14,11 @@ const INSTANCE = "1234567890";
 const TOKEN = "synthetic-token-000001";
 const CHAT = "96170000001@c.us";
 const TOMORROW = () => new Date(Date.now() + 86400000).toISOString();
+/**
+ * A daily time half a day away. `makeDue` moves the due time to an hour ago, so a
+ * daily time that fell within the last hour would leave a second occurrence due.
+ */
+const HALF_A_DAY_AWAY = () => new Date(Date.now() + 43200000).toISOString().slice(11, 16);
 const NOTHING = { principals: 0, queued: 0, validated: 0, accepted: 0, delivered: 0, removed: 0, errors: 0 };
 let volume: Awaited<ReturnType<typeof reportVolume>>;
 let provider: GreenApiFake;
@@ -44,7 +49,12 @@ async function scheduled(w: FactoryWorld) {
     expectedUpdatedAt: created.updatedAt,
     enabled: true,
   });
-  const plan = { name: "Every morning", timezone: "UTC", recurrence: { frequency: "daily", time: "09:00" }, ...report };
+  const plan = {
+    name: "Every morning",
+    timezone: "UTC",
+    recurrence: { frequency: "daily", time: HALF_A_DAY_AWAY() },
+    ...report,
+  };
   let schedule = await api.ok("schedules/create", plan);
   const saved = await api.ok("recipients/schedule-save", {
     templateId: report.templateId,

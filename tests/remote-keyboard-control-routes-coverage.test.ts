@@ -27,7 +27,8 @@ vi.mock("../server/services/remote-support-audit/remoteSupportAuditService", asy
   },
 }));
 
-const { registerRemoteKeyboardControlRoutes } = await import("../server/routes/remote-keyboard-control/remoteKeyboardControlRoutes");
+const { registerRemoteKeyboardControlRoutes } =
+  await import("../server/routes/remote-keyboard-control/remoteKeyboardControlRoutes");
 const keyboard = await import("../server/services/remote-keyboard-command/remoteKeyboardCommandService");
 const mouse = await import("../server/services/remote-control-command/remoteControlCommandService");
 const sessions = await import("../server/services/remote-control-session/remoteControlSessionService");
@@ -45,12 +46,12 @@ const controller = (companyId = 7) =>
 const path = (id: string, suffix: string) => `/api/screen-feed/control/sessions/${id}/${suffix}`;
 
 /** A live session with mouse control enabled, which keyboard control requires. */
-function startSession(route = "/dashboard") {
-  sessions.registerRemoteControlTab({ userId: "22", username: "employee", tabId: "tab-1", companyId: 7, route });
+function startSession(route = "/dashboard", tabId = "tab-1") {
+  sessions.registerRemoteControlTab({ userId: "22", username: "employee", tabId, companyId: 7, route });
   const session = sessions.startRemoteControlSession({
     targetUserId: "22",
     targetUsername: "employee",
-    requestedTabId: "tab-1",
+    requestedTabId: tabId,
     controllerUserId: "1",
     controllerUsername: "dev",
     controllerRole: "Developer",
@@ -249,6 +250,20 @@ describe("keyboard streams and results", () => {
     expect((await request(controller()).get(path("x", "keyboard-results"))).status).toBe(409);
     const results = await readEventStream(controller(), path(session.id, "keyboard-results"));
     expect(results.body).toContain("event: ready");
+  });
+
+  it("never echoes a caller-supplied tab id as markup", async () => {
+    const tabId = "<script>alert(1)</script>";
+    const session = startSession("/dashboard", tabId);
+    authorize(session.id);
+    const stream = await readEventStream(
+      app(TARGET),
+      `/api/screen-feed/control/keyboard-commands?sessionId=${session.id}&tabId=${encodeURIComponent(tabId)}`,
+      "\n\nevent: ready\ndata: "
+    );
+    expect(stream.contentType).toContain("text/event-stream");
+    expect(stream.body).toContain("event: ready");
+    expect(stream.body).not.toContain("<script>");
   });
 
   it("records each acknowledgement from the target tab once", async () => {

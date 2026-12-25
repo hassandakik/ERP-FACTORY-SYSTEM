@@ -6,9 +6,11 @@ import type { Request, Response } from "express";
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
+import rateLimit from "express-rate-limit";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireAuth, requireNonPOS } from "../../auth";
+import { apiClientRateLimitKey } from "../../middleware/apiRateLimit";
 import { requirePageAccess, requirePermission } from "../../lib/permissionMiddleware";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import {
@@ -21,9 +23,24 @@ import { collectLocationMonthVoucherRows } from "./collectLocationMonthVoucherRo
 import { collectLocationMonthOffloadRows } from "./collectLocationMonthOffloadRows";
 import { replyToPermissionContextError } from "../../lib/permissionContextReply";
 
+/** Each request rebuilds a month of stock history, so one user gets a smaller budget than the global API limit. */
+const locationMonthlyVoucherRateLimit = rateLimit({
+  windowMs: 60_000,
+  max: 240,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: apiClientRateLimitKey,
+  handler: (_req, res) =>
+    res.status(429).json({
+      message: "Too many requests. Please slow down and try again shortly.",
+      code: "API_RATE_LIMITED",
+    }),
+});
+
 export function registerLocationMonthlyVoucherRoutes(app: Express) {
   app.get(
     "/api/offline-reports/location-stock-movements/:locationId/stock-items/:stockItemId/vouchers/:year/:month",
+    locationMonthlyVoucherRateLimit,
     requireAuth,
     requireNonPOS,
     requirePermission("mod_inventory"),
@@ -79,6 +96,7 @@ export function registerLocationMonthlyVoucherRoutes(app: Express) {
   // Location Stock Item Monthly Vouchers - Get detailed transactions for a specific month at a location
   app.get(
     "/api/locations/:locationId/stock-items/:stockItemId/vouchers/:year/:month",
+    locationMonthlyVoucherRateLimit,
     requireAuth,
     async (req, res) => {
       try {
