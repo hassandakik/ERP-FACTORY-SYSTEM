@@ -1,4 +1,5 @@
 // Editor state and dialog for adding a new Production Bonus category-rate version.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import type { UseFormReturn } from "react-hook-form";
@@ -85,8 +86,7 @@ export function useCategoryRateEditor({
       void queryClient.invalidateQueries({ queryKey: [API.factory.productionTargetBonusCategoryPreview.path] });
       void queryClient.invalidateQueries({ queryKey: [API.factory.productionTargetBonusCheckout.path] });
     },
-    onError: (cause: Error) =>
-      toast({ title: "Category rate not saved", description: cause.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Category rate not saved" }),
   });
   return { editing, setEditing, initialValues, effectiveFrom, openEditor, save };
 }

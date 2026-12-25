@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryProformasModel.ts to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { keyStartsWith, queryClient } from "@/lib/queryClient";
 import { useFactoryProformasDataModel } from "./useFactoryProformasDataModel";
@@ -74,10 +75,7 @@ export function useFactoryProformasMutations({
       toast({ title: "Deleted", description: "Proforma deleted" });
       void invalidateCustomerProformas();
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Delete failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   // Header-only update: linking an older proforma must never save/reprice its lines.
@@ -95,9 +93,7 @@ export function useFactoryProformasMutations({
       setDestinationProforma(null);
       setDestinationValue("");
     },
-    onError: (error: Error) => {
-      toast({ title: "Failed to assign destination", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Failed to assign destination" }),
   });
 
   const renameProformaMutation = useRecordChangeMutation({
@@ -110,10 +106,7 @@ export function useFactoryProformasMutations({
       setRenamingProforma(null);
       setRenameValue("");
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Rename failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Rename failed" }),
   });
 
   const transferProformaMutation = useRecordChangeMutation({
@@ -132,10 +125,7 @@ export function useFactoryProformasMutations({
       setTransferProforma(null);
       setTransferTargetCustomerId("");
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Transfer failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Transfer failed" }),
   });
 
   const addLineMutation = useRecordChangeMutation({
@@ -158,10 +148,7 @@ export function useFactoryProformasMutations({
       setCatalogSelectedItem(null);
       setCatalogSearch("");
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Save failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const editLineMutation = useRecordChangeMutation({
@@ -185,10 +172,7 @@ export function useFactoryProformasMutations({
       void queryClient.invalidateQueries({ queryKey: [`/api/factory/customer-price-lists/${customerId}`, customerId] });
       setEditingLine(null);
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Update failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const deleteLineMutation = useRecordChangeMutation({
@@ -199,10 +183,7 @@ export function useFactoryProformasMutations({
       toast({ title: "Deleted", description: "Line deleted" });
       void invalidateCustomerProformas();
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Delete failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   const inlineQtyMutation = useRecordChangeMutation({

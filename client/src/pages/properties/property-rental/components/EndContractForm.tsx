@@ -1,4 +1,4 @@
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -259,7 +259,7 @@ function useEnd({
       }
       onClose();
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 }
 

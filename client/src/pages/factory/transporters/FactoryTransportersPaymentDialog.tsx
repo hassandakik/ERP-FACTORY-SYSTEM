@@ -1,6 +1,6 @@
 // Extracted from ./FactoryTransporters.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -59,7 +59,7 @@ export function ChargeDialog({
       setDescription("");
       onClose();
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   return (
@@ -163,7 +163,7 @@ export function PaymentDialog({
       setDescription("");
       onClose();
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   return (

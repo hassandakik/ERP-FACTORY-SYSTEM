@@ -1,4 +1,5 @@
 // Extracted from ./FactoryArabicTranslationActions.tsx
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -111,8 +112,7 @@ export function useFactoryArabicTranslationActionsState() {
       return payload as TranslationPreview;
     },
     onSuccess: setPreview,
-    onError: (error: Error) =>
-      toast({ title: t("product-names.previewFailed"), description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: t("product-names.previewFailed") }),
   });
 
   const applyMutation = useMutation({
@@ -171,8 +171,7 @@ export function useFactoryArabicTranslationActionsState() {
       setOpen(false);
       resetSelection();
     },
-    onError: (error: Error) =>
-      toast({ title: t("product-names.importFailed"), description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: t("product-names.importFailed") }),
   });
 
   const exportTemplate = async () => {

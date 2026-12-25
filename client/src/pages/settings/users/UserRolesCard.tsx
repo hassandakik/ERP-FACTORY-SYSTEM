@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState, useMemo } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -105,9 +106,7 @@ export function UserRolesCard({ userId, companies }: UserRolesCardProps) {
       toast({ title: "Role removed" });
       setRoleToDelete(null);
     },
-    onError: (err: Error) => {
-      toast({ title: "Delete failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   const activeEditingRole =

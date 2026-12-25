@@ -1,4 +1,4 @@
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -58,7 +58,7 @@ export function AgentDutyWhatsAppSection() {
       void queryClient.invalidateQueries({ queryKey: ["/api/git/agent-duty-wa-settings"] });
       toast({ title: "Agent Duty WhatsApp settings saved." });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   async function loadChats() {

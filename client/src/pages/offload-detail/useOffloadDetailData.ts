@@ -1,5 +1,5 @@
 // Extracted from ./OffloadDetail.tsx
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { getSupplierReturnsCopy } from "@/i18n/supplierReturnsTranslations";
 import { useParams, useLocation } from "wouter";
@@ -51,9 +51,7 @@ export function useOffloadDetailData() {
         description: data.message,
       });
     },
-    onError: (err: ClientErrorLike) => {
-      toast({ title: t("offload-detail.updateFailed"), description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("offload-detail.updateFailed") }),
   });
   return { copy, navigate, handleBack, id, recordChanges, offload, isLoading, isError, error, toggleOptionalMutation };
 }

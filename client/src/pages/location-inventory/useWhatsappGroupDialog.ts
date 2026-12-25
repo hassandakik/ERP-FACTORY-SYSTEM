@@ -1,5 +1,6 @@
 // Owns the Location WhatsApp stock-report dialog: the location, the group list read,
 // the chosen group, the enabled switch and the save/test requests.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -104,7 +105,7 @@ export function useWhatsappGroupDialog(
       onLocationUpdated(updated);
       setOpen(false);
     },
-    onError: (error: Error) => toast({ title: "Update failed", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const testMutation = useMutation({
@@ -114,8 +115,7 @@ export function useWhatsappGroupDialog(
       return res.json();
     },
     onSuccess: (result) => toast({ title: "WhatsApp test sent", description: result.message }),
-    onError: (error: Error) =>
-      toast({ title: "WhatsApp test failed", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "WhatsApp test failed" }),
   });
 
   const openFor: OpenLocationDialog = (loc, e) => {

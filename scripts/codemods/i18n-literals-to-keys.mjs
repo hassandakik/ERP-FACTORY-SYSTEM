@@ -32,9 +32,9 @@ import {
   cookJsxText,
   elementName,
   isProtectedJsx,
-  isToastCall,
   isTranslatableText,
   parseSource,
+  toastMessageIndex,
   traverse,
 } from "./lib/i18nLiteralScan.mjs";
 import { KeyAllocator, makeScopeClassifier, quote, resolveScope } from "./lib/i18nCodemodHelpers.mjs";
@@ -234,8 +234,9 @@ class FilePass {
   }
 
   convertToast(callPath) {
-    if (!isToastCall(callPath.node)) return;
-    const argument = callPath.get("arguments.0");
+    const position = toastMessageIndex(callPath.node);
+    if (position < 0) return;
+    const argument = callPath.get(`arguments.${position}`);
     if (!argument?.node || !argument.isObjectExpression()) return;
     for (const property of argument.get("properties")) {
       if (!property.isObjectProperty() || property.node.computed || property.node.shorthand) continue;

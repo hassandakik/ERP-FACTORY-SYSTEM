@@ -1,6 +1,6 @@
 // Extracted from ./FactoryEmployeePayrollTab.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { formatFixed } from "@/lib/format";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -154,7 +154,7 @@ export function useFactoryEmployeePayrollTabState() {
       void queryClient.invalidateQueries({ queryKey: [API.factory.employees.path] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/employee-advances"] });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Run failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Run failed" }),
   });
 
   const grouped = useMemo(() => groupEmployeesByDepartment(employees), [employees]);

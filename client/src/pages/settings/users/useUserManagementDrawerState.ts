@@ -1,4 +1,5 @@
 // Extracted from ./UserManagementDrawer.tsx
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useMemo } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -69,9 +70,7 @@ function useUserUpdateAndDeleteMutations({
       setNewPassword("");
       setShowPasswordReset(false);
     },
-    onError: (err: Error) => {
-      toast({ title: "Update failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const deleteMutation = useMutation({
@@ -85,9 +84,7 @@ function useUserUpdateAndDeleteMutations({
       setConfirmDelete(false);
       onUserDeleted();
     },
-    onError: (err: Error) => {
-      toast({ title: "Delete failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   return { updateMutation, deleteMutation };
@@ -110,9 +107,7 @@ function useSaveErpRestrictionsMutation(
       void queryClient.invalidateQueries({ queryKey: ["/api/erp-user-hidden-costs", user.id] });
       toast({ title: "Saved", description: "ERP cost field restrictions updated" });
     },
-    onError: (err: Error) => {
-      toast({ title: "Save failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 }
 

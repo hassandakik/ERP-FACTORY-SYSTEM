@@ -1,6 +1,6 @@
 // Extracted from ./SupplierProformas.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEscapeBack } from "@/hooks/use-escape-back";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useParams, useSearch } from "wouter";
@@ -104,10 +104,7 @@ export function useSupplierProformasData() {
       setSelectedProformaId(p.id);
       toast({ title: "Proforma created" });
     },
-    onError: (e: ClientErrorLike) => {
-      if (e?._handledGlobally) return;
-      toast({ title: "Save failed", description: e.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const deleteMutation = useMutation({
@@ -119,10 +116,7 @@ export function useSupplierProformasData() {
       if (selectedProformaId === id) setSelectedProformaId(null);
       toast({ title: "Proforma deleted" });
     },
-    onError: (e: ClientErrorLike) => {
-      if (e?._handledGlobally) return;
-      toast({ title: "Delete failed", description: e.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   const addLineMutation = useMutation({
@@ -143,10 +137,7 @@ export function useSupplierProformasData() {
       setAddingLine(false);
       setNewLine({ barcode: "", itemName: "", qty: "0", weightPerBale: "0", pricePerBale: "0" });
     },
-    onError: (e: ClientErrorLike) => {
-      if (e?._handledGlobally) return;
-      toast({ title: "Save failed", description: e.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const updateLineMutation = useMutation({
@@ -160,10 +151,7 @@ export function useSupplierProformasData() {
       });
       setEditingLineId(null);
     },
-    onError: (e: ClientErrorLike) => {
-      if (e?._handledGlobally) return;
-      toast({ title: "Update failed", description: e.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const deleteLineMutation = useMutation({
@@ -175,10 +163,7 @@ export function useSupplierProformasData() {
         queryKey: [API.suppliers.list.path, supplierId, "proformas", selectedProformaId],
       });
     },
-    onError: (e: ClientErrorLike) => {
-      if (e?._handledGlobally) return;
-      toast({ title: "Delete failed", description: e.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   const renameMutation = useMutation({
@@ -192,10 +177,7 @@ export function useSupplierProformasData() {
       setRenamingId(null);
       toast({ title: "Proforma renamed" });
     },
-    onError: (e: ClientErrorLike) => {
-      if (e?._handledGlobally) return;
-      toast({ title: "Update failed", description: e.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const startRename = (e: React.MouseEvent, p: Proforma) => {
@@ -225,10 +207,7 @@ export function useSupplierProformasData() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path, supplierId, "proformas"] });
     },
-    onError: (e: ClientErrorLike) => {
-      if (e?._handledGlobally) return;
-      toast({ title: "Update failed", description: e.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
   return {
     isError,

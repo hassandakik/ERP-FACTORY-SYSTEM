@@ -1,5 +1,5 @@
 // Extracted from ./POImport.tsx to keep that module under the source-size cap.
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -212,10 +212,7 @@ export function useErpPOImportData() {
       void queryClient.invalidateQueries({ queryKey: [API.containers.list.path] });
       navigate("/containers");
     },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Import error", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Import error" }),
   });
   return {
     containerNumber,

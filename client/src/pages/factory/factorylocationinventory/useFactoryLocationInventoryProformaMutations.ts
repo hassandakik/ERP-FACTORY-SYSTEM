@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryLocationInventoryActions.ts
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, keyStartsWith, queryClient } from "@/lib/queryClient";
 import type { FactoryProformaLine, ProformaMutationResult, RemoveBalesResult } from "./types";
@@ -65,10 +66,7 @@ export function useFactoryLocationInventoryProformaMutations({
       void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-proformas") });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory"] });
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Save failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const replaceLinesMutation = useMutation({
@@ -124,10 +122,7 @@ export function useFactoryLocationInventoryProformaMutations({
       setDeleteSupervisorPass("");
       setDeleteReason("");
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Remove failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Remove failed" }),
   });
 
   const renameLocationMutation = useMutation({
@@ -145,9 +140,7 @@ export function useFactoryLocationInventoryProformaMutations({
       }
       setRenameDialogOpen(false);
     },
-    onError: (error: Error) => {
-      toast({ title: "Rename failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Rename failed" }),
   });
   return { bulkCreateMutation, replaceLinesMutation, removeBalesMutation, renameLocationMutation };
 }

@@ -1,4 +1,5 @@
 // Extracted from ./NotificationsCenter.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -191,8 +192,7 @@ export function useNotificationsCenterState() {
       setApproveReq(null);
       setSelectedAccountId("");
     },
-    onError: (err: ClientErrorLike) =>
-      toast({ title: t("panels.approvalFailed"), description: err.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: t("panels.approvalFailed") }),
   });
 
   const dismissMutation = useMutation({
@@ -204,8 +204,7 @@ export function useNotificationsCenterState() {
       setDismissReq(null);
       setDismissNote("");
     },
-    onError: (err: ClientErrorLike) =>
-      toast({ title: t("panels.dismissFailed"), description: err.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: t("panels.dismissFailed") }),
   });
 
   // Reuse the existing, individually authorized dismissal endpoint. Each request

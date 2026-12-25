@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryProformasModel.ts to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { getErrorDetails } from "@shared/errorUtils";
 import { keyStartsWith, queryClient } from "@/lib/queryClient";
@@ -50,10 +51,7 @@ export function useFactoryProformasPricingImport({
       setExcelImportLines([]);
       setExcelImportErrors([]);
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Import failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Import failed" }),
   });
 
   const downloadProformaTemplate = async () => {
@@ -173,10 +171,7 @@ export function useFactoryProformasPricingImport({
         description: `${result.saved} price${result.saved !== 1 ? "s" : ""} saved for destination ${result.destination}. Existing proformas were not changed.`,
       });
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Save failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const applyAgreedPricesMutation = useRecordChangeMutation({
@@ -203,10 +198,7 @@ export function useFactoryProformasPricingImport({
         description: `${matched} matched for ${result.destination}. ${result.updated} updated, ${result.unchanged} already current, ${result.skipped} without saved prices, ${result.fixed} locked.`,
       });
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Update failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const applyCatalogPricesMutation = useRecordChangeMutation({
@@ -226,10 +218,7 @@ export function useFactoryProformasPricingImport({
           : `${result.updated} line(s) updated with selling prices`;
       toast({ title: "Selling Prices Applied", description: msg });
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Update failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const applyProductionPricesMutation = useRecordChangeMutation({
@@ -249,10 +238,7 @@ export function useFactoryProformasPricingImport({
           : `${result.updated} line(s) updated with production prices`;
       toast({ title: "Production Prices Applied", description: msg });
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Update failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
   return {
     applyAgreedPricesMutation,

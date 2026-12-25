@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryInvoiceDetailModel.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation } from "@tanstack/react-query";
 import { ToastAction } from "@/components/ui/toast";
@@ -88,10 +89,7 @@ export function useFactoryInvoiceDetailOrderMutations({
       invalidateCustomerBalances(order?.customerId ?? undefined);
       navigate("/factory/invoicing?tab=invoices");
     },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Delete failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   const showPriceUpdateError = (error: ClientErrorLike) => {
@@ -180,10 +178,7 @@ export function useFactoryInvoiceDetailOrderMutations({
       void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       invalidateCustomerBalances(order?.customerId ?? undefined);
     },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Cannot revert", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Cannot revert" }),
   });
 
   const applyProformaMutation = useMutation({

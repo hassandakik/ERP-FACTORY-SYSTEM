@@ -1,6 +1,6 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./FactoryInvoices.tsx to keep that module under the source-size cap.
-import type { ClientErrorLike } from "@/lib/clientError";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTablePrefs } from "@/hooks/use-table-prefs";
@@ -187,8 +187,7 @@ export function useFactoryInvoicesData() {
       void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       invalidateCustomerBalances();
     },
-    onError: (error: Error) =>
-      toast({ title: "Cannot change customer", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Cannot change customer" }),
   });
 
   // Update the canonical order record, not a display-only copy. All linked
@@ -220,9 +219,7 @@ export function useFactoryInvoicesData() {
       }
       toast({ title: "Container details updated", description: "Changes saved to the linked loading." });
     },
-    onError: (error: Error) => {
-      toast({ title: "Could not save container details", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Could not save container details" }),
   });
 
   const hideMutation = useMutation({
@@ -233,10 +230,7 @@ export function useFactoryInvoicesData() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
     },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Update failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
   return {
     allOrders,

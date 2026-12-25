@@ -1,6 +1,6 @@
 // Extracted from ./useContainerDetailModel.tsx: container queries, price import and dialog state.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useDateFormat } from "@/contexts/DateFormatContext";
@@ -137,9 +137,7 @@ export function useContainerDetailDataState(
     onSuccess: (data) => {
       setPriceImportPreview(data.preview || []);
     },
-    onError: (e: ClientErrorLike) => {
-      toast({ title: "Preview failed", description: e.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Preview failed" }),
   });
 
   const priceApplyMutation = useMutation({
@@ -155,9 +153,7 @@ export function useContainerDetailDataState(
       setPriceImportError(null);
       void queryClient.invalidateQueries({ queryKey: [`/api/containers/${containerId}`] });
     },
-    onError: (e: ClientErrorLike) => {
-      toast({ title: "Apply failed", description: e.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Apply failed" }),
   });
 
   const handlePriceImportFile = async (file: File) => {

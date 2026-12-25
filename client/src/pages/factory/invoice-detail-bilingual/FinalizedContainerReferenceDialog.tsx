@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useState } from "react";
 import { Plus, Minus, ScanLine } from "lucide-react";
@@ -58,8 +59,7 @@ function useReferenceCorrectionMutation(order: OrderDetail, action: ReferenceAct
       });
       onSaved();
     },
-    onError: (error: Error) =>
-      toast({ title: "Correction not saved", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Correction not saved" }),
   });
 }
 

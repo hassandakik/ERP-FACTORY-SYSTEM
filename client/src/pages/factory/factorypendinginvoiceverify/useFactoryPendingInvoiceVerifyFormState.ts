@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryPendingInvoiceVerifyModel.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { defined } from "@shared/defined";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -282,10 +283,7 @@ export function useFactoryPendingInvoiceVerifyAddCharge({
       setChargeAmount("");
       toast({ title: "Charge added" });
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Save failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
   return { addChargeMutation };
 }

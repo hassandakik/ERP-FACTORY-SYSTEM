@@ -1,5 +1,5 @@
 // Extracted from ./StockReportSection.tsx
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -61,7 +61,7 @@ export function useStockReportSectionState() {
       void queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/stock-settings"] });
       toast({ title: "Stock report settings saved" });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const sendNow = useMutation({
@@ -73,7 +73,7 @@ export function useStockReportSectionState() {
       return res.json();
     },
     onSuccess: (data) => toast({ title: "Reports sent", description: data.message || "Done" }),
-    onError: (e: ClientErrorLike) => toast({ title: "Send failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Send failed" }),
   });
 
   const canSend = !!(rCompanyId && rRecipientId);

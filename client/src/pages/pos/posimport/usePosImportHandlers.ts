@@ -1,5 +1,5 @@
 // Extracted from ./usePosImportSubmission.ts
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import type { ChangeEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -145,14 +145,7 @@ export function usePosImportHandlers({
       setShowPrintDialog(true);
       refreshImportIdentity();
     },
-    onError: (error: ClientErrorLike) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({
-        title: t("pos.usePosImportHandlers.creditImportError"),
-        description: error.message,
-        variant: "destructive",
-      });
-    },
+    onError: saveErrorToast(toast, { title: t("pos.usePosImportHandlers.creditImportError") }),
   });
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {

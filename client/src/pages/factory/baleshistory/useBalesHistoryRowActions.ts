@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { requiresColorLabelPrinting } from "@/lib/labelPrintBranding";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { needsFactoryBaleBannerPicker, withGermanGoodsBaleBrand } from "@/lib/germanGoodsBaleLabels";
@@ -76,10 +77,7 @@ export function useBalesHistoryRowActions({
         : "";
       toast({ title: "Bale returned to stock", description: `Bale removed from order.${invoiceMsg}` });
     },
-    onError: (err: ClientErrorLike) => {
-      if (err?._handledGlobally) return;
-      toast({ title: "Remove failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Remove failed" }),
   });
 
   const repackBale = useMutation({

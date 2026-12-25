@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { releaseDebtEnglish } from "@/i18n/finalCloseoutTranslations";
@@ -60,7 +61,7 @@ export function useRenameLocationDialog(onLocationUpdated: (updated: InventoryLo
       onLocationUpdated(updated);
       setOpen(false);
     },
-    onError: (error: Error) => toast({ title: "Update failed", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const openFor: OpenLocationDialog = (loc, e) => {

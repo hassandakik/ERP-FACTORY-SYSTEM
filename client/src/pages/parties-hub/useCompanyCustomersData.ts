@@ -1,4 +1,5 @@
 // Extracted from ./useCompanyCustomersState.tsx
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { defined } from "@shared/defined";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -141,10 +142,7 @@ export function useCompanyCustomersData() {
         openingBalanceSide: "Dr",
       });
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: t("parties-hub.updateFailed"), description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("parties-hub.updateFailed") }),
   });
   return {
     selectedCompany,

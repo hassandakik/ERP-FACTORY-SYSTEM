@@ -1,4 +1,5 @@
 // Extracted from ./AdvancesTab.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMemo } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -78,9 +79,7 @@ export function useAdvancesTabState({ cashAccounts = [] }: AdvancesTabProps) {
       deductionForm.reset();
       setSelectedAdvance(null);
     },
-    onError: (error: Error) => {
-      toast({ title: t("payroll.saveFailed"), description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("payroll.saveFailed") }),
   });
 
   const workerDeductionsWorkerBase = appMode === "factory" ? API.factory.workers.path : "/api/payroll/workers";
@@ -101,9 +100,7 @@ export function useAdvancesTabState({ cashAccounts = [] }: AdvancesTabProps) {
       setAddWorkerDeductionDialogOpen(false);
       addWorkerDeductionForm.reset(emptyWorkerDeduction());
     },
-    onError: (error: Error) => {
-      toast({ title: t("payroll.saveFailed"), description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("payroll.saveFailed") }),
   });
 
   const deleteWorkerDeductionMutation = useMutation({
@@ -120,9 +117,7 @@ export function useAdvancesTabState({ cashAccounts = [] }: AdvancesTabProps) {
       void queryClient.invalidateQueries({ queryKey: [workerDeductionsBase, selectedCompany?.id] });
       void queryClient.invalidateQueries({ queryKey: ["/api/payroll/employees-with-balances", selectedCompany?.id] });
     },
-    onError: (error: Error) => {
-      toast({ title: t("payroll.deleteFailed"), description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("payroll.deleteFailed") }),
   });
 
   const stats = useMemo(() => calculateAdvanceStats(salaryAdvances), [salaryAdvances]);
@@ -202,9 +197,7 @@ function useDeleteAdvanceMutation(
       toast({ title: t("payroll.deleted"), description: t("payroll.salaryAdvanceDeleted") });
       void queryClient.invalidateQueries({ queryKey: ["/api/salary-advances", selectedCompany?.id] });
     },
-    onError: (error: Error) => {
-      toast({ title: t("payroll.deleteFailed"), description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("payroll.deleteFailed") }),
   });
 }
 

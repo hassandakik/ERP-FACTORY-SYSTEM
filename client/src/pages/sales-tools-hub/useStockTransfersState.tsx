@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import type { StockTransferRow } from "./StockTransferRow";
 export type { StockTransferRow } from "./StockTransferRow";
 // Extracted from ./StockTransfers.tsx to keep that module under the source-size cap.
@@ -186,9 +187,7 @@ function useUpdateNotesMutation(
       void invalidateErpDataFamilies(queryClient, ["/api/stock-transfers/list"]);
       setEditingTransfer(null);
     },
-    onError: (err: Error) => {
-      toast({ title: "Failed to update notes", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Failed to update notes" }),
   });
 }
 

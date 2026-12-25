@@ -1,4 +1,5 @@
 // Extracted from ./useLabelBannersSettingsState.tsx
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { getErrorDetails } from "@shared/errorUtils";
@@ -80,7 +81,7 @@ export function useLabelBannersSettingsData() {
       toast({ title: "Banner image updated" });
       invalidate();
     },
-    onError: (e: Error) => toast({ title: "Upload failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Upload failed" }),
     onSettled: () => setUploadingSlot(null),
   });
 
@@ -96,7 +97,7 @@ export function useLabelBannersSettingsData() {
       toast({ title: "Banner image removed" });
       invalidate();
     },
-    onError: (e: Error) => toast({ title: "Remove image failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Remove image failed" }),
     onSettled: () => setRevertingSlot(null),
   });
 
@@ -117,7 +118,7 @@ export function useLabelBannersSettingsData() {
       setEditingSlug(null);
       invalidate();
     },
-    onError: (e: Error) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   // ── Delete custom color ─────────────────────────────────────────────────────
@@ -134,7 +135,7 @@ export function useLabelBannersSettingsData() {
       toast({ title: "Color deleted" });
       invalidate();
     },
-    onError: (e: Error) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   // ── Add new color ───────────────────────────────────────────────────────────

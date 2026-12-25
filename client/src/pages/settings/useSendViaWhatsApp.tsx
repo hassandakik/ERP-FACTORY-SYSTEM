@@ -1,6 +1,6 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { erpEndpoints } from "@/lib/api/erpEndpoints";
 // Extracted from ./ExportCenter.tsx
-import type { ClientErrorLike } from "@/lib/clientError";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -69,9 +69,7 @@ export function useSendViaWhatsApp({
       toast({ title: "WhatsApp export started", description: data.message });
       scheduleBackupStatusRefreshes(() => refetchBackup());
     },
-    onError: (e: ClientErrorLike) => {
-      toast({ variant: "destructive", title: "WhatsApp send failed", description: e.message });
-    },
+    onError: saveErrorToast(toast, { title: "WhatsApp send failed" }),
   });
 
   const sendViaWhatsApp = () => sendViaWaMutation.mutate();

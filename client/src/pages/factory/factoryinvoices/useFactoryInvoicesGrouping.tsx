@@ -1,5 +1,5 @@
 // Extracted from ./FactoryInvoices.tsx to keep that module under the source-size cap.
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { invalidateCustomerBalances, keyStartsWith, queryClient } from "@/lib/queryClient";
@@ -83,10 +83,7 @@ export function useFactoryInvoicesGrouping({
       void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/locations") });
       invalidateCustomerBalances();
     },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Delete failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   const unfinalizeMutation = useMutation({
@@ -102,10 +99,7 @@ export function useFactoryInvoicesGrouping({
       void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       invalidateCustomerBalances();
     },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Cannot Revert", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Cannot Revert" }),
   });
 
   // KPIs, tabs and table use the same search and business-date scope.

@@ -1,4 +1,5 @@
 // Extracted from ./PriorityScanLoadingControl.tsx
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useCallback, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -117,10 +118,7 @@ export function usePriorityScanLoadingControlState({ load }: Pick<PriorityScanLo
         description: tr("loadingNowQueued", { orderId: load.id }),
       });
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })._handledGlobally) return;
-      toast({ title: tr("priorityUpdateFailed"), description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: tr("priorityUpdateFailed") }),
   });
 
   const moveMutation = useMutation({
@@ -135,10 +133,7 @@ export function usePriorityScanLoadingControlState({ load }: Pick<PriorityScanLo
       return res.json() as Promise<PriorityScanConfig>;
     },
     onSuccess: refreshQueue,
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })._handledGlobally) return;
-      toast({ title: tr("couldNotMove"), description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: tr("couldNotMove") }),
   });
 
   const removeMutation = useMutation({
@@ -151,10 +146,7 @@ export function usePriorityScanLoadingControlState({ load }: Pick<PriorityScanLo
       setDialogOpen(false);
       toast({ title: tr("priorityRemoved"), description: tr("loadingRemovedFromQueue", { orderId: load.id }) });
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })._handledGlobally) return;
-      toast({ title: tr("couldNotRemove"), description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: tr("couldNotRemove") }),
   });
 
   const openEditor = () => {

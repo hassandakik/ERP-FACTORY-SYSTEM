@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -94,8 +95,7 @@ export function RentalUnitDocuments({
               : "Document uploaded",
       });
     },
-    onError: (error: Error) =>
-      toast({ title: "Document operation failed", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Document operation failed" }),
   });
   function clearSelection() {
     setReplacement(null);

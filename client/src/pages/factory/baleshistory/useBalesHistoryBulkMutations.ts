@@ -1,4 +1,5 @@
 // Extracted from ./useBalesHistoryRowActions.ts
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import type { useBalesHistoryDataModel } from "./useBalesHistoryDataModel";
@@ -82,10 +83,7 @@ export function useBalesHistoryBulkMutations({
       });
       void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
     },
-    onError: (err: Error) => {
-      if (err?._handledGlobally) return;
-      toast({ title: "Import failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Import failed" }),
     onSettled: () => setImportingNames(false),
   });
 
@@ -113,10 +111,7 @@ export function useBalesHistoryBulkMutations({
       void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/stock-entry/in-stock"] });
     },
-    onError: (err: Error) => {
-      if (err?._handledGlobally) return;
-      toast({ title: "Reimport failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Reimport failed" }),
     onSettled: () => setReimporting(false),
   });
   return { removeMutation, bulkUpdateNamesMutation, reimportMutation };

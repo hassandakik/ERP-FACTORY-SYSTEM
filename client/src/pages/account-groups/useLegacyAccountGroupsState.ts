@@ -1,5 +1,5 @@
 // Extracted from ./AccountGroups.tsx to keep that module under the source-size cap.
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -110,9 +110,7 @@ export function useLegacyAccountGroupsState() {
       setSelectedGroupId(data.id);
       toast({ title: "Group created", description: `"${data.name}" is ready — add accounts to it.` });
     },
-    onError: (err: ClientErrorLike) => {
-      toast({ title: "Failed to create group", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Failed to create group" }),
   });
 
   const renameMutation = useMutation({
@@ -131,9 +129,7 @@ export function useLegacyAccountGroupsState() {
       setRenameOpen(false);
       toast({ title: "Group renamed" });
     },
-    onError: (err: ClientErrorLike) => {
-      toast({ title: "Failed to rename", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Failed to rename" }),
   });
 
   const assignMutation = useMutation({
@@ -146,9 +142,7 @@ export function useLegacyAccountGroupsState() {
       setAccountSearch("");
       toast({ title: "Accounts added to group" });
     },
-    onError: (err: ClientErrorLike) => {
-      toast({ title: "Failed to assign accounts", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Failed to assign accounts" }),
   });
 
   const removeMutation = useMutation({
@@ -157,9 +151,7 @@ export function useLegacyAccountGroupsState() {
       await queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
       toast({ title: "Account removed from group" });
     },
-    onError: (err: ClientErrorLike) => {
-      toast({ title: "Failed to remove account", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Failed to remove account" }),
   });
 
   // Dissolve = unlink all children + remove Group subType so it disappears from the groups list
@@ -188,9 +180,7 @@ export function useLegacyAccountGroupsState() {
       setSelectedGroupId(null);
       toast({ title: "Group dissolved", description: "All accounts have been unlinked." });
     },
-    onError: (err: ClientErrorLike) => {
-      toast({ title: "Failed to dissolve group", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Failed to dissolve group" }),
   });
 
   const handleCreateGroup = () => {

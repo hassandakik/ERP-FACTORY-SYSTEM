@@ -1,4 +1,5 @@
 // Extracted from ./FactoryInvoiceCreate.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation } from "@tanstack/react-query";
 import { invalidateCustomerBalances, keyStartsWith, queryClient } from "@/lib/queryClient";
 import { useCallback, useEffect } from "react";
@@ -58,10 +59,7 @@ export function useFactoryInvoiceCreateState() {
       void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       toast({ title: data.linked > 0 ? "Ledger entries created" : "Nothing to relink", description: data.message });
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Linking failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Linking failed" }),
   });
 
   const finalizeMutation = useMutation({
@@ -89,10 +87,7 @@ export function useFactoryInvoiceCreateState() {
       const res = await modeApiRequest("PATCH", `/api/factory/customer-orders/${orderId}/date`, { orderDate: newDate });
       return res.json();
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Error updating date", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Error updating date" }),
   });
 
   const handleDateChange = useCallback(
@@ -114,10 +109,7 @@ export function useFactoryInvoiceCreateState() {
       void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       toast({ title: "Prices updated", description: `Applied current prices to ${data.repriced} bale(s)` });
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Update failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const handleCustomerChange = useCallback(

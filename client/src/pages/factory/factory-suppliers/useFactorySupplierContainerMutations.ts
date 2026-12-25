@@ -1,4 +1,5 @@
 // Extracted from ./useFactorySuppliersMutations.ts
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation } from "@tanstack/react-query";
 import { changeExisting, refreshSuppliers } from "./refreshSuppliers";
 import type { MoveResult, OpeningCommissionUpdatePayload } from "./useFactorySuppliersModelTypes";
@@ -31,7 +32,7 @@ export function useFactorySupplierContainerMutations({
       refreshSuppliers();
       toast({ title: `Moved to ${data.toSupplierName}`, description: `Was under ${data.fromSupplierName}` });
     },
-    onError: (error: Error) => toast({ title: "Move failed", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Move failed" }),
   });
 
   const assignContainersMutation = useMutation({
@@ -71,8 +72,7 @@ export function useFactorySupplierContainerMutations({
       setEditObComm(null);
       refreshSuppliers();
     },
-    onError: (error: Error) =>
-      toast({ title: "Failed to save commission", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Failed to save commission" }),
   });
   return { moveContainerMutation, assignContainersMutation, updateObCommissionMutation };
 }

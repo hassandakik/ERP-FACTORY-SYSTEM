@@ -29,6 +29,7 @@ git fetch origin main && npm run audit:shared-helpers
 | `is-record` | Check an unknown value is an object | `isRecord` in `shared/typeGuards.ts` | A local `isRecord()` |
 | `display-format` | Show a number, amount or date | `client/src/lib/format`: `formatNumber`, `formatFixed`, `formatQuantity`, `formatKg`, `formatStockBalance`, `formatMoney`, `formatDate`, `formatTrackingDay`; US dollars: `formatUsd` or `formatUsdOrZero` in `client/src/lib/moneyDisplay.ts` | A local `fmt()`, `formatQty()` or `fmtDate()` |
 | `stat-card` | A summary or KPI card | `StatCard` in `client/src/components/StatCard.tsx` | A new `SummaryCard` or `KpiCard` |
+| `save-error-toast` | Say that a save failed | `onError: saveErrorToast(toast, { title })` from `client/src/lib/saveErrorToast.ts` | `onError: (e) => toast({ title, description: e.message, variant: "destructive" })`. It hides the "saved, waiting to send" message when offline |
 | `print-document` | Print generated HTML | `printDocument(html)` in `client/src/lib/printDocument.ts` | `window.open("")` plus `.print()`. A button that prints the current page with `window.print()` is fine |
 | `old-alias` | Debounce, confirm or KPI card | `useDebounce`, `ConfirmDialog`, `StatCard` | `useDebouncedValue`, `ConfirmationDialog`, `KPICard` |
 

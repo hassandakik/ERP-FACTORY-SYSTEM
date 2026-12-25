@@ -1,5 +1,5 @@
 // Extracted from ./useAgentCardState.ts
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useCallback, useMemo } from "react";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useToast } from "@/hooks/use-toast";
@@ -75,15 +75,13 @@ export function useAgentCardNotesAndAdjustments(
       setNewType("debit");
       setShowAdjForm(false);
     },
-    onError: (e: ClientErrorLike) =>
-      toast({ title: "Failed to add entry", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Failed to add entry" }),
   });
   const deleteAdjMutation = useMutation({
     mutationFn: (id: number) =>
       apiRequest("DELETE", `/api/git/agent-adjustments/${companyId}/${encodeURIComponent(agent.agentName)}/${id}`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: adjQKey }),
-    onError: (e: ClientErrorLike) =>
-      toast({ title: "Failed to delete", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Failed to delete" }),
   });
   const saveAdj = () => {
     const amt = parseFloat(newAmount);
@@ -171,7 +169,7 @@ function useAgentNote(
     mutationFn: (newNote: string) =>
       apiRequest("PUT", `/api/git/agent-note/${companyId}/${encodeURIComponent(agent.agentName)}`, { note: newNote }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: noteQKey }),
-    onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
   const saveNote = () => {
     noteMutation.mutate(draftNote.trim());

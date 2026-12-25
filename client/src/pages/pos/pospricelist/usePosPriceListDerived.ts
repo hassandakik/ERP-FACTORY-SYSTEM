@@ -1,4 +1,5 @@
 // Extracted from ./usePosPriceListDataModel.ts
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useCallback, useMemo } from "react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -226,9 +227,7 @@ export function usePosPriceListDerived(
       }
       lastSavedRef.current = null;
     },
-    onError: (err: Error) => {
-      toast({ title: t("pos.usePosPriceListDerived.updateFailed"), description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("pos.usePosPriceListDerived.updateFailed") }),
   });
   return {
     masters,

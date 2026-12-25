@@ -1,4 +1,5 @@
 // Extracted from ./HistoricalReplaySafetyPanel.tsx
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -125,9 +126,7 @@ export function useHistoricalReplayPreview() {
         description: t("inventory-repair.historicalReplayRecalculating"),
       });
     },
-    onError: (error: Error) => {
-      toast({ title: t("inventory-repair.classificationFailed"), description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("inventory-repair.classificationFailed") }),
   });
   return { basisEvidenceByAdjustment, setBasisEvidenceByAdjustment, previewQuery, classifyMutation };
 }
