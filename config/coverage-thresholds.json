@@ -188,6 +188,12 @@
         "functions": 97,
         "branches": 94
       },
+      "server/services/payroll/orphanedPayrollVouchers.ts": {
+        "lines": 94,
+        "statements": 92,
+        "functions": 97,
+        "branches": 94
+      },
       "server/routes/payroll/advance-accounting/bulk-repay.ts": {
         "lines": 97,
         "statements": 95,
