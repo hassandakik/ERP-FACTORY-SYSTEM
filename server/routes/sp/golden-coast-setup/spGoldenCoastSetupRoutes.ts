@@ -36,6 +36,13 @@ import { phase13StatusWithAuthorizedHadi } from "./spGoldenCoastSetupRoutesStatu
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { numberish, spWriteFields } from "../request-schemas/spRequestSchemas";
+import { knownError, knownErrorReply } from "../../../lib/knownErrorReply";
+
+const replyToKnownError = knownErrorReply([
+  knownError(GoldenCoastSetupRouteError),
+  knownError(GoldenCoastPhase2SetupError, { status: 400, code: "GC_PHASE2_SETUP_INVALID" }),
+  knownError(GoldenCoastPhase13IntercompanyError, { status: 409, code: "GC_PHASE13_INTERCOMPANY_INVALID" }),
+]);
 
 const goldenCoastSetupInput = {
   body: z.strictObject({
@@ -211,18 +218,7 @@ async function handleGoldenCoastSetup(req: Request, res: Response): Promise<void
           : "Golden Coast account setup and HADI intercompany repair complete",
     });
   } catch (error: unknown) {
-    if (error instanceof GoldenCoastSetupRouteError) {
-      res.status(error.status).json({ message: error.message, code: error.code });
-      return;
-    }
-    if (error instanceof GoldenCoastPhase2SetupError) {
-      res.status(400).json({ message: error.message, code: "GC_PHASE2_SETUP_INVALID" });
-      return;
-    }
-    if (error instanceof GoldenCoastPhase13IntercompanyError) {
-      res.status(409).json({ message: error.message, code: "GC_PHASE13_INTERCOMPANY_INVALID" });
-      return;
-    }
+    if (replyToKnownError(res, error)) return;
     logger.error("Golden Coast account setup failed", { error });
     sendHttpError(res, error);
   }
@@ -245,18 +241,7 @@ async function handleGoldenCoastSetupStatus(req: Request, res: Response): Promis
       phase13,
     });
   } catch (error: unknown) {
-    if (error instanceof GoldenCoastSetupRouteError) {
-      res.status(error.status).json({ message: error.message, code: error.code });
-      return;
-    }
-    if (error instanceof GoldenCoastPhase2SetupError) {
-      res.status(400).json({ message: error.message, code: "GC_PHASE2_SETUP_INVALID" });
-      return;
-    }
-    if (error instanceof GoldenCoastPhase13IntercompanyError) {
-      res.status(409).json({ message: error.message, code: "GC_PHASE13_INTERCOMPANY_INVALID" });
-      return;
-    }
+    if (replyToKnownError(res, error)) return;
     logger.error("Golden Coast setup status failed", { error });
     sendHttpError(res, error);
   }

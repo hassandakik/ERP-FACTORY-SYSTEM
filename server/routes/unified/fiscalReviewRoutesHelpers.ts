@@ -5,6 +5,7 @@ import { z } from "zod";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { FiscalPeriodCloseError } from "../../storage/accounting/fiscal-periods";
 import { FiscalReviewError } from "../../services/accounting/fiscal-review/fiscalReviewService";
+import { knownError, knownErrorReply } from "../../lib/knownErrorReply";
 
 // Shapes only: the handlers still parse with the schemas above and keep their FISCAL_* errors.
 export const scopeFields = {
@@ -26,22 +27,18 @@ export function allowedSignoff(req: Request, kind: "ACCOUNTING" | "OWNER") {
     );
 }
 
+const replyToKnownError = knownErrorReply([
+  knownError(FiscalReviewError),
+  knownError(FiscalPeriodCloseError, { status: (error) => error.status, code: "FISCAL_CLOSE_REJECTED" }),
+]);
+
 export function failure(res: Response, error: unknown) {
   if (error instanceof z.ZodError)
     return res.status(400).json({
       code: "FISCAL_REVIEW_REQUEST_INVALID",
       message: error.issues.map((x) => x.message).join("; "),
     });
-  if (error instanceof FiscalReviewError)
-    return res.status(error.status).json({
-      code: error.code,
-      message: error.message,
-    });
-  if (error instanceof FiscalPeriodCloseError)
-    return res.status(error.status).json({
-      code: "FISCAL_CLOSE_REJECTED",
-      message: error.message,
-    });
+  if (replyToKnownError(res, error)) return;
   const code = (error as { code?: string })?.code;
   if (code === "23505")
     return res.status(409).json({
