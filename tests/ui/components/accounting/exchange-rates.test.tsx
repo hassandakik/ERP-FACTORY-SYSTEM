@@ -99,10 +99,17 @@ function renderDaily(check: object, options: RenderPageOptions = {}) {
 }
 const noRate = { today: "2026-06-15", hasRate: false, latestRate: { rate: "600", effectiveDate: "2026-06-10" } };
 
+/** An opening dialog ignores clicks until its layer is active, which can come after it is first shown. */
+async function openPrompt(name: string) {
+  const dialog = await screen.findByRole("dialog", { name });
+  await waitFor(() => expect(dialog).toHaveStyle({ pointerEvents: "auto" }));
+  return within(dialog);
+}
+
 describe("Daily rate prompt", () => {
   it("offers the last rate and saves it as today's", async () => {
     const page = renderDaily(noRate);
-    const dialog = within(await screen.findByRole("dialog", { name: "Set Today's Exchange Rate" }));
+    const dialog = await openPrompt("Set Today's Exchange Rate");
     expect(dialog.getByText("1 USD = 600 CFA")).toBeInTheDocument();
     expect(dialog.getByTestId("input-daily-rate")).toHaveValue("600");
     await page.user.click(dialog.getByRole("button", { name: "Use Previous Rate" }));
@@ -116,7 +123,7 @@ describe("Daily rate prompt", () => {
 
   it("validates a typed rate and stays open when saving fails", async () => {
     const page = renderDaily(noRate, { api: (api) => api.post(RATES, respond(409, { message: "Day is closed" })) });
-    const input = await screen.findByTestId("input-daily-rate");
+    const input = (await openPrompt("Set Today's Exchange Rate")).getByTestId("input-daily-rate");
     await page.user.clear(input);
     await page.user.click(screen.getByRole("button", { name: "Set Today's Rate" }));
     expect(await screen.findByText(/Enter a positive rate/)).toBeInTheDocument();
@@ -130,7 +137,8 @@ describe("Daily rate prompt", () => {
 
   it("can be skipped when there is no earlier rate", async () => {
     const page = renderDaily({ today: "2026-06-15", hasRate: false });
-    await page.user.click(await screen.findByRole("button", { name: "Skip for Now" }));
+    const dialog = await openPrompt("Set Today's Exchange Rate");
+    await page.user.click(dialog.getByRole("button", { name: "Skip for Now" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(page.writes()).toEqual([]);
   });
@@ -140,7 +148,7 @@ describe("Daily rate prompt", () => {
     await waitFor(() => expect(localStorage.getItem("daily-rate-done-1-2026-06-15")).toBe("1"));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     act(() => void window.dispatchEvent(new Event(OPEN_DAILY_RATE_EDITOR_EVENT)));
-    const dialog = within(await screen.findByRole("dialog", { name: "Change Today's Exchange Rate" }));
+    const dialog = await openPrompt("Change Today's Exchange Rate");
     expect(dialog.getByText(/Current rate/)).toBeInTheDocument();
     await page.user.click(dialog.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
