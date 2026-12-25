@@ -1,5 +1,15 @@
 [
   {
+    "version": "3.45.11",
+    "date": "2026-12-25",
+    "changes": [
+      "Saving a voucher for a supplier that has moved to Properties now says so and asks for the Properties supplier, instead of showing a server error.",
+      "Editing a linked trade that does not qualify for the change now gives the reason, instead of a server error.",
+      "An Excel import file that cannot be read is refused with instructions to save it again, instead of a server error.",
+      "The Android and iOS apps return to the sign-in screen when the session has ended."
+    ]
+  },
+  {
     "version": "3.45.10",
     "date": "2026-12-24",
     "changes": [
