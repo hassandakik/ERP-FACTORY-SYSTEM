@@ -1,4 +1,4 @@
-import type { PoolClient } from "pg";
+import pg from "pg";
 import { expect, it } from "vitest";
 
 import { stopDatabase } from "./helpers/databaseOutage";
@@ -10,7 +10,8 @@ it("does not count a statement an earlier request left behind", async () => {
     await wait(30);
     return { rows: [] };
   };
-  const client = { query } as unknown as PoolClient;
+  // Never connected: every statement is answered by the stand-in above.
+  const client = Object.assign(new pg.Client(), { query, release: () => undefined });
   const database = stopDatabase({ client });
 
   await database.newRequest();
