@@ -11,6 +11,7 @@ import {
 } from "@shared/schema";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { toMoney } from "../../lib/money";
+import { isStockAdjustmentIn } from "../../services/inventory/stockAdjustmentDirection";
 import type { loadStockItemMonthOpening } from "./loadStockItemMonthOpening";
 
 export async function collectStockItemMonthMovementRows({
@@ -135,7 +136,7 @@ export async function collectStockItemMonthMovementRows({
     const rate = toMoney(item.rate).toNumber();
     const value = Math.abs(rawValue); // Use absolute value for outward
     const locName = locationMap[item.locationId] || (await storage.getLocationById(item.locationId))?.name || "Unknown";
-    const isProduction = rawQty.gt(0);
+    const isProduction = isStockAdjustmentIn(item.adjustmentType, rawQty);
     const buildTransactionsEntry = () => ({
       date: item.voucherDate,
       particulars: locName,

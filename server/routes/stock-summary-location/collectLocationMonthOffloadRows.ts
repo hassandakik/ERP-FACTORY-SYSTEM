@@ -1,4 +1,5 @@
 // Extracted from ./monthly-vouchers.ts to keep that module under the source-size cap.
+import { activeOffloadsOf } from "../stock-summary/postedStock";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { calculateHistoricalLocationInventory } from "../helpers/inventoryHistoryHelpers";
@@ -83,7 +84,7 @@ export async function collectLocationMonthOffloadRows({
     .where(
       and(
         eq(poLineItems.stockItemId, stockItemId),
-        eq(containers.companyId, companyId),
+        activeOffloadsOf(companyId),
         eq(containerOffloads.locationId, locationId),
         sql`EXTRACT(YEAR FROM ${containerOffloads.offloadedAt}) = ${year}`,
         sql`EXTRACT(MONTH FROM ${containerOffloads.offloadedAt}) = ${month}`

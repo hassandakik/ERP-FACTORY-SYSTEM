@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 10656,
+    "scannedFiles": 10660,
     "perRoot": {
-      "server": 5316,
+      "server": 5319,
       "shared": 368,
       "scripts": 405,
       "migrations": 209,
-      "tests": 4355
+      "tests": 4356
     },
     "totalSites": 1658,
     "byCategory": {
