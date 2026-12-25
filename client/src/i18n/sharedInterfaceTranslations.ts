@@ -37,7 +37,7 @@ export const sharedInterfaceTranslations: SharedEntry[] = [
   },
   { en: "Refresh stock allocation", ar: "تحديث تخصيص المخزون", fr: "Actualiser l'affectation du stock" },
   { en: "Restore Cancelled", ar: "استعادة الملغى", fr: "Restaurer les éléments annulés" },
-  { en: "Create Proforma", ar: "إنشاء فاتورة أولية", fr: "Créer un proforma" },
+  { en: "Create Proforma", ar: "إنشاء بروفرما", fr: "Créer une proforma" },
   // Shared navigation and modules
   { en: "Dashboard", ar: "لوحة التحكم", fr: "Tableau de bord" },
   { en: "Overview", ar: "نظرة عامة", fr: "Aperçu" },
@@ -114,7 +114,7 @@ export const sharedInterfaceTranslations: SharedEntry[] = [
   { en: "Offloading", ar: "التفريغ", fr: "Déchargement" },
   { en: "Loading", ar: "التحميل", fr: "Chargement" },
   { en: "Customer Orders", ar: "طلبات العملاء", fr: "Commandes clients" },
-  { en: "Customer Proformas", ar: "الفواتير الأولية للعملاء", fr: "Proformas clients" },
+  { en: "Customer Proformas", ar: "البروفرما للعملاء", fr: "Proformas clients" },
   { en: "Sheets & Sacks", ar: "الأغطية والأكياس", fr: "Feuilles et sacs" },
   { en: "Workers", ar: "العمال", fr: "Ouvriers" },
   { en: "Payroll", ar: "الرواتب", fr: "Paie" },

@@ -21,6 +21,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import type { LoadedItem, LoadedItemDraft } from "./types";
 import { LoadedItemDisplayCells, LoadedItemEditCells } from "./LoadedItemRows";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { containerverificationCatalog } from "@/i18n/catalog/containerverification";
 
 const EMPTY_DRAFT: LoadedItemDraft = {
   barcode: "",
@@ -57,6 +59,7 @@ export function LoadedItemsCard({
   onUpdate: (id: number, draft: LoadedItemDraft) => Promise<unknown>;
   onDelete: (id: number) => void;
 }) {
+  const { t, tNode } = useModuleTranslation(containerverificationCatalog);
   const [addingItem, setAddingItem] = useState(false);
   const [newItem, setNewItem] = useState<LoadedItemDraft>(EMPTY_DRAFT);
   const [editingItemId, setEditingItemId] = useState<number | null>(null);
@@ -91,7 +94,7 @@ export function LoadedItemsCard({
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
-        <CardTitle className="text-sm">Loaded Items ({items.length})</CardTitle>
+        <CardTitle className="text-sm">{tNode("containerverification.loadedItems", { count: items.length })}</CardTitle>
         <div className="flex items-center gap-2">
           {items.length === 0 && (
             <Button
@@ -102,32 +105,23 @@ export function LoadedItemsCard({
               data-testid="button-load-from-pos"
             >
               <RefreshCw className={`me-1 h-3 w-3 ${autoPopulatePending ? "animate-spin" : ""}`} />
-              Load from POs
+              {t("containerverification.loadPos")}
             </Button>
           )}
           <Button variant="outline" size="sm" onClick={onImportClick} data-testid="button-import-loaded">
             <Upload className="me-1 h-3 w-3" />
-            Import
+            {t("containerverification.import")}
           </Button>
           <Button size="sm" onClick={() => setAddingItem(true)} data-testid="button-add-loaded">
             <Plus className="me-1 h-3 w-3" />
-            Add
+            {t("containerverification.add")}
           </Button>
         </div>
       </CardHeader>
       <CardContent>
         <div className="max-h-80 overflow-y-auto">
           <Table mobileLayout="cards">
-            <TableHeader className="sticky top-0 z-30 bg-background">
-              <TableRow>
-                <TableHead>Barcode</TableHead>
-                <TableHead>Item</TableHead>
-                <TableHead className="text-end">Qty</TableHead>
-                <TableHead className="text-end">Wt/Bale</TableHead>
-                <TableHead className="text-end">Price/Bale</TableHead>
-                <ActionsHead className="w-16" />
-              </TableRow>
-            </TableHeader>
+            <BarcodeTableHeader />
             <TableBody>
               {addingItem && (
                 <TableRow>
@@ -161,7 +155,7 @@ export function LoadedItemsCard({
               {items.length === 0 && !addingItem && (
                 <TableRow>
                   <TableCell colSpan={6} className="text-center text-muted-foreground text-sm py-6">
-                    No loaded items. Add manually or import from Excel.
+                    {t("containerverification.noLoadedItemsAdd")}
                   </TableCell>
                 </TableRow>
               )}
@@ -170,5 +164,21 @@ export function LoadedItemsCard({
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+function BarcodeTableHeader() {
+  const { t } = useModuleTranslation(containerverificationCatalog);
+  return (
+    <TableHeader className="sticky top-0 z-30 bg-background">
+      <TableRow>
+        <TableHead>{t("containerverification.barcode")}</TableHead>
+        <TableHead>{t("containerverification.item")}</TableHead>
+        <TableHead className="text-end">{t("containerverification.qty")}</TableHead>
+        <TableHead className="text-end">Wt/Bale</TableHead>
+        <TableHead className="text-end">Price/Bale</TableHead>
+        <ActionsHead className="w-16" />
+      </TableRow>
+    </TableHeader>
   );
 }

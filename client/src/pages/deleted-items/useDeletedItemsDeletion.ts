@@ -6,6 +6,8 @@ import type { RequestDelegate } from "@/lib/factoryApiHelpers";
 import type { useToast } from "@/hooks/use-toast";
 import type { ClientErrorLike } from "@/lib/clientError";
 import type { DeletedItem } from "./useDeletedItemsStateModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { deletedItemsCatalog } from "@/i18n/catalog/deleted-items";
 
 export function usePermanentDeleteMutation(
   modeApiRequest: RequestDelegate,
@@ -14,6 +16,7 @@ export function usePermanentDeleteMutation(
     React.SetStateAction<{ open: boolean; action: "restore" | "delete"; item: DeletedItem | null }>
   >
 ) {
+  const { t } = useModuleTranslation(deletedItemsCatalog);
   return useMutation({
     mutationFn: async ({ type, id }: { type: string; id: number }) => {
       return modeApiRequest("DELETE", `${API.deletedItems.root.path}/${type}/${id}/permanent`);
@@ -21,8 +24,8 @@ export function usePermanentDeleteMutation(
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [API.deletedItems.root.path] });
       toast({
-        title: "Permanently Deleted",
-        description: "The item has been permanently removed.",
+        title: t("deleted-items.permanentlyDeleted"),
+        description: t("deleted-items.itemPermanently"),
         variant: "destructive",
       });
       setConfirmDialog({ open: false, action: "delete", item: null });
@@ -30,8 +33,8 @@ export function usePermanentDeleteMutation(
     onError: (error: ClientErrorLike) => {
       if (error?._handledGlobally) return;
       toast({
-        title: "Delete failed",
-        description: error.message || "Failed to permanently delete item",
+        title: t("deleted-items.deleteFailed"),
+        description: error.message || t("deleted-items.failedPermanently"),
         variant: "destructive",
       });
     },
@@ -43,6 +46,7 @@ export function useBulkDeleteMutation(
   toast: ReturnType<typeof useToast>["toast"],
   onDeleted: () => void
 ) {
+  const { t } = useModuleTranslation(deletedItemsCatalog);
   return useMutation({
     mutationFn: async (itemsToDelete: { type: string; id: number }[]) => {
       await Promise.all(
@@ -55,8 +59,8 @@ export function useBulkDeleteMutation(
       void queryClient.invalidateQueries({ queryKey: [API.deletedItems.root.path] });
       onDeleted();
       toast({
-        title: "Permanently Deleted",
-        description: "All selected items have been permanently removed.",
+        title: t("deleted-items.permanentlyDeleted"),
+        description: t("deleted-items.allSelectedItems"),
         variant: "destructive",
       });
     },
@@ -65,8 +69,8 @@ export function useBulkDeleteMutation(
       void queryClient.invalidateQueries({ queryKey: [API.deletedItems.root.path] });
       if (error?._handledGlobally) return;
       toast({
-        title: "Delete failed",
-        description: error.message || "Failed to delete some items",
+        title: t("deleted-items.deleteFailed"),
+        description: error.message || t("deleted-items.failedDeleteSome"),
         variant: "destructive",
       });
     },

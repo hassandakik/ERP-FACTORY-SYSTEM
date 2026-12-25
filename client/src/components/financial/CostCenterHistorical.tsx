@@ -8,10 +8,13 @@ import { useCostCenterHistoricalState } from "./useCostCenterHistoricalState";
 import { CostCenterHistoricalReconciliation, CostCenterHistoricalPanels } from "./CostCenterHistoricalPanels";
 import { CostCenterHistoricalContent } from "./CostCenterHistoricalContent";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { financialCatalog } from "@/i18n/catalog/financial";
 /** Rows drawn in the preview table; totals and Apply always cover the whole batch. */
 const PREVIEW_ROWS_SHOWN = 500;
 
 export function CostCenterHistorical(props: { baseUrl: string; centers: CostCenter[] }) {
+  const { t, tNode } = useModuleTranslation(financialCatalog);
   const {
     accounts,
     applied,
@@ -53,16 +56,7 @@ export function CostCenterHistorical(props: { baseUrl: string; centers: CostCent
   } = useCostCenterHistoricalState(props);
   return (
     <Card data-testid="cost-center-historical">
-      <CardHeader className="space-y-2">
-        <CardTitle className="flex gap-2 items-center text-base">
-          <History className="w-4 h-4" /> Historical Assignment & Reconciliation
-        </CardTitle>
-        <p className="text-xs text-muted-foreground">
-          Prior expense transactions remain Unallocated until you manually approve a specific historical batch. Existing
-          manual or automatic assignments are never overwritten. Preview does not touch accounting; Apply creates
-          analytical cost-center tags only.
-        </p>
-      </CardHeader>
+      <HistoricalAssignmentCardHeader />
       <CardContent className="space-y-4">
         <CostCenterHistoricalContent
           accounts={accounts}
@@ -104,26 +98,29 @@ export function CostCenterHistorical(props: { baseUrl: string; centers: CostCent
         {preview && (
           <div className="rounded-md border p-3 space-y-3">
             <div className="flex flex-wrap justify-between gap-2 items-center">
-              <h3 className="font-semibold text-sm">Dry Run — {preview.candidateCount} Sources</h3>
-              <Badge variant="secondary">No allocations written</Badge>
+              <h3 className="font-semibold text-sm">
+                {tNode("financial.dryRunSources", { candidateCount: preview.candidateCount })}
+              </h3>
+              <Badge variant="secondary">{t("financial.noAllocationsWritten")}</Badge>
             </div>
             <p className="text-sm">
-              Historical source USD {formatFixed(preview.sourceUsdTotal)}; planned allocation USD{" "}
-              {formatFixed(preview.allocatedUsdTotal)}. Native currencies are preserved individually by source.
+              {tNode("financial.historicalSourceUsd", {
+                sourceUsdTotal: formatFixed(preview.sourceUsdTotal),
+                allocatedUsdTotal: formatFixed(preview.allocatedUsdTotal),
+              })}
             </p>
             <p className="text-xs text-muted-foreground">
-              Preview expires after {preview.expiresInMinutes} minutes. Source changes invalidate it immediately. Apply
-              is all-or-nothing.
+              {tNode("financial.previewExpiresAfter", { expiresInMinutes: preview.expiresInMinutes })}
             </p>
             <div className="max-h-64 overflow-auto rounded border">
               <MobileCardsTable className="text-xs w-full min-w-[560px]">
                 <thead className="bg-muted/40 sticky top-0">
                   <tr>
-                    <th className="text-start p-2">Date / Source</th>
-                    <th className="text-start p-2">Account</th>
-                    <th className="text-end p-2">Original value</th>
-                    <th className="text-end p-2">Book USD</th>
-                    <th className="text-end p-2">Allocation USD</th>
+                    <th className="text-start p-2">{t("financial.dateSource")}</th>
+                    <th className="text-start p-2">{t("financial.account")}</th>
+                    <th className="text-end p-2">{t("financial.originalValue")}</th>
+                    <th className="text-end p-2">{t("financial.bookUsd")}</th>
+                    <th className="text-end p-2">{t("financial.allocationUsd")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -148,25 +145,23 @@ export function CostCenterHistorical(props: { baseUrl: string; centers: CostCent
             </div>
             {preview.rows.length > PREVIEW_ROWS_SHOWN && (
               <p className="text-xs text-muted-foreground">
-                Showing the first {PREVIEW_ROWS_SHOWN} of {preview.candidateCount} entries; totals and Apply cover all
-                of them.
+                {tNode("financial.showingFirstEntries", { PREVIEW_ROWS_SHOWN, candidateCount: preview.candidateCount })}
               </p>
             )}
             <div className="rounded-md border border-destructive/30 p-3 space-y-2">
               <p className="text-sm flex gap-2 items-center font-semibold">
                 <AlertTriangle className="h-4 w-4" />
-                Confirm historical assignment
+                {t("financial.confirmHistorical")}
               </p>
               <p className="text-xs text-muted-foreground">
-                This writes analytical allocation records for all {preview.candidateCount} sources. It cannot alter
-                posted vouchers. Existing assignments are never overwritten.
+                {tNode("financial.writesAnalytical", { candidateCount: preview.candidateCount })}
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button
                   disabled={!canApplyBatch(samePreview, canWrite, preview.candidateCount)}
                   onClick={() => applyWrite.mutate()}
                 >
-                  {applyWrite.isPending ? "Applying…" : "Confirm and apply batch"}
+                  {applyWrite.isPending ? t("financial.applying") : t("financial.confirmApplyBatch")}
                 </Button>
                 <Button
                   variant="outline"
@@ -174,7 +169,7 @@ export function CostCenterHistorical(props: { baseUrl: string; centers: CostCent
                     setPreview(null);
                   }}
                 >
-                  Discard Preview
+                  {t("financial.discardPreview")}
                 </Button>
               </div>
             </div>
@@ -182,8 +177,10 @@ export function CostCenterHistorical(props: { baseUrl: string; centers: CostCent
         )}
         {applied && (
           <p role="status" className="text-sm font-medium">
-            Applied {applied.sourceCount} historical source allocations, USD {formatFixed(applied.allocatedUsdTotal)}.
-            No vouchers or accounting balances were changed.
+            {tNode("financial.appliedHistorical", {
+              sourceCount: applied.sourceCount,
+              allocatedUsdTotal: formatFixed(applied.allocatedUsdTotal),
+            })}
           </p>
         )}
         <div className="space-y-2 border-t pt-3">
@@ -195,7 +192,9 @@ export function CostCenterHistorical(props: { baseUrl: string; centers: CostCent
               void refreshHistory();
             }}
           >
-            {showBatchHistory ? "Hide" : "Show"} Recent Historical Batches
+            {tNode("financial.recentHistorical", {
+              value: showBatchHistory ? t("financial.hide") : t("financial.show"),
+            })}
           </Button>
           {showBatchHistory && (
             <div className="space-y-1">
@@ -203,30 +202,45 @@ export function CostCenterHistorical(props: { baseUrl: string; centers: CostCent
                 <div key={row.id} className="border-b text-sm py-2 flex flex-wrap justify-between gap-2">
                   <div>
                     <span className="font-medium">
-                      {row.sourceKind === "VOUCHER_ENTRY" ? "Vouchers" : "Factory Daybook"}
+                      {row.sourceKind === "VOUCHER_ENTRY" ? t("financial.vouchers") : t("financial.factoryDaybook")}
                     </span>
                     <p className="text-xs text-muted-foreground">
-                      {row.request.fromDate} – {row.request.toDate}
-                      {" · "}
-                      {row.candidateCount} sources · USD {formatFixed(row.sourceUsdTotal)}
+                      {tNode("financial.sourcesUsd", {
+                        fromDate: row.request.fromDate,
+                        toDate: row.request.toDate,
+                        candidateCount: row.candidateCount,
+                        sourceUsdTotal: formatFixed(row.sourceUsdTotal),
+                      })}
                     </p>
                     <p className="text-xs text-muted-foreground">{row.request.reason}</p>
                   </div>
                   <Badge variant="secondary">
                     {row.status === "PREVIEW" && new Date(row.expiresAt).getTime() < Date.now()
-                      ? "EXPIRED"
+                      ? t("financial.expired")
                       : row.status}
                   </Badge>
                 </div>
               ))}
               {history?.batches.length === 0 && (
-                <p className="text-xs text-muted-foreground">No historical batches saved.</p>
+                <p className="text-xs text-muted-foreground">{t("financial.noHistoricalBatches")}</p>
               )}
             </div>
           )}
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+function HistoricalAssignmentCardHeader() {
+  const { t } = useModuleTranslation(financialCatalog);
+  return (
+    <CardHeader className="space-y-2">
+      <CardTitle className="flex gap-2 items-center text-base">
+        <History className="w-4 h-4" /> {t("financial.historicalAssignment")}
+      </CardTitle>
+      <p className="text-xs text-muted-foreground">{t("financial.priorExpense")}</p>
+    </CardHeader>
   );
 }
 

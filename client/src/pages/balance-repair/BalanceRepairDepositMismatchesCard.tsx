@@ -6,50 +6,46 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ShieldCheck } from "lucide-react";
 import { IssueBadge, ModuleBadge } from "./useBalanceRepairState";
 import type { useBalanceRepairState } from "./useBalanceRepairState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { balanceRepairCatalog } from "@/i18n/catalog/balance-repair";
 
 export function BalanceRepairDepositMismatchesCard({
   scan,
 }: {
   scan: NonNullable<ReturnType<typeof useBalanceRepairState>["scan"]>;
 }) {
+  const { t, tNode } = useModuleTranslation(balanceRepairCatalog);
   return (
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <ShieldCheck className="h-5 w-5" />
-          Guarantee / Deposit Mismatches
+          {t("balance-repair.guaranteeDeposit")}
           <Badge variant="destructive" className="ms-1">
             {scan.depositFlagMismatches.length}
           </Badge>
         </CardTitle>
         <CardDescription className="space-y-1">
-          <span className="block">Three types of issues are detected:</span>
-          <span className="block text-warning-soft-foreground font-medium">
-            No ledger entry — guarantee shows green in the UI but no accounting voucher exists (posted without a cash
-            account). Fix resets the flag so you can re-post it properly with a cash account.
-          </span>
+          <span className="block">{t("balance-repair.threeTypesIssues")}</span>
+          <span className="block text-warning-soft-foreground font-medium">{t("balance-repair.noLedgerEntry")}</span>
           {/* prettier-ignore */}
           <span className="block">
-            Flag not set — a GUAR voucher exists in the ledger but the contract flag is still false. Fix sets the
-            flag.
+            {t("balance-repair.flagNotSetGuar")}
           </span>
-          <span className="block">
-            Amount mismatch — flag and voucher both exist but the recorded amount on the contract differs from the
-            actual voucher. Fix syncs the contract to match the voucher.
-          </span>
+          <span className="block">{t("balance-repair.amountMismatchFlag")}</span>
         </CardDescription>
       </CardHeader>
       <CardContent>
         <Table mobileLayout="cards">
           <TableHeader>
             <TableRow>
-              <TableHead>Module</TableHead>
-              <TableHead>Tenant</TableHead>
-              <TableHead>Unit</TableHead>
-              <TableHead>Issue</TableHead>
-              <TableHead className="text-end">Contract Amount</TableHead>
-              <TableHead className="text-end">Voucher Amount</TableHead>
-              <TableHead className="text-end">Fix Action</TableHead>
+              <TableHead>{t("balance-repair.module")}</TableHead>
+              <TableHead>{t("balance-repair.tenant")}</TableHead>
+              <TableHead>{t("balance-repair.unit")}</TableHead>
+              <TableHead>{t("balance-repair.issue")}</TableHead>
+              <TableHead className="text-end">{t("balance-repair.contractAmount")}</TableHead>
+              <TableHead className="text-end">{t("balance-repair.voucherAmount")}</TableHead>
+              <TableHead className="text-end">{t("balance-repair.fixAction")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -68,7 +64,7 @@ export function BalanceRepairDepositMismatchesCard({
                   {d.issue === "AMOUNT_MISMATCH" ? (
                     formatFixed(d.voucherAmount ?? 0)
                   ) : d.issue === "STALE_FLAG" ? (
-                    <span className="text-destructive">None</span>
+                    <span className="text-destructive">{t("balance-repair.none")}</span>
                   ) : (
                     formatFixed(d.guaranteeAmount)
                   )}
@@ -76,15 +72,18 @@ export function BalanceRepairDepositMismatchesCard({
                 <TableCell className="text-end text-sm text-muted-foreground">
                   {d.issue === "STALE_FLAG" && (
                     <span className="text-warning-soft-foreground font-medium">
-                      Reset to Unposted — re-post required
+                      {t("balance-repair.resetUnpostedRePost")}
                     </span>
                   )}
                   {d.issue === "MISSING_FLAG" && (
-                    <span className="text-success-soft-foreground">Set flag to Posted</span>
+                    <span className="text-success-soft-foreground">{t("balance-repair.setFlagPosted")}</span>
                   )}
                   {d.issue === "AMOUNT_MISMATCH" && (
                     <span>
-                      Sync: {formatFixed(d.guaranteeAmount)} → {formatFixed(d.voucherAmount ?? 0)}
+                      {tNode("balance-repair.sync", {
+                        guaranteeAmount: formatFixed(d.guaranteeAmount),
+                        voucherAmount: formatFixed(d.voucherAmount ?? 0),
+                      })}
                     </span>
                   )}
                 </TableCell>

@@ -20,8 +20,11 @@ import { ContainerSpView } from "../containers/ContainerSpView";
 import { getContainerTotalCost } from "../containers/containerTotalCost";
 import { voidAsync } from "@/lib/voidAsync";
 import { containerListFields } from "./containerListColumns";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { containersCatalog } from "@/i18n/catalog/containers";
 
 export default function Containers() {
+  const { t, tNode } = useModuleTranslation(containersCatalog);
   const { formatDisplayDate, selectedCompany, formatAmount, setLocation, isProperties, isSupplierPartner } =
     useContainerPageContext();
 
@@ -80,8 +83,8 @@ export default function Containers() {
   );
   const containerErrorState = loadError && (
     <ErrorState
-      title="Cannot load containers for the selected company"
-      description={hasLoadedSources ? "Showing the last loaded containers." : loadError.message}
+      title={t("containers.cannotLoadContainers")}
+      description={hasLoadedSources ? t("containers.showingLastLoaded") : loadError.message}
       actionLabel="Retry loading containers"
       onAction={() => {
         if (containersError) void refetchContainers();
@@ -111,7 +114,7 @@ export default function Containers() {
 
   const renderActiveContainersTable = () =>
     isLoading ? (
-      <LoadingState title="Loading containers…" />
+      <LoadingState title={t("containers.loadingContainers")} />
     ) : (
       hasLoadedSources &&
       (!loadError || containers.length > 0) && (
@@ -148,7 +151,7 @@ export default function Containers() {
   return (
     <div className="space-y-4 sm:space-y-6">
       <PageHeader
-        title={isProperties ? "Containers" : "Container Tracking"}
+        title={isProperties ? t("containers.containers") : t("containers.containerTracking")}
         subtitle="Track containers and manage offloading"
       >
         <ContainerToolbar
@@ -170,7 +173,7 @@ export default function Containers() {
             <span className="text-sm font-semibold" data-testid="text-total-containers">
               {allContainers.length.toLocaleString()}
             </span>
-            <span className="text-xs text-muted-foreground">Containers</span>
+            <span className="text-xs text-muted-foreground">{t("containers.containers")}</span>
           </div>
           {(() => {
             const otwCount = allContainers.filter((c) => c.status === "OTW").length;
@@ -189,14 +192,14 @@ export default function Containers() {
                   <div className="flex items-center gap-2 bg-warning-soft rounded-lg px-3 py-2">
                     <MapPin className="h-4 w-4 text-warning-soft-foreground" />
                     <span className="text-sm font-semibold text-warning-soft-foreground">{arrivedCount}</span>
-                    <span className="text-xs text-muted-foreground">Arrived</span>
+                    <span className="text-xs text-muted-foreground">{t("containers.arrived")}</span>
                   </div>
                 )}
                 {offloadedCount > 0 && (
                   <div className="flex items-center gap-2 bg-success-soft rounded-lg px-3 py-2">
                     <Check className="h-4 w-4 text-success-soft-foreground" />
                     <span className="text-sm font-semibold text-success-soft-foreground">{offloadedCount}</span>
-                    <span className="text-xs text-muted-foreground">Offloaded</span>
+                    <span className="text-xs text-muted-foreground">{t("containers.offloaded")}</span>
                   </div>
                 )}
               </>
@@ -207,7 +210,7 @@ export default function Containers() {
               <span className="text-sm font-semibold font-mono text-primary" data-testid="text-total-amount">
                 {formatAmount(containers.reduce((sum, c) => sum + getContainerTotalCost(c), 0))}
               </span>
-              <span className="text-xs text-muted-foreground">total container cost (incl. offloading)</span>
+              <span className="text-xs text-muted-foreground">{t("containers.totalContainerCost")}</span>
             </div>
           )}
         </div>
@@ -229,7 +232,7 @@ export default function Containers() {
       />
 
       {columnRulesReady && (
-        <div className="space-y-1" aria-label="Container list column filters">
+        <div className="space-y-1" aria-label={t("containers.containerListColumn")}>
           <div className="hidden flex-wrap gap-1 sm:flex">
             {containerListFields.map((field) => listHeaders.render(field, "desktop"))}
           </div>
@@ -239,11 +242,10 @@ export default function Containers() {
           {listHeaders.active && (
             <div className="flex flex-wrap items-center gap-2">
               <span className="ms-1 text-xs text-muted-foreground">
-                Showing {displayedContainers.length} of {containers.length} toolbar-matched containers. Summary cards
-                retain their original scope.
+                {tNode("containers.showingToolbar", { count: displayedContainers.length, count2: containers.length })}
               </span>
               <button type="button" className="text-xs underline" onClick={listHeaders.clear}>
-                Clear column filters
+                {t("containers.clearColumnFilters")}
               </button>
             </div>
           )}

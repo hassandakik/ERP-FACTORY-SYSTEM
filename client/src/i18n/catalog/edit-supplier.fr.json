@@ -1,0 +1,21 @@
+{
+  "edit-supplier.acmeCorporation": "Acme Corporation",
+  "edit-supplier.active": "Actif",
+  "edit-supplier.cancel": "Annuler",
+  "edit-supplier.code": "Code *",
+  "edit-supplier.editSupplier": "Modifier le fournisseur",
+  "edit-supplier.failedUpdateSupplier": "Échec de la mise à jour du fournisseur",
+  "edit-supplier.legalName": "Raison sociale *",
+  "edit-supplier.linkedStockGroup": "Groupe de stock lié",
+  "edit-supplier.noStockGroupLinked": "Aucun groupe de stock lié",
+  "edit-supplier.openingBalance": "Solde d’ouverture",
+  "edit-supplier.save": "Enregistrer",
+  "edit-supplier.saving": "Enregistrement...",
+  "edit-supplier.sup001": "SUP-001",
+  "edit-supplier.supplierDetails": "Détails du fournisseur",
+  "edit-supplier.supplierNotFound": "Fournisseur introuvable",
+  "edit-supplier.supplierUpdated": "Supplier \"{legalName}\" mis(e) à jour avec succès",
+  "edit-supplier.updateFailed": "Échec de la mise à jour",
+  "edit-supplier.updateSupplier": "Modifiez les informations du fournisseur ci-dessous",
+  "edit-supplier.updated": "Mis à jour"
+}

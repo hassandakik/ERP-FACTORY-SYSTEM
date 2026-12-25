@@ -1,3 +1,4 @@
+import { errorToast } from "@/lib/errorToast";
 // Extracted from ./useAccountsLegacyModel.ts: account, bank and WhatsApp-rule dialog state and mutations.
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation } from "@tanstack/react-query";
@@ -8,6 +9,7 @@ import { updateLedgerAccountSchema } from "@shared/schema";
 import type { UpdateLedgerAccount } from "@shared/schema";
 import { useAccountsLegacyDialogsState } from "./useAccountsLegacyDialogsState";
 import { API } from "@/lib/api/endpoints";
+import { accountsText as t } from "@/i18n/catalog/accounts";
 
 export function useAccountsLegacyDialogsModel() {
   const dialogsState = useAccountsLegacyDialogsState();
@@ -74,7 +76,7 @@ export function useAccountsLegacyDialogsModel() {
       return res.json();
     },
     onSuccess: () => {
-      toast({ title: "Account deleted" });
+      toast({ title: t("accounts.accountDeleted") });
       setEditDialogOpen(false);
       setAlterSelectedAccount(null);
       editForm.reset();
@@ -83,7 +85,7 @@ export function useAccountsLegacyDialogsModel() {
       void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
     },
     onError: (err: ClientErrorLike) => {
-      toast({ title: "Cannot delete", description: err?.message ?? "Unknown error", variant: "destructive" });
+      toast(errorToast(t("accounts.cannotDelete"), err?.message ?? t("accounts.unknownError")));
     },
   });
 
@@ -103,12 +105,12 @@ export function useAccountsLegacyDialogsModel() {
       return apiRequest("PUT", `/api/ledger-accounts/${id}`, rest);
     },
     onSuccess: () => {
-      toast({ title: "Account updated successfully" });
+      toast({ title: t("accounts.accountUpdated") });
       void queryClient.invalidateQueries({ queryKey: [accountsListUrl] });
       void queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts/parent-groups", selectedCompany?.id] });
     },
     onError: (err: ClientErrorLike) => {
-      toast({ title: "Update failed", description: err?.message ?? "Unknown error", variant: "destructive" });
+      toast(errorToast(t("accounts.updateFailed"), err?.message ?? t("accounts.unknownError")));
     },
   });
 

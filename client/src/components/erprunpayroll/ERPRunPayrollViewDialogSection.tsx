@@ -17,6 +17,8 @@ import {
 } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useERPRunPayrollViewState } from "./ERPRunPayrollViewSection";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 type PayDialogState = ReturnType<typeof useERPRunPayrollViewState>;
 type PayDialogRun = NonNullable<PayDialogState["payDialogRun"]>;
@@ -68,15 +70,16 @@ function PayRunWorkerBreakdown({
   formatAmount: PayDialogState["formatAmount"];
   formatTransactionAmount: ReturnType<typeof useCurrencyContext>["formatTransactionAmount"];
 }) {
+  const { t } = useModuleTranslation(payrollCatalog);
   return (
     <div className="border rounded-md overflow-hidden max-h-56 overflow-y-auto">
       <Table mobileLayout="cards">
         <TableHeader>
           <TableRow>
             <TableHead className="text-xs">{uiLabel("worker")}</TableHead>
-            <TableHead className="text-end text-xs">Base</TableHead>
+            <TableHead className="text-end text-xs">{t("payroll.base")}</TableHead>
             <TableHead className="text-end text-xs">{uiLabel("advanceDeduction")}</TableHead>
-            <TableHead className="text-end text-xs">Payroll Deduction</TableHead>
+            <TableHead className="text-end text-xs">{t("payroll.payrollDeduction")}</TableHead>
             <TableHead className="text-end text-xs">{uiLabel("netPay")}</TableHead>
           </TableRow>
         </TableHeader>
@@ -134,6 +137,7 @@ export function ERPRunPayrollViewDialogSection({
   | "setPayAccountId"
   | "setPayDialogRun"
 >) {
+  const { t, tNode } = useModuleTranslation(payrollCatalog);
   const fx = usePayrollPaymentCurrency(payDialogRun?.date, !!payDialogRun);
   const { formatTransactionAmount } = useCurrencyContext();
   const { nativeRate, nativeInput, staleNativeRate, nativeTotal } = payDialogNativeState(payDialogRun, fx);
@@ -146,16 +150,19 @@ export function ERPRunPayrollViewDialogSection({
     >
       <DialogContent className="max-w-lg" data-testid="dialog-pay-run">
         <DialogHeader>
-          <DialogTitle>Pay Payroll Draft</DialogTitle>
+          <DialogTitle>{t("payroll.payPayrollDraft")}</DialogTitle>
           <DialogDescription>
-            This will create ledger entries and mark the payroll as paid. Net total:{" "}
-            <strong>
-              {payDialogRun
-                ? nativeTotal != null
-                  ? formatTransactionAmount(nativeTotal, "ZMW")
-                  : formatTransactionAmount(payDialogRun.totalNet, "USD")
-                : ""}
-            </strong>
+            {tNode("payroll.createLedgerEntries", {
+              value: (
+                <strong>
+                  {payDialogRun
+                    ? nativeTotal != null
+                      ? formatTransactionAmount(nativeTotal, "ZMW")
+                      : formatTransactionAmount(payDialogRun.totalNet, "USD")
+                    : ""}
+                </strong>
+              ),
+            })}
           </DialogDescription>
         </DialogHeader>
 
@@ -183,18 +190,14 @@ export function ERPRunPayrollViewDialogSection({
               amount={nativeTotal ?? payDialogRun.totalNet}
               input={nativeInput ? "native" : "usd"}
             />
-            {staleNativeRate && (
-              <p className="text-sm text-destructive">
-                The approved rate changed or is unavailable. Regenerate this draft before paying.
-              </p>
-            )}
+            {staleNativeRate && <p className="text-sm text-destructive">{t("payroll.approvedRateChanged")}</p>}
             <div className="space-y-2">
-              <Label>Payment Account (Cash)</Label>
+              <Label>{t("payroll.paymentAccountCash")}</Label>
               <UnifiedAccountPicker
                 options={cashAccounts.map((a) => ({ value: String(a.id), name: a.name }))}
                 value={payAccountId}
                 onChange={setPayAccountId}
-                placeholder={"Select cash account"}
+                placeholder={t("payroll.selectCashAccount")}
                 testId={"select-pay-account"}
               />
             </div>
@@ -223,12 +226,12 @@ export function ERPRunPayrollViewDialogSection({
             {payRunMutation.isPending ? (
               <>
                 <Loader2 className="h-4 w-4 me-2 animate-spin" />
-                Processing...
+                {t("payroll.processing")}
               </>
             ) : (
               <>
                 <DollarSign className="h-4 w-4 me-2" />
-                Confirm Payment
+                {t("payroll.confirmPayment")}
               </>
             )}
           </Button>

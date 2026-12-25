@@ -8,8 +8,11 @@ import { AlertTriangle, Trash2, Shield, Undo2 } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { useCompanyDataResetState } from "./useCompanyDataResetState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { companyDataResetCatalog } from "@/i18n/catalog/company-data-reset";
 
 export default function CompanyDataReset() {
+  const { t, tNode } = useModuleTranslation(companyDataResetCatalog);
   const {
     selectedCompanyId,
     setSelectedCompanyId,
@@ -42,7 +45,7 @@ export default function CompanyDataReset() {
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
       <PageHeader
-        title="Company Data Reset"
+        title={t("company-data-reset.companyDataReset")}
         subtitle="Clear vouchers and opening balances for selected accounts. Supplier balances are preserved."
       />
 
@@ -50,24 +53,20 @@ export default function CompanyDataReset() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-destructive">
             <AlertTriangle className="h-5 w-5" />
-            Warning: Destructive Action
+            {t("company-data-reset.warningDestructive")}
           </CardTitle>
           <CardDescription>
-            This will delete ALL vouchers (including offloaded containers) and clear opening balances for selected
-            accounts.
-            <strong className="text-foreground">
-              {" "}
-              Only OTW (On The Way) container Purchase vouchers will be preserved.
-            </strong>{" "}
-            Supplier balances are also preserved.
+            {tNode("company-data-reset.deleteAllVouchersIncluding", {
+              value: <strong className="text-foreground"> {t("company-data-reset.onlyOtwWayContainer")}</strong>,
+            })}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="space-y-2">
-            <label className="text-sm font-medium">Select Company</label>
+            <label className="text-sm font-medium">{t("company-data-reset.selectCompany")}</label>
             <Select value={selectedCompanyId} onValueChange={setSelectedCompanyId}>
               <SelectTrigger data-testid="select-company">
-                <SelectValue placeholder="Choose a company..." />
+                <SelectValue placeholder={t("company-data-reset.chooseCompany")} />
               </SelectTrigger>
               <SelectContent>
                 {companies.map((company) => (
@@ -83,13 +82,13 @@ export default function CompanyDataReset() {
             <>
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <label className="text-sm font-medium">Select Accounts to Clear</label>
+                  <label className="text-sm font-medium">{t("company-data-reset.selectAccountsClear")}</label>
                   <div className="flex gap-2">
                     <Button variant="outline" size="sm" onClick={selectAll}>
-                      Select All
+                      {t("company-data-reset.selectAll")}
                     </Button>
                     <Button variant="outline" size="sm" onClick={clearSelection}>
-                      Clear
+                      {t("company-data-reset.clear")}
                     </Button>
                   </div>
                 </div>
@@ -102,17 +101,15 @@ export default function CompanyDataReset() {
                       <div className="flex items-center gap-2 mb-2">
                         <Shield className="h-4 w-4 text-success-soft-foreground" />
                         <span className="text-sm font-medium text-success-soft-foreground">
-                          Protected: Supplier Balances
+                          {t("company-data-reset.protectedSupplier")}
                         </span>
                       </div>
-                      <p className="text-xs text-success-soft-foreground">
-                        Supplier balances are stored separately and will NOT be affected by this reset.
-                      </p>
+                      <p className="text-xs text-success-soft-foreground">{t("company-data-reset.supplierBalances")}</p>
                     </div>
 
                     <div className="border rounded-md max-h-96 overflow-y-auto">
                       {allLedgerAccounts.length === 0 ? (
-                        <p className="p-4 text-sm text-muted-foreground">No accounts found</p>
+                        <p className="p-4 text-sm text-muted-foreground">{t("company-data-reset.noAccountsFound")}</p>
                       ) : (
                         <div className="divide-y">
                           {allLedgerAccounts.map((account) => (
@@ -133,7 +130,10 @@ export default function CompanyDataReset() {
                                   </Badge>
                                   {account.openingBalance && parseFloat(account.openingBalance) !== 0 && (
                                     <Badge variant="secondary" className="text-xs">
-                                      Opening: {account.openingBalanceSide} {account.openingBalance}
+                                      {tNode("company-data-reset.opening", {
+                                        openingBalanceSide: account.openingBalanceSide,
+                                        openingBalance: account.openingBalance,
+                                      })}
                                     </Badge>
                                   )}
                                 </div>
@@ -154,15 +154,15 @@ export default function CompanyDataReset() {
                   data-testid="checkbox-stock-opening"
                 />
                 <div>
-                  <label className="text-sm font-medium">Clear Stock Item Opening Balances</label>
-                  <p className="text-xs text-muted-foreground">
-                    Reset openingQty, openingRate, openingValue for all stock items in this company
-                  </p>
+                  <label className="text-sm font-medium">{t("company-data-reset.clearStockItem")}</label>
+                  <p className="text-xs text-muted-foreground">{t("company-data-reset.resetOpeningqty")}</p>
                 </div>
               </div>
 
               <div className="flex items-center justify-between pt-4 border-t">
-                <div className="text-sm text-muted-foreground">{selectedAccountIds.length} account(s) selected</div>
+                <div className="text-sm text-muted-foreground">
+                  {tNode("company-data-reset.accountSSelected", { count: selectedAccountIds.length })}
+                </div>
                 <div className="flex gap-2">
                   <Button
                     variant="outline"
@@ -171,7 +171,7 @@ export default function CompanyDataReset() {
                     data-testid="button-undo"
                   >
                     <Undo2 className="h-4 w-4 me-2" />
-                    {undoMutation.isPending ? "Restoring..." : "Undo Last Reset"}
+                    {undoMutation.isPending ? t("company-data-reset.restoring") : t("company-data-reset.undoLastReset")}
                   </Button>
                   <Button
                     variant="destructive"
@@ -182,7 +182,9 @@ export default function CompanyDataReset() {
                     data-testid="button-reset"
                   >
                     <Trash2 className="h-4 w-4 me-2" />
-                    {resetMutation.isPending ? "Resetting..." : "Reset Selected Data"}
+                    {resetMutation.isPending
+                      ? t("company-data-reset.resetting")
+                      : t("company-data-reset.resetSelectedData")}
                   </Button>
                 </div>
               </div>
@@ -194,25 +196,20 @@ export default function CompanyDataReset() {
       <ConfirmDialog
         open={confirmDialogOpen}
         onOpenChange={setConfirmDialogOpen}
-        title="Are you absolutely sure?"
+        title={t("company-data-reset.absolutelySure")}
         tone="destructive"
         confirmText="Yes, Reset Data"
         onConfirm={confirmReset}
         description={
           <div className="space-y-2">
-            <p>This will:</p>
+            <p>{t("company-data-reset.thisWill")}</p>
             <ul className="list-disc ps-5 space-y-1">
-              <li>Delete ALL vouchers including offloaded container vouchers for this company</li>
-              <li>Clear opening balances for the {selectedAccountIds.length} selected account(s)</li>
-              {clearStockOpeningBalances && <li>Reset stock item opening balances to zero</li>}
+              <li>{t("company-data-reset.deleteAllVouchers")}</li>
+              <li>{tNode("company-data-reset.clearOpeningBalances", { count: selectedAccountIds.length })}</li>
+              {clearStockOpeningBalances && <li>{t("company-data-reset.resetStockItem")}</li>}
             </ul>
-            <p className="font-medium mt-2 text-success">
-              Only OTW (On The Way) container Purchase vouchers will be preserved. Supplier balances will also be
-              preserved.
-            </p>
-            <p className="text-sm">
-              You can use "Undo Last Reset" to restore deleted vouchers (but not opening balances).
-            </p>
+            <p className="font-medium mt-2 text-success">{t("company-data-reset.onlyOtwWayContainerPurchase")}</p>
+            <p className="text-sm">{t("company-data-reset.useUndoLastReset")}</p>
           </div>
         }
       />
@@ -220,10 +217,10 @@ export default function CompanyDataReset() {
       <ConfirmDialog
         open={undoDialogOpen}
         onOpenChange={setUndoDialogOpen}
-        title="Restore Deleted Vouchers?"
+        title={t("company-data-reset.restoreDeleted")}
         confirmText="Yes, Restore Vouchers"
         onConfirm={confirmUndo}
-        description="This will restore all previously deleted vouchers for this company. Note: Opening balances that were cleared cannot be restored automatically."
+        description={t("company-data-reset.restoreAllPreviously")}
       />
     </div>
   );

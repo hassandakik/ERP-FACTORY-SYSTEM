@@ -3,6 +3,8 @@ import { FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { VoucherDraft } from "./chatWidgetTypes";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { chatCatalog } from "@/i18n/catalog/chat";
 export { AccountQueryResultCard } from "./AccountQueryResultCard";
 
 // ── Voucher Confirmation Card ────────────────────────────────────────
@@ -17,6 +19,7 @@ export function VoucherConfirmCard({
   onDismiss: () => void;
   isSubmitting: boolean;
 }) {
+  const { t, tNode } = useModuleTranslation(chatCatalog);
   const [editDate, setEditDate] = useState(draft.date);
   const [editDesc, setEditDesc] = useState(draft.description);
   const [editEntries, setEditEntries] = useState(() =>
@@ -65,11 +68,11 @@ export function VoucherConfirmCard({
     >
       <div className="px-3 py-2 bg-primary/10 flex items-center gap-2">
         <FileText className="h-4 w-4 text-primary shrink-0" />
-        <span className="text-sm font-semibold text-primary">Create {draft.type} Voucher?</span>
+        <span className="text-sm font-semibold text-primary">{tNode("chat.createVoucher", { type: draft.type })}</span>
       </div>
       <div className="px-3 py-2 space-y-1.5 text-xs">
         <label className="flex justify-between gap-2 text-muted-foreground items-center">
-          <span className="shrink-0">Date</span>
+          <span className="shrink-0">{t("chat.date")}</span>
           <input
             type="date"
             value={editDate}
@@ -79,7 +82,7 @@ export function VoucherConfirmCard({
           />
         </label>
         <label className="flex justify-between gap-2 text-muted-foreground items-center">
-          <span className="shrink-0">Description</span>
+          <span className="shrink-0">{t("chat.description")}</span>
           <input
             type="text"
             value={editDesc}
@@ -93,10 +96,10 @@ export function VoucherConfirmCard({
           <div
             className={`grid ${hasBalanceBefore ? "grid-cols-[1fr_60px_60px_60px]" : "grid-cols-[1fr_60px_60px]"} gap-2 text-[11px] font-semibold text-muted-foreground uppercase`}
           >
-            <span>Account</span>
-            {hasBalanceBefore && <span className="text-end">Balance</span>}
-            <span className="text-end">Debit</span>
-            <span className="text-end">Credit</span>
+            <span>{t("chat.account")}</span>
+            {hasBalanceBefore && <span className="text-end">{t("chat.balanceLabel")}</span>}
+            <span className="text-end">{t("chat.debit")}</span>
+            <span className="text-end">{t("chat.credit")}</span>
           </div>
           {editEntries.map((e, i) => (
             <div
@@ -117,7 +120,7 @@ export function VoucherConfirmCard({
                 onChange={(ev) => setEntryField(i, "debitStr", ev.target.value)}
                 className="w-full text-end text-xs bg-background border rounded-sm px-1 py-0.5"
                 placeholder="0"
-                aria-label="Debit"
+                aria-label={t("chat.debit")}
                 data-testid={`input-debit-${i}`}
               />
               <input
@@ -126,7 +129,7 @@ export function VoucherConfirmCard({
                 onChange={(ev) => setEntryField(i, "creditStr", ev.target.value)}
                 className="w-full text-end text-xs bg-background border rounded-sm px-1 py-0.5"
                 placeholder="0"
-                aria-label="Credit"
+                aria-label={t("chat.credit")}
                 data-testid={`input-credit-${i}`}
               />
             </div>
@@ -134,7 +137,7 @@ export function VoucherConfirmCard({
           <div
             className={`grid ${hasBalanceBefore ? "grid-cols-[1fr_60px_60px_60px]" : "grid-cols-[1fr_60px_60px]"} gap-2 pt-1 border-t font-semibold`}
           >
-            <span>Total</span>
+            <span>{t("chat.total")}</span>
             {hasBalanceBefore && <span></span>}
             <span className={`text-end ${balanced ? "text-foreground" : "text-destructive"}`}>
               {formatNumber(totalDebit, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -144,9 +147,7 @@ export function VoucherConfirmCard({
             </span>
           </div>
         </div>
-        {!balanced && (
-          <p className="text-[11px] text-destructive text-end">Voucher must be balanced (Debit = Credit)</p>
-        )}
+        {!balanced && <p className="text-[11px] text-destructive text-end">{t("chat.voucherMustBalanced")}</p>}
       </div>
       <div className="px-3 py-2 border-t flex gap-2 justify-end">
         <Button
@@ -156,7 +157,7 @@ export function VoucherConfirmCard({
           disabled={isSubmitting}
           data-testid="button-dismiss-voucher"
         >
-          Dismiss
+          {t("chat.dismiss")}
         </Button>
         <Button
           size="sm"
@@ -164,7 +165,7 @@ export function VoucherConfirmCard({
           disabled={!balanced || isSubmitting}
           data-testid="button-confirm-voucher"
         >
-          Confirm & Create
+          {t("chat.confirmCreate")}
         </Button>
       </div>
     </div>

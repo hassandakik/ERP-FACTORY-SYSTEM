@@ -12,6 +12,7 @@ import { transactionsIncludingCustomerMemo } from "./agentStatementMath";
 import type { Account, Transaction } from "./agentStatementMath";
 import { API } from "@/lib/api/endpoints";
 import { readCompleteHistory } from "@/lib/readCompleteHistory";
+import { agentsText as t } from "@/i18n/catalog/agents";
 
 /** The toast callable shape used by the mutation callbacks. */
 type ToastFn = (props: { title?: string; description?: string; variant?: "default" | "destructive" }) => void;
@@ -164,9 +165,9 @@ export function useAgentLedger(
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [pinnedUrl] });
-      toast({ title: "Account added to Agent Ledger" });
+      toast({ title: t("agents.accountAddedAgent") });
     },
-    onError: (e: Error) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    onError: (e: Error) => toast({ title: t("agents.saveFailed"), description: e.message, variant: "destructive" }),
   });
 
   const removeMutation = useMutation({
@@ -181,9 +182,9 @@ export function useAgentLedger(
     onSuccess: (_, accountId) => {
       void queryClient.invalidateQueries({ queryKey: [pinnedUrl] });
       if (selectedAccount?.id === accountId) setSelectedAccount(null);
-      toast({ title: "Account removed from Agent Ledger" });
+      toast({ title: t("agents.accountRemovedAgent") });
     },
-    onError: (e: Error) => toast({ title: "Remove failed", description: e.message, variant: "destructive" }),
+    onError: (e: Error) => toast({ title: t("agents.removeFailed"), description: e.message, variant: "destructive" }),
   });
 
   return {

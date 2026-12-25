@@ -12,6 +12,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { SpContainerDetail } from "@/pages/containers/types";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { containerDetailPageCatalog } from "@/i18n/catalog/container-detail-page";
 
 export function SpContainerDetailHeader({
   title,
@@ -30,20 +32,19 @@ export function SpContainerDetailHeader({
   setShowOffloadDialog: React.Dispatch<React.SetStateAction<boolean>>;
   exportInvoice: (includeCosts: boolean) => Promise<void>;
 }) {
+  const { t, tNode } = useModuleTranslation(containerDetailPageCatalog);
   return (
     <PageHeader
-      title={<span data-testid="text-container-number">Container {title}</span>}
+      title={<span data-testid="text-container-number">{tNode("container-detail-page.container", { title })}</span>}
       backTarget="/containers"
       meta={
         <>
-          <Badge
-            variant={spc.status === "offloaded" ? "secondary" : "default"}
-            data-testid={"badge-sp-status-" + spc.id}
-          >
-            {spc.status === "offloaded" ? "OFFLOADED" : "OTW"}
-          </Badge>
+          <OffloadedSection spc={spc} />
           <span>
-            Invoice {spc.invoiceNumber} · {spc.invoiceDate ? formatDisplayDate(spc.invoiceDate) : "—"}
+            {tNode("container-detail-page.invoice", {
+              invoiceNumber: spc.invoiceNumber,
+              value: spc.invoiceDate ? formatDisplayDate(spc.invoiceDate) : "—",
+            })}
           </span>
         </>
       }
@@ -52,17 +53,17 @@ export function SpContainerDetailHeader({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" className="gap-2" data-testid="button-actions-dropdown">
-              Actions <ChevronDown className="h-4 w-4" />
+              {t("container-detail-page.actions")} <ChevronDown className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
             {spc.status === "open" && (
               <>
                 <DropdownMenuItem onClick={openEdit} data-testid="button-sp-edit">
-                  <Edit className="h-4 w-4 me-2" /> Edit Container
+                  <Edit className="h-4 w-4 me-2" /> {t("container-detail-page.editContainer")}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setShowOffloadDialog(true)} data-testid="button-sp-offload">
-                  <Truck className="h-4 w-4 me-2" /> Offload Container
+                  <Truck className="h-4 w-4 me-2" /> {t("container-detail-page.offloadContainer")}
                 </DropdownMenuItem>
               </>
             )}
@@ -99,5 +100,14 @@ export function SpContainerDetailHeader({
         ]}
       />
     </PageHeader>
+  );
+}
+
+function OffloadedSection({ spc }: { spc: SpContainerDetail }) {
+  const { t } = useModuleTranslation(containerDetailPageCatalog);
+  return (
+    <Badge variant={spc.status === "offloaded" ? "secondary" : "default"} data-testid={"badge-sp-status-" + spc.id}>
+      {spc.status === "offloaded" ? t("container-detail-page.offloaded") : "OTW"}
+    </Badge>
   );
 }

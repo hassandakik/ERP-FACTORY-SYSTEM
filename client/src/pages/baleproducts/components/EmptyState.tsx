@@ -6,18 +6,21 @@
 import { Plus, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState as PageEmptyState } from "@/components/ui/page-state";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { baleproductsCatalog } from "@/i18n/catalog/baleproducts";
 
 export function EmptyState({ onCreateClick }: { onCreateClick?: () => void }) {
+  const { t } = useModuleTranslation(baleproductsCatalog);
   return (
     <PageEmptyState
       icon={Package}
-      title="No products found"
-      description="Create your first product to get started"
+      title={t("baleproducts.noProductsFound")}
+      description={t("baleproducts.createFirstProduct")}
       action={
         onCreateClick ? (
           <Button className="mt-2" onClick={onCreateClick}>
             <Plus className="h-4 w-4 me-2" />
-            Create Product
+            {t("baleproducts.createProduct")}
           </Button>
         ) : undefined
       }

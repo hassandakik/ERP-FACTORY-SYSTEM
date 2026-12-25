@@ -12,6 +12,7 @@ import type { useToast } from "@/hooks/use-toast";
 import type { DaybookRow, Voucher } from "./types";
 import { voucherEditPath } from "./voucherEditRoute";
 import { API } from "@/lib/api/endpoints";
+import { daybookText, daybookText as t } from "@/i18n/catalog/daybook";
 
 /** Ids of the displayed Daybook vouchers that belong to an intercompany container trade. */
 export function useDaybookLinkedVoucherIds(companyId: number | undefined, displayedRows: DaybookRow[]) {
@@ -155,7 +156,7 @@ export function useDaybookDeleteMutation({
       setDeleteDialogOpen(false);
     },
     onError: (error: Error) => {
-      toast({ title: "Deletion refused", description: error.message, variant: "destructive" });
+      toast({ title: t("daybook.deletionRefused"), description: error.message, variant: "destructive" });
       setDeleteDialogOpen(false);
     },
   });
@@ -184,7 +185,12 @@ export function openDaybookVoucherEditor(
   }
   const path = voucherEditPath(v, vouchersBase);
   if (path) navigate(path);
-  else toast({ title: "Info", description: `Editing ${v.voucherType} not supported.`, variant: "destructive" });
+  else
+    toast({
+      title: daybookText("daybook.info"),
+      description: daybookText("daybook.editingNotSupported", { voucherType: String(v.voucherType) }),
+      variant: "destructive",
+    });
 }
 
 function isOptionalIntercompanyPayment(voucherToDelete: Voucher | null) {

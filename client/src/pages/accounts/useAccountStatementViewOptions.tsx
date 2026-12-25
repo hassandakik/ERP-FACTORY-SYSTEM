@@ -12,6 +12,8 @@ import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { shouldShowFactoryCustomerDestination } from "./customerDestinationVisibility";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { AccountStatementPageMetadata, AccountStatementViewProps } from "./AccountStatementViewTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 export function useAccountStatementViewOptions({
   selectedAccount,
@@ -33,6 +35,7 @@ export function useAccountStatementViewOptions({
   | "appMode"
   | "toggleVoucherSelection"
 >) {
+  const { t } = useModuleTranslation(accountsCatalog);
   // View Only and Create Only cannot delete existing vouchers (server-enforced too).
   const { allowed: canChangeExistingRecords } = useExistingRecordChangeAccess();
   const { formatTransactionAmount } = useCurrencyContext();
@@ -48,13 +51,9 @@ export function useAccountStatementViewOptions({
   const fxWalletId = nativeWallet?.wallet?.id;
   const [fxTabChoice, setFxTabChoice] = useState<{ accountId: number; tab: "eur" | "usd" } | null>(null);
   const hasFxTabs = selectedAccount.type === "ledger" && !!fxWalletId;
-  const resolveNativeWalletStateEur = () => Number(nativeWallet?.state.eur || 0) > 0
-    ? "eur"
-    : "usd";
+  const resolveNativeWalletStateEur = () => (Number(nativeWallet?.state.eur || 0) > 0 ? "eur" : "usd");
   const activeFxTab =
-    fxTabChoice?.accountId === selectedAccount.accountId
-      ? fxTabChoice.tab
-      : resolveNativeWalletStateEur();
+    fxTabChoice?.accountId === selectedAccount.accountId ? fxTabChoice.tab : resolveNativeWalletStateEur();
   const isEurTab = hasFxTabs && activeFxTab === "eur";
   const statementMetadata = queryClient.getQueryData<AccountStatementPageMetadata>([
     "account-statement",
@@ -102,19 +101,19 @@ export function useAccountStatementViewOptions({
     >
       <SelectTrigger
         className="w-full sm:w-[190px] h-9"
-        aria-label="Filter customer ledger by destination"
+        aria-label={t("accounts.filterCustomerLedger")}
         data-testid="filter-customer-destination"
       >
-        <SelectValue placeholder="All destinations" />
+        <SelectValue placeholder={t("accounts.allDestinations")} />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value="all">All destinations</SelectItem>
+        <SelectItem value="all">{t("accounts.allDestinations")}</SelectItem>
         {destinationOptions.map((destination) => (
           <SelectItem key={destination} value={destination}>
             {destination}
           </SelectItem>
         ))}
-        <SelectItem value="__none__">No destination</SelectItem>
+        <SelectItem value="__none__">{t("accounts.noDestination")}</SelectItem>
       </SelectContent>
     </Select>
   ) : null;
@@ -162,8 +161,8 @@ export function useAccountStatementViewOptions({
       });
     } catch (error) {
       toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Please try again.",
+        title: t("accounts.exportFailed"),
+        description: error instanceof Error ? error.message : t("accounts.pleaseTryAgain"),
         variant: "destructive",
       });
     }

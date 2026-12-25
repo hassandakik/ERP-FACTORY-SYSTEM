@@ -8,6 +8,8 @@ import {
   type HeaderKind,
   type HeaderOperator,
 } from "@shared/columnHeaderConditions";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog } from "@/i18n/catalog/shell";
 
 export type ColumnFilterConditionProps = {
   kind: HeaderKind;
@@ -18,11 +20,26 @@ export type ColumnFilterConditionProps = {
 
 const labels: Record<HeaderKind, Partial<Record<HeaderOperator, string>>> = {
   text: { contains: "Contains", equals: "Equals" },
-  number: { equals: "Equals", gte: "At least", lte: "At most", gt: "Greater than", lt: "Less than", between: "Between (inclusive)" },
-  date: { equals: "On", gte: "On or after", lte: "On or before", gt: "After", lt: "Before", between: "Between (inclusive)" },
+  number: {
+    equals: "Equals",
+    gte: "At least",
+    lte: "At most",
+    gt: "Greater than",
+    lt: "Less than",
+    between: "Between (inclusive)",
+  },
+  date: {
+    equals: "On",
+    gte: "On or after",
+    lte: "On or before",
+    gt: "After",
+    lt: "Before",
+    between: "Between (inclusive)",
+  },
 };
 
 export function ColumnFilterCondition({ kind, current, save, strictComparisons = false }: ColumnFilterConditionProps) {
+  const { t } = useModuleTranslation(shellCatalog);
   const operators = headerOperatorsFor(kind, strictComparisons);
   const [operator, setOperator] = useState(current?.operator ?? operators[0]);
   const [value, setValue] = useState(current?.value ?? "");
@@ -31,11 +48,11 @@ export function ColumnFilterCondition({ kind, current, save, strictComparisons =
   const type = kind === "date" ? "date" : "text";
   return (
     <details open={current ? true : undefined} className="space-y-2 rounded border p-2">
-      <summary className="cursor-pointer text-sm">Filter by condition</summary>
+      <summary className="cursor-pointer text-sm">{t("shell.filterCondition")}</summary>
       <select
         className="w-full rounded border bg-background p-1 text-sm"
         value={operator}
-        aria-label="Condition operator"
+        aria-label={t("shell.conditionOperator")}
         onChange={(event) => setOperator(event.target.value as HeaderOperator)}
       >
         {operators.map((choice) => (
@@ -47,7 +64,7 @@ export function ColumnFilterCondition({ kind, current, save, strictComparisons =
       <Input
         type={type}
         inputMode={kind === "number" ? "decimal" : undefined}
-        aria-label="Condition value"
+        aria-label={t("shell.conditionValue")}
         value={value}
         onChange={(event) => setValue(event.target.value)}
       />
@@ -55,7 +72,7 @@ export function ColumnFilterCondition({ kind, current, save, strictComparisons =
         <Input
           type={type}
           inputMode={kind === "number" ? "decimal" : undefined}
-          aria-label="Condition upper value"
+          aria-label={t("shell.conditionUpperValue")}
           value={end}
           onChange={(event) => setEnd(event.target.value)}
         />
@@ -70,12 +87,16 @@ export function ColumnFilterCondition({ kind, current, save, strictComparisons =
         size="sm"
         variant="outline"
         onClick={() => {
-          const parsed = parseHeaderCondition(kind, { operator, value, end: operator === "between" ? end : undefined }, strictComparisons);
+          const parsed = parseHeaderCondition(
+            kind,
+            { operator, value, end: operator === "between" ? end : undefined },
+            strictComparisons
+          );
           if (!parsed) setError("Enter a valid value or range.");
           else setError(save(parsed) ?? "");
         }}
       >
-        Apply condition
+        {t("shell.applyCondition")}
       </Button>
     </details>
   );

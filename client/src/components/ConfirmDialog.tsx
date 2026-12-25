@@ -14,6 +14,8 @@ import { ConfirmationPhraseField } from "@/components/ConfirmationPhraseField";
 import { cn } from "@/lib/utils";
 import { AlertTriangle, Loader2, type LucideIcon } from "lucide-react";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog } from "@/i18n/catalog/shell";
 
 export type ConfirmDialogTone = "default" | "destructive" | "warning";
 
@@ -68,6 +70,7 @@ export function ConfirmDialog({
   returnFocusOnCancel = false,
   "data-testid": testId,
 }: ConfirmDialogProps) {
+  const { t } = useModuleTranslation(shellCatalog);
   const isControlled = controlledOpen !== undefined;
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const open = isControlled ? !!controlledOpen : uncontrolledOpen;
@@ -191,9 +194,7 @@ export function ConfirmDialog({
                     {headerDescription}
                   </AlertDialogDescription>
                 ) : (
-                  <AlertDialogDescription className="sr-only">
-                    Review the details and confirm or cancel this action.
-                  </AlertDialogDescription>
+                  <AlertDialogDescription className="sr-only">{t("shell.reviewDetailsConfirm")}</AlertDialogDescription>
                 )}
               </div>
             </div>
@@ -245,7 +246,7 @@ export function ConfirmDialog({
             {isLoading ? (
               <>
                 <Loader2 className="me-2 h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-                Working...
+                {t("shell.working")}
               </>
             ) : (
               primaryLabel

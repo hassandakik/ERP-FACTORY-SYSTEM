@@ -3,6 +3,8 @@ import { formatFixed } from "@/lib/format";
 import { X } from "lucide-react";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import type { Company, LedgerAccount } from "@shared/schema";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountMigrationCatalog } from "@/i18n/catalog/account-migration";
 
 export interface AccountPreviewItem {
   account: LedgerAccount;
@@ -105,6 +107,7 @@ interface AccountMultiSelectProps {
 }
 
 export function AccountMultiSelect({ accounts, selectedIds, onChange, disabled }: AccountMultiSelectProps) {
+  const { t } = useModuleTranslation(accountMigrationCatalog);
   const sorted = [...accounts].sort((a, b) => a.name.localeCompare(b.name));
   const selectedSet = new Set(selectedIds);
 
@@ -120,7 +123,7 @@ export function AccountMultiSelect({ accounts, selectedIds, onChange, disabled }
         options={sorted.map((account) => ({ value: String(account.id), name: account.name }))}
         selectedValues={selectedIds.map(String)}
         onSelectedValuesChange={(values) => onChange(values.map(Number))}
-        placeholder="Search accounts..."
+        placeholder={t("account-migration.searchAccounts")}
         searchPlaceholder="Search account name..."
         contentClassName="w-[min(560px,calc(100vw-2rem))]"
         testId="select-accounts"
@@ -140,7 +143,7 @@ export function AccountMultiSelect({ accounts, selectedIds, onChange, disabled }
                   className="ms-0.5 shrink-0 text-muted-foreground hover:text-foreground"
                   data-testid={`remove-account-${id}`}
                   disabled={disabled}
-                  aria-label={`Remove ${account.name}`}
+                  aria-label={t("account-migration.remove", { name: String(account.name) })}
                 >
                   <X className="h-3 w-3" />
                 </button>

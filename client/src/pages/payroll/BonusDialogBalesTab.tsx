@@ -13,6 +13,8 @@ import { decodeLocationOption, encodeLocationOption } from "./payrollUtils";
 import { SellingLocationOptions } from "./PayrollFields";
 import type { BonusDialogProps } from "./BonusDialog";
 import type { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 export function BonusDialogBalesTab({
   formatAmount,
@@ -43,10 +45,11 @@ export function BonusDialogBalesTab({
   fetchBalesQty: BonusDialogProps["fetchBalesQty"];
   selectedEmployee: BonusDialogProps["selectedEmployee"];
 }) {
+  const { t, tNode } = useModuleTranslation(payrollCatalog);
   return (
     <TabsContent value="bales" className="space-y-4 mt-4">
       <div className="space-y-1">
-        <Label>Period</Label>
+        <Label>{t("payroll.period")}</Label>
         <div className="flex gap-2">
           <Button
             type="button"
@@ -55,7 +58,7 @@ export function BonusDialogBalesTab({
             onClick={() => setBalesPeriod("thisMonth")}
             data-testid="button-bales-this-month"
           >
-            This Month
+            {t("payroll.month")}
           </Button>
           <Button
             type="button"
@@ -64,7 +67,7 @@ export function BonusDialogBalesTab({
             onClick={() => setBalesPeriod("custom")}
             data-testid="button-bales-custom-period"
           >
-            Custom
+            {t("payroll.custom")}
           </Button>
         </div>
         {balesPeriod === "custom" && (
@@ -73,14 +76,14 @@ export function BonusDialogBalesTab({
               type="date"
               value={balesStart}
               onChange={(e) => setBalesStart(e.target.value)}
-              aria-label="Start date"
+              aria-label={t("payroll.startDate")}
               data-testid="input-bales-start"
             />
             <Input
               type="date"
               value={balesEnd}
               onChange={(e) => setBalesEnd(e.target.value)}
-              aria-label="End date"
+              aria-label={t("payroll.endDate")}
               data-testid="input-bales-end"
             />
           </div>
@@ -88,13 +91,7 @@ export function BonusDialogBalesTab({
       </div>
 
       <div className="space-y-2">
-        <div className="grid grid-cols-[1fr_72px_32px_72px_32px] gap-2 text-xs text-muted-foreground px-1">
-          <span>Location</span>
-          <span>Qty</span>
-          <span></span>
-          <span>Rate ($)</span>
-          <span></span>
-        </div>
+        <LocationSection />
         {balesRows.map((row, idx) => (
           <div key={idx} className="grid grid-cols-[1fr_72px_32px_72px_32px] gap-2 items-center">
             <Select
@@ -106,8 +103,12 @@ export function BonusDialogBalesTab({
                 );
               }}
             >
-              <SelectTrigger aria-label="Location" data-testid={`select-bales-location-${idx}`} className="h-9">
-                <SelectValue placeholder="Shop" />
+              <SelectTrigger
+                aria-label={t("payroll.location")}
+                data-testid={`select-bales-location-${idx}`}
+                className="h-9"
+              >
+                <SelectValue placeholder={t("payroll.shop")} />
               </SelectTrigger>
               <SelectContent>
                 <SellingLocationOptions locations={locations} allCompanyLocations={allCompanyLocations} />
@@ -120,14 +121,14 @@ export function BonusDialogBalesTab({
               onChange={(e) =>
                 setBalesRows((prev) => prev.map((r, i) => (i === idx ? { ...r, qty: e.target.value } : r)))
               }
-              aria-label="Quantity"
+              aria-label={t("payroll.quantity")}
               data-testid={`input-bales-qty-${idx}`}
             />
             <Button
               type="button"
               size="icon"
               variant="ghost"
-              title="Fetch qty from sales data"
+              title={t("payroll.fetchQtySalesData")}
               disabled={!row.locationId || row.loading}
               onClick={() => fetchBalesQty(idx)}
               data-testid={`button-fetch-qty-${idx}`}
@@ -142,11 +143,11 @@ export function BonusDialogBalesTab({
               onChange={(e) =>
                 setBalesRows((prev) => prev.map((r, i) => (i === idx ? { ...r, rate: e.target.value } : r)))
               }
-              aria-label="Rate"
+              aria-label={t("payroll.rateLabel")}
               data-testid={`input-bales-rate-${idx}`}
             />
             <Button
-              aria-label="Remove"
+              aria-label={t("payroll.remove")}
               type="button"
               size="icon"
               variant="ghost"
@@ -180,7 +181,7 @@ export function BonusDialogBalesTab({
         data-testid="button-add-bales-row"
       >
         <Plus className="h-4 w-4 me-1" />
-        Add Shop
+        {t("payroll.addShop")}
       </Button>
 
       {(() => {
@@ -191,7 +192,7 @@ export function BonusDialogBalesTab({
         return (
           <div className="rounded-md border bg-muted/30 p-4 space-y-2 text-sm">
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Period</span>
+              <span className="text-muted-foreground">{t("payroll.period")}</span>
               <span className="font-medium font-mono text-xs">
                 {range.start} – {range.end}
               </span>
@@ -207,26 +208,26 @@ export function BonusDialogBalesTab({
               return (
                 <div key={i} className="space-y-1">
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Location</span>
+                    <span className="text-muted-foreground">{t("payroll.location")}</span>
                     <span className="font-medium">{loc?.name ?? "–"}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Bales Sold</span>
+                    <span className="text-muted-foreground">{t("payroll.balesSold")}</span>
                     <span className="font-medium font-mono">{formatNumber(q)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Rate</span>
-                    <span className="font-medium font-mono">{formatAmount(r)} / bale</span>
+                    <span className="text-muted-foreground">{t("payroll.rateLabel")}</span>
+                    <span className="font-medium font-mono">{tNode("payroll.bale", { r: formatAmount(r) })}</span>
                   </div>
                   <div className="flex justify-between text-xs text-muted-foreground">
-                    <span>Formula</span>
+                    <span>{t("payroll.formula")}</span>
                     <span className="font-mono">
                       {formatNumber(q)} × {formatAmount(r)} = {formatAmount(rowTotal)}
                     </span>
                   </div>
                   {validRows.length > 1 && (
                     <div className="flex justify-between font-medium">
-                      <span>Subtotal</span>
+                      <span>{t("payroll.subtotal")}</span>
                       <span className="font-mono">{formatAmount(rowTotal)}</span>
                     </div>
                   )}
@@ -236,12 +237,25 @@ export function BonusDialogBalesTab({
             })}
             <Separator />
             <div className="flex justify-between text-base font-semibold">
-              <span>{validRows.length === 1 ? "Bonus Amount" : "Total Bonus"}</span>
+              <span>{validRows.length === 1 ? t("payroll.bonusAmount") : t("payroll.totalBonus")}</span>
               <span className="text-success-soft-foreground font-mono">{formatAmount(grandTotal)}</span>
             </div>
           </div>
         );
       })()}
     </TabsContent>
+  );
+}
+
+function LocationSection() {
+  const { t } = useModuleTranslation(payrollCatalog);
+  return (
+    <div className="grid grid-cols-[1fr_72px_32px_72px_32px] gap-2 text-xs text-muted-foreground px-1">
+      <span>{t("payroll.location")}</span>
+      <span>{t("payroll.qty")}</span>
+      <span></span>
+      <span>{t("payroll.rate")}</span>
+      <span></span>
+    </div>
   );
 }

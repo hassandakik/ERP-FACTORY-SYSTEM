@@ -1,11 +1,14 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { useOffloadDialogModel } from "./OffloadDialogModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { offloadCatalog } from "@/i18n/catalog/offload";
 
 export function OffloadCorrectionFields({ m }: { m: ReturnType<typeof useOffloadDialogModel> }) {
+  const { t } = useModuleTranslation(offloadCatalog);
   return (
     <div className="space-y-3 rounded border p-3 text-sm">
-      <Label>Correction action</Label>
+      <Label>{t("offload.correctionAction")}</Label>
       <label className="flex gap-2">
         <input
           type="radio"
@@ -13,7 +16,7 @@ export function OffloadCorrectionFields({ m }: { m: ReturnType<typeof useOffload
           checked={m.correctionAction === "replace"}
           onChange={() => m.setCorrectionAction("replace")}
         />
-        Edit and replace offload
+        {t("offload.editReplaceOffload")}
       </label>
       <label className="flex gap-2">
         <input
@@ -22,14 +25,14 @@ export function OffloadCorrectionFields({ m }: { m: ReturnType<typeof useOffload
           checked={m.correctionAction === "reverse"}
           onChange={() => m.setCorrectionAction("reverse")}
         />
-        Reverse offload and return to OTW
+        {t("offload.reverseOffloadReturn")}
       </label>
       <label>
-        Local charge correction evidence
+        {t("offload.localCharge")}
         <Input
           value={m.localChargeEvidence}
           onChange={(e) => m.setLocalChargeEvidence(e.target.value)}
-          placeholder="Actual refund, reclassification or no local charges"
+          placeholder={t("offload.actualRefund")}
           maxLength={2000}
         />
       </label>
@@ -39,8 +42,7 @@ export function OffloadCorrectionFields({ m }: { m: ReturnType<typeof useOffload
           checked={m.confirmedLocalChargeCorrection}
           onChange={(e) => m.setConfirmedLocalChargeCorrection(e.target.checked)}
         />
-        I confirm the actual local charge correction (or no local charges); do not reverse any supplier or linked
-        payment.
+        {t("offload.iConfirmActualLocal")}
       </label>
     </div>
   );

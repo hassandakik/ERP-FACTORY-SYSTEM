@@ -9,6 +9,8 @@ import {
   SectionTextFields,
   type PlacementDirection,
 } from "./SectionEditorFields";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
 interface Props {
   sheet: TemplateWorksheet;
   section: TemplateSection;
@@ -24,6 +26,7 @@ function textPatch(section: TemplateSection, text: string, span: string) {
   return section.kind === "pending" ? { label: text } : {};
 }
 export function SectionEditor({ sheet, section, disabled, apply }: Props) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const [row, setRow] = useState(String(section.anchor.row));
   const [column, setColumn] = useState(String(section.anchor.column));
   const [text, setText] = useState(initialText(section));
@@ -48,11 +51,11 @@ export function SectionEditor({ sheet, section, disabled, apply }: Props) {
       </legend>
       <div className="grid grid-cols-2 gap-2">
         <label className="text-sm">
-          Anchor row
+          {t("report-builder.anchorRow")}
           <NumericInput min={1} max={50000} value={row} onChange={(e) => setRow(e.target.value)} />
         </label>
         <label className="text-sm">
-          Anchor column
+          {t("report-builder.anchorColumn")}
           <NumericInput min={1} max={512} value={column} onChange={(e) => setColumn(e.target.value)} />
         </label>
       </div>
@@ -68,7 +71,7 @@ export function SectionEditor({ sheet, section, disabled, apply }: Props) {
       />
       <SectionTextFields kind={section.kind} text={text} onText={setText} span={span} onSpan={setSpan} />
       <Button type="button" onClick={update}>
-        Apply placement and text
+        {t("report-builder.applyPlacementText")}
       </Button>
       <AdvancedSectionConfig sheet={sheet} section={section} apply={apply} />
     </fieldset>

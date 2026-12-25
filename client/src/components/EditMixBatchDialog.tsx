@@ -15,8 +15,11 @@ import {
 } from "./EditMixBatchDialogSection";
 import { EditMixBatchTotals } from "./EditMixBatchTotals";
 import { EditMixBatchDialogContent } from "./EditMixBatchDialogContent";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { mixbatchesCatalog } from "@/i18n/catalog/mixbatches";
 
 export function EditMixBatchDialog(props: EditMixBatchDialogProps) {
+  const { t } = useModuleTranslation(mixbatchesCatalog);
   const {
     addSourceType,
     availableBatchesForSource,
@@ -84,31 +87,30 @@ export function EditMixBatchDialog(props: EditMixBatchDialogProps) {
     );
   }
 
-  const renderButton = () => <Button
-    onClick={() => saveMutation.mutate()}
-    disabled={
-      saveMutation.isPending ||
-      previewMutation.isPending ||
-      !!sourcesError ||
-      !currentSources ||
-      selectedSources.length === 0 ||
-      (sourcesChanged && (!sourceReview?.allowed || !sourceReview.reviewHash))
-    }
-    data-testid="button-save-edit"
-  >
-    {saveMutation.isPending ? "Saving…" : sourcesChanged ? "Apply Reviewed Changes" : "Save"}
-  </Button>;
+  const renderButton = () => (
+    <Button
+      onClick={() => saveMutation.mutate()}
+      disabled={
+        saveMutation.isPending ||
+        previewMutation.isPending ||
+        !!sourcesError ||
+        !currentSources ||
+        selectedSources.length === 0 ||
+        (sourcesChanged && (!sourceReview?.allowed || !sourceReview.reviewHash))
+      }
+      data-testid="button-save-edit"
+    >
+      {saveMutation.isPending
+        ? t("mixbatches.saving")
+        : sourcesChanged
+          ? t("mixbatches.applyReviewedChanges")
+          : t("mixbatches.save")}
+    </Button>
+  );
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Edit Mix Batch — {batch?.batchCode}</DialogTitle>
-          <DialogDescription>
-            Recorded historical costs stay separate from today's supplier-rate estimate. Saving a source edit currently
-            reverses and reapplies consumption; already-produced bales ({formatNumber(currentUsedKg)} kg used) must
-            remain covered.
-          </DialogDescription>
-        </DialogHeader>
+        <EditMixBatchDialogHeader batch={batch} currentUsedKg={currentUsedKg} />
 
         {sourcesLoading ? (
           <div className="space-y-3 py-4">
@@ -127,7 +129,7 @@ export function EditMixBatchDialog(props: EditMixBatchDialogProps) {
             {/* Name / Date row */}
             <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Batch Name</Label>
+                <Label>{t("mixbatches.batchName")}</Label>
                 <Input
                   value={batchName}
                   onChange={(e) => setBatchName(e.target.value)}
@@ -136,7 +138,7 @@ export function EditMixBatchDialog(props: EditMixBatchDialogProps) {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-mix-batch-date">Batch Date</Label>
+                <Label htmlFor="edit-mix-batch-date">{t("mixbatches.batchDate")}</Label>
                 <Input
                   id="edit-mix-batch-date"
                   type="date"
@@ -199,18 +201,18 @@ export function EditMixBatchDialog(props: EditMixBatchDialogProps) {
 
             {/* Notes */}
             <div className="space-y-2">
-              <Label>Notes</Label>
+              <Label>{t("mixbatches.notes")}</Label>
               <Textarea
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Optional notes..."
+                placeholder={t("mixbatches.optionalNotes")}
                 rows={2}
                 data-testid="input-edit-batch-notes"
               />
             </div>
             <div className="flex flex-wrap justify-end gap-2">
               <Button variant="outline" onClick={() => onOpenChange(false)} data-testid="button-cancel-edit">
-                Cancel
+                {t("mixbatches.cancel")}
               </Button>
               {sourcesChanged && (
                 <Button
@@ -225,7 +227,7 @@ export function EditMixBatchDialog(props: EditMixBatchDialogProps) {
                   }
                   data-testid="button-preview-source-edit"
                 >
-                  {previewMutation.isPending ? "Reviewing…" : "Review Source Changes"}
+                  {previewMutation.isPending ? t("mixbatches.reviewing") : t("mixbatches.reviewSourceChanges")}
                 </Button>
               )}
               {renderButton()}
@@ -234,5 +236,23 @@ export function EditMixBatchDialog(props: EditMixBatchDialogProps) {
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function EditMixBatchDialogHeader({
+  batch,
+  currentUsedKg,
+}: {
+  batch: ReturnType<typeof useEditMixBatchDialogState>["batch"];
+  currentUsedKg: ReturnType<typeof useEditMixBatchDialogState>["currentUsedKg"];
+}) {
+  const { tNode } = useModuleTranslation(mixbatchesCatalog);
+  return (
+    <DialogHeader>
+      <DialogTitle>{tNode("mixbatches.editMixBatch", { batchCode: batch?.batchCode })}</DialogTitle>
+      <DialogDescription>
+        {tNode("mixbatches.recordedHistorical", { currentUsedKg: formatNumber(currentUsedKg) })}
+      </DialogDescription>
+    </DialogHeader>
   );
 }

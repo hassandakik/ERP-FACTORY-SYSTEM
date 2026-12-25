@@ -1,9 +1,11 @@
+import { errorToast } from "@/lib/errorToast";
 // Extracted from ./ChatWidgetModel.ts
 import { toast } from "@/hooks/use-toast";
 import { getErrorDetails } from "@shared/errorUtils";
 import { POImportDraft, POImportResult } from "./chat-widget/chatWidgetTypes";
 import { confirmAction } from "@/components/ConfirmHost";
 import type { useChatWidgetState } from "./useChatWidgetState";
+import { chatText } from "@/i18n/catalog/chat";
 
 export function useChatWidgetComposerHandlers({
   message,
@@ -121,7 +123,7 @@ export function useChatWidgetComposerHandlers({
       if (!resp.ok) throw new Error(data.message || "Failed to parse file");
       setPoDraft(data as POImportDraft);
     } catch (err) {
-      toast({ title: "Could not parse file", description: getErrorDetails(err).message, variant: "destructive" });
+      toast(errorToast(chatText("chat.couldNotParseFile"), getErrorDetails(err).message));
     } finally {
       setPoDraftUploading(false);
     }

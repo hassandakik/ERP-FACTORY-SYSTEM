@@ -12,6 +12,8 @@ import { LedgerViewSection } from "./LedgerViewSection";
 import { RentalPaymentAmountCell } from "./RentalPaymentAmountCell";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { propertiesCatalog } from "@/i18n/catalog/properties";
 
 export // ──────────────────────────────────────────────────────────
 // LEDGER VIEW / STATEMENT
@@ -27,6 +29,7 @@ function LedgerView(props: {
   readOnly?: boolean;
   formerStatement?: FormerRentalStatement;
 }) {
+  const { t, tNode } = useModuleTranslation(propertiesCatalog);
   const {
     apiBase,
     balance,
@@ -53,58 +56,48 @@ function LedgerView(props: {
     totalPaid,
   } = useLedgerViewState(props);
   const fmtMoneyCurrency = useRentalDisplayMoney();
-  const renderCalendarDays = () => <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm flex-1 min-w-0">
-          <div className="bg-muted/40 rounded-sm p-2">
-            <div className="text-xs text-muted-foreground">Tenant</div>
-            <div className="font-semibold truncate">{contract.tenantName}</div>
-          </div>
-          <div className="bg-muted/40 rounded-sm p-2">
-            <div className="text-xs text-muted-foreground">Monthly Rent</div>
-            <div className="font-semibold">{fmtMoneyCurrency(contract.rentalAmount, contract.currency)}</div>
-          </div>
-          <div className="bg-muted/40 rounded-sm p-2">
-            <div className="text-xs text-muted-foreground">Billing Day</div>
-            <div className="font-semibold flex items-center gap-1">
-              <CalendarDays className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-              {billingDayLabel(contract.startDate) ?? "—"}
-            </div>
-          </div>
-          <div className="bg-muted/40 rounded-sm p-2">
-            <div className="text-xs text-muted-foreground">Balance</div>
-            <div
-              className={`font-bold ${balance > 0 ? "text-destructive-soft-foreground" : balance < 0 ? "text-success-soft-foreground" : ""}`}
-            >
-              {balance < 0
-                ? `${fmtMoneyCurrency(Math.abs(balance), contract.currency)} CR`
-                : fmtMoneyCurrency(balance, contract.currency)}
-            </div>
+  const renderCalendarDays = () => (
+    <div className="flex items-center justify-between gap-2 flex-wrap">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm flex-1 min-w-0">
+        <div className="bg-muted/40 rounded-sm p-2">
+          <div className="text-xs text-muted-foreground">{t("properties.tenant")}</div>
+          <div className="font-semibold truncate">{contract.tenantName}</div>
+        </div>
+        <div className="bg-muted/40 rounded-sm p-2">
+          <div className="text-xs text-muted-foreground">{t("properties.monthlyRent")}</div>
+          <div className="font-semibold">{fmtMoneyCurrency(contract.rentalAmount, contract.currency)}</div>
+        </div>
+        <div className="bg-muted/40 rounded-sm p-2">
+          <div className="text-xs text-muted-foreground">{t("properties.billingDay")}</div>
+          <div className="font-semibold flex items-center gap-1">
+            <CalendarDays className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+            {billingDayLabel(contract.startDate) ?? "—"}
           </div>
         </div>
-        <div className="flex flex-wrap gap-2 shrink-0">
-          {isAdmin && !readOnly && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => fixAllocation.mutate()}
-              disabled={fixAllocation.isPending}
-              data-testid="button-fix-allocation"
-              title="Re-allocate payments to oldest unpaid months first"
-            >
-              <Wrench className="h-4 w-4 me-1" />
-              {fixAllocation.isPending ? "Fixing..." : "Fix Allocation"}
-            </Button>
-          )}
-          <ExportButton
-            kind="excel"
-            size="sm"
-            busy={exportingExcel}
-            onClick={voidAsync(handleExcel)}
-            data-testid="button-export-excel"
-          />
-          <ExportButton kind="print" size="sm" onClick={handlePrint} data-testid="button-print-statement" />
+        <div className="bg-muted/40 rounded-sm p-2">
+          <div className="text-xs text-muted-foreground">{t("properties.balance")}</div>
+          <div
+            className={`font-bold ${balance > 0 ? "text-destructive-soft-foreground" : balance < 0 ? "text-success-soft-foreground" : ""}`}
+          >
+            {balance < 0
+              ? `${fmtMoneyCurrency(Math.abs(balance), contract.currency)} CR`
+              : fmtMoneyCurrency(balance, contract.currency)}
+          </div>
         </div>
-      </div>;
+      </div>
+      <div className="flex flex-wrap gap-2 shrink-0">
+        {isAdmin && !readOnly && <ReAllocatePaymentsButton fixAllocation={fixAllocation} />}
+        <ExportButton
+          kind="excel"
+          size="sm"
+          busy={exportingExcel}
+          onClick={voidAsync(handleExcel)}
+          data-testid="button-export-excel"
+        />
+        <ExportButton kind="print" size="sm" onClick={handlePrint} data-testid="button-print-statement" />
+      </div>
+    </div>
+  );
   return (
     <div className="space-y-3 pt-3">
       {renderCalendarDays()}
@@ -125,7 +118,7 @@ function LedgerView(props: {
       {postedPayments.length > 0 && (
         <details className="bg-muted/30 rounded-md p-2" open>
           <summary className="text-sm font-semibold cursor-pointer" data-testid="summary-rent-payment-history">
-            Rent Payment History ({postedPayments.length})
+            {tNode("properties.rentPaymentHistory", { count: postedPayments.length })}
           </summary>
           <MobileCardsTable
             data-mobile-card-density="compact"
@@ -134,10 +127,10 @@ function LedgerView(props: {
           >
             <thead>
               <tr className="text-muted-foreground">
-                <th className="text-start px-2 py-1">Date</th>
-                <th className="text-start px-2 py-1">For</th>
-                <th className="text-end px-2 py-1">Amount</th>
-                <th className="text-start px-2 py-1">Notes</th>
+                <th className="text-start px-2 py-1">{t("properties.date")}</th>
+                <th className="text-start px-2 py-1">{t("properties.for")}</th>
+                <th className="text-end px-2 py-1">{t("properties.amount")}</th>
+                <th className="text-start px-2 py-1">{t("properties.notes")}</th>
               </tr>
             </thead>
             <tbody>
@@ -163,10 +156,14 @@ function LedgerView(props: {
             className="text-sm font-semibold cursor-pointer text-warning-soft-foreground"
             data-testid="summary-scheduled-payments"
           >
-            Scheduled Payments ({scheduledPayments.length})
+            {tNode("properties.scheduledPayments", { count: scheduledPayments.length })}
           </summary>
           <p className="text-xs text-muted-foreground mt-1 mb-2">
-            {props.formerStatement ? "Historical scheduled payments are not included in posted rent totals." : <>These payments are recorded but <strong>not yet posted</strong> — the cash entry will be created on the payment date.</>}
+            {props.formerStatement ? (
+              "Historical scheduled payments are not included in posted rent totals."
+            ) : (
+              <>{tNode("properties.thesePayments", { strong: <strong>{t("properties.notYetPosted")}</strong> })}</>
+            )}
           </p>
           <MobileCardsTable
             data-mobile-card-density="compact"
@@ -175,10 +172,10 @@ function LedgerView(props: {
           >
             <thead>
               <tr className="text-muted-foreground">
-                <th className="text-start px-2 py-1">Due Date</th>
-                <th className="text-start px-2 py-1">For</th>
-                <th className="text-end px-2 py-1">Amount</th>
-                <th className="text-start px-2 py-1">Notes</th>
+                <th className="text-start px-2 py-1">{t("properties.dueDate")}</th>
+                <th className="text-start px-2 py-1">{t("properties.for")}</th>
+                <th className="text-end px-2 py-1">{t("properties.amount")}</th>
+                <th className="text-start px-2 py-1">{t("properties.notes")}</th>
               </tr>
             </thead>
             <tbody>
@@ -212,19 +209,18 @@ function LedgerView(props: {
             className="text-sm font-semibold cursor-pointer text-purple-800 dark:text-purple-300"
             data-testid="summary-guarantee-activity"
           >
-            Guarantee / Deposit Activity ({guaranteePayments.length})
+            {tNode("properties.guaranteeDeposit", { count: guaranteePayments.length })}
           </summary>
           <p className="text-xs text-muted-foreground mt-1 mb-2">
-            These entries reflect guarantee or deposit movements. They do <strong>not</strong> affect rent balance or
-            the Paid column above.
+            {tNode("properties.theseEntriesReflect", { strong: <strong>{t("properties.not")}</strong> })}
           </p>
           <MobileCardsTable data-mobile-card-density="compact" className="w-full text-xs">
             <thead>
               <tr className="text-muted-foreground">
-                <th className="text-start px-2 py-1">Date</th>
-                <th className="text-start px-2 py-1">For</th>
-                <th className="text-end px-2 py-1">Amount</th>
-                <th className="text-start px-2 py-1">Notes</th>
+                <th className="text-start px-2 py-1">{t("properties.date")}</th>
+                <th className="text-start px-2 py-1">{t("properties.for")}</th>
+                <th className="text-end px-2 py-1">{t("properties.amount")}</th>
+                <th className="text-start px-2 py-1">{t("properties.notes")}</th>
               </tr>
             </thead>
             <tbody>
@@ -252,9 +248,11 @@ function LedgerView(props: {
       {/* ── Statement note ── */}
       {!readOnly && (
         <div className="border rounded-md p-3 space-y-2">
-          <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Statement Note</div>
+          <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+            {t("properties.statementNote")}
+          </div>
           <Textarea
-            placeholder="Add a note that will appear on the printed statement and Excel export…"
+            placeholder={t("properties.addNoteAppearPrinted")}
             value={draftNote}
             onChange={(e) => setDraftNote(e.target.value)}
             rows={3}
@@ -268,17 +266,40 @@ function LedgerView(props: {
               disabled={!noteChanged || saveNote.isPending}
               data-testid="button-save-statement-note"
             >
-              {saveNote.isPending ? "Saving…" : "Save Note"}
+              {saveNote.isPending ? t("properties.saving") : t("properties.saveNote")}
             </Button>
           </div>
         </div>
       )}
       {readOnly && draftNote.trim() && (
         <div className="border rounded-md p-3 space-y-1">
-          <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Statement Note</div>
+          <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+            {t("properties.statementNote")}
+          </div>
           <p className="text-sm whitespace-pre-wrap">{draftNote.trim()}</p>
         </div>
       )}
     </div>
+  );
+}
+
+function ReAllocatePaymentsButton({
+  fixAllocation,
+}: {
+  fixAllocation: ReturnType<typeof useLedgerViewState>["fixAllocation"];
+}) {
+  const { t } = useModuleTranslation(propertiesCatalog);
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={() => fixAllocation.mutate()}
+      disabled={fixAllocation.isPending}
+      data-testid="button-fix-allocation"
+      title={t("properties.reAllocatePayments")}
+    >
+      <Wrench className="h-4 w-4 me-1" />
+      {fixAllocation.isPending ? t("properties.fixing") : t("properties.fixAllocation")}
+    </Button>
   );
 }

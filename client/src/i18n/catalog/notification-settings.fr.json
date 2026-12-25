@@ -1,0 +1,11 @@
+{
+  "notification-settings.adminDeveloperOnly": "Administrateur et développeur uniquement",
+  "notification-settings.noRecipientsNobody": "Aucun destinataire — personne ne sera notifié.",
+  "notification-settings.notificationSettings": "Paramètres des notifications",
+  "notification-settings.remove": "Retirer",
+  "notification-settings.removeLabel": "Retirer {getUserName}",
+  "notification-settings.saveFailed": "Échec de l’enregistrement",
+  "notification-settings.tryAgain": "Réessayer",
+  "notification-settings.user": "utilisateur",
+  "notification-settings.users": "utilisateurs"
+}

@@ -10,9 +10,12 @@ import { VoucherEntriesTableSection } from "./VoucherEntriesTableSection";
 import { VoucherRemoveEntryButton } from "./VoucherEntryInputCells";
 import { SearchField } from "@/components/ui/search-field";
 import { activationProps } from "@/lib/keyboardActivation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 export type { VoucherEntry } from "./VoucherEntriesTableTypes";
 
 export function VoucherEntriesTable(props: VoucherEntriesTableProps) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   const {
     activeRow,
     money,
@@ -88,19 +91,11 @@ export function VoucherEntriesTable(props: VoucherEntriesTableProps) {
           />
         ))}
 
-        <button
-          type="button"
-          className="w-full rounded-md border border-dashed border-muted-foreground/30 px-3 py-3 flex items-center gap-2 text-start text-muted-foreground cursor-pointer hover-elevate active-elevate-2"
-          onClick={handleMobileAddRow}
-          data-testid="mobile-add-entry-card"
-        >
-          <Plus className="h-4 w-4" />
-          <span className="text-sm">Tap to add entry</span>
-        </button>
+        <TapAddEntrySection handleMobileAddRow={handleMobileAddRow} />
 
         <div className="rounded-md border bg-muted/30 px-3 py-2 flex items-center justify-between gap-2">
           <span className="text-xs text-muted-foreground">
-            {fields.length} {fields.length === 1 ? "entry" : "entries"}
+            {fields.length} {fields.length === 1 ? t("vouchers.entry") : t("vouchers.entries")}
           </span>
           <span className="text-base font-semibold font-mono">{money.format(total)}</span>
         </div>
@@ -128,10 +123,10 @@ export function VoucherEntriesTable(props: VoucherEntriesTableProps) {
               <SheetTitle className="text-base truncate">
                 {mobileEditIndex !== null && (entries[mobileEditIndex]?.accountId ?? 0) > 0
                   ? entries[mobileEditIndex].accountName
-                  : "Select Account"}
+                  : t("vouchers.selectAccount")}
               </SheetTitle>
               <Button variant="default" size="sm" onClick={handleMobileDone} data-testid="button-mobile-entry-done">
-                Done
+                {t("vouchers.done")}
               </Button>
             </div>
             <SearchField
@@ -141,7 +136,7 @@ export function VoucherEntriesTable(props: VoucherEntriesTableProps) {
                 setMobileSearch(value);
                 setSidebarSearchValue(value);
               }}
-              placeholder="Search accounts..."
+              placeholder={t("vouchers.searchAccounts")}
               wrapperClassName="mt-2"
               data-testid="input-mobile-account-search"
             />
@@ -150,7 +145,7 @@ export function VoucherEntriesTable(props: VoucherEntriesTableProps) {
           <div className="flex-1 overflow-y-auto min-h-0">
             {filteredSidebarAccounts.length === 0 ? (
               <div className="px-4 py-8 text-center text-sm text-muted-foreground">
-                {mobileSearch ? "No accounts match your search" : "No accounts available"}
+                {mobileSearch ? t("vouchers.noAccountsMatch") : t("vouchers.noAccountsAvailable")}
               </div>
             ) : (
               filteredSidebarAccounts.slice(0, 40).map((account) => {
@@ -186,7 +181,7 @@ export function VoucherEntriesTable(props: VoucherEntriesTableProps) {
 
           <div className="px-4 py-4 border-t shrink-0">
             <div className="flex items-center gap-3">
-              <span className="text-sm text-muted-foreground shrink-0 w-16">Amount</span>
+              <span className="text-sm text-muted-foreground shrink-0 w-16">{t("vouchers.amount")}</span>
               <NumericInput
                 ref={mobileAmountInputRef}
                 inputMode="decimal"
@@ -199,11 +194,11 @@ export function VoucherEntriesTable(props: VoucherEntriesTableProps) {
               />
             </div>
             <div className="flex items-center gap-3 mt-3">
-              <span className="text-sm text-muted-foreground shrink-0 w-16">Narration</span>
+              <span className="text-sm text-muted-foreground shrink-0 w-16">{t("vouchers.narrationLabel")}</span>
               <Input
                 value={mobileNarration}
                 onChange={(event) => setMobileNarration(event.target.value)}
-                placeholder="Optional note"
+                placeholder={t("vouchers.optionalNote")}
                 className="flex-1 h-10"
                 data-testid="input-mobile-entry-narration"
               />
@@ -212,6 +207,25 @@ export function VoucherEntriesTable(props: VoucherEntriesTableProps) {
         </SheetContent>
       </Sheet>
     </>
+  );
+}
+
+function TapAddEntrySection({
+  handleMobileAddRow,
+}: {
+  handleMobileAddRow: ReturnType<typeof useVoucherEntriesTableState>["handleMobileAddRow"];
+}) {
+  const { t } = useModuleTranslation(vouchersCatalog);
+  return (
+    <button
+      type="button"
+      className="w-full rounded-md border border-dashed border-muted-foreground/30 px-3 py-3 flex items-center gap-2 text-start text-muted-foreground cursor-pointer hover-elevate active-elevate-2"
+      onClick={handleMobileAddRow}
+      data-testid="mobile-add-entry-card"
+    >
+      <Plus className="h-4 w-4" />
+      <span className="text-sm">{t("vouchers.tapAddEntry")}</span>
+    </button>
   );
 }
 
@@ -230,6 +244,7 @@ function VoucherMobileEntryCard({
   onOpen: (index: number) => void;
   onRemove: (index: number) => void;
 }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   const hasAccount = (entry?.accountId ?? 0) > 0;
   const typeBadge = entry?.accountType ? ENTRY_TYPE_BADGE[entry.accountType] : null;
   const amount = parseFloat(entry?.amount || "0");
@@ -245,7 +260,7 @@ function VoucherMobileEntryCard({
           {hasAccount ? (
             <span className="text-sm font-medium truncate">{entry?.accountName}</span>
           ) : (
-            <span className="text-sm text-muted-foreground italic">Tap to select account</span>
+            <span className="text-sm text-muted-foreground italic">{t("vouchers.tapSelectAccount")}</span>
           )}
         </div>
         {hasAccount && typeBadge && (

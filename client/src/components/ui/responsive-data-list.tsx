@@ -1,6 +1,8 @@
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog } from "@/i18n/catalog/shell";
 
 const ResponsiveDataList = React.forwardRef<HTMLUListElement, React.HTMLAttributes<HTMLUListElement>>(
   ({ className, ...props }, ref) => (
@@ -80,18 +82,21 @@ const ResponsiveDataListField = React.forwardRef<HTMLDivElement, ResponsiveDataL
 ResponsiveDataListField.displayName = "ResponsiveDataListField";
 
 const ResponsiveDataListActions = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ className, ...props }, ref) => (
-    <div
-      ref={ref}
-      role="group"
-      aria-label="Row actions"
-      className={cn(
-        "mt-3 grid grid-cols-1 gap-2 border-t pt-3 min-[360px]:grid-cols-2 sm:flex sm:flex-wrap sm:justify-end *:min-h-11 *:w-full sm:*:min-h-9 sm:*:w-auto",
-        className
-      )}
-      {...props}
-    />
-  )
+  ({ className, ...props }, ref) => {
+    const { t } = useModuleTranslation(shellCatalog);
+    return (
+      <div
+        ref={ref}
+        role="group"
+        aria-label={t("shell.rowActions")}
+        className={cn(
+          "mt-3 grid grid-cols-1 gap-2 border-t pt-3 min-[360px]:grid-cols-2 sm:flex sm:flex-wrap sm:justify-end *:min-h-11 *:w-full sm:*:min-h-9 sm:*:w-auto",
+          className
+        )}
+        {...props}
+      />
+    );
+  }
 );
 ResponsiveDataListActions.displayName = "ResponsiveDataListActions";
 

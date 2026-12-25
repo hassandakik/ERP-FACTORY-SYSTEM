@@ -10,8 +10,11 @@ import { useContainerSpViewState, type ContainerSpViewProps } from "./useContain
 import { ContainerSpViewFilters } from "./ContainerSpViewFilters";
 import { activationProps } from "@/lib/keyboardActivation";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { containersCatalog, ContainersMessage } from "@/i18n/catalog/containers";
 
 export function ContainerSpView(props: ContainerSpViewProps) {
+  const { t } = useModuleTranslation(containersCatalog);
   const {
     allSpItems,
     canCancel,
@@ -39,18 +42,20 @@ export function ContainerSpView(props: ContainerSpViewProps) {
     visibleContainers,
   } = useContainerSpViewState(props);
 
-  const renderLoader2 = () => <Button
-    variant="destructive"
-    onClick={() => cancelContainer.mutate()}
-    disabled={cancelContainer.isPending}
-    data-testid="confirm-cancel-sp-container"
-  >
-    {cancelContainer.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
-    Cancel container
-  </Button>;
+  const renderLoader2 = () => (
+    <Button
+      variant="destructive"
+      onClick={() => cancelContainer.mutate()}
+      disabled={cancelContainer.isPending}
+      data-testid="confirm-cancel-sp-container"
+    >
+      {cancelContainer.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
+      {t("containers.cancelContainer")}
+    </Button>
+  );
   return (
     <div className="space-y-4 sm:space-y-6">
-      <PageHeader title="Container Tracking" subtitle="Track containers and manage offloading">
+      <PageHeader title={t("containers.containerTracking")} subtitle="Track containers and manage offloading">
         <div className="flex flex-wrap gap-2">
           <ReportExportMenu
             align="start"
@@ -76,7 +81,7 @@ export function ContainerSpView(props: ContainerSpViewProps) {
           />
           {recordChanges.canCreate("POST", "/api/po-import/import") && (
             <Button className="gap-2" onClick={() => setLocation("/po-import")} data-testid="button-add-container">
-              <Plus className="h-4 w-4" /> Import PO
+              <Plus className="h-4 w-4" /> {t("containers.importPo")}
             </Button>
           )}
         </div>
@@ -84,11 +89,7 @@ export function ContainerSpView(props: ContainerSpViewProps) {
       {props.loadError}
       {props.hasLoadedSources && (
         <div className="flex flex-wrap gap-3" data-testid="sp-container-summary">
-          <div className="rounded-lg bg-muted/60 px-3 py-2 flex items-center gap-2">
-            <Package className="h-4 w-4 text-muted-foreground" />
-            <strong className="text-sm">{visibleContainers.length}</strong>
-            <span className="text-xs text-muted-foreground">Containers</span>
-          </div>
+          <ContainersSection visibleContainers={visibleContainers} />
           <div className="rounded-lg bg-blue-500/10 px-3 py-2 flex items-center gap-2">
             <Truck className="h-4 w-4 text-blue-600" />
             <strong className="text-sm">{otwContainers.length}</strong>
@@ -97,11 +98,11 @@ export function ContainerSpView(props: ContainerSpViewProps) {
           <div className="rounded-lg bg-success-soft px-3 py-2 flex items-center gap-2">
             <Check className="h-4 w-4 text-success-soft-foreground" />
             <strong className="text-sm">{offloadedContainers.length}</strong>
-            <span className="text-xs text-muted-foreground">Offloaded</span>
+            <span className="text-xs text-muted-foreground">{t("containers.offloaded")}</span>
           </div>
           <div className="rounded-lg bg-primary/10 px-3 py-2 flex items-center gap-2">
             <strong className="text-sm tabular-nums">{formatAmount(totalValue)}</strong>
-            <span className="text-xs text-muted-foreground">total value</span>
+            <span className="text-xs text-muted-foreground">{t("containers.totalValue")}</span>
           </div>
         </div>
       )}
@@ -117,7 +118,7 @@ export function ContainerSpView(props: ContainerSpViewProps) {
       {columnRules.controls}
 
       {isSpLoading ? (
-        <LoadingState title="Loading containers…" />
+        <LoadingState title={t("containers.loadingContainers")} />
       ) : filtered.length === 0 ? (
         props.hasLoadedSources &&
         !props.loadError && (
@@ -125,10 +126,10 @@ export function ContainerSpView(props: ContainerSpViewProps) {
             icon={Package}
             title={
               allSpItems.length === 0
-                ? "No containers yet. Click Import Container to add one."
+                ? t("containers.noContainersYetClick")
                 : columnRules.noMatches
-                  ? "No containers match the column filters."
-                  : "No containers match your search."
+                  ? t("containers.noContainersMatch")
+                  : t("containers.noContainersMatchSearch")
             }
           />
         )
@@ -157,7 +158,7 @@ export function ContainerSpView(props: ContainerSpViewProps) {
                   <p className="text-sm font-mono">{formatDisplayDate(c.date)}</p>
                 </div>
                 <div className="text-start sm:text-end">
-                  <p className="text-xs text-muted-foreground">Total (USD)</p>
+                  <p className="text-xs text-muted-foreground">{t("containers.totalUsd")}</p>
                   <p className="text-sm font-mono font-semibold">
                     ${formatNumber(c.totalUsd, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </p>
@@ -173,7 +174,7 @@ export function ContainerSpView(props: ContainerSpViewProps) {
                     data-testid={`button-cancel-sp-container-${c.id}`}
                   >
                     <Ban className="h-4 w-4 me-1" />
-                    Cancel
+                    {t("containers.cancel")}
                   </Button>
                 )}
                 {rowIsNavigable && (
@@ -186,7 +187,7 @@ export function ContainerSpView(props: ContainerSpViewProps) {
                       data-remote-control-action="view-container"
                     >
                       <Eye className="h-4 w-4 me-1" />
-                      View PO
+                      {t("containers.viewPo")}
                     </Button>
                   </Link>
                 )}
@@ -212,13 +213,28 @@ export function ContainerSpView(props: ContainerSpViewProps) {
             </div>
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => setSelectedContainer(null)} disabled={cancelContainer.isPending}>
-                Keep container
+                {t("containers.keepContainer")}
               </Button>
               {renderLoader2()}
             </div>
           </div>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+function ContainersSection({
+  visibleContainers,
+}: {
+  visibleContainers: ReturnType<typeof useContainerSpViewState>["visibleContainers"];
+}) {
+  const { t } = useModuleTranslation(containersCatalog);
+  return (
+    <div className="rounded-lg bg-muted/60 px-3 py-2 flex items-center gap-2">
+      <Package className="h-4 w-4 text-muted-foreground" />
+      <strong className="text-sm">{visibleContainers.length}</strong>
+      <span className="text-xs text-muted-foreground">{t("containers.containers")}</span>
     </div>
   );
 }
@@ -237,16 +253,18 @@ interface ContainerSpRowIdentityProps {
 function renderDialogHeader() {
   return (
     <DialogHeader>
-      <DialogTitle>Cancel Supplier Partner container</DialogTitle>
+      <DialogTitle>
+        <ContainersMessage k="containers.cancelSupplier" />
+      </DialogTitle>
       <DialogDescription>
-        Only an open container with no offload, stock movement, or used prepaid charge can be cancelled. The Goods OTW
-        voucher is reversed and unused prepaid charges are detached rather than deleted.
+        <ContainersMessage k="containers.onlyOpenContainerNo" />
       </DialogDescription>
     </DialogHeader>
   );
 }
 
 function ContainerSpRowIdentity({ container }: ContainerSpRowIdentityProps) {
+  const { t } = useModuleTranslation(containersCatalog);
   return (
     <div className="flex flex-1 min-w-0 items-center gap-3">
       <div className="shrink-0 w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
@@ -270,7 +288,7 @@ function ContainerSpRowIdentity({ container }: ContainerSpRowIdentityProps) {
         </div>
         <p className="text-xs text-muted-foreground mt-0.5">
           {container.supplierName}
-          {container.subName ? ` · PO ${container.subName}` : ""}
+          {container.subName ? ` ${t("containers.po", { subName: String(container.subName) })}` : ""}
         </p>
       </div>
     </div>

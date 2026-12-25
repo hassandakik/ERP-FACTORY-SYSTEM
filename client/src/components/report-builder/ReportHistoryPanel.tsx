@@ -7,6 +7,8 @@ import {
 } from "@shared/reportBuilder/archiveCommands";
 import type { z } from "zod";
 import { saveVerifiedReport, usePanelWork, verifyDownloadedReport, type DownloadedReport } from "./reportPanelWork";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
 type Query = z.output<typeof listReportHistorySchema>;
 export interface ReportHistoryAdapter {
   list(input: Query): Promise<{ items: ReportHistoryItem[]; next: Query["after"] | null }>;
@@ -44,48 +46,54 @@ function HistoryRow({
   onInspect: () => void;
   onDownload: () => void;
 }) {
+  const { t, tNode } = useModuleTranslation(reportBuilderCatalog);
   return (
     <div className="space-y-1 rounded border p-2 text-sm">
       <p className="font-medium">
-        {row.reportingDate ?? "Unknown reporting date"} · {row.mode} · {row.state}
+        {row.reportingDate ?? t("report-builder.unknownReportingDate")} · {row.mode} · {row.state}
       </p>
-      <p>Created: {row.createdAt}</p>
-      <p className="break-all text-xs">Version: {row.versionId}</p>
+      <p>{tNode("report-builder.created", { createdAt: row.createdAt })}</p>
+      <p className="break-all text-xs">{tNode("report-builder.version", { versionId: row.versionId })}</p>
       <p>
-        File: {row.artifact?.state ?? "No accessible artifact"}
-        {row.artifact?.expiresAt ? " · expires " + row.artifact.expiresAt : ""}
+        {tNode("report-builder.file", {
+          state: row.artifact?.state ?? t("report-builder.noAccessibleArtifact"),
+          value: row.artifact?.expiresAt ? " · expires " + row.artifact.expiresAt : "",
+        })}
       </p>
       <Button type="button" variant="outline" size="sm" onClick={onInspect}>
-        View details
+        {t("report-builder.viewDetails")}
       </Button>{" "}
       {row.artifact?.state === "available" && (
         <Button type="button" size="sm" variant="outline" onClick={onDownload}>
-          Download original XLSX
+          {t("report-builder.downloadOriginalXlsx")}
         </Button>
       )}
     </div>
   );
 }
 function HistoryDetailView({ detail }: { detail: ReportHistoryDetail }) {
+  const { t, tNode } = useModuleTranslation(reportBuilderCatalog);
   return (
     <div className="space-y-2 border-t pt-2 text-sm">
-      <h4 className="font-medium">Run details — {detail.reportingDate}</h4>
-      <p className="break-all text-xs">Run: {detail.id}</p>
-      {detail.artifact && <p className="break-all text-xs">SHA-256: {detail.artifact.sha256}</p>}
-      <p>Finished: {detail.finishedAt ?? "Not finished"}</p>
+      <h4 className="font-medium">{tNode("report-builder.runDetails", { reportingDate: detail.reportingDate })}</h4>
+      <p className="break-all text-xs">{tNode("report-builder.run", { id: detail.id })}</p>
+      {detail.artifact && (
+        <p className="break-all text-xs">{tNode("report-builder.sha256", { sha256: detail.artifact.sha256 })}</p>
+      )}
+      <p>{tNode("report-builder.finished", { finishedAt: detail.finishedAt ?? t("report-builder.notFinished") })}</p>
       {detail.issues.map((i, index) => (
         <p key={index}>
           {i.severity}: {i.code}
           {i.worksheetKey ? " · " + i.worksheetKey : ""}
         </p>
       ))}
-      <h4 className="font-medium">Delivery counts</h4>
+      <h4 className="font-medium">{t("report-builder.deliveryCounts")}</h4>
       {Object.entries(detail.deliveryCounts).map(([key, count]) => (
         <p key={key}>
           {key}: {count}
         </p>
       ))}
-      {!Object.keys(detail.deliveryCounts).length && <p>No delivery records.</p>}
+      {!Object.keys(detail.deliveryCounts).length && <p>{t("report-builder.noDeliveryRecords")}</p>}
     </div>
   );
 }
@@ -100,29 +108,30 @@ function HistoryFilters({
   onMode: (v: Query["mode"]) => void;
   onState: (v: Query["state"]) => void;
 }) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   return (
     <div className="grid gap-2 sm:grid-cols-2">
       <label>
-        Run type
+        {t("report-builder.runType")}
         <select
           className="block w-full rounded border bg-background p-2"
           value={mode ?? ""}
           onChange={(e) => onMode(parseRunMode(e.target.value))}
         >
-          <option value="">All types</option>
-          <option value="preview">Preview</option>
-          <option value="manual">Manual</option>
-          <option value="scheduled">Scheduled</option>
+          <option value="">{t("report-builder.allTypes")}</option>
+          <option value="preview">{t("report-builder.preview")}</option>
+          <option value="manual">{t("report-builder.manual")}</option>
+          <option value="scheduled">{t("report-builder.scheduled")}</option>
         </select>
       </label>
       <label>
-        Run state
+        {t("report-builder.runState")}
         <select
           className="block w-full rounded border bg-background p-2"
           value={state ?? ""}
           onChange={(e) => onState(parseRunState(e.target.value))}
         >
-          <option value="">All states</option>
+          <option value="">{t("report-builder.allStates")}</option>
           {RUN_STATES.map((s) => (
             <option key={s}>{s}</option>
           ))}
@@ -199,35 +208,37 @@ export function ReportHistoryPanel({
   adapter: ReportHistoryAdapter;
   disabled: boolean;
 }) {
+  const { t, tNode } = useModuleTranslation(reportBuilderCatalog);
   const h = useHistoryActions(templateId, adapter, disabled);
   const { busy, error } = h.work;
   const { next, rows, detail } = h;
   return (
-    <section aria-label="Report history and archive" className="space-y-3 rounded border p-3">
-      <h3 className="font-medium">Report history and archive</h3>
-      <p className="text-sm text-muted-foreground">
-        Run and delivery metadata remain after file expiry. Available files are downloaded without recalculating data.
-        Every request is reauthorized by the server.
-      </p>
+    <section aria-label={t("report-builder.reportHistoryArchive")} className="space-y-3 rounded border p-3">
+      <h3 className="font-medium">{t("report-builder.reportHistoryArchive")}</h3>
+      <p className="text-sm text-muted-foreground">{t("report-builder.runDeliveryMetadata")}</p>
       <fieldset disabled={disabled || busy} className="space-y-2">
         <HistoryFilters mode={h.mode} state={h.state} onMode={h.changeMode} onState={h.changeState} />
         <Button type="button" variant="outline" onClick={() => h.refresh()}>
-          Refresh history
+          {t("report-builder.refreshHistory")}
         </Button>
         {next && (
           <Button type="button" variant="outline" onClick={() => h.refresh(next)}>
-            Next page
+            {t("report-builder.nextPage")}
           </Button>
         )}
         {h.loaded && !rows.length && (
-          <p className="text-sm">No authorized runs on this page.{next ? " More pages are available." : ""}</p>
+          <p className="text-sm">
+            {tNode("report-builder.noAuthorizedRunsPage", {
+              value: next ? ` ${t("report-builder.morePagesAvailable")}` : "",
+            })}
+          </p>
         )}
         {rows.map((row) => (
           <HistoryRow key={row.id} row={row} onInspect={() => h.inspect(row)} onDownload={() => h.download(row)} />
         ))}
         {detail && <HistoryDetailView detail={detail} />}
       </fieldset>
-      {busy && <p role="status">Loading history…</p>}
+      {busy && <p role="status">{t("report-builder.loadingHistory")}</p>}
       {error && (
         <p role="alert" className="text-destructive">
           {error}

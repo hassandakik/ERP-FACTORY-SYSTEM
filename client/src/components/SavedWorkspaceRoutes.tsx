@@ -29,6 +29,8 @@ import {
   ledgerAndSalesRoutes,
   workspaceReadProps,
 } from "./savedWorkspaceReports";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog } from "@/i18n/catalog/shell";
 
 function directoryRoutes({ path, queryString, workspace, now }: RouteContext): RouteMatch[] {
   const daybook = path === "/daybook" && !queryString;
@@ -202,8 +204,9 @@ const navigationLinks = [
 ];
 
 function SavedWorkspaceNavigation({ active }: { active: ReadonlySet<string> }) {
+  const { t } = useModuleTranslation(shellCatalog);
   return (
-    <nav aria-label="Offline ERP pages" className="flex gap-4 text-sm">
+    <nav aria-label={t("shell.offlineErpPages")} className="flex gap-4 text-sm">
       {navigationLinks.map(({ href, label, routes }) => (
         <Link key={href} href={href} aria-current={routes.some((route) => active.has(route)) ? "page" : undefined}>
           {label}

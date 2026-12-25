@@ -4,6 +4,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { formatNumber } from "@/lib/format/numbers";
 import { confirmAction } from "@/components/ConfirmHost";
 import type { ManagementLockPreview, ManagementPeriodLock } from "./useManagementPeriodLock";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { fiscalPeriodCatalog } from "@/i18n/catalog/fiscal-period";
 
 function describeLockState(status: ManagementPeriodLock["status"]) {
   const state = status.data?.current;
@@ -15,26 +17,28 @@ function describeLockState(status: ManagementPeriodLock["status"]) {
 }
 
 export function ManagementPeriodLockStatusLine({ status }: { status: ManagementPeriodLock["status"] }) {
+  const { t } = useModuleTranslation(fiscalPeriodCatalog);
   if (status.isError) {
-    return <p className="text-sm text-destructive">Management lock unavailable. Refresh before changing it.</p>;
+    return <p className="text-sm text-destructive">{t("fiscal-period.managementLock")}</p>;
   }
   return <p className="text-sm">{describeLockState(status)}</p>;
 }
 
 export function ManagementPeriodLockFields({ lock, canReopen }: { lock: ManagementPeriodLock; canReopen: boolean }) {
+  const { t } = useModuleTranslation(fiscalPeriodCatalog);
   return (
     <div className="grid gap-2 sm:grid-cols-2">
       <label className="text-sm">
-        Lock through date
+        {t("fiscal-period.lockThroughDate")}
         <Input type="date" value={lock.date} onChange={(e) => lock.changeDate(e.target.value)} />
       </label>
       {canReopen && lock.status.data?.current?.lockedThrough && (
         <label className="text-sm">
-          Reason for reopening
+          {t("fiscal-period.reasonReopening")}
           <Textarea
             value={lock.reason}
             onChange={(e) => lock.setReason(e.target.value)}
-            placeholder="Explain why the posting lock needs to be reopened"
+            placeholder={t("fiscal-period.explainWhyPosting")}
           />
         </label>
       )}
@@ -65,6 +69,7 @@ async function confirmReopen(lock: ManagementPeriodLock) {
 }
 
 export function ManagementPeriodLockActions({ lock, canReopen }: { lock: ManagementPeriodLock; canReopen: boolean }) {
+  const { t } = useModuleTranslation(fiscalPeriodCatalog);
   const { date, preview, reason, status, mutation } = lock;
   return (
     <div className="flex flex-wrap gap-2">
@@ -73,13 +78,13 @@ export function ManagementPeriodLockActions({ lock, canReopen }: { lock: Managem
         disabled={!date || mutation.isPending || !status.data?.supported}
         onClick={() => mutation.mutate("preview")}
       >
-        Preview opening
+        {t("fiscal-period.previewOpening")}
       </Button>
       <Button
         disabled={!preview || preview.lockedThrough !== date || mutation.isPending}
         onClick={() => void confirmLock(lock)}
       >
-        Lock period
+        {t("fiscal-period.lockPeriod")}
       </Button>
       {canReopen && status.data?.current?.lockedThrough && (
         <Button
@@ -87,7 +92,7 @@ export function ManagementPeriodLockActions({ lock, canReopen }: { lock: Managem
           disabled={!reason.trim() || mutation.isPending}
           onClick={() => void confirmReopen(lock)}
         >
-          Reopen lock
+          {t("fiscal-period.reopenLock")}
         </Button>
       )}
     </div>
@@ -95,15 +100,18 @@ export function ManagementPeriodLockActions({ lock, canReopen }: { lock: Managem
 }
 
 export function ManagementPeriodLockPreviewSummary({ preview }: { preview: ManagementLockPreview }) {
+  const { tNode } = useModuleTranslation(fiscalPeriodCatalog);
   return (
     <div className="text-sm space-y-1">
-      <p>Reviewed opening as of {preview.lockedThrough}</p>
+      <p>{tNode("fiscal-period.reviewedOpening", { lockedThrough: preview.lockedThrough })}</p>
       <p>
-        Assets USD {formatNumber(preview.snapshot.forUs.total)} · Liabilities USD{" "}
-        {formatNumber(preview.snapshot.onUs.total)}
+        {tNode("fiscal-period.assetsUsdLiabilities", {
+          total: formatNumber(preview.snapshot.forUs.total),
+          total2: formatNumber(preview.snapshot.onUs.total),
+        })}
       </p>
       <p className="font-semibold">
-        Actual Net Position USD {formatNumber(preview.snapshot.netPosition)}; movement baseline USD 0.00
+        {tNode("fiscal-period.actualNetPositionUsd", { netPosition: formatNumber(preview.snapshot.netPosition) })}
       </p>
     </div>
   );

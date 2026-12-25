@@ -397,7 +397,7 @@ export const applicationFrenchTranslations = {
   "offlineMode.queued.saved": "Enregistré sur cet ordinateur",
   "offlineMode.queued.savedDetail": "Il sera envoyé au cloud au retour de la connexion.",
   "offlineMode.queued.duplicate": "Déjà enregistré sur cet ordinateur il y a un instant ; pas enregistré deux fois.",
-  "offlineMode.unavailable": "Non disponible hors ligne",
+  "offlineMode.unavailable": "Indisponible hors ligne",
   "offlineMode.kind.voucher.payment-receipt.v1": "Paiement / Encaissement",
   "offlineMode.kind.stock.quick-adjust.v1": "Ajustement de stock",
   "offlineMode.kind.stock.transfer.v1": "Transfert de stock",

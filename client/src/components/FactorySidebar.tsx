@@ -11,11 +11,10 @@ import {
 import { Sidebar, SidebarContent } from "@/components/ui/sidebar";
 import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
-import { useToast } from "@/hooks/use-toast";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { liveCountQueryPolicy } from "@/lib/queryPolicies";
 import { useConnectivity } from "@/contexts/ConnectivityContext";
-import { useRef, useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { useRecentNav } from "@/hooks/use-recent-nav";
 import { useCompany } from "@/contexts/CompanyContext";
 import { Clock } from "lucide-react";
@@ -38,6 +37,9 @@ import {
   useFactoryVisibleSections,
   type FactorySidebarUser,
 } from "./useFactoryVisibleSections";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { useNewMessageToast } from "@/components/sidebar/useNewMessageToast";
+import { shellCatalog } from "@/i18n/catalog/shell";
 export {
   FACTORY_NAV_SECTIONS,
   collapseFactorySalesDispatchNav,
@@ -57,10 +59,9 @@ export function FactorySidebar({
   user?: FactorySidebarUser;
   onLogout: () => void | Promise<void>;
 }) {
-  const { toast } = useToast();
+  const { t } = useModuleTranslation(shellCatalog);
   const { conflictCount } = useConnectivity();
   const { selectedCompany } = useCompany();
-  const prevUnreadRef = useRef<number>(-1);
 
   const { items: pinnedItems, reorder: reorderPinned } = usePinnedOrder(
     "factory-pinned-order",
@@ -73,16 +74,7 @@ export function FactorySidebar({
     enabled: !!user && !!selectedCompany?.id,
   });
 
-  useEffect(() => {
-    const count = chatUnread?.count || 0;
-    if (prevUnreadRef.current === -1) {
-      prevUnreadRef.current = count;
-      return;
-    }
-    if (count > prevUnreadRef.current)
-      toast({ title: "New message", description: `You have ${count} unread message${count > 1 ? "s" : ""}.` });
-    prevUnreadRef.current = count;
-  }, [chatUnread?.count, toast]);
+  useNewMessageToast(chatUnread?.count);
 
   const { sections: visibleSections, isPinnedVisible, isAdmin, isDeveloper } = useFactoryVisibleSections(user);
 
@@ -97,7 +89,12 @@ export function FactorySidebar({
 
   return (
     <Sidebar className="premium-shell-sidebar">
-      <ModuleHeader icon={Factory} label="Business OS" tagline="Factory / Production" accent={MODULE_ACCENT.factory} />
+      <ModuleHeader
+        icon={Factory}
+        label={t("shell.businessOs")}
+        tagline="Factory / Production"
+        accent={MODULE_ACCENT.factory}
+      />
 
       <SidebarContent className="premium-nav-scroll px-3 py-2 overflow-y-auto">
         <PinnedNavList
@@ -124,7 +121,7 @@ export function FactorySidebar({
         {visibleRecentItems.length > 0 && (
           <div className="mt-3">
             <p className="mb-1 px-2.5 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
-              Recent
+              {t("shell.recent")}
             </p>
             <div className="space-y-0.5">
               {visibleRecentItems.map((item) => (
@@ -144,14 +141,14 @@ export function FactorySidebar({
           <SidebarFlatLink
             href="/factory/help-training"
             icon={BookOpen}
-            label="Help & Training"
+            label={t("shell.helpTraining")}
             testId="link-factory-help-training"
           />
           {isDeveloper && (
             <SidebarFlatLink
               href="/factory/accounting/toolbox"
               icon={FileText}
-              label="Accounting Toolbox"
+              label={t("shell.accountingToolbox")}
               color={NAV_COLOR.accounting}
               testId="link-factory-accounting-toolbox"
             />
@@ -160,7 +157,7 @@ export function FactorySidebar({
             <SidebarFlatLink
               href="/factory/spreadsheet"
               icon={TableProperties}
-              label="Spreadsheet"
+              label={t("shell.spreadsheet")}
               testId="link-factory-spreadsheet"
             />
           )}
@@ -168,46 +165,34 @@ export function FactorySidebar({
             <SidebarFlatLink
               href="/factory/chat"
               icon={MessageCircle}
-              label="Chat"
+              label={t("shell.chat")}
               color={NAV_COLOR.pinned}
               badge={chatUnread?.count}
               testId="link-factory-chat"
             />
           )}
-          {conflictCount > 0 && conflictsVisible && (
-            <a
-              href="/factory/conflicts"
-              data-testid="link-factory-conflicts"
-              className="flex items-center gap-2.5 rounded-md py-1.5 text-sm text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground transition-colors"
-              style={{ borderLeft: "2px solid transparent", paddingLeft: "8px", paddingRight: "10px" }}
-            >
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warning-soft-foreground" />
-              <span className="flex-1 leading-tight">Conflicts</span>
-              <Badge
-                variant="warning"
-                className="text-xs min-w-5 justify-center"
-                data-testid="badge-factory-conflict-count"
-              >
-                {conflictCount}
-              </Badge>
-            </a>
-          )}
+          {conflictCount > 0 && conflictsVisible && <ConflictsSection conflictCount={conflictCount} />}
           {!["Admin", "Developer", "ERP Tester"].includes(user?.role ?? "") && (
             <SidebarFlatLink
               href="/my-settings"
               icon={KeyRound}
-              label="My Settings"
+              label={t("shell.mySettings")}
               testId="link-factory-my-settings"
             />
           )}
           {(isAdmin || isDeveloper) && (
-            <SidebarFlatLink href="/factory/settings" icon={Settings} label="Settings" testId="link-factory-settings" />
+            <SidebarFlatLink
+              href="/factory/settings"
+              icon={Settings}
+              label={t("shell.settings")}
+              testId="link-factory-settings"
+            />
           )}
           {isDeveloper && (
             <SidebarFlatLink
               href="/factory/intelligence/settings"
               icon={Settings}
-              label="Intel Settings"
+              label={t("shell.intelSettings")}
               color={NAV_COLOR.intelligence}
               testId="link-factory-intel-settings"
             />
@@ -221,5 +206,23 @@ export function FactorySidebar({
         onLogout={onLogout}
       />
     </Sidebar>
+  );
+}
+
+function ConflictsSection({ conflictCount }: { conflictCount: ReturnType<typeof useConnectivity>["conflictCount"] }) {
+  const { t } = useModuleTranslation(shellCatalog);
+  return (
+    <a
+      href="/factory/conflicts"
+      data-testid="link-factory-conflicts"
+      className="flex items-center gap-2.5 rounded-md py-1.5 text-sm text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground transition-colors"
+      style={{ borderLeft: "2px solid transparent", paddingLeft: "8px", paddingRight: "10px" }}
+    >
+      <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warning-soft-foreground" />
+      <span className="flex-1 leading-tight">{t("shell.conflicts")}</span>
+      <Badge variant="warning" className="text-xs min-w-5 justify-center" data-testid="badge-factory-conflict-count">
+        {conflictCount}
+      </Badge>
+    </a>
   );
 }

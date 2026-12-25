@@ -5,6 +5,8 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import type { Statement } from "@/pages/cash-bank-reconciliation/CashBankReconciliationTypes";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { cashBankReconciliationCatalog } from "@/i18n/catalog/cash-bank-reconciliation";
 
 export function CashBankReconciliationStatementsCard({
   statements,
@@ -19,15 +21,16 @@ export function CashBankReconciliationStatementsCard({
   setSelectedLine: Dispatch<SetStateAction<number | null>>;
   setSelectedEntry: Dispatch<SetStateAction<number | null>>;
 }) {
+  const { t } = useModuleTranslation(cashBankReconciliationCatalog);
   return (
     <Card>
       <CardHeader>
-        <CardTitle>3. Imported statements</CardTitle>
+        <CardTitle>{t("cash-bank-reconciliation.n3ImportedStatements")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-2">
         {statements.isError && <p className="text-destructive text-sm">{(statements.error as Error).message}</p>}
         {!statements.data?.length && (
-          <p className="text-sm text-muted-foreground">No statements imported for this account.</p>
+          <p className="text-sm text-muted-foreground">{t("cash-bank-reconciliation.noStatementsImported")}</p>
         )}
         <div className="flex flex-wrap gap-2">
           {(statements.data ?? []).map((row) => (

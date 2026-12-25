@@ -345,6 +345,10 @@
       "ar": "تعديل السند",
       "fr": "Modifier la pièce"
     },
+    "Employee": {
+      "ar": "الموظف",
+      "fr": "Employé"
+    },
     "Employee Expected": {
       "ar": "المتوقع للموظفين",
       "fr": "Prévision employés"
@@ -625,6 +629,10 @@
       "ar": "الرقم",
       "fr": "N°"
     },
+    "Not available offline": {
+      "ar": "غير متاح دون اتصال",
+      "fr": "Indisponible hors ligne"
+    },
     "Not on Proforma — Allowed": {
       "ar": "غير موجود في البروفرما — مسموح",
       "fr": "Hors proforma — Autorisé"
@@ -782,7 +790,7 @@
       "fr": "Proforma"
     },
     "Proforma capacity returned for the wrong loading order": {
-      "ar": "تم إرجاع سعة الفاتورة الأولية لطلب تحميل غير صحيح",
+      "ar": "تم إرجاع سعة البروفرما لطلب تحميل غير صحيح",
       "fr": "La capacité de la proforma a été renvoyée pour le mauvais ordre de chargement"
     },
     "Purchase Order Deleted": {
@@ -846,12 +854,12 @@
       "fr": "Restant"
     },
     "Remove": {
-      "ar": "حذف",
-      "fr": "Supprimer"
+      "ar": "إزالة",
+      "fr": "Retirer"
     },
     "Remove allocation": {
-      "ar": "حذف التوزيع",
-      "fr": "Supprimer répartition"
+      "ar": "إزالة التوزيع",
+      "fr": "Retirer la répartition"
     },
     "Remove Bale": {
       "ar": "إزالة البالة",

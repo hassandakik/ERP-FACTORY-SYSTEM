@@ -1,3 +1,4 @@
+import { errorToast } from "@/lib/errorToast";
 // Extracted from ./useCreditNoteTabState.ts
 import { searchAny } from "@shared/searchNormalization";
 import type { ClientErrorLike } from "@/lib/clientError";
@@ -9,6 +10,7 @@ import { invalidateLocationInventoryQueries } from "@/api/inventoryApi";
 import { nextCreditNoteRowKey } from "./CreditNoteTabTypes";
 import type { useCreditNoteFormState } from "./useCreditNoteFormState";
 import { API } from "@/lib/api/endpoints";
+import { vouchersText, vouchersText as t } from "@/i18n/catalog/vouchers";
 
 export function useCreditNoteCartActions({
   locationInventory,
@@ -124,18 +126,14 @@ export function useCreditNoteCartActions({
       return response.json();
     },
     onSuccess: (data) => {
-      toast({ title: "Created", description: data.message || "Credit/Debit note created successfully" });
+      toast({ title: t("vouchers.created"), description: data.message || t("vouchers.creditDebitNote") });
       resetForm();
       void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       invalidateLocationInventoryQueries(selectedLocationId);
     },
     onError: (error: ClientErrorLike) => {
       if (error?._handledGlobally) return;
-      toast({
-        title: "Save failed",
-        description: error.message || "Failed to create credit/debit note",
-        variant: "destructive",
-      });
+      toast(errorToast(t("vouchers.saveFailed"), error.message || t("vouchers.failedCreateCredit")));
     },
   });
 
@@ -157,7 +155,7 @@ export function useCreditNoteCartActions({
       return response.json();
     },
     onSuccess: (data) => {
-      toast({ title: "Updated", description: data.message || "Credit/Debit note updated successfully" });
+      toast({ title: t("vouchers.updated"), description: data.message || t("vouchers.creditDebitNoteUpdated") });
       resetForm();
       window.history.pushState({}, "", "/vouchers?tab=credit-note");
       void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
@@ -166,11 +164,7 @@ export function useCreditNoteCartActions({
     },
     onError: (error: ClientErrorLike) => {
       if (error?._handledGlobally) return;
-      toast({
-        title: "Update failed",
-        description: error.message || "Failed to update credit/debit note",
-        variant: "destructive",
-      });
+      toast(errorToast(t("vouchers.updateFailed"), error.message || t("vouchers.failedUpdateCredit")));
     },
   });
 
@@ -194,14 +188,14 @@ export function useCreditNoteCartActions({
   const addItemToCart = useCallback(
     (item: (typeof itemsWithStock)[0]) => {
       if (!selectedLocationId) {
-        toast({ title: "No location selected", description: "Please select a location first", variant: "destructive" });
+        toast(errorToast(vouchersText("vouchers.noLocationSelected"), vouchersText("vouchers.pleaseSelectLocation")));
         return;
       }
       const qty = parseFloat(itemQuantity);
       const rate =
         parseFloat(refundRate) || (noteCurrency === "ZMW" && noteRate ? item.avgRate * noteRate : item.avgRate);
       if (isNaN(qty) || qty <= 0) {
-        toast({ title: "Invalid quantity", description: "Please enter a valid quantity", variant: "destructive" });
+        toast(errorToast(vouchersText("vouchers.invalidQuantity"), vouchersText("vouchers.pleaseEnterValid")));
         return;
       }
       const location = locations.find((candidate) => candidate.id === selectedLocationId);

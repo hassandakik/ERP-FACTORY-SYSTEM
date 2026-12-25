@@ -3,6 +3,8 @@ import { useConnectivity } from "@/contexts/ConnectivityContext";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "wouter";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog, shellText, ShellMessage } from "@/i18n/catalog/shell";
 
 interface PendingSyncIndicatorProps {
   className?: string;
@@ -14,6 +16,7 @@ export function PendingSyncIndicator({ className = "" }: PendingSyncIndicatorPro
 }
 
 function PendingSyncIndicatorInner({ className = "" }: PendingSyncIndicatorProps) {
+  const { t, tNode } = useModuleTranslation(shellCatalog);
   const { isOnline, isSyncing, pendingCount, failedCount, conflictCount } = useConnectivity();
 
   const hasNothing = pendingCount === 0 && failedCount === 0 && conflictCount === 0;
@@ -27,10 +30,13 @@ function PendingSyncIndicatorInner({ className = "" }: PendingSyncIndicatorProps
             variant="outline"
             className="gap-1 border-warning-soft-border bg-warning-soft text-warning-soft-foreground text-[11px] cursor-pointer"
             data-testid="conflict-count-badge"
-            title={`${conflictCount} sync conflict${conflictCount !== 1 ? "s" : ""} — click to review`}
+            title={t("shell.syncConflictsClick", {
+              count: Number(conflictCount),
+              conflictCount: String(conflictCount),
+            })}
           >
             <AlertTriangle className="h-3 w-3" />
-            {conflictCount} {conflictCount === 1 ? "conflict" : "conflicts"}
+            {conflictCount} {conflictCount === 1 ? t("shell.conflict") : t("shell.conflictsLabel")}
           </Badge>
         </Link>
       )}
@@ -40,17 +46,17 @@ function PendingSyncIndicatorInner({ className = "" }: PendingSyncIndicatorProps
           variant="outline"
           className="gap-1 border-warning-soft-border bg-warning-soft text-warning-soft-foreground text-[11px]"
           data-testid="pending-sync-indicator"
-          title={`${pendingCount} action${pendingCount !== 1 ? "s" : ""} queued — will sync when online`}
+          title={t("shell.actionsQueuedSync", { count: Number(pendingCount), pendingCount: String(pendingCount) })}
         >
           <CloudOff className="h-3 w-3" />
-          {pendingCount} queued
+          {tNode("shell.queued", { pendingCount })}
         </Badge>
       )}
 
       {isOnline && isSyncing && (
         <Badge variant="info" className="gap-1 text-[11px]" data-testid="pending-sync-indicator">
           <RefreshCw className="h-3 w-3 animate-spin" />
-          Syncing{pendingCount > 0 ? ` (${pendingCount})` : ""}
+          {tNode("shell.syncing", { value: pendingCount > 0 ? ` (${pendingCount})` : "" })}
         </Badge>
       )}
 
@@ -59,10 +65,10 @@ function PendingSyncIndicatorInner({ className = "" }: PendingSyncIndicatorProps
           variant="outline"
           className="gap-1 border-destructive-soft-border bg-destructive-soft text-destructive-soft-foreground text-[11px]"
           data-testid="pending-sync-indicator"
-          title={`${failedCount} sync failure${failedCount !== 1 ? "s" : ""} — check offline settings`}
+          title={t("shell.syncFailuresCheck", { count: Number(failedCount), failedCount: String(failedCount) })}
         >
           <CloudOff className="h-3 w-3" />
-          {failedCount} failed
+          {tNode("shell.failed", { failedCount })}
         </Badge>
       )}
 
@@ -81,10 +87,13 @@ function canSyncPending(isOnline: boolean, isSyncing: boolean, pendingCount: num
         variant="outline"
         className="gap-1 border-warning-soft-border bg-warning-soft text-warning-soft-foreground text-[11px]"
         data-testid="pending-sync-indicator"
-        title={`${pendingCount} action${pendingCount !== 1 ? "s" : ""} pending sync`}
+        title={shellText("shell.actionsPendingSync", {
+          count: Number(pendingCount),
+          pendingCount: String(pendingCount),
+        })}
       >
         <RefreshCw className="h-3 w-3" />
-        {pendingCount} pending
+        <ShellMessage k="shell.pending" params={{ pendingCount }} />
       </Badge>
     )
   );

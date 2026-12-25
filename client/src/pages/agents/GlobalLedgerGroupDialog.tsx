@@ -16,6 +16,8 @@ import { FormTextField } from "@/components/form-dialog/FormDialogFields";
 import { requiredText } from "@/components/form-dialog/formSchemas";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import type { GlobalLedgerGroup, GlobalLedgerGroupAction } from "@shared/globalLedgerPolicy";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { agentsCatalog } from "@/i18n/catalog/agents";
 
 interface Props {
   open: boolean;
@@ -41,6 +43,7 @@ function GroupNameDialog({
   busy: boolean;
   onChangeGroup: Props["onChangeGroup"];
 }) {
+  const { t } = useModuleTranslation(agentsCatalog);
   const form = useFormDialogForm(groupNameSchema, { name: "" });
   const group = editing?.group ?? null;
   return (
@@ -51,7 +54,7 @@ function GroupNameDialog({
       }}
       form={form}
       resetValues={{ name: group?.name ?? "" }}
-      title={group ? "Rename group" : "New group"}
+      title={group ? t("agents.renameGroup") : t("agents.newGroup")}
       onSubmit={async ({ name }) => {
         await onChangeGroup(group ? { action: "rename", groupId: group.id, name } : { action: "create", name });
         onClose();
@@ -64,7 +67,7 @@ function GroupNameDialog({
       <FormTextField
         control={form.control}
         name="name"
-        label={group ? "Group name" : "New group name"}
+        label={group ? t("agents.groupName") : t("agents.newGroupName")}
         required
         testId="input-global-ledger-group-name"
         inputProps={{ maxLength: 80, placeholder: "e.g. Transport agents", autoFocus: true }}
@@ -74,6 +77,7 @@ function GroupNameDialog({
 }
 
 export function GlobalLedgerGroupDialog({ open, onOpenChange, groups, busy, onChangeGroup }: Props) {
+  const { t } = useModuleTranslation(agentsCatalog);
   const [editing, setEditing] = useState<Editing>(null);
   return (
     <>
@@ -85,11 +89,8 @@ export function GlobalLedgerGroupDialog({ open, onOpenChange, groups, busy, onCh
       >
         <DialogContent className="max-w-xl">
           <DialogHeader>
-            <DialogTitle>Global Ledger account groups</DialogTitle>
-            <DialogDescription>
-              Groups are shared with other authorized users. Deleting a group does not remove its accounts from the
-              ledger.
-            </DialogDescription>
+            <DialogTitle>{t("agents.globalLedgerAccount")}</DialogTitle>
+            <DialogDescription>{t("agents.groupsSharedOther")}</DialogDescription>
           </DialogHeader>
           <DialogBody className="space-y-4">
             <Button
@@ -99,10 +100,10 @@ export function GlobalLedgerGroupDialog({ open, onOpenChange, groups, busy, onCh
               data-testid="button-add-global-ledger-group"
             >
               <Plus className="h-4 w-4" />
-              Add group
+              {t("agents.addGroup")}
             </Button>
             <div className="divide-y rounded-lg border">
-              {groups.length === 0 && <p className="p-4 text-sm text-muted-foreground">No groups yet.</p>}
+              {groups.length === 0 && <p className="p-4 text-sm text-muted-foreground">{t("agents.noGroupsYet")}</p>}
               {groups.map((group) => (
                 <div key={group.id} className="flex items-center gap-2 p-3">
                   <span className="min-w-0 flex-1 break-words text-sm font-medium">{group.name}</span>
@@ -117,7 +118,7 @@ export function GlobalLedgerGroupDialog({ open, onOpenChange, groups, busy, onCh
                     <Pencil className="h-4 w-4" />
                   </Button>
                   <ConfirmDialog
-                    title="Remove account group"
+                    title={t("agents.removeAccountGroup")}
                     description={"Remove " + group.name + " for all users? Its accounts will move to Ungrouped."}
                     confirmText="Remove group"
                     onConfirm={() => onChangeGroup({ action: "remove", groupId: group.id })}

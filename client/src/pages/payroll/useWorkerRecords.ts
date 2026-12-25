@@ -10,6 +10,7 @@ import type { PayrollActionEnv, PayrollMutation } from "./payrollContracts";
 import type { WorkerFormData } from "./payrollSchemas";
 import type { EmployeeDeleteConflict } from "./payrollTypes";
 import { confirmAndDeleteEmployee, forceDeleteEmployee, salaryRateFields } from "./useEmployeeRecords";
+import { payrollText as t } from "@/i18n/catalog/payroll";
 
 /** Edit-worker form values; the rate is the live rate when the edit opens. */
 export function workerEditDefaults(worker: Employee, exchangeRate: number | string | null | undefined): WorkerFormData {
@@ -79,7 +80,7 @@ export function useWorkerRecords(env: PayrollActionEnv): {
         joinDate: data.joinDate || toIsoLocalDate(new Date()),
       }),
     onSuccess: () => {
-      env.toast({ title: "Worker created" });
+      env.toast({ title: t("payroll.workerCreated") });
       void invalidateEmployees();
       setNewWorkerDialogOpen(false);
       newWorkerForm.reset();
@@ -97,7 +98,7 @@ export function useWorkerRecords(env: PayrollActionEnv): {
       });
     },
     onSuccess: () => {
-      env.toast({ title: "Worker updated" });
+      env.toast({ title: t("payroll.workerUpdated") });
       void queryClient.invalidateQueries({ queryKey: ["/api/worker-groups/with-members", env.companyId] });
       void queryClient.invalidateQueries({ queryKey: ["/api/payroll/employees-with-balances", env.companyId] });
       void invalidateEmployees();

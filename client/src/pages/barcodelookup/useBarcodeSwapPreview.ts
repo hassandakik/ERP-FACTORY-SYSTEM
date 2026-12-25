@@ -3,6 +3,8 @@ import { useMutation } from "@tanstack/react-query";
 import type { ReferenceLookupResult } from "./types";
 import { isGloballyHandledError, readError } from "./useBarcodeLookupScanActions";
 import type { useBarcodeLookupState } from "./useBarcodeLookupState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { barcodelookupCatalog } from "@/i18n/catalog/barcodelookup";
 
 export function useBarcodeSwapPreview({
   modeApiRequest,
@@ -10,6 +12,7 @@ export function useBarcodeSwapPreview({
   toast,
   swapRef,
 }: Pick<ReturnType<typeof useBarcodeLookupState>, "modeApiRequest" | "setSwapPreview" | "toast" | "swapRef">) {
+  const { t } = useModuleTranslation(barcodelookupCatalog);
   const swapPreviewMutation = useMutation({
     mutationFn: async (ref: string): Promise<ReferenceLookupResult> => {
       const response = await modeApiRequest("GET", `/api/lookup/reference/${encodeURIComponent(ref.trim())}`);
@@ -20,7 +23,11 @@ export function useBarcodeSwapPreview({
       const bale = data.baleInfo;
       if (!bale) {
         setSwapPreview(null);
-        toast({ title: "Lookup Failed", description: "Bale not found", variant: "destructive" });
+        toast({
+          title: t("barcodelookup.lookupFailed"),
+          description: t("barcodelookup.baleNotFound"),
+          variant: "destructive",
+        });
         return;
       }
       setSwapPreview({
@@ -35,8 +42,8 @@ export function useBarcodeSwapPreview({
       if (isGloballyHandledError(error)) return;
       setSwapPreview(null);
       toast({
-        title: "Lookup Failed",
-        description: error instanceof Error ? error.message : "Request failed",
+        title: t("barcodelookup.lookupFailed"),
+        description: error instanceof Error ? error.message : t("barcodelookup.requestFailed"),
         variant: "destructive",
       });
     },

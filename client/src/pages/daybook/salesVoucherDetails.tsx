@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { VoucherDetailsDialogProps } from "./voucherdetailsdialog/types";
 import { SalesVoucherEntries } from "./voucherdetailsdialog/SalesVoucherEntries";
+import { DaybookMessage } from "@/i18n/catalog/daybook";
 
 const PROFIT_FILTERS = ["all", "gain", "loss", "even"] as const;
 
@@ -62,12 +63,20 @@ export function renderVoucherDetailsDialogDiv({
   return (
     <div className="flex items-center justify-between">
       <h3 className="font-semibold text-lg flex items-center gap-2">
-        {showNoteItems ? voucherNoteLabels.accounting[language] : isRetailSale ? "Accounting entries" : "Entries"}
+        {showNoteItems ? (
+          voucherNoteLabels.accounting[language]
+        ) : isRetailSale ? (
+          <DaybookMessage k="daybook.accountingEntries" />
+        ) : (
+          <DaybookMessage k="daybook.entriesLabel" />
+        )}
         {viewEntriesLoading && <Skeleton className="h-4 w-4 rounded-full" />}
       </h3>
       {isSalesLike && !isPOSUser && (
         <div className="flex items-center gap-2">
-          <span className="text-sm text-muted-foreground">Filter:</span>
+          <span className="text-sm text-muted-foreground">
+            <DaybookMessage k="daybook.filterLabel" />
+          </span>
           <div className="flex items-center gap-1 p-1 bg-muted/50 rounded-lg">
             {PROFIT_FILTERS.map((filter) => (
               <Button

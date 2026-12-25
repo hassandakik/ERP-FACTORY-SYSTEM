@@ -11,6 +11,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { type BarcodeLookupModel } from "./ChangeLinkedProductDialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { barcodelookupCatalog } from "@/i18n/catalog/barcodelookup";
 
 export function SwapBaleDialog({
   model,
@@ -19,6 +21,7 @@ export function SwapBaleDialog({
   model: { model: BarcodeLookupModel }["model"];
   referenceNumber: string | undefined;
 }) {
+  const { t } = useModuleTranslation(barcodelookupCatalog);
   return (
     <Dialog
       open={model.showSwapDialog}
@@ -34,19 +37,16 @@ export function SwapBaleDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ArrowLeftRight className="h-5 w-5 text-warning-soft-foreground" />
-            Swap Bale
+            {t("barcodelookup.swapBale")}
           </DialogTitle>
-          <DialogDescription>
-            Replace <span className="font-mono font-semibold">{referenceNumber}</span> with another in-stock bale. The
-            current bale returns to stock; the replacement takes its place in the order.
-          </DialogDescription>
+          <ReplaceAnotherStockDialog referenceNumber={referenceNumber} />
         </DialogHeader>
         <div className="space-y-4 py-1">
           <div className="space-y-1.5">
-            <p className="text-sm font-medium">Replacement Bale Reference</p>
+            <p className="text-sm font-medium">{t("barcodelookup.replacementBaleReference")}</p>
             <div className="flex gap-2">
               <Input
-                placeholder="e.g. REF200012"
+                placeholder={t("barcodelookup.eGRef200012")}
                 value={model.swapRef}
                 onChange={(event) => {
                   model.setSwapRef(event.target.value);
@@ -64,40 +64,42 @@ export function SwapBaleDialog({
                 onClick={() => model.swapPreviewMutation.mutate(model.swapRef)}
                 data-testid="button-lookup-swap-ref"
               >
-                {model.swapPreviewMutation.isPending ? "Looking…" : "Look Up"}
+                {model.swapPreviewMutation.isPending ? t("barcodelookup.looking") : t("barcodelookup.lookUp")}
               </Button>
             </div>
           </div>
 
           {model.swapPreview && (
             <div className="rounded-md border p-3 space-y-2 text-sm">
-              <p className="font-medium text-muted-foreground text-xs uppercase tracking-wide">Replacement Bale</p>
+              <p className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
+                {t("barcodelookup.replacementBale")}
+              </p>
               <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
                 <div>
-                  <p className="text-xs text-muted-foreground">Reference</p>
+                  <p className="text-xs text-muted-foreground">{t("barcodelookup.reference")}</p>
                   <p className="font-mono font-semibold">{model.swapPreview.referenceNumber}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground">Status</p>
+                  <p className="text-xs text-muted-foreground">{t("barcodelookup.status")}</p>
                   <p>
                     {model.swapPreview.status === "IN_STOCK" ? (
-                      <span className="text-success-soft-foreground font-medium">In Stock</span>
+                      <span className="text-success-soft-foreground font-medium">{t("barcodelookup.stock")}</span>
                     ) : (
                       <span className="text-destructive font-medium">{model.swapPreview.status}</span>
                     )}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground">Product</p>
+                  <p className="text-xs text-muted-foreground">{t("barcodelookup.product")}</p>
                   <p>{model.swapPreview.productName ?? "—"}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground">Weight</p>
+                  <p className="text-xs text-muted-foreground">{t("barcodelookup.weight")}</p>
                   <p>{model.swapPreview.weightKg} KG</p>
                 </div>
                 {model.swapPreview.articleCode && (
                   <div>
-                    <p className="text-xs text-muted-foreground">Article Code</p>
+                    <p className="text-xs text-muted-foreground">{t("barcodelookup.articleCode")}</p>
                     <p className="font-mono">{model.swapPreview.articleCode}</p>
                   </div>
                 )}
@@ -105,15 +107,12 @@ export function SwapBaleDialog({
               {model.swapPreview.status !== "IN_STOCK" && (
                 <div className="flex items-start gap-2 p-2 rounded-md bg-destructive/10 text-destructive text-xs">
                   <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-                  <p>This bale is not IN_STOCK. Only in-stock bales can be used as replacements.</p>
+                  <p>{t("barcodelookup.baleNotStockOnly")}</p>
                 </div>
               )}
             </div>
           )}
-          <p className="text-xs text-muted-foreground">
-            The price used in the order remains unchanged. Order totals will be recalculated based on the replacement
-            bale's weight.
-          </p>
+          <p className="text-xs text-muted-foreground">{t("barcodelookup.priceUsedOrder")}</p>
         </div>
         <DialogFooter className="gap-2">
           <Button
@@ -125,7 +124,7 @@ export function SwapBaleDialog({
             }}
             data-testid="button-cancel-swap"
           >
-            Cancel
+            {t("barcodelookup.cancel")}
           </Button>
           <Button
             disabled={!model.swapPreview || model.swapPreview.status !== "IN_STOCK" || model.swapMutation.isPending}
@@ -138,10 +137,21 @@ export function SwapBaleDialog({
             }}
             data-testid="button-confirm-swap"
           >
-            {model.swapMutation.isPending ? "Swapping…" : "Confirm Swap"}
+            {model.swapMutation.isPending ? t("barcodelookup.swapping") : t("barcodelookup.confirmSwap")}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function ReplaceAnotherStockDialog({ referenceNumber }: { referenceNumber: string | undefined }) {
+  const { tNode } = useModuleTranslation(barcodelookupCatalog);
+  return (
+    <DialogDescription>
+      {tNode("barcodelookup.replaceAnotherStock", {
+        referenceNumber: <span className="font-mono font-semibold">{referenceNumber}</span>,
+      })}
+    </DialogDescription>
   );
 }

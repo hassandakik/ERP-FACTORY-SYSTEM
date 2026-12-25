@@ -5,6 +5,7 @@ import { isChunkLoadError } from "@/lib/chunkLoadError";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, RefreshCw, WifiOff } from "lucide-react";
 import { clientLog } from "@/lib/clientLog";
+import { ShellMessage } from "@/i18n/catalog/shell";
 
 interface Props {
   children: ReactNode;
@@ -121,14 +122,15 @@ export class ErrorBoundary extends Component<Props, State> {
             <div className="flex flex-col items-center justify-center h-full min-h-[40vh] gap-4 p-6 text-center">
               <WifiOff className="h-10 w-10 text-muted-foreground" />
               <div>
-                <p className="font-semibold text-lg">Page not available offline</p>
+                <p className="font-semibold text-lg">
+                  <ShellMessage k="shell.pageNotAvailable" />
+                </p>
                 <p className="text-sm text-muted-foreground mt-1">
-                  This page hasn't been cached yet. Visit it while connected, or run "Prepare for offline" again to
-                  download all pages.
+                  <ShellMessage k="shell.pageHasntCachedYet" />
                 </p>
               </div>
               <Button variant="outline" onClick={goBack} data-testid="button-go-back-offline">
-                Go back
+                <ShellMessage k="shell.goBack" />
               </Button>
             </div>
           );
@@ -144,7 +146,7 @@ export class ErrorBoundary extends Component<Props, State> {
               <p className="text-sm text-muted-foreground mt-1">{chunkDetail}</p>
             </div>
             <Button onClick={this.handleReload} data-testid="button-reload-chunk">
-              Reload page
+              <ShellMessage k="shell.reloadPage" />
             </Button>
           </div>
         );
@@ -154,17 +156,19 @@ export class ErrorBoundary extends Component<Props, State> {
         <div className="flex flex-col items-center justify-center h-full min-h-[40vh] gap-4 p-6 text-center">
           <AlertTriangle className="h-10 w-10 text-destructive" />
           <div>
-            <p className="font-semibold text-lg">Something went wrong on this page</p>
+            <p className="font-semibold text-lg">
+              <ShellMessage k="shell.somethingWentWrong" />
+            </p>
             <p className="text-sm text-muted-foreground mt-1">
-              {this.state.error?.message || "An unexpected error occurred"}
+              {this.state.error?.message || <ShellMessage k="shell.unexpectedError" />}
             </p>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" onClick={this.handleReset} data-testid="button-try-again">
-              Try again
+              <ShellMessage k="shell.tryAgain" />
             </Button>
             <Button variant="ghost" onClick={goBack} data-testid="button-go-back">
-              Go back
+              <ShellMessage k="shell.goBack" />
             </Button>
           </div>
         </div>

@@ -1,6 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { FormSubmitButton } from "@/components/FormSubmitButton";
 import { cn } from "@/lib/utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog } from "@/i18n/catalog/shell";
 
 export interface SectionSaveBarProps {
   isDirty: boolean;
@@ -28,6 +30,7 @@ export function SectionSaveBar({
   className,
   "data-testid": testId = "section-save-bar",
 }: SectionSaveBarProps) {
+  const { t } = useModuleTranslation(shellCatalog);
   return (
     <div
       className={cn("flex flex-wrap items-center justify-end gap-2 border-t pt-3", className)}
@@ -38,7 +41,7 @@ export function SectionSaveBar({
         {isDirty ? (
           <span className="inline-flex items-center gap-1.5 font-medium text-warning-soft-foreground">
             <span className="h-2 w-2 rounded-full bg-current" aria-hidden="true" />
-            Unsaved changes
+            {t("shell.unsavedChanges")}
           </span>
         ) : null}
       </p>
@@ -51,7 +54,7 @@ export function SectionSaveBar({
           disabled={isSaving}
           data-testid={`${testId}-discard`}
         >
-          Discard
+          {t("shell.discard")}
         </Button>
       )}
       <FormSubmitButton
@@ -62,7 +65,7 @@ export function SectionSaveBar({
         disabled={!isDirty || disabled}
         data-testid={`${testId}-save`}
       >
-        Save changes
+        {t("shell.saveChanges")}
       </FormSubmitButton>
     </div>
   );

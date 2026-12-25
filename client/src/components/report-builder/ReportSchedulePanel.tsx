@@ -12,6 +12,8 @@ import {
   type SchedulePanelProps,
   type ScheduleSummary,
 } from "./useReportScheduleDraft";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
 
 export type { ReportScheduleAdapter } from "./useReportScheduleDraft";
 
@@ -30,6 +32,7 @@ function ScheduleRow({
   list: ScheduleList;
   panel: ReportPanelWork;
 }) {
+  const { t, tNode } = useModuleTranslation(reportBuilderCatalog);
   const { templateId, adapter, deliveryAdapter, disabled } = props;
   function toggle() {
     void panel.work(async () => {
@@ -48,22 +51,22 @@ function ScheduleRow({
   return (
     <div className="space-y-1 rounded border p-2 text-sm">
       <p className="font-medium">
-        {row.name} · {row.enabled ? "Enabled" : "Disabled"}
+        {row.name} · {row.enabled ? t("report-builder.enabled") : t("report-builder.disabled")}
       </p>
       <p>
         {row.recurrence.frequency} · {row.recurrence.time} · {row.timezone}
       </p>
-      <p className="break-all text-xs">Version: {row.versionId}</p>
-      {row.nextRunAt && <p>Next occurrence: {row.nextRunAt} (UTC instant)</p>}
+      <p className="break-all text-xs">{tNode("report-builder.version", { versionId: row.versionId })}</p>
+      {row.nextRunAt && <p>{tNode("report-builder.nextOccurrenceUtc", { nextRunAt: row.nextRunAt })}</p>}
       <Button type="button" size="sm" variant="outline" disabled={row.enabled} onClick={() => draft.edit(row)}>
-        Edit
+        {t("report-builder.edit")}
       </Button>{" "}
       <Button type="button" size="sm" variant="outline" onClick={toggle}>
-        {row.enabled ? "Pause" : "Enable"}
+        {row.enabled ? t("report-builder.pause") : t("report-builder.enable")}
       </Button>
       {deliveryAdapter && (
         <details>
-          <summary>Configure WhatsApp recipients</summary>
+          <summary>{t("report-builder.configureWhatsapp")}</summary>
           <ReportDeliveryPanel
             key={row.id + ":" + row.updatedAt}
             adapter={deliveryAdapter}
@@ -84,10 +87,11 @@ function ScheduleRow({
 }
 
 function RecurrenceFields({ draft }: { draft: Draft }) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   return (
     <>
       <label className="block">
-        Frequency
+        {t("report-builder.frequency")}
         <select
           className="block w-full rounded border bg-background p-2"
           value={draft.frequency}
@@ -96,13 +100,13 @@ function RecurrenceFields({ draft }: { draft: Draft }) {
             if (v === "daily" || v === "weekly" || v === "monthly") draft.setFrequency(v);
           }}
         >
-          <option value="daily">Daily</option>
-          <option value="weekly">Weekly</option>
-          <option value="monthly">Monthly</option>
+          <option value="daily">{t("report-builder.daily")}</option>
+          <option value="weekly">{t("report-builder.weekly")}</option>
+          <option value="monthly">{t("report-builder.monthly")}</option>
         </select>
       </label>
       <label className="block">
-        Local time
+        {t("report-builder.localTime")}
         <Input type="time" value={draft.time} onChange={(e) => draft.setTime(e.target.value)} />
       </label>
       {draft.frequency === "weekly" && (
@@ -125,7 +129,7 @@ function RecurrenceFields({ draft }: { draft: Draft }) {
       )}
       {draft.frequency === "monthly" && (
         <label>
-          Day
+          {t("report-builder.day")}
           <select
             className="block w-full rounded border bg-background p-2"
             value={draft.monthDay}
@@ -134,7 +138,7 @@ function RecurrenceFields({ draft }: { draft: Draft }) {
             {Array.from({ length: 31 }, (_, i) => (
               <option key={i + 1}>{i + 1}</option>
             ))}
-            <option value="last">Last day of month</option>
+            <option value="last">{t("report-builder.lastDayMonth")}</option>
           </select>
         </label>
       )}
@@ -153,16 +157,19 @@ function ScheduleDraftForm({
   list: ScheduleList;
   panel: ReportPanelWork;
 }) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   if (!props.published && !draft.editing) return null;
   return (
     <div className="space-y-2 border-t pt-3">
-      <p className="font-medium">{draft.editing ? "Edit disabled schedule" : "Create disabled schedule"}</p>
+      <p className="font-medium">
+        {draft.editing ? t("report-builder.editDisabledSchedule") : t("report-builder.createDisabled")}
+      </p>
       <label className="block">
-        Schedule name
+        {t("report-builder.scheduleName")}
         <Input maxLength={200} value={draft.name} onChange={(e) => draft.setName(e.target.value)} />
       </label>
       <label className="block">
-        Time zone
+        {t("report-builder.timeZone")}
         <Input value={draft.zone} maxLength={100} onChange={(e) => draft.setZone(e.target.value)} />
       </label>
       <RecurrenceFields draft={draft} />
@@ -171,11 +178,11 @@ function ScheduleDraftForm({
         disabled={!draft.name.trim() || !draft.time || !draft.zone.trim()}
         onClick={() => void panel.work(() => saveDraft(props, draft, list, panel))}
       >
-        Save disabled schedule
+        {t("report-builder.saveDisabledSchedule")}
       </Button>
       {draft.editing && (
         <Button type="button" variant="ghost" onClick={draft.reset}>
-          Cancel edit
+          {t("report-builder.cancelEdit")}
         </Button>
       )}
     </div>
@@ -183,19 +190,17 @@ function ScheduleDraftForm({
 }
 
 export function ReportSchedulePanel(props: Props) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const panel = useReportPanelWork(props.disabled, "Schedule request failed. Refresh before retrying.");
   const list = useScheduleList(props, panel);
   const draft = useScheduleDraft();
   return (
-    <section aria-label="Report schedules" className="space-y-3 rounded border p-3">
-      <h3 className="font-medium">Report schedules</h3>
-      <p className="text-sm text-muted-foreground">
-        Schedules use their pinned published version. New schedules start disabled. Recipients must be approved and
-        delivery must be enabled by the server.
-      </p>
+    <section aria-label={t("report-builder.reportSchedules")} className="space-y-3 rounded border p-3">
+      <h3 className="font-medium">{t("report-builder.reportSchedules")}</h3>
+      <p className="text-sm text-muted-foreground">{t("report-builder.schedulesUseTheir")}</p>
       <fieldset disabled={props.disabled || panel.busy} className="space-y-3">
         <Button type="button" variant="outline" onClick={() => void panel.work(() => list.refresh())}>
-          Refresh schedules
+          {t("report-builder.refreshSchedules")}
         </Button>
         {list.next && (
           <Button
@@ -206,7 +211,7 @@ export function ReportSchedulePanel(props: Props) {
               if (next) void panel.work(() => list.refresh(next));
             }}
           >
-            Next schedules
+            {t("report-builder.nextSchedules")}
           </Button>
         )}
         {list.rows.map((row) => (
@@ -214,7 +219,7 @@ export function ReportSchedulePanel(props: Props) {
         ))}
         <ScheduleDraftForm props={props} draft={draft} list={list} panel={panel} />
       </fieldset>
-      {panel.busy && <p role="status">Working…</p>}
+      {panel.busy && <p role="status">{t("report-builder.working")}</p>}
       {panel.notice && <p role="status">{panel.notice}</p>}
       {panel.error && (
         <p role="alert" className="text-destructive">

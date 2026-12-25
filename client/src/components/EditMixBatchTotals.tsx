@@ -1,6 +1,8 @@
 import { formatNumber } from "@/lib/formatNumber";
 import { ViewUsd } from "@/components/ViewUsd";
 import type { useEditMixBatchDialogState } from "./useEditMixBatchDialogState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { mixbatchesCatalog } from "@/i18n/catalog/mixbatches";
 
 type TotalsProps = Pick<
   ReturnType<typeof useEditMixBatchDialogState>,
@@ -25,27 +27,30 @@ export function EditMixBatchTotals({
   totalCost,
   totalWeight,
 }: TotalsProps) {
+  const { t, tNode } = useModuleTranslation(mixbatchesCatalog);
   return (
     <>
       {/* Totals */}
       <div className="grid grid-cols-1 gap-3 rounded-md bg-muted p-4 min-[480px]:grid-cols-3 sm:gap-4">
         <div>
-          <p className="text-sm text-muted-foreground">Total Weight</p>
+          <p className="text-sm text-muted-foreground">{t("mixbatches.totalWeight")}</p>
           <p className={`text-2xl font-bold font-mono ${belowUsed ? "text-destructive" : ""}`}>
-            {formatNumber(totalWeight)} kg
+            {tNode("mixbatches.kg", { totalWeight: formatNumber(totalWeight) })}
           </p>
           {belowUsed && (
-            <p className="text-xs text-destructive mt-1">Below already-used {formatNumber(currentUsedKg)} kg</p>
+            <p className="text-xs text-destructive mt-1">
+              {tNode("mixbatches.belowAlreadyUsedKg", { currentUsedKg: formatNumber(currentUsedKg) })}
+            </p>
           )}
         </div>
         <MixBatchCostStat
-          label={historicalSourcesLocked ? "Recorded total cost" : "Estimated total cost if saved"}
+          label={historicalSourcesLocked ? t("mixbatches.recordedTotalCost") : t("mixbatches.estimatedTotalCostIf")}
           value={historicalSourcesLocked ? recordedBatchCost.totalCost : totalCost}
           unavailable={hasMissingCurrentRates}
           precision={[0, 4]}
         />
         <MixBatchCostStat
-          label={historicalSourcesLocked ? "Recorded blended cost/kg" : "Estimated blended cost/kg if saved"}
+          label={historicalSourcesLocked ? t("mixbatches.recordedBlendedCost") : t("mixbatches.estimatedBlendedCost")}
           value={historicalSourcesLocked ? recordedBatchCost.costPerKg : blendedCostPerKg}
           unavailable={hasMissingCurrentRates}
           precision={4}
@@ -55,14 +60,11 @@ export function EditMixBatchTotals({
 
       {hasMissingCurrentRates && (
         <p role="alert" className="text-xs text-warning-soft-foreground">
-          One or more suppliers have no current USD rate. The current-rate estimate is unavailable; their recorded
-          historical costs remain unchanged.
+          {t("mixbatches.oneMoreSuppliersNo")}
         </p>
       )}
       <p className="text-xs text-muted-foreground" data-testid="mix-batch-cost-basis-notice">
-        {historicalSourcesLocked
-          ? "Completed batch: the recorded supplier source costs and blended total match the saved batch list. Current supplier rates may differ; changing the historical valuation requires a reviewed recost, not an ordinary edit."
-          : "The estimate uses current supplier rates for proposed edits and is not a correction to recorded historical costs. Source changes require a server review and approval."}
+        {historicalSourcesLocked ? t("mixbatches.completedBatch") : t("mixbatches.estimateUsesCurrent")}
       </p>
     </>
   );

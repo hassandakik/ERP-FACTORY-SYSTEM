@@ -2,6 +2,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 export interface VoucherSourceCardProps {
   /** "Pay From" on a payment voucher, "Receive Into" on a receipt. */
@@ -37,6 +39,7 @@ export function VoucherSourceCard({
   currencyBalances,
   onChange,
 }: VoucherSourceCardProps) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   const { formatAmount } = useCurrencyContext();
 
   const balColor = (v: number) =>
@@ -87,7 +90,7 @@ export function VoucherSourceCard({
           <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1.5">
             {currencyBalances.map(({ currency, balance: bal }) => (
               <span key={currency} className="text-xs font-mono tabular-nums">
-                <span className="text-muted-foreground">Bal </span>
+                <span className="text-muted-foreground">{t("vouchers.balLabel")} </span>
                 <span className={cn(balColor(bal))}>
                   {fmtCurr(bal, currency)} {bal > 0 ? "CR" : bal < 0 ? "DR" : ""}
                 </span>
@@ -96,29 +99,36 @@ export function VoucherSourceCard({
           </div>
         ) : (
           <div className="flex items-center gap-1.5 flex-wrap text-xs mt-1.5 font-mono tabular-nums">
-            <span className="text-muted-foreground">Bal</span>
+            <span className="text-muted-foreground">{t("vouchers.balLabel")}</span>
             <span className={cn(balColor(balance))}>{formatAmount(balance)}</span>
             {total > 0 && Number.isFinite(projected) && (
               <>
                 <span className="text-muted-foreground">→</span>
                 <span className={cn("font-semibold", balColor(projected))}>{formatAmount(projected)}</span>
-                <span className="text-muted-foreground">after</span>
+                <span className="text-muted-foreground">{t("vouchers.after")}</span>
               </>
             )}
           </div>
         )}
       </div>
 
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className="shrink-0 text-muted-foreground"
-        onClick={onChange}
-        data-testid="button-change-source"
-      >
-        Change
-      </Button>
+      <ChangeButton onChange={onChange} />
     </div>
+  );
+}
+
+function ChangeButton({ onChange }: { onChange: VoucherSourceCardProps["onChange"] }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      className="shrink-0 text-muted-foreground"
+      onClick={onChange}
+      data-testid="button-change-source"
+    >
+      {t("vouchers.change")}
+    </Button>
   );
 }

@@ -6,6 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Folder, FolderOpen, Pencil, Plus, Trash2, UserPlus, X } from "lucide-react";
 import { useLegacyAccountGroupsState } from "./useLegacyAccountGroupsState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 export function LegacyAccountGroupsSection({
   childCount,
@@ -45,6 +47,7 @@ export function LegacyAccountGroupsSection({
   | "setSelectedGroupId"
   | "setSelectedToAdd"
 >) {
+  const { t, tNode } = useModuleTranslation(accountsCatalog);
   return (
     <div className="flex h-[calc(100dvh-73px)] max-md:h-auto max-md:min-h-0 max-md:flex-col">
       {/* Left panel */}
@@ -52,10 +55,10 @@ export function LegacyAccountGroupsSection({
         <div className="p-4 border-b space-y-3">
           <Button className="w-full" onClick={() => setCreateOpen(true)} data-testid="button-create-group">
             <Plus className="h-4 w-4 me-2" />
-            New Group
+            {t("accounts.newGroup")}
           </Button>
           <SearchField
-            placeholder="Search groups…"
+            placeholder={t("accounts.searchGroups")}
             value={groupSearch}
             onValueChange={setGroupSearch}
             data-testid="input-group-search"
@@ -67,7 +70,7 @@ export function LegacyAccountGroupsSection({
             [1, 2, 3].map((i) => <Skeleton key={i} className="h-14 w-full" />)
           ) : filteredGroups.length === 0 ? (
             <div className="p-4 text-center text-sm text-muted-foreground">
-              {groupSearch ? "No groups match your search" : "No groups yet — click New Group to start"}
+              {groupSearch ? t("accounts.noGroupsMatchSearch") : t("accounts.noGroupsYetClick")}
             </div>
           ) : (
             filteredGroups.map((group) => (
@@ -105,13 +108,7 @@ export function LegacyAccountGroupsSection({
       {/* Right panel */}
       <div className="flex-1 overflow-y-auto p-6 max-md:w-full max-md:min-w-0 max-md:overflow-visible max-md:p-3">
         {!selectedGroup ? (
-          <div className="flex flex-col items-center justify-center h-full gap-4 text-muted-foreground">
-            <Folder className="h-12 w-12 opacity-30" />
-            <div className="text-center">
-              <p className="font-medium">Select a group</p>
-              <p className="text-sm mt-1">Choose a group from the left to manage its accounts</p>
-            </div>
-          </div>
+          <SelectGroupSection />
         ) : (
           <div className="max-w-2xl space-y-4">
             <div className="flex items-start justify-between gap-4 flex-wrap">
@@ -119,7 +116,7 @@ export function LegacyAccountGroupsSection({
                 <div className="flex items-center gap-2">
                   <h2 className="text-lg font-semibold">{selectedGroup.name}</h2>
                   <Button
-                    aria-label="Edit"
+                    aria-label={t("accounts.editLabel")}
                     variant="ghost"
                     size="icon"
                     onClick={() => {
@@ -132,7 +129,7 @@ export function LegacyAccountGroupsSection({
                   </Button>
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  {selectedGroup.accountType} · Code: {selectedGroup.code}
+                  {tNode("accounts.code", { accountType: selectedGroup.accountType, code: selectedGroup.code })}
                 </p>
               </div>
               <div className="flex items-center gap-2 flex-wrap">
@@ -142,7 +139,7 @@ export function LegacyAccountGroupsSection({
                   data-testid="button-dissolve-group"
                 >
                   <X className="h-4 w-4 me-2" />
-                  Dissolve Group
+                  {t("accounts.dissolveGroupLabel")}
                 </Button>
                 <Button
                   onClick={() => {
@@ -153,20 +150,20 @@ export function LegacyAccountGroupsSection({
                   data-testid="button-add-accounts"
                 >
                   <UserPlus className="h-4 w-4 me-2" />
-                  Add Accounts
+                  {t("accounts.addAccountsLabel")}
                 </Button>
               </div>
             </div>
 
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-medium">Member Accounts ({childrenOfSelected.length})</CardTitle>
+                <CardTitle className="text-sm font-medium">
+                  {tNode("accounts.memberAccounts", { count: childrenOfSelected.length })}
+                </CardTitle>
               </CardHeader>
               <CardContent>
                 {childrenOfSelected.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-6">
-                    No accounts assigned yet. Click "Add Accounts" to add some.
-                  </p>
+                  <p className="text-sm text-muted-foreground text-center py-6">{t("accounts.noAccountsAssigned")}</p>
                 ) : (
                   <div className="space-y-1">
                     {childrenOfSelected.map((child) => (
@@ -187,7 +184,7 @@ export function LegacyAccountGroupsSection({
                             {child.accountType}
                           </Badge>
                           <Button
-                            aria-label="Remove"
+                            aria-label={t("accounts.remove")}
                             variant="ghost"
                             size="icon"
                             className="opacity-0 group-hover:opacity-100 touch:opacity-100 shrink-0"
@@ -206,6 +203,19 @@ export function LegacyAccountGroupsSection({
             </Card>
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+function SelectGroupSection() {
+  const { t } = useModuleTranslation(accountsCatalog);
+  return (
+    <div className="flex flex-col items-center justify-center h-full gap-4 text-muted-foreground">
+      <Folder className="h-12 w-12 opacity-30" />
+      <div className="text-center">
+        <p className="font-medium">{t("accounts.selectGroup")}</p>
+        <p className="text-sm mt-1">{t("accounts.chooseGroupLeft")}</p>
       </div>
     </div>
   );

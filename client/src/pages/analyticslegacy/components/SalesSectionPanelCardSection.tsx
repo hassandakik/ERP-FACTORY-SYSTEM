@@ -5,10 +5,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button";
 import { useSalesSectionPanelState } from "./useSalesSectionPanelState";
 import { CustomerOrderAnalyticsTable } from "./CustomerOrderAnalyticsTable";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { analyticsCatalog } from "@/i18n/catalog/analytics";
 
 type SalesState = ReturnType<typeof useSalesSectionPanelState>;
 
 export function SalesSectionPanelCardSection(state: SalesState) {
+  const { t } = useModuleTranslation(analyticsCatalog);
   const { factoryCustomerOrderAnalytics, factoryOrderDestination, factoryOrderIncludeCharges, factoryOrderStatus } =
     state;
   const { setFactoryOrderDestination, setFactoryOrderIncludeCharges, setFactoryOrderPage, setFactoryOrderStatus } =
@@ -17,11 +20,9 @@ export function SalesSectionPanelCardSection(state: SalesState) {
     <Card className="p-4 md:p-6">
       <div className="flex flex-col gap-3 mb-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex flex-col gap-1">
-          <h3 className="text-lg font-medium">Customer Order Analytics</h3>
+          <h3 className="text-lg font-medium">{t("analytics.customerOrder")}</h3>
           <p className="text-sm text-muted-foreground">
-            {factoryOrderIncludeCharges
-              ? "Expand a customer to see each loading, verified or finalized invoice. Totals below include freight and extra charges."
-              : "Expand a customer to see each loading, verified or finalized invoice. Totals below exclude freight and extra charges."}
+            {factoryOrderIncludeCharges ? t("analytics.expandCustomerSee") : t("analytics.expandCustomerSeeEach")}
           </p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -35,16 +36,16 @@ export function SalesSectionPanelCardSection(state: SalesState) {
             <SelectTrigger
               className="w-full sm:w-[190px]"
               data-testid="select-factory-order-status"
-              aria-label="Status"
+              aria-label={t("analytics.status")}
             >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All</SelectItem>
-              <SelectItem value="LOADING">Loading</SelectItem>
-              <SelectItem value="VERIFIED">Verified</SelectItem>
-              <SelectItem value="VERIFIED_FINALIZED">Verified + Finalized</SelectItem>
-              <SelectItem value="FINALIZED">Finalized</SelectItem>
+              <SelectItem value="all">{t("analytics.all")}</SelectItem>
+              <SelectItem value="LOADING">{t("analytics.loadingLabel")}</SelectItem>
+              <SelectItem value="VERIFIED">{t("analytics.verified")}</SelectItem>
+              <SelectItem value="VERIFIED_FINALIZED">{t("analytics.verifiedFinalized")}</SelectItem>
+              <SelectItem value="FINALIZED">{t("analytics.finalized")}</SelectItem>
             </SelectContent>
           </Select>
           <Select
@@ -57,12 +58,12 @@ export function SalesSectionPanelCardSection(state: SalesState) {
             <SelectTrigger
               className="w-full sm:w-[180px]"
               data-testid="select-factory-order-destination"
-              aria-label="Destination"
+              aria-label={t("analytics.destination")}
             >
-              <SelectValue placeholder="All destinations" />
+              <SelectValue placeholder={t("analytics.allDestinations")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All destinations</SelectItem>
+              <SelectItem value="all">{t("analytics.allDestinations")}</SelectItem>
               {(factoryCustomerOrderAnalytics?.destinations ?? []).map((destination) => (
                 <SelectItem key={destination} value={destination}>
                   {destination}
@@ -81,7 +82,7 @@ export function SalesSectionPanelCardSection(state: SalesState) {
             }}
             data-testid="button-toggle-factory-order-charges"
           >
-            {factoryOrderIncludeCharges ? "Freight + Charges: Included" : "Freight + Charges: Excluded"}
+            {factoryOrderIncludeCharges ? t("analytics.freightChargesIncluded") : t("analytics.freightCharges")}
           </Button>
         </div>
       </div>
@@ -94,13 +95,11 @@ export function SalesSectionPanelCardSection(state: SalesState) {
         </div>
       ) : state.factoryCustomerOrderAnalyticsError ? (
         <div className="rounded-md border border-destructive/40 bg-destructive/5 p-4 text-sm">
-          <div className="font-medium text-destructive">Could not load customer order analytics</div>
-          <div className="mt-1 text-muted-foreground">
-            Please retry or narrow the date range. The rest of Analytics is still available.
-          </div>
+          <div className="font-medium text-destructive">{t("analytics.couldNotLoadCustomer")}</div>
+          <div className="mt-1 text-muted-foreground">{t("analytics.pleaseRetryNarrow")}</div>
         </div>
       ) : !factoryCustomerOrderAnalytics ? (
-        <p className="text-sm text-muted-foreground text-center py-8">Customer order analytics are unavailable</p>
+        <p className="text-sm text-muted-foreground text-center py-8">{t("analytics.customerOrderAnalytics")}</p>
       ) : (
         <CustomerOrderAnalyticsTable {...state} factoryCustomerOrderAnalytics={factoryCustomerOrderAnalytics} />
       )}

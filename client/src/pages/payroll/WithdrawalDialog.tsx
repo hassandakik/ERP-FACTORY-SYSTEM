@@ -13,6 +13,8 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 export interface WithdrawalDialogProps {
   open: boolean;
@@ -35,17 +37,12 @@ export function WithdrawalDialog({
   bankAccounts,
   bankAccountsLoading,
 }: WithdrawalDialogProps) {
+  const { t, tNode } = useModuleTranslation(payrollCatalog);
   const fx = usePayrollPaymentCurrency(form.watch("date"), open);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent data-testid="dialog-withdrawal">
-        <DialogHeader>
-          <DialogTitle>Withdraw Salary</DialogTitle>
-          <DialogDescription>
-            Withdraw from {selectedEmployee?.firstName} {selectedEmployee?.lastName}'s balance:{" "}
-            {selectedEmployee?.currentBalance}
-          </DialogDescription>
-        </DialogHeader>
+        <WithdrawSalaryDialogHeader selectedEmployee={selectedEmployee} />
 
         <Form {...form}>
           <form
@@ -63,7 +60,7 @@ export function WithdrawalDialog({
               name="amount"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Amount ({fx.currency})</FormLabel>
+                  <FormLabel>{tNode("payroll.amountLabel", { currency: fx.currency })}</FormLabel>
                   <FormControl>
                     <NumericInput step="0.01" placeholder="0.00" {...field} data-testid="input-withdrawal-amount" />
                   </FormControl>
@@ -77,16 +74,16 @@ export function WithdrawalDialog({
               name="paymentAccountType"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Payment From</FormLabel>
+                  <FormLabel>{t("payroll.payment")}</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger data-testid="select-withdrawal-account-type">
-                        <SelectValue placeholder="Select account type" />
+                        <SelectValue placeholder={t("payroll.selectAccountType")} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="bank">Bank Account</SelectItem>
-                      <SelectItem value="cash">Cash Account</SelectItem>
+                      <SelectItem value="bank">{t("payroll.bankAccount")}</SelectItem>
+                      <SelectItem value="cash">{t("payroll.cashAccount")}</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -106,7 +103,7 @@ export function WithdrawalDialog({
               name="date"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Date</FormLabel>
+                  <FormLabel>{t("payroll.date")}</FormLabel>
                   <FormControl>
                     <Input type="date" {...field} data-testid="input-withdrawal-date" />
                   </FormControl>
@@ -120,9 +117,13 @@ export function WithdrawalDialog({
               name="notes"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Notes (Optional)</FormLabel>
+                  <FormLabel>{t("payroll.notesOptional")}</FormLabel>
                   <FormControl>
-                    <Textarea placeholder="Additional notes..." {...field} data-testid="input-withdrawal-notes" />
+                    <Textarea
+                      placeholder={t("payroll.additionalNotes")}
+                      {...field}
+                      data-testid="input-withdrawal-notes"
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -136,10 +137,10 @@ export function WithdrawalDialog({
                 onClick={() => onOpenChange(false)}
                 data-testid="button-cancel-withdrawal"
               >
-                Cancel
+                {t("payroll.cancel")}
               </Button>
               <Button type="submit" disabled={mutation.isPending || fx.blocked} data-testid="button-submit-withdrawal">
-                {mutation.isPending ? "Processing..." : "Withdraw"}
+                {mutation.isPending ? t("payroll.processing") : t("payroll.withdraw")}
               </Button>
             </div>
           </form>
@@ -149,19 +150,42 @@ export function WithdrawalDialog({
   );
 }
 
+function WithdrawSalaryDialogHeader({
+  selectedEmployee,
+}: {
+  selectedEmployee: WithdrawalDialogProps["selectedEmployee"];
+}) {
+  const { t, tNode } = useModuleTranslation(payrollCatalog);
+  return (
+    <DialogHeader>
+      <DialogTitle>{t("payroll.withdrawSalary")}</DialogTitle>
+      <DialogDescription>
+        {tNode("payroll.withdrawSBalance", {
+          firstName: selectedEmployee?.firstName,
+          lastName: selectedEmployee?.lastName,
+          currentBalance: selectedEmployee?.currentBalance,
+        })}
+      </DialogDescription>
+    </DialogHeader>
+  );
+}
+
 function WithdrawalAccountField({
   form,
   cashAccounts,
   bankAccounts,
   bankAccountsLoading,
 }: Pick<WithdrawalDialogProps, "form" | "cashAccounts" | "bankAccounts" | "bankAccountsLoading">) {
+  const { t } = useModuleTranslation(payrollCatalog);
   return (
     <FormField
       control={form.control}
       name="paymentAccountId"
       render={({ field }) => (
         <FormItem>
-          <FormLabel>{form.watch("paymentAccountType") === "cash" ? "Cash Account" : "Bank Account"}</FormLabel>
+          <FormLabel>
+            {form.watch("paymentAccountType") === "cash" ? t("payroll.cashAccount") : t("payroll.bankAccount")}
+          </FormLabel>
           <UnifiedAccountPicker
             options={(form.watch("paymentAccountType") === "cash" ? cashAccounts : (bankAccounts ?? [])).flatMap(
               (account) => (account.name?.trim() ? [{ value: String(account.id), name: account.name }] : [])
@@ -170,8 +194,8 @@ function WithdrawalAccountField({
             onChange={field.onChange}
             placeholder={
               bankAccountsLoading && form.watch("paymentAccountType") !== "cash"
-                ? "Loading bank accounts..."
-                : "Select account"
+                ? t("payroll.loadingBankAccounts")
+                : t("payroll.selectAccount")
             }
             disabled={bankAccountsLoading && form.watch("paymentAccountType") !== "cash"}
             testId="select-withdrawal-account"

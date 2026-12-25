@@ -43,6 +43,8 @@ import {
 } from "./commandPaletteHubTabs";
 import { posPages } from "./CommandPalettePosPages";
 import { buildEntries, PaletteItem } from "./CommandPaletteParts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog } from "@/i18n/catalog/shell";
 
 const intercompanyPages: PageEntry[] = [
   {
@@ -68,6 +70,7 @@ export function CommandPalette({
   hotkeyEnabled = true,
   user,
 }: CommandPaletteProps) {
+  const { t } = useModuleTranslation(shellCatalog);
   const [internalOpen, setInternalOpen] = useState(false);
   const appMode = useAppMode();
   const [, setLocation] = useLocation();
@@ -194,9 +197,9 @@ export function CommandPalette({
   const renderCommandSeparator = () => (showErp || showFactory) && showProperties && <CommandSeparator />;
   return (
     <CommandDialog open={open} onOpenChange={setOpen}>
-      <CommandInput placeholder="Search pages..." data-testid="input-command-palette" />
+      <CommandInput placeholder={t("shell.searchPages")} data-testid="input-command-palette" />
       <CommandList className="max-h-[420px]">
-        <CommandEmpty>No pages found.</CommandEmpty>
+        <CommandEmpty>{t("shell.noPagesFound")}</CommandEmpty>
 
         {isPOS && (
           <CommandGroup heading="POS">
@@ -262,14 +265,21 @@ export function CommandPalette({
             data-testid="command-ask-ai"
           >
             <Sparkles className="me-2 h-4 w-4 text-primary" />
-            <div className="flex flex-col">
-              <span>Ask AI Assistant</span>
-              <span className="text-xs text-muted-foreground">Open the ERP AI chatbot</span>
-            </div>
+            <AskAiAssistantSection />
           </CommandItem>
         </CommandGroup>
       </CommandList>
     </CommandDialog>
+  );
+}
+
+function AskAiAssistantSection() {
+  const { t } = useModuleTranslation(shellCatalog);
+  return (
+    <div className="flex flex-col">
+      <span>{t("shell.askAiAssistant")}</span>
+      <span className="text-xs text-muted-foreground">{t("shell.openErpAiChatbot")}</span>
+    </div>
   );
 }
 

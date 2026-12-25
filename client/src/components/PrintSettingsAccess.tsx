@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from "react";
 import { useRef, useState, type ReactNode } from "react";
 import { LockKeyhole, Settings, ShieldAlert } from "lucide-react";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
@@ -10,6 +11,8 @@ import { Label } from "@/components/ui/label";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { useToast } from "@/hooks/use-toast";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { printingCatalog } from "@/i18n/catalog/printing";
 
 export function PrintSettingsAccess({ children }: { children: (close: () => void) => ReactNode }) {
   const company = useOptionalCompany();
@@ -35,6 +38,7 @@ function PrintSettingsAccessSession({
   privileged: boolean;
   available: boolean;
 }) {
+  const { t } = useModuleTranslation(printingCatalog);
   const [stage, setStage] = useState<"closed" | "approval" | "settings">("closed");
   const [checking, setChecking] = useState(false);
   const [username, setUsername] = useState("");
@@ -77,8 +81,8 @@ function PrintSettingsAccessSession({
       await verify({});
     } catch {
       toast({
-        title: "Unable to verify Print Settings access",
-        description: "Connect to the ERP and try again.",
+        title: t("printing.unableVerifyPrint"),
+        description: t("printing.connectErpTryAgain"),
         variant: "destructive",
       });
     }
@@ -94,7 +98,7 @@ function PrintSettingsAccessSession({
         onClick={voidAsync(requestAccess)}
       >
         {privileged ? <Settings className="w-4 h-4 me-1" /> : <LockKeyhole className="w-4 h-4 me-1" />}
-        Print Settings
+        {t("printing.printSettings")}
       </Button>
       <ConfirmDialog
         open={available && stage === "approval"}
@@ -105,8 +109,8 @@ function PrintSettingsAccessSession({
             setPassword("");
           }
         }}
-        title="Print Settings locked"
-        description="Enter an authorized Admin, Owner or Developer username and password to open printer settings. Your current account will stay signed in."
+        title={t("printing.printSettingsLocked")}
+        description={t("printing.enterAuthorizedAdmin")}
         icon={ShieldAlert}
         tone="warning"
         confirmText="Authorize"
@@ -116,27 +120,52 @@ function PrintSettingsAccessSession({
           await verify({ username: username.trim(), password });
         }}
       >
-        <div className="space-y-3">
-          <Label htmlFor="print-approver-username">Username</Label>
-          <Input
-            id="print-approver-username"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            autoComplete="off"
-            disabled={checking}
-          />
-          <Label htmlFor="print-approver-password">Password</Label>
-          <Input
-            id="print-approver-password"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="off"
-            disabled={checking}
-          />
-        </div>
+        <UsernameSection
+          username={username}
+          setUsername={setUsername}
+          checking={checking}
+          password={password}
+          setPassword={setPassword}
+        />
       </ConfirmDialog>
       {available && stage === "settings" && children(close)}
     </>
+  );
+}
+
+function UsernameSection({
+  username,
+  setUsername,
+  checking,
+  password,
+  setPassword,
+}: {
+  username: string;
+  setUsername: Dispatch<SetStateAction<string>>;
+  checking: boolean;
+  password: string;
+  setPassword: Dispatch<SetStateAction<string>>;
+}) {
+  const { t } = useModuleTranslation(printingCatalog);
+  return (
+    <div className="space-y-3">
+      <Label htmlFor="print-approver-username">{t("printing.username")}</Label>
+      <Input
+        id="print-approver-username"
+        value={username}
+        onChange={(e) => setUsername(e.target.value)}
+        autoComplete="off"
+        disabled={checking}
+      />
+      <Label htmlFor="print-approver-password">{t("printing.password")}</Label>
+      <Input
+        id="print-approver-password"
+        type="password"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        autoComplete="off"
+        disabled={checking}
+      />
+    </div>
   );
 }

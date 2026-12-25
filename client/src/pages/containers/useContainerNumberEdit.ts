@@ -4,8 +4,11 @@ import { useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { containersCatalog } from "@/i18n/catalog/containers";
 
 export function useContainerNumberEdit() {
+  const { t } = useModuleTranslation(containersCatalog);
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const [editingNumberId, setEditingNumberId] = useState<number | null>(null);
@@ -26,11 +29,11 @@ export function useContainerNumberEdit() {
       void queryClient.invalidateQueries({ queryKey: ["/api/containers/sold"] });
       setEditingNumberId(null);
       setEditingNumberValue("");
-      toast({ title: "Updated", description: "Container number changed" });
+      toast({ title: t("containers.updated"), description: t("containers.containerNumber") });
     },
     onError: (error: ClientErrorLike) => {
       if (error?._handledGlobally) return;
-      toast({ title: "Update failed", description: error.message, variant: "destructive" });
+      toast({ title: t("containers.updateFailed"), description: error.message, variant: "destructive" });
     },
   });
 

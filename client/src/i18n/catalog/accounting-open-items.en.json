@@ -1,0 +1,7 @@
+{
+  "accounting-open-items.cancellationRefused": "Cancellation refused",
+  "accounting-open-items.entriesMatched": "Entries matched",
+  "accounting-open-items.matchCancelled": "Match cancelled; original vouchers unchanged",
+  "accounting-open-items.matchingRefused": "Matching refused",
+  "accounting-open-items.openItems": "Open Items"
+}

@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { inventoryRepairCatalog } from "@/i18n/catalog/inventory-repair";
 
 interface FinancialImpact {
   rawMaterialDifference: number;
@@ -26,6 +28,7 @@ function money(value: number | null | undefined): string {
 }
 
 export function HistoricalReplayNetEffectPanel() {
+  const { t, tNode } = useModuleTranslation(inventoryRepairCatalog);
   const { data } = useQuery<Preview>({
     queryKey: QUERY_KEY,
     queryFn: async () => {
@@ -46,33 +49,33 @@ export function HistoricalReplayNetEffectPanel() {
   return (
     <div className="mb-5 rounded-xl border bg-card p-4 shadow-xs">
       <div className="mb-3">
-        <div className="font-semibold">Why the projected Net Position changes</div>
-        <p className="text-xs text-muted-foreground">
-          The replay can change two non-ledger asset calculations. Supplier liabilities, vouchers, cash/bank and every
-          accounting ledger remain unchanged.
-        </p>
+        <div className="font-semibold">{t("inventory-repair.whyProjectedNet")}</div>
+        <p className="text-xs text-muted-foreground">{t("inventory-repair.replayChangeTwoNon")}</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-lg border bg-muted/20 p-3">
-          <div className="text-xs text-muted-foreground">Raw-material effect</div>
+          <div className="text-xs text-muted-foreground">{t("inventory-repair.rawMaterialEffect")}</div>
           <div className="mt-1 text-lg font-bold tabular-nums">{money(impact.rawMaterialDifference)}</div>
         </div>
         <div className="rounded-lg border bg-muted/20 p-3">
-          <div className="text-xs text-muted-foreground">Balance on Table effect</div>
+          <div className="text-xs text-muted-foreground">{t("inventory-repair.balanceTableEffect")}</div>
           <div className="mt-1 text-lg font-bold tabular-nums">{money(impact.balanceOnTableDifference)}</div>
           <div className="mt-1 text-[11px] text-muted-foreground">
             {money(impact.currentBalanceOnTableAsset)} → {money(impact.projectedBalanceOnTableAsset)}
           </div>
         </div>
         <div className="rounded-lg border bg-muted/20 p-3">
-          <div className="text-xs text-muted-foreground">Total Net Position effect</div>
+          <div className="text-xs text-muted-foreground">{t("inventory-repair.totalNetPosition")}</div>
           <div className="mt-1 text-lg font-bold tabular-nums">{money(totalEffect)}</div>
         </div>
         <div className="rounded-lg border bg-muted/20 p-3">
-          <div className="text-xs text-muted-foreground">Projected Net Position</div>
+          <div className="text-xs text-muted-foreground">{t("inventory-repair.projectedNetPosition")}</div>
           <div className="mt-1 text-lg font-bold tabular-nums">{money(impact.projectedNetPosition)}</div>
           <div className="mt-1 text-[11px] text-muted-foreground">
-            Current: {money(impact.currentNetPosition)} · Ledger effect: {money(impact.otherLedgerEffect)}
+            {tNode("inventory-repair.currentLedgerEffect", {
+              money: money(impact.currentNetPosition),
+              money2: money(impact.otherLedgerEffect),
+            })}
           </div>
         </div>
       </div>

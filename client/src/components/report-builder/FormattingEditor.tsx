@@ -4,6 +4,8 @@ import { worksheetFormattingSchema } from "@shared/reportBuilder/worksheetFormat
 import type { TemplateWorksheet } from "@shared/reportBuilder/templateDefinition";
 import type { EditorCommand } from "./editorModel";
 import { ColorOverride, FormattingJsonEditor } from "./FormattingControls";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
 interface Props {
   sheet: TemplateWorksheet;
   sectionKey: string | null;
@@ -22,6 +24,7 @@ function withSectionStyle(current: WorksheetFormatting, sectionKey: string, styl
   };
 }
 export function FormattingEditor({ sheet, sectionKey, disabled, apply }: Props) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const existing = sheet.formatting?.overrides.find(
     (v) => v.sectionKey === sectionKey && v.role === "all" && v.field === undefined
   )?.style;
@@ -44,14 +47,11 @@ export function FormattingEditor({ sheet, sectionKey, disabled, apply }: Props) 
   };
   return (
     <fieldset disabled={disabled} className="space-y-3 rounded-md border p-3">
-      <legend className="px-1 font-medium">Formatting</legend>
-      <p className="text-xs text-muted-foreground">
-        Original style samples are retained unless explicitly edited. Quick style sets the selected section's colors and
-        bold override.
-      </p>
+      <legend className="px-1 font-medium">{t("report-builder.formatting")}</legend>
+      <p className="text-xs text-muted-foreground">{t("report-builder.originalStyleSamples")}</p>
       <div className="flex flex-wrap items-center gap-3">
         <ColorOverride
-          label="Fill"
+          label={t("report-builder.fill")}
           overrideLabel="Override fill"
           colorLabel="Fill color"
           enabled={changeFill}
@@ -60,7 +60,7 @@ export function FormattingEditor({ sheet, sectionKey, disabled, apply }: Props) 
           onColor={setFill}
         />
         <ColorOverride
-          label="Text"
+          label={t("report-builder.text")}
           overrideLabel="Override text color"
           colorLabel="Text color"
           enabled={changeFont}
@@ -69,11 +69,12 @@ export function FormattingEditor({ sheet, sectionKey, disabled, apply }: Props) 
           onColor={setFontColor}
         />
         <label className="text-sm">
-          <input type="checkbox" checked={changeBold} onChange={(e) => setChangeBold(e.target.checked)} /> Override bold
+          <input type="checkbox" checked={changeBold} onChange={(e) => setChangeBold(e.target.checked)} />{" "}
+          {t("report-builder.overrideBold")}
         </label>
         <label className="text-sm">
           <input type="checkbox" disabled={!changeBold} checked={bold} onChange={(e) => setBold(e.target.checked)} />{" "}
-          Bold
+          {t("report-builder.bold")}
         </label>
       </div>
       <Button
@@ -82,7 +83,7 @@ export function FormattingEditor({ sheet, sectionKey, disabled, apply }: Props) 
         disabled={!sectionKey || !(changeFill || changeFont || changeBold)}
         onClick={style}
       >
-        Apply section style
+        {t("report-builder.applySectionStyle")}
       </Button>
       <FormattingJsonEditor sheet={sheet} apply={apply} />
     </fieldset>

@@ -1,5 +1,7 @@
 import { calculateErpOperatingBridge } from "@shared/erpNetPositionReconciliation";
 import type { NetProfitData } from "../../netprofitdetails/NetProfitDetailsTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { analyticsCatalog } from "@/i18n/catalog/analytics";
 
 type NotesProps = {
   data: NetProfitData;
@@ -11,38 +13,37 @@ type NotesProps = {
 };
 
 function ProvisionalEvidenceNote({ data, source, stale, dated }: Omit<NotesProps, "bridge" | "provisional">) {
+  const { t, tNode } = useModuleTranslation(analyticsCatalog);
   return (
     <p className="text-xs text-muted-foreground">
-      {stale ? "Net Position is using a previous snapshot; refresh before reconciling. " : ""}
-      {dated ? "Live-only cost and opening evidence is unavailable for historical snapshots. " : ""}
-      {source.legacyMixingLineCount > 0 ? "Legacy mixing lines use stored document cost. " : ""}
-      {source.missingMixingDocumentCount > 0 ? "Some mixing vouchers lack stock lines. " : ""}
-      {data.currency?.totalsProvisional ? "Historical currency evidence is provisional. " : ""}
-      {source.inventoryQuantityMismatchCount ? "Inventory quantities require review. " : ""}A dash means the source is
-      unavailable or not applicable, not a zero expense.
+      {tNode("analytics.dashMeansSource", {
+        value: stale ? `${t("analytics.netPositionUsing")} ` : "",
+        value2: dated ? `${t("analytics.liveOnlyCostOpening")} ` : "",
+        value3: source.legacyMixingLineCount > 0 ? `${t("analytics.legacyMixingLinesUse")} ` : "",
+        value4: source.missingMixingDocumentCount > 0 ? `${t("analytics.someMixingVouchers")} ` : "",
+        value5: data.currency?.totalsProvisional ? `${t("analytics.historicalCurrency")} ` : "",
+        value6: source.inventoryQuantityMismatchCount ? `${t("analytics.inventoryQuantities")} ` : "",
+      })}
     </p>
   );
 }
 
 /** Footnotes explaining unexplained movements and provisional evidence in the reconciliation. */
 export function AnalyticsNetPositionReconciliationNotes({ provisional, bridge, ...props }: NotesProps) {
+  const { t } = useModuleTranslation(analyticsCatalog);
   const { source } = props;
   return (
     <>
       {bridge.otherBalanceSheetMovements !== 0 && (
         <p className="text-xs text-destructive" role="status">
-          Unexplained or other movements remain. Do not book a balancing entry to force a match.
+          {t("analytics.unexplainedOther")}
         </p>
       )}
       {provisional && <ProvisionalEvidenceNote {...props} />}
       {source.unpostedSupplierOpeningDifference != null && (
-        <p className="text-xs text-muted-foreground">
-          Supplier opening difference is identified but has not been posted as an expense.
-        </p>
+        <p className="text-xs text-muted-foreground">{t("analytics.supplierOpening")}</p>
       )}
-      <p className="text-xs text-muted-foreground">
-        Reconciliation only; inventory and posted expenses are not deducted twice.
-      </p>
+      <p className="text-xs text-muted-foreground">{t("analytics.reconciliationOnly")}</p>
     </>
   );
 }

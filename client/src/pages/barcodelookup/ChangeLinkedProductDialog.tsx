@@ -10,6 +10,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { useBarcodeLookupModel } from "./useBarcodeLookupModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { barcodelookupCatalog } from "@/i18n/catalog/barcodelookup";
 
 export type BarcodeLookupModel = ReturnType<typeof useBarcodeLookupModel>;
 
@@ -20,6 +22,7 @@ export function ChangeLinkedProductDialog({
   model: { model: BarcodeLookupModel }["model"];
   referenceNumber: string | undefined;
 }) {
+  const { t } = useModuleTranslation(barcodelookupCatalog);
   return (
     <Dialog
       open={model.showChangeProductDialog}
@@ -33,22 +36,19 @@ export function ChangeLinkedProductDialog({
     >
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Change Linked Bale Product</DialogTitle>
-          <DialogDescription>
-            Select a new product to link to reference <span className="font-mono font-semibold">{referenceNumber}</span>
-            . This will update the article code, bale code and product name on the bale record and label print.
-          </DialogDescription>
+          <DialogTitle>{t("barcodelookup.changeLinkedBale")}</DialogTitle>
+          <SelectNewProductLinkDialog referenceNumber={referenceNumber} />
         </DialogHeader>
         <div className="space-y-3">
           <Input
-            placeholder="Search by name or article code..."
+            placeholder={t("barcodelookup.searchNameArticle")}
             value={model.changeProductSearch}
             onChange={(event) => model.setChangeProductSearch(event.target.value)}
             data-testid="input-change-product-search"
           />
           <div className="border rounded-md max-h-64 overflow-y-auto">
             {model.filteredBaleProducts.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-6">No products found</p>
+              <p className="text-sm text-muted-foreground text-center py-6">{t("barcodelookup.noProductsFound")}</p>
             ) : (
               model.filteredBaleProducts.map((product) => (
                 <button
@@ -74,7 +74,7 @@ export function ChangeLinkedProductDialog({
             onClick={() => model.setShowChangeProductDialog(false)}
             disabled={model.changeProductMutation.isPending}
           >
-            Cancel
+            {t("barcodelookup.cancel")}
           </Button>
           <Button
             disabled={!model.selectedNewProductId || model.changeProductMutation.isPending}
@@ -88,10 +88,21 @@ export function ChangeLinkedProductDialog({
             }}
             data-testid="button-confirm-change-product"
           >
-            {model.changeProductMutation.isPending ? "Saving..." : "Confirm Change"}
+            {model.changeProductMutation.isPending ? t("barcodelookup.savingLabel") : t("barcodelookup.confirmChange")}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function SelectNewProductLinkDialog({ referenceNumber }: { referenceNumber: string | undefined }) {
+  const { tNode } = useModuleTranslation(barcodelookupCatalog);
+  return (
+    <DialogDescription>
+      {tNode("barcodelookup.selectNewProductLink", {
+        referenceNumber: <span className="font-mono font-semibold">{referenceNumber}</span>,
+      })}
+    </DialogDescription>
   );
 }

@@ -7,6 +7,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useSpContainerDetailViewState } from "./useSpContainerDetailViewState";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { containerDetailPageCatalog } from "@/i18n/catalog/container-detail-page";
 
 const EDIT_CONTAINER_DESCRIPTION =
   "Update the container details. The accounting voucher (Dr Goods OTW / Cr OTW Clearing) will be regenerated automatically.";
@@ -21,14 +23,12 @@ export function SpContainerDetailViewDialogSection({
   ReturnType<typeof useSpContainerDetailViewState>,
   "editForm" | "editMutation" | "setShowEditDialog" | "showEditDialog" | "suppliers"
 >) {
+  const { t } = useModuleTranslation(containerDetailPageCatalog);
   const submitEdit = voidAsync(editForm.handleSubmit((d) => editMutation.mutate(d)));
   return (
     <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Edit Container</DialogTitle>
-          <DialogDescription>{EDIT_CONTAINER_DESCRIPTION}</DialogDescription>
-        </DialogHeader>
+        <EditContainerDialogHeader />
         <Form {...editForm}>
           <form onSubmit={submitEdit} className="space-y-4" noValidate>
             <FormField
@@ -36,7 +36,7 @@ export function SpContainerDetailViewDialogSection({
               name="supplierId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Supplier</FormLabel>
+                  <FormLabel>{t("container-detail-page.supplier")}</FormLabel>
                   <Select
                     value={field.value ? String(field.value) : ""}
                     onValueChange={(val) => {
@@ -48,7 +48,7 @@ export function SpContainerDetailViewDialogSection({
                   >
                     <FormControl>
                       <SelectTrigger data-testid="select-edit-supplier">
-                        <SelectValue placeholder="Select supplier…" />
+                        <SelectValue placeholder={t("container-detail-page.selectSupplier")} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -69,9 +69,7 @@ export function SpContainerDetailViewDialogSection({
               name="supplierName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>
-                    Supplier Name <span className="text-muted-foreground text-xs font-normal">(override)</span>
-                  </FormLabel>
+                  <SupplierNameSection />
                   <FormControl>
                     <Input {...field} data-testid="input-edit-supplier-name" />
                   </FormControl>
@@ -86,7 +84,7 @@ export function SpContainerDetailViewDialogSection({
                 name="invoiceNumber"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Invoice Number</FormLabel>
+                    <FormLabel>{t("container-detail-page.invoiceNumber")}</FormLabel>
                     <FormControl>
                       <Input {...field} data-testid="input-edit-invoice-number" />
                     </FormControl>
@@ -99,11 +97,13 @@ export function SpContainerDetailViewDialogSection({
                 name="containerNumber"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>
-                      Container No. <span className="text-muted-foreground text-xs font-normal">(opt.)</span>
-                    </FormLabel>
+                    <ContainerNoSection />
                     <FormControl>
-                      <Input {...field} placeholder="ABCD1234567" data-testid="input-edit-container-number" />
+                      <Input
+                        {...field}
+                        placeholder={t("container-detail-page.abcd1234567")}
+                        data-testid="input-edit-container-number"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -114,7 +114,7 @@ export function SpContainerDetailViewDialogSection({
                 name="invoiceDate"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Invoice Date</FormLabel>
+                    <FormLabel>{t("container-detail-page.invoiceDate")}</FormLabel>
                     <FormControl>
                       <Input type="date" {...field} data-testid="input-edit-invoice-date" />
                     </FormControl>
@@ -127,7 +127,7 @@ export function SpContainerDetailViewDialogSection({
                 name="invoiceTotalUsd"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Invoice Total (USD)</FormLabel>
+                    <FormLabel>{t("container-detail-page.invoiceTotalUsd")}</FormLabel>
                     <FormControl>
                       <NumericInput step="0.01" {...field} data-testid="input-edit-invoice-total" />
                     </FormControl>
@@ -140,7 +140,7 @@ export function SpContainerDetailViewDialogSection({
                 name="discountPct"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Discount %</FormLabel>
+                    <FormLabel>{t("container-detail-page.discountLabel")}</FormLabel>
                     <FormControl>
                       <NumericInput step="0.01" {...field} data-testid="input-edit-discount-pct" />
                     </FormControl>
@@ -153,7 +153,7 @@ export function SpContainerDetailViewDialogSection({
                 name="freightEstimateUsd"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Freight Estimate (USD)</FormLabel>
+                    <FormLabel>{t("container-detail-page.freightEstimateUsd")}</FormLabel>
                     <FormControl>
                       <NumericInput step="0.01" {...field} data-testid="input-edit-freight-estimate" />
                     </FormControl>
@@ -169,7 +169,8 @@ export function SpContainerDetailViewDialogSection({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    Notes <span className="text-muted-foreground text-xs font-normal">(opt.)</span>
+                    {t("container-detail-page.notes")}{" "}
+                    <span className="text-muted-foreground text-xs font-normal">{t("container-detail-page.opt")}</span>
                   </FormLabel>
                   <FormControl>
                     <Input {...field} data-testid="input-edit-notes" />
@@ -186,15 +187,45 @@ export function SpContainerDetailViewDialogSection({
                 onClick={() => setShowEditDialog(false)}
                 data-testid="button-edit-cancel"
               >
-                Cancel
+                {t("container-detail-page.cancel")}
               </Button>
               <Button type="submit" disabled={editMutation.isPending} data-testid="button-edit-submit">
-                {editMutation.isPending ? "Saving…" : "Save Changes"}
+                {editMutation.isPending ? t("container-detail-page.saving") : t("container-detail-page.saveChanges")}
               </Button>
             </div>
           </form>
         </Form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function SupplierNameSection() {
+  const { t } = useModuleTranslation(containerDetailPageCatalog);
+  return (
+    <FormLabel>
+      {t("container-detail-page.supplierName")}{" "}
+      <span className="text-muted-foreground text-xs font-normal">{t("container-detail-page.override")}</span>
+    </FormLabel>
+  );
+}
+
+function ContainerNoSection() {
+  const { t } = useModuleTranslation(containerDetailPageCatalog);
+  return (
+    <FormLabel>
+      {t("container-detail-page.containerNo")}{" "}
+      <span className="text-muted-foreground text-xs font-normal">{t("container-detail-page.opt")}</span>
+    </FormLabel>
+  );
+}
+
+function EditContainerDialogHeader() {
+  const { t } = useModuleTranslation(containerDetailPageCatalog);
+  return (
+    <DialogHeader>
+      <DialogTitle>{t("container-detail-page.editContainer")}</DialogTitle>
+      <DialogDescription>{EDIT_CONTAINER_DESCRIPTION}</DialogDescription>
+    </DialogHeader>
   );
 }

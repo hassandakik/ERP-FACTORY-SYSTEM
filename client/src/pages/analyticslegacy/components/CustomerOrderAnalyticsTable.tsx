@@ -8,6 +8,10 @@ import { useSalesSectionPanelState } from "./useSalesSectionPanelState";
 import type { FactoryCustomerOrderAnalytics } from "@/pages/analyticslegacy/types";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { analyticsCatalog } from "@/i18n/catalog/analytics";
+
+const formatWeight = (kg: number) => kg.toLocaleString(undefined, { maximumFractionDigits: 2 });
 
 export function CustomerOrderAnalyticsTable({
   factoryCustomerOrderAnalytics,
@@ -66,33 +70,26 @@ export function CustomerOrderAnalyticsTable({
   setFactoryOrderPage: Dispatch<SetStateAction<number>>;
   factoryOrderPage: number;
 }) {
+  const { t, tNode } = useModuleTranslation(analyticsCatalog);
   return (
     <>
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-2 mb-4">
         <div className="rounded-md border p-3">
-          <div className="text-xs text-muted-foreground">Orders</div>
+          <div className="text-xs text-muted-foreground">{t("analytics.orders")}</div>
           <div className="font-semibold">{formatNumber(factoryCustomerOrderAnalytics.summary.totalOrders)}</div>
         </div>
         <div className="rounded-md border p-3">
-          <div className="text-xs text-muted-foreground">Customers</div>
+          <div className="text-xs text-muted-foreground">{t("analytics.customers")}</div>
           <div className="font-semibold">{formatNumber(factoryCustomerOrderAnalytics.summary.uniqueCustomers)}</div>
         </div>
         <div className="rounded-md border p-3">
-          <div className="text-xs text-muted-foreground">Bales Sold</div>
+          <div className="text-xs text-muted-foreground">{t("analytics.balesSold")}</div>
           <div className="font-semibold">{formatNumber(factoryCustomerOrderAnalytics.summary.totalBales)}</div>
         </div>
-        <div className="rounded-md border p-3">
-          <div className="text-xs text-muted-foreground">Total Weight</div>
-          <div className="font-semibold font-mono">
-            {factoryCustomerOrderAnalytics.summary.totalWeightKg.toLocaleString(undefined, {
-              maximumFractionDigits: 2,
-            })}{" "}
-            kg
-          </div>
-        </div>
+        <TotalWeightSection factoryCustomerOrderAnalytics={factoryCustomerOrderAnalytics} />
         <div className="rounded-md border p-3">
           <div className="text-xs text-muted-foreground">
-            {factoryOrderIncludeCharges ? "Invoice Total (With Charges)" : "Invoice Total (No Charges)"}
+            {factoryOrderIncludeCharges ? t("analytics.invoiceTotalCharges") : t("analytics.invoiceTotalNo")}
           </div>
           <div className="font-semibold font-mono">
             {formatAmount(factoryCustomerOrderAnalytics.summary.totalInvoiceAmount)}
@@ -101,20 +98,20 @@ export function CustomerOrderAnalyticsTable({
       </div>
 
       {factoryCustomerOrderAnalytics.rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground text-center py-8">No customer invoices for this period</p>
+        <p className="text-sm text-muted-foreground text-center py-8">{t("analytics.noCustomerInvoices")}</p>
       ) : (
         <div className="table-responsive">
           <Table mobileLayout="cards">
             <TableHeader className="sticky top-0 z-30 bg-background">
               <TableRow>
-                <TableHead>Customer / Container</TableHead>
-                <TableHead>Destination</TableHead>
-                <TableHead className="text-end">Total Weight</TableHead>
+                <TableHead>{t("analytics.customerContainer")}</TableHead>
+                <TableHead>{t("analytics.destination")}</TableHead>
+                <TableHead className="text-end">{t("analytics.totalWeight")}</TableHead>
                 <TableHead className="text-end">
-                  {factoryOrderIncludeCharges ? "Total Cost (With Charges)" : "Total Cost (No Charges)"}
+                  {factoryOrderIncludeCharges ? t("analytics.totalCostCharges") : t("analytics.totalCostNoCharges")}
                 </TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-end">Date</TableHead>
+                <TableHead>{t("analytics.status")}</TableHead>
+                <TableHead className="text-end">{t("analytics.date")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -143,11 +140,15 @@ export function CustomerOrderAnalyticsTable({
                             className={`h-4 w-4 shrink-0 transition-transform ${expanded ? "rotate-90" : ""}`}
                           />
                           <div>
-                            <div className="font-semibold">{customerRow.customerName || "Unknown customer"}</div>
+                            <div className="font-semibold">
+                              {customerRow.customerName || t("analytics.unknownCustomer")}
+                            </div>
                             <div className="text-xs text-muted-foreground">
-                              {formatNumber(customerRow.invoiceCount)}{" "}
-                              {customerRow.invoiceCount === 1 ? "invoice" : "invoices"} ·{" "}
-                              {formatNumber(customerRow.totalBales)} bales
+                              {tNode("analytics.invoicesBales", {
+                                count: Number(customerRow.invoiceCount),
+                                invoiceCount: formatNumber(customerRow.invoiceCount),
+                                totalBales: formatNumber(customerRow.totalBales),
+                              })}
                             </div>
                           </div>
                         </button>
@@ -157,19 +158,16 @@ export function CustomerOrderAnalyticsTable({
                           ? "—"
                           : destinations.length === 1
                             ? destinations[0]
-                            : "Multiple destinations"}
+                            : t("analytics.multipleDestinations")}
                       </TableCell>
                       <TableCell className="text-end font-mono">
-                        {customerRow.totalWeightKg.toLocaleString(undefined, {
-                          maximumFractionDigits: 2,
-                        })}{" "}
-                        kg
+                        {tNode("analytics.kg", { totalWeightKg: formatWeight(customerRow.totalWeightKg) })}
                       </TableCell>
                       <TableCell className="text-end font-mono font-semibold">
                         {formatAmount(customerRow.invoiceTotal)}
                       </TableCell>
                       <TableCell className="text-muted-foreground">
-                        {formatNumber(customerRow.invoiceCount)} total
+                        {tNode("analytics.total", { invoiceCount: formatNumber(customerRow.invoiceCount) })}
                       </TableCell>
                       <TableCell className="text-end whitespace-nowrap">
                         {formatDisplayDate(customerRow.latestOrderDate)}
@@ -205,20 +203,19 @@ export function CustomerOrderAnalyticsTable({
                                 </button>
                                 {order.containerNumber && order.invoiceNumber && (
                                   <div className="text-xs text-muted-foreground mt-0.5">
-                                    Invoice {order.invoiceNumber}
+                                    {tNode("analytics.invoice", { invoiceNumber: order.invoiceNumber })}
                                   </div>
                                 )}
                                 {!order.containerNumber && (
-                                  <div className="text-xs text-muted-foreground mt-0.5">Invoice</div>
+                                  <div className="text-xs text-muted-foreground mt-0.5">
+                                    {t("analytics.invoiceLabel")}
+                                  </div>
                                 )}
                               </div>
                             </TableCell>
                             <TableCell className="text-sm">{order.destination?.trim() || "—"}</TableCell>
                             <TableCell className="text-end font-mono">
-                              {order.totalWeightKg.toLocaleString(undefined, {
-                                maximumFractionDigits: 2,
-                              })}{" "}
-                              kg
+                              {tNode("analytics.kg", { totalWeightKg: formatWeight(order.totalWeightKg) })}
                             </TableCell>
                             <TableCell className="text-end font-mono font-semibold">
                               {formatAmount(order.invoiceTotal)}
@@ -239,35 +236,71 @@ export function CustomerOrderAnalyticsTable({
       )}
 
       {factoryCustomerOrderAnalytics.pagination.totalPages > 1 && (
-        <div className="flex items-center justify-between gap-3 pt-4">
-          <div className="text-sm text-muted-foreground">
-            Page {factoryCustomerOrderAnalytics.pagination.page} of{" "}
-            {factoryCustomerOrderAnalytics.pagination.totalPages}
-            {" · "}
-            {formatNumber(factoryCustomerOrderAnalytics.pagination.totalRows)} customers
-          </div>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={factoryCustomerOrderAnalytics.pagination.page <= 1}
-              onClick={() => setFactoryOrderPage(Math.max(1, factoryOrderPage - 1))}
-            >
-              Previous
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={
-                factoryCustomerOrderAnalytics.pagination.page >= factoryCustomerOrderAnalytics.pagination.totalPages
-              }
-              onClick={() => setFactoryOrderPage(factoryOrderPage + 1)}
-            >
-              Next
-            </Button>
-          </div>
-        </div>
+        <PageCustomersSection
+          factoryCustomerOrderAnalytics={factoryCustomerOrderAnalytics}
+          setFactoryOrderPage={setFactoryOrderPage}
+          factoryOrderPage={factoryOrderPage}
+        />
       )}
     </>
+  );
+}
+
+function TotalWeightSection({
+  factoryCustomerOrderAnalytics,
+}: {
+  factoryCustomerOrderAnalytics: FactoryCustomerOrderAnalytics;
+}) {
+  const { t, tNode } = useModuleTranslation(analyticsCatalog);
+  return (
+    <div className="rounded-md border p-3">
+      <div className="text-xs text-muted-foreground">{t("analytics.totalWeight")}</div>
+      <div className="font-semibold font-mono">
+        {tNode("analytics.kg", { totalWeightKg: formatWeight(factoryCustomerOrderAnalytics.summary.totalWeightKg) })}
+      </div>
+    </div>
+  );
+}
+
+function PageCustomersSection({
+  factoryCustomerOrderAnalytics,
+  setFactoryOrderPage,
+  factoryOrderPage,
+}: {
+  factoryCustomerOrderAnalytics: FactoryCustomerOrderAnalytics;
+  setFactoryOrderPage: Dispatch<SetStateAction<number>>;
+  factoryOrderPage: number;
+}) {
+  const { t, tNode } = useModuleTranslation(analyticsCatalog);
+  return (
+    <div className="flex items-center justify-between gap-3 pt-4">
+      <div className="text-sm text-muted-foreground">
+        {tNode("analytics.pageCustomers", {
+          page: factoryCustomerOrderAnalytics.pagination.page,
+          totalPages: factoryCustomerOrderAnalytics.pagination.totalPages,
+          totalRows: formatNumber(factoryCustomerOrderAnalytics.pagination.totalRows),
+        })}
+      </div>
+      <div className="flex gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={factoryCustomerOrderAnalytics.pagination.page <= 1}
+          onClick={() => setFactoryOrderPage(Math.max(1, factoryOrderPage - 1))}
+        >
+          {t("analytics.previous")}
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={
+            factoryCustomerOrderAnalytics.pagination.page >= factoryCustomerOrderAnalytics.pagination.totalPages
+          }
+          onClick={() => setFactoryOrderPage(factoryOrderPage + 1)}
+        >
+          {t("analytics.next")}
+        </Button>
+      </div>
+    </div>
   );
 }

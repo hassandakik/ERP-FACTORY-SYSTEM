@@ -5,6 +5,8 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { PayrollRun } from "./types";
 import { useERPRunPayrollStateModel } from "./useERPRunPayrollStateModel";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 function invalidatePaidPayrollQueries() {
   void queryClient.invalidateQueries({ queryKey: ["/api/payroll/runs"] });
@@ -21,6 +23,7 @@ function invalidateUndonePayrollQueries() {
 }
 
 export function useERPRunPayrollMutations(printRun: (run: PayrollRun) => void) {
+  const { t } = useModuleTranslation(payrollCatalog);
   const hs = useERPRunPayrollStateModel();
 
   const payRunMutation = useMutation({
@@ -43,7 +46,7 @@ export function useERPRunPayrollMutations(printRun: (run: PayrollRun) => void) {
     },
     onSuccess: (_data) => {
       invalidatePaidPayrollQueries();
-      hs.toast({ title: "Payroll paid", description: "Ledger entries created successfully." });
+      hs.toast({ title: t("payroll.payrollPaid"), description: t("payroll.ledgerEntriesCreated") });
       hs.setPayDialogRun(null);
       hs.setPayAccountId("");
       // Print immediately after paying
@@ -52,7 +55,8 @@ export function useERPRunPayrollMutations(printRun: (run: PayrollRun) => void) {
         setTimeout(() => printRun(run), 300);
       }
     },
-    onError: (e: Error) => hs.toast({ title: "Update failed", description: e.message, variant: "destructive" }),
+    onError: (e: Error) =>
+      hs.toast({ title: t("payroll.updateFailed"), description: e.message, variant: "destructive" }),
   });
 
   const deleteRunMutation = useMutation({
@@ -62,10 +66,11 @@ export function useERPRunPayrollMutations(printRun: (run: PayrollRun) => void) {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["/api/payroll/runs"] });
-      hs.toast({ title: "Draft deleted" });
+      hs.toast({ title: t("payroll.draftDeleted") });
       hs.setDeleteRunId(null);
     },
-    onError: (e: Error) => hs.toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
+    onError: (e: Error) =>
+      hs.toast({ title: t("payroll.deleteFailed"), description: e.message, variant: "destructive" }),
   });
 
   const undoRunMutation = useMutation({
@@ -75,13 +80,11 @@ export function useERPRunPayrollMutations(printRun: (run: PayrollRun) => void) {
     },
     onSuccess: () => {
       invalidateUndonePayrollQueries();
-      hs.toast({
-        title: "Payroll undone",
-        description: "Run reversed to draft. Ledger entries and advance deductions removed.",
-      });
+      hs.toast({ title: t("payroll.payrollUndone"), description: t("payroll.runReversedDraft") });
       hs.setUndoRunId(null);
     },
-    onError: (e: Error) => hs.toast({ title: "Update failed", description: e.message, variant: "destructive" }),
+    onError: (e: Error) =>
+      hs.toast({ title: t("payroll.updateFailed"), description: e.message, variant: "destructive" }),
   });
 
   // ── Helpers for the worker-salaries template ──────────────────────────────

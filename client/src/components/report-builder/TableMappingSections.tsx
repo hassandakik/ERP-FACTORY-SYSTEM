@@ -4,6 +4,8 @@ import { Input } from "@/components/ui/input";
 import type { ReportSourceColumn } from "@shared/reportBuilder/dataSources";
 import type { TemplateTable } from "@shared/reportBuilder/templateDefinition";
 import { parseFilterValue } from "./mappingModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
 
 interface SectionProps {
   columns: readonly ReportSourceColumn[];
@@ -23,6 +25,7 @@ function movedColumns(columns: TemplateTable["columns"], index: number, delta: n
   return next;
 }
 export function TableColumnsEditor({ columns, draft, update }: SectionProps) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const [field, setField] = useState("");
   function move(index: number, delta: number) {
     const next = movedColumns(draft.columns, index, delta);
@@ -32,12 +35,12 @@ export function TableColumnsEditor({ columns, draft, update }: SectionProps) {
     <>
       <div className="flex gap-2">
         <select
-          aria-label="Available field"
+          aria-label={t("report-builder.availableField")}
           className="min-w-0 flex-1 rounded border bg-background p-2"
           value={field}
           onChange={(e) => setField(e.target.value)}
         >
-          <option value="">Select field</option>
+          <option value="">{t("report-builder.selectField")}</option>
           {columns
             .filter((c) => !draft.columns.some((v) => v.field === c.key))
             .map((c) => (
@@ -54,7 +57,7 @@ export function TableColumnsEditor({ columns, draft, update }: SectionProps) {
             setField("");
           }}
         >
-          Add column
+          {t("report-builder.addColumn")}
         </Button>
       </div>
       {draft.columns.map((c, i) => (
@@ -70,7 +73,7 @@ export function TableColumnsEditor({ columns, draft, update }: SectionProps) {
             }
           />
           <Button type="button" size="sm" variant="outline" disabled={i === 0} onClick={() => move(i, -1)}>
-            Up
+            {t("report-builder.up")}
           </Button>
           <Button
             type="button"
@@ -79,7 +82,7 @@ export function TableColumnsEditor({ columns, draft, update }: SectionProps) {
             disabled={i === draft.columns.length - 1}
             onClick={() => move(i, 1)}
           >
-            Down
+            {t("report-builder.down")}
           </Button>
           <Button
             type="button"
@@ -87,7 +90,7 @@ export function TableColumnsEditor({ columns, draft, update }: SectionProps) {
             variant="ghost"
             onClick={() => update({ columns: draft.columns.filter((v) => v.field !== c.field) })}
           >
-            Remove
+            {t("report-builder.remove")}
           </Button>
         </div>
       ))}
@@ -96,6 +99,7 @@ export function TableColumnsEditor({ columns, draft, update }: SectionProps) {
 }
 
 export function TableFiltersEditor({ columns, draft, update, setError }: ErrorSectionProps) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const [filterField, setFilterField] = useState(""),
     [filterValue, setFilterValue] = useState(""),
     [nullFilter, setNullFilter] = useState(false);
@@ -112,7 +116,7 @@ export function TableFiltersEditor({ columns, draft, update, setError }: ErrorSe
   }
   return (
     <div className="space-y-2 border-t pt-3">
-      <h3 className="font-medium">Exact filters (AND)</h3>
+      <h3 className="font-medium">{t("report-builder.exactFilters")}</h3>
       {draft.filters.map((f) => (
         <div className="flex items-center justify-between gap-2 text-sm" key={f.field}>
           <span>
@@ -124,17 +128,17 @@ export function TableFiltersEditor({ columns, draft, update, setError }: ErrorSe
             variant="ghost"
             onClick={() => update({ filters: draft.filters.filter((v) => v.field !== f.field) })}
           >
-            Remove
+            {t("report-builder.remove")}
           </Button>
         </div>
       ))}
       <select
-        aria-label="Filter field"
+        aria-label={t("report-builder.filterField")}
         className="w-full rounded border bg-background p-2"
         value={filterField}
         onChange={(e) => setFilterField(e.target.value)}
       >
-        <option value="">Choose field</option>
+        <option value="">{t("report-builder.chooseField")}</option>
         {columns.map((c) => (
           <option key={c.key} value={c.key}>
             {c.key} · {c.type}
@@ -142,17 +146,17 @@ export function TableFiltersEditor({ columns, draft, update, setError }: ErrorSe
         ))}
       </select>
       <Input
-        aria-label="Filter value"
+        aria-label={t("report-builder.filterValue")}
         value={filterValue}
         disabled={nullFilter}
         onChange={(e) => setFilterValue(e.target.value)}
       />
       <label className="block text-sm">
-        <input type="checkbox" checked={nullFilter} onChange={(e) => setNullFilter(e.target.checked)} /> Match null (not
-        zero or empty text)
+        <input type="checkbox" checked={nullFilter} onChange={(e) => setNullFilter(e.target.checked)} />{" "}
+        {t("report-builder.matchNullNotZero")}
       </label>
       <Button type="button" variant="outline" disabled={!filterField} onClick={addFilter}>
-        Set filter
+        {t("report-builder.setFilter")}
       </Button>
     </div>
   );

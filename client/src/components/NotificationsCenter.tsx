@@ -5,10 +5,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatAmount, useNotificationsCenterState } from "./useNotificationsCenterState";
 import { NotificationsCenterPopoverSection } from "./NotificationsCenterPopoverSection";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog } from "@/i18n/catalog/shell";
 
 // ── Main Component ─────────────────────────────────────────────────────────────
 
 export function NotificationsCenter() {
+  const { t, tNode } = useModuleTranslation(shellCatalog);
   const {
     activeTab,
     history,
@@ -98,26 +101,26 @@ export function NotificationsCenter() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Approve Payment Request</DialogTitle>
+            <DialogTitle>{t("shell.approvePayment")}</DialogTitle>
           </DialogHeader>
           {approveReq && (
             <div className="space-y-4 py-2">
               <div className="text-sm space-y-1">
                 <p>
-                  <span className="text-muted-foreground">From:</span> {approveReq.fromCompanyName}
+                  <span className="text-muted-foreground">{t("shell.from")}</span> {approveReq.fromCompanyName}
                 </p>
                 <p>
-                  <span className="text-muted-foreground">Amount:</span> {formatAmount(approveReq.amount)}
+                  <span className="text-muted-foreground">{t("shell.amount")}</span> {formatAmount(approveReq.amount)}
                 </p>
                 <p>
-                  <span className="text-muted-foreground">CR side:</span> {approveReq.linkDestLedgerName}
+                  <span className="text-muted-foreground">{t("shell.crSide")}</span> {approveReq.linkDestLedgerName}
                 </p>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="dest-account-select">Debit account (where money was received)</Label>
+                <Label htmlFor="dest-account-select">{t("shell.debitAccountWhere")}</Label>
                 <Select value={selectedAccountId} onValueChange={setSelectedAccountId}>
                   <SelectTrigger id="dest-account-select" data-testid="select-dest-account">
-                    <SelectValue placeholder="Select account…" />
+                    <SelectValue placeholder={t("shell.selectAccount")} />
                   </SelectTrigger>
                   <SelectContent>
                     {destAccounts
@@ -130,15 +133,12 @@ export function NotificationsCenter() {
                   </SelectContent>
                 </Select>
               </div>
-              <p className="text-xs text-muted-foreground">
-                A Receipt voucher will be created in <strong>{approveReq.destCompanyName}</strong>: DR selected account
-                · CR {approveReq.linkDestLedgerName}
-              </p>
+              <ReceiptVoucherNote approveReq={approveReq} />
             </div>
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setApproveReq(null)}>
-              Cancel
+              {t("shell.cancel")}
             </Button>
             <Button
               onClick={() =>
@@ -148,7 +148,7 @@ export function NotificationsCenter() {
               disabled={!selectedAccountId || approveMutation.isPending}
               data-testid="button-confirm-approve"
             >
-              {approveMutation.isPending ? "Approving…" : "Approve & Post"}
+              {approveMutation.isPending ? t("shell.approving") : t("shell.approvePost")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -163,12 +163,10 @@ export function NotificationsCenter() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Dismiss all intercompany requests?</DialogTitle>
+            <DialogTitle>{t("shell.dismissAllIntercompany")}</DialogTitle>
           </DialogHeader>
           <p className="text-sm text-muted-foreground">
-            Dismiss all {icRequests.length} pending intercompany payment
-            {icRequests.length === 1 ? " request" : " requests"} shown to you? These requests will no longer be
-            available for approval. No mirror vouchers will be posted, and existing vouchers will not be deleted.
+            {tNode("shell.dismissAllPending", { count: icRequests.length })}
           </p>
           <DialogFooter>
             <Button
@@ -176,7 +174,7 @@ export function NotificationsCenter() {
               disabled={dismissAllICMutation.isPending}
               onClick={() => setConfirmBulkDismiss(false)}
             >
-              Cancel
+              {t("shell.cancel")}
             </Button>
             <Button
               variant="destructive"
@@ -184,7 +182,9 @@ export function NotificationsCenter() {
               data-testid="button-confirm-ic-dismiss-all"
               onClick={() => dismissAllICMutation.mutate(icRequests.map((request) => request.id))}
             >
-              {dismissAllICMutation.isPending ? "Dismissing…" : `Dismiss all (${icRequests.length})`}
+              {dismissAllICMutation.isPending
+                ? t("shell.dismissing")
+                : t("shell.dismissAll", { count: String(icRequests.length) })}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -199,17 +199,15 @@ export function NotificationsCenter() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Dismiss Request</DialogTitle>
+            <DialogTitle>{t("shell.dismissRequest")}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 py-2">
-            <p className="text-sm text-muted-foreground">
-              This will mark the request as dismissed without posting a mirror voucher.
-            </p>
+            <p className="text-sm text-muted-foreground">{t("shell.markRequestDismissed")}</p>
             <div className="space-y-2">
-              <Label htmlFor="dismiss-note">Note (optional)</Label>
+              <Label htmlFor="dismiss-note">{t("shell.noteOptional")}</Label>
               <Textarea
                 id="dismiss-note"
-                placeholder="Reason for dismissal…"
+                placeholder={t("shell.reasonDismissal")}
                 value={dismissNote}
                 onChange={(e) => setDismissNote(e.target.value)}
                 data-testid="input-dismiss-note"
@@ -218,7 +216,7 @@ export function NotificationsCenter() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDismissReq(null)}>
-              Cancel
+              {t("shell.cancel")}
             </Button>
             <Button
               variant="destructive"
@@ -226,11 +224,27 @@ export function NotificationsCenter() {
               disabled={dismissMutation.isPending}
               data-testid="button-confirm-dismiss"
             >
-              {dismissMutation.isPending ? "Dismissing…" : "Dismiss"}
+              {dismissMutation.isPending ? t("shell.dismissing") : t("shell.dismiss")}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function ReceiptVoucherNote({
+  approveReq,
+}: {
+  approveReq: NonNullable<ReturnType<typeof useNotificationsCenterState>["approveReq"]>;
+}) {
+  const { tNode } = useModuleTranslation(shellCatalog);
+  return (
+    <p className="text-xs text-muted-foreground">
+      {tNode("shell.receiptVoucher", {
+        destCompanyName: <strong>{approveReq.destCompanyName}</strong>,
+        linkDestLedgerName: approveReq.linkDestLedgerName,
+      })}
+    </p>
   );
 }

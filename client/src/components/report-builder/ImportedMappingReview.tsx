@@ -13,6 +13,8 @@ import {
   sectionOutputWidth,
   type StyleSampleDraft,
 } from "./importedStyleSample";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
 interface Props {
   definition: TemplateDefinition;
   sheet: TemplateWorksheet;
@@ -48,26 +50,28 @@ function DraftFlag({ editing, field, label }: { editing: DraftEditing; field: Fl
   );
 }
 function SampleRowInputs({ editing, grid }: { editing: DraftEditing; grid: boolean }) {
-  if (!grid) return <DraftTextInput editing={editing} field="label" label="Label or formula sample row" />;
+  const { t } = useModuleTranslation(reportBuilderCatalog);
+  if (!grid) return <DraftTextInput editing={editing} field="label" label={t("report-builder.labelFormulaSample")} />;
   return (
     <div className="grid gap-2 sm:grid-cols-2">
-      <DraftTextInput editing={editing} field="header" label="Header row" />
-      <DraftTextInput editing={editing} field="detail" label="Repeating detail rows (comma separated)" />
-      <DraftTextInput editing={editing} field="footer" label="Footer row" />
-      <DraftTextInput editing={editing} field="empty" label="Empty row (optional)" />
+      <DraftTextInput editing={editing} field="header" label={t("report-builder.headerRow")} />
+      <DraftTextInput editing={editing} field="detail" label={t("report-builder.repeatingDetailRows")} />
+      <DraftTextInput editing={editing} field="footer" label={t("report-builder.footerRow")} />
+      <DraftTextInput editing={editing} field="empty" label={t("report-builder.emptyRowOptional")} />
     </div>
   );
 }
 function SampleSourceInputs({ editing, width }: { editing: DraftEditing; width: number }) {
+  const { t, tNode } = useModuleTranslation(reportBuilderCatalog);
   const { draft, setText } = editing;
   return (
     <>
       <label>
-        Original worksheet name
+        {t("report-builder.originalWorksheet")}
         <Input value={draft.sourceSheet} maxLength={31} onChange={(e) => setText("sourceSheet", e.target.value)} />
       </label>
       <label>
-        First original column number
+        {t("report-builder.firstOriginalColumn")}
         <NumericInput
           min={1}
           max={512}
@@ -76,13 +80,14 @@ function SampleSourceInputs({ editing, width }: { editing: DraftEditing; width: 
         />
       </label>
       <label>
-        Optional original column numbers, in output order ({width} required)
+        {tNode("report-builder.optionalOriginal", { width })}
         <Input value={draft.columns} onChange={(e) => setText("columns", e.target.value)} />
       </label>
     </>
   );
 }
 function CompleteReviewControl({ definition, apply }: Pick<Props, "definition" | "apply">) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   return (
     <>
       <Button
@@ -97,11 +102,9 @@ function CompleteReviewControl({ definition, apply }: Pick<Props, "definition" |
           });
         }}
       >
-        Complete mapping review
+        {t("report-builder.completeMapping")}
       </Button>
-      {definition.importReview === "reviewed" && (
-        <p role="status">Mapping reviewed. Save and generate a validated preview before publication.</p>
-      )}
+      {definition.importReview === "reviewed" && <p role="status">{t("report-builder.mappingReviewedSave")}</p>}
     </>
   );
 }
@@ -123,6 +126,7 @@ function useStyleSampleDraft(sheet: TemplateWorksheet, sectionKey: string | null
   return { editing, reviewed, setReviewed };
 }
 export function ImportedMappingReview({ definition, sheet, sectionKey, disabled, apply }: Props) {
+  const { t, tNode } = useModuleTranslation(reportBuilderCatalog);
   const section = sheet.sections.find((s) => s.key === sectionKey);
   const { editing, reviewed, setReviewed } = useStyleSampleDraft(sheet, sectionKey);
   const [error, setError] = useState("");
@@ -137,15 +141,12 @@ export function ImportedMappingReview({ definition, sheet, sectionKey, disabled,
   }
   return (
     <fieldset disabled={disabled} className="space-y-2 rounded border p-3">
-      <legend className="px-1 font-medium">Original Excel mapping review</legend>
-      <p className="text-sm">
-        Map each visible worksheet's sections, rebuild formulas from typed sources, and explicitly review original
-        formatting. Hidden worksheets and original values are not imported into the generated report.
-      </p>
+      <legend className="px-1 font-medium">{t("report-builder.originalExcelMapping")}</legend>
+      <p className="text-sm">{t("report-builder.mapEachVisible")}</p>
       <div className="max-h-40 overflow-auto text-sm">
         {definition.worksheets.map((s) => (
           <p key={s.key}>
-            {s.name}: {missingImportSamples(s).length} section(s) awaiting mapping or style review
+            {tNode("report-builder.sectionSAwaiting", { name: s.name, count: missingImportSamples(s).length })}
           </p>
         ))}
       </div>
@@ -153,22 +154,14 @@ export function ImportedMappingReview({ definition, sheet, sectionKey, disabled,
         <>
           <SampleSourceInputs editing={editing} width={sectionOutputWidth(section)} />
           <SampleRowInputs editing={editing} grid={isGridSection(section)} />
-          <DraftFlag
-            editing={editing}
-            field="flatten"
-            label="Explicitly flatten incompatible source merges into the new layout"
-          />
-          <DraftFlag
-            editing={editing}
-            field="defaults"
-            label="Allow default style where original sample has no style"
-          />
+          <DraftFlag editing={editing} field="flatten" label={t("report-builder.explicitlyFlatten")} />
+          <DraftFlag editing={editing} field="defaults" label={t("report-builder.allowDefaultStyle")} />
           <label className="block">
-            <input type="checkbox" checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} /> I reviewed
-            omitted formulas, rules, hidden rows, objects and layout changes for this section.
+            <input type="checkbox" checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} />{" "}
+            {t("report-builder.iReviewedOmitted")}
           </label>
           <Button type="button" variant="outline" disabled={!reviewed} onClick={save}>
-            Save original style sample
+            {t("report-builder.saveOriginalStyle")}
           </Button>
         </>
       )}

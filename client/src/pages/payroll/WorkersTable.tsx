@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils";
 import { PayAmountInput } from "./PayrollFields";
 import { getEmpAvatarColor, getEmpInitials } from "./payrollSchemas";
 import { WorkerRowActions, type PayrollWorker, type WorkersTableProps } from "./WorkerRowActions";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 const fullName = (worker: PayrollWorker) => [worker.firstName, worker.lastName].filter(Boolean).join(" ");
 
@@ -18,11 +20,12 @@ export function WorkersTable({
   groupId,
   canChangeExistingRecords,
 }: WorkersTableProps) {
+  const { t } = useModuleTranslation(payrollCatalog);
   const { selectedCurrency, formatTransactionAmount } = useCurrencyContext();
   const workersOnly = workers.filter((worker) => worker.employeeType === "Worker");
 
   if (workersOnly.length === 0) {
-    return <div className="py-8 text-center text-sm text-muted-foreground">No workers in this group</div>;
+    return <div className="py-8 text-center text-sm text-muted-foreground">{t("payroll.noWorkersGroup")}</div>;
   }
 
   const renderActions = (worker: PayrollWorker) => {
@@ -33,15 +36,7 @@ export function WorkersTable({
   return (
     <div>
       <div className="hidden lg:block">
-        <div className="grid grid-cols-[44px_minmax(220px,1.5fr)_110px_110px_110px_145px_150px] items-center gap-3 border-b bg-muted/10 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-          <span />
-          <span>Worker</span>
-          <span>Salary</span>
-          <span>Advances</span>
-          <span>Deductions</span>
-          <span>Pay amount (USD)</span>
-          <span className="text-end">Actions</span>
-        </div>
+        <WorkerSection />
 
         <div className="divide-y divide-border/70">
           {workersOnly.map((worker) => {
@@ -54,9 +49,9 @@ export function WorkersTable({
 
             const renderBadge = () => (
               <div className="mt-1 flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
-                <span className="truncate">{worker.code || "No code"}</span>
+                <span className="truncate">{worker.code || t("payroll.noCode")}</span>
                 <Badge variant={worker.active === false ? "secondary" : "outline"} className="h-5 px-1.5 text-[11px]">
-                  {worker.active === false ? "Inactive" : "Active"}
+                  {worker.active === false ? t("payroll.inactive") : t("payroll.active")}
                 </Badge>
               </div>
             );
@@ -72,7 +67,7 @@ export function WorkersTable({
                 <Checkbox
                   checked={isSelected}
                   onCheckedChange={() => actions.toggleWorker(worker.id)}
-                  aria-label={`Select ${fullName(worker)}`}
+                  aria-label={t("payroll.selectLabel", { fullName: String(fullName(worker)) })}
                   data-testid={`checkbox-worker-${worker.id}`}
                 />
 
@@ -143,7 +138,7 @@ export function WorkersTable({
           const renderSalary = () => (
             <div className="grid grid-cols-1 gap-3 rounded-xl bg-muted/20 p-3 min-[400px]:grid-cols-3">
               <div>
-                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Salary</p>
+                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{t("payroll.salary")}</p>
                 <p className="mt-1 font-mono text-sm font-medium">
                   {selectedCurrency === "ZMW" && worker.monthlySalaryZmw != null
                     ? formatTransactionAmount(worker.monthlySalaryZmw, "ZMW")
@@ -151,7 +146,7 @@ export function WorkersTable({
                 </p>
               </div>
               <div>
-                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Advances</p>
+                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{t("payroll.advances")}</p>
                 <p
                   className={cn(
                     "mt-1 font-mono text-sm",
@@ -162,7 +157,7 @@ export function WorkersTable({
                 </p>
               </div>
               <div>
-                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Deductions</p>
+                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{t("payroll.deductions")}</p>
                 <p
                   className={cn(
                     "mt-1 font-mono text-sm",
@@ -185,7 +180,7 @@ export function WorkersTable({
                   checked={isSelected}
                   onCheckedChange={() => actions.toggleWorker(worker.id)}
                   className="mt-2"
-                  aria-label={`Select ${fullName(worker)}`}
+                  aria-label={t("payroll.selectLabel", { fullName: String(fullName(worker)) })}
                   data-testid={`checkbox-worker-mobile-${worker.id}`}
                 />
                 <Avatar className="h-10 w-10 shrink-0">
@@ -200,12 +195,12 @@ export function WorkersTable({
                     {fullName(worker)}
                   </button>
                   <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-                    <span>{worker.code || "No code"}</span>
+                    <span>{worker.code || t("payroll.noCode")}</span>
                     <Badge
                       variant={worker.active === false ? "secondary" : "outline"}
                       className="h-5 px-1.5 text-[11px]"
                     >
-                      {worker.active === false ? "Inactive" : "Active"}
+                      {worker.active === false ? t("payroll.inactive") : t("payroll.active")}
                     </Badge>
                   </div>
                 </div>
@@ -214,8 +209,8 @@ export function WorkersTable({
 
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-xs font-medium text-muted-foreground">Pay amount (USD)</p>
-                  <p className="text-[11px] text-muted-foreground">Amount used for this payment run</p>
+                  <p className="text-xs font-medium text-muted-foreground">{t("payroll.payAmountUsd")}</p>
+                  <p className="text-[11px] text-muted-foreground">{t("payroll.amountUsedPaymentRun")}</p>
                 </div>
                 <PayAmountInput
                   amount={workerPayments[worker.id]?.amount}
@@ -232,6 +227,21 @@ export function WorkersTable({
           );
         })}
       </div>
+    </div>
+  );
+}
+
+function WorkerSection() {
+  const { t } = useModuleTranslation(payrollCatalog);
+  return (
+    <div className="grid grid-cols-[44px_minmax(220px,1.5fr)_110px_110px_110px_145px_150px] items-center gap-3 border-b bg-muted/10 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+      <span />
+      <span>{t("payroll.worker")}</span>
+      <span>{t("payroll.salary")}</span>
+      <span>{t("payroll.advances")}</span>
+      <span>{t("payroll.deductions")}</span>
+      <span>{t("payroll.payAmountUsd")}</span>
+      <span className="text-end">{t("payroll.actions")}</span>
     </div>
   );
 }

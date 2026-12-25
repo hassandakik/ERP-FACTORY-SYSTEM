@@ -2,6 +2,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { REPORT_OUTPUT_LIMITS as L, type ReportPreviewPage } from "@shared/reportBuilder/generationCommands";
 import { columnLabel } from "./EditorGrid";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
 
 type Navigate = (sheetIndex: number, row: number, column: number) => void;
 
@@ -14,6 +16,7 @@ function pageBounds(page: ReportPreviewPage) {
 }
 
 function PageNavigation({ page, navigate }: { page: ReportPreviewPage; navigate: Navigate }) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const { rowEnd, colEnd } = pageBounds(page);
   return (
     <div className="flex flex-wrap gap-2">
@@ -23,7 +26,7 @@ function PageNavigation({ page, navigate }: { page: ReportPreviewPage; navigate:
         disabled={page.row === 1}
         onClick={() => navigate(page.sheetIndex, Math.max(1, page.row - L.previewRows), page.column)}
       >
-        Previous rows
+        {t("report-builder.previousRows")}
       </Button>
       <Button
         type="button"
@@ -31,7 +34,7 @@ function PageNavigation({ page, navigate }: { page: ReportPreviewPage; navigate:
         disabled={rowEnd >= page.lastRow}
         onClick={() => navigate(page.sheetIndex, page.row + L.previewRows, page.column)}
       >
-        Next rows
+        {t("report-builder.nextRows")}
       </Button>
       <Button
         type="button"
@@ -39,7 +42,7 @@ function PageNavigation({ page, navigate }: { page: ReportPreviewPage; navigate:
         disabled={page.column === 1}
         onClick={() => navigate(page.sheetIndex, page.row, Math.max(1, page.column - L.previewColumns))}
       >
-        Previous columns
+        {t("report-builder.previousColumns")}
       </Button>
       <Button
         type="button"
@@ -47,22 +50,23 @@ function PageNavigation({ page, navigate }: { page: ReportPreviewPage; navigate:
         disabled={colEnd >= page.lastColumn}
         onClick={() => navigate(page.sheetIndex, page.row, page.column + L.previewColumns)}
       >
-        Next columns
+        {t("report-builder.nextColumns")}
       </Button>
     </div>
   );
 }
 
 function PageGrid({ page }: { page: ReportPreviewPage }) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const { columns, rows } = pageBounds(page);
   const cells = new Map(page.cells.map((c) => [c.row + ":" + c.column, c]));
   return (
     <div className="overflow-auto rounded border">
       <table className="border-collapse text-xs">
-        <caption className="sr-only">Generated workbook cell values</caption>
+        <caption className="sr-only">{t("report-builder.generatedWorkbook")}</caption>
         <thead>
           <tr>
-            <th className="border bg-muted p-2">Row</th>
+            <th className="border bg-muted p-2">{t("report-builder.row")}</th>
             {columns.map((c) => (
               <th className="border bg-muted p-2" key={c}>
                 {columnLabel(c)}
@@ -94,10 +98,11 @@ function PageGrid({ page }: { page: ReportPreviewPage }) {
 }
 
 export function PreviewPageView({ page, navigate }: { page: ReportPreviewPage; navigate: Navigate }) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   return (
     <div className="space-y-2">
       <label>
-        Worksheet
+        {t("report-builder.worksheet")}
         <select
           className="block w-full rounded border bg-background p-2"
           value={page.sheetIndex}
@@ -127,14 +132,15 @@ export function ReportingPeriodInputs({
   onDate: (value: string) => void;
   onTimezone: (value: string) => void;
 }) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   return (
     <div className="grid gap-2 sm:grid-cols-2">
       <label>
-        Reporting date
+        {t("report-builder.reportingDate")}
         <Input type="date" value={date} onChange={(e) => onDate(e.target.value)} />
       </label>
       <label>
-        Time zone
+        {t("report-builder.timeZone")}
         <Input value={timezone} maxLength={100} onChange={(e) => onTimezone(e.target.value)} />
       </label>
     </div>

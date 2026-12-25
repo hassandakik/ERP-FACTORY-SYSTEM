@@ -2,6 +2,8 @@
 import { FileText, TrendingUp, TrendingDown, Scale } from "lucide-react";
 import { drCrClass } from "@/lib/formatNumber";
 import { AccountStatementOpeningBalanceKpi } from "./AccountStatementOpeningBalance";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 export function AccountStatementDesktopKpis({
   transactionCount,
@@ -24,15 +26,10 @@ export function AccountStatementDesktopKpis({
   balSide: (val: number) => "Cr" | "Dr";
   displayClosingBalance: number;
 }) {
+  const { t } = useModuleTranslation(accountsCatalog);
   return (
     <div className="account-ledger-metrics">
-      <div className="account-ledger-stat">
-        <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
-        <div>
-          <p className="text-[11px] text-muted-foreground leading-none mb-0.5">Transactions</p>
-          <p className="text-base font-semibold leading-none tabular-nums">{transactionCount}</p>
-        </div>
-      </div>
+      <TransactionsSection transactionCount={transactionCount} />
       <AccountStatementOpeningBalanceKpi
         showNativeBalance={showNativeBalance}
         openingBalance={openingBalance}
@@ -43,7 +40,7 @@ export function AccountStatementDesktopKpis({
         <TrendingUp className="w-4 h-4 text-muted-foreground shrink-0" />
         <div>
           <p className="text-[11px] text-muted-foreground leading-none mb-0.5">
-            {showNativeBalance ? "Historical USD debit" : "Total Debit"}
+            {showNativeBalance ? t("accounts.historicalUsdDebit") : t("accounts.totalDebit")}
           </p>
           <p className="text-base font-semibold leading-none tabular-nums">{formatAmount(totalDebit)}</p>
         </div>
@@ -52,7 +49,7 @@ export function AccountStatementDesktopKpis({
         <TrendingDown className="w-4 h-4 text-muted-foreground shrink-0" />
         <div>
           <p className="text-[11px] text-muted-foreground leading-none mb-0.5">
-            {showNativeBalance ? "Historical USD credit" : "Total Credit"}
+            {showNativeBalance ? t("accounts.historicalUsdCredit") : t("accounts.totalCredit")}
           </p>
           <p className="text-base font-semibold leading-none tabular-nums">{formatAmount(totalCredit)}</p>
         </div>
@@ -61,7 +58,7 @@ export function AccountStatementDesktopKpis({
         <Scale className="w-4 h-4 text-muted-foreground shrink-0" />
         <div>
           <p className="text-[11px] text-muted-foreground leading-none mb-0.5">
-            {showNativeBalance ? "Historical USD closing" : "Closing Balance"}
+            {showNativeBalance ? t("accounts.historicalUsdClosing") : t("accounts.closingBalance")}
           </p>
           <p
             className={`text-base font-semibold leading-none tabular-nums ${drCrClass(balSide(displayClosingBalance))}`}
@@ -74,6 +71,19 @@ export function AccountStatementDesktopKpis({
             </>
           </p>
         </div>
+      </div>
+    </div>
+  );
+}
+
+function TransactionsSection({ transactionCount }: { transactionCount: number }) {
+  const { t } = useModuleTranslation(accountsCatalog);
+  return (
+    <div className="account-ledger-stat">
+      <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
+      <div>
+        <p className="text-[11px] text-muted-foreground leading-none mb-0.5">{t("accounts.transactions")}</p>
+        <p className="text-base font-semibold leading-none tabular-nums">{transactionCount}</p>
       </div>
     </div>
   );

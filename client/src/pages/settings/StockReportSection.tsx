@@ -7,10 +7,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Package, Send, ChevronDown, ChevronRight, Loader2, Users, Clock, Calendar } from "lucide-react";
 import { DAYS, formatHour } from "./StockReportSectionHelpers";
 import { useStockReportSectionState } from "./useStockReportSectionState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsCatalog, SettingsMessage } from "@/i18n/catalog/settings";
 
 const HOURS = Array.from({ length: 24 }, (_, i) => ({ value: String(i), label: formatHour(i) }));
 
 export function StockReportSection() {
+  const { t, tNode } = useModuleTranslation(settingsCatalog);
   const {
     setExpanded,
     expanded,
@@ -44,7 +47,7 @@ export function StockReportSection() {
         {saveSettings.isPending ? (
           <>
             <Loader2 className="h-4 w-4 me-2 animate-spin" />
-            Saving…
+            {t("settings.saving")}
           </>
         ) : (
           "Save Settings"
@@ -59,17 +62,17 @@ export function StockReportSection() {
         {sendNow.isPending ? (
           <>
             <Loader2 className="h-4 w-4 me-2 animate-spin" />
-            Sending…
+            {t("settings.sending")}
           </>
         ) : (
           <>
             <Send className="h-4 w-4 me-2" />
-            Send Now
+            {t("settings.sendNow")}
           </>
         )}
       </Button>
 
-      {!canSend && <p className="text-xs text-muted-foreground">Select a company and group first.</p>}
+      {!canSend && <p className="text-xs text-muted-foreground">{t("settings.selectCompanyGroup")}</p>}
     </div>
   );
   return (
@@ -82,10 +85,8 @@ export function StockReportSection() {
         <div className="flex items-center gap-3">
           <Package className="h-5 w-5 text-blue-600" />
           <div>
-            <p className="font-semibold">Stock + Net Position Report</p>
-            <p className="text-sm text-muted-foreground">
-              Send stock-with-cost PDF &amp; net position Excel to one WhatsApp group on your own schedule
-            </p>
+            <p className="font-semibold">{t("settings.stockNetPosition")}</p>
+            <p className="text-sm text-muted-foreground">{t("settings.sendStockCostPdf")}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -99,12 +100,12 @@ export function StockReportSection() {
           {/* ── Company ──────────────────────────────────────────────────── */}
           <div className="space-y-1">
             <Label htmlFor="stock-company" className="text-sm font-medium">
-              Company
+              {t("settings.company")}
             </Label>
-            <p className="text-xs text-muted-foreground">Which company's stock and net position to report on</p>
+            <p className="text-xs text-muted-foreground">{t("settings.whichCompanysStock")}</p>
             <Select value={String(rCompanyId ?? "")} onValueChange={(v) => setCompanyId(v ? parseInt(v) : null)}>
               <SelectTrigger id="stock-company" data-testid="select-stock-company" className="w-full sm:w-72">
-                <SelectValue placeholder="Select a company…" />
+                <SelectValue placeholder={t("settings.selectACompany")} />
               </SelectTrigger>
               <SelectContent>
                 {companies.map((c) => (
@@ -119,19 +120,15 @@ export function StockReportSection() {
           {/* ── WhatsApp Group ───────────────────────────────────────────── */}
           <div className="space-y-1">
             <Label htmlFor="stock-recipient" className="text-sm font-medium">
-              WhatsApp Group
+              {t("settings.whatsappGroup")}
             </Label>
-            <p className="text-xs text-muted-foreground">
-              Reports are sent to this group. Only active groups you've added appear here.
-            </p>
+            <p className="text-xs text-muted-foreground">{t("settings.reportsSentGroupOnly")}</p>
             {groups.length === 0 ? (
-              <p className="text-xs text-muted-foreground italic">
-                No active WhatsApp groups found. Add a group recipient in the WhatsApp Export section above.
-              </p>
+              <p className="text-xs text-muted-foreground italic">{t("settings.noActiveWhatsapp")}</p>
             ) : (
               <Select value={String(rRecipientId ?? "")} onValueChange={(v) => setRecipientId(v ? parseInt(v) : null)}>
                 <SelectTrigger id="stock-recipient" data-testid="select-stock-recipient" className="w-full sm:w-72">
-                  <SelectValue placeholder="Select a group…" />
+                  <SelectValue placeholder={t("settings.selectGroup")} />
                 </SelectTrigger>
                 <SelectContent>
                   {groups.map((r) => (
@@ -153,23 +150,23 @@ export function StockReportSection() {
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <Calendar className="h-4 w-4 text-muted-foreground" />
-              <Label className="text-sm font-medium">Send Schedule</Label>
+              <Label className="text-sm font-medium">{t("settings.sendSchedule")}</Label>
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {/* Frequency */}
               <div className="space-y-1">
                 <Label htmlFor="stock-frequency" className="text-xs text-muted-foreground">
-                  Frequency
+                  {t("settings.frequency")}
                 </Label>
                 <Select value={rFrequency} onValueChange={(v) => setFrequency(v)}>
                   <SelectTrigger id="stock-frequency" data-testid="select-stock-frequency">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="daily">Daily</SelectItem>
-                    <SelectItem value="weekly">Weekly</SelectItem>
-                    <SelectItem value="monthly">Monthly (1st of month)</SelectItem>
+                    <SelectItem value="daily">{t("settings.daily")}</SelectItem>
+                    <SelectItem value="weekly">{t("settings.weekly")}</SelectItem>
+                    <SelectItem value="monthly">{t("settings.monthly1stMonth")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -178,7 +175,7 @@ export function StockReportSection() {
               {rFrequency === "weekly" && (
                 <div className="space-y-1">
                   <Label htmlFor="stock-day" className="text-xs text-muted-foreground">
-                    Day of Week
+                    {t("settings.dayWeek")}
                   </Label>
                   <Select value={String(rSendDayOfWeek)} onValueChange={(v) => setSendDayOfWeek(parseInt(v))}>
                     <SelectTrigger id="stock-day" data-testid="select-stock-day">
@@ -200,7 +197,7 @@ export function StockReportSection() {
                 <Label htmlFor="stock-hour" className="text-xs text-muted-foreground">
                   <span className="flex items-center gap-1">
                     <Clock className="h-3 w-3" />
-                    Send Time (EST)
+                    {t("settings.sendTimeEst")}
                   </span>
                 </Label>
                 <Select value={String(rSendHour)} onValueChange={(v) => setSendHour(parseInt(v))}>
@@ -227,11 +224,11 @@ export function StockReportSection() {
           {/* ── Auto-send toggle ─────────────────────────────────────────── */}
           <div className="flex items-center justify-between gap-4">
             <div>
-              <p className="text-sm font-medium">Auto-Send</p>
-              <p className="text-xs text-muted-foreground">Automatically send reports on the schedule above</p>
+              <p className="text-sm font-medium">{t("settings.autoSend")}</p>
+              <p className="text-xs text-muted-foreground">{t("settings.automaticallySend")}</p>
             </div>
             <Switch
-              aria-label="Auto-Send"
+              aria-label={t("settings.autoSend")}
               data-testid="switch-stock-auto-send"
               checked={cfg?.autoSend ?? false}
               disabled={!canSend || saveSettings.isPending}
@@ -240,7 +237,9 @@ export function StockReportSection() {
           </div>
 
           {cfg?.lastSentAt && (
-            <p className="text-xs text-muted-foreground">Last sent: {new Date(cfg.lastSentAt).toLocaleString()}</p>
+            <p className="text-xs text-muted-foreground">
+              {tNode("settings.lastSent", { value: new Date(cfg.lastSentAt).toLocaleString() })}
+            </p>
           )}
 
           <Separator />
@@ -266,27 +265,32 @@ function renderRecipientCompany(
     rCompanyId &&
     rRecipientId && (
       <p className="text-xs text-muted-foreground">
-        {rFrequency === "daily" && `Sends every day at ${formatHour(rSendHour)} EST`}
+        {rFrequency === "daily" && (
+          <SettingsMessage k="settings.sendsEveryDayEst" params={{ rSendHour: String(formatHour(rSendHour)) }} />
+        )}
         {rFrequency === "weekly" &&
           `Sends every ${DAYS.find((d) => d.value === String(rSendDayOfWeek))?.label ?? "Monday"} at ${formatHour(rSendHour)} EST`}
-        {rFrequency === "monthly" && `Sends on the 1st of each month at ${formatHour(rSendHour)} EST`}
+        {rFrequency === "monthly" && (
+          <SettingsMessage k="settings.sends1stEachMonth" params={{ rSendHour: String(formatHour(rSendHour)) }} />
+        )}
       </p>
     )
   );
 }
 
 function StockReportNotes() {
+  const { t, tNode } = useModuleTranslation(settingsCatalog);
   return (
     <div className="rounded-md bg-muted/40 p-3 space-y-1">
-      <p className="text-xs font-medium text-muted-foreground">What gets sent:</p>
+      <p className="text-xs font-medium text-muted-foreground">{t("settings.whatGetsSent")}</p>
       <ul className="text-xs text-muted-foreground list-disc list-inside space-y-0.5">
         <li>
-          <span className="font-medium text-foreground">Stock PDF</span> — current inventory with cost (code, name,
-          group, location, qty, unit cost, total value)
+          <span className="font-medium text-foreground">{t("settings.stockPdf")}</span>{" "}
+          {t("settings.currentInventoryCost")}
         </li>
         <li>
-          <span className="font-medium text-foreground">Net Position Excel</span> — 01 Jan {new Date().getFullYear()} →
-          today (revenue, expenses, net profit by month)
+          <span className="font-medium text-foreground">{t("settings.netPositionExcel")}</span>{" "}
+          {tNode("settings.n01JanTodayRevenue", { getFullYear: new Date().getFullYear() })}
         </li>
       </ul>
     </div>

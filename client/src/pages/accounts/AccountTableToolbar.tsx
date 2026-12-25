@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 export function AccountTableToolbar({
   canArrange,
@@ -19,6 +21,7 @@ export function AccountTableToolbar({
   showZeroBalances: boolean;
   setShowZeroBalances: Dispatch<SetStateAction<boolean>>;
 }) {
+  const { t } = useModuleTranslation(accountsCatalog);
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
       {canArrange && (
@@ -29,12 +32,10 @@ export function AccountTableToolbar({
           onClick={() => onArrangeChange?.(!arranging)}
           data-testid="button-arrange-accounts"
         >
-          {arranging ? "Finish arranging" : "Arrange accounts"}
+          {arranging ? t("accounts.finishArranging") : t("accounts.arrangeAccounts")}
         </Button>
       )}
-      {arranging && (
-        <span className="text-xs text-muted-foreground">Use arrows or drag rows. Changes save for all users.</span>
-      )}
+      {arranging && <span className="text-xs text-muted-foreground">{t("accounts.useArrowsDragRows")}</span>}
       <Button
         variant={showZeroBalances ? "default" : "outline"}
         size="sm"
@@ -57,7 +58,7 @@ export function AccountTableToolbar({
             )}
           />
         </span>
-        {showZeroBalances ? "Hide 0 Balance" : "Show 0 Balance"}
+        {showZeroBalances ? t("accounts.hide0Balance") : t("accounts.show0Balance")}
       </Button>
     </div>
   );

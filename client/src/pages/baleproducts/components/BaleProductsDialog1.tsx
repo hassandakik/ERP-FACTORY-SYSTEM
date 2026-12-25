@@ -16,8 +16,11 @@ type Model = ReturnType<typeof useBaleProductsModel>;
 
 import { inferBaleGrade } from "@shared/baleArticleCodes";
 import { BaleGradeOptions } from "@/components/BaleGradeOptions";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { baleproductsCatalog } from "@/i18n/catalog/baleproducts";
 
 export function BaleProductsDialog1({ model }: { model: Model }) {
+  const { t, tNode } = useModuleTranslation(baleproductsCatalog);
   const {
     designColors,
     editingProduct,
@@ -59,13 +62,10 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
       }}
     >
       <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Edit Product</DialogTitle>
-          <DialogDescription>Update product details. Changes will cascade to related bales.</DialogDescription>
-        </DialogHeader>
+        <EditProductDialogHeader />
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="edit-name">Name *</Label>
+            <Label htmlFor="edit-name">{t("baleproducts.nameLabel")}</Label>
             <Input
               id="edit-name"
               value={editForm.name}
@@ -75,7 +75,7 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="edit-articleCode">Article Code</Label>
+            <Label htmlFor="edit-articleCode">{t("baleproducts.articleCode")}</Label>
             <Input
               id="edit-articleCode"
               value={editForm.articleCode}
@@ -85,7 +85,7 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="edit-weight">Weight per Bale (KG)</Label>
+            <Label htmlFor="edit-weight">{t("baleproducts.weightPerBaleKg")}</Label>
             <NumericInput
               id="edit-weight"
               value={editForm.weightPerBaleKg}
@@ -97,7 +97,7 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
             <div className="grid grid-cols-2 gap-3">
               {!hideAvgRate && (
                 <div className="space-y-2">
-                  <Label htmlFor="edit-productionPrice">Cost Price</Label>
+                  <Label htmlFor="edit-productionPrice">{t("baleproducts.costPrice")}</Label>
                   <NumericInput
                     id="edit-productionPrice"
                     step="0.01"
@@ -111,7 +111,7 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
               )}
               {!hideSellingPriceBP && (
                 <div className="space-y-2">
-                  <Label htmlFor="edit-sellingPrice">Sell Price</Label>
+                  <Label htmlFor="edit-sellingPrice">{t("baleproducts.sellPrice")}</Label>
                   <NumericInput
                     id="edit-sellingPrice"
                     step="0.01"
@@ -126,10 +126,10 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
             </div>
           )}
           <div className="space-y-2">
-            <Label>Category</Label>
+            <Label>{t("baleproducts.category")}</Label>
             <Select value={editForm.categoryId} onValueChange={(val) => setEditForm({ ...editForm, categoryId: val })}>
-              <SelectTrigger aria-label="Category" data-testid="select-edit-product-category">
-                <SelectValue placeholder="Select category" />
+              <SelectTrigger aria-label={t("baleproducts.category")} data-testid="select-edit-product-category">
+                <SelectValue placeholder={t("baleproducts.selectCategory")} />
               </SelectTrigger>
               <SelectContent>
                 {categories?.map((cat) => (
@@ -141,12 +141,12 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
             </Select>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="edit-product-source">Source</Label>
+            <Label htmlFor="edit-product-source">{t("baleproducts.source")}</Label>
             <Input
               id="edit-product-source"
               value={editForm.source}
               onChange={(event) => setEditForm({ ...editForm, source: event.target.value })}
-              placeholder="Choose or type a source"
+              placeholder={t("baleproducts.chooseTypeSource")}
               list="edit-product-sources"
               data-testid="input-edit-product-source"
             />
@@ -157,10 +157,10 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
             </datalist>
           </div>
           <div className="space-y-2">
-            <Label>Grade</Label>
+            <Label>{t("baleproducts.grade")}</Label>
             <Select value={selectedGrade} onValueChange={(val) => setEditForm({ ...editForm, grade: val })}>
-              <SelectTrigger aria-label="Grade" data-testid="select-edit-product-grade">
-                <SelectValue placeholder="Select grade" />
+              <SelectTrigger aria-label={t("baleproducts.grade")} data-testid="select-edit-product-grade">
+                <SelectValue placeholder={t("baleproducts.selectGrade")} />
               </SelectTrigger>
               <SelectContent>
                 <BaleGradeOptions />
@@ -168,7 +168,7 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
             </Select>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="edit-description">Description</Label>
+            <Label htmlFor="edit-description">{t("baleproducts.description")}</Label>
             <Textarea
               id="edit-description"
               value={editForm.description}
@@ -179,7 +179,7 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
           <div className="space-y-2">
             <Label className="flex items-center gap-1.5">
               <Palette className="h-3.5 w-3.5" />
-              Label Design Color
+              {t("baleproducts.labelDesignColor")}
             </Label>
             {automaticColor ? (
               <AutomaticBaleLabelDesign
@@ -196,7 +196,7 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
                     onClick={() => setEditForm({ ...editForm, labelDesignColor: "" })}
                     className={`px-3 py-1.5 rounded-md border text-sm font-medium transition-colors ${!editForm.labelDesignColor ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover-elevate"}`}
                   >
-                    No Design
+                    {t("baleproducts.noDesign")}
                   </button>
                   {designColors.map((opt) => (
                     <button
@@ -212,24 +212,24 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
                 </div>
                 {editForm.labelDesignColor && (
                   <p className="text-xs text-muted-foreground">
-                    Labels for this product will print with the{" "}
-                    <span className="font-medium">
-                      {designColors.find((o) => o.value === editForm.labelDesignColor)?.label}
-                    </span>{" "}
-                    design automatically.
+                    {tNode("baleproducts.labelsProductPrint", {
+                      label: (
+                        <span className="font-medium">
+                          {designColors.find((o) => o.value === editForm.labelDesignColor)?.label}
+                        </span>
+                      ),
+                    })}
                   </p>
                 )}
                 {!editForm.labelDesignColor && (
-                  <p className="text-xs text-muted-foreground">Labels will print with no design banner.</p>
+                  <p className="text-xs text-muted-foreground">{t("baleproducts.labelsPrintNoDesign")}</p>
                 )}
               </>
             )}
           </div>
           <div className="flex items-start gap-2 p-3 rounded-md bg-muted text-sm text-muted-foreground">
             <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
-            <span>
-              Changes to name, weight, and article code will also update all existing bales using this product.
-            </span>
+            <span>{t("baleproducts.changesNameWeight")}</span>
           </div>
           <div className="flex justify-between gap-2">
             <Button
@@ -243,7 +243,7 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
               data-testid="button-delete-edit-product"
             >
               <Trash2 className="h-4 w-4 me-1" />
-              {deleteProductMutation.isPending ? "Deleting..." : "Delete"}
+              {deleteProductMutation.isPending ? t("baleproducts.deleting") : t("baleproducts.delete")}
             </Button>
             <div className="flex gap-2">
               <Button
@@ -251,19 +251,29 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
                 onClick={() => setEditingProduct(null)}
                 data-testid="button-cancel-edit-product"
               >
-                Cancel
+                {t("baleproducts.cancel")}
               </Button>
               <Button
                 onClick={handleSave}
                 disabled={!editForm.name.trim() || editProductMutation.isPending}
                 data-testid="button-save-edit-product"
               >
-                {editProductMutation.isPending ? "Saving…" : "Save"}
+                {editProductMutation.isPending ? t("baleproducts.saving") : t("baleproducts.save")}
               </Button>
             </div>
           </div>
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function EditProductDialogHeader() {
+  const { t } = useModuleTranslation(baleproductsCatalog);
+  return (
+    <DialogHeader>
+      <DialogTitle>{t("baleproducts.editProduct")}</DialogTitle>
+      <DialogDescription>{t("baleproducts.updateProductDetails")}</DialogDescription>
+    </DialogHeader>
   );
 }

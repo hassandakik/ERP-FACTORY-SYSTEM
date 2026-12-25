@@ -6,6 +6,7 @@ import { FxAgentNativeBalance } from "./FxAgentNativeBalance";
 import { cn } from "@/lib/utils";
 import type { useAccountTableState } from "./useAccountTableState";
 import { type AccountTableProps } from "./useAccountTableState";
+import { accountsText, AccountsMessage } from "@/i18n/catalog/accounts";
 
 type RowActions = Pick<
   ReturnType<typeof useAccountTableState>,
@@ -196,7 +197,7 @@ export function renderAccountTableChild(
                 e.stopPropagation();
                 onEdit(child);
               }}
-              title="Edit account"
+              title={accountsText("accounts.editAccount")}
               data-testid={`button-edit-account-${child.accountId}`}
             >
               <Pencil className="h-3 w-3" />
@@ -238,7 +239,12 @@ function getAccountFxWallet(
     <FxAgentNativeBalance wallet={account.fxWallet} />
   ) : hasKids && account.type !== "displayGroup" ? (
     <span className="text-muted-foreground text-xs">
-      {kids.length} {kids.length === 1 ? "account" : "accounts"}
+      {kids.length}{" "}
+      {kids.length === 1 ? (
+        <AccountsMessage k="accounts.accountLabel" />
+      ) : (
+        <AccountsMessage k="accounts.accountsText" />
+      )}
     </span>
   ) : (
     <span
