@@ -73,7 +73,7 @@ export const SHARED_HELPER_RULES = [
     homes: ["server/lib/httpHandlers.ts"],
     pattern: FUNCTION_DEFINITION,
     names: /^(?:sendError|errorResponse|sendFailure|respondError|sendRouteError|respondKnownError)$/,
-    use: "throw HttpError (server/lib/httpError.ts) and answer with sendHttpError from server/lib/httpHandlers.ts",
+    use: "HttpError (server/lib/httpError.ts) with sendHttpError, or knownErrorReply from server/lib/knownErrorReply.ts when replies carry a code",
   },
   {
     id: "no-company-reply",
@@ -90,6 +90,14 @@ export const SHARED_HELPER_RULES = [
     pattern:
       /\bcreateHash\(\s*["']sha256["']\s*\)\s*\.update\((?:(?!\.update\()[^;])*?\)\s*\.digest\(\s*["']hex["']\s*\)/g,
     use: "sha256Hex(value) from server/lib/sha256.ts",
+  },
+  {
+    id: "required-value",
+    roots: ["server/services", "server/offline"],
+    homes: ["server/lib/requiredValue.ts"],
+    pattern: FUNCTION_DEFINITION,
+    names: /^(?:require)?(?:positiveId|positiveInt|positiveInteger|requiredText|PositiveId|PositiveInteger|RequiredText)$/,
+    use: "positiveIdCheck, positiveNumberIdCheck, requiredTextCheck or limitedTextCheck from server/lib/requiredValue.ts",
   },
   {
     id: "route-id",

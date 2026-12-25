@@ -1,3 +1,5 @@
+import { positiveNumberIdCheck, requiredTextCheck } from "../../../lib/requiredValue";
+
 export type GoldenCoastPhase13IntercompanyRole = "golden_coast_hadi" | "hadi_golden_coast";
 
 export interface GoldenCoastPhase13IntercompanyDefinition {
@@ -53,18 +55,9 @@ export class GoldenCoastPhase13IntercompanyError extends Error {
   }
 }
 
-function positiveId(value: number, field: string): number {
-  if (!Number.isInteger(value) || value <= 0) {
-    throw new GoldenCoastPhase13IntercompanyError(`${field} must be a positive integer`);
-  }
-  return value;
-}
+const positiveId = positiveNumberIdCheck((message) => new GoldenCoastPhase13IntercompanyError(message));
 
-function cleanName(value: string, field: string): string {
-  const text = String(value ?? "").trim();
-  if (!text) throw new GoldenCoastPhase13IntercompanyError(`${field} is required`);
-  return text;
-}
+const cleanName = requiredTextCheck((message) => new GoldenCoastPhase13IntercompanyError(message));
 
 export function goldenCoastPhase13IntercompanyDefinitions(input: {
   goldenCoastCompanyName: string;

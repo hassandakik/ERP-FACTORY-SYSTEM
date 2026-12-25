@@ -4,8 +4,9 @@
  * error responder. Used by spGoldenCoastContainerOffloadRoutes.ts and
  * spGoldenCoastFreshStartImportRoute.ts; behaviour is unchanged.
  */
-import type { Request, Response } from "express";
+import type { Request } from "express";
 import type { voucherEntries, vouchers } from "@shared/schema";
+import { knownError, knownErrorReply } from "../../lib/knownErrorReply";
 import { releaseDebtEnglish } from "../../i18n/finalCloseoutEnglish";
 import {
   PostingValidationError,
@@ -43,20 +44,8 @@ export function actorFromRequest(req: Request): PostingActor {
   };
 }
 
-export function respondKnownError(res: Response, error: unknown): boolean {
-  if (error instanceof GoldenCoastPhase8RouteError) {
-    res.status(error.status).json({ code: error.code, message: error.message });
-    return true;
-  }
-  if (error instanceof GoldenCoastPhase8Error) {
-    const status = error.code === "GC_PHASE8_RESERVE_EXCEEDED" || error.code === "GC_PHASE8_SCOPE_MISMATCH" ? 409 : 400;
-    res.status(status).json({ code: error.code, message: error.message });
-    return true;
-  }
-  if (error instanceof PostingValidationError) {
-    const status = error.code.includes("IDEMPOTENCY") ? 409 : 400;
-    res.status(status).json({ code: error.code, message: error.message });
-    return true;
-  }
-  return false;
-}
+export const respondKnownError = knownErrorReply([
+  knownError(GoldenCoastPhase8RouteError),
+  knownError(GoldenCoastPhase8Error, { conflicts: ["GC_PHASE8_RESERVE_EXCEEDED", "GC_PHASE8_SCOPE_MISMATCH"] }),
+  knownError(PostingValidationError, { status: (error) => (error.code.includes("IDEMPOTENCY") ? 409 : 400) }),
+]);

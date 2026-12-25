@@ -4,6 +4,7 @@ import { PostingValidationError, type CentralPostingRequest, type PostingActor }
 import { normalizeVoucherEntryAmounts } from "./currencyAmounts";
 import { isRecord } from "@shared/typeGuards";
 import { sha256Hex } from "../../lib/sha256";
+import { requiredTextCheck } from "../../lib/requiredValue";
 
 const TARGET_FIELDS = [
   "ledgerAccountId",
@@ -82,13 +83,7 @@ function positiveTargetId(value: unknown, field: string): number | null {
   return id;
 }
 
-function voucherText(value: unknown, field: string): string {
-  const text = String(value ?? "").trim();
-  if (!text) {
-    throw new PostingValidationError("POSTING_SOURCE_REQUIRED", `${field} is required`);
-  }
-  return text;
-}
+const voucherText = requiredTextCheck((message) => new PostingValidationError("POSTING_SOURCE_REQUIRED", message));
 
 export function supportsCentralGenericVoucher(input: unknown): boolean {
   if (!isRecord(input) || !isRecord(input.voucher) || !Array.isArray(input.entries)) return false;

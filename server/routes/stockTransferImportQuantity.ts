@@ -19,3 +19,8 @@ export function requestQuantity(value: unknown): Decimal {
 export function rowQuantity(row: Record<string, unknown>): number {
   return parseMoneyInput(String(row.Quantity || row.quantity || row.Qty || row.qty || "0"))?.toNumber() ?? 0;
 }
+
+/** The source location of an import row, under any of the column headings people use. */
+export function rowSourceLocation(row: Record<string, unknown>): unknown {
+  return row["Source Location"] || row.SourceLocation || row.sourceLocation || row.source || "";
+}

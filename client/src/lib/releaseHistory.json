@@ -1,9 +1,33 @@
 [
   {
-    "version": "3.45.10",
+    "version": "3.45.13",
     "date": "2026-12-25",
     "changes": [
       "Added tests that check how vouchers, payments, payroll, stock and container costs are posted, refused and undone. Nothing changes on screen."
+    ]
+  },
+  {
+    "version": "3.45.12",
+    "date": "2026-12-25",
+    "changes": [
+      "Maintenance: Golden Coast pages now get their refusal messages from one shared table. The message that Golden Coast is not set up for a company now also shows in Arabic and French."
+    ]
+  },
+  {
+    "version": "3.45.11",
+    "date": "2026-12-25",
+    "changes": [
+      "Saving a voucher for a supplier that has moved to Properties now says so and asks for the Properties supplier, instead of showing a server error.",
+      "Editing a linked trade that does not qualify for the change now gives the reason, instead of a server error.",
+      "An Excel import file that cannot be read is refused with instructions to save it again, instead of a server error.",
+      "The Android and iOS apps return to the sign-in screen when the session has ended."
+    ]
+  },
+  {
+    "version": "3.45.10",
+    "date": "2026-12-24",
+    "changes": [
+      "Maintenance: the checks that an id or a required text was given now come from one shared place in 31 accounting, stock and Factory files. Nothing you see changes."
     ]
   },
   {
@@ -20,13 +44,13 @@
     ]
   },
   {
-  "version": "3.45.8",
-  "date": "2026-12-24",
-  "changes": [
-    "Worker categories and worker bonuses always use the Factory company. Before, if another company was open in ERP, these Factory pages showed and changed that company's records instead."
-  ]
-},
-{
+    "version": "3.45.8",
+    "date": "2026-12-24",
+    "changes": [
+      "Worker categories and worker bonuses always use the Factory company. Before, if another company was open in ERP, these Factory pages showed and changed that company's records instead."
+    ]
+  },
+  {
     "version": "3.45.7",
     "date": "2026-12-24",
     "changes": [

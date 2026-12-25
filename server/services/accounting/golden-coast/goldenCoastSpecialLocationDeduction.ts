@@ -3,6 +3,7 @@ import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import type { CentralPostingRequest, PostingActor } from "../centralPostingEngine";
 import { buildGenericVoucherPostingRequest } from "../genericVoucherPosting";
 import type { GoldenCoastPhase5SalePlan } from "../golden-coast-pos-sale/goldenCoastPosSale";
+import { positiveIdCheck } from "../../../lib/requiredValue";
 
 export const GOLDEN_COAST_PHASE6_SOURCE_TYPE = "golden-coast-phase6-special-location-deduction";
 const MONEY_SCALE = 2;
@@ -28,12 +29,7 @@ export interface GoldenCoastPhase6DeductionPlan {
   deductionUsd: string;
 }
 
-function positiveId(value: unknown, label: string): number {
-  const id = Number(value);
-  if (!Number.isInteger(id) || id <= 0)
-    throw new GoldenCoastPhase6DeductionError(`${label} must be a positive integer`);
-  return id;
-}
+const positiveId = positiveIdCheck((message) => new GoldenCoastPhase6DeductionError(message));
 
 function decimal(value: unknown, label: string): Decimal {
   if (typeof value !== "string" && typeof value !== "number") {

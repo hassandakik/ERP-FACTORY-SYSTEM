@@ -6,6 +6,7 @@ import { requireAuth, requireRole } from "../../../auth";
 import { db } from "../../../db";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import { sendHttpError } from "../../../lib/httpHandlers";
+import { knownError, knownErrorReply } from "../../../lib/knownErrorReply";
 import { logger } from "../../../lib/logger";
 import { resultRows } from "../../../lib/queryResult";
 import {
@@ -166,6 +167,10 @@ async function loadSnapshotState(conn: DbLike, companyId: number) {
   };
 }
 
+const respondKnownError = knownErrorReply([
+  knownError(GoldenCoastPhase4CutoverError, { status: 409, code: "GC_PHASE4_CUTOVER_BLOCKED" }),
+]);
+
 async function handleStatus(req: Request, res: Response): Promise<void> {
   try {
     const companyId = await requireSpCompany(req, res);
@@ -179,10 +184,7 @@ async function handleStatus(req: Request, res: Response): Promise<void> {
     }
     res.json(await loadSnapshotState(db, companyId));
   } catch (error) {
-    if (error instanceof GoldenCoastPhase4CutoverError) {
-      res.status(409).json({ code: "GC_PHASE4_CUTOVER_BLOCKED", message: error.message });
-      return;
-    }
+    if (respondKnownError(res, error)) return;
     logger.error("Golden Coast Phase 4 FIFO status failed", { error });
     sendHttpError(res, error);
   }
@@ -211,10 +213,7 @@ async function handleCutover(req: Request, res: Response): Promise<void> {
     });
     res.json(result);
   } catch (error) {
-    if (error instanceof GoldenCoastPhase4CutoverError) {
-      res.status(409).json({ code: "GC_PHASE4_CUTOVER_BLOCKED", message: error.message });
-      return;
-    }
+    if (respondKnownError(res, error)) return;
     logger.error("Golden Coast Phase 4 FIFO cutover failed", { error });
     sendHttpError(res, error);
   }

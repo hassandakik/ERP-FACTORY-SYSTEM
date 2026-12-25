@@ -5,6 +5,7 @@ import type { CentralPostingRequest, PostingActor } from "../centralPostingEngin
 import { buildGenericVoucherPostingRequest } from "../genericVoucherPosting";
 import { GOLDEN_COAST_CUTOVER_DATE } from "./goldenCoastCutoverFifo";
 import { sha256Hex } from "../../../lib/sha256";
+import { limitedTextCheck, positiveIdCheck } from "../../../lib/requiredValue";
 
 export const GOLDEN_COAST_PHASE9_SOURCE_TYPE = "golden-coast-phase9-hassan-savings-withdrawal";
 export const GOLDEN_COAST_PHASE9_CONFIRMATION = "WITHDRAW HASSAN SAVINGS";
@@ -51,13 +52,7 @@ export interface GoldenCoastPhase9WithdrawalPlan extends GoldenCoastPhase9Withdr
   savingsBalanceAfterUsd: string;
 }
 
-function positiveId(value: unknown, field: string): number {
-  const id = Number(value);
-  if (!Number.isInteger(id) || id <= 0) {
-    throw new GoldenCoastPhase9WithdrawalError(`${field} must be a positive integer`);
-  }
-  return id;
-}
+const positiveId = positiveIdCheck((message) => new GoldenCoastPhase9WithdrawalError(message));
 
 function decimal(value: unknown, field: string): Decimal {
   if (typeof value !== "string" && typeof value !== "number") {
@@ -91,14 +86,7 @@ function balanceMoney(value: unknown, field: string): Decimal {
   return parsed;
 }
 
-function requiredText(value: unknown, field: string, maxLength: number): string {
-  const text = typeof value === "string" ? value.trim() : "";
-  if (!text) throw new GoldenCoastPhase9WithdrawalError(`${field} is required`);
-  if (text.length > maxLength) {
-    throw new GoldenCoastPhase9WithdrawalError(`${field} must be at most ${maxLength} characters`);
-  }
-  return text;
-}
+const requiredText = limitedTextCheck((message) => new GoldenCoastPhase9WithdrawalError(message));
 
 function optionalText(value: unknown, field: string, maxLength: number): string | null {
   if (value == null || value === "") return null;

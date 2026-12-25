@@ -11,6 +11,7 @@ import type {
   GoldenCoastPhase8FundingPlan,
 } from "./parseGoldenCoastContainerInputTypes";
 import { sha256Hex } from "../../../lib/sha256";
+import { limitedTextCheck, positiveIdCheck } from "../../../lib/requiredValue";
 export type {
   GoldenCoastPhase8ErrorCode,
   GoldenCoastPhase8PostingAccount,
@@ -61,23 +62,14 @@ export function record(value: unknown, label: string): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
-export function positiveId(value: unknown, label: string): number {
-  const id = Number(value);
-  if (!Number.isInteger(id) || id <= 0) throw new GoldenCoastPhase8Error(`${label} must be a positive integer`);
-  return id;
-}
+export const positiveId = positiveIdCheck((message) => new GoldenCoastPhase8Error(message));
 
 function optionalPositiveId(value: unknown, label: string): number | null {
   if (value == null || value === "") return null;
   return positiveId(value, label);
 }
 
-function requiredText(value: unknown, label: string, max: number): string {
-  const text = typeof value === "string" ? value.trim() : "";
-  if (!text) throw new GoldenCoastPhase8Error(`${label} is required`);
-  if (text.length > max) throw new GoldenCoastPhase8Error(`${label} must be at most ${max} characters`);
-  return text;
-}
+const requiredText = limitedTextCheck((message) => new GoldenCoastPhase8Error(message));
 
 export function optionalText(value: unknown, label: string, max: number): string | null {
   if (value == null || value === "") return null;

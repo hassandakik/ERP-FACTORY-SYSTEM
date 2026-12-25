@@ -4,7 +4,6 @@ import Decimal from "decimal.js";
 import { accountingPostingRequests, voucherEntries, vouchers } from "@shared/schema";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { db } from "../../../db";
-import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { privilegedMutationRateLimit, privilegedReadRateLimit } from "../../../middleware/privilegedEndpointSecurity";
@@ -21,7 +20,7 @@ import {
   type GoldenCoastEquitySalesCashInput,
 } from "../../../services/accounting/golden-coast-equity-sales-cash-settlement/goldenCoastEquitySalesCashSettlement";
 import { isGoldenCoastCompany, type DbLike } from "../golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";
-import { requireSpCompany } from "../spHelpers";
+import { requireGoldenCoastCompany } from "../requireGoldenCoastCompany";
 import {
   GoldenCoastEquitySalesCashRouteError,
   actorFromRequest,
@@ -146,15 +145,8 @@ async function findReplayedSettlement(
 
 async function handleSettlement(req: Request, res: Response): Promise<void> {
   try {
-    const companyId = await requireSpCompany(req, res);
+    const companyId = await requireGoldenCoastCompany(db, req, res, "GC_EQUITY_SALES_CASH_NOT_CONFIGURED");
     if (!companyId) return;
-    if (!(await isGoldenCoastCompany(db, companyId))) {
-      res.status(409).json({
-        code: "GC_EQUITY_SALES_CASH_NOT_CONFIGURED",
-        message: releaseDebtEnglish("Golden Coast account setup is not configured."),
-      });
-      return;
-    }
     const settlement = parseGoldenCoastEquitySalesCashInput({ companyId, body: req.body });
     const actor = actorFromRequest(req);
 

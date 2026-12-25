@@ -2,6 +2,8 @@ import { toArrayBuffer } from "./lib/bufferCompatibility";
 import ExcelJS from "exceljs";
 import type { ServerResponse } from "http";
 import { withHeavyExportSlot } from "./services/heavyExportCoordinator";
+import { HttpError } from "./lib/httpError";
+import { logger } from "./lib/logger";
 import { writeWorkbookBuffer } from "./lib/exportWorker/workbookWorker";
 
 export interface ExcelWorkbook {
@@ -12,7 +14,16 @@ export interface ExcelWorkbook {
 
 export async function readExcel(buffer: Buffer): Promise<ExcelWorkbook> {
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(toArrayBuffer(buffer));
+  try {
+    await workbook.xlsx.load(toArrayBuffer(buffer));
+  } catch (error) {
+    // ExcelJS fails with internal errors ("reading 'sheets'") on files it cannot parse.
+    logger.warn("Uploaded workbook could not be read", { module: "excel", action: "read", error });
+    throw new HttpError(
+      400,
+      "The .xlsx file could not be read. Open it in Excel, save it as .xlsx and upload it again."
+    );
+  }
 
   const SheetNames: string[] = [];
   const Sheets: Record<string, ExcelJS.Worksheet> = {};

@@ -3,8 +3,8 @@ import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { db } from "../../../db";
-import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import { sendHttpError } from "../../../lib/httpHandlers";
+import { knownError, knownErrorReply } from "../../../lib/knownErrorReply";
 import { logger } from "../../../lib/logger";
 import { privilegedMutationRateLimit, privilegedReadRateLimit } from "../../../middleware/privilegedEndpointSecurity";
 import { PostingValidationError, postBalancedVoucherTx } from "../../../services/accounting/centralPostingEngine";
@@ -21,7 +21,7 @@ import {
   gcSalesCashSettleablePayable,
 } from "../../../services/accounting/golden-coast/goldenCoastSalesCashPayable";
 import { isGoldenCoastCompany } from "../golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";
-import { requireSpCompany } from "../spHelpers";
+import { requireGoldenCoastCompany } from "../requireGoldenCoastCompany";
 import {
   GoldenCoastPhase10RouteError,
   actorFromRequest,
@@ -37,35 +37,18 @@ import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { amountish, numberish, spWriteFields } from "../request-schemas/spRequestSchemas";
 
-function respondKnownError(res: Response, error: unknown): boolean {
-  if (error instanceof GoldenCoastPhase10RouteError) {
-    res.status(error.status).json({ code: error.code, message: error.message });
-    return true;
-  }
-  if (error instanceof GoldenCoastPhase10SettlementError) {
-    const status =
-      error.code === "GC_PHASE10_SETTLEMENT_EXCEEDS_BALANCE" || error.code === "GC_PHASE10_BALANCE_INVALID" ? 409 : 400;
-    res.status(status).json({ code: error.code, message: error.message });
-    return true;
-  }
-  if (error instanceof PostingValidationError) {
-    res.status(400).json({ code: error.code, message: releaseDebtEnglish(error.message) });
-    return true;
-  }
-  return false;
-}
+const respondKnownError = knownErrorReply([
+  knownError(GoldenCoastPhase10RouteError),
+  knownError(GoldenCoastPhase10SettlementError, {
+    conflicts: ["GC_PHASE10_SETTLEMENT_EXCEEDS_BALANCE", "GC_PHASE10_BALANCE_INVALID"],
+  }),
+  knownError(PostingValidationError, { status: 400 }),
+]);
 
 async function handleReadiness(req: Request, res: Response): Promise<void> {
   try {
-    const companyId = await requireSpCompany(req, res);
+    const companyId = await requireGoldenCoastCompany(db, req, res, "GC_PHASE10_NOT_CONFIGURED");
     if (!companyId) return;
-    if (!(await isGoldenCoastCompany(db, companyId))) {
-      res.status(409).json({
-        code: "GC_PHASE10_NOT_CONFIGURED",
-        message: releaseDebtEnglish("Golden Coast account setup is not configured."),
-      });
-      return;
-    }
     await assertPhase10CutoverPosted(db, companyId);
     const gcSalesCashAccount = await resolveGcSalesCashAccount(db, companyId);
     const [balanceUsd, paymentAccounts, sharedChargesAccount] = await Promise.all([
@@ -106,15 +89,8 @@ async function handleReadiness(req: Request, res: Response): Promise<void> {
 
 async function handleSettlement(req: Request, res: Response): Promise<void> {
   try {
-    const companyId = await requireSpCompany(req, res);
+    const companyId = await requireGoldenCoastCompany(db, req, res, "GC_PHASE10_NOT_CONFIGURED");
     if (!companyId) return;
-    if (!(await isGoldenCoastCompany(db, companyId))) {
-      res.status(409).json({
-        code: "GC_PHASE10_NOT_CONFIGURED",
-        message: releaseDebtEnglish("Golden Coast account setup is not configured."),
-      });
-      return;
-    }
     const settlement = parseGoldenCoastPhase10SettlementInput({
       companyId,
       body: req.body,

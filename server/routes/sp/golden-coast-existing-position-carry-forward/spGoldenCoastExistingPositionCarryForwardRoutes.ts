@@ -5,6 +5,7 @@ import { ledgerAccounts, spStockMovements, voucherEntries } from "@shared/schema
 import { requireAuth, requireRole } from "../../../auth";
 import { db } from "../../../db";
 import { sendHttpError } from "../../../lib/httpHandlers";
+import { knownError, knownErrorReply } from "../../../lib/knownErrorReply";
 import { logger } from "../../../lib/logger";
 import {
   privilegedMutationRateLimit,
@@ -151,6 +152,11 @@ function actorFromRequest(req: Request) {
   };
 }
 
+const respondKnownError = knownErrorReply([
+  knownError(CarryForwardRouteError, { status: 409 }),
+  knownError(GoldenCoastExistingPositionCarryForwardError, { status: 409, code: "GC_CARRY_FORWARD_INVALID" }),
+]);
+
 async function handleStatus(req: Request, res: Response): Promise<void> {
   try {
     const companyId = await requireSpCompany(req, res);
@@ -164,13 +170,7 @@ async function handleStatus(req: Request, res: Response): Promise<void> {
     }
     res.json(await buildState(db, companyId));
   } catch (error) {
-    if (error instanceof CarryForwardRouteError || error instanceof GoldenCoastExistingPositionCarryForwardError) {
-      res.status(409).json({
-        code: error instanceof CarryForwardRouteError ? error.code : "GC_CARRY_FORWARD_INVALID",
-        message: error.message,
-      });
-      return;
-    }
+    if (respondKnownError(res, error)) return;
     logger.error("Golden Coast existing-position carry-forward status failed", { error });
     sendHttpError(res, error);
   }
@@ -247,13 +247,7 @@ async function handleApply(req: Request, res: Response): Promise<void> {
       state: result.state,
     });
   } catch (error) {
-    if (error instanceof CarryForwardRouteError || error instanceof GoldenCoastExistingPositionCarryForwardError) {
-      res.status(409).json({
-        code: error instanceof CarryForwardRouteError ? error.code : "GC_CARRY_FORWARD_INVALID",
-        message: error.message,
-      });
-      return;
-    }
+    if (respondKnownError(res, error)) return;
     logger.error("Golden Coast existing-position carry-forward failed", {
       module: "golden-coast-existing-position-carry-forward",
       companyId,
