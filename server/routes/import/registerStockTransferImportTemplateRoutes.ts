@@ -6,7 +6,7 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { spreadsheetUpload } from "../helpers/_helpers";
 import { createWorkbook, jsonToSheet, readExcel, sheetToJson, writeWorkbook } from "../../excelHelper";
 import type { ParsedStockTransferItem, SpreadsheetRow } from "./stockTransferImportTypes";
-import { rowQuantity } from "../stockTransferImportQuantity";
+import { rowQuantity, rowSourceLocation } from "../stockTransferImportQuantity";
 import { registerStockTransferImportCommitRoutes } from "./registerStockTransferImportCommitRoutes";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 
@@ -116,9 +116,7 @@ export function registerStockTransferImportTemplateRoutes(app: Express) {
           const row = rows[i];
           const rowNum = i + 2;
           // Expected columns: Source Location, Barcode, Quantity
-          const resolveSourceLocation = () =>
-            row["Source Location"] || row.SourceLocation || row.sourceLocation || row.source || "";
-          const sourceLocation = resolveSourceLocation();
+          const sourceLocation = rowSourceLocation(row);
           const barcode = row.Barcode || row.barcode || row.Code || row.code;
           const quantity = rowQuantity(row);
 
