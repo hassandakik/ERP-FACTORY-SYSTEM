@@ -8,6 +8,9 @@ import { containerOffloads, containers, poLineItems, purchaseOrders } from "@sha
 import { computeLocationMonthOpeningBalance } from "./computeLocationMonthOpeningBalance";
 import { collectLocationMonthVoucherRows } from "./collectLocationMonthVoucherRows";
 
+const offloadDay = (offloadedAt: Date | string) =>
+  (offloadedAt instanceof Date ? offloadedAt.toISOString() : offloadedAt).split("T")[0];
+
 export async function collectLocationMonthOffloadRows({
   companyId,
   expectedClosingQty,
@@ -98,10 +101,7 @@ export async function collectLocationMonthOffloadRows({
     // A zero quantity has no rate; NaN serialises as null, as the float division did.
     const resolveLandedRate = () => (qty.isZero() ? Number.NaN : landedValue.div(qty).toNumber());
     const landedRate = resolveLandedRate();
-    const offloadDateStr =
-      item.offloadedAt instanceof Date
-        ? item.offloadedAt.toISOString().split("T")[0]
-        : String(item.offloadedAt).split("T")[0];
+    const offloadDateStr = offloadDay(item.offloadedAt);
 
     transactions.push({
       date: offloadDateStr,
