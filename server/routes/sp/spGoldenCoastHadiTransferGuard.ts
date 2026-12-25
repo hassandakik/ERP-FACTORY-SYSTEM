@@ -5,6 +5,7 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { db } from "../../db";
 import { releaseDebtEnglish } from "../../i18n/finalCloseoutEnglish";
 import { sendHttpError } from "../../lib/httpHandlers";
+import { knownError, knownErrorReply } from "../../lib/knownErrorReply";
 import { logger } from "../../lib/logger";
 import { privilegedMutationRateLimit } from "../../middleware/privilegedEndpointSecurity";
 import { PostingValidationError, postBalancedVoucherTx } from "../../services/accounting/centralPostingEngine";
@@ -43,25 +44,13 @@ export {
   goldenCoastPhase16LegacyHadiRetiredPayload,
 } from "./goldenCoastLegacyHadiRetiredPayload";
 
-function respondKnownError(res: Response, error: unknown): boolean {
-  if (error instanceof GoldenCoastPhase16HadiError) {
-    res.status(error.status).json({ code: error.code, message: error.message });
-    return true;
-  }
-  if (error instanceof GoldenCoastPhase7TransferError) {
-    const conflict =
-      error.code === "GC_PHASE7_REMITTANCE_EXCEEDS_COLLECTIONS" || error.code === "GC_PHASE7_SCOPE_INVALID";
-    res.status(conflict ? 409 : 400).json({ code: error.code, message: error.message });
-    return true;
-  }
-  if (error instanceof PostingValidationError) {
-    res
-      .status(error.code === "POSTING_IDEMPOTENCY_CORRUPT" ? 409 : 400)
-      .json({ code: error.code, message: error.message });
-    return true;
-  }
-  return false;
-}
+const respondKnownError = knownErrorReply([
+  knownError(GoldenCoastPhase16HadiError),
+  knownError(GoldenCoastPhase7TransferError, {
+    conflicts: ["GC_PHASE7_REMITTANCE_EXCEEDS_COLLECTIONS", "GC_PHASE7_SCOPE_INVALID"],
+  }),
+  knownError(PostingValidationError, { conflicts: ["POSTING_IDEMPOTENCY_CORRUPT"] }),
+]);
 
 function respondGoldenCoastNotConfigured(res: Response): void {
   res.status(409).json({

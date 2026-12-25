@@ -3,8 +3,8 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { accountingPostingRequests, voucherEntries, vouchers } from "@shared/schema";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { db } from "../../../db";
-import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import { getErrorMessage } from "../../../lib/httpHandlers";
+import { knownError, knownErrorReply } from "../../../lib/knownErrorReply";
 import { logger } from "../../../lib/logger";
 import { privilegedMutationRateLimit, privilegedReadRateLimit } from "../../../middleware/privilegedEndpointSecurity";
 import { PostingValidationError, postBalancedVoucherTx } from "../../../services/accounting/centralPostingEngine";
@@ -19,8 +19,7 @@ import {
 } from "../../../services/accounting/golden-coast/goldenCoastFreshStartHadiPayment";
 import { assertTransactionCompanyScope } from "../../../services/security/transactionCompanyScope";
 import { getCurrentExchangeRate } from "../../helpers/exchangeRateHelpers";
-import { isGoldenCoastCompany } from "../golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";
-import { requireSpCompany } from "../spHelpers";
+import { requireGoldenCoastCompany } from "../requireGoldenCoastCompany";
 import {
   FreshStartHadiRouteError,
   assertHadiAuthorized,
@@ -114,18 +113,17 @@ async function findReplay(
   return found;
 }
 
+const respondKnownError = knownErrorReply([
+  knownError(FreshStartHadiRouteError),
+  knownError(GoldenCoastFreshStartHadiPaymentError, { conflicts: ["GC_FRESH_START_HADI_PAYMENT_EXCEEDS_AVAILABLE"] }),
+  knownError(PostingValidationError, { conflicts: ["POSTING_IDEMPOTENCY_CORRUPT"] }),
+]);
+
 async function handlePayment(req: Request, res: Response): Promise<void> {
   const startedAt = Date.now();
   try {
-    const companyId = await requireSpCompany(req, res);
+    const companyId = await requireGoldenCoastCompany(db, req, res, "GC_FS_HADI_NOT_CONFIGURED");
     if (!companyId) return;
-    if (!(await isGoldenCoastCompany(db, companyId))) {
-      res.status(409).json({
-        code: "GC_FS_HADI_NOT_CONFIGURED",
-        message: releaseDebtEnglish("Golden Coast account setup is not configured"),
-      });
-      return;
-    }
 
     const outcome = await db.transaction(async (tx) => {
       const pair = await resolvePair(tx, companyId);
@@ -211,46 +209,31 @@ async function handlePayment(req: Request, res: Response): Promise<void> {
       replayed: outcome.replayed,
       durationMs: Date.now() - startedAt,
     });
-    const resolveOutcomeReplayed200201 = () => res.status(outcome.replayed ? 200 : 201).json({
-      ok: true,
-      replayed: outcome.replayed,
-      amountUsd: outcome.payment.amountUsd,
-      paymentDate: outcome.payment.paymentDate,
-      balances: outcome.plan
-        ? {
-            gcSalesCashPayableAfterUsd: outcome.plan.gcSalesCashPayableAfterUsd,
-            outstandingHadiSalesCashAfterUsd: outcome.plan.outstandingHadiSalesCashAfterUsd,
-            hadiIntercompanyAssetAfterUsd: outcome.plan.hadiIntercompanyAssetAfterUsd,
-          }
-        : null,
-      postings: outcome.postings.map((item) => ({
-        role: item.role,
-        voucher: item.voucher,
-        entries: item.entries,
-      })),
-    });
+    const resolveOutcomeReplayed200201 = () =>
+      res.status(outcome.replayed ? 200 : 201).json({
+        ok: true,
+        replayed: outcome.replayed,
+        amountUsd: outcome.payment.amountUsd,
+        paymentDate: outcome.payment.paymentDate,
+        balances: outcome.plan
+          ? {
+              gcSalesCashPayableAfterUsd: outcome.plan.gcSalesCashPayableAfterUsd,
+              outstandingHadiSalesCashAfterUsd: outcome.plan.outstandingHadiSalesCashAfterUsd,
+              hadiIntercompanyAssetAfterUsd: outcome.plan.hadiIntercompanyAssetAfterUsd,
+            }
+          : null,
+        postings: outcome.postings.map((item) => ({
+          role: item.role,
+          voucher: item.voucher,
+          entries: item.entries,
+        })),
+      });
     resolveOutcomeReplayed200201();
   } catch (error) {
     logger.error("Golden Coast Fresh Start payment from HADI failed", {
       error,
     });
-    if (error instanceof FreshStartHadiRouteError) {
-      res.status(error.status).json({ code: error.code, message: error.message });
-      return;
-    }
-    if (error instanceof GoldenCoastFreshStartHadiPaymentError) {
-      res.status(error.code === "GC_FRESH_START_HADI_PAYMENT_EXCEEDS_AVAILABLE" ? 409 : 400).json({
-        code: error.code,
-        message: error.message,
-      });
-      return;
-    }
-    if (error instanceof PostingValidationError) {
-      res
-        .status(error.code === "POSTING_IDEMPOTENCY_CORRUPT" ? 409 : 400)
-        .json({ code: error.code, message: error.message });
-      return;
-    }
+    if (respondKnownError(res, error)) return;
     res.status(500).json({ message: getErrorMessage(error) });
   }
 }

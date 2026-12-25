@@ -73,7 +73,7 @@ export const SHARED_HELPER_RULES = [
     homes: ["server/lib/httpHandlers.ts"],
     pattern: FUNCTION_DEFINITION,
     names: /^(?:sendError|errorResponse|sendFailure|respondError|sendRouteError|respondKnownError)$/,
-    use: "throw HttpError (server/lib/httpError.ts) and answer with sendHttpError from server/lib/httpHandlers.ts",
+    use: "HttpError (server/lib/httpError.ts) with sendHttpError, or knownErrorReply from server/lib/knownErrorReply.ts when replies carry a code",
   },
   {
     id: "no-company-reply",
