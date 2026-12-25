@@ -41,16 +41,6 @@ export function useLoginFormState() {
   const pendingPasskeyUser = useRef<string>("");
   const twoFactor = useTwoFactorSignInStep({ toast, setPassword, passwordInputRef, continueAfterSignIn });
 
-  const [isDark, setIsDark] = useState(
-    () => typeof document !== "undefined" && document.documentElement.classList.contains("dark")
-  );
-  useEffect(() => {
-    const el = document.documentElement;
-    const obs = new MutationObserver(() => setIsDark(el.classList.contains("dark")));
-    obs.observe(el, { attributes: true, attributeFilter: ["class"] });
-    return () => obs.disconnect();
-  }, []);
-
   const [isNative, setIsNative] = useState(false);
 
   useEffect(() => {
@@ -203,7 +193,6 @@ export function useLoginFormState() {
     hasSavedPasskey,
     setHasSavedPasskey,
     pendingPasskeyUser,
-    isDark,
     isNative,
     passkeySupported,
     loginMutation,
