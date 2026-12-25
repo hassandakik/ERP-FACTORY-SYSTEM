@@ -1,3 +1,4 @@
+import { formatTrackingDay } from "@/lib/format/dates";
 import { LabelledInput, LabelledNumericInput, LabelledTextarea } from "@/components/ui/labelled-input";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -6,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator";
 import { AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { fmtDate, DrawerForm, EnrichedContainerRow } from "./gitContainerTypes";
+import { DrawerForm, EnrichedContainerRow } from "./gitContainerTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { gitContainersCatalog } from "@/i18n/catalog/git-containers";
 
@@ -48,7 +49,7 @@ export function ContainerDrawerForm({
             maxOffload && new Date(maxOffload) < new Date() ? "text-destructive-soft-foreground" : ""
           )}
         >
-          {fmtDate(maxOffload)}
+          {formatTrackingDay(maxOffload)}
           {maxOffload && form.transporter && <span className="text-xs text-muted-foreground ms-1">{transLabel}</span>}
         </p>
       </div>

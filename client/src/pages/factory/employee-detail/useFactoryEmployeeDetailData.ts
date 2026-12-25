@@ -12,7 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { factoryApiRequest } from "@/lib/factoryApi";
-import { useDateFormat } from "@/contexts/DateFormatContext";
+import { useFormatters } from "@/lib/format/useFormatters";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import {
@@ -43,16 +43,7 @@ export function useFactoryEmployeeDetailData() {
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const recordChanges = useExistingRecordChangeAccess();
-  const { formatDisplayDate } = useDateFormat();
-
-  const formatDate = (val: string | Date | null | undefined) => {
-    if (!val) return "—";
-    try {
-      return formatDisplayDate(val instanceof Date ? val : new Date(val));
-    } catch {
-      return "—";
-    }
-  };
+  const { formatDateOrDash: formatDate } = useFormatters();
 
   // State for dialogs
   const [editOpen, setEditOpen] = useState(false);

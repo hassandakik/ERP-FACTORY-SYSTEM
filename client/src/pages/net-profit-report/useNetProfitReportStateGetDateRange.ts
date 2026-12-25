@@ -1,4 +1,5 @@
 // Extracted from ./useNetProfitReportState.tsx
+import { toIsoLocalDate } from "@/lib/format/dates";
 
 export type Period =
   "today" | "yesterday" | "this_week" | "this_month" | "this_year" | "all_time" | "specific_month" | "custom_range";
@@ -38,15 +39,14 @@ export function getDateRange(
 ): { startDate: string | null; endDate: string | null } {
   const now = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
-  const fmt = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  const today = fmt(now);
+  const today = toIsoLocalDate(now);
 
   if (period === "today") return { startDate: today, endDate: today };
 
   if (period === "yesterday") {
     const yesterday = new Date(now);
     yesterday.setDate(now.getDate() - 1);
-    const y = fmt(yesterday);
+    const y = toIsoLocalDate(yesterday);
     return { startDate: y, endDate: y };
   }
 
@@ -55,12 +55,12 @@ export function getDateRange(
     const diff = now.getDate() - day + (day === 0 ? -6 : 1);
     const monday = new Date(now);
     monday.setDate(diff);
-    return { startDate: fmt(monday), endDate: today };
+    return { startDate: toIsoLocalDate(monday), endDate: today };
   }
 
   if (period === "this_month") {
     const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-    return { startDate: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-01`, endDate: fmt(lastDay) };
+    return { startDate: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-01`, endDate: toIsoLocalDate(lastDay) };
   }
 
   if (period === "this_year") {

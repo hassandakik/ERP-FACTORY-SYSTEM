@@ -1,3 +1,4 @@
+import { formatTrackingDay } from "@/lib/format/dates";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/page-state";
@@ -6,7 +7,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ChevronDown, ChevronRight, Eye, RotateCcw, Trash2 } from "lucide-react";
 
 import type { ShippingRow } from "../types";
-import { fmtDate } from "../utils";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { completedShippingColumns } from "../shippingColumnRules";
@@ -72,7 +72,7 @@ export function DoneContainersSection(props: DoneContainersSectionProps) {
                     <TableCell>{r.clientName || "—"}</TableCell>
                     <TableCell className="font-mono">{r.containerNumber || "—"}</TableCell>
                     <TableCell>{r.destination || "—"}</TableCell>
-                    <TableCell className="whitespace-nowrap">{fmtDate(r.doneAt)}</TableCell>
+                    <TableCell className="whitespace-nowrap">{formatTrackingDay(r.doneAt)}</TableCell>
                     {renderTableCell(r)}
                     <TableCell>{r.doneBy || "—"}</TableCell>
                     <TableCell>
@@ -172,7 +172,7 @@ function renderTableCell(r: ShippingRow) {
   return (
     <TableCell className="whitespace-nowrap">
       {r.whatsappSentAt ? (
-        <span className="text-success-soft-foreground">{fmtDate(r.whatsappSentAt)}</span>
+        <span className="text-success-soft-foreground">{formatTrackingDay(r.whatsappSentAt)}</span>
       ) : (
         <span className="text-muted-foreground italic">—</span>
       )}

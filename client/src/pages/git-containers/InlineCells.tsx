@@ -1,7 +1,8 @@
+import { formatTrackingDay } from "@/lib/format/dates";
 import { formatFixed } from "@/lib/format";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useState } from "react";
-import { fmtDate, parseNum, TRANSPORTER_OPTIONS, EnrichedContainerRow, trackingFieldLabel } from "./gitContainerTypes";
+import { parseNum, TRANSPORTER_OPTIONS, EnrichedContainerRow, trackingFieldLabel } from "./gitContainerTypes";
 import { useCancelOnEscape, useInlinePatch } from "./InlineCellsParts";
 import { StatCard } from "@/components/StatCard";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -51,7 +52,7 @@ export function EtaCell({ container }: { container: EnrichedContainerRow }) {
       className="cursor-text underline decoration-dashed underline-offset-2 decoration-muted-foreground/40 text-start"
     >
       {container.eta ? (
-        fmtDate(container.eta)
+        formatTrackingDay(container.eta)
       ) : (
         <span className="text-muted-foreground/50 text-xs no-underline">{mt("git-containers.setEta")}</span>
       )}
@@ -94,7 +95,7 @@ export function InlineDateCell({ id, field, value }: { id: number; field: string
       title={mt("git-containers.clickEdit")}
       className="cursor-text underline decoration-dashed underline-offset-2 decoration-muted-foreground/40 text-start"
     >
-      {value ? fmtDate(value) : <span className="text-muted-foreground/50 text-xs">—</span>}
+      {value ? formatTrackingDay(value) : <span className="text-muted-foreground/50 text-xs">—</span>}
     </button>
   );
 }
