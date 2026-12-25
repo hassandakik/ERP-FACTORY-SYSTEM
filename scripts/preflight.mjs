@@ -19,7 +19,8 @@ const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "
 const SOURCE = /^(client\/src|server|shared|tests|scripts)\/.*\.(ts|tsx|mts|mjs)$/;
 const TYPESCRIPT = /\.(ts|tsx|mts)$|^tsconfig.*\.json$|^package(-lock)?\.json$/;
 
-const npmRun = (script, ...args) => ["npm", "run", "--silent", script, ...(args.length ? ["--", ...args] : [])];
+// Arguments for this Node binary. `node --run` starts a package.json script without npm or a shell of our own.
+const packageScript = (script, ...args) => ["--run", script, ...(args.length ? ["--", ...args] : [])];
 
 /** The checks a set of changed files needs, slowest first so they overlap. */
 export function selectChecks(changedFiles, base) {
@@ -27,46 +28,46 @@ export function selectChecks(changedFiles, base) {
   const checks = [];
   if (changedFiles.some((file) => TYPESCRIPT.test(file))) {
     checks.push(
-      { name: "Test type-check", command: npmRun("check:tests") },
-      { name: "Type-check", command: npmRun("check") },
+      { name: "Test type-check", args: packageScript("check:tests") },
+      { name: "Type-check", args: packageScript("check") },
       {
         name: "Architecture ratchet",
-        command: ["node", "scripts/audit-architecture-ratchet.mjs", "--compare-ref", base],
+        args: ["scripts/audit-architecture-ratchet.mjs", "--compare-ref", base],
       },
-      { name: "Raw SQL review", command: npmRun("check:raw-sql") },
-      { name: "No type escapes", command: npmRun("audit:type-escapes") }
+      { name: "Raw SQL review", args: packageScript("check:raw-sql") },
+      { name: "No type escapes", args: packageScript("audit:type-escapes") }
     );
   }
   if (changedFiles.some((file) => file.startsWith("server/") || file === "config/route-access-manifest.json")) {
     checks.push({
       name: "Route access coverage",
-      command: npmRun("verify:route-access-coverage"),
+      args: packageScript("verify:route-access-coverage"),
       env: { DATABASE_URL: "" },
     });
   }
   if (source.length > 0) {
     checks.push({
       name: "Lint changed files",
-      command: ["node", "node_modules/eslint/bin/eslint.js", "--max-warnings", "0", "--no-warn-ignored", ...source],
+      args: ["node_modules/eslint/bin/eslint.js", "--max-warnings", "0", "--no-warn-ignored", ...source],
     });
   }
   checks.push(
     {
       name: "ERP version entry",
-      command: ["node", "--test", "tests/ci-release-version.node.test.mjs"],
+      args: ["--test", "tests/ci-release-version.node.test.mjs"],
       env: { RELEASE_BASE_SHA: base },
     },
-    { name: "Format changed files", command: npmRun("format:check:changed", "--base", base) },
-    { name: "Shared helpers", command: ["node", "scripts/audit-shared-helpers.mjs", "--compare-ref", base] },
-    { name: "Source file line policy", command: ["node", "--test", "tests/file-line-policy.node.test.mjs"] },
-    { name: "Layering debt", command: npmRun("audit:layering-debt") },
-    { name: "UI unification", command: npmRun("audit:ui-unification") },
-    { name: "Documentation index", command: npmRun("audit:doc-index") },
-    { name: "Write route coverage", command: npmRun("audit:write-routes") },
-    { name: "Write route evidence", command: npmRun("audit:write-evidence") },
-    { name: "Write validation", command: npmRun("audit:write-validation") },
-    { name: "Environment docs", command: npmRun("verify:env-docs") },
-    { name: "Toolchain", command: npmRun("audit:toolchain") }
+    { name: "Format changed files", args: packageScript("format:check:changed", "--base", base) },
+    { name: "Shared helpers", args: ["scripts/audit-shared-helpers.mjs", "--compare-ref", base] },
+    { name: "Source file line policy", args: ["--test", "tests/file-line-policy.node.test.mjs"] },
+    { name: "Layering debt", args: packageScript("audit:layering-debt") },
+    { name: "UI unification", args: packageScript("audit:ui-unification") },
+    { name: "Documentation index", args: packageScript("audit:doc-index") },
+    { name: "Write route coverage", args: packageScript("audit:write-routes") },
+    { name: "Write route evidence", args: packageScript("audit:write-evidence") },
+    { name: "Write validation", args: packageScript("audit:write-validation") },
+    { name: "Environment docs", args: packageScript("verify:env-docs") },
+    { name: "Toolchain", args: packageScript("audit:toolchain") }
   );
   return checks;
 }
@@ -80,16 +81,10 @@ function stop(message) {
   process.exit(1);
 }
 
-function runCheck({ name, command, env }) {
+function runCheck({ name, args, env }) {
   const started = Date.now();
   return new Promise((resolve) => {
-    const [bin, ...args] = command;
-    const isNode = bin === "node";
-    const child = spawn(isNode ? process.execPath : bin, args, {
-      cwd: projectRoot,
-      env: { ...process.env, ...env },
-      shell: !isNode && process.platform === "win32",
-    });
+    const child = spawn(process.execPath, args, { cwd: projectRoot, env: { ...process.env, ...env } });
     let output = "";
     const collect = (chunk) => (output += chunk);
     child.stdout.on("data", collect);
