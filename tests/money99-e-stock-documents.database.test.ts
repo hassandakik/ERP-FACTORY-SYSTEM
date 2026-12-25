@@ -98,7 +98,9 @@ it("a transfer revision or deletion only touches a transfer, places and items of
         transferId: id,
         userId: w.userId,
         pending: false,
-        items: [{ sourceLocationId: shop, stockItemId: item, originalQuantity: 1, newQuantity: 2 }],
+        items: [
+          { sourceLocationId: shop, stockItemId: item, stockItemName: "Shirts", originalQuantity: 1, newQuantity: 2 },
+        ],
       })
     ).rejects.toThrow("Revision source and destination locations must be different");
     expect(await w.q("SELECT id FROM stock_transfer_revisions WHERE transfer_id=$1", [id])).toEqual([]);
