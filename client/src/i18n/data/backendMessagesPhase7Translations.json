@@ -3162,7 +3162,7 @@
   },
   {
     "en": "Invalid supplier or proforma id",
-    "ar": "معرّف المورد أو الفاتورة المبدئية غير صالح",
+    "ar": "معرّف المورد أو البروفرما غير صالح",
     "fr": "Identifiant de fournisseur ou de proforma non valide"
   },
   {
@@ -3182,7 +3182,7 @@
   },
   {
     "en": "The rows were imported but the proforma could not be reloaded. Refresh the page instead of importing again.",
-    "ar": "تم استيراد الصفوف لكن تعذر إعادة تحميل الفاتورة المبدئية. حدّث الصفحة بدلاً من الاستيراد مرة أخرى.",
+    "ar": "تم استيراد الصفوف لكن تعذر إعادة تحميل البروفرما. حدّث الصفحة بدلاً من الاستيراد مرة أخرى.",
     "fr": "Les lignes ont été importées mais le proforma n’a pas pu être rechargé. Actualisez la page au lieu de relancer l’import."
   },
   {
@@ -3387,7 +3387,7 @@
   },
   {
     "en": "Linked proforma is unavailable. Scan again to bypass.",
-    "ar": "الفاتورة المبدئية المرتبطة غير متوفرة. امسح مرة أخرى للتجاوز.",
+    "ar": "البروفرما المرتبطة غير متوفرة. امسح مرة أخرى للتجاوز.",
     "fr": "La proforma liée est indisponible. Scannez à nouveau pour contourner."
   },
   {
@@ -3397,7 +3397,7 @@
   },
   {
     "en": "Existing loaded bales exceed or do not match the selected proforma capacity",
-    "ar": "البالات المحمّلة الحالية تتجاوز سعة الفاتورة المبدئية المحددة أو لا تطابقها",
+    "ar": "البالات المحمّلة الحالية تتجاوز سعة البروفرما المحددة أو لا تطابقها",
     "fr": "Les balles déjà chargées dépassent la capacité de la proforma sélectionnée ou n’y correspondent pas"
   },
   {
@@ -3522,7 +3522,7 @@
   },
   {
     "en": "Proforma capacity returned for the wrong loading order",
-    "ar": "تم إرجاع سعة الفاتورة الأولية لطلب تحميل غير صحيح",
+    "ar": "تم إرجاع سعة البروفرما لطلب تحميل غير صحيح",
     "fr": "La capacité de la proforma a été renvoyée pour le mauvais ordre de chargement"
   },
   {
@@ -3867,7 +3867,7 @@
   },
   {
     "en": "Link a proforma before enabling Priority Scan for this loading.",
-    "ar": "اربط فاتورة أولية قبل تفعيل المسح حسب الأولوية لهذا التحميل.",
+    "ar": "اربط بروفرما قبل تفعيل المسح حسب الأولوية لهذا التحميل.",
     "fr": "Associez une proforma avant d’activer le scan prioritaire pour ce chargement."
   },
   {
@@ -5672,7 +5672,7 @@
   },
   {
     "en": "Proforma mismatch",
-    "ar": "الفاتورة الأولية غير مطابقة",
+    "ar": "البروفرما غير مطابقة",
     "fr": "La facture pro forma ne correspond pas"
   },
   {
