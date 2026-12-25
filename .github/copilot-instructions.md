@@ -24,4 +24,4 @@ Use the shared version of each common helper listed in [docs/engineering/shared-
 
 ## Mandatory product versioning
 
-Follow the release versioning rules in [AGENTS.md](../AGENTS.md). Every PR to main must prepend exactly one valid semantic version and release note entry to `client/src/lib/releaseHistory.json`, based on the current main version. Never hard-code the sidebar version. The PR version test must pass before review.
+Follow the release versioning rules in [AGENTS.md](../AGENTS.md). Every PR to main must add exactly one new file in `release-notes/`, created with `npm run release:note`. The build works out the version number, so never choose one, edit `client/src/lib/releaseHistory.json` or hard-code the sidebar version. The release note test must pass before review.

@@ -61,7 +61,7 @@ test("Claude settings run every gate action", () => {
 
 test("preflight picks checks from the changed files", () => {
   const docs = names(["docs/README.md"]);
-  assert.ok(docs.includes("ERP version entry") && docs.includes("Documentation index"));
+  assert.ok(docs.includes("Release note") && docs.includes("Documentation index"));
   assert.ok(!docs.includes("Type-check") && !docs.includes("Lint changed files"));
 
   const page = names(["client/src/pages/Home.tsx"]);
