@@ -1,4 +1,5 @@
 // Extracted from ./gitImportRoutes.ts to keep that module under the source-size cap.
+import { contentDisposition } from "../../lib/contentDisposition";
 import { utcToday } from "../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
 import ExcelJS from "exceljs";
@@ -88,7 +89,7 @@ export function registerGitImportTemplateRoutes(app: Express) {
 
         const today = utcToday().replace(/-/g, "");
         res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        res.setHeader("Content-Disposition", `attachment; filename="eta_update_${today}.xlsx"`);
+        res.setHeader("Content-Disposition", contentDisposition(`eta_update_${today}.xlsx`));
         const buf = Buffer.from(await wb.xlsx.writeBuffer());
         res.send(buf);
       } catch (err: unknown) {
@@ -226,7 +227,7 @@ export function registerGitImportTemplateRoutes(app: Express) {
         });
 
         res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        res.setHeader("Content-Disposition", 'attachment; filename="container_import_template.xlsx"');
+        res.setHeader("Content-Disposition", contentDisposition("container_import_template.xlsx"));
         const buf = Buffer.from(await wb.xlsx.writeBuffer());
         res.send(buf);
       } catch (err: unknown) {

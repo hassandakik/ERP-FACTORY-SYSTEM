@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { contentDisposition } from "../../../lib/contentDisposition";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { getClientDate } from "../../../lib/dateUtils";
@@ -231,7 +232,7 @@ export function registerFactoryCompanyExportRoutes(app: Express) {
       res.setHeader("Content-Type", "application/json");
       res.setHeader(
         "Content-Disposition",
-        `attachment; filename="company_${companyId}_export_${getClientDate(req)}.json"`
+        contentDisposition(`company_${companyId}_export_${getClientDate(req)}.json`)
       );
       res.send(jsonStr);
     } catch (error: unknown) {

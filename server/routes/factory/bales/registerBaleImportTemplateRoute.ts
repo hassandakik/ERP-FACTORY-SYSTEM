@@ -1,4 +1,5 @@
 // Extracted from ./balesImportRoutes.ts
+import { contentDisposition } from "../../../lib/contentDisposition";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -35,7 +36,7 @@ export function registerBaleImportTemplateRoute(app: Express) {
       }
 
       res.setHeader("Content-Type", "text/csv");
-      res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+      res.setHeader("Content-Disposition", contentDisposition(filename));
       res.send(csv);
     } catch (error: unknown) {
       logger.error("Error generating template:", { error: error });

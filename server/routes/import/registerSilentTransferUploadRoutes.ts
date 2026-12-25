@@ -1,4 +1,5 @@
 // Extracted from ./silent-transfer.ts
+import { contentDisposition } from "../../lib/contentDisposition";
 import type { Express } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { inventoryQuantity, subtractInventoryValues, toInventoryDecimal } from "../../lib/inventoryMath";
@@ -57,7 +58,7 @@ export function registerSilentTransferUploadRoutes(app: Express) {
       const workbook = createWorkbook();
       jsonToSheet(workbook, sampleData, "Transfer");
       const buffer = await writeWorkbook(workbook);
-      res.setHeader("Content-Disposition", "attachment; filename=Silent_Transfer_Template.xlsx");
+      res.setHeader("Content-Disposition", contentDisposition("Silent_Transfer_Template.xlsx"));
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       res.send(buffer);
     } catch (err: unknown) {

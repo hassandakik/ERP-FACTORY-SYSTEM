@@ -1,15 +1,11 @@
-/** Files kept with a shipping container: what may be uploaded, the name offered on download, and pages fetched from this server for a bundle. */
+/** Files kept with a shipping container: what may be uploaded, and pages fetched from this server for a bundle. */
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import express from "express";
 import type { Request } from "express";
 import request from "supertest";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  fetchInternalBuffer,
-  safeDownloadName,
-  scrUpload,
-} from "../server/routes/factory/shipping-containers/_helpers";
+import { fetchInternalBuffer, scrUpload } from "../server/routes/factory/shipping-containers/_helpers";
 import type { RequestDouble } from "./helpers/routeCapture";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -35,17 +31,6 @@ describe("a file uploaded to a shipping container", () => {
     const res = await upload(filename, contentType);
     expect(res.status).toBe(400);
     expect(res.body).toEqual({ message: "Unsupported file type" });
-  });
-});
-
-describe("the name offered for a download", () => {
-  it.each([
-    [null, "download"],
-    ["فاتورة", "download"],
-    ['bill";\r\n x.pdf', "bill x.pdf"],
-    [" Packing list.xlsx ", "Packing list.xlsx"],
-  ])("turns %j into %j", (name, safe) => {
-    expect(safeDownloadName(name)).toBe(safe);
   });
 });
 

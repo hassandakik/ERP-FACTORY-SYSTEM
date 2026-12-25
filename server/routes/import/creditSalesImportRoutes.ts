@@ -5,6 +5,7 @@
  * download. Extracted from importRoutes.ts as a sub-registrar; behaviour is
  * unchanged.
  */
+import { contentDisposition } from "../../lib/contentDisposition";
 import type { Express } from "express";
 import { requireAuth } from "../../auth";
 import { sendHttpError } from "../../lib/httpHandlers";
@@ -46,7 +47,7 @@ function registerCreditSalesImportTemplateRoutes(app: Express) {
 
       const buffer = await writeWorkbook(workbook);
 
-      res.setHeader("Content-Disposition", "attachment; filename=Credit_Sales_Import_Template.xlsx");
+      res.setHeader("Content-Disposition", contentDisposition("Credit_Sales_Import_Template.xlsx"));
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       res.send(buffer);
     } catch (error: unknown) {

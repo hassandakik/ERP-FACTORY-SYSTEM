@@ -1,3 +1,4 @@
+import { contentDisposition } from "../../lib/contentDisposition";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 import type { Database } from "../../db";
@@ -240,7 +241,7 @@ export function registerFactoryPayrollExportRoutes(app: Express, requireAuth: Re
         const xlsBuffer = Buffer.from(await workbook.xlsx.writeBuffer());
         await auditExport(req, companyId, "Excel", startDate, endDate);
         res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        res.setHeader("Content-Disposition", `attachment; filename=payroll_${startDate}_${endDate}.xlsx`);
+        res.setHeader("Content-Disposition", contentDisposition(`payroll_${startDate}_${endDate}.xlsx`));
         res.setHeader("Content-Length", xlsBuffer.byteLength);
         res.end(xlsBuffer);
       } catch (error: unknown) {

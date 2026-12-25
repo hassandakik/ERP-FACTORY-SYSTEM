@@ -1,3 +1,4 @@
+import { contentDisposition } from "../../lib/contentDisposition";
 import type { Response } from "express";
 import path from "path";
 import fs from "fs";
@@ -31,7 +32,7 @@ export function sendWorkerDocumentFromDatabase(res: Response, doc: StoredWorkerD
 
   res.setHeader("Content-Type", doc.fileType || "application/octet-stream");
   if (doc.originalName) {
-    res.setHeader("Content-Disposition", `inline; filename="${doc.originalName.replace(/"/g, "")}"`);
+    res.setHeader("Content-Disposition", contentDisposition(doc.originalName, "inline"));
   }
   return res.send(buf);
 }

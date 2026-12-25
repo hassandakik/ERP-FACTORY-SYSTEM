@@ -1,3 +1,4 @@
+import { contentDisposition } from "../../../lib/contentDisposition";
 import { parseFactorySheetRows } from "../sheets/parseFactorySheetRows";
 import { errorStatus, getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import type { Express } from "express";
@@ -135,7 +136,7 @@ export function registerFactoryStatusBuilderSheetsRoutes(app: Express) {
       xlsxUtils.book_append_sheet(wb, ws1, "Status Overview");
 
       const buf: Buffer = writeExcel(wb, { type: "buffer", bookType: "xlsx" });
-      res.setHeader("Content-Disposition", 'attachment; filename="status-builder-template.xlsx"');
+      res.setHeader("Content-Disposition", contentDisposition("status-builder-template.xlsx"));
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       res.send(buf);
     } catch (err: unknown) {
@@ -188,7 +189,7 @@ export function registerFactoryStatusBuilderSheetsRoutes(app: Express) {
       }
 
       const buf: Buffer = writeExcel(wb, { type: "buffer", bookType: "xlsx" });
-      res.setHeader("Content-Disposition", 'attachment; filename="status-builder.xlsx"');
+      res.setHeader("Content-Disposition", contentDisposition("status-builder.xlsx"));
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       res.send(buf);
     } catch (err: unknown) {

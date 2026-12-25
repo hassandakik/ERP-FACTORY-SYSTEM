@@ -49,6 +49,10 @@ const EXAMPLES = {
     'onError: (e: Error) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),',
     'onError: saveErrorToast(toast, { title: "Save failed" }),',
   ],
+  "content-disposition": [
+    'res.setHeader("Content-Disposition", `attachment; filename="${fileName}"`);',
+    'res.setHeader("Content-Disposition", contentDisposition(fileName));',
+  ],
   "print-document": ["popup.print();", "printDocument(html);"],
   "old-alias": ['import { KPICard } from "@/components/KPICard";', 'import { StatCard } from "@/components/StatCard";'],
 };

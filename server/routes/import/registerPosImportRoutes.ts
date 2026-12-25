@@ -1,4 +1,5 @@
 // Extracted from ./posImportRoutes.ts to keep that module under the source-size cap.
+import { contentDisposition } from "../../lib/contentDisposition";
 import type { Express } from "express";
 import { errorStatus, getErrorMessage, HttpError } from "../../lib/httpHandlers";
 import { PosZmwRateError } from "../../services/pos/posZmwRatePolicy";
@@ -232,7 +233,7 @@ export function registerPosImportRoutes(app: Express) {
       const workbook = createWorkbook();
       jsonToSheet(workbook, sampleData, "POS Import");
       const buffer = await writeWorkbook(workbook);
-      res.setHeader("Content-Disposition", "attachment; filename=POS_Import_Template.xlsx");
+      res.setHeader("Content-Disposition", contentDisposition("POS_Import_Template.xlsx"));
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       res.send(buffer);
     } catch (error: unknown) {

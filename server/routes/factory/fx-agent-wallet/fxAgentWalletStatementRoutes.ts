@@ -1,3 +1,4 @@
+import { contentDisposition } from "../../../lib/contentDisposition";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 /** Native EUR statements for Factory FX agents. Historical USD GL is not re-denominated. */
@@ -250,7 +251,7 @@ export function registerFactoryFxAgentStatementRoutes(app: Express) {
       const statement = await build(req);
       const buffer = await pdf(statement);
       res.setHeader("Content-Type", "application/pdf");
-      res.setHeader("Content-Disposition", 'attachment; filename="' + filename(statement, "pdf") + '"');
+      res.setHeader("Content-Disposition", contentDisposition(filename(statement, "pdf")));
       res.setHeader("Cache-Control", "no-store");
       res.end(buffer);
     } catch (error) {
@@ -262,7 +263,7 @@ export function registerFactoryFxAgentStatementRoutes(app: Express) {
       const statement = await build(req);
       const buffer = await xlsx(statement);
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.setHeader("Content-Disposition", 'attachment; filename="' + filename(statement, "xlsx") + '"');
+      res.setHeader("Content-Disposition", contentDisposition(filename(statement, "xlsx")));
       res.setHeader("Cache-Control", "no-store");
       res.end(buffer);
     } catch (error) {

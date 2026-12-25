@@ -1,3 +1,4 @@
+import { contentDisposition } from "../../../lib/contentDisposition";
 import { type ShippingZipEntry, buildShippingZipBuffer } from "./shippingZipBuffer";
 export { buildShippingZipBuffer } from "./shippingZipBuffer";
 /**
@@ -182,7 +183,7 @@ export function registerShippingZipPackageRoutes(app: Express) {
 
       // Only send response after the ZIP is fully built — clean, no partial writes.
       res.setHeader("Content-Type", "application/zip");
-      res.setHeader("Content-Disposition", `attachment; filename="${zipFilename}"`);
+      res.setHeader("Content-Disposition", contentDisposition(zipFilename));
       res.setHeader("Content-Length", zipBuffer.length);
       res.end(zipBuffer);
     } catch (error: unknown) {

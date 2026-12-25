@@ -1,4 +1,5 @@
 // Extracted from ./preview.ts
+import { contentDisposition } from "../../../lib/contentDisposition";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 import { toArrayBuffer } from "../../../lib/bufferCompatibility";
 import type { Express, Request, Response } from "express";
@@ -264,7 +265,7 @@ export function registerPayrollPreviewExcelRoutes(app: Express) {
         styleUniversalFinancialWorkbook(wb, [{ name: "Payroll", headerRow: hdr.number }]);
         const buf = Buffer.from(await wb.xlsx.writeBuffer());
         res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        res.setHeader("Content-Disposition", `attachment; filename="Payroll_${periodStart}_${periodEnd}.xlsx"`);
+        res.setHeader("Content-Disposition", contentDisposition(`Payroll_${periodStart}_${periodEnd}.xlsx`));
         res.setHeader("Content-Length", buf.byteLength);
         res.end(buf);
       } catch (err) {
