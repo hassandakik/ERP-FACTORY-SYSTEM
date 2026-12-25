@@ -32,6 +32,7 @@ import { poImportStep, poImportChargePlan } from "./poImportStep";
 import { poImportPoStep } from "./poImportPoStep";
 import { postPoImportOtwVoucher } from "./postPoImportOtwVoucher";
 import { PropertiesPurchasingRequired } from "../../services/intercompany/propertiesPurchasingPolicy";
+import { knownError, knownErrorReply } from "../../lib/knownErrorReply";
 
 type PoImportContext = Extract<Awaited<ReturnType<typeof poImportStep>>, { done: false }>;
 
@@ -253,19 +254,14 @@ export function registerPoImportRoutes(app: Express) {
   });
 }
 
+const replyToKnownError = knownErrorReply([
+  knownError(PropertiesPurchasingRequired, { status: 409 }),
+  knownError(FactoryTripPoReceiptError),
+  knownError(ParentCompanyPostingScopeError),
+]);
+
 function sendImportError(error: unknown, res: Response) {
   logger.error("PO Import error:", { error: error });
-  if (error instanceof PropertiesPurchasingRequired) {
-    res.status(409).json({ code: error.code, message: error.message });
-    return;
-  }
-  if (error instanceof FactoryTripPoReceiptError) {
-    res.status(error.status).json({ code: error.code, message: error.message });
-    return;
-  }
-  if (error instanceof ParentCompanyPostingScopeError) {
-    res.status(error.status).json({ code: error.code, message: error.message });
-    return;
-  }
+  if (replyToKnownError(res, error)) return;
   res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
 }
