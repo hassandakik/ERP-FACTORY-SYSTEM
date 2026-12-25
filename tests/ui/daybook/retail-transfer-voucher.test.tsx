@@ -186,7 +186,8 @@ describe("Retail stock transfer voucher dialog", () => {
       ])
     );
     expect(await screen.findByText("Transfer update refused")).toBeInTheDocument();
-    expect(screen.getByText(/Transfer changed since you opened it \(revision 4\)\./)).toBeInTheDocument();
+    // The message is briefly in the page twice: on screen and in the screen reader announcement.
+    expect(screen.getAllByText(/Transfer changed since you opened it \(revision 4\)\./)[0]).toBeInTheDocument();
     expect(within(dialog()).getByRole("heading", { name: "Edit stock transfer" })).toBeInTheDocument();
   });
 
