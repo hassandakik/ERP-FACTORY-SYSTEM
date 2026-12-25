@@ -69,7 +69,8 @@ export async function collectStockItemMonthMovementRows({
     const qty = toMoney(item.quantity).toNumber();
     const rate = toMoney(item.rate).toNumber();
     const val = toMoney(item.totalAmount).toNumber();
-    const resolveSourceName = () => item.sourceLocationId ? locationMap[item.sourceLocationId] || "Unknown" : "Unknown";
+    const resolveSourceName = () =>
+      item.sourceLocationId ? locationMap[item.sourceLocationId] || "Unknown" : "Unknown";
     const sourceName = resolveSourceName();
     const destName = locationMap[item.destinationLocationId] || "Unknown";
     // Add as Outward from source
