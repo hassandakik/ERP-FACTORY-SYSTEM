@@ -1,6 +1,8 @@
 // Extracted from ./GITContainers.tsx
 import { X } from "lucide-react";
 import type { useGITContainersState } from "./useGITContainersState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { gitContainersCatalog } from "@/i18n/catalog/git-containers";
 
 type GITContainersState = ReturnType<typeof useGITContainersState>;
 
@@ -123,15 +125,16 @@ export function GITContainersActiveFilterChips({
   clearFilters: () => void;
   setShowFilters: GITContainersState["setShowFilters"];
 }) {
+  const { t, tNode } = useModuleTranslation(gitContainersCatalog);
   return (
     <div className="flex shrink-0 min-w-0 flex-wrap items-center gap-1.5" data-testid="otw-active-filter-chips">
-      <span className="me-1 text-xs text-muted-foreground">Active filters:</span>
+      <span className="me-1 text-xs text-muted-foreground">{t("git-containers.activeFilters")}</span>
       {activeFilterChips.slice(0, 5).map((chip) => (
         <button
           key={chip.key}
           type="button"
           onClick={chip.clear}
-          aria-label={`Remove ${chip.label} filter`}
+          aria-label={t("git-containers.removeFilter", { label: String(chip.label) })}
           data-testid={`otw-filter-chip-${chip.key}`}
           className="inline-flex max-w-[210px] items-center gap-1.5 rounded-full border border-violet-300/70 bg-violet-100/80 px-2.5 py-1 text-xs font-medium text-violet-800 transition-colors hover:bg-violet-200 dark:border-violet-500/40 dark:bg-violet-500/15 dark:text-violet-200 dark:hover:bg-violet-500/25"
         >
@@ -145,7 +148,7 @@ export function GITContainersActiveFilterChips({
           onClick={() => setShowFilters(true)}
           className="rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground hover:bg-muted"
         >
-          +{activeFilterChips.length - 5} more
+          {tNode("git-containers.more", { value: activeFilterChips.length - 5 })}
         </button>
       )}
       <button
@@ -154,7 +157,7 @@ export function GITContainersActiveFilterChips({
         className="ms-1 px-1 text-xs font-medium text-muted-foreground hover:text-foreground"
         data-testid="otw-clear-all-chips"
       >
-        Clear all
+        {t("git-containers.clearAll")}
       </button>
     </div>
   );

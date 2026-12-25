@@ -10,8 +10,11 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { type OffloadDetailData } from "./OffloadDetailChargeRow";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { offloadDetailCatalog } from "@/i18n/catalog/offload-detail";
 
 export function useOffloadDetailData() {
+  const { t } = useModuleTranslation(offloadDetailCatalog);
   const { language } = useApplicationLanguage();
   const copy = getSupplierReturnsCopy(language);
   const params = useParams<{ id: string }>();
@@ -43,10 +46,13 @@ export function useOffloadDetailData() {
     onSuccess: async (res) => {
       const data = await res.json();
       void queryClient.invalidateQueries({ queryKey: [`/api/offloads/${id}`] });
-      toast({ title: data.optional ? "Offload suspended" : "Offload restored", description: data.message });
+      toast({
+        title: data.optional ? t("offload-detail.offloadSuspended") : t("offload-detail.offloadRestored"),
+        description: data.message,
+      });
     },
     onError: (err: ClientErrorLike) => {
-      toast({ title: "Update failed", description: err.message, variant: "destructive" });
+      toast({ title: t("offload-detail.updateFailed"), description: err.message, variant: "destructive" });
     },
   });
   return { copy, navigate, handleBack, id, recordChanges, offload, isLoading, isError, error, toggleOptionalMutation };

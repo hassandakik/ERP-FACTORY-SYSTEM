@@ -149,6 +149,36 @@ export interface BatchConsumptionEvent {
   stableId: number;
 }
 
+/** The supplier of each container a source names without one: the inventory supplier column is null before V7. */
+async function loadContainerSuppliers(
+  sourceRows: (typeof factoryMixBatchSources.$inferSelect)[],
+  executor: ReplayQueryExecutor
+) {
+  // Source type priority for inventory ownership resolution:
+  //   1. pricingBasis = "BATCH"          → upstream batch already deducted; skip consumption event
+  //   2. pricingBasis = "SUPPLIER_LOCKED_RATE" → use supplierId (or inventorySupplierId) as owner
+  //   3. pricingBasis = "CONTAINER_DIRECT"     → use container's supplierId via inventorySupplierId
+
+  // Load container supplier map for fallback inventory-supplier derivation
+  // when the persisted inventory_supplier_id column is null (pre-V7 rows).
+  const containerIds = [
+    ...new Set(
+      sourceRows
+        .filter((s) => s.containerId != null && s.sourceBatchId == null && s.supplierId == null)
+        .map((s) => s.containerId as number)
+    ),
+  ];
+  const containerSupplierMap = new Map<number, number | null>();
+  if (containerIds.length > 0) {
+    const res = await executor.query<{ id: number; supplier_id: number | null }>(
+      `SELECT id, supplier_id FROM factory_containers WHERE id = ANY($1)`,
+      [containerIds]
+    );
+    for (const row of res.rows) containerSupplierMap.set(row.id, row.supplier_id ?? null);
+  }
+  return containerSupplierMap;
+}
+
 export async function buildBatchConsumptionEvents(
   executor: ReplayQueryExecutor,
   companyId: number,
@@ -184,28 +214,7 @@ export async function buildBatchConsumptionEvents(
     });
   }
 
-  // Source type priority for inventory ownership resolution:
-  //   1. pricingBasis = "BATCH"          → upstream batch already deducted; skip consumption event
-  //   2. pricingBasis = "SUPPLIER_LOCKED_RATE" → use supplierId (or inventorySupplierId) as owner
-  //   3. pricingBasis = "CONTAINER_DIRECT"     → use container's supplierId via inventorySupplierId
-
-  // Load container supplier map for fallback inventory-supplier derivation
-  // when the persisted inventory_supplier_id column is null (pre-V7 rows).
-  const containerIds = [
-    ...new Set(
-      sourceRows
-        .filter((s) => s.containerId != null && s.sourceBatchId == null && s.supplierId == null)
-        .map((s) => s.containerId as number)
-    ),
-  ];
-  const containerSupplierMap = new Map<number, number | null>();
-  if (containerIds.length > 0) {
-    const res = await executor.query<{ id: number; supplier_id: number | null }>(
-      `SELECT id, supplier_id FROM factory_containers WHERE id = ANY($1)`,
-      [containerIds]
-    );
-    for (const row of res.rows) containerSupplierMap.set(row.id, row.supplier_id ?? null);
-  }
+  const containerSupplierMap = await loadContainerSuppliers(sourceRows, executor);
 
   const sourceInfos = sourceRows.map<SourceInfo>((source) => {
     // Prefer the persisted column (added by V7 migration). Fall back to derivation

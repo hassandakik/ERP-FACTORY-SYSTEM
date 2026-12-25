@@ -19,8 +19,11 @@ import { StatementHandoverCard } from "../StatementHandoverCard";
 import { LegacyFreightAdjustmentCard } from "../LegacyFreightAdjustmentCard";
 import { voidAsync } from "@/lib/voidAsync";
 import { MigrationPreviewDetails } from "./MigrationPreviewDetails";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountMigrationCatalog } from "@/i18n/catalog/account-migration";
 
 export default function AccountMigration() {
+  const { t, tNode } = useModuleTranslation(accountMigrationCatalog);
   const {
     freightHandoverMode,
     setFreightHandoverMode,
@@ -60,21 +63,13 @@ export default function AccountMigration() {
   const renderCardDescription = () =>
     (loadingPending || pendingError || pendingMigrations.length > 0) && (
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <CheckCircle className="h-5 w-5" /> Active migrations — move accounts back
-          </CardTitle>
-          <CardDescription>
-            Return an account after posting transactions in the temporary company. This list remains available after you
-            leave the page.
-          </CardDescription>
-        </CardHeader>
+        <ActiveMigrationsMoveCardHeader />
         <CardContent className="space-y-3">
           {loadingPending ? (
             <Skeleton className="h-12 w-full" />
           ) : pendingError ? (
             <Button variant="outline" onClick={voidAsync(() => refetchPendingMigrations())}>
-              Retry loading migrations
+              {t("account-migration.retryLoading")}
             </Button>
           ) : (
             pendingMigrations.map((migration) => {
@@ -87,7 +82,10 @@ export default function AccountMigration() {
                 >
                   <MigrationRoute {...{ migration, source, destination }} />
                   <Button variant="outline" onClick={() => setUndoTarget(migration)}>
-                    <Undo2 className="me-2 h-4 w-4" /> Move back to {source?.name ?? "original company"}
+                    <Undo2 className="me-2 h-4 w-4" />{" "}
+                    {tNode("account-migration.moveBack", {
+                      name: source?.name ?? t("account-migration.originalCompany"),
+                    })}
                   </Button>
                 </div>
               );
@@ -99,7 +97,7 @@ export default function AccountMigration() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Account Migration"
+        title={t("account-migration.accountMigration")}
         subtitle="Move one or more ledger accounts with their complete statement history to another company"
       />
 
@@ -127,7 +125,7 @@ export default function AccountMigration() {
             <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground">
               2
             </span>
-            Destination company
+            {t("account-migration.destinationCompany")}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -141,8 +139,11 @@ export default function AccountMigration() {
                 setPreview(null);
               }}
             >
-              <SelectTrigger aria-label="Destination company" data-testid="select-destination-company">
-                <SelectValue placeholder="Select destination company..." />
+              <SelectTrigger
+                aria-label={t("account-migration.destinationCompany")}
+                data-testid="select-destination-company"
+              >
+                <SelectValue placeholder={t("account-migration.selectDestination")} />
               </SelectTrigger>
               <SelectContent>
                 {companies.map((company) => (
@@ -174,11 +175,8 @@ export default function AccountMigration() {
           }}
         />
         <span>
-          <strong>Historical Properties freight handover (demo Developer only)</strong>
-          <span className="block">
-            Carry the actual closing balance to Properties, preserve original voucher ownership, and bind the verified
-            freight creditor to all its transferred POs. Select one original freight account.
-          </span>
+          <strong>{t("account-migration.historicalProperties")}</strong>
+          <span className="block">{t("account-migration.carryActualClosing")}</span>
         </span>
       </label>
       <Button
@@ -186,13 +184,13 @@ export default function AccountMigration() {
         disabled={!canPreview || previewMutation.isPending || (freightHandoverMode && selectedAccountIds.length !== 1)}
         onClick={() => previewMutation.mutate()}
       >
-        {previewMutation.isPending ? "Preparing preview..." : "Preview migration"}
+        {previewMutation.isPending ? t("account-migration.preparingPreview") : t("account-migration.previewMigration")}
       </Button>
 
       {preview && (
         <Card>
           <CardHeader>
-            <CardTitle>Migration preview</CardTitle>
+            <CardTitle>{t("account-migration.migrationPreview")}</CardTitle>
             <CardDescription>
               {srcCompany?.name} <ArrowRight className="inline h-3 w-3 rtl:-scale-x-100" /> {destCompany?.name}
             </CardDescription>
@@ -208,27 +206,27 @@ export default function AccountMigration() {
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Confirm account migration</DialogTitle>
+            <DialogTitle>{t("account-migration.confirmAccount")}</DialogTitle>
             <DialogDescription>
               {preview?.freightHandover ? (
-                <span>
-                  Transfer the verified outstanding freight balance to the isolated Properties demo. The original ledger
-                  and all historical vouchers remain in their original company. No PO purchase amount is posted again.
-                </span>
+                <span>{t("account-migration.transferVerified")}</span>
               ) : (
                 <>
-                  This will move {selectedAccountIds.length} account{selectedAccountIds.length === 1 ? "" : "s"} from{" "}
-                  {srcCompany?.name} to {destCompany?.name}.
+                  {tNode("account-migration.moveAccounts", {
+                    count: selectedAccountIds.length,
+                    name: srcCompany?.name,
+                    name2: destCompany?.name,
+                  })}
                 </>
               )}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirmOpen(false)}>
-              Cancel
+              {t("account-migration.cancel")}
             </Button>
             <Button variant="destructive" disabled={executeMutation.isPending} onClick={() => executeMutation.mutate()}>
-              {executeMutation.isPending ? "Migrating..." : "Confirm migration"}
+              {executeMutation.isPending ? t("account-migration.migrating") : t("account-migration.confirmMigration")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -242,23 +240,23 @@ export default function AccountMigration() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Move accounts back?</DialogTitle>
+            <DialogTitle>{t("account-migration.moveAccountsBack")}</DialogTitle>
             <DialogDescription>
-              Return {undoTarget?.accounts.length ?? 0} account(s) to{" "}
-              {companies.find((company) => company.id === undoTarget?.srcCompanyId)?.name ?? "the original company"},
-              including any new transactions posted while they were away.
+              {tNode("account-migration.returnAccountS", { count: undoTarget?.accounts.length ?? 0 })}{" "}
+              {companies.find((company) => company.id === undoTarget?.srcCompanyId)?.name ?? "the original company"}
+              {t("account-migration.includingAnyNew")}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setUndoTarget(null)}>
-              Cancel
+              {t("account-migration.cancel")}
             </Button>
             <Button
               variant="destructive"
               disabled={undoMutation.isPending || !undoTarget}
               onClick={() => undoMutation.mutate()}
             >
-              {undoMutation.isPending ? "Moving back..." : "Confirm move back"}
+              {undoMutation.isPending ? t("account-migration.movingBack") : t("account-migration.confirmMoveBack")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -267,16 +265,30 @@ export default function AccountMigration() {
   );
 }
 
+function ActiveMigrationsMoveCardHeader() {
+  const { t } = useModuleTranslation(accountMigrationCatalog);
+  return (
+    <CardHeader>
+      <CardTitle className="flex items-center gap-2">
+        <CheckCircle className="h-5 w-5" /> {t("account-migration.activeMigrationsMove")}
+      </CardTitle>
+      <CardDescription>{t("account-migration.returnAccountAfter")}</CardDescription>
+    </CardHeader>
+  );
+}
+
 type Migration = ReturnType<typeof useAccountMigrationState>["pendingMigrations"][number];
 type MigrationCompany = ReturnType<typeof useAccountMigrationState>["companies"][number];
 
 function MigrationRoute(props: { migration: Migration; source?: MigrationCompany; destination?: MigrationCompany }) {
+  const { t } = useModuleTranslation(accountMigrationCatalog);
   const { migration, source, destination } = props;
   return (
     <div className="space-y-1">
       <p className="text-sm font-medium">
-        {source?.name ?? `Company ${migration.srcCompanyId}`} <ArrowRight className="inline h-3 w-3 rtl:-scale-x-100" />{" "}
-        {destination?.name ?? `Company ${migration.destCompanyId}`}
+        {source?.name ?? t("account-migration.company", { srcCompanyId: String(migration.srcCompanyId) })}{" "}
+        <ArrowRight className="inline h-3 w-3 rtl:-scale-x-100" />{" "}
+        {destination?.name ?? t("account-migration.companyLabel", { destCompanyId: String(migration.destCompanyId) })}
       </p>
       <p className="text-xs text-muted-foreground">
         {(migration.accounts ?? []).map((account) => account.originalCode).join(", ")}

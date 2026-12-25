@@ -81,6 +81,18 @@ function entryMatchesCashTarget(
     : Number(entry.ledgerAccountId ?? 0) === account.id;
 }
 
+async function loadReplayEntriesTx(tx: Pick<DatabaseTransaction, "select" | "execute">, voucherId: number) {
+  const entries = await tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, voucherId));
+  if (entries.length !== 2) {
+    throw new GoldenCoastPhase16HadiError(
+      "HADI remittance replay voucher entries were altered",
+      "GC_PHASE16_IDEMPOTENCY_INCONSISTENT",
+      409
+    );
+  }
+  return entries;
+}
+
 export async function findReplay(
   tx: Pick<DatabaseTransaction, "select" | "execute">,
   pair: CompanyPair,
@@ -141,14 +153,7 @@ export async function findReplay(
         409
       );
     }
-    const entries = await tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, voucher.id));
-    if (entries.length !== 2) {
-      throw new GoldenCoastPhase16HadiError(
-        "HADI remittance replay voucher entries were altered",
-        "GC_PHASE16_IDEMPOTENCY_INCONSISTENT",
-        409
-      );
-    }
+    const entries = await loadReplayEntriesTx(tx, voucher.id);
     const amount = transfer.amountUsd;
 
     validateGoldenCoastCash();

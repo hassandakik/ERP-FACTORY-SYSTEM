@@ -7,9 +7,12 @@ import { Upload } from "lucide-react";
 import type { ContainerPriceImportPreviewRow, useContainerDetailModel } from "../useContainerDetailModel";
 import { EmptyState } from "@/components/ui/page-state";
 import { activationProps } from "@/lib/keyboardActivation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { containersCatalog } from "@/i18n/catalog/containers";
 
 type Model = ReturnType<typeof useContainerDetailModel>;
 export function ContainerDetailPriceImportDialog({ model }: { model: Model }) {
+  const { t } = useModuleTranslation(containersCatalog);
   const {
     showPriceImportDialog,
     setShowPriceImportDialog,
@@ -37,11 +40,8 @@ export function ContainerDetailPriceImportDialog({ model }: { model: Model }) {
     >
       <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle>Import Pricing from Excel</DialogTitle>
-          <DialogDescription>
-            Upload an Excel file with columns <strong>barcode</strong> and <strong>price</strong>. Review the preview,
-            then save to apply.
-          </DialogDescription>
+          <DialogTitle>{t("containers.importPricingExcel")}</DialogTitle>
+          <UploadExcelFileDialog />
         </DialogHeader>
 
         <div className="flex flex-col gap-4 flex-1 overflow-hidden">
@@ -59,7 +59,7 @@ export function ContainerDetailPriceImportDialog({ model }: { model: Model }) {
           >
             <Upload className="w-8 h-8 text-muted-foreground" />
             <p className="text-sm text-muted-foreground text-center">
-              Click or drag an Excel file here
+              {t("containers.clickDragExcelFile")}
               <br />
               <span className="text-xs">
                 Columns: <code>barcode</code> and <code>price</code> (or A/B if no headers)
@@ -68,7 +68,7 @@ export function ContainerDetailPriceImportDialog({ model }: { model: Model }) {
             <HiddenFileInput
               ref={priceImportFileRef}
               accept=".xlsx,.xls"
-              aria-label="Import Pricing from Excel"
+              aria-label={t("containers.importPricingExcel")}
               data-testid="input-price-import-file"
               onChange={(e) => {
                 const file = e.target.files?.[0];
@@ -79,7 +79,7 @@ export function ContainerDetailPriceImportDialog({ model }: { model: Model }) {
           </div>
 
           {(priceImportParsing || pricePreviewMutation.isPending) && (
-            <p className="text-sm text-muted-foreground text-center">Reading file and fetching preview…</p>
+            <p className="text-sm text-muted-foreground text-center">{t("containers.readingFileFetching")}</p>
           )}
 
           {priceImportError && <p className="text-sm text-destructive">{priceImportError}</p>}
@@ -90,11 +90,11 @@ export function ContainerDetailPriceImportDialog({ model }: { model: Model }) {
               <Table mobileLayout="cards">
                 <TableHeader className="sticky top-0 z-30 bg-background">
                   <TableRow>
-                    <TableHead>Code / Barcode</TableHead>
-                    <TableHead>Item Name</TableHead>
-                    <TableHead>Current Rate</TableHead>
-                    <TableHead>New Rate</TableHead>
-                    <TableHead>Status</TableHead>
+                    <TableHead>{t("containers.codeBarcode")}</TableHead>
+                    <TableHead>{t("containers.itemName")}</TableHead>
+                    <TableHead>{t("containers.currentRate")}</TableHead>
+                    <TableHead>{t("containers.newRate")}</TableHead>
+                    <TableHead>{t("containers.status")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -111,32 +111,32 @@ export function ContainerDetailPriceImportDialog({ model }: { model: Model }) {
                       <TableCell>
                         {row.status === "will_update" && (
                           <Badge variant="default" data-testid={`status-preview-${i}`}>
-                            Will Update
+                            {t("containers.update")}
                           </Badge>
                         )}
                         {row.status === "no_change" && (
                           <Badge variant="secondary" data-testid={`status-preview-${i}`}>
-                            No Change
+                            {t("containers.noChange")}
                           </Badge>
                         )}
                         {row.status === "not_found" && (
                           <Badge variant="destructive" data-testid={`status-preview-${i}`}>
-                            Not Found
+                            {t("containers.notFound")}
                           </Badge>
                         )}
                         {row.status === "not_in_container" && (
                           <Badge variant="secondary" data-testid={`status-preview-${i}`}>
-                            Not in Container
+                            {t("containers.notContainer")}
                           </Badge>
                         )}
                         {row.status === "invalid_price" && (
                           <Badge variant="destructive" data-testid={`status-preview-${i}`}>
-                            Invalid Price
+                            {t("containers.invalidPrice")}
                           </Badge>
                         )}
                         {row.status === "invalid" && (
                           <Badge variant="destructive" data-testid={`status-preview-${i}`}>
-                            Invalid Row
+                            {t("containers.invalidRow")}
                           </Badge>
                         )}
                       </TableCell>
@@ -147,13 +147,15 @@ export function ContainerDetailPriceImportDialog({ model }: { model: Model }) {
             </div>
           )}
 
-          {priceImportPreview && priceImportPreview.length === 0 && <EmptyState title="No rows found in the file." />}
+          {priceImportPreview && priceImportPreview.length === 0 && (
+            <EmptyState title={t("containers.noRowsFoundFile")} />
+          )}
         </div>
 
         {priceImportPreview && priceImportPreview.some((r) => r.status === "will_update") && (
           <div className="flex justify-between items-center pt-2 border-t gap-2 flex-wrap">
             <p className="text-sm text-muted-foreground">
-              {priceImportPreview.filter((r) => r.status === "will_update").length} item(s) will be updated
+              {priceImportPreview.filter((r) => r.status === "will_update").length} {t("containers.itemSUpdated")}
               {priceImportPreview.some((r) => r.status === "not_found") &&
                 ` · ${priceImportPreview.filter((r) => r.status === "not_found").length} not found`}
               {priceImportPreview.some((r) => r.status === "not_in_container") &&
@@ -172,11 +174,23 @@ export function ContainerDetailPriceImportDialog({ model }: { model: Model }) {
               disabled={priceApplyMutation.isPending}
               data-testid="button-save-price-import"
             >
-              {priceApplyMutation.isPending ? "Saving…" : "Save"}
+              {priceApplyMutation.isPending ? t("containers.saving") : t("containers.save")}
             </Button>
           </div>
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function UploadExcelFileDialog() {
+  const { t, tNode } = useModuleTranslation(containersCatalog);
+  return (
+    <DialogDescription>
+      {tNode("containers.uploadExcelFile", {
+        strong: <strong>{t("containers.barcode")}</strong>,
+        strong2: <strong>{t("containers.price")}</strong>,
+      })}
+    </DialogDescription>
   );
 }

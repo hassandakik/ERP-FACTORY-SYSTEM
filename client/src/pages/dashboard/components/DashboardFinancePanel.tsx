@@ -6,8 +6,11 @@ import { useDashboardFinancePanelState, type DashboardFinancePanelProps } from "
 import { DashboardFinancePanelSection } from "./DashboardFinancePanelSection";
 import { LoadingState } from "@/components/ui/page-state";
 import { DashboardFinancePanelContent } from "./DashboardFinancePanelContent";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { dashboardCatalog, DashboardMessage } from "@/i18n/catalog/dashboard";
 
 export function DashboardFinancePanel(props: DashboardFinancePanelProps) {
+  const { t, tNode } = useModuleTranslation(dashboardCatalog);
   const {
     addAccountMutation,
     addPayableAccountMutation,
@@ -65,8 +68,8 @@ export function DashboardFinancePanel(props: DashboardFinancePanelProps) {
             return (
               <div className="mb-4">
                 <div className="flex justify-between text-xs font-medium mb-1.5">
-                  <span className="text-chart-2">Assets {assetsPct}%</span>
-                  <span className="text-destructive">Liabilities {100 - assetsPct}%</span>
+                  <span className="text-chart-2">{tNode("dashboard.assets", { assetsPct })}</span>
+                  <span className="text-destructive">{tNode("dashboard.liabilities", { value: 100 - assetsPct })}</span>
                 </div>
                 <div className="h-2 rounded-full bg-destructive/15 overflow-hidden">
                   <div
@@ -84,9 +87,10 @@ export function DashboardFinancePanel(props: DashboardFinancePanelProps) {
             role="status"
             data-testid="net-position-currency-warning"
           >
-            Net Position is provisional: {profitData.currency.unresolvedLegacyEntryCount} legacy foreign-currency
-            {profitData.currency.unresolvedLegacyEntryCount === 1 ? " entry remains" : " entries remain"} unresolved.
-            Native currency totals are shown separately and were not revalued with today&apos;s rate.
+            {tNode("dashboard.netPositionProvisional", {
+              count: Number(profitData.currency.unresolvedLegacyEntryCount),
+              unresolvedLegacyEntryCount: profitData.currency.unresolvedLegacyEntryCount,
+            })}
           </div>
         )}
         <NativeCurrencyBalances profitData={profitData} />
@@ -95,7 +99,7 @@ export function DashboardFinancePanel(props: DashboardFinancePanelProps) {
           <LoadingState className="h-[200px] min-h-0" />
         ) : props.dashboard.isError || !profitData ? (
           <p className="py-8 text-center text-sm text-muted-foreground" role="status">
-            Net Position is unavailable. Retry financial data to load the complete breakdown.
+            {t("dashboard.netPositionUnavailable")}
           </p>
         ) : (
           <DashboardFinancePanelContent
@@ -120,20 +124,15 @@ export function DashboardFinancePanel(props: DashboardFinancePanelProps) {
               </p>
             </div>
             <div className="p-4 sm:p-5 text-center bg-destructive/5">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-destructive/70 mb-1">To Pay</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-destructive/70 mb-1">
+                {t("dashboard.pay")}
+              </p>
               <p className="text-xl sm:text-2xl font-bold font-mono text-destructive" data-testid="text-total-payable">
                 {formatCashAmount(totalPayable)}
               </p>
             </div>
             <div className={cn("p-4 sm:p-5 text-center", netCashPosition >= 0 ? "bg-chart-2/5" : "bg-destructive/5")}>
-              <p
-                className={cn(
-                  "text-[11px] font-semibold uppercase tracking-wider mb-1",
-                  netCashPosition >= 0 ? "text-chart-2/70" : "text-destructive/70"
-                )}
-              >
-                {uiLabel("net")}
-              </p>
+              <NetNote netCashPosition={netCashPosition} />
               <p
                 className={cn(
                   "text-xl sm:text-2xl font-bold font-mono",
@@ -186,6 +185,23 @@ export function DashboardFinancePanel(props: DashboardFinancePanelProps) {
   );
 }
 
+function NetNote({
+  netCashPosition,
+}: {
+  netCashPosition: ReturnType<typeof useDashboardFinancePanelState>["netCashPosition"];
+}) {
+  return (
+    <p
+      className={cn(
+        "text-[11px] font-semibold uppercase tracking-wider mb-1",
+        netCashPosition >= 0 ? "text-chart-2/70" : "text-destructive/70"
+      )}
+    >
+      {uiLabel("net")}
+    </p>
+  );
+}
+
 function renderButtonNetPositionDetail(
   setLocation: ReturnType<typeof useDashboardFinancePanelState>["setLocation"],
   modePrefix: string,
@@ -193,7 +209,9 @@ function renderButtonNetPositionDetail(
 ) {
   return (
     <div className="flex items-center justify-between mb-5">
-      <h3 className="text-base font-semibold ps-3 border-s-[3px] border-primary">Net Position Breakdown</h3>
+      <h3 className="text-base font-semibold ps-3 border-s-[3px] border-primary">
+        <DashboardMessage k="dashboard.netPositionBreakdown" />
+      </h3>
       <button
         onClick={() =>
           setLocation(
@@ -207,7 +225,7 @@ function renderButtonNetPositionDetail(
         className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"
         data-testid="button-net-position-detail"
       >
-        Full Breakdown
+        <DashboardMessage k="dashboard.fullBreakdown" />
         <ChevronRight className="h-3 w-3 rtl:-scale-x-100" />
       </button>
     </div>
@@ -215,6 +233,7 @@ function renderButtonNetPositionDetail(
 }
 
 function NativeCurrencyBalances({ profitData }: Pick<ReturnType<typeof useDashboardFinancePanelState>, "profitData">) {
+  const { t } = useModuleTranslation(dashboardCatalog);
   if (!profitData?.currency || !Object.keys(profitData.currency.nativeDebitByCurrency).length) return null;
   return (
     <div
@@ -222,7 +241,7 @@ function NativeCurrencyBalances({ profitData }: Pick<ReturnType<typeof useDashbo
       data-testid="net-position-currency-summary"
     >
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <span className="text-xs font-semibold">Native currency balances</span>
+        <span className="text-xs font-semibold">{t("dashboard.nativeCurrency")}</span>
         <span className="text-[11px] text-muted-foreground">{profitData.currency.rateConvention}</span>
       </div>
       <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs font-mono">

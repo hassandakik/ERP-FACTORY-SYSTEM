@@ -1,6 +1,6 @@
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
-import { db } from "../../../db";
+import { db, type DbTransaction } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { sql, eq, and, isNull } from "drizzle-orm";
 import { ledgerAccounts, bankAccounts } from "@shared/schema";
@@ -17,6 +17,20 @@ import { readSpOffloadRequest } from "./readSpOffloadRequest";
 import { lockSpOffloadContainer, SpOffloadRouteError } from "./lockSpOffloadContainer";
 import { postSpOffloadJournals } from "./postSpOffloadJournals";
 import { recordSpOffload } from "./recordSpOffload";
+
+async function assertPayableAccountTx(tx: DbTransaction, charge: { creditLedgerAccountId: string }, companyId: number) {
+  const [ledgerRow] = await tx
+    .select()
+    .from(ledgerAccounts)
+    .where(
+      and(
+        eq(ledgerAccounts.id, parseInt(charge.creditLedgerAccountId)),
+        eq(ledgerAccounts.companyId, companyId),
+        isNull(ledgerAccounts.deletedAt)
+      )
+    );
+  if (!ledgerRow) throw new Error(`Ledger account #${charge.creditLedgerAccountId} not found for this company`);
+}
 
 // ── Parent Company Agents + Offload ──────────────────────────────────────────
 
@@ -150,21 +164,7 @@ export function registerSpOffloadRoutes(app: Express) {
               continue;
             }
             if (charge.chargeType === "unpaid_payable" && charge.creditLedgerAccountId) {
-              const [ledgerRow] = await tx
-                .select()
-                .from(ledgerAccounts)
-                .where(
-                  and(
-                    eq(ledgerAccounts.id, parseInt(charge.creditLedgerAccountId)),
-                    eq(ledgerAccounts.companyId, companyId),
-                    isNull(ledgerAccounts.deletedAt)
-                  )
-                );
-              const verifyLedger = () => {
-                if (!ledgerRow)
-                  throw new Error(`Ledger account #${charge.creditLedgerAccountId} not found for this company`);
-              };
-              verifyLedger();
+              await assertPayableAccountTx(tx, { creditLedgerAccountId: charge.creditLedgerAccountId }, companyId);
               stockCredits.push({
                 ledgerAccountId: parseInt(charge.creditLedgerAccountId),
                 credit: chargeAmt,

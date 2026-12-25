@@ -17,6 +17,8 @@ export type { FxHistoryBreakdown } from "./fxReportAccounts";
 import { color, type FxActivityEntry } from "./fxHistoryPresentation";
 import { FxAccountList } from "./FxAccountList";
 import { FxActivityHistory } from "./FxActivityHistory";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { dashboardCatalog } from "@/i18n/catalog/dashboard";
 interface FxActivityData {
   companyId: number;
   mode: "erp" | "factory";
@@ -147,6 +149,7 @@ function useFxHistoryView(props: FxHistoryDialogProps) {
 export type FxHistoryView = ReturnType<typeof useFxHistoryView>;
 
 export function FxHistoryDialog(props: FxHistoryDialogProps) {
+  const { t, tNode } = useModuleTranslation(dashboardCatalog);
   const { open, onOpenChange } = props;
   const view = useFxHistoryView(props);
   const {
@@ -168,11 +171,13 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
       >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <ArrowLeftRight className="h-5 w-5" /> FX Gain & Loss
+            <ArrowLeftRight className="h-5 w-5" /> {t("dashboard.fxGainLoss")}
           </DialogTitle>
           <DialogDescription>
-            All company accounts · {factory ? "Factory" : "ERP"}
-            {asOf ? ` · As of ${asOf}` : ""} · USD
+            {tNode("dashboard.allCompanyAccountsUsd", {
+              value: factory ? t("dashboard.factory") : "ERP",
+              value2: asOf ? ` ${t("dashboard.asOf", { asOf: String(asOf) })}` : "",
+            })}
           </DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere gap-2 sm:gap-3">
@@ -190,7 +195,7 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
           ))}
         </div>
         <div className="flex flex-wrap gap-1 items-center border-b pb-2">
-          <ToggleGroup aria-label="FX history view">
+          <ToggleGroup aria-label={t("dashboard.fxHistoryView")}>
             {(
               [
                 ["accounts", "Accounts"],
@@ -208,7 +213,7 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
             size="icon"
             variant="ghost"
             className="ms-auto"
-            title="Refresh recorded evidence"
+            title={t("dashboard.refreshRecorded")}
             onClick={() => {
               void catalog.refetch();
               if (tab !== "accounts") void activity.refetch();
@@ -216,7 +221,7 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
             disabled={active.isFetching || props.companyId == null}
           >
             <RefreshCw className="h-4 w-4" />
-            <span className="sr-only">Refresh</span>
+            <span className="sr-only">{t("dashboard.refresh")}</span>
           </Button>
         </div>
         <div className="min-h-0 overflow-y-auto space-y-3 pe-1">
@@ -228,15 +233,12 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
           )}
           {active.error && (
             <p role="alert" className="text-sm text-destructive">
-              Could not load complete FX evidence: {(active.error as Error).message}
+              {tNode("dashboard.couldNotLoadComplete", { message: (active.error as Error).message })}
             </p>
           )}
           {tab === "accounts" ? <FxAccountList view={view.accountList} /> : <FxActivityHistory view={view.history} />}
         </div>
-        <p className="text-xs text-muted-foreground border-t pt-2">
-          Unrealized FX valuation · Reporting only. Transaction history and saved rates are evidence, not separate FX
-          profit postings.
-        </p>
+        <p className="text-xs text-muted-foreground border-t pt-2">{t("dashboard.unrealizedFx")}</p>
       </DialogContent>
     </Dialog>
   );

@@ -1,3 +1,4 @@
+import { errorToast } from "@/lib/errorToast";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useEffect, useMemo, useState } from "react";
 import Decimal from "decimal.js";
@@ -17,6 +18,8 @@ import type {
 } from "@/api/costCentersApi";
 import { readCostCenterApi, writeCostCenterApi } from "@/api/costCentersApi";
 import { CostCenterEntryEditorDialog, d, money, apiError, type DraftSplit } from "./CostCenterEntryEditorDialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { financialCatalog, financialText as t } from "@/i18n/catalog/financial";
 
 /** Before the reviewed cost-center migrations are applied the API answers 503. */
 function notInstalled(e: unknown): boolean {
@@ -128,10 +131,10 @@ export function CostCenterEntryEditor({
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: [apiBase, companyId] });
       await onSaved();
-      toast({ title: "Cost centers saved", description: "The posted voucher and account balances were not changed." });
+      toast({ title: t("financial.costCentersSaved"), description: t("financial.postedVoucherAccount") });
       onClose();
     },
-    onError: (e) => toast({ title: "Cannot save allocation", description: apiError(e), variant: "destructive" }),
+    onError: (e) => toast(errorToast(t("financial.cannotSaveAllocation"), apiError(e))),
   });
   return (
     <CostCenterEntryEditorDialog
@@ -164,6 +167,7 @@ export function CostCenterEntryEditor({
 
 /** Reuses the authoritative posted voucher lines in both ERP Voucher Detail and Daybook dialog. */
 export function VoucherCostCenters({ voucherId }: { voucherId: number }) {
+  const { t, tNode } = useModuleTranslation(financialCatalog);
   const { selectedCompany } = useCompany();
   const isFactory = useAppMode() === "factory";
   const apiBase = isFactory ? "/api/factory/cost-centers" : "/api/cost-centers";
@@ -182,27 +186,19 @@ export function VoucherCostCenters({ voucherId }: { voucherId: number }) {
   });
   const entries = data?.entries || [];
   if (!canRead) return null;
-  if (isLoading) return <p className="text-xs text-muted-foreground">Loading cost center allocations…</p>;
+  if (isLoading) return <p className="text-xs text-muted-foreground">{t("financial.loadingCostCenter")}</p>;
   if (isError && (notInstalled(error) || costCenterAccessDenied(error))) return null;
   if (isError)
     return (
       <p role="alert" className="text-sm text-destructive">
-        Cost center allocations unavailable: {apiError(error)}
+        {tNode("financial.costCenterAllocations", { apiError: apiError(error) })}
       </p>
     );
   if (!entries.length) return null;
   return (
-    <section className="rounded-md border p-3 space-y-3" aria-label="Voucher cost center allocations">
+    <section className="rounded-md border p-3 space-y-3" aria-label={t("financial.voucherCostCenter")}>
       <div className="flex flex-wrap justify-between items-center gap-2">
-        <div>
-          <h3 className="text-sm font-semibold flex items-center gap-2">
-            <Layers3 className="h-4 w-4" /> Cost Centers
-          </h3>
-          <p className="text-xs text-muted-foreground">
-            Assigned to eligible posted expense entries{isFactory ? " or factory inventory-cost accounts" : ""}; never
-            to payment accounts.
-          </p>
-        </div>
+        <CostCentersSection isFactory={isFactory} />
       </div>
       <div className="space-y-2">
         {entries.map((entry) => {
@@ -217,16 +213,22 @@ export function VoucherCostCenters({ voucherId }: { voucherId: number }) {
                   {entry.accountName} <span className="text-xs text-muted-foreground">#{entry.entryId}</span>
                 </div>
                 {entry.costTreatment === "INVENTORY_COST" && (
-                  <p className="text-xs text-muted-foreground">Inventory cost (not an operating expense)</p>
+                  <p className="text-xs text-muted-foreground">{t("financial.inventoryCostNot")}</p>
                 )}
                 <div className="text-xs text-muted-foreground">
-                  {money(entry.amountNative, entry.currency)} · Unallocated{" "}
-                  {money(unallocated.toString(), entry.currency)}
+                  {tNode("financial.unallocatedText", {
+                    money: money(entry.amountNative, entry.currency),
+                    money2: money(unallocated.toString(), entry.currency),
+                  })}
                 </div>
               </div>
-              {entry.allocationCount > 0 && <Badge variant="secondary">{entry.allocationCount} assigned</Badge>}
+              {entry.allocationCount > 0 && (
+                <Badge variant="secondary">
+                  {tNode("financial.assignedLabel", { allocationCount: entry.allocationCount })}
+                </Badge>
+              )}
               <Button size="sm" variant="outline" onClick={() => setSelected(entry)}>
-                {canEdit ? "Assign / Split" : "View"}
+                {canEdit ? t("financial.assignSplit") : t("financial.view")}
               </Button>
             </div>
           );
@@ -244,5 +246,19 @@ export function VoucherCostCenters({ voucherId }: { voucherId: number }) {
         />
       )}
     </section>
+  );
+}
+
+function CostCentersSection({ isFactory }: { isFactory: boolean }) {
+  const { t, tNode } = useModuleTranslation(financialCatalog);
+  return (
+    <div>
+      <h3 className="text-sm font-semibold flex items-center gap-2">
+        <Layers3 className="h-4 w-4" /> {t("financial.costCenters")}
+      </h3>
+      <p className="text-xs text-muted-foreground">
+        {tNode("financial.assignedEligible", { value: isFactory ? ` ${t("financial.factoryInventoryCost")}` : "" })}
+      </p>
+    </div>
   );
 }

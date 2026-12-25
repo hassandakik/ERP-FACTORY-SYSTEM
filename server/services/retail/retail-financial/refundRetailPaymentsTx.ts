@@ -16,6 +16,58 @@ import {
 } from "./validateRetailShiftTx";
 import { defined } from "@shared/defined";
 
+type RetailSaleRef = { companyId: number; saleId: number; locationId: number; userId: string };
+
+function loadSalePaymentsTx(tx: DbTransaction, sale: Pick<RetailSaleRef, "companyId" | "saleId">) {
+  return tx
+    .select()
+    .from(retailPosPayments)
+    .where(
+      and(
+        eq(retailPosPayments.companyId, sale.companyId),
+        eq(retailPosPayments.saleId, sale.saleId),
+        eq(retailPosPayments.paymentType, "payment")
+      )
+    )
+    .orderBy(asc(retailPosPayments.id));
+}
+
+/**
+ * Backward compatibility for Retail sales created before Wave 1 payments existed.
+ * Materialize the historical sale total as one cash payment without rewriting the
+ * sale or its stock history, so old receipts can still be returned/cancelled.
+ */
+async function materializeLegacyPaymentTx(tx: DbTransaction, input: RetailSaleRef, remaining: Decimal) {
+  const [sale] = await tx
+    .select({ totalAmount: retailPosSales.totalAmount })
+    .from(retailPosSales)
+    .where(and(eq(retailPosSales.companyId, input.companyId), eq(retailPosSales.id, input.saleId)))
+    .limit(1);
+  if (!sale) throw new Error("Retail sale not found");
+  const legacyTotal = calculateLegacyTotal(sale, remaining);
+  const settings = await ensureRetailAccountingSettingsTx(tx, input.companyId, input.locationId);
+  const legacyKey = `retail-legacy-payment:${input.saleId}`;
+  await tx
+    .insert(retailPosPayments)
+    .values({
+      companyId: input.companyId,
+      saleId: input.saleId,
+      locationId: input.locationId,
+      shiftId: null,
+      paymentType: "payment",
+      method: "cash",
+      amount: money(legacyTotal),
+      tenderedAmount: null,
+      changeAmount: "0",
+      reference: "Legacy Retail sale payment",
+      ledgerAccountId: settings.cashLedgerAccountId,
+      bankAccountId: null,
+      idempotencyKey: legacyKey,
+      createdBy: input.userId,
+    })
+    .onConflictDoNothing();
+}
+
 export async function refundRetailPaymentsTx(
   tx: DbTransaction,
   input: {
@@ -48,61 +100,11 @@ export async function refundRetailPaymentsTx(
       .limit(1);
     if (!sale?.customerId) throw new Error("Select a customer before issuing customer-account credit");
   }
-  let payments = await tx
-    .select()
-    .from(retailPosPayments)
-    .where(
-      and(
-        eq(retailPosPayments.companyId, input.companyId),
-        eq(retailPosPayments.saleId, input.saleId),
-        eq(retailPosPayments.paymentType, "payment")
-      )
-    )
-    .orderBy(asc(retailPosPayments.id));
+  let payments = await loadSalePaymentsTx(tx, input);
 
-  // Backward compatibility for Retail sales created before Wave 1 payments existed.
-  // Materialize the historical sale total as one cash payment without rewriting the
-  // sale or its stock history, so old receipts can still be returned/cancelled.
   if (!payments.length) {
-    const [sale] = await tx
-      .select({ totalAmount: retailPosSales.totalAmount })
-      .from(retailPosSales)
-      .where(and(eq(retailPosSales.companyId, input.companyId), eq(retailPosSales.id, input.saleId)))
-      .limit(1);
-    if (!sale) throw new Error("Retail sale not found");
-    const legacyTotal = calculateLegacyTotal(sale, remaining);
-    const settings = await ensureRetailAccountingSettingsTx(tx, input.companyId, input.locationId);
-    const legacyKey = `retail-legacy-payment:${input.saleId}`;
-    await tx
-      .insert(retailPosPayments)
-      .values({
-        companyId: input.companyId,
-        saleId: input.saleId,
-        locationId: input.locationId,
-        shiftId: null,
-        paymentType: "payment",
-        method: "cash",
-        amount: money(legacyTotal),
-        tenderedAmount: null,
-        changeAmount: "0",
-        reference: "Legacy Retail sale payment",
-        ledgerAccountId: settings.cashLedgerAccountId,
-        bankAccountId: null,
-        idempotencyKey: legacyKey,
-        createdBy: input.userId,
-      })
-      .onConflictDoNothing();
-    payments = await tx
-      .select()
-      .from(retailPosPayments)
-      .where(
-        and(
-          eq(retailPosPayments.companyId, input.companyId),
-          eq(retailPosPayments.saleId, input.saleId),
-          eq(retailPosPayments.paymentType, "payment")
-        )
-      )
-      .orderBy(asc(retailPosPayments.id));
+    await materializeLegacyPaymentTx(tx, input, remaining);
+    payments = await loadSalePaymentsTx(tx, input);
   }
 
   // Reverse unpaid receivables before returning any real cash/bank tender.

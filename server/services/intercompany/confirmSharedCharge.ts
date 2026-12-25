@@ -8,7 +8,7 @@ import {
   intercompanySharedChargePoAllocations,
   intercompanyTrades,
 } from "@shared/schema";
-import { db } from "../../db";
+import { db, type DbTransaction } from "../../db";
 import { MoneyDecimal } from "../../lib/money";
 import {
   applyCostDeltasTx,
@@ -31,6 +31,32 @@ import {
   validateAllocations,
   type ConfirmSharedChargeInput,
 } from "./previewSharedChargeAllocation";
+
+async function rejectDuplicateInvoiceTx(tx: DbTransaction, sourceCompanyId: number, invoiceKey: string) {
+  const [same] = await tx
+    .select()
+    .from(intercompanySharedChargeInvoices)
+    .where(
+      and(
+        eq(intercompanySharedChargeInvoices.sourceCompanyId, sourceCompanyId),
+        eq(intercompanySharedChargeInvoices.externalInvoiceKey, invoiceKey)
+      )
+    );
+  if (same) rejectEdit("That external shared invoice has already been entered", "IC_CHARGE_DUPLICATE");
+}
+
+async function loadUnreceivedTradesTx(tx: DbTransaction, allocations: { tradeId: number; expectedVersion: number }[]) {
+  const data = [];
+  for (const entry of allocations) {
+    const snap = await loadTradeTx(tx, entry.tradeId);
+    requireUnreceived(snap);
+    if (snap.trade.version !== entry.expectedVersion) {
+      rejectEdit("The container price changed; refresh the invoice allocation", "IC_CHARGE_STALE_VERSION");
+    }
+    data.push(snap);
+  }
+  return data;
+}
 
 export async function confirmSharedCharge(input: ConfirmSharedChargeInput, identity: EditIdentity) {
   const face = assertInvoiceInput(input);
@@ -64,25 +90,8 @@ export async function confirmSharedCharge(input: ConfirmSharedChargeInput, ident
       db.transaction(async (tx) => {
         await lockSource(tx, input.sourceCompanyId);
         await assertSharedFreightCreditorTx(tx, input.sourceCompanyId, input.chargeType, input.creditorAccountId);
-        const [same] = await tx
-          .select()
-          .from(intercompanySharedChargeInvoices)
-          .where(
-            and(
-              eq(intercompanySharedChargeInvoices.sourceCompanyId, input.sourceCompanyId),
-              eq(intercompanySharedChargeInvoices.externalInvoiceKey, input.invoiceKey)
-            )
-          );
-        if (same) rejectEdit("That external shared invoice has already been entered", "IC_CHARGE_DUPLICATE");
-        const data = [];
-        for (const entry of input.allocations) {
-          const snap = await loadTradeTx(tx, entry.tradeId);
-          requireUnreceived(snap);
-          if (snap.trade.version !== entry.expectedVersion) {
-            rejectEdit("The container price changed; refresh the invoice allocation", "IC_CHARGE_STALE_VERSION");
-          }
-          data.push(snap);
-        }
+        await rejectDuplicateInvoiceTx(tx, input.sourceCompanyId, input.invoiceKey);
+        const data = await loadUnreceivedTradesTx(tx, input.allocations);
         const [invoice] = await tx
           .insert(intercompanySharedChargeInvoices)
           .values({

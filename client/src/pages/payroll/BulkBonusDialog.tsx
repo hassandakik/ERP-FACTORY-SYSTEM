@@ -11,6 +11,8 @@ import type { BulkBonusController } from "./useBulkBonus";
 import type { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { BulkBonusAutoCalculator } from "./BulkBonusAutoCalculator";
 import { BulkBonusReviewStep } from "./BulkBonusReviewStep";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 export function BulkBonusDialog({
   bonus,
@@ -22,6 +24,7 @@ export function BulkBonusDialog({
   bonus: BulkBonusController;
   formatAmount: ReturnType<typeof useCurrencyContext>["formatAmount"];
 } & Pick<BulkDialogsProps, "locations" | "allCompanyLocations" | "employeeStaff">) {
+  const { t } = useModuleTranslation(payrollCatalog);
   const {
     bulkBonusDialogOpen,
     setBulkBonusStep,
@@ -51,11 +54,9 @@ export function BulkBonusDialog({
         data-testid="dialog-bulk-bonus"
       >
         <DialogHeader>
-          <DialogTitle>Bulk Bonus Deposit</DialogTitle>
+          <DialogTitle>{t("payroll.bulkBonusDeposit")}</DialogTitle>
           <DialogDescription>
-            {bulkBonusStep === "edit"
-              ? "Enter bonus amounts for each employee. Leave blank or zero to skip."
-              : "Review the bonuses below before confirming."}
+            {bulkBonusStep === "edit" ? t("payroll.enterBonusAmounts") : t("payroll.reviewBonusesBelow")}
           </DialogDescription>
         </DialogHeader>
 
@@ -63,15 +64,15 @@ export function BulkBonusDialog({
           <div className="space-y-4 flex-1 overflow-hidden flex flex-col">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <LabelledInput
-                label="Bonus Date"
+                label={t("payroll.bonusDate")}
                 type="date"
                 value={bulkBonusDate}
                 onChange={(e) => setBulkBonusDate(e.target.value)}
                 data-testid="input-bulk-bonus-date"
               />
               <LabelledInput
-                label="Notes (optional)"
-                placeholder="e.g., Q4 2025 performance bonus"
+                label={t("payroll.notesOptionalLabel")}
+                placeholder={t("payroll.eGQ42025")}
                 value={bulkBonusNotes}
                 onChange={(e) => setBulkBonusNotes(e.target.value)}
                 data-testid="input-bulk-bonus-notes"
@@ -87,12 +88,7 @@ export function BulkBonusDialog({
             <div className="border rounded-md flex-1 overflow-hidden">
               <div className="max-h-[400px] overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
                 <Table mobileLayout="cards">
-                  <TableHeader className="sticky top-0 bg-background">
-                    <TableRow>
-                      <TableHead>Employee</TableHead>
-                      <TableHead className="text-end w-40">Bonus Amount</TableHead>
-                    </TableRow>
-                  </TableHeader>
+                  <EmployeeLabelTableHeader />
                   <TableBody>
                     {employeeStaff.map((emp) => {
                       const isPending = !!pendingBonuses[emp.id];
@@ -106,7 +102,7 @@ export function BulkBonusDialog({
                               </span>
                               {isPending && (
                                 <Badge variant="secondary" className="text-xs">
-                                  Calculated
+                                  {t("payroll.calculated")}
                                 </Badge>
                               )}
                             </div>
@@ -128,7 +124,10 @@ export function BulkBonusDialog({
                               className="text-end font-mono w-32 ms-auto"
                               value={bulkBonusAmounts[emp.id] || ""}
                               onChange={(e) => setBulkBonusAmounts((prev) => ({ ...prev, [emp.id]: e.target.value }))}
-                              aria-label={`Bonus amount for ${emp.firstName} ${emp.lastName}`}
+                              aria-label={t("payroll.bonusAmountFor", {
+                                firstName: String(emp.firstName),
+                                lastName: String(emp.lastName),
+                              })}
                               data-testid={`input-bonus-${emp.id}`}
                             />
                           </TableCell>
@@ -142,12 +141,13 @@ export function BulkBonusDialog({
 
             <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t">
               <div className="text-sm">
-                <span className="text-muted-foreground">Total: </span>
+                <span className="text-muted-foreground">{t("payroll.total")} </span>
                 <span className="font-semibold font-mono">
                   {formatAmount(Object.values(bulkBonusAmounts).reduce((sum, amt) => sum + (parseFloat(amt) || 0), 0))}
                 </span>
                 <span className="text-muted-foreground ms-2">
-                  ({Object.values(bulkBonusAmounts).filter((amt) => parseFloat(amt) > 0).length} employees)
+                  ({Object.values(bulkBonusAmounts).filter((amt) => parseFloat(amt) > 0).length}{" "}
+                  {t("payroll.employees")}
                 </span>
               </div>
               <div className="flex gap-2">
@@ -156,14 +156,14 @@ export function BulkBonusDialog({
                   onClick={() => setBulkBonusDialogOpen(false)}
                   data-testid="button-cancel-bulk-bonus"
                 >
-                  Cancel
+                  {t("payroll.cancel")}
                 </Button>
                 <Button
                   onClick={() => setBulkBonusStep("preview")}
                   disabled={Object.values(bulkBonusAmounts).filter((amt) => parseFloat(amt) > 0).length === 0}
                   data-testid="button-preview-bulk-bonus"
                 >
-                  Preview <ChevronRight className="h-4 w-4 ms-1 rtl:-scale-x-100" />
+                  {t("payroll.preview")} <ChevronRight className="h-4 w-4 ms-1 rtl:-scale-x-100" />
                 </Button>
               </div>
             </div>
@@ -173,5 +173,17 @@ export function BulkBonusDialog({
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function EmployeeLabelTableHeader() {
+  const { t } = useModuleTranslation(payrollCatalog);
+  return (
+    <TableHeader className="sticky top-0 bg-background">
+      <TableRow>
+        <TableHead>{t("payroll.employeeLabel")}</TableHead>
+        <TableHead className="text-end w-40">{t("payroll.bonusAmount")}</TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

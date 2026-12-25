@@ -44,6 +44,37 @@ export interface PosSaleUpdateTransactionResult {
   }>;
 }
 
+function checkEditedKwachaPrices(items: unknown[], lockedVoucher: typeof vouchers.$inferSelect) {
+  // Edited Kwacha lines are re-priced in USD by the client at the voucher's
+  // LOCKED rate; every original Kwacha price supplied must agree with it.
+  const editedLines = posZmwEditUsdRows(items as PosEditSaleItemInput[]);
+  if (
+    editedLines.some(
+      (line) =>
+        line.originalCurrencyRate !== undefined &&
+        line.originalCurrencyRate !== null &&
+        line.originalCurrencyRate !== ""
+    )
+  ) {
+    try {
+      assertZmwImportPrices(editedLines, {
+        currency: "ZMW",
+        exchangeRate: lockedVoucher.exchangeRate ? String(lockedVoucher.exchangeRate) : null,
+      });
+    } catch (error) {
+      if (error instanceof PosZmwRateError) {
+        return {
+          done: true as const,
+          value: {
+            error: { status: error.statusCode, body: { code: error.code, message: error.message } },
+          } satisfies Awaited<Promise<PosSaleUpdateTransactionResult>>,
+        };
+      }
+      throw error;
+    }
+  }
+}
+
 export async function preparePosSaleUpdate(
   params: UpdatePosSaleParams,
   spContext: SpEditAccountingContext,
@@ -133,34 +164,7 @@ export async function preparePosSaleUpdate(
           } satisfies Awaited<Promise<PosSaleUpdateTransactionResult>>,
         };
       }
-      // Edited Kwacha lines are re-priced in USD by the client at the voucher's
-      // LOCKED rate; every original Kwacha price supplied must agree with it.
-      const editedLines = posZmwEditUsdRows(items as PosEditSaleItemInput[]);
-      if (
-        editedLines.some(
-          (line) =>
-            line.originalCurrencyRate !== undefined &&
-            line.originalCurrencyRate !== null &&
-            line.originalCurrencyRate !== ""
-        )
-      ) {
-        try {
-          assertZmwImportPrices(editedLines, {
-            currency: "ZMW",
-            exchangeRate: lockedVoucher.exchangeRate ? String(lockedVoucher.exchangeRate) : null,
-          });
-        } catch (error) {
-          if (error instanceof PosZmwRateError) {
-            return {
-              done: true as const,
-              value: {
-                error: { status: error.statusCode, body: { code: error.code, message: error.message } },
-              } satisfies Awaited<Promise<PosSaleUpdateTransactionResult>>,
-            };
-          }
-          throw error;
-        }
-      }
+      return checkEditedKwachaPrices(items, lockedVoucher);
     };
     const resolveRequestedCurrencyResult = resolveRequestedCurrency();
     if (resolveRequestedCurrencyResult !== undefined) return resolveRequestedCurrencyResult;

@@ -6,6 +6,8 @@ import { API } from "@/lib/api/endpoints";
 
 import { sumLinkedAmounts } from "@shared/linkedPurchaseOrderAmounts";
 import { useContainerDetailMutations, saleFormSchema } from "./useContainerDetailMutations";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { containersCatalog } from "@/i18n/catalog/containers";
 
 /** Row returned by the container price-import preview endpoint. */
 export interface ContainerPriceImportPreviewRow {
@@ -69,6 +71,7 @@ function containerSalePayload(
 }
 
 export function useContainerDetailModel({ id: idProp, forceErp }: { id?: string; forceErp?: boolean }) {
+  const { t } = useModuleTranslation(containersCatalog);
   const mutations = useContainerDetailMutations(idProp, forceErp);
   const {
     d,
@@ -90,16 +93,13 @@ export function useContainerDetailModel({ id: idProp, forceErp }: { id?: string;
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [`/api/containers/${d.containerId}`] });
       void queryClient.invalidateQueries({ queryKey: ["/api/containers/active", d.selectedCompany?.id] });
-      d.toast({
-        title: "Offload Reversed",
-        description: "Container status restored to IN_TRANSIT",
-      });
+      d.toast({ title: t("containers.offloadReversed"), description: t("containers.containerStatus") });
     },
     onError: (error: ClientErrorLike) => {
       if (error?._handledGlobally) return;
       d.toast({
-        title: "Reverse Failed",
-        description: error.message || "Failed to reverse offload",
+        title: t("containers.reverseFailed"),
+        description: error.message || t("containers.failedReverseOffload"),
         variant: "destructive",
       });
     },
@@ -120,18 +120,15 @@ export function useContainerDetailModel({ id: idProp, forceErp }: { id?: string;
       void queryClient.invalidateQueries({ queryKey: [`/api/containers/${d.containerId}`] });
       void queryClient.invalidateQueries({ queryKey: ["/api/containers/active", d.selectedCompany?.id] });
       void queryClient.invalidateQueries({ queryKey: ["/api/containers/sold", d.selectedCompany?.id] });
-      d.toast({
-        title: "Container Sold",
-        description: "Container sale has been recorded successfully",
-      });
+      d.toast({ title: t("containers.containerSold"), description: t("containers.containerSale") });
       d.setShowSellDialog(false);
       form.reset();
     },
     onError: (error: ClientErrorLike) => {
       if (error?._handledGlobally) return;
       d.toast({
-        title: "Sale Failed",
-        description: error.message || "Failed to record container sale",
+        title: t("containers.saleFailed"),
+        description: error.message || t("containers.failedRecord"),
         variant: "destructive",
       });
     },

@@ -11,10 +11,11 @@ import { useCreateBaleProductDialogState, type CreateBaleProductDialogProps } fr
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
+import { productNamesCatalog } from "@/i18n/catalog/product-names";
 
 export function CreateBaleProductDialog({ open, onOpenChange, adminAuth }: CreateBaleProductDialogProps) {
+  const { t: mt } = useModuleTranslation(productNamesCatalog);
   const { t } = useModuleTranslation(stockItemsCatalog);
-
   const { colors, canCreateProduct, categories, sources, form, createMutation } = useCreateBaleProductDialogState({
     onOpenChange,
     adminAuth,
@@ -67,7 +68,7 @@ export function CreateBaleProductDialog({ open, onOpenChange, adminAuth }: Creat
                   <FormItem>
                     <FormLabel>{t("stock.bale.productNameEnglish")}</FormLabel>
                     <FormControl>
-                      <Input {...field} placeholder="Men Bag Cream 20kg" data-testid="input-name" />
+                      <Input {...field} placeholder={mt("product-names.menBagCream20kg")} data-testid="input-name" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -183,7 +184,7 @@ export function CreateBaleProductDialog({ open, onOpenChange, adminAuth }: Creat
               </Button>
               {canCreateProduct && (
                 <Button type="submit" disabled={createMutation.isPending} data-testid="button-submit">
-                  {createMutation.isPending ? "Creating..." : "Create Product"}
+                  {createMutation.isPending ? mt("product-names.creating") : mt("product-names.createProduct")}
                 </Button>
               )}
             </div>
@@ -204,7 +205,6 @@ function LabelDesignColorField({
   colors: CreateBaleProductDialogState["colors"];
 }) {
   const { t } = useModuleTranslation(stockItemsCatalog);
-
   return (
     <FormField
       control={control}

@@ -13,8 +13,11 @@ import {
   costCenterMonthColumns,
   costCenterRuleScope,
 } from "./costCenterReportColumns";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { financialCatalog } from "@/i18n/catalog/financial";
 
 function CentersTable({ summary }: { summary: Summary }) {
+  const { t } = useModuleTranslation(financialCatalog);
   const rules = useToolbarColumnRules(
     summary.centers,
     costCenterCenterColumns,
@@ -37,7 +40,7 @@ function CentersTable({ summary }: { summary: Summary }) {
                   {x.code} — {x.name}
                 </span>
                 <span className="text-xs text-muted-foreground block">{x.companyName}</span>
-                {!x.active && <Badge variant="secondary">Archived</Badge>}
+                {!x.active && <Badge variant="secondary">{t("financial.archivedLabel")}</Badge>}
               </>
             ),
           },

@@ -14,13 +14,76 @@ import { validateItemsBasic, calculateGrandTotal, validateInventoryAvailability 
 import { getOrCreateSalesRevenueAccount, fetchSupplierPartnerAccountingContext } from "./postSaleAccounting";
 import { POS_CLIENT_SALE_ID_MAX_LENGTH } from "./posSaleIdempotency";
 import { baleMirrorMovementRefusal } from "../accounting/perpetualInventory/cutoverRefusal";
-import { PosZmwRateError, resolveLockedZmwPosCurrency, checkedPosNativeSaleAmounts } from "./posZmwRatePolicy";
+import {
+  type LockedPosCurrency,
+  PosZmwRateError,
+  resolveLockedZmwPosCurrency,
+  checkedPosNativeSaleAmounts,
+} from "./posZmwRatePolicy";
 import { isPhase9LanPrimary } from "../../edge/posOutbox";
 import { phase9PosSaleRefusal } from "./posSaleOfflinePolicy";
 import { offlineEnteredRate, err } from "./createSaleServiceHelpers";
-import type { CreatePosSaleParams } from "./posSaleTypes";
+import type { CreatePosSaleParams, HandlerErrorResult } from "./posSaleTypes";
 
 type ValidateInventoryAvailabilityResult = Awaited<ReturnType<typeof validateInventoryAvailability>>;
+
+type LockedSaleAmounts = {
+  lockedPosCurrency: LockedPosCurrency;
+  nativeZmwTotal: string | undefined;
+  /** The USD total of the Kwacha amounts when the sale has them, else the sum of the lines. */
+  grandTotal: number;
+};
+
+/**
+ * Lock the company's effective-dated rate before creating any accounting or
+ * inventory rows. The client must recalculate USD line prices when a
+ * backdated ZMW sale's approved rate differs from the current rate.
+ */
+async function lockSaleAmounts(
+  { currentCompanyId, lockedCurrency, body: { items, currency, exchangeRate } }: CreatePosSaleParams,
+  {
+    voucherDate,
+    isSpCompany,
+    lanCapture,
+    grandTotal,
+  }: { voucherDate: string; isSpCompany: boolean; lanCapture: boolean; grandTotal: number }
+): Promise<LockedSaleAmounts | { error: HandlerErrorResult }> {
+  try {
+    const enteredRate = lanCapture ? offlineEnteredRate(currency, exchangeRate) : null;
+    const lockedPosCurrency =
+      lockedCurrency ??
+      enteredRate ??
+      (await resolveLockedZmwPosCurrency(currentCompanyId, voucherDate, currency, exchangeRate));
+    const amounts = checkedPosNativeSaleAmounts(items, lockedPosCurrency, isSpCompany || lanCapture);
+    return { lockedPosCurrency, nativeZmwTotal: amounts?.nativeTotal, grandTotal: amounts?.usdTotal ?? grandTotal };
+  } catch (error) {
+    if (error instanceof PosZmwRateError) {
+      return { error: { status: error.statusCode, body: { code: error.code, message: error.message } } };
+    }
+    throw error;
+  }
+}
+
+async function openShiftOfUser(
+  effectiveShiftId: number | null,
+  currentCompanyId: number,
+  locationId: string | number | null | undefined,
+  userId: string
+) {
+  if (effectiveShiftId) {
+    const shift = await storage.getShiftById(effectiveShiftId);
+    if (
+      !shift ||
+      shift.companyId !== currentCompanyId ||
+      shift.locationId !== locationId ||
+      shift.status !== "open" ||
+      shift.userId !== userId
+    ) {
+      effectiveShiftId = null;
+    }
+  }
+  return effectiveShiftId;
+}
 
 export async function preparePosSale({
   params,
@@ -120,18 +183,7 @@ export async function preparePosSale({
 
   let effectiveShiftId: number | null = shiftId || null;
   const checkShift = async () => {
-    if (effectiveShiftId) {
-      const shift = await storage.getShiftById(effectiveShiftId);
-      if (
-        !shift ||
-        shift.companyId !== currentCompanyId ||
-        shift.locationId !== locationId ||
-        shift.status !== "open" ||
-        shift.userId !== userId
-      ) {
-        effectiveShiftId = null;
-      }
-    }
+    effectiveShiftId = await openShiftOfUser(effectiveShiftId, currentCompanyId, locationId, userId);
     if (!accountId) {
       return {
         value: {
@@ -159,8 +211,6 @@ export async function preparePosSale({
 
   const grandTotalResult = calculateGrandTotal(items);
   if ("error" in grandTotalResult) return { done: true as const, value: err(grandTotalResult.error) };
-  let { grandTotal } = grandTotalResult;
-  let nativeZmwTotal: string | undefined;
   const salesAccountResult = await getOrCreateSalesRevenueAccount(currentCompanyId);
   if ("error" in salesAccountResult) return { done: true as const, value: err(salesAccountResult.error) };
   const { salesAccount } = salesAccountResult;
@@ -176,50 +226,14 @@ export async function preparePosSale({
   const { location } = locationResult;
 
   const voucherDate = providedVoucherDate || voucherDateFallback;
-  // Lock the company's effective-dated rate before creating any accounting or
-  // inventory rows. The client must recalculate USD line prices when a
-  // backdated ZMW sale's approved rate differs from the current rate.
-  let lockedPosCurrency: { currency: string; exchangeRate: string | null };
-  const validateRate = async () => {
-    try {
-      const enteredRate = lanCapture ? offlineEnteredRate(currency, exchangeRate) : null;
-      lockedPosCurrency =
-        params.lockedCurrency ??
-        enteredRate ??
-        (await resolveLockedZmwPosCurrency(currentCompanyId, voucherDate, currency, exchangeRate));
-    } catch (error) {
-      if (error instanceof PosZmwRateError) {
-        return {
-          value: {
-            done: true as const,
-            value: err({ status: error.statusCode, body: { code: error.code, message: error.message } }),
-          },
-        };
-      }
-      throw error;
-    }
-
-    try {
-      const amounts = checkedPosNativeSaleAmounts(items, lockedPosCurrency, isSpCompany || lanCapture);
-      if (amounts) {
-        nativeZmwTotal = amounts.nativeTotal;
-        grandTotal = amounts.usdTotal;
-      }
-    } catch (error) {
-      if (error instanceof PosZmwRateError) {
-        return {
-          value: {
-            done: true as const,
-            value: err({ status: error.statusCode, body: { code: error.code, message: error.message } }),
-          },
-        };
-      }
-      throw error;
-    }
-    return null;
-  };
-  const validateRateResult = await validateRate();
-  if (validateRateResult) return validateRateResult.value;
+  const lockedAmounts = await lockSaleAmounts(params, {
+    voucherDate,
+    isSpCompany,
+    lanCapture,
+    grandTotal: grandTotalResult.grandTotal,
+  });
+  if ("error" in lockedAmounts) return { done: true as const, value: err(lockedAmounts.error) };
+  const { lockedPosCurrency, nativeZmwTotal, grandTotal } = lockedAmounts;
 
   const handleStockConflict = async () => {
     const stockExistsError = await validateStockItemsExist(currentCompanyId, items);

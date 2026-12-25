@@ -1,12 +1,23 @@
 [
   {
-    "version": "3.45.16",
+    "version": "3.46.1",
     "date": "2026-12-25",
     "changes": [
       "A container with an item whose order lines net below zero can be offloaded, suspended, restored and undone.",
       "Monthly stock reports count consumption as stock out however it was entered, and leave out draft notes and suspended offloads.",
       "The stock merge history loads, repeated voucher requests are recognised after a minute, and a daybook edit that fails leaves no entry behind.",
       "A duplicate shipping row, alias or profit split gets a clear message, and a draft stock line cannot be changed to another company's item."
+    ]
+  },
+  {
+    "version": "3.46.0",
+    "date": "2026-12-25",
+    "changes": [
+      "Many more screens now appear in Arabic and French, including accounts, daybook, containers, purchasing, stock, payroll and the dashboard.",
+      "We corrected many wrong or confusing Arabic and French words, especially in accounting, stock and payroll.",
+      "Remove and Delete now use different words in Arabic and French, so it is clear when something is deleted for good.",
+      "Some factory and settings screens are still partly in English and will follow.",
+      "Payroll, voucher, container, import, point-of-sale and reporting code on the server is organised into smaller, named parts. Figures, permissions and messages stay the same."
     ]
   },
   {

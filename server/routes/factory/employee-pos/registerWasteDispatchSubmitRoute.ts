@@ -32,6 +32,23 @@ const submitWasteDispatchInput = {
   }),
 } satisfies RequestSchemas;
 
+async function nextWasteDispatchNumber(companyId: number) {
+  const [lastDispatch] = await db
+    .select({ dispatchNumber: factoryBaleWasteDispatches.dispatchNumber })
+    .from(factoryBaleWasteDispatches)
+    .where(eq(factoryBaleWasteDispatches.companyId, companyId))
+    .orderBy(desc(factoryBaleWasteDispatches.id))
+    .limit(1);
+
+  let nextNum = 1;
+  if (lastDispatch?.dispatchNumber) {
+    const parts = lastDispatch.dispatchNumber.split("-");
+    const last = parseInt(parts[parts.length - 1] || "0", 10);
+    if (!isNaN(last)) nextNum = last + 1;
+  }
+  return `WD-${String(nextNum).padStart(4, "0")}`;
+}
+
 export function registerWasteDispatchSubmitRoute(app: Express) {
   app.post(
     "/api/factory/waste-dispatch/submit",
@@ -55,20 +72,7 @@ export function registerWasteDispatchSubmitRoute(app: Express) {
         // null and every waste dispatch was recorded with no creator.
         const userId = req.session.userId ?? null;
 
-        const [lastDispatch] = await db
-          .select({ dispatchNumber: factoryBaleWasteDispatches.dispatchNumber })
-          .from(factoryBaleWasteDispatches)
-          .where(eq(factoryBaleWasteDispatches.companyId, companyId))
-          .orderBy(desc(factoryBaleWasteDispatches.id))
-          .limit(1);
-
-        let nextNum = 1;
-        if (lastDispatch?.dispatchNumber) {
-          const parts = lastDispatch.dispatchNumber.split("-");
-          const last = parseInt(parts[parts.length - 1] || "0", 10);
-          if (!isNaN(last)) nextNum = last + 1;
-        }
-        const dispatchNumber = `WD-${String(nextNum).padStart(4, "0")}`;
+        const dispatchNumber = await nextWasteDispatchNumber(companyId);
 
         const result = await db.transaction(async (tx) => {
           const balesToDispose = await tx

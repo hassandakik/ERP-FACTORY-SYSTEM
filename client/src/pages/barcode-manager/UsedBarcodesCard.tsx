@@ -6,6 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { Check } from "lucide-react";
 import { StockReportColumnControls } from "../stock-ledger/stockReportColumnMenus";
 import type { useBarcodeManagerState } from "./useBarcodeManagerState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { barcodeManagerCatalog, BarcodeManagerMessage } from "@/i18n/catalog/barcode-manager";
 
 type BarcodeManagerState = ReturnType<typeof useBarcodeManagerState>;
 type UsedBarcode = BarcodeManagerState["visibleUsedBarcodes"][number];
@@ -27,7 +29,7 @@ function usedBarcodeColumns(
       cell: () => (
         <Badge variant="default">
           <Check className="h-3 w-3 me-1" />
-          In Inventory
+          <BarcodeManagerMessage k="barcode-manager.inventory" />
         </Badge>
       ),
     },
@@ -49,10 +51,13 @@ export function UsedBarcodesCard({
   BarcodeManagerState,
   "usedBarcodes" | "usedMenus" | "visibleUsedBarcodes" | "showMoreUsed" | "formatDisplayDate"
 >) {
+  const { t, tNode } = useModuleTranslation(barcodeManagerCatalog);
   return (
     <Card className="p-4 md:p-6">
-      <h2 className="text-lg font-semibold mb-4">Used Barcodes ({usedBarcodes.length})</h2>
-      <p className="text-sm text-muted-foreground mb-4">These barcodes have been scanned and added to inventory</p>
+      <h2 className="text-lg font-semibold mb-4">
+        {tNode("barcode-manager.usedBarcodes", { count: usedBarcodes.length })}
+      </h2>
+      <p className="text-sm text-muted-foreground mb-4">{t("barcode-manager.theseBarcodesScanned")}</p>
       <StockReportColumnControls menus={usedMenus} note="" />
       <DataTable
         columns={usedBarcodeColumns(usedMenus, formatDisplayDate)}
@@ -63,10 +68,13 @@ export function UsedBarcodesCard({
       {usedMenus.filteredRows.length > visibleUsedBarcodes.length && (
         <div className="flex flex-wrap items-center gap-3 mt-4">
           <p className="text-sm text-muted-foreground">
-            Showing {visibleUsedBarcodes.length} of {usedMenus.filteredRows.length} matching used barcodes
+            {tNode("barcode-manager.showingMatchingUsed", {
+              count: visibleUsedBarcodes.length,
+              count2: usedMenus.filteredRows.length,
+            })}
           </p>
           <Button type="button" variant="outline" size="sm" onClick={showMoreUsed}>
-            Show more
+            {t("barcode-manager.showMore")}
           </Button>
         </div>
       )}

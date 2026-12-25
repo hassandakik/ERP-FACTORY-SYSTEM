@@ -10,6 +10,8 @@ import { canGoBackToPreviousErpLocation } from "@/lib/erp-navigation-history";
 import { useLocation } from "wouter";
 import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
 import { translateApplicationText } from "@/i18n/applicationTranslations";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog } from "@/i18n/catalog/shell";
 
 /** Phones show every action up to this count; above it, only the primary action and a More toggle. */
 const PHONE_VISIBLE_ACTION_LIMIT = 3;
@@ -79,6 +81,7 @@ export function PageHeader({
   showCursorNavButtons = true,
   children,
 }: PageHeaderProps) {
+  const { t } = useModuleTranslation(shellCatalog);
   const { config } = useCursorNav();
   const [location] = useLocation();
   const headerRef = useRef<HTMLElement>(null);
@@ -135,10 +138,10 @@ export function PageHeader({
           className="gap-1 text-muted-foreground hover:text-foreground"
           data-testid={backButtonTestId}
           data-page-back-owner="shared"
-          aria-label="Back"
+          aria-label={t("shell.back")}
         >
           <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
-          <span className="hidden sm:inline">Back</span>
+          <span className="hidden sm:inline">{t("shell.back")}</span>
         </Button>
       )}
 
@@ -149,7 +152,7 @@ export function PageHeader({
             size="icon"
             onClick={config.onUp}
             disabled={!config.canNavigateUp}
-            aria-label="Previous record"
+            aria-label={t("shell.previousRecord")}
             data-testid="button-cursor-up"
           >
             <ChevronUp className="h-4 w-4" aria-hidden="true" />
@@ -159,7 +162,7 @@ export function PageHeader({
             size="icon"
             onClick={config.onDown}
             disabled={!config.canNavigateDown}
-            aria-label="Next record"
+            aria-label={t("shell.nextRecord")}
             data-testid="button-cursor-down"
           >
             <ChevronDown className="h-4 w-4" aria-hidden="true" />
@@ -185,14 +188,7 @@ export function PageHeader({
           {subtitle}
         </p>
       )}
-      {meta && (
-        <div
-          className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-5 text-muted-foreground sm:text-sm"
-          data-testid="text-page-meta"
-        >
-          {meta}
-        </div>
-      )}
+      {meta && <PageMetaSection meta={meta} />}
     </>
   );
 
@@ -217,7 +213,7 @@ export function PageHeader({
             "-ms-2 flex items-center gap-1 sm:col-span-2 sm:col-start-1 sm:row-start-1 sm:flex-wrap",
             inlineNav ? "col-start-1 row-start-1" : "col-span-2 row-start-1 flex-wrap"
           )}
-          aria-label="Page navigation"
+          aria-label={t("shell.pageNavigation")}
         >
           {navContent}
         </nav>
@@ -234,7 +230,7 @@ export function PageHeader({
       {hasActions && (
         <div
           role="group"
-          aria-label="Page actions"
+          aria-label={t("shell.pageActions")}
           className={cn(
             "col-span-2 flex min-w-0 flex-wrap items-center gap-2 sm:col-span-1 sm:col-start-2 sm:justify-end sm:self-end",
             titleRow,
@@ -248,6 +244,17 @@ export function PageHeader({
         </div>
       )}
     </header>
+  );
+}
+
+function PageMetaSection({ meta }: { meta: PageHeaderProps["meta"] }) {
+  return (
+    <div
+      className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-5 text-muted-foreground sm:text-sm"
+      data-testid="text-page-meta"
+    >
+      {meta}
+    </div>
   );
 }
 

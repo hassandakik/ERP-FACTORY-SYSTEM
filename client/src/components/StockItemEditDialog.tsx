@@ -18,8 +18,11 @@ import { Trash2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { LoadingState } from "@/components/ui/page-state";
 import { useStockItemEditDialogState, type StockItemEditDialogProps } from "./useStockItemEditDialogState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
 
 export function StockItemEditDialog({ open, onOpenChange, stockItemId }: StockItemEditDialogProps) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
   const {
     setShowDeleteDialog,
     showDeleteDialog,
@@ -61,25 +64,25 @@ export function StockItemEditDialog({ open, onOpenChange, stockItemId }: StockIt
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle data-testid="text-dialog-title">Edit Stock Item</DialogTitle>
+            <DialogTitle data-testid="text-dialog-title">{t("stock-items.editStockItem")}</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4 py-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="code">Code *</Label>
+                <Label htmlFor="code">{t("stock-items.code")}</Label>
                 <Input id="code" value={code} onChange={(e) => setCode(e.target.value)} data-testid="input-code" />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="name">Name *</Label>
+                <Label htmlFor="name">{t("stock-items.name")}</Label>
                 <Input id="name" value={name} onChange={(e) => setName(e.target.value)} data-testid="input-name" />
               </div>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="barcode">Barcode</Label>
+                <Label htmlFor="barcode">{t("stock-items.barcode")}</Label>
                 <Input
                   id="barcode"
                   value={barcode}
@@ -89,23 +92,21 @@ export function StockItemEditDialog({ open, onOpenChange, stockItemId }: StockIt
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="uom">Unit of Measure *</Label>
+                <Label htmlFor="uom">{t("stock-items.unitMeasure")}</Label>
                 <Input id="uom" value={uom} onChange={(e) => setUom(e.target.value)} data-testid="input-uom" />
               </div>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="stockGroup">Stock Group *</Label>
-                {!stockGroupId && (
-                  <p className="text-xs text-destructive">This item must be assigned to a Stock Group before saving.</p>
-                )}
+                <Label htmlFor="stockGroup">{t("stock-items.stockGroup")}</Label>
+                {!stockGroupId && <p className="text-xs text-destructive">{t("stock-items.itemMustAssigned")}</p>}
                 <Select
                   value={stockGroupId?.toString() || ""}
                   onValueChange={(value) => setStockGroupId(parseInt(value))}
                 >
                   <SelectTrigger id="stockGroup" data-testid="select-stock-group">
-                    <SelectValue placeholder="Select stock group (required)" />
+                    <SelectValue placeholder={t("stock-items.selectStockGroup")} />
                   </SelectTrigger>
                   <SelectContent>
                     {stockGroups.map((group) => (
@@ -118,7 +119,7 @@ export function StockItemEditDialog({ open, onOpenChange, stockItemId }: StockIt
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="sellingPrice">Selling Price</Label>
+                <Label htmlFor="sellingPrice">{t("stock-items.sellingPrice")}</Label>
                 <NumericInput
                   id="sellingPrice"
                   step="0.01"
@@ -131,7 +132,7 @@ export function StockItemEditDialog({ open, onOpenChange, stockItemId }: StockIt
 
             <div className="flex items-center gap-2">
               <Switch id="active" checked={active} onCheckedChange={setActive} data-testid="switch-active" />
-              <Label htmlFor="active">Active</Label>
+              <Label htmlFor="active">{t("stock-items.active")}</Label>
             </div>
           </div>
 
@@ -143,13 +144,13 @@ export function StockItemEditDialog({ open, onOpenChange, stockItemId }: StockIt
               data-testid="button-delete"
             >
               <Trash2 className="h-4 w-4" />
-              Delete
+              {t("stock-items.delete")}
             </Button>
             <Button variant="outline" onClick={() => onOpenChange(false)} data-testid="button-cancel">
-              Cancel
+              {t("stock-items.cancel")}
             </Button>
             <Button onClick={handleSave} disabled={updateMutation.isPending} data-testid="button-save">
-              {updateMutation.isPending ? "Saving…" : "Save"}
+              {updateMutation.isPending ? t("stock-items.saving") : t("stock-items.save")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -158,9 +159,9 @@ export function StockItemEditDialog({ open, onOpenChange, stockItemId }: StockIt
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Stock Item</AlertDialogTitle>
+            <AlertDialogTitle>{t("stock-items.deleteStockItem")}</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete this stock item? This action cannot be undone.
+              {t("stock-items.sureWantDeleteStock")}
               {stockItem && (
                 <div className="mt-2 p-2 bg-muted rounded-sm text-sm">
                   <strong>{stockItem.code}</strong> - {stockItem.name}
@@ -169,14 +170,14 @@ export function StockItemEditDialog({ open, onOpenChange, stockItemId }: StockIt
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel data-testid="button-delete-cancel">Cancel</AlertDialogCancel>
+            <AlertDialogCancel data-testid="button-delete-cancel">{t("stock-items.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
               disabled={deleteMutation.isPending}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               data-testid="button-delete-confirm"
             >
-              {deleteMutation.isPending ? "Deleting..." : "Delete"}
+              {deleteMutation.isPending ? t("stock-items.deleting") : t("stock-items.delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

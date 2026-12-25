@@ -2,6 +2,8 @@ import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ClosedPayrollCorrection } from "./ClosedPayrollCorrection";
 import type { LedgerAccount, PayrollRun } from "./types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 type PaidPayrollRunActionsProps = {
   run: PayrollRun;
@@ -17,6 +19,7 @@ export function PaidPayrollRunActions({
   cashAccounts,
   setUndoRunId,
 }: PaidPayrollRunActionsProps) {
+  const { t } = useModuleTranslation(payrollCatalog);
   const correction = run.managementCorrection;
   return (
     <>
@@ -29,7 +32,7 @@ export function PaidPayrollRunActions({
           variant="ghost"
           onClick={() => setUndoRunId(run.id)}
           className="text-destructive"
-          title="Undo payroll — reverses ledger entries and advance deductions"
+          title={t("payroll.undoPayrollReverses")}
           data-testid={`button-undo-run-${run.id}`}
         >
           <RotateCcw className="h-4 w-4" />

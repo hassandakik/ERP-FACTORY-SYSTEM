@@ -4,6 +4,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import puppeteer from "puppeteer";
 
+import { watchPageLoads } from "./lib/browser-page-hang.mjs";
 import { awaitAuthenticatedShell, signInWithOneRetry, watchSignInResponses } from "./lib/browser-smoke-signin.mjs";
 
 const BASE_URL = (process.env.ERP_SMOKE_BASE_URL || "http://127.0.0.1:5000").replace(/\/$/, "");
@@ -293,6 +294,7 @@ try {
     await page.setViewport(viewport);
     const pageErrors = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
+    const describeHang = watchPageLoads(page, BASE_URL);
     // Name the step a timeout happened in: "Waiting failed" alone does not say
     // whether sign-in, the company switch or which route stalled.
     let step = "sign-in";
@@ -319,6 +321,7 @@ try {
       }
     } catch (error) {
       report.failures.push(`${viewport.name} (${step}): ${error instanceof Error ? error.message : String(error)}`);
+      console.error(`${viewport.name} (${step}) hang snapshot: ${JSON.stringify(await describeHang())}`);
       await page
         .screenshot({ path: path.join(OUTPUT_DIR, `${viewport.name}-failure.png`), fullPage: true })
         .catch(() => undefined);

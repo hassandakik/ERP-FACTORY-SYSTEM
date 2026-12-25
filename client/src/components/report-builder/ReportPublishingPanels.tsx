@@ -2,6 +2,8 @@ import { ReportPreviewPanel, type ReportPreviewAdapter } from "./ReportPreviewPa
 import { ReportSchedulePanel, type ReportScheduleAdapter } from "./ReportSchedulePanel";
 import { ReportDeliveryPanel, type ReportDeliveryUiAdapter } from "./ReportDeliveryPanel";
 import { ReportHistoryPanel, type ReportHistoryAdapter } from "./ReportHistoryPanel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
 
 /** Saved-version state shared by preview, history, delivery and schedule panels. */
 export interface SavedVersionState {
@@ -21,9 +23,10 @@ interface PreviewProps extends SavedVersionState {
 }
 /** Preview is only offered for a saved draft version. */
 export function DraftPreviewSection(props: PreviewProps) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const { previewAdapter, dirty, version, readOnly, published, latestVersionId, canPublish, onPublished } = props;
   if (!previewAdapter) return null;
-  if (dirty) return <p className="text-sm text-muted-foreground">Save the draft before previewing it.</p>;
+  if (dirty) return <p className="text-sm text-muted-foreground">{t("report-builder.saveDraftBefore")}</p>;
   return (
     <ReportPreviewPanel
       key={version}

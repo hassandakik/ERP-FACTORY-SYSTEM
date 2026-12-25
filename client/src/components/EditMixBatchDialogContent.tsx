@@ -7,8 +7,14 @@ import { Badge } from "@/components/ui/badge";
 import { useEditMixBatchDialogState } from "./useEditMixBatchDialogState";
 import { ViewUsd } from "@/components/ViewUsd";
 import { EditMixBatchSourceRateCell } from "./EditMixBatchSourceRateCell";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { mixbatchesCatalog, MixbatchesMessage } from "@/i18n/catalog/mixbatches";
 
-const ACTIONS_HEADING = <span className="sr-only">Actions</span>;
+const ACTIONS_HEADING = (
+  <span className="sr-only">
+    <MixbatchesMessage k="mixbatches.actions" />
+  </span>
+);
 
 const WEIGHT_FIELD = { step: "0.001", min: "0.001", "aria-label": "Weight (kg)" } as const;
 
@@ -26,16 +32,17 @@ export function EditMixBatchDialogContent({
   | "originalSupplierRates"
   | "selectedSources"
 >) {
+  const { t } = useModuleTranslation(mixbatchesCatalog);
   return (
     <div className="border rounded-md">
       <Table mobileLayout="cards">
         <TableHeader>
           <TableRow>
-            <TableHead>Type</TableHead>
-            <TableHead>Source</TableHead>
-            <TableHead className="text-end">Weight (kg)</TableHead>
-            <TableHead className="text-end">Current cost / kg</TableHead>
-            <TableHead className="text-end">Estimated cost</TableHead>
+            <TableHead>{t("mixbatches.type")}</TableHead>
+            <TableHead>{t("mixbatches.source")}</TableHead>
+            <TableHead className="text-end">{t("mixbatches.weightKg")}</TableHead>
+            <TableHead className="text-end">{t("mixbatches.currentCostKg")}</TableHead>
+            <TableHead className="text-end">{t("mixbatches.estimatedCost")}</TableHead>
             <TableHead className="w-12">{ACTIONS_HEADING}</TableHead>
           </TableRow>
         </TableHeader>
@@ -44,7 +51,7 @@ export function EditMixBatchDialogContent({
             <TableRow key={`${sel.type}-${sel.sourceId}`}>
               <TableCell>
                 <Badge variant={sel.type === "batch" ? "secondary" : "outline"}>
-                  {sel.type === "batch" ? "Batch" : "Supplier"}
+                  {sel.type === "batch" ? t("mixbatches.batch") : t("mixbatches.supplier")}
                 </Badge>
               </TableCell>
               <TableCell className="font-medium">{sel.label}</TableCell>
@@ -68,7 +75,7 @@ export function EditMixBatchDialogContent({
               </TableCell>
               <TableCell>
                 <Button
-                  aria-label="Remove"
+                  aria-label={t("mixbatches.remove")}
                   type="button"
                   variant="ghost"
                   size="icon"

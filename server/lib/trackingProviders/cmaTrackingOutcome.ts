@@ -1,3 +1,4 @@
+import { carrierTrackingSuccess, carrierTrackingUpdate } from "./carrierTrackingOutcome";
 import type { CarrierTrackResult } from "./types";
 
 export type CmaTrackingProvider = "cma_cgm_api" | "cma_public" | "17track";
@@ -44,28 +45,9 @@ export function cmaTrackingUpdate(
   now: Date,
   detectedCarrier: string | null
 ): Record<string, unknown> {
-  return {
-    trackingLastCheckedAt: now,
-    trackingLastStatus: result.latestStatus,
-    trackingLastEventDate: result.latestEventDate,
-    trackingLastDescription: result.latestDescription,
-    trackingError: null,
-    trackingChangedAt: now,
-    trackingProvider: provider,
-    trackingDetectedCarrier: detectedCarrier,
-  };
+  return carrierTrackingUpdate(provider, result, now, detectedCarrier);
 }
 
 export function cmaTrackingSuccess(result: CarrierTrackResult, now: Date) {
-  return {
-    done: true as const,
-    value: {
-      success: true,
-      lastStatus: result.latestStatus,
-      lastLocation: result.latestLocation,
-      lastDescription: result.latestDescription,
-      lastCheckedAt: now,
-      error: null,
-    },
-  };
+  return carrierTrackingSuccess(result, now);
 }

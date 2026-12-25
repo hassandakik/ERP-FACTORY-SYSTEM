@@ -11,6 +11,8 @@ import {
   useDaybookLinkedVoucherIds,
 } from "./useDaybookIntercompany";
 import { useDaybookRows } from "./useDaybookRows";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { daybookCatalog } from "@/i18n/catalog/daybook";
 
 export function useDaybookModel({ user }: { user: { user?: DaybookUser | null }["user"] }) {
   const daybookRows = useDaybookRows(user);
@@ -173,6 +175,7 @@ export type DaybookModel = ReturnType<typeof useDaybookModel>;
 
 type DaybookRowsModel = ReturnType<typeof useDaybookRows>;
 function useDaybookExports(f: DaybookRowsModel["f"], loadAllVouchers: DaybookRowsModel["loadAllVouchers"]) {
+  const { t } = useModuleTranslation(daybookCatalog);
   const projection = useUsdReportProjection();
   const handleExportToExcel = async () => {
     await exportDaybookSummary(await loadAllVouchers(), {
@@ -187,7 +190,10 @@ function useDaybookExports(f: DaybookRowsModel["f"], loadAllVouchers: DaybookRow
       formatDisplayDate: f.formatDisplayDate,
       projection,
     });
-    f.toast({ title: "Export complete", description: `${detailRows.length} detail rows exported.` });
+    f.toast({
+      title: t("daybook.exportComplete"),
+      description: t("daybook.detailRowsExported", { count: String(detailRows.length) }),
+    });
   };
 
   const runDaybookExport = async (exportAction: () => Promise<void>) => {
@@ -197,8 +203,8 @@ function useDaybookExports(f: DaybookRowsModel["f"], loadAllVouchers: DaybookRow
       await exportAction();
     } catch (error) {
       f.toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Unable to export the Daybook.",
+        title: t("daybook.exportFailed"),
+        description: error instanceof Error ? error.message : t("daybook.unableExportDaybook"),
         variant: "destructive",
       });
     } finally {

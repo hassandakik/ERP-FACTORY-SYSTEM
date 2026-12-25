@@ -1,7 +1,7 @@
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import { getClientDate } from "../../../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
-import { db } from "../../../../db";
+import { db, type DbTransaction } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { recalculateOrderTotals } from "../../helpers/_helpers";
 import { customerOrderCharges, customerOrders, customers, vouchers } from "@shared/schema";
@@ -39,6 +39,34 @@ async function existingCustomerLedgerAccountId(customerId: number): Promise<numb
 }
 
 const editActor = (req: Request) => ({ userId: req.session.userId, username: req.session.username });
+
+/** Charges saved before the voucher link are found by their PRE- number or their invoice number. */
+async function findUnlinkedChargeVouchersTx(
+  tx: DbTransaction,
+  {
+    invoiceNumber,
+    orderId,
+    chargeId,
+    companyId,
+  }: { invoiceNumber: string | null; orderId: number; chargeId: number; companyId: number }
+) {
+  // Legacy fallback: PRE-voucher pattern + invoice-number pattern
+  const legacyPatterns: string[] = [preChargeVoucherNumber(orderId, chargeId)];
+  if (invoiceNumber) legacyPatterns.push(`CHARGE-${invoiceNumber}-${chargeId}-%`);
+  const legacyMatches = await tx
+    .select({ id: vouchers.id, voucherNumber: vouchers.voucherNumber })
+    .from(vouchers)
+    .where(
+      and(
+        eq(vouchers.companyId, companyId),
+        isNull(vouchers.deletedAt),
+        sql`(${vouchers.voucherNumber} = ${legacyPatterns[0]}${
+          legacyPatterns.length > 1 ? sql` OR ${vouchers.voucherNumber} LIKE ${legacyPatterns[1]}` : sql``
+        })`
+      )
+    );
+  return legacyMatches.map((v) => v.id);
+}
 
 export function registerOrderChargesRoutes(app: Express) {
   registerOrderChargeCreateRoutes(app);
@@ -190,22 +218,12 @@ export function registerOrderChargesRoutes(app: Express) {
           if (linkedVoucherId) {
             chargeVoucherIdsToDelete.push(linkedVoucherId);
           } else {
-            // Legacy fallback: PRE-voucher pattern + invoice-number pattern
-            const legacyPatterns: string[] = [preChargeVoucherNumber(orderId, chargeId)];
-            if (order.invoiceNumber) legacyPatterns.push(`CHARGE-${order.invoiceNumber}-${chargeId}-%`);
-            const legacyMatches = await tx
-              .select({ id: vouchers.id, voucherNumber: vouchers.voucherNumber })
-              .from(vouchers)
-              .where(
-                and(
-                  eq(vouchers.companyId, companyId),
-                  isNull(vouchers.deletedAt),
-                  sql`(${vouchers.voucherNumber} = ${legacyPatterns[0]}${
-                    legacyPatterns.length > 1 ? sql` OR ${vouchers.voucherNumber} LIKE ${legacyPatterns[1]}` : sql``
-                  })`
-                )
-              );
-            chargeVoucherIdsToDelete = legacyMatches.map((v) => v.id);
+            chargeVoucherIdsToDelete = await findUnlinkedChargeVouchersTx(tx, {
+              invoiceNumber: order.invoiceNumber,
+              orderId,
+              chargeId,
+              companyId,
+            });
           }
 
           if (chargeVoucherIdsToDelete.length > 0) {

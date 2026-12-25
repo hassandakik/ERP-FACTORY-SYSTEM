@@ -71,8 +71,7 @@ async function readEffective(companyId: number, weekStart: string): Promise<Week
   return row ? { ...row, id: Number(row.id) } : null;
 }
 
-/** Phase 12 ONLY: no weekly bonus calculations, approvals, vouchers or payroll claims. */
-export function registerProductionTargetBonusWeeklyMethodRoutes(app: Express): void {
+function registerWeeklyMethodReadRoute(app: Express) {
   app.get(
     "/api/factory/production-target-bonuses/weekly-method",
     requireAuth,
@@ -110,6 +109,11 @@ export function registerProductionTargetBonusWeeklyMethodRoutes(app: Express): v
       }
     }
   );
+}
+
+/** Phase 12 ONLY: no weekly bonus calculations, approvals, vouchers or payroll claims. */
+export function registerProductionTargetBonusWeeklyMethodRoutes(app: Express): void {
+  registerWeeklyMethodReadRoute(app);
 
   app.post(
     "/api/factory/production-target-bonuses/weekly-method",

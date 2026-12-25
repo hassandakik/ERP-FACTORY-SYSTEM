@@ -8,6 +8,8 @@ import { Check, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Location } from "@shared/schema";
 import type { LedgerAccountOption } from "./offloadDialogTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { offloadCatalog } from "@/i18n/catalog/offload";
 
 export interface AccountComboboxProps {
   value: string;
@@ -53,6 +55,7 @@ export function LocationCombobox({
   placeholder = "Select location",
   testId,
 }: LocationComboboxProps) {
+  const { t } = useModuleTranslation(offloadCatalog);
   const [open, setOpen] = useState(false);
   const selectedLocation = locations.find((location) => location.id.toString() === value);
   const trigger = { role: "combobox", "aria-expanded": open, "aria-label": "Destination Location" };
@@ -67,9 +70,9 @@ export function LocationCombobox({
       </PopoverTrigger>
       <PopoverContent className="w-full p-0" align="start">
         <Command>
-          <CommandInput placeholder="Search locations..." />
+          <CommandInput placeholder={t("offload.searchLocations")} />
           <CommandList>
-            <CommandEmpty>No location found.</CommandEmpty>
+            <CommandEmpty>{t("offload.noLocationFound")}</CommandEmpty>
             <CommandGroup>
               {locations.map((location) => (
                 <CommandItem

@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import ERPRunPayroll from "@/components/ERPRunPayroll";
 import { isPayrollSection, type PayrollSection } from "./payrollTabs";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 export function PayrollTabs({
   selectedTab,
@@ -16,14 +18,15 @@ export function PayrollTabs({
   workersTab: ReactNode;
   advancesTab: ReactNode;
 }) {
+  const { t } = useModuleTranslation(payrollCatalog);
   return (
     <Tabs value={selectedTab} onValueChange={(value) => isPayrollSection(value) && setSelectedTab(value)}>
       {/* Phones scroll the tab row instead of squeezing four labels into equal columns. */}
-      <TabsList aria-label="Payroll sections">
-        <TabsTrigger value="employees">Employees</TabsTrigger>
-        <TabsTrigger value="workers">Workers</TabsTrigger>
-        <TabsTrigger value="advances">Advances + Deductions</TabsTrigger>
-        <TabsTrigger value="run-payroll">Run Payroll</TabsTrigger>
+      <TabsList aria-label={t("payroll.payrollSections")}>
+        <TabsTrigger value="employees">{t("payroll.employeesText")}</TabsTrigger>
+        <TabsTrigger value="workers">{t("payroll.workers")}</TabsTrigger>
+        <TabsTrigger value="advances">{t("payroll.advancesDeductions")}</TabsTrigger>
+        <TabsTrigger value="run-payroll">{t("payroll.runPayroll")}</TabsTrigger>
       </TabsList>
 
       <TabsContent value="employees">{employeesTab}</TabsContent>

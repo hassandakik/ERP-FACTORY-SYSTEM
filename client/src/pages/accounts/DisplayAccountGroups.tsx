@@ -8,6 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { EmptyState, LoadingState } from "@/components/ui/page-state";
 import { moveNode, type AccountDisplayNode } from "./DisplayAccountGroupsHelpers";
 import { useDisplayAccountGroupsState } from "./useDisplayAccountGroupsState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 export type { AccountDisplayNode, AccountDisplayLayout } from "./DisplayAccountGroupsHelpers";
 
 // Phones: the name and its #id take the first line; the group picker and arrows wrap below
@@ -16,6 +18,7 @@ const ROW_NAME_CLASSES = "text-sm min-w-0 flex-1 break-words max-sm:basis-[calc(
 const GROUP_PICKER_CLASSES = "w-40 h-8 text-xs max-sm:w-auto max-sm:flex-1";
 
 export default function DisplayAccountGroups() {
+  const { t, tNode } = useModuleTranslation(accountsCatalog);
   const {
     selectedCompany,
     canEditLayout,
@@ -56,12 +59,12 @@ export default function DisplayAccountGroups() {
     const account = item.type === "ledger" ? accountMap.get(item.key) : undefined;
     const isGroup = item.type === "group";
     const displayName = isGroup ? groupName(item) : account?.name || item.key;
-    const matchesGroupSearchDisplayName = () => !isGroup &&
+    const matchesGroupSearchDisplayName = () =>
+      !isGroup &&
       search &&
       !displayName.toLowerCase().includes(search.toLowerCase()) &&
       !account?.code?.toLowerCase().includes(search.toLowerCase());
-    if (matchesGroupSearchDisplayName())
-      return null;
+    if (matchesGroupSearchDisplayName()) return null;
     return (
       <div
         key={item.key}
@@ -89,17 +92,19 @@ export default function DisplayAccountGroups() {
         {account && <span className="shrink-0 text-xs text-muted-foreground">#{account.id}</span>}
         {isGroup ? (
           <>
-            <span className="text-xs text-muted-foreground">{groupItems(item.key).length} accounts</span>
+            <span className="text-xs text-muted-foreground">
+              {tNode("accounts.accounts", { count: groupItems(item.key).length })}
+            </span>
             {canEditLayout && (
               <Button size="sm" variant="outline" onClick={() => renameGroup(item.key)}>
-                Rename
+                {t("accounts.rename")}
               </Button>
             )}
             {canEditLayout && (
               <Button
                 size="icon"
                 variant="ghost"
-                aria-label={`Remove ${displayName} group`}
+                aria-label={t("accounts.removeGroup", { displayName: String(displayName) })}
                 onClick={() => deleteGroup(item.key)}
               >
                 <Trash2 className="h-4 w-4" />
@@ -112,11 +117,14 @@ export default function DisplayAccountGroups() {
             disabled={!canEditLayout}
             onValueChange={(v) => mutate(moveNode(nodes, item.key, v === "ungrouped" ? null : v))}
           >
-            <SelectTrigger className={GROUP_PICKER_CLASSES} aria-label={`Group for ${displayName}`}>
+            <SelectTrigger
+              className={GROUP_PICKER_CLASSES}
+              aria-label={t("accounts.group", { displayName: String(displayName) })}
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="ungrouped">Ungrouped</SelectItem>
+              <SelectItem value="ungrouped">{t("accounts.ungrouped")}</SelectItem>
               {groups.map((g) => (
                 <SelectItem key={g.key} value={g.key}>
                   {g.name}
@@ -130,7 +138,7 @@ export default function DisplayAccountGroups() {
             <Button
               size="icon"
               variant="ghost"
-              aria-label={`Move ${displayName} up`}
+              aria-label={t("accounts.moveUp", { displayName: String(displayName) })}
               onClick={() => reorderOne(item.key, -1)}
             >
               <ArrowUp className="h-4 w-4" />
@@ -138,7 +146,7 @@ export default function DisplayAccountGroups() {
             <Button
               size="icon"
               variant="ghost"
-              aria-label={`Move ${displayName} down`}
+              aria-label={t("accounts.moveDown", { displayName: String(displayName) })}
               onClick={() => reorderOne(item.key, 1)}
             >
               <ArrowDown className="h-4 w-4" />
@@ -152,35 +160,21 @@ export default function DisplayAccountGroups() {
   return (
     <div data-testid="account-display-groups-root" className="p-4 md:p-6 space-y-4 min-w-0 w-full">
       <div>
-        <h2 className="text-lg font-semibold">Display-only Account Groups</h2>
-        <p className="text-sm text-muted-foreground">
-          Drag groups/accounts into order or use the arrows. Use the dropdown to move an account under a group. These
-          are headings only: no ledger accounts, vouchers, or balances are created or changed.
-        </p>
+        <h2 className="text-lg font-semibold">{t("accounts.displayOnlyAccount")}</h2>
+        <p className="text-sm text-muted-foreground">{t("accounts.dragGroupsAccounts")}</p>
       </div>
       {layoutError ? (
         <p role="alert" className="text-sm text-destructive">
           {(layoutError as Error).message}
         </p>
       ) : loadingLayout || loadingAccounts ? (
-        <LoadingState title="Loading layout…" />
+        <LoadingState title={t("accounts.loadingLayout")} />
       ) : (
         <>
           <div className="flex flex-wrap gap-2">
             {canEditLayout && (
               <>
-                <ErpField id="new-display-group" label="New display group" className="min-w-40 flex-1 max-w-sm">
-                  {(control) => (
-                    <Input
-                      {...control}
-                      value={newName}
-                      onChange={(e) => setNewName(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && createGroup()}
-                      placeholder="Group name (e.g. KAZEMBE)"
-                      maxLength={120}
-                    />
-                  )}
-                </ErpField>
+                <NewDisplayGroupSection newName={newName} setNewName={setNewName} createGroup={createGroup} />
               </>
             )}
             <Button
@@ -195,7 +189,7 @@ export default function DisplayAccountGroups() {
                 });
               }}
             >
-              <RefreshCw className="h-4 w-4 me-1" /> Refresh Layout
+              <RefreshCw className="h-4 w-4 me-1" /> {t("accounts.refreshLayout")}
             </Button>
             {canEditLayout && (
               <>
@@ -205,7 +199,7 @@ export default function DisplayAccountGroups() {
                   onClick={createGroup}
                   disabled={!newName.trim()}
                 >
-                  <Plus className="h-4 w-4 me-1" /> New display group
+                  <Plus className="h-4 w-4 me-1" /> {t("accounts.newDisplayGroup")}
                 </Button>
                 <ErpPendingButton
                   onClick={() => save.mutate()}
@@ -215,7 +209,7 @@ export default function DisplayAccountGroups() {
                   className="ms-auto"
                 >
                   <Save className="h-4 w-4 me-1" />
-                  Save for all users
+                  {t("accounts.saveAllUsers")}
                 </ErpPendingButton>
               </>
             )}
@@ -223,7 +217,7 @@ export default function DisplayAccountGroups() {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Find an account in this layout…"
+            placeholder={t("accounts.findAccountLayout")}
             className="max-w-lg"
           />
           <div className="rounded-lg border overflow-hidden">
@@ -233,22 +227,20 @@ export default function DisplayAccountGroups() {
                 {item.type === "group" && groupItems(item.key).map((child) => renderRow(child, 1))}
               </div>
             ))}
-            {nodes.length === 0 && <EmptyState title="No ledger accounts yet." className="rounded-none border-0" />}
+            {nodes.length === 0 && (
+              <EmptyState title={t("accounts.noLedgerAccountsYet")} className="rounded-none border-0" />
+            )}
           </div>
-          {dirty && (
-            <p className="text-sm text-warning-soft-foreground">
-              You have unsaved changes. Click Save for all users to publish the order.
-            </p>
-          )}
+          {dirty && <p className="text-sm text-warning-soft-foreground">{t("accounts.unsavedChangesClick")}</p>}
         </>
       )}
 
       <Dialog open={renameKey !== null} onOpenChange={(open) => !open && setRenameKey(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Rename display group</DialogTitle>
+            <DialogTitle>{t("accounts.renameDisplayGroup")}</DialogTitle>
           </DialogHeader>
-          <ErpField id="rename-display-group" label="Group name" required>
+          <ErpField id="rename-display-group" label={t("accounts.groupNameLabel")} required>
             {(control) => (
               <Input
                 {...control}
@@ -267,7 +259,7 @@ export default function DisplayAccountGroups() {
           </ErpField>
           <ErpFormActions layout="dialog">
             <Button type="button" variant="outline" onClick={() => setRenameKey(null)}>
-              Cancel
+              {t("accounts.cancel")}
             </Button>
             <ErpPendingButton
               type="button"
@@ -275,7 +267,7 @@ export default function DisplayAccountGroups() {
               onClick={applyRename}
               data-testid="button-confirm-rename-display-group"
             >
-              Save name
+              {t("accounts.saveName")}
             </ErpPendingButton>
           </ErpFormActions>
         </DialogContent>
@@ -284,13 +276,39 @@ export default function DisplayAccountGroups() {
       <ErpConfirmDialog
         open={removeKey !== null}
         onOpenChange={(open) => !open && setRemoveKey(null)}
-        title="Remove display group?"
-        description="Accounts will become ungrouped in the draft layout. Ledger accounts, vouchers and balances will not be deleted. Save for all users to publish the change."
+        title={t("accounts.removeDisplayGroup")}
+        description={t("accounts.accountsBecome")}
         tone="destructive"
         confirmText="Remove group"
         confirmButtonTestId="button-confirm-remove-display-group"
         onConfirm={applyDelete}
       />
     </div>
+  );
+}
+
+function NewDisplayGroupSection({
+  newName,
+  setNewName,
+  createGroup,
+}: {
+  newName: ReturnType<typeof useDisplayAccountGroupsState>["newName"];
+  setNewName: ReturnType<typeof useDisplayAccountGroupsState>["setNewName"];
+  createGroup: ReturnType<typeof useDisplayAccountGroupsState>["createGroup"];
+}) {
+  const { t } = useModuleTranslation(accountsCatalog);
+  return (
+    <ErpField id="new-display-group" label={t("accounts.newDisplayGroup")} className="min-w-40 flex-1 max-w-sm">
+      {(control) => (
+        <Input
+          {...control}
+          value={newName}
+          onChange={(e) => setNewName(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && createGroup()}
+          placeholder={t("accounts.groupNameEG")}
+          maxLength={120}
+        />
+      )}
+    </ErpField>
   );
 }

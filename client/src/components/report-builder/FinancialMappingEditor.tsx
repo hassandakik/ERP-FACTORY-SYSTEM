@@ -8,6 +8,8 @@ import {
   FinancialTotalOptions,
   PresentationSelect,
 } from "./FinancialMappingSections";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
 const defaults: FinancialConfig["columns"] = [
   { field: "label", header: "Account / group" },
   { field: "companyId", header: "Company ID" },
@@ -23,6 +25,7 @@ interface Props {
   onApply: (config: FinancialConfig) => boolean;
 }
 export function FinancialMappingEditor({ definition, section, disabled, onApply }: Props) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const initial = section?.financial;
   const [groups, setGroups] = useState<FinancialConfig["groups"]>(initial?.groups ?? []);
   const [columns, setColumns] = useState<FinancialConfig["columns"]>(initial?.columns ?? defaults);
@@ -48,11 +51,8 @@ export function FinancialMappingEditor({ definition, section, disabled, onApply 
   }
   return (
     <fieldset disabled={disabled} className="space-y-3 rounded border p-3">
-      <legend className="px-1 font-medium">Financial analysis mapping</legend>
-      <p className="text-xs text-muted-foreground">
-        Select explicit account-balance bindings. The server reconciles accounts, rejects overlap and validates any
-        selected intercompany pairs.
-      </p>
+      <legend className="px-1 font-medium">{t("report-builder.financialAnalysis")}</legend>
+      <p className="text-xs text-muted-foreground">{t("report-builder.selectExplicit")}</p>
       <FinancialGroupBuilder definition={definition} groups={groups} setGroups={setGroups} />
       <PresentationSelect value={presentation} onChange={setPresentation} />
       <FinancialColumnToggles columns={columns} setColumns={setColumns} />
@@ -71,7 +71,7 @@ export function FinancialMappingEditor({ definition, section, disabled, onApply 
         </p>
       )}
       <Button type="button" disabled={!groups.length} onClick={apply}>
-        Apply financial mapping
+        {t("report-builder.applyFinancial")}
       </Button>
     </fieldset>
   );

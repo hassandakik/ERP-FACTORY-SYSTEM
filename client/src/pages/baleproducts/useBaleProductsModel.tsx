@@ -1,3 +1,4 @@
+import { errorToast } from "@/lib/errorToast";
 import { readBaleWeight, readProductName, readItemIdentity } from "./baleProductImport";
 import { getErrorDetails } from "@shared/errorUtils";
 
@@ -5,6 +6,7 @@ import type { ImportPreviewRow } from "./types";
 import { useBaleProductsState } from "./useBaleProductsState";
 import { useBaleProductsMutations } from "./useBaleProductsMutations";
 import { downloadBaleProductTemplate } from "./downloadBaleProductTemplate";
+import { baleproductsText, baleproductsText as t } from "@/i18n/catalog/baleproducts";
 
 export function useBaleProductsModel(catalogView?: Parameters<typeof useBaleProductsState>[0]) {
   const {
@@ -121,7 +123,7 @@ export function useBaleProductsModel(catalogView?: Parameters<typeof useBaleProd
           Source: product.source ?? "",
         }));
       if (!rows.length) {
-        toast({ title: "No products to export", variant: "destructive" });
+        toast(errorToast(t("baleproducts.noProductsExport")));
         return;
       }
       const ws = XLSX.utils.json_to_sheet(rows);
@@ -129,9 +131,9 @@ export function useBaleProductsModel(catalogView?: Parameters<typeof useBaleProd
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Product Sources");
       await XLSX.writeFile(wb, "bale_product_sources.xlsx");
-      toast({ title: "Product sources exported" });
+      toast({ title: t("baleproducts.productSources") });
     } catch {
-      toast({ title: "Source export failed", variant: "destructive" });
+      toast(errorToast(t("baleproducts.sourceExportFailed")));
     }
   };
   // prettier-ignore
@@ -215,7 +217,7 @@ function useBaleProductsModelPart3({
     } catch (err) {
       setImportError(getErrorDetails(err).message || "Failed to parse Excel file");
       setImportFile(null);
-      toast({ title: "Parse Error", description: getErrorDetails(err).message, variant: "destructive" });
+      toast(errorToast(baleproductsText("baleproducts.parseError"), getErrorDetails(err).message));
     }
 
     if (fileInputRef.current) fileInputRef.current.value = "";
@@ -223,7 +225,7 @@ function useBaleProductsModelPart3({
 
   const handleConfirmImport = () => {
     if (!importFile) {
-      toast({ title: "No file", description: "Please select a file first", variant: "destructive" });
+      toast(errorToast(baleproductsText("baleproducts.noFile"), baleproductsText("baleproducts.pleaseSelectFile")));
       return;
     }
     importMutation.mutate(importFile);

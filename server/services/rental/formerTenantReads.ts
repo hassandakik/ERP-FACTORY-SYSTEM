@@ -48,6 +48,23 @@ function paymentKind(p: { notes: string | null; ledgerRowId: number | null }): s
   return p.ledgerRowId === null ? "Guarantee activity" : "Rent";
 }
 
+function rentAllocationsDiffer(
+  payments: (typeof propertyPayments.$inferSelect)[],
+  tenant: { currency: string },
+  rent: ReturnType<typeof formerRentLedger>
+) {
+  const eligible = payments.filter(
+    (p) =>
+      (p.postingStatus === "POSTED" || p.postingStatus === "HISTORICAL") &&
+      p.ledgerRowId !== null &&
+      (paymentKind(p) === "Rent" || paymentKind(p) === "Guarantee applied to rent")
+  );
+  return (
+    eligible.some((p) => p.currency !== tenant.currency) ||
+    !sumMoney(eligible.filter((p) => p.currency === tenant.currency).map((p) => p.amount)).eq(rent.totalPaid)
+  );
+}
+
 /** Uses persisted historical rows only; never creates periods or posts payment/accrual vouchers. */
 export async function loadFormerRentalStatement(
   companyId: number,
@@ -120,15 +137,7 @@ export async function loadFormerRentalStatement(
     })),
     tenant.endDate
   );
-  const eligible = payments.filter(
-    (p) =>
-      (p.postingStatus === "POSTED" || p.postingStatus === "HISTORICAL") &&
-      p.ledgerRowId !== null &&
-      (paymentKind(p) === "Rent" || paymentKind(p) === "Guarantee applied to rent")
-  );
-  const allocationMismatch =
-    eligible.some((p) => p.currency !== tenant.currency) ||
-    !sumMoney(eligible.filter((p) => p.currency === tenant.currency).map((p) => p.amount)).eq(rent.totalPaid);
+  const allocationMismatch = rentAllocationsDiffer(payments, tenant, rent);
   const guaranteeVouchers = guaranteeCandidates.filter((v) => rentalGuaranteeContractId(v.number) === contractId);
   // Only sum the recognized receipt/refund/application vouchers in a single verified currency.
   // Cash-transfer journals, deleted/optional vouchers and duplicate payment rows never enter these totals.

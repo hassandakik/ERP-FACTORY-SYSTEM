@@ -1,0 +1,16 @@
+{
+  "purchaseorderedit.discount": "الخصم",
+  "purchaseorderedit.documentCharges": "رسوم المستندات",
+  "purchaseorderedit.freight": "الشحن",
+  "purchaseorderedit.freightOtherCharges": "الشحن والرسوم الأخرى",
+  "purchaseorderedit.fumigation": "التبخير",
+  "purchaseorderedit.grandTotal": "الإجمالي الكلي:",
+  "purchaseorderedit.itemsCharges": "الأصناف ({priceSymbol}{itemsTotal}) + الرسوم ({priceSymbol}{chargesTotal})",
+  "purchaseorderedit.linkedFreightPayer": "دافع الشحن المرتبط محمي.",
+  "purchaseorderedit.otherCharges": "رسوم أخرى",
+  "purchaseorderedit.ownAccount": "حساب خاص",
+  "purchaseorderedit.parentCo": "الشركة الأم",
+  "purchaseorderedit.supplier": "حسب المورد",
+  "purchaseorderedit.supplierEffective": "حسب المورد — الدائن الفعلي.",
+  "purchaseorderedit.surcharge": "رسم إضافي"
+}

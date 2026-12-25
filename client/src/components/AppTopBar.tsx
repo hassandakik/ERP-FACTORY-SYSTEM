@@ -10,6 +10,8 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { CompanySelector } from "@/components/CompanySelector";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useApplicationDirection, useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog } from "@/i18n/catalog/shell";
 
 // Keep the optional admin presence UI out of every workspace's eager bundle.
 const GlobalActiveUsersCounter = lazy(() =>
@@ -52,6 +54,7 @@ export function AppTopBar({
   simplifyMobileNavigation = false,
   showNotifications = true,
 }: AppTopBarProps) {
+  const { t: mt } = useModuleTranslation(shellCatalog);
   const [currentLocation] = useLocation();
   const { isMobile, setOpenMobile } = useSidebar();
   const direction = useApplicationDirection();
@@ -109,7 +112,7 @@ export function AppTopBar({
           >
             <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span className="sr-only lg:hidden">{t("accessibility.openSearch")}</span>
-            <span className="hidden lg:inline">Search modules, transactions, reports...</span>
+            <span className="hidden lg:inline">{mt("shell.searchModules")}</span>
             <kbd
               aria-hidden="true"
               className="inline-flex h-4 items-center rounded-sm border border-border bg-background px-1.5 font-mono text-[11px] leading-none"
@@ -120,16 +123,7 @@ export function AppTopBar({
         )}
 
         {!simplifyMobileNavigation && showSearch && onSearchOpen && (
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onSearchOpen}
-            data-testid="button-open-palette-sm"
-            aria-label={t("accessibility.openSearch")}
-            className="h-10 w-10 shrink-0 sm:hidden"
-          >
-            <Search className="h-4 w-4" aria-hidden="true" />
-          </Button>
+          <OpenSearchButton onSearchOpen={onSearchOpen} t={t} />
         )}
 
         {hasRolePermission(user.role, "system.admin") && (
@@ -175,6 +169,27 @@ export function AppTopBar({
         </Suspense>
       </div>
     </header>
+  );
+}
+
+function OpenSearchButton({
+  onSearchOpen,
+  t,
+}: {
+  onSearchOpen: AppTopBarProps["onSearchOpen"];
+  t: ReturnType<typeof useApplicationLanguage>["t"];
+}) {
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      onClick={onSearchOpen}
+      data-testid="button-open-palette-sm"
+      aria-label={t("accessibility.openSearch")}
+      className="h-10 w-10 shrink-0 sm:hidden"
+    >
+      <Search className="h-4 w-4" aria-hidden="true" />
+    </Button>
   );
 }
 

@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from "react";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { useEffect, useState, type ReactNode } from "react";
 import { useInfiniteQuery, type QueryKey } from "@tanstack/react-query";
@@ -9,6 +10,8 @@ import { updateHeaderSelectionValues, type HeaderSelection, type HeaderValue } f
 
 import { ColumnFilterCondition, type ColumnFilterConditionProps } from "./column-filter-condition";
 import { SortControls } from "./column-sort-controls";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { panelsCatalog } from "@/i18n/catalog/panels";
 
 export type ColumnFilterOptionsPage = { values: HeaderValue[]; nextOffset: number | null };
 
@@ -79,13 +82,14 @@ function MatchControls({
   partial: boolean;
   select: (include: boolean) => void;
 }) {
+  const { t } = useModuleTranslation(panelsCatalog);
   return (
     <div className="flex flex-wrap gap-1">
       <Button type="button" variant="ghost" size="sm" disabled={disabled} onClick={() => select(true)}>
-        {partial ? "Select loaded matches" : "Select matching values"}
+        {partial ? t("panels.selectLoadedMatches") : t("panels.selectMatchingValues")}
       </Button>
       <Button type="button" variant="ghost" size="sm" disabled={disabled} onClick={() => select(false)}>
-        {partial ? "Deselect loaded matches" : "Deselect matching values"}
+        {partial ? t("panels.deselectLoaded") : t("panels.deselectMatching")}
       </Button>
     </div>
   );
@@ -104,6 +108,7 @@ export function ColumnFilterMenu({
   trigger,
   iconOnly = false,
 }: ColumnFilterMenuProps) {
+  const { t } = useModuleTranslation(panelsCatalog);
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -160,7 +165,7 @@ export function ColumnFilterMenu({
       <ColumnMenuTrigger {...{ label, trigger, iconOnly, sort, testId, active }} />
       <PopoverContent
         align="start"
-        aria-label={`${label} column filter`}
+        aria-label={t("panels.columnFilter", { label: String(label) })}
         className="w-72 max-w-[calc(100vw-1rem)] space-y-2"
       >
         <div className="flex flex-wrap items-center gap-1">
@@ -173,19 +178,12 @@ export function ColumnFilterMenu({
         </div>
         {openCondition(open, condition, setOpen)}
         <Input
-          aria-label={`Search ${label} values`}
-          placeholder="Search values…"
+          aria-label={t("panels.searchValues", { label: String(label) })}
+          placeholder={t("panels.searchValuesLabel")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <div className="flex gap-1">
-          <Button type="button" variant="ghost" size="sm" onClick={() => setDraft({ mode: "exclude", values: [] })}>
-            Select all
-          </Button>
-          <Button type="button" variant="ghost" size="sm" onClick={() => setDraft({ mode: "include", values: [] })}>
-            Deselect all
-          </Button>
-        </div>
+        <SelectAllSection setDraft={setDraft} />
         {search.trim() && (
           <MatchControls
             disabled={!canSelectMatches}
@@ -195,21 +193,21 @@ export function ColumnFilterMenu({
         )}
         <div
           className="max-h-52 overflow-auto rounded border p-1"
-          aria-label={`${label} values`}
+          aria-label={t("panels.values", { label: String(label) })}
           aria-busy={options.isPending || options.isFetchingNextPage}
         >
           {options.isPending && (
             <p role="status" className="p-2 text-sm">
-              Loading values…
+              {t("panels.loadingValues")}
             </p>
           )}
           {options.isError && (
             <Button type="button" variant="ghost" size="sm" onClick={() => void options.refetch()}>
-              Could not load values. Retry
+              {t("panels.couldNotLoadValues")}
             </Button>
           )}
           {!options.isPending && !options.isError && values.length === 0 && (
-            <p className="p-2 text-sm">No values found</p>
+            <p className="p-2 text-sm">{t("panels.noValuesFound")}</p>
           )}
           {values.map((value) => (
             <label
@@ -222,7 +220,7 @@ export function ColumnFilterMenu({
                 checked={isChecked(draft, value)}
                 onChange={() => toggle(value)}
               />
-              <span className="min-w-0">{value ?? "(Blanks)"}</span>
+              <span className="min-w-0">{value ?? t("panels.blanks")}</span>
             </label>
           ))}
           {options.hasNextPage && (
@@ -233,7 +231,7 @@ export function ColumnFilterMenu({
               onClick={() => void options.fetchNextPage()}
               disabled={options.isFetchingNextPage}
             >
-              {options.isFetchingNextPage ? "Loading…" : "Load more values"}
+              {options.isFetchingNextPage ? t("panels.loading") : t("panels.loadMoreValues")}
             </Button>
           )}
         </div>
@@ -251,11 +249,25 @@ export function ColumnFilterMenu({
             size="sm"
             onClick={() => commit(onApply(draft.mode === "exclude" && !draft.values.length ? undefined : draft))}
           >
-            Apply
+            {t("panels.apply")}
           </Button>
         </div>
       </PopoverContent>
     </Popover>
+  );
+}
+
+function SelectAllSection({ setDraft }: { setDraft: Dispatch<SetStateAction<HeaderSelection>> }) {
+  const { t } = useModuleTranslation(panelsCatalog);
+  return (
+    <div className="flex gap-1">
+      <Button type="button" variant="ghost" size="sm" onClick={() => setDraft({ mode: "exclude", values: [] })}>
+        {t("panels.selectAll")}
+      </Button>
+      <Button type="button" variant="ghost" size="sm" onClick={() => setDraft({ mode: "include", values: [] })}>
+        {t("panels.deselectAll")}
+      </Button>
+    </div>
   );
 }
 

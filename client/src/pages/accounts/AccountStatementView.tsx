@@ -14,8 +14,11 @@ import { AccountStatementDesktopKpis } from "./AccountStatementDesktopKpis";
 import { PropertiesFreightHistoryPanel } from "./PropertiesFreightHistoryPanel";
 import { CentralizedSupplierHistoryPanel } from "../suppliers/CentralizedSupplierHistoryPanel";
 import { MobileStatementSummary } from "./MobileStatementSummary";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 export function AccountStatementView(props: AccountStatementViewProps) {
+  const { t, tNode } = useModuleTranslation(accountsCatalog);
   const model = useAccountStatementViewState(props);
 
   if (model.isFactorySupplierAccount) {
@@ -38,7 +41,7 @@ export function AccountStatementView(props: AccountStatementViewProps) {
         hideBalances={model.hideBalances}
       />
     ) : model.transactionsLoading ? (
-      <LoadingState title="Loading account transactions…" />
+      <LoadingState title={t("accounts.loadingAccount")} />
     ) : model.transactionError ? null : (
       <>
         <div className="print:hidden">
@@ -161,7 +164,7 @@ export function AccountStatementView(props: AccountStatementViewProps) {
       {/* Error state */}
       {!model.isEurTab && model.transactionError && !model.transactionsLoading && (
         <ErrorState
-          title="Failed to load this account period"
+          title={t("accounts.failedLoadAccount")}
           description={model.transactionError}
           actionLabel="Retry"
           onAction={props.onRetryTransactions}
@@ -171,18 +174,14 @@ export function AccountStatementView(props: AccountStatementViewProps) {
 
       {model.showCustomerDestination && model.destinationFilter !== "all" && (
         <p className="text-xs text-muted-foreground" data-testid="customer-destination-filter-status">
-          Showing {model.filteredCount} of {model.vouchersWithBalance.length} transactions. Destination filter only
-          changes visible rows; running and closing balances remain for the entire account.
+          {tNode("accounts.showingTransactions", {
+            filteredCount: model.filteredCount,
+            count: model.vouchersWithBalance.length,
+          })}
         </p>
       )}
 
-      {!model.isEurTab && (
-        <div className="flex flex-wrap gap-1 md:hidden" data-testid="account-statement-mobile-column-filters">
-          {model.columnHeaders.render("date", "mobile")}
-          {model.columnHeaders.render("particulars", "mobile")}
-          {model.columnHeaders.render("type", "mobile")}
-        </div>
-      )}
+      {!model.isEurTab && <StatementMobileColumnFiltersSection model={model} />}
 
       {/* Stats row */}
       <StatementTotals model={model} />
@@ -203,6 +202,16 @@ export function AccountStatementView(props: AccountStatementViewProps) {
       {/* Transactions are never blended across native EUR and historical USD. */}
       {renderAccountTransactionRows()}
       <StatementCards model={model} />
+    </div>
+  );
+}
+
+function StatementMobileColumnFiltersSection({ model }: { model: ReturnType<typeof useAccountStatementViewState> }) {
+  return (
+    <div className="flex flex-wrap gap-1 md:hidden" data-testid="account-statement-mobile-column-filters">
+      {model.columnHeaders.render("date", "mobile")}
+      {model.columnHeaders.render("particulars", "mobile")}
+      {model.columnHeaders.render("type", "mobile")}
     </div>
   );
 }

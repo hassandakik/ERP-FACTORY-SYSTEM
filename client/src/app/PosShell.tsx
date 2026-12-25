@@ -29,6 +29,8 @@ import "@/styles/palette/shell.css";
 import "@/styles/erp-unified-theme.css";
 import "@/styles/palette/pos.css";
 import "@/styles/pos-shell.css";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog } from "@/i18n/catalog/shell";
 
 // Phones lay full-height pages out as one scrolling column (the containers card list), so the
 // workspace scrolls there; the desktop canvases manage their own panes.
@@ -94,6 +96,7 @@ export function PosShell({
   handleLogout,
   leaveConfirmDialog,
 }: PosShellProps) {
+  const { t: mt } = useModuleTranslation(shellCatalog);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [currentLocation] = useLocation();
   const { settingQuery: christmasSetting, updatePersonalPreference } = useChristmasMode();
@@ -114,23 +117,23 @@ export function PosShell({
 
   const christmasSwitch =
     christmasSetting.data?.available === true ? (
-      <label
-        className="pos-christmas-switch flex items-center gap-2"
-        title="Your personal Christmas Mode preference — controlled by the Developer master setting"
-      >
+      <label className="pos-christmas-switch flex items-center gap-2" title={mt("shell.personalChristmas")}>
         <TreePine className="h-4 w-4" aria-hidden="true" />
-        <span className="hidden xl:inline">Christmas Mode</span>
+        <span className="hidden xl:inline">{mt("shell.christmasMode")}</span>
         <Switch
-          aria-label="Show Christmas Mode on my account"
+          aria-label={mt("shell.showChristmasModeMy")}
           data-testid="switch-pos-christmas-mode"
           checked={christmasSetting.data.preferenceEnabled === true}
           disabled={updatePersonalPreference.isPending}
           onCheckedChange={(enabled) =>
             updatePersonalPreference.mutate(enabled, {
-              onSuccess: () => toast({ title: enabled ? "Christmas Mode preference on" : "Christmas Mode turned off" }),
+              onSuccess: () =>
+                toast({
+                  title: enabled ? mt("shell.christmasModePreference") : mt("shell.christmasModeTurned"),
+                }),
               onError: (error) =>
                 toast({
-                  title: "Could not change Christmas Mode",
+                  title: mt("shell.couldNotChange"),
                   description: error.message,
                   variant: "destructive",
                 }),
@@ -162,7 +165,7 @@ export function PosShell({
                   size="icon"
                   className="h-9 w-9 shrink-0 rounded-lg border border-sidebar-border/60"
                   onClick={handleGoBack}
-                  aria-label="Go back"
+                  aria-label={mt("shell.goBack")}
                   data-testid="button-pos-back"
                 >
                   <ArrowLeft data-directional-icon="true" className="h-4 w-4" aria-hidden="true" />
@@ -197,23 +200,7 @@ export function PosShell({
                     </span>
                     <span className="block truncate text-xs text-muted-foreground">{selectedCompany?.name}</span>
                   </span>
-                  {currentLocation === "/pos-containers" && (
-                    <button
-                      type="button"
-                      className="pos-top-search flex shrink-0 items-center justify-center gap-2 lg:min-w-0 lg:shrink lg:justify-start"
-                      onClick={() =>
-                        document.querySelector<HTMLInputElement>('[data-testid="input-pos-container-search"]')?.focus()
-                      }
-                      aria-label="Focus container search"
-                      data-testid="button-pos-focus-container-search"
-                    >
-                      <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span className="hidden min-w-0 flex-1 truncate text-start lg:block">
-                        Search containers, suppliers, trucks...
-                      </span>
-                      <kbd className="pos-top-search-key hidden lg:inline">Search</kbd>
-                    </button>
-                  )}
+                  {currentLocation === "/pos-containers" && <PosContainerSearchSection />}
                 </span>
               }
               extraActions={
@@ -223,7 +210,7 @@ export function PosShell({
             <main
               id="main-content"
               tabIndex={-1}
-              aria-label="Point of sale workspace"
+              aria-label={mt("shell.pointSaleWorkspace")}
               data-pos-workspace="true"
               className={`${posWorkspaceClasses} outline-hidden ${
                 isFullHeightRoute
@@ -247,5 +234,22 @@ export function PosShell({
       {hasAdminSearch && <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} isPOS={true} user={user} />}
       {leaveConfirmDialog}
     </PhoneSheetDialogs>
+  );
+}
+
+function PosContainerSearchSection() {
+  const { t: mt } = useModuleTranslation(shellCatalog);
+  return (
+    <button
+      type="button"
+      className="pos-top-search flex shrink-0 items-center justify-center gap-2 lg:min-w-0 lg:shrink lg:justify-start"
+      onClick={() => document.querySelector<HTMLInputElement>('[data-testid="input-pos-container-search"]')?.focus()}
+      aria-label={mt("shell.focusContainerSearch")}
+      data-testid="button-pos-focus-container-search"
+    >
+      <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <span className="hidden min-w-0 flex-1 truncate text-start lg:block">{mt("shell.searchContainers")}</span>
+      <kbd className="pos-top-search-key hidden lg:inline">Search</kbd>
+    </button>
   );
 }

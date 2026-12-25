@@ -89,6 +89,16 @@ describe("Properties All Daybook", () => {
           api.get("/api/ledger-accounts", []);
           api.get("/api/bank-accounts", []);
           api.get("/api/employees", []);
+          api.get("/api/offloads/20", {
+            id: 20,
+            companyId: 4,
+            containerId: 22,
+            containerNumber: "MSKU22",
+            totalBales: "0",
+            offloadedAt: "2026-03-20T00:00:00.000Z",
+            items: [],
+            additionalCharges: [],
+          });
         }
       ),
     });
@@ -112,6 +122,9 @@ describe("Properties All Daybook", () => {
     const page = openJournal();
     await page.user.click((await screen.findAllByTitle(title))[0]);
     await waitFor(() => expect(page.path()).toBe(href));
+    if (title === "View offload") {
+      expect(await screen.findByRole("heading", { name: "MSKU22" })).toBeInTheDocument();
+    }
     expect(page.writes()).toEqual([]);
   });
 

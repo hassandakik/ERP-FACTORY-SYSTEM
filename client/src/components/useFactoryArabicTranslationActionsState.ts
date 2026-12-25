@@ -6,6 +6,8 @@ import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { productNamesCatalog } from "@/i18n/catalog/product-names";
 
 export type FactoryArabicImportMode = "fill-missing" | "replace-existing";
 
@@ -67,6 +69,7 @@ function createFormData(file: File, mode: FactoryArabicImportMode, previewToken?
 }
 
 export function useFactoryArabicTranslationActionsState() {
+  const { t } = useModuleTranslation(productNamesCatalog);
   const { toast } = useToast();
   const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
@@ -109,11 +112,7 @@ export function useFactoryArabicTranslationActionsState() {
     },
     onSuccess: setPreview,
     onError: (error: Error) =>
-      toast({
-        title: "Preview failed",
-        description: error.message,
-        variant: "destructive",
-      }),
+      toast({ title: t("product-names.previewFailed"), description: error.message, variant: "destructive" }),
   });
 
   const applyMutation = useMutation({
@@ -163,18 +162,17 @@ export function useFactoryArabicTranslationActionsState() {
         }),
       ]);
       toast({
-        title: "Arabic translations updated",
-        description: `${result.changedProductIds?.length || 0} products and ${result.changedCategoryIds?.length || 0} categories changed.`,
+        title: t("product-names.arabicTranslations"),
+        description: t("product-names.productsCategoriesChanged", {
+          count: String(result.changedProductIds?.length || 0),
+          count2: String(result.changedCategoryIds?.length || 0),
+        }),
       });
       setOpen(false);
       resetSelection();
     },
     onError: (error: Error) =>
-      toast({
-        title: "Import failed",
-        description: error.message,
-        variant: "destructive",
-      }),
+      toast({ title: t("product-names.importFailed"), description: error.message, variant: "destructive" }),
   });
 
   const exportTemplate = async () => {
@@ -188,11 +186,7 @@ export function useFactoryArabicTranslationActionsState() {
         "factory-arabic-names-template.xlsx"
       );
     } catch (error) {
-      toast({
-        title: "Export failed",
-        description: (error as Error).message,
-        variant: "destructive",
-      });
+      toast({ title: t("product-names.exportFailed"), description: (error as Error).message, variant: "destructive" });
     } finally {
       setExporting(false);
     }
@@ -210,11 +204,7 @@ export function useFactoryArabicTranslationActionsState() {
         "factory-arabic-import-errors.xlsx"
       );
     } catch (error) {
-      toast({
-        title: "Export failed",
-        description: (error as Error).message,
-        variant: "destructive",
-      });
+      toast({ title: t("product-names.exportFailed"), description: (error as Error).message, variant: "destructive" });
     }
   };
   return {

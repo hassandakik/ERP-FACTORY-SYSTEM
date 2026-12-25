@@ -5,6 +5,7 @@ import { type RentalModule } from "../../routes/rental/shared";
 import { HADI_UNLINK_CONTRACT_IDS } from "./hadiRentalUnlinkPolicy";
 import { appendRentalTenantName } from "./rentalVoucherTenantDescription";
 import { type RentalContractRef, type RentalPostingError } from "./rentalPaymentPostingServiceTypes";
+import { isRentRecognitionHeld } from "./rentRecognitionHold";
 
 export function describePaymentPeriod(
   allocs: { forYear: number; forMonth: number; chunk: string; ledgerRowId: number | null }[],
@@ -77,5 +78,32 @@ export function checkScheduledAllocations(
       error.status = 409;
       throw error;
     }
+  }
+}
+
+export function requireUnrecognizedMonth(
+  lr: {
+    notes: string | null;
+    accrual_voucher_id: number | null;
+    used_prepaid_account: boolean;
+    used_advance_account: boolean;
+    paid_amount: string;
+    expected_amount: string;
+  },
+  chunk: Decimal
+) {
+  const review =
+    isRentRecognitionHeld(lr.notes) ||
+    lr.accrual_voucher_id !== null ||
+    lr.used_prepaid_account ||
+    lr.used_advance_account ||
+    toMoney(lr.paid_amount).gt("0.005") ||
+    toMoney(lr.expected_amount).lt(chunk);
+  if (review) {
+    const error: RentalPostingError = new Error(
+      "RENTAL_MONTH_RECOGNITION_REQUIRES_REVIEW: cannot settle or re-accrue this existing month until its posted voucher is reconciled"
+    );
+    error.status = 409;
+    throw error;
   }
 }

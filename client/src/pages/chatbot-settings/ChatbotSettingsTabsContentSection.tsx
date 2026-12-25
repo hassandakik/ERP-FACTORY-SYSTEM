@@ -10,6 +10,8 @@ import { useChatbotSettingsState, type MySession } from "./useChatbotSettingsSta
 import { EmptyState } from "@/components/ui/page-state";
 import { confirmDestructive } from "@/components/ConfirmHost";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { chatbotSettingsCatalog } from "@/i18n/catalog/chatbot-settings";
 export { ChatbotSettingsAppliedPatches } from "./ChatbotSettingsAppliedPatches";
 
 export function ChatbotSettingsTabsContentSection({
@@ -40,18 +42,14 @@ export function ChatbotSettingsTabsContentSection({
   | "setViewAllChats"
   | "viewAllChats"
 >) {
+  const { t } = useModuleTranslation(chatbotSettingsCatalog);
   const renderEmptyState = () =>
     (viewAllChats ? allHistoryLoading : mySessionsLoading) ? (
       <div className="flex items-center justify-center py-8">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
       </div>
     ) : (viewAllChats ? allSessions : mySessions).length === 0 ? (
-      <EmptyState
-        icon={MessageCircle}
-        title="No conversations yet."
-        description="Start a chat to see history here."
-        className="py-10"
-      />
+      <NoConversationsYetSection />
     ) : (
       <ScrollArea className="h-[440px] max-sm:h-auto">
         <div className="space-y-0.5 p-2">
@@ -92,7 +90,7 @@ export function ChatbotSettingsTabsContentSection({
                     if (await confirmDestructive("Delete")) deleteSessionMutation.mutate(sid);
                   })}
                   disabled={deleteSessionMutation.isPending}
-                  title="Delete conversation"
+                  title={t("chatbot-settings.deleteConversation")}
                   data-testid={`button-delete-session-${sid}`}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -117,7 +115,7 @@ export function ChatbotSettingsTabsContentSection({
             }}
             data-testid="button-my-chats"
           >
-            My Chats
+            {t("chatbot-settings.myChats")}
           </Button>
           <Button
             size="sm"
@@ -129,7 +127,7 @@ export function ChatbotSettingsTabsContentSection({
             data-testid="button-all-chats"
           >
             <Users className="h-3.5 w-3.5 me-1.5" />
-            All Users
+            {t("chatbot-settings.allUsers")}
           </Button>
         </div>
       )}
@@ -138,7 +136,9 @@ export function ChatbotSettingsTabsContentSection({
         <Card className="md:col-span-1">
           <CardHeader className="pb-2">
             <CardTitle className="text-base flex items-center justify-between gap-2">
-              <span>{viewAllChats ? "All Conversations" : "My Conversations"}</span>
+              <span>
+                {viewAllChats ? t("chatbot-settings.allConversations") : t("chatbot-settings.myConversations")}
+              </span>
               {!viewAllChats && (
                 <Badge variant="secondary" className="text-xs">
                   {mySessions.length}
@@ -153,7 +153,7 @@ export function ChatbotSettingsTabsContentSection({
         <Card className="md:col-span-2">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between gap-2">
-              <CardTitle className="text-base">Messages</CardTitle>
+              <CardTitle className="text-base">{t("chatbot-settings.messages")}</CardTitle>
               {selectedSession && (
                 <Button
                   size="sm"
@@ -170,7 +170,7 @@ export function ChatbotSettingsTabsContentSection({
                   ) : (
                     <Trash2 className="h-3.5 w-3.5 me-1.5" />
                   )}
-                  Delete
+                  {t("chatbot-settings.delete")}
                 </Button>
               )}
             </div>
@@ -179,7 +179,7 @@ export function ChatbotSettingsTabsContentSection({
             {!selectedSession ? (
               <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
                 <MessageCircle className="h-10 w-10 mb-3 opacity-40" />
-                <p className="text-sm">Select a conversation to read it</p>
+                <p className="text-sm">{t("chatbot-settings.selectConversation")}</p>
               </div>
             ) : sessionMessagesLoading ? (
               <div className="flex items-center justify-center py-16">
@@ -209,7 +209,7 @@ export function ChatbotSettingsTabsContentSection({
                       </div>
                       {msg.role === "user" && (
                         <div className="shrink-0 h-7 w-7 rounded-full bg-muted flex items-center justify-center">
-                          <span className="text-xs font-medium">Me</span>
+                          <span className="text-xs font-medium">{t("chatbot-settings.me")}</span>
                         </div>
                       )}
                     </div>
@@ -221,5 +221,17 @@ export function ChatbotSettingsTabsContentSection({
         </Card>
       </div>
     </TabsContent>
+  );
+}
+
+function NoConversationsYetSection() {
+  const { t } = useModuleTranslation(chatbotSettingsCatalog);
+  return (
+    <EmptyState
+      icon={MessageCircle}
+      title={t("chatbot-settings.noConversationsYet")}
+      description={t("chatbot-settings.startChatSeeHistory")}
+      className="py-10"
+    />
   );
 }

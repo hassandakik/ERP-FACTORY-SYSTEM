@@ -9,10 +9,13 @@ import { SalesSectionPanel } from "../analyticslegacy/components/SalesSectionPan
 import { ContainersSectionPanel } from "../analyticslegacy/components/ContainersSectionPanel";
 import { AnalyticsExportMenu } from "../analyticslegacy/components/AnalyticsExportMenu";
 import { AnalyticsMobileSectionSelect } from "../analyticslegacy/components/AnalyticsMobileSectionSelect";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { analyticsCatalog } from "@/i18n/catalog/analytics";
 
 // Layout shell. State lives in useAnalyticsLegacy; each group of mutually
 // exclusive `activeSection` blocks is its own panel component.
 export default function Analytics() {
+  const { t } = useModuleTranslation(analyticsCatalog);
   const analytics = useAnalyticsLegacy();
   const { activeSection, periodFilter, setActiveSection, setPeriodFilter, sidebarGroups } = analytics;
 
@@ -57,7 +60,7 @@ export default function Analytics() {
       </nav>
 
       <div className="flex-1 overflow-y-auto space-y-4 pt-3 md:space-y-6 md:p-6">
-        <PageHeader title="Analytics" subtitle="Comprehensive financial analysis and reporting">
+        <PageHeader title={t("analytics.analytics")} subtitle="Comprehensive financial analysis and reporting">
           {activeSection !== "containers" && activeSection !== "suppliers" && (
             <ReportPeriodFilter
               jumpMode="day"

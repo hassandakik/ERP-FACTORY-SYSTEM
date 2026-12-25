@@ -7,6 +7,8 @@ import { FormTextareaField, FormTextField } from "@/components/form-dialog/FormD
 import { optionalText } from "@/components/form-dialog/formSchemas";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import type { useBatchDetailState } from "./useBatchDetailState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { batchDetailCatalog } from "@/i18n/catalog/batch-detail";
 
 // The name is optional: blank keeps the auto-generated batch code. Sent untrimmed, as before.
 const editSchema = z.object({ name: z.string(), notes: optionalText() });
@@ -26,14 +28,15 @@ export function BatchDetailEditDialog({
   editNotes: string;
   editMutation: ReturnType<typeof useBatchDetailState>["editMutation"];
 }) {
+  const { t } = useModuleTranslation(batchDetailCatalog);
   const form = useFormDialogForm(editSchema, { name: "", notes: "" });
   return (
     <FormDialog
       open={editOpen}
       onOpenChange={setEditOpen}
       form={form}
-      title="Edit Batch"
-      description="Update the name or notes for this batch. Sources and weights cannot be changed after creation."
+      title={t("batch-detail.editBatch")}
+      description={t("batch-detail.updateNameNotesBatch")}
       resetValues={() => ({ name: editName, notes: editNotes })}
       onSubmit={(values) => editMutation.mutateAsync(values)}
       pending={editMutation.isPending}
@@ -46,15 +49,15 @@ export function BatchDetailEditDialog({
       <FormTextField
         control={form.control}
         name="name"
-        label="Batch Name"
+        label={t("batch-detail.batchName")}
         testId="input-edit-batch-name"
-        description="Leave blank to use the auto-generated batch code."
+        description={t("batch-detail.leaveBlankUseAuto")}
         inputProps={{ placeholder: batch.batchCode }}
       />
       <FormTextareaField
         control={form.control}
         name="notes"
-        label="Notes"
+        label={t("batch-detail.notes")}
         testId="input-edit-batch-notes"
         textareaProps={{ placeholder: "Optional notes...", rows: 3 }}
       />

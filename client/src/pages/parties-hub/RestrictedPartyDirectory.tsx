@@ -3,11 +3,14 @@ import { apiRequest } from "@/lib/queryClient";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { partiesHubCatalog } from "@/i18n/catalog/parties-hub";
 
 type Party = { id: number; code: string; legalName: string; phone?: string | null; active: boolean };
 
 /** No balance widgets, statement links, or financial export actions. */
 export function RestrictedPartyDirectory({ kind, companyId }: { kind: "suppliers" | "customers"; companyId?: number }) {
+  const { t } = useModuleTranslation(partiesHubCatalog);
   const [search, setSearch] = useState("");
   const { data, isError, isLoading } = useQuery<Party[]>({
     queryKey: [API[kind].list.path, companyId, "restricted-directory"],
@@ -23,20 +26,18 @@ export function RestrictedPartyDirectory({ kind, companyId }: { kind: "suppliers
   return (
     <section className="space-y-3 p-4">
       <h2 className="font-semibold capitalize">{kind}</h2>
-      <p className="text-sm text-muted-foreground">
-        Financial balances, statements and exports are restricted by your user type.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("parties-hub.financialBalances")}</p>
       <Input
-        aria-label="Search parties"
+        aria-label={t("parties-hub.searchParties")}
         value={search}
         onChange={(event) => setSearch(event.target.value)}
-        placeholder="Search by name or code"
+        placeholder={t("parties-hub.searchNameCode")}
       />
-      {isLoading && <p>Loading…</p>}
-      {isError && <p role="alert">Could not load the party directory.</p>}
+      {isLoading && <p>{t("parties-hub.loading")}</p>}
+      {isError && <p role="alert">{t("parties-hub.couldNotLoadParty")}</p>}
       {!isLoading && !isError && (
         <div className="divide-y rounded border">
-          {rows.length === 0 && <p className="p-3 text-sm">No matching parties.</p>}
+          {rows.length === 0 && <p className="p-3 text-sm">{t("parties-hub.noMatchingParties")}</p>}
           {rows.map((row) => (
             <div key={row.id} className="p-3">
               <strong>{row.legalName}</strong>

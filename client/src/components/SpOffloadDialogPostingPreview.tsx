@@ -4,6 +4,8 @@ import { FileText, TrendingDown, TrendingUp, Building2 } from "lucide-react";
 import { ViewUsd, ViewUsdText } from "@/components/ViewUsd";
 import type { SpOffloadDialogProps } from "./SpOffloadDialog";
 import type { SpOffloadDialogModel, SpOffloadDialogView } from "./SpOffloadDialogModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { offloadCatalog } from "@/i18n/catalog/offload";
 
 export function SpOffloadDialogPostingPreview({
   sp,
@@ -14,6 +16,7 @@ export function SpOffloadDialogPostingPreview({
   costs: SpOffloadDialogView;
   container: NonNullable<SpOffloadDialogProps["container"]>;
 }) {
+  const { t, tNode } = useModuleTranslation(offloadCatalog);
   return (
     <>
       {sp.freshStartOtw ? (
@@ -23,11 +26,9 @@ export function SpOffloadDialogPostingPreview({
           <div className="flex items-center gap-2">
             <FileText className="h-4 w-4 text-muted-foreground" />
             <div>
-              <p className="text-sm font-medium">Accounting Preview</p>
+              <p className="text-sm font-medium">{t("offload.accountingPreview")}</p>
               <p className="text-xs text-muted-foreground">
-                {costs.agentCharges.length > 0
-                  ? "Three journal vouchers will be created: two in SP Test Co, one in HADI L'SHI"
-                  : "Two journal vouchers will be created on confirm"}
+                {costs.agentCharges.length > 0 ? t("offload.threeJournalVouchers") : t("offload.twoJournalVouchers")}
               </p>
             </div>
           </div>
@@ -37,25 +38,27 @@ export function SpOffloadDialogPostingPreview({
             <div className="flex items-center gap-1.5">
               <TrendingDown className="h-3.5 w-3.5 text-muted-foreground" />
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Voucher A — Goods OTW Reversal (SP Test Co)
+                {t("offload.voucherGoodsOtw")}
               </p>
             </div>
             <div className="rounded-md border border-border bg-muted/20 p-3 space-y-1">
               <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 text-xs text-muted-foreground font-medium pb-1 border-b border-border/40">
-                <span className="min-w-0 wrap-anywhere">Account</span>
-                <span className="text-end">Dr / Cr</span>
+                <span className="min-w-0 wrap-anywhere">{t("offload.account")}</span>
+                <span className="text-end">{t("offload.drCr")}</span>
               </div>
               <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 text-xs py-0.5">
                 <span className="min-w-0 wrap-anywhere font-medium">
-                  {costs.otwClrAcct?.name ?? "Goods OTW Clearing"}{" "}
+                  {costs.otwClrAcct?.name ?? t("offload.goodsOtwClearing")}{" "}
                   <Badge variant="secondary" className="text-xs ms-1">
-                    Dr
+                    {t("offload.dr")}
                   </Badge>
                 </span>
                 <ViewUsdText className="text-end tabular-nums font-semibold" value={costs.invoiceTotal} />
               </div>
               <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 text-xs py-0.5 text-muted-foreground">
-                <span className="min-w-0 wrap-anywhere ps-4">{costs.otwAcct?.name ?? "Goods OTW"} (Cr)</span>
+                <span className="min-w-0 wrap-anywhere ps-4">
+                  {tNode("offload.cr", { name: costs.otwAcct?.name ?? t("offload.goodsOtw") })}
+                </span>
                 <ViewUsdText className="text-end tabular-nums" value={costs.invoiceTotal} />
               </div>
             </div>
@@ -66,36 +69,34 @@ export function SpOffloadDialogPostingPreview({
             <div className="flex items-center gap-1.5">
               <TrendingUp className="h-3.5 w-3.5 text-muted-foreground" />
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Voucher B — Stock Creation (SP Test Co)
+                {t("offload.voucherBStock")}
               </p>
             </div>
             <div className="rounded-md border border-border bg-muted/20 p-3 space-y-1">
               <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 text-xs text-muted-foreground font-medium pb-1 border-b border-border/40">
-                <span className="min-w-0 wrap-anywhere">Account</span>
-                <span className="text-end">Dr / Cr</span>
+                <span className="min-w-0 wrap-anywhere">{t("offload.account")}</span>
+                <span className="text-end">{t("offload.drCr")}</span>
               </div>
               <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 text-xs py-0.5">
                 <span className="min-w-0 wrap-anywhere font-medium">
-                  {costs.stockAcct?.name ?? "SP Stock on Floor"}{" "}
+                  {costs.stockAcct?.name ?? t("offload.spStockFloor")}{" "}
                   <Badge variant="secondary" className="text-xs ms-1">
-                    Dr
+                    {t("offload.dr")}
                   </Badge>
                 </span>
                 <ViewUsdText className="text-end tabular-nums font-semibold" value={costs.totalFinalCost} />
               </div>
-              <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 text-xs py-0.5 text-muted-foreground">
-                <span className="min-w-0 wrap-anywhere ps-4">
-                  {costs.costClrAcct?.name ?? "SP Cost Clearing"} — base supplier cost (Cr)
-                </span>
-                <ViewUsdText className="text-end tabular-nums" value={costs.totalBaseCost} />
-              </div>
+              <BaseSupplierCostCrSection costs={costs} />
               {costs.invoiceCharges.map((c) => (
                 <div
                   key={c.kind}
                   className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 text-xs py-0.5 text-muted-foreground"
                 >
                   <span className="min-w-0 wrap-anywhere ps-4">
-                    {costs.costClrAcct?.name ?? "Cost Clearing"} (Cr) — {c.description}
+                    {tNode("offload.crLabel", {
+                      name: costs.costClrAcct?.name ?? t("offload.costClearing"),
+                      description: c.description,
+                    })}
                   </span>
                   <ViewUsdText className="text-end tabular-nums" value={c.amountUsd} />
                 </div>
@@ -109,7 +110,7 @@ export function SpOffloadDialogPostingPreview({
                     className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 text-xs py-0.5 text-muted-foreground"
                   >
                     <span className="min-w-0 wrap-anywhere ps-4">
-                      {creditLabel} (Cr){c.description ? ` — ${c.description}` : ""}
+                      {tNode("offload.crText", { creditLabel, value: c.description ? ` — ${c.description}` : "" })}
                     </span>
                     <ViewUsdText className="text-end tabular-nums" value={amt} />
                   </div>
@@ -117,7 +118,7 @@ export function SpOffloadDialogPostingPreview({
               })}
               {costs.activeCharges.length === 0 && costs.invoiceCharges.length === 0 && (
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 text-xs py-0.5 text-muted-foreground">
-                  <span className="min-w-0 wrap-anywhere ps-4">No landed charges — Cr equals base cost only</span>
+                  <span className="min-w-0 wrap-anywhere ps-4">{t("offload.noLandedChargesCr")}</span>
                   <span className="text-end tabular-nums">—</span>
                 </div>
               )}
@@ -130,22 +131,22 @@ export function SpOffloadDialogPostingPreview({
               <div className="flex items-center gap-1.5">
                 <Building2 className="h-3.5 w-3.5 text-muted-foreground" />
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                  Voucher C — Agent Charges (HADI L'SHI)
+                  {t("offload.voucherCAgentCharges")}
                 </p>
               </div>
               <div className="rounded-md border border-border bg-muted/20 p-3 space-y-1">
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 text-xs text-muted-foreground font-medium pb-1 border-b border-border/40">
-                  <span className="min-w-0 wrap-anywhere">Account</span>
-                  <span className="text-end">Dr / Cr</span>
+                  <span className="min-w-0 wrap-anywhere">{t("offload.account")}</span>
+                  <span className="text-end">{t("offload.drCr")}</span>
                 </div>
                 {costs.agentCharges.map((c, idx) => {
                   const agent = sp.parentAgents.find((x) => String(x.ledger_account_id) === c.parentAgentAccountId);
                   return (
                     <div key={idx} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 text-xs py-0.5">
                       <span className="min-w-0 wrap-anywhere font-medium">
-                        {agent?.account_name ?? "Agent Account"}{" "}
+                        {agent?.account_name ?? t("offload.agentAccount")}{" "}
                         <Badge variant="secondary" className="text-xs ms-1">
-                          Dr
+                          {t("offload.dr")}
                         </Badge>
                         {c.description ? <span className="text-muted-foreground ms-1">— {c.description}</span> : null}
                       </span>
@@ -157,9 +158,9 @@ export function SpOffloadDialogPostingPreview({
                 })}
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 text-xs py-0.5 text-muted-foreground border-t border-border/40 pt-1 mt-1">
                   <span className="min-w-0 wrap-anywhere ps-4">
-                    {costs.hadiIcAcct?.name ?? "SP Test Co — Intercompany"} (Cr)
+                    {tNode("offload.cr", { name: costs.hadiIcAcct?.name ?? t("offload.spTestCoIntercompany") })}
                     <Badge variant="outline" className="text-xs ms-1">
-                      excluded from Net Position
+                      {t("offload.excludedNetPosition")}
                     </Badge>
                   </span>
                   <ViewUsdText className="text-end tabular-nums" value={costs.totalAgentCharges} />
@@ -172,28 +173,40 @@ export function SpOffloadDialogPostingPreview({
     </>
   );
 }
+
+function BaseSupplierCostCrSection({ costs }: { costs: SpOffloadDialogView }) {
+  const { t, tNode } = useModuleTranslation(offloadCatalog);
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 text-xs py-0.5 text-muted-foreground">
+      <span className="min-w-0 wrap-anywhere ps-4">
+        {tNode("offload.baseSupplierCostCr", {
+          name: costs.costClrAcct?.name ?? t("offload.spCostClearing"),
+        })}
+      </span>
+      <ViewUsdText className="text-end tabular-nums" value={costs.totalBaseCost} />
+    </div>
+  );
+}
 function FreshStartOffloadPreview({ costs }: { costs: SpOffloadDialogView }) {
+  const { t } = useModuleTranslation(offloadCatalog);
   return (
     <div
       className="rounded-md border border-border bg-muted/20 p-3 space-y-2"
       data-testid="fresh-start-phase8-offload-preview"
     >
-      <p className="text-sm font-medium">Golden Coast Phase 8 — Accounting Preview</p>
-      <p className="text-xs text-muted-foreground">
-        One balanced journal transfers the existing Goods OTW amount into stock. Invoice freight and discount are
-        already included; no supplier or clearing charge is created again.
-      </p>
+      <p className="text-sm font-medium">{t("offload.goldenCoastPhase8")}</p>
+      <p className="text-xs text-muted-foreground">{t("offload.oneBalancedJournal")}</p>
       <div className="flex justify-between text-sm">
-        <span>Dr Stock on Floor</span>
+        <span>{t("offload.drStockFloor")}</span>
         <ViewUsdText as="strong" value={costs.totalFinalCost} />
       </div>
       <div className="flex justify-between text-sm">
-        <span>Cr Goods OTW</span>
+        <span>{t("offload.crGoodsOtw")}</span>
         <ViewUsdText as="strong" value={costs.invoiceTotal} />
       </div>
       {costs.activeCharges.length > 0 && (
         <div className="flex justify-between text-sm">
-          <span>Cr selected bank — additional charges only</span>
+          <span>{t("offload.crSelectedBank")}</span>
           <strong>
             <ViewUsd value={costs.activeCharges.reduce((sum, charge) => sum + Number(charge.amountUsd), 0)} />
           </strong>
@@ -211,12 +224,12 @@ function chargeCreditLabel(
   if (c.chargeType === "prepaid_used") {
     const p = (container.prepaid || []).find((x) => String(x.id) === c.prepaidChargeId);
     const label = costs.prepaidAcct?.name ?? "SP Prepaid Charges";
-    const buildLabelCharge = () => p ? `${label} — ${p.chargeType}` : label;
+    const buildLabelCharge = () => (p ? `${label} — ${p.chargeType}` : label);
     return buildLabelCharge();
   }
   if (c.chargeType === "paid_now") {
     const bank = (sp.statusData?.bankAccounts || []).find((x) => String(x.id) === c.creditBankAccountId);
-    const buildBankNameBankAccount = () => bank ? bank.bankName : "Bank Account";
+    const buildBankNameBankAccount = () => (bank ? bank.bankName : "Bank Account");
     return buildBankNameBankAccount();
   }
   if (c.chargeType === "unpaid_payable" || c.chargeType === "other") {

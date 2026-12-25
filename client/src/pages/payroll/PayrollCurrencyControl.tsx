@@ -5,6 +5,8 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { formatUsd } from "@/lib/moneyDisplay";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 export type PayrollPaymentFx = { currency?: "USD" | "ZMW"; exchangeRate?: string };
 export function usePayrollPaymentCurrency(date: string | undefined, open: boolean) {
@@ -36,6 +38,7 @@ export function PayrollCurrencyControl({
   amount: number | string;
   input: "usd" | "native";
 }) {
+  const { t } = useModuleTranslation(payrollCatalog);
   if (!fx.available) return null;
   const n = Number(amount);
   const preview =
@@ -46,20 +49,20 @@ export function PayrollCurrencyControl({
       : null;
   return (
     <div className="space-y-2">
-      <Label>Payment currency</Label>
+      <Label>{t("payroll.paymentCurrency")}</Label>
       <Select value={fx.currency} onValueChange={(v) => fx.setChoice(v === "ZMW" ? "ZMW" : "USD")}>
-        <SelectTrigger aria-label="Payment currency" data-testid="select-payroll-currency">
+        <SelectTrigger aria-label={t("payroll.paymentCurrency")} data-testid="select-payroll-currency">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="USD">USD — US Dollar</SelectItem>
-          <SelectItem value="ZMW">ZMW — Kwacha</SelectItem>
+          <SelectItem value="USD">{t("payroll.usdUsDollar")}</SelectItem>
+          <SelectItem value="ZMW">{t("payroll.zmwKwacha")}</SelectItem>
         </SelectContent>
       </Select>
       {fx.currency === "ZMW" && (
         <p className="text-sm text-muted-foreground">
           {fx.blocked
-            ? "Approved exchange rate unavailable for this date."
+            ? t("payroll.approvedExchangeRateUnavailable")
             : "1 USD = " +
               fx.rate +
               " ZMW" +

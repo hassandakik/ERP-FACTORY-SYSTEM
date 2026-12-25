@@ -4,6 +4,8 @@ import { queryClient } from "@/lib/queryClient";
 import { fetchEmployeeGroupMembers } from "@/lib/api/payrollReads";
 import type { PayrollActionEnv, PayrollMutation } from "./payrollContracts";
 import type { EmployeeGroup } from "./payrollTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 type MembershipChange = { groupId: number; employeeId: number };
 
@@ -42,6 +44,7 @@ export function useEmployeeGroups(env: PayrollActionEnv): {
   openGroupMembers: (group: EmployeeGroup) => void;
   controller: EmployeeGroupsController;
 } {
+  const { t } = useModuleTranslation(payrollCatalog);
   const [createGroupDialogOpen, setCreateGroupDialogOpen] = useState(false);
   const [newGroupName, setNewGroupName] = useState("");
   const [newGroupDescription, setNewGroupDescription] = useState("");
@@ -57,7 +60,7 @@ export function useEmployeeGroups(env: PayrollActionEnv): {
         companyId: env.companyId,
       }),
     onSuccess: () => {
-      env.toast({ title: "Group created" });
+      env.toast({ title: t("payroll.groupCreated") });
       void queryClient.invalidateQueries({ queryKey: ["/api/employee-groups", env.companyId] });
       setCreateGroupDialogOpen(false);
       setNewGroupName("");

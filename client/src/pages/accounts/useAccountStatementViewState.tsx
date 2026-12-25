@@ -8,6 +8,7 @@ import type { AccountStatementViewProps } from "./AccountStatementViewTypes";
 import { useAccountStatementViewOptions } from "./useAccountStatementViewOptions";
 import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { accountStatementColumns } from "./accountStatementColumnHeaders";
+import { accountsText as t } from "@/i18n/catalog/accounts";
 
 export function useAccountStatementViewState({
   selectedAccount,
@@ -121,8 +122,8 @@ export function useAccountStatementViewState({
       });
     } catch (error) {
       toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Please try again.",
+        title: t("accounts.exportFailed"),
+        description: error instanceof Error ? error.message : t("accounts.pleaseTryAgain"),
         variant: "destructive",
       });
     }

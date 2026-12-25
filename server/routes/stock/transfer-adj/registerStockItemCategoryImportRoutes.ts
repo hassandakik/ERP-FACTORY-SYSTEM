@@ -17,6 +17,25 @@ import {
 import { getSessionUserId } from "../../../lib/requestContext";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
+/** The company's items by code, and its grades and categories by name, inactive ones included. */
+async function loadImportLookups(companyId: number) {
+  // Pre-fetch all stock items for this company (by code)
+  const allItems = await db
+    .select({ id: stockItems.id, code: stockItems.code })
+    .from(stockItems)
+    .where(and(eq(stockItems.companyId, companyId), isNull(stockItems.deletedAt)));
+  const itemByCode = new Map<string, number>(allItems.map((i) => [i.code.toLowerCase().trim(), i.id]));
+
+  // Pre-fetch all grades and categories for this company (including inactive)
+  const allGrades = await db.select().from(stockGrades).where(eq(stockGrades.companyId, companyId));
+  const allCategories = await db.select().from(stockCategories).where(eq(stockCategories.companyId, companyId));
+  const gradeByName = new Map<string, (typeof allGrades)[0]>(allGrades.map((g) => [g.name.toLowerCase().trim(), g]));
+  const categoryByName = new Map<string, (typeof allCategories)[0]>(
+    allCategories.map((c) => [c.name.toLowerCase().trim(), c])
+  );
+  return { itemByCode, gradeByName, categoryByName };
+}
+
 export function registerStockItemCategoryImportRoutes(app: Express) {
   // ── Bulk category (stock group) update for existing stock items ───────────────
   app.post(
@@ -107,22 +126,7 @@ export function registerStockItemCategoryImportRoutes(app: Express) {
 
         const rows = sheetToJson<Record<string, unknown>>(wb.Sheets[sheetName]);
 
-        // Pre-fetch all stock items for this company (by code)
-        const allItems = await db
-          .select({ id: stockItems.id, code: stockItems.code })
-          .from(stockItems)
-          .where(and(eq(stockItems.companyId, companyId), isNull(stockItems.deletedAt)));
-        const itemByCode = new Map<string, number>(allItems.map((i) => [i.code.toLowerCase().trim(), i.id]));
-
-        // Pre-fetch all grades and categories for this company (including inactive)
-        const allGrades = await db.select().from(stockGrades).where(eq(stockGrades.companyId, companyId));
-        const allCategories = await db.select().from(stockCategories).where(eq(stockCategories.companyId, companyId));
-        const gradeByName = new Map<string, (typeof allGrades)[0]>(
-          allGrades.map((g) => [g.name.toLowerCase().trim(), g])
-        );
-        const categoryByName = new Map<string, (typeof allCategories)[0]>(
-          allCategories.map((c) => [c.name.toLowerCase().trim(), c])
-        );
+        const { itemByCode, gradeByName, categoryByName } = await loadImportLookups(companyId);
 
         const summary = {
           rowsProcessed: 0,

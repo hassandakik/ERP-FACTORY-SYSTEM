@@ -9,6 +9,8 @@ import type { UseMutationResult } from "@tanstack/react-query";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 export function FxAgentEurStatementToolbar({
   data,
@@ -29,14 +31,13 @@ export function FxAgentEurStatementToolbar({
   setSelectedIds: Dispatch<SetStateAction<Set<number>>>;
   exportUrl: (extension: string) => string;
 }) {
+  const { t, tNode } = useModuleTranslation(accountsCatalog);
   const { toast } = useToast();
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div>
-        <h4 className="font-semibold text-sm">EUR Transactions</h4>
-        <p className="text-xs text-muted-foreground">
-          Native EUR conversions and payments. Historical USD vouchers stay in the USD tab.
-        </p>
+        <h4 className="font-semibold text-sm">{t("accounts.eurTransactions")}</h4>
+        <p className="text-xs text-muted-foreground">{t("accounts.nativeEurConversions")}</p>
       </div>
       <div className="flex items-center gap-2 flex-wrap">
         <span className="text-xs text-muted-foreground">
@@ -50,7 +51,8 @@ export function FxAgentEurStatementToolbar({
             onClick={() => setConfirmDelete(true)}
             data-testid="fx-agent-eur-delete-selected"
           >
-            <Trash2 className="w-4 h-4 me-1" /> Delete Selected ({selectedPayments.length})
+            <Trash2 className="w-4 h-4 me-1" />{" "}
+            {tNode("accounts.deleteSelectedLabel", { count: selectedPayments.length })}
           </Button>
         )}
         <Button
@@ -62,7 +64,7 @@ export function FxAgentEurStatementToolbar({
           }}
           data-testid="fx-agent-eur-show-deleted"
         >
-          <Clock className="w-4 h-4 me-1" /> {showDeleted ? "Hide Deleted" : "Show Deleted"}
+          <Clock className="w-4 h-4 me-1" /> {showDeleted ? t("accounts.hideDeleted") : t("accounts.showDeleted")}
         </Button>
         <Button
           size="sm"
@@ -77,15 +79,15 @@ export function FxAgentEurStatementToolbar({
               });
             } catch (error) {
               toast({
-                title: "Export failed",
-                description: error instanceof Error ? error.message : "Please try again.",
+                title: t("accounts.exportFailed"),
+                description: error instanceof Error ? error.message : t("accounts.pleaseTryAgain"),
                 variant: "destructive",
               });
             }
           })}
           data-testid="fx-agent-export-eur-pdf"
         >
-          <FileDown className="w-4 h-4 me-1" /> EUR PDF
+          <FileDown className="w-4 h-4 me-1" /> {t("accounts.eurPdf")}
         </Button>
         <Button
           size="sm"
@@ -93,7 +95,7 @@ export function FxAgentEurStatementToolbar({
           onClick={() => window.open(exportUrl(".xlsx"), "_blank")}
           data-testid="fx-agent-export-eur-excel"
         >
-          <FileSpreadsheet className="w-4 h-4 me-1" /> EUR Excel
+          <FileSpreadsheet className="w-4 h-4 me-1" /> {t("accounts.eurExcel")}
         </Button>
       </div>
     </div>

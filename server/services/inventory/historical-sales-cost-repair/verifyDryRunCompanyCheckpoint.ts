@@ -13,6 +13,21 @@ import { rewindCheckpointToLegacySales } from "./historicalSalesCostRepairRewind
 import { proveClosedZeroStockEras, reportCheckpointRewindCoverage } from "./historicalSalesCostRepairEras";
 import { collectDryRunCompanyEvidence } from "./collectDryRunCompanyEvidence";
 import { prepareCheckpointRewind, reconcileCheckpointToLive } from "./dryRunCheckpointReconciliation";
+import type { ValuationCheckpoint } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairTypesTypes";
+
+function checkpointStatesByKey(checkpoint: ValuationCheckpoint, companyId: number) {
+  const checkpointByKey = new Map<string, InventoryRow>();
+  const checkpointStates = new Map<string, HistoricalInventoryState>();
+  for (const row of checkpoint.rows) {
+    const key = historicalInventoryKey(companyId, Number(row.location_id), Number(row.stock_item_id));
+    checkpointByKey.set(key, row);
+    checkpointStates.set(
+      key,
+      createHistoricalInventoryStateFromSnapshot(row.quantity, row.average_rate, row.total_value)
+    );
+  }
+  return checkpointStates;
+}
 
 export function verifyDryRunCompanyCheckpoint(
   {
@@ -75,16 +90,7 @@ export function verifyDryRunCompanyCheckpoint(
       detail: checkpoint.createdAt.toISOString(),
     });
 
-    const checkpointByKey = new Map<string, InventoryRow>();
-    const checkpointStates = new Map<string, HistoricalInventoryState>();
-    for (const row of checkpoint.rows) {
-      const key = historicalInventoryKey(companyId, Number(row.location_id), Number(row.stock_item_id));
-      checkpointByKey.set(key, row);
-      checkpointStates.set(
-        key,
-        createHistoricalInventoryStateFromSnapshot(row.quantity, row.average_rate, row.total_value)
-      );
-    }
+    const checkpointStates = checkpointStatesByKey(checkpoint, companyId);
 
     const mergedRecovery = recoverHistoricalMergedSales({
       companyId,

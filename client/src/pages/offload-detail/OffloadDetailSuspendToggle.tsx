@@ -16,6 +16,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { formatNumber, type OffloadDetailData } from "./OffloadDetailChargeRow";
 import type { UseMutationResult } from "@tanstack/react-query";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { offloadDetailCatalog } from "@/i18n/catalog/offload-detail";
 
 export function OffloadDetailSuspendToggle({
   offload,
@@ -24,6 +26,7 @@ export function OffloadDetailSuspendToggle({
   offload: OffloadDetailData;
   toggleOptionalMutation: UseMutationResult<Response, ClientErrorLike, void, unknown>;
 }) {
+  const { t } = useModuleTranslation(offloadDetailCatalog);
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
@@ -35,22 +38,26 @@ export function OffloadDetailSuspendToggle({
         >
           {offload.optional ? (
             <>
-              <PlayCircle className="w-4 h-4" /> Restore Offload
+              <PlayCircle className="w-4 h-4" /> {t("offload-detail.restoreOffload")}
             </>
           ) : (
             <>
-              <PauseCircle className="w-4 h-4" /> Suspend Offload
+              <PauseCircle className="w-4 h-4" /> {t("offload-detail.suspendOffload")}
             </>
           )}
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{offload.optional ? "Restore Offload?" : "Suspend Offload?"}</AlertDialogTitle>
+          <AlertDialogTitle>
+            {offload.optional ? t("offload-detail.restoreOffloadLabel") : t("offload-detail.suspendOffloadLabel")}
+          </AlertDialogTitle>
           <AlertDialogDescription>
             {offload.optional
-              ? `This will re-add all ${formatNumber(Number(offload.totalBales))} bales back into stock at the original rates, and make all related vouchers (duties, transport, office, transfer, additional charges) active again.`
-              : `This will remove all ${formatNumber(Number(offload.totalBales))} bales from stock and mark all related vouchers (duties, transport, office, transfer, additional charges) as optional so they are excluded from financial calculations. You can restore it at any time.`}
+              ? t("offload-detail.reAddAllBales", { totalBales: String(formatNumber(Number(offload.totalBales))) })
+              : t("offload-detail.removeAllBalesStock", {
+                  totalBales: String(formatNumber(Number(offload.totalBales))),
+                })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -59,7 +66,7 @@ export function OffloadDetailSuspendToggle({
             onClick={() => toggleOptionalMutation.mutate()}
             className={offload.optional ? "" : "bg-destructive text-destructive-foreground hover:bg-destructive/90"}
           >
-            {offload.optional ? "Restore" : "Suspend"}
+            {offload.optional ? t("offload-detail.restore") : t("offload-detail.suspend")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -3,6 +3,8 @@ import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useFxAgentEurStatementModel } from "./useFxAgentEurStatementModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 /** The mobile card's reverse action, offered only on live USD→EUR conversions the user may change. */
 function MobileReverseButton(props: {
@@ -10,9 +12,10 @@ function MobileReverseButton(props: {
   allowed: boolean;
   onReverse: () => void;
 }) {
+  const { t } = useModuleTranslation(accountsCatalog);
   if (!props.allowed || props.op.kind !== "USD_TO_EUR" || props.op.deleted || props.op.voucherId) return null;
   return (
-    <Button size="sm" variant="outline" aria-label="Reverse conversion" onClick={props.onReverse}>
+    <Button size="sm" variant="outline" aria-label={t("accounts.reverseConversion")} onClick={props.onReverse}>
       <RotateCcw className="w-4 h-4" />
     </Button>
   );
@@ -30,11 +33,12 @@ export function MobileEurOperations({
   format: (amount: string) => string;
   opening: string;
 }) {
+  const { t } = useModuleTranslation(accountsCatalog);
   const { recordChanges, selectedIds, toggle, setReverseId, hideBalances } = state;
   return (
     <div className="space-y-2 md:hidden" data-testid="fx-agent-eur-mobile-rows">
       <div className="rounded-lg border bg-muted/20 p-3 flex items-center justify-between text-sm">
-        <span>Opening Balance</span>
+        <span>{t("accounts.openingBalance")}</span>
         <span className="font-mono font-semibold">{format(opening)}</span>
       </div>
       {operations.map((op) => {
@@ -52,7 +56,11 @@ export function MobileEurOperations({
               <div className="flex-1">
                 <p className="text-xs text-muted-foreground">
                   {op.date} ·{" "}
-                  {op.kind === "EUR_SETTLEMENT" ? "Payment" : op.kind === "USD_TO_EUR" ? "Conversion" : "Reversal"}
+                  {op.kind === "EUR_SETTLEMENT"
+                    ? t("accounts.payment")
+                    : op.kind === "USD_TO_EUR"
+                      ? t("accounts.conversion")
+                      : t("accounts.reversal")}
                 </p>
                 <p className="font-medium">{op.description}</p>
               </div>
@@ -69,7 +77,7 @@ export function MobileEurOperations({
               USD/EUR {Number(op.rateUsdPerEur).toFixed(4)}
               {op.voucherId ? " · Voucher #" + op.voucherId : ""}
             </p>
-            {op.deleted && <p className="text-xs font-semibold">Deleted · Excluded from balances</p>}
+            {op.deleted && <p className="text-xs font-semibold">{t("accounts.deletedExcluded")}</p>}
             {!hideBalances && (
               <div className="flex justify-between font-mono text-xs">
                 <span>{Number(op.eurIn) > 0 ? "+ " + format(op.eurIn) : "− " + format(op.eurOut)}</span>
@@ -80,7 +88,7 @@ export function MobileEurOperations({
         );
       })}
       {operations.length === 0 && (
-        <p className="py-4 text-center text-sm text-muted-foreground">No EUR transactions in this period.</p>
+        <p className="py-4 text-center text-sm text-muted-foreground">{t("accounts.noEurTransactions")}</p>
       )}
     </div>
   );

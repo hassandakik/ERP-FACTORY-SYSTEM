@@ -10,8 +10,11 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { voidAsync } from "@/lib/voidAsync";
 import type { OffloadDetailData } from "./OffloadDetailChargeRow";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { offloadDetailCatalog } from "@/i18n/catalog/offload-detail";
 
 export function GoldenCoastReverseOffload({ offload }: { offload: OffloadDetailData }) {
+  const { t } = useModuleTranslation(offloadDetailCatalog);
   const role = useOptionalCompany()?.selectedCompany?.role;
   const [, navigate] = useLocation();
   const { toast } = useToast();
@@ -38,13 +41,10 @@ export function GoldenCoastReverseOffload({ offload }: { offload: OffloadDetailD
           ),
       });
       navigate("/tracking");
-      toast({
-        title: "Offload reversed",
-        description: "Offload the container again and select the corrected charge account.",
-      });
+      toast({ title: t("offload-detail.offloadReversed"), description: t("offload-detail.offloadContainer") });
     },
     onError: (error: Error) =>
-      toast({ title: "Offload not reversed", description: error.message, variant: "destructive" }),
+      toast({ title: t("offload-detail.offloadNotReversed"), description: error.message, variant: "destructive" }),
   });
   if (sourceId === null || !["Admin", "Developer"].includes(role ?? "")) return null;
   const reverse = async () => {
@@ -72,7 +72,7 @@ export function GoldenCoastReverseOffload({ offload }: { offload: OffloadDetailD
       onClick={voidAsync(reverse)}
       data-testid="button-reverse-golden-coast-offload"
     >
-      Reverse Offload
+      {t("offload-detail.reverseOffload")}
     </Button>
   );
 }

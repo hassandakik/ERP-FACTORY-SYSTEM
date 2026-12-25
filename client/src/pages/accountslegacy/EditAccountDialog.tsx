@@ -23,6 +23,8 @@ import { EditAccountParentGroupField } from "./EditAccountParentGroupField";
 import { EditAccountDialogActions } from "./EditAccountDialogActions";
 import { voidAsync } from "@/lib/voidAsync";
 import type { UpdateLedgerAccount } from "@shared/schema";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 const ACCOUNT_TYPES = [
   "Asset",
@@ -80,6 +82,7 @@ function changedAccountFields(
 }
 
 export function EditAccountDialog({ model }: { model: AccountsLegacyModel }) {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(accountsCatalog);
   const { editForm, alterSelectedAccount, alterAccountType, updateLedgerMutation, deleteLedgerMutation } = model;
   const { dirtyFields } = editForm.formState;
   const [fxAccount, setFxAccount] = useState<{ id: number; name: string } | null>(null);
@@ -96,7 +99,7 @@ export function EditAccountDialog({ model }: { model: AccountsLegacyModel }) {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Pencil className="h-4 w-4 text-muted-foreground" />
-              Edit Account
+              {mt("accounts.editAccountLabel")}
               {alterSelectedAccount && (
                 <span className="text-muted-foreground font-normal text-sm truncate">
                   — {alterSelectedAccount.name}
@@ -132,7 +135,7 @@ export function EditAccountDialog({ model }: { model: AccountsLegacyModel }) {
                   name="name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Account Name</FormLabel>
+                      <FormLabel>{mt("accounts.accountName")}</FormLabel>
                       <FormControl>
                         <Input {...field} data-testid="input-alter-name" />
                       </FormControl>
@@ -147,7 +150,7 @@ export function EditAccountDialog({ model }: { model: AccountsLegacyModel }) {
                   name="accountType"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Account Type</FormLabel>
+                      <FormLabel>{mt("accounts.accountType")}</FormLabel>
                       <Select
                         onValueChange={(v) => {
                           field.onChange(v);
@@ -157,7 +160,7 @@ export function EditAccountDialog({ model }: { model: AccountsLegacyModel }) {
                       >
                         <FormControl>
                           <SelectTrigger data-testid="select-alter-account-type">
-                            <SelectValue placeholder="Select type" />
+                            <SelectValue placeholder={mt("accounts.selectType")} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
@@ -182,11 +185,11 @@ export function EditAccountDialog({ model }: { model: AccountsLegacyModel }) {
                       const opts = SUB_TYPE_OPTIONS[alterAccountType || ""] || [];
                       return (
                         <FormItem>
-                          <FormLabel>Sub Type</FormLabel>
+                          <FormLabel>{mt("accounts.subType")}</FormLabel>
                           <Select onValueChange={field.onChange} value={field.value || ""}>
                             <FormControl>
                               <SelectTrigger data-testid="select-alter-sub-type">
-                                <SelectValue placeholder="Select sub type (optional)" />
+                                <SelectValue placeholder={mt("accounts.selectSubType")} />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
@@ -223,8 +226,8 @@ export function EditAccountDialog({ model }: { model: AccountsLegacyModel }) {
                   render={({ field }) => (
                     <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3">
                       <div>
-                        <FormLabel>Active Status</FormLabel>
-                        <p className="text-xs text-muted-foreground mt-0.5">Account is available for new entries</p>
+                        <FormLabel>{mt("accounts.activeStatus")}</FormLabel>
+                        <p className="text-xs text-muted-foreground mt-0.5">{mt("accounts.accountAvailableNew")}</p>
                       </div>
                       <FormControl>
                         <Switch
@@ -249,7 +252,7 @@ export function EditAccountDialog({ model }: { model: AccountsLegacyModel }) {
                     }}
                   >
                     <ArrowLeftRight className="me-2 h-4 w-4" />
-                    FX Agent USD / EUR — Convert, Pay, Reverse
+                    {mt("accounts.fxAgentUsdEur")}
                   </Button>
                 )}
 
@@ -269,11 +272,8 @@ export function EditAccountDialog({ model }: { model: AccountsLegacyModel }) {
           data-testid="dialog-account-fx-manager"
         >
           <DialogHeader>
-            <DialogTitle>FX agent wallet — {fxAccount?.name}</DialogTitle>
-            <DialogDescription>
-              Convert this account's USD to EUR, pay USD beneficiaries or reverse an unused conversion. Net Position
-              values EUR using the Settings rate.
-            </DialogDescription>
+            <DialogTitle>{mtNode("accounts.fxAgentWallet", { name: fxAccount?.name })}</DialogTitle>
+            <DialogDescription>{mt("accounts.convertAccountsUsd")}</DialogDescription>
           </DialogHeader>
           {fxAccount && <FactoryFxAgentWalletCard asOf={todayStr()} readOnly={false} scopeAccountId={fxAccount.id} />}
         </DialogContent>
@@ -283,9 +283,10 @@ export function EditAccountDialog({ model }: { model: AccountsLegacyModel }) {
 }
 
 function ReadOnlyAccountCode({ code }: { code: string }) {
+  const { t: mt } = useModuleTranslation(accountsCatalog);
   return (
     <div className="space-y-1.5">
-      <Label htmlFor="alter-account-code">Account Code</Label>
+      <Label htmlFor="alter-account-code">{mt("accounts.accountCode")}</Label>
       <Input
         id="alter-account-code"
         value={code}

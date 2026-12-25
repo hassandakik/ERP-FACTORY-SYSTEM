@@ -1,9 +1,11 @@
+import { errorToast } from "@/lib/errorToast";
 // Extracted from ./useContainerDetailModel.tsx: container Excel export and price-import handlers.
 import { getErrorDetails } from "@shared/errorUtils";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
 import type { useToast } from "@/hooks/use-toast";
 import type { ContainerPriceImportPreviewRow } from "./useContainerDetailModel";
+import { containersText } from "@/i18n/catalog/containers";
 
 export async function exportContainerWithoutCost({
   toast,
@@ -14,7 +16,7 @@ export async function exportContainerWithoutCost({
 }) {
   const { ExcelJS } = await import("@/lib/excelHelper");
   if (!navigator.onLine) {
-    toast({ title: "Not available offline", description: "Exports require a connection", variant: "destructive" });
+    toast(errorToast(containersText("containers.notAvailableOffline"), containersText("containers.exportsRequire")));
     return;
   }
   try {
@@ -135,9 +137,9 @@ export async function exportContainerWithoutCost({
     const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
     downloadBlob(blob, exportFileName(`container ${containerNumber} no cost`, "xlsx"));
 
-    toast({ title: "No-cost export downloaded" });
+    toast({ title: containersText("containers.noCostExport") });
   } catch (error) {
-    toast({ title: "Export failed", description: getErrorDetails(error).message, variant: "destructive" });
+    toast(errorToast(containersText("containers.exportFailed"), getErrorDetails(error).message));
   }
 }
 

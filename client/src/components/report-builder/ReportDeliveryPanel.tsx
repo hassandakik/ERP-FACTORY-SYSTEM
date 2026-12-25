@@ -15,6 +15,8 @@ import {
   type RecipientSummary,
   type ReportDeliveryUiAdapter,
 } from "./useReportDeliveryData";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
 
 export type { ReportDeliveryUiAdapter } from "./useReportDeliveryData";
 
@@ -31,6 +33,7 @@ function RecipientRow({
   data: DeliveryData;
   panel: ReportPanelWork;
 }) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const { target, adapter } = props;
   const allowlist = target.kind === "allowlist";
   const selectionLocked = target.kind === "schedule" && target.enabled;
@@ -63,11 +66,12 @@ function RecipientRow({
         />
       )}
       <span className="flex-1">
-        {row.name} · {row.kind} · {row.chatId} · {row.enabled ? "Approved" : "Disabled"}
+        {row.name} · {row.kind} · {row.chatId} ·{" "}
+        {row.enabled ? t("report-builder.approved") : t("report-builder.disabled")}
       </span>
       {allowlist && (
         <Button type="button" size="sm" variant="outline" onClick={approve}>
-          {row.enabled ? "Disable" : "Approve"}
+          {row.enabled ? t("report-builder.disable") : t("report-builder.approve")}
         </Button>
       )}
     </div>
@@ -83,6 +87,7 @@ function CreateRecipientForm({
   data: DeliveryData;
   panel: ReportPanelWork;
 }) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const [name, setName] = useState("");
   const [chat, setChat] = useState("");
   const [kind, setKind] = useState<"individual" | "group">("individual");
@@ -99,36 +104,42 @@ function CreateRecipientForm({
   }
   return (
     <div className="space-y-2 border-t pt-2">
-      <Input aria-label="Recipient name" value={name} maxLength={200} onChange={(e) => setName(e.target.value)} />
+      <Input
+        aria-label={t("report-builder.recipientName")}
+        value={name}
+        maxLength={200}
+        onChange={(e) => setName(e.target.value)}
+      />
       <select
-        aria-label="Recipient type"
+        aria-label={t("report-builder.recipientType")}
         className="w-full rounded border bg-background p-2"
         value={kind}
         onChange={(e) => setKind(e.target.value === "group" ? "group" : "individual")}
       >
-        <option value="individual">Individual</option>
-        <option value="group">Group</option>
+        <option value="individual">{t("report-builder.individual")}</option>
+        <option value="group">{t("report-builder.group")}</option>
       </select>
       <Input
-        aria-label="Exact WhatsApp chat ID"
-        placeholder={kind === "group" ? "Group ID@g.us" : "Number@c.us"}
+        aria-label={t("report-builder.exactWhatsappChatId")}
+        placeholder={kind === "group" ? t("report-builder.groupIdGUs") : "Number@c.us"}
         value={chat}
         onChange={(e) => setChat(e.target.value)}
       />
       <Button type="button" disabled={!name.trim() || !chat.trim()} onClick={create}>
-        Add disabled recipient
+        {t("report-builder.addDisabledRecipient")}
       </Button>
     </div>
   );
 }
 
 function SelectedRecipients({ props, data, panel }: { props: Props; data: DeliveryData; panel: ReportPanelWork }) {
+  const { t, tNode } = useModuleTranslation(reportBuilderCatalog);
   const { target } = props;
   const locked = target.kind === "schedule" && target.enabled;
   const manual = target.kind === "manual";
   return (
     <>
-      <p className="text-sm">{data.selected.length} selected across pages.</p>
+      <p className="text-sm">{tNode("report-builder.selectedAcrossPages", { count: data.selected.length })}</p>
       {data.selected.map((id) => (
         <div className="flex items-center justify-between text-xs" key={id}>
           <span>{data.rows.find((r) => r.id === id)?.name ?? id}</span>
@@ -139,7 +150,7 @@ function SelectedRecipients({ props, data, panel }: { props: Props; data: Delive
             disabled={locked}
             onClick={() => data.setSelected((previous) => previous.filter((v) => v !== id))}
           >
-            Remove
+            {t("report-builder.remove")}
           </Button>
         </div>
       ))}
@@ -148,13 +159,14 @@ function SelectedRecipients({ props, data, panel }: { props: Props; data: Delive
         disabled={!data.loaded || (manual && !data.selected.length) || locked}
         onClick={() => void submitSelection(props, data, panel)}
       >
-        {manual ? "Queue selected deliveries" : "Save recipient list"}
+        {manual ? t("report-builder.queueSelected") : t("report-builder.saveRecipientList")}
       </Button>
     </>
   );
 }
 
 function DeliveryStatus({ props, data, panel }: { props: Props; data: DeliveryData; panel: ReportPanelWork }) {
+  const { t, tNode } = useModuleTranslation(reportBuilderCatalog);
   const { target, adapter } = props;
   if (target.kind !== "manual") return null;
   return (
@@ -164,8 +176,12 @@ function DeliveryStatus({ props, data, panel }: { props: Props; data: DeliveryDa
           <p>
             {data.rows.find((r) => r.id === d.recipientId)?.name ?? d.recipientId} · {d.state}
           </p>
-          {d.providerMessageId && <p className="break-all text-xs">Provider ID: {d.providerMessageId}</p>}
-          {d.state === "uncertain" && <p>Verify the outcome in WhatsApp. Automatic retry is blocked.</p>}
+          {d.providerMessageId && (
+            <p className="break-all text-xs">
+              {tNode("report-builder.providerId", { providerMessageId: d.providerMessageId })}
+            </p>
+          )}
+          {d.state === "uncertain" && <p>{t("report-builder.verifyOutcome")}</p>}
           {d.state === "failed" && (
             <Button
               type="button"
@@ -178,7 +194,7 @@ function DeliveryStatus({ props, data, panel }: { props: Props; data: DeliveryDa
                 })
               }
             >
-              Request retry
+              {t("report-builder.requestRetry")}
             </Button>
           )}
         </div>
@@ -194,6 +210,7 @@ const titles = {
 } as const;
 
 export function ReportDeliveryPanel(props: Props) {
+  const { t, tNode } = useModuleTranslation(reportBuilderCatalog);
   const panel = useReportPanelWork(
     props.disabled,
     "Request failed. Refresh permissions and current records before retrying."
@@ -203,13 +220,12 @@ export function ReportDeliveryPanel(props: Props) {
   return (
     <div className="space-y-3 rounded border p-3">
       <h3 className="font-medium">{titles[target.kind]}</h3>
-      <p className="text-xs text-muted-foreground">
-        Only approved recipients can receive the exact validated workbook. Provider acceptance is not confirmation of
-        delivery.
-      </p>
+      <p className="text-xs text-muted-foreground">{t("report-builder.onlyApproved")}</p>
       <fieldset disabled={props.disabled || panel.busy} className="space-y-2">
         <Button type="button" variant="outline" onClick={() => void panel.work(data.refresh)}>
-          Refresh recipients{target.kind === "manual" ? " and delivery status" : ""}
+          {tNode("report-builder.refreshRecipients", {
+            value: target.kind === "manual" ? ` ${t("report-builder.deliveryStatus")}` : "",
+          })}
         </Button>
         {data.next && (
           <Button
@@ -220,7 +236,7 @@ export function ReportDeliveryPanel(props: Props) {
               if (next) void panel.work(() => data.list(next));
             }}
           >
-            Next recipients
+            {t("report-builder.nextRecipients")}
           </Button>
         )}
         {data.rows.map((row) => (
@@ -233,7 +249,7 @@ export function ReportDeliveryPanel(props: Props) {
         )}
         <DeliveryStatus props={props} data={data} panel={panel} />
       </fieldset>
-      {panel.busy && <p role="status">Working…</p>}
+      {panel.busy && <p role="status">{t("report-builder.working")}</p>}
       {panel.notice && <p role="status">{panel.notice}</p>}
       {panel.error && (
         <p role="alert" className="text-destructive">

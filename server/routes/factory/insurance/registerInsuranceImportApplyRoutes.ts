@@ -26,6 +26,22 @@ import {
   sendRouteError,
 } from "./factoryInsuranceRoutesHelpers";
 
+/** Groups the members by normalized name and refuses a company whose data has the same name twice. */
+function indexMembersByName(existingRows: (typeof insuranceMembers.$inferSelect)[]) {
+  const existingByName = new Map<string, typeof existingRows>();
+  for (const member of existingRows) {
+    const key = normalizedMemberName(member.name);
+    const resolveExistingNameKeyMember = () => existingByName.set(key, [...(existingByName.get(key) ?? []), member]);
+    resolveExistingNameKeyMember();
+  }
+  for (const [name, matches] of existingByName) {
+    if (matches.length > 1) {
+      throw new Error(`Existing Insurance data has duplicate member name "${name}". Resolve it before importing.`);
+    }
+  }
+  return existingByName;
+}
+
 export function registerInsuranceImportApplyRoutes(app: Express) {
   app.post(
     "/api/insurance/import/apply",
@@ -54,20 +70,7 @@ export function registerInsuranceImportApplyRoutes(app: Express) {
             .select()
             .from(insuranceMembers)
             .where(eq(insuranceMembers.companyId, companyId));
-          const existingByName = new Map<string, typeof existingRows>();
-          for (const member of existingRows) {
-            const key = normalizedMemberName(member.name);
-            const resolveExistingNameKeyMember = () =>
-              existingByName.set(key, [...(existingByName.get(key) ?? []), member]);
-            resolveExistingNameKeyMember();
-          }
-          for (const [name, matches] of existingByName) {
-            if (matches.length > 1) {
-              throw new Error(
-                `Existing Insurance data has duplicate member name "${name}". Resolve it before importing.`
-              );
-            }
-          }
+          const existingByName = indexMembersByName(existingRows);
           const rowsByMember = new Map<string, InsuranceImportRow[]>();
           for (const row of rows) {
             const key = normalizedMemberName(row.name);

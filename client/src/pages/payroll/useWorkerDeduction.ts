@@ -4,12 +4,15 @@ import type { Employee } from "@shared/schema";
 import { toIsoLocalDate } from "@/lib/format/dates";
 import type { PayrollActionEnv } from "./payrollContracts";
 import type { WorkerDeductionDialogProps } from "./PayrollDialogs";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 /** "Add deduction" on a worker row: a pending deduction taken from a later payroll run. */
 export function useWorkerDeduction(env: PayrollActionEnv): {
   openDeduction: (worker: Employee) => void;
   dialogProps: WorkerDeductionDialogProps;
 } {
+  const { t } = useModuleTranslation(payrollCatalog);
   const [target, setTarget] = useState<Employee | null>(null);
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
@@ -26,7 +29,7 @@ export function useWorkerDeduction(env: PayrollActionEnv): {
       });
     },
     onSuccess: () => {
-      env.toast({ title: "Deduction added", description: "Pending deduction saved." });
+      env.toast({ title: t("payroll.deductionAdded"), description: t("payroll.pendingDeduction") });
       setTarget(null);
       setAmount("");
       setReason("");

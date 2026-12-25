@@ -22,8 +22,11 @@ import {
   ERPRunPayrollViewDialogSection,
   ERPRunPayrollViewTabsContentSection,
 } from "./ERPRunPayrollViewTabsContentSection";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 export function ERPRunPayrollView(props: ERPRunPayrollViewProps) {
+  const { t } = useModuleTranslation(payrollCatalog);
   const {
     activeTab,
     advanceBalanceByEmployee,
@@ -73,17 +76,17 @@ export function ERPRunPayrollView(props: ERPRunPayrollViewProps) {
           setStep(1);
         }}
       >
-        <TabsList aria-label="Payroll run sections">
+        <TabsList aria-label={t("payroll.payrollRunSections")}>
           <TabsTrigger value="run" data-testid="tab-run-payroll">
             <PlayCircle className="h-4 w-4 me-2" />
-            Run Payroll
+            {t("payroll.runPayroll")}
           </TabsTrigger>
           <TabsTrigger value="history" data-testid="tab-payroll-history">
             <History className="h-4 w-4 me-2" />
-            Payroll History
+            {t("payroll.payrollHistory")}
             {payrollRuns.filter((r) => r.status === "DRAFT").length > 0 && (
               <Badge variant="outline" className="ms-2 text-xs no-default-active-elevate">
-                {payrollRuns.filter((r) => r.status === "DRAFT").length} draft
+                {payrollRuns.filter((r) => r.status === "DRAFT").length} {t("payroll.draftLabel")}
               </Badge>
             )}
           </TabsTrigger>
@@ -144,13 +147,11 @@ export function ERPRunPayrollView(props: ERPRunPayrollViewProps) {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Draft?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This draft payroll run will be permanently deleted. No ledger entries were created for it.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{t("payroll.deleteDraft")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("payroll.draftPayrollRun")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("payroll.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => deleteRunId && deleteRunMutation.mutate(deleteRunId)}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
@@ -171,15 +172,11 @@ export function ERPRunPayrollView(props: ERPRunPayrollViewProps) {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Undo Payroll Run?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will reverse the payroll payment — the ledger entries (salary expense and cash) will be removed, any
-              advance deductions applied during this payroll will be restored, and the run will go back to draft status.
-              This cannot be undone automatically; you will need to re-pay the run.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{t("payroll.undoPayrollRun")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("payroll.reversePayroll")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("payroll.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => undoRunId && undoRunMutation.mutate(undoRunId)}
               className="bg-destructive text-destructive-foreground"

@@ -10,11 +10,14 @@ import {
   type DayEntry,
   type ImportedContainerEntry,
 } from "./CountryActivityKPIContainerChargesDialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { dashboardCatalog } from "@/i18n/catalog/dashboard";
 
 export const WINDOW_DAYS = 1;
 
 // ── Container tags shown inline under an offload cell ─────────────────────────
 function ContainerTags({ containers }: { containers: ContainerEntry[] }) {
+  const { t } = useModuleTranslation(dashboardCatalog);
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
   if (!containers || containers.length === 0) return null;
@@ -27,7 +30,7 @@ function ContainerTags({ containers }: { containers: ContainerEntry[] }) {
               className="inline-flex items-center gap-1 text-[11px] bg-primary/10 text-primary rounded-sm px-1.5 py-0.5 whitespace-nowrap hover:bg-primary/20 transition-colors cursor-pointer"
               data-testid={`tag-container-${c.id}`}
               onClick={() => setSelectedId(c.id)}
-              title="Click to view offload charges"
+              title={t("dashboard.clickViewOffload")}
             >
               <Container className="h-2.5 w-2.5 shrink-0" />
               <span className="font-mono font-medium">{c.containerNumber || "—"}</span>
@@ -87,10 +90,11 @@ function ImportedContainerTags({ containers }: { containers: ImportedContainerEn
 
 // ── Day grid for one company ──────────────────────────────────────────────────
 export function CompanyDayGrid({ days }: { days: DayEntry[] }) {
+  const { t } = useModuleTranslation(dashboardCatalog);
   const active = days.filter((d) => d.offloads > 0 || d.purchases > 0);
 
   if (active.length === 0) {
-    return <p className="text-xs text-muted-foreground py-2 ps-1">No activity in this period.</p>;
+    return <p className="text-xs text-muted-foreground py-2 ps-1">{t("dashboard.noActivityPeriod")}</p>;
   }
 
   return (
@@ -98,15 +102,15 @@ export function CompanyDayGrid({ days }: { days: DayEntry[] }) {
       <table className="w-full text-xs min-w-[360px]">
         <thead>
           <tr className="text-muted-foreground border-b">
-            <th className="text-start font-medium py-1.5 pe-4 w-28">Date</th>
+            <th className="text-start font-medium py-1.5 pe-4 w-28">{t("dashboard.date")}</th>
             <th className="text-center font-medium py-1.5 px-3">
               <span className="flex items-center justify-center gap-1">
-                <Container className="h-3 w-3" /> Offloaded
+                <Container className="h-3 w-3" /> {t("dashboard.offloadedLabel")}
               </span>
             </th>
             <th className="text-center font-medium py-1.5 px-3">
               <span className="flex items-center justify-center gap-1">
-                <ShoppingCart className="h-3 w-3" /> POs Imported
+                <ShoppingCart className="h-3 w-3" /> {t("dashboard.posImported")}
               </span>
             </th>
           </tr>

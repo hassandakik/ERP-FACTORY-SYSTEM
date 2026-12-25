@@ -9,8 +9,11 @@ import { TrendingDown, DollarSign, FileText } from "lucide-react";
 import { formatSignedSmartCurrency } from "../accountMath";
 import type { AnalyticsLegacyState } from "../useAnalyticsLegacy";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { analyticsCatalog } from "@/i18n/catalog/analytics";
 
 export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacyState }) {
+  const { t } = useModuleTranslation(analyticsCatalog);
   const {
     activeSection,
     periodExpenses,
@@ -43,7 +46,7 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
           </div>
         ) : periodExpensesError || !report ? (
           <div className="text-sm text-destructive py-6 text-center" role="alert">
-            Could not load expenses for this period. Please retry the date filter.
+            {t("analytics.couldNotLoadExpenses")}
           </div>
         ) : (
           <ExpenseTable report={report} renderNetProfitAccountsList={renderNetProfitAccountsList} />
@@ -57,6 +60,7 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
 type ExpenseReport = NonNullable<ReturnType<typeof selectExpensePeriodReport>>;
 
 function ExpenseHeader({ activeSection, report }: { activeSection: string; report: ExpenseReport | undefined }) {
+  const { t } = useModuleTranslation(analyticsCatalog);
   const { title, Icon, iconClasses } = expenseHeading(activeSection);
   return (
     <div className="flex items-center justify-between -mx-6 px-6 pb-4 mb-4 border-b border-border">
@@ -68,13 +72,15 @@ function ExpenseHeader({ activeSection, report }: { activeSection: string; repor
           <h3 className="font-semibold text-base">{title}</h3>
           <p className="text-xs text-muted-foreground">
             {report?.stockAdjustmentExpense !== undefined || report?.otherManagementAdjustments.length
-              ? "Posted expenses + management adjustments"
-              : "Posted activity for the selected date range"}
+              ? t("analytics.postedExpenses")
+              : t("analytics.postedActivity")}
           </p>
         </div>
       </div>
       <div className="text-end">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Total</p>
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          {t("analytics.totalLabel")}
+        </p>
         <p
           className={`text-2xl font-bold font-mono tabular-nums ${report && report.total < 0 ? "text-destructive-soft-foreground" : ""}`}
           data-testid="analytics-expense-period-total"
@@ -93,13 +99,14 @@ function ExpenseTable({
   report: ExpenseReport;
   renderNetProfitAccountsList: AnalyticsLegacyState["renderNetProfitAccountsList"];
 }) {
+  const { t } = useModuleTranslation(analyticsCatalog);
   return (
     <div className="table-responsive">
       <Table mobileLayout="cards">
         <TableHeader className="sticky top-0 z-30 bg-background">
           <TableRow>
-            <TableHead>Account Name</TableHead>
-            <TableHead className="text-end">Net Expense</TableHead>
+            <TableHead>{t("analytics.accountName")}</TableHead>
+            <TableHead className="text-end">{t("analytics.netExpense")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -108,7 +115,7 @@ function ExpenseTable({
             renderNetProfitAccountsList(report.accounts)}
           {report.stockAdjustmentExpense !== undefined && (
             <TableRow data-testid="analytics-stock-mixing-adjustment">
-              <TableCell className="text-sm font-medium">Stock Adjustment</TableCell>
+              <TableCell className="text-sm font-medium">{t("analytics.stockAdjustment")}</TableCell>
               <TableCell
                 className={`text-end font-mono text-sm ${report.stockAdjustmentExpense < 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}
               >
@@ -129,7 +136,7 @@ function ExpenseTable({
         </TableBody>
         <TableFooter>
           <TableRow>
-            <TableCell className="font-semibold">Total</TableCell>
+            <TableCell className="font-semibold">{t("analytics.totalLabel")}</TableCell>
             <TableCell
               className={`text-end font-bold font-mono ${report.total < 0 ? "text-destructive-soft-foreground" : ""}`}
             >
@@ -170,20 +177,19 @@ function expenseHeading(activeSection: string) {
 }
 
 function ExpenseNotes({ report }: { report: ExpenseReport }) {
+  const { t, tNode } = useModuleTranslation(analyticsCatalog);
   return (
     <>
       {" "}
       {(report.stockAdjustmentExpense !== undefined || report.otherManagementAdjustments.length > 0) && (
         <p className="mt-3 text-xs text-muted-foreground">
-          Inventory adjustments already affect stock value; pending settlements are not posted expenses.
-          {(report.stockMixing?.missingDocumentCount ?? 0) > 0 &&
-            " Some mixing documents are missing; posted accounting evidence is used instead."}
+          {tNode("analytics.inventoryAdjustments", {
+            value: (report.stockMixing?.missingDocumentCount ?? 0) > 0 && ` ${t("analytics.someMixingDocuments")}`,
+          })}
         </p>
       )}
       {report.inventoryCostBasisUnavailable && (
-        <p className="mt-3 text-xs text-muted-foreground">
-          Inventory cost-basis adjustment unavailable; total excludes it.
-        </p>
+        <p className="mt-3 text-xs text-muted-foreground">{t("analytics.inventoryCostBasis")}</p>
       )}
     </>
   );

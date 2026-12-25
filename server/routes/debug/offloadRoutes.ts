@@ -37,6 +37,27 @@ export function registerOffloadRoutes(app: Express) {
   registerOffloadDetailRoutes(app);
 }
 
+/** Matches on the voucher number, not the description: voucher 9309 had none. Retired vouchers count too, because a user
+may have retired a posting on purpose and it needs a review before it is created again. */
+async function findExistingChargeVouchers(voucherCompanyId: number, containerId: number, chargeId: number) {
+  // Exact source-identity preflight. The legacy description-only
+  // check missed charge 64 because voucher 9309 had NULL description.
+  // Do NOT filter retired vouchers here: a user may have deliberately
+  // retired a posting, which requires review before any recreation.
+  const existingCheck = await db.execute(sql`
+            SELECT v.id
+            FROM vouchers v
+            WHERE v.company_id = ${voucherCompanyId}
+              AND (
+                v.voucher_number LIKE ${`FACTORY-POC-${containerId}-${chargeId}-%`}
+                OR v.voucher_number = ${`FACTORY-POC-BACKFILL-${containerId}-${chargeId}`}
+                OR v.voucher_number LIKE ${`FACTORY-OC-${containerId}-${chargeId}-%`}
+              )
+            LIMIT 1
+          `);
+  return resultRows(existingCheck);
+}
+
 function registerOffloadDetailRoutes(app: Express) {
   // Net Profit (P&L) Report - Tally Prime style
 
@@ -134,22 +155,7 @@ function registerOffloadDetailRoutes(app: Express) {
             }
             const voucherCompanyId = acctRow.companyId;
 
-            // Exact source-identity preflight. The legacy description-only
-            // check missed charge 64 because voucher 9309 had NULL description.
-            // Do NOT filter retired vouchers here: a user may have deliberately
-            // retired a posting, which requires review before any recreation.
-            const existingCheck = await db.execute(sql`
-            SELECT v.id
-            FROM vouchers v
-            WHERE v.company_id = ${voucherCompanyId}
-              AND (
-                v.voucher_number LIKE ${`FACTORY-POC-${containerId}-${chargeId}-%`}
-                OR v.voucher_number = ${`FACTORY-POC-BACKFILL-${containerId}-${chargeId}`}
-                OR v.voucher_number LIKE ${`FACTORY-OC-${containerId}-${chargeId}-%`}
-              )
-            LIMIT 1
-          `);
-            const existingRows = resultRows(existingCheck);
+            const existingRows = await findExistingChargeVouchers(voucherCompanyId, containerId, chargeId);
             if (existingRows.length > 0) {
               skippedExisting++;
               return;

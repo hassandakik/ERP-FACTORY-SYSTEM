@@ -12,6 +12,56 @@ import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { savePlanInput, deletePlanInput } from "./factoryProductionPlannerRoutesHelpers";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
+function registerCopyPreviousPlanRoute(app: Express, getCompanyId: (req: Request) => number | null) {
+  // ── GET — copy previous day's plan entries ──────────────────────────────────
+  app.get("/api/factory/production-planner/:date/copy-previous", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const companyId = getCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
+      const { date } = req.params;
+
+      const prevResult = await db.execute(sql`
+        SELECT id, plan_date, category_ids, notes
+        FROM factory_production_plans
+        WHERE company_id = ${companyId} AND plan_date < ${date}
+        ORDER BY plan_date DESC LIMIT 1
+      `);
+      const prevRows = Array.isArray(prevResult) ? prevResult : resultRows(prevResult);
+      if (!prevRows[0]) return res.json({ entries: [], categoryIds: [], fromDate: null });
+
+      const prevPlanId = Number(prevRows[0].id);
+
+      const entryResult = await db.execute(sql`
+        SELECT e.worker_id AS "workerId", w.full_name AS "workerName",
+               e.target_bales AS "targetBales",
+               COALESCE(e.worker_count, 0) AS "workerCount"
+        FROM factory_production_plan_entries e
+        JOIN factory_workers w ON w.id = e.worker_id
+        WHERE e.plan_id = ${prevPlanId}
+        ORDER BY w.full_name
+      `);
+      const entries = Array.isArray(entryResult) ? entryResult : resultRows(entryResult);
+
+      let prevCategoryIds: number[] = [];
+      try {
+        const parsed = JSON.parse(prevRows[0].category_ids || "[]");
+        if (Array.isArray(parsed)) prevCategoryIds = parsed.map(Number).filter((n) => !isNaN(n));
+      } catch {
+        prevCategoryIds = [];
+      }
+      res.json({
+        entries,
+        categoryIds: prevCategoryIds,
+        notes: prevRows[0].notes ?? "",
+        fromDate: String(prevRows[0].plan_date),
+      });
+    } catch (e: unknown) {
+      logger.error("[ProductionPlanner] copy-previous error:", { error: getErrorMessage(e) });
+      sendHttpError(res, e);
+    }
+  });
+}
+
 export function registerProductionPlannerRoutes(app: Express) {
   const getCompanyId = (req: import("express").Request): number | null => resolveActiveCompanyId(req);
 
@@ -171,53 +221,7 @@ export function registerProductionPlannerRoutes(app: Express) {
     }
   );
 
-  // ── GET — copy previous day's plan entries ──────────────────────────────────
-  app.get("/api/factory/production-planner/:date/copy-previous", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const companyId = getCompanyId(req);
-      if (!companyId) return sendNoCompanySelected(res);
-      const { date } = req.params;
-
-      const prevResult = await db.execute(sql`
-        SELECT id, plan_date, category_ids, notes
-        FROM factory_production_plans
-        WHERE company_id = ${companyId} AND plan_date < ${date}
-        ORDER BY plan_date DESC LIMIT 1
-      `);
-      const prevRows = Array.isArray(prevResult) ? prevResult : resultRows(prevResult);
-      if (!prevRows[0]) return res.json({ entries: [], categoryIds: [], fromDate: null });
-
-      const prevPlanId = Number(prevRows[0].id);
-
-      const entryResult = await db.execute(sql`
-        SELECT e.worker_id AS "workerId", w.full_name AS "workerName",
-               e.target_bales AS "targetBales",
-               COALESCE(e.worker_count, 0) AS "workerCount"
-        FROM factory_production_plan_entries e
-        JOIN factory_workers w ON w.id = e.worker_id
-        WHERE e.plan_id = ${prevPlanId}
-        ORDER BY w.full_name
-      `);
-      const entries = Array.isArray(entryResult) ? entryResult : resultRows(entryResult);
-
-      let prevCategoryIds: number[] = [];
-      try {
-        const parsed = JSON.parse(prevRows[0].category_ids || "[]");
-        if (Array.isArray(parsed)) prevCategoryIds = parsed.map(Number).filter((n) => !isNaN(n));
-      } catch {
-        prevCategoryIds = [];
-      }
-      res.json({
-        entries,
-        categoryIds: prevCategoryIds,
-        notes: prevRows[0].notes ?? "",
-        fromDate: String(prevRows[0].plan_date),
-      });
-    } catch (e: unknown) {
-      logger.error("[ProductionPlanner] copy-previous error:", { error: getErrorMessage(e) });
-      sendHttpError(res, e);
-    }
-  });
+  registerCopyPreviousPlanRoute(app, getCompanyId);
 
   // ── GET — worker plan map for a date (used by StockEntryHistory) ─────────────
   app.get("/api/factory/production-planner/:date/worker-targets", requireAuth, async (req: Request, res: Response) => {

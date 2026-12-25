@@ -49,9 +49,7 @@ const standingMovements = (companyId: number, containerId: number) =>
       )
     );
 
-export function registerSpContainerDetailRoutes(app: Express) {
-  registerSpContainerUpdateRoutes(app);
-
+function registerSpContainerReadRoute(app: Express) {
   app.get("/api/sp/containers/:id", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = await requireSpCompany(req, res);
@@ -104,6 +102,12 @@ export function registerSpContainerDetailRoutes(app: Express) {
       sendHttpError(res, error);
     }
   });
+}
+
+export function registerSpContainerDetailRoutes(app: Express) {
+  registerSpContainerUpdateRoutes(app);
+
+  registerSpContainerReadRoute(app);
 
   // GET /api/sp/containers/:id/line-preview — enriched per-line preview with alias resolution
   app.get("/api/sp/containers/:id/line-preview", requireAuth, async (req: Request, res: Response) => {
