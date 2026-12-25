@@ -2284,15 +2284,15 @@
     },
     "/api/screen-feed/admin/audit-queue-health": {
       "status": 403,
-      "shape": "{message:scalar}"
+      "shape": "{code:scalar,message:scalar}"
     },
     "/api/screen-feed/admin/rollout": {
       "status": 403,
-      "shape": "{message:scalar}"
+      "shape": "{code:scalar,message:scalar}"
     },
     "/api/screen-feed/admin/runtime": {
       "status": 403,
-      "shape": "{message:scalar}"
+      "shape": "{code:scalar,message:scalar}"
     },
     "/api/screen-feed/being-watched": {
       "status": 200,
