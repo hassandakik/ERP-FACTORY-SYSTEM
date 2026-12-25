@@ -12,8 +12,11 @@ import { useCreateMixBatchDialogState } from "./useCreateMixBatchDialogState";
 import { CreateMixBatchDialogSection } from "./CreateMixBatchDialogSection";
 import { ViewUsd } from "@/components/ViewUsd";
 import { CreateMixBatchDialogContent } from "./CreateMixBatchDialogContent";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { mixbatchesCatalog } from "@/i18n/catalog/mixbatches";
 
 export function CreateMixBatchDialog(props: CreateMixBatchDialogProps) {
+  const { t, tNode } = useModuleTranslation(mixbatchesCatalog);
   const {
     activeBatchesForTopup,
     addSourceType,
@@ -56,7 +59,7 @@ export function CreateMixBatchDialog(props: CreateMixBatchDialogProps) {
   const renderButton = () => (
     <div className="flex justify-end gap-2">
       <Button type="button" variant="outline" onClick={handleClose} data-testid="button-cancel">
-        Cancel
+        {t("mixbatches.cancel")}
       </Button>
       {canSubmitMode && (
         <Button
@@ -87,7 +90,7 @@ export function CreateMixBatchDialog(props: CreateMixBatchDialogProps) {
               }}
               data-testid="button-mode-new"
             >
-              New Batch
+              {t("mixbatches.newBatch")}
             </Button>
             {recordChanges.allowed && (
               <Button
@@ -97,7 +100,7 @@ export function CreateMixBatchDialog(props: CreateMixBatchDialogProps) {
                 onClick={() => setMode("topup")}
                 data-testid="button-mode-topup"
               >
-                Add to Existing Batch
+                {t("mixbatches.addExistingBatch")}
               </Button>
             )}
           </div>
@@ -119,7 +122,7 @@ export function CreateMixBatchDialog(props: CreateMixBatchDialogProps) {
               <div
                 className="inline-flex max-w-full rounded-md border border-border bg-muted/40 p-1 gap-1"
                 role="group"
-                aria-label="Automatically selected production target"
+                aria-label={t("mixbatches.automatically")}
               >
                 {MIX_BATCH_TARGET_OPTIONS.map((tons) => (
                   <span
@@ -143,17 +146,20 @@ export function CreateMixBatchDialog(props: CreateMixBatchDialogProps) {
           {/* Top-up: pick target batch */}
           {mode === "topup" && (
             <div className="space-y-2">
-              <Label>Select Batch to Add To</Label>
+              <Label>{t("mixbatches.selectBatchAdd")}</Label>
               <Select value={targetBatchId} onValueChange={setTargetBatchId}>
-                <SelectTrigger aria-label="Select Batch to Add To" data-testid="select-target-batch">
-                  <SelectValue placeholder="Pick a batch..." />
+                <SelectTrigger aria-label={t("mixbatches.selectBatchAdd")} data-testid="select-target-batch">
+                  <SelectValue placeholder={t("mixbatches.pickBatch")} />
                 </SelectTrigger>
                 <SelectContent>
                   {activeBatchesForTopup.map((b) => {
                     const remaining = parseFloat(b.totalWeightKg) - parseFloat(b.usedKg);
                     return (
                       <SelectItem key={b.id} value={b.id.toString()}>
-                        {b.name || b.batchCode} — {formatNumber(remaining)} kg remaining @{" "}
+                        {tNode("mixbatches.kgRemaining", {
+                          name: b.name || b.batchCode,
+                          remaining: formatNumber(remaining),
+                        })}{" "}
                         <ViewUsd value={parseFloat(b.costPerKg)} precision={4} />
                         /kg
                       </SelectItem>
@@ -161,7 +167,7 @@ export function CreateMixBatchDialog(props: CreateMixBatchDialogProps) {
                   })}
                   {activeBatchesForTopup.length === 0 && (
                     <SelectItem value="__none__" disabled>
-                      No active batches available
+                      {t("mixbatches.noActiveBatches")}
                     </SelectItem>
                   )}
                 </SelectContent>
@@ -175,17 +181,15 @@ export function CreateMixBatchDialog(props: CreateMixBatchDialogProps) {
           {/* Top-up: operation date */}
           {mode === "topup" && (
             <div className="space-y-2">
-              <Label>Operation Date</Label>
+              <Label>{t("mixbatches.operationDate")}</Label>
               <Input
                 type="date"
-                aria-label="Operation Date"
+                aria-label={t("mixbatches.operationDate")}
                 value={batchDate}
                 onChange={(e) => setBatchDate(e.target.value)}
                 data-testid="input-topup-date"
               />
-              <p className="text-xs text-muted-foreground">
-                The date this top-up is recorded on the daybook and supplier ledger.
-              </p>
+              <p className="text-xs text-muted-foreground">{t("mixbatches.dateTopUpRecorded")}</p>
             </div>
           )}
 
@@ -207,20 +211,15 @@ export function CreateMixBatchDialog(props: CreateMixBatchDialogProps) {
           )}
 
           <div className="grid grid-cols-1 gap-3 rounded-md bg-muted p-4 min-[480px]:grid-cols-3 sm:gap-4">
+            <TotalWeightSection totalWeight={totalWeight} />
             <div>
-              <p className="text-sm text-muted-foreground">Total Weight</p>
-              <p className="text-2xl font-bold font-mono" data-testid="text-total-weight">
-                {formatNumber(totalWeight)} kg
-              </p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Total Cost</p>
+              <p className="text-sm text-muted-foreground">{t("mixbatches.totalCost")}</p>
               <p className="text-2xl font-bold font-mono" data-testid="text-total-cost">
                 <ViewUsd value={totalCost} precision={[0, 2]} />
               </p>
             </div>
             <div>
-              <p className="text-sm text-muted-foreground">Blended Cost/kg</p>
+              <p className="text-sm text-muted-foreground">{t("mixbatches.blendedCostKg")}</p>
               <p className="text-2xl font-bold font-mono" data-testid="text-cost-per-kg">
                 <ViewUsd value={blendedCostPerKg} precision={4} />
               </p>
@@ -229,11 +228,11 @@ export function CreateMixBatchDialog(props: CreateMixBatchDialogProps) {
 
           {mode === "new" && (
             <div className="space-y-2">
-              <Label>Notes (optional)</Label>
+              <Label>{t("mixbatches.notesOptional")}</Label>
               <Textarea
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Add any notes about this batch..."
+                placeholder={t("mixbatches.addAnyNotesAbout")}
                 data-testid="input-notes"
               />
             </div>
@@ -242,6 +241,22 @@ export function CreateMixBatchDialog(props: CreateMixBatchDialogProps) {
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function TotalWeightSection({
+  totalWeight,
+}: {
+  totalWeight: ReturnType<typeof useCreateMixBatchDialogState>["totalWeight"];
+}) {
+  const { t, tNode } = useModuleTranslation(mixbatchesCatalog);
+  return (
+    <div>
+      <p className="text-sm text-muted-foreground">{t("mixbatches.totalWeight")}</p>
+      <p className="text-2xl font-bold font-mono" data-testid="text-total-weight">
+        {tNode("mixbatches.kg", { totalWeight: formatNumber(totalWeight) })}
+      </p>
+    </div>
   );
 }
 
@@ -256,13 +271,12 @@ function submissionLabel(isPending: boolean, mode: DialogMode) {
 }
 
 function BatchDialogHeader({ mode }: { mode: DialogMode }) {
+  const { t } = useModuleTranslation(mixbatchesCatalog);
   return (
     <DialogHeader>
-      <DialogTitle>{mode === "topup" ? "Add to Existing Batch" : "Create Mix Batch"}</DialogTitle>
+      <DialogTitle>{mode === "topup" ? t("mixbatches.addExistingBatch") : t("mixbatches.createMixBatch")}</DialogTitle>
       <DialogDescription>
-        {mode === "topup"
-          ? "Select which batch to add stock to, then choose your sources below."
-          : "Combine supplier raw stock and/or existing batches into a new batch."}
+        {mode === "topup" ? t("mixbatches.selectWhichBatchAdd") : t("mixbatches.combineSupplierRaw")}
       </DialogDescription>
     </DialogHeader>
   );
@@ -274,20 +288,21 @@ function BatchIdentityFields({
   batchDate,
   setBatchDate,
 }: Pick<ReturnType<typeof useCreateMixBatchDialogState>, "batchName" | "setBatchName" | "batchDate" | "setBatchDate">) {
+  const { t } = useModuleTranslation(mixbatchesCatalog);
   return (
     <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
       <div className="space-y-2">
-        <Label htmlFor="batch-name">Batch Name (optional)</Label>
+        <Label htmlFor="batch-name">{t("mixbatches.batchNameOptional")}</Label>
         <Input
           value={batchName}
           onChange={(e) => setBatchName(e.target.value)}
-          placeholder="e.g. Cyprus + Spain Mix"
+          placeholder={t("mixbatches.eGCyprusSpain")}
           id="batch-name"
           data-testid="input-batch-name"
         />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="batch-date">Batch Date</Label>
+        <Label htmlFor="batch-date">{t("mixbatches.batchDate")}</Label>
         <Input
           type="date"
           value={batchDate}

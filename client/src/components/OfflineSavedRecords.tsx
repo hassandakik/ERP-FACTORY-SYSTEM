@@ -6,6 +6,7 @@ import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { formatDateTime } from "@/lib/format";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { offlineWorkspaceCatalog } from "@/i18n/catalog/offline-workspace";
+import { shellCatalog } from "@/i18n/catalog/shell";
 interface Props {
   companyId: number;
   reads: SavedStockQueryRead[];
@@ -16,8 +17,8 @@ interface Props {
   now: number;
 }
 export function OfflineSavedRecords({ companyId, reads, index, setIndex, search, setSearch, now }: Props) {
+  const { t: mt } = useModuleTranslation(shellCatalog);
   const { tNode } = useModuleTranslation(offlineWorkspaceCatalog);
-
   const read = reads[index];
   let rows: Record<string, unknown>[] = [];
   let raw = "";
@@ -36,7 +37,7 @@ export function OfflineSavedRecords({ companyId, reads, index, setIndex, search,
   return (
     <>
       <select
-        aria-label="Saved records"
+        aria-label={mt("shell.savedRecords")}
         className="w-full border rounded p-2 bg-background"
         value={index}
         onChange={(e) => {

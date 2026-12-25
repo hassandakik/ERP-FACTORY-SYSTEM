@@ -2,16 +2,19 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { manualEntry, type ManualEntry } from "./sourceBindingModel";
 import type { SourceMappingDraft } from "./useSourceMappingDraft";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
 
 function isManualKind(k: string): k is ManualEntry["kind"] {
   return k === "money" || k === "quantity" || k === "text" || k === "date" || k === "boolean";
 }
 function ManualUnitInput({ draft }: { draft: SourceMappingDraft }) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const { manualKind, manualUnit, setManualUnit } = draft;
   if (manualKind !== "money" && manualKind !== "quantity") return null;
   return (
     <Input
-      aria-label={manualKind === "money" ? "Manual currency" : "Manual quantity unit"}
+      aria-label={manualKind === "money" ? t("report-builder.manualCurrency") : t("report-builder.manualQuantityUnit")}
       value={manualUnit}
       maxLength={manualKind === "money" ? 3 : 50}
       onChange={(e) => setManualUnit(e.target.value)}
@@ -20,6 +23,7 @@ function ManualUnitInput({ draft }: { draft: SourceMappingDraft }) {
 }
 /** Typed manual input keys owned by this template; values are entered separately. */
 export function ManualInputKeys({ draft }: { draft: SourceMappingDraft }) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const { manualEntries, setManualEntries, manualKey, setManualKey, manualKind, setManualKind, setManualUnit } = draft;
   const addKey = () => {
     const key = manualKey.trim();
@@ -29,9 +33,7 @@ export function ManualInputKeys({ draft }: { draft: SourceMappingDraft }) {
   };
   return (
     <div className="space-y-2">
-      <p className="text-sm text-muted-foreground">
-        Select the owning company and keys for this template. Values are entered separately as authorized revisions.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("report-builder.selectOwningCompany")}</p>
       {manualEntries.map((entry) => (
         <div key={entry.key} className="flex justify-between gap-2 text-sm">
           <span>
@@ -43,18 +45,18 @@ export function ManualInputKeys({ draft }: { draft: SourceMappingDraft }) {
             size="sm"
             onClick={() => setManualEntries(manualEntries.filter((e) => e.key !== entry.key))}
           >
-            Remove
+            {t("report-builder.remove")}
           </Button>
         </div>
       ))}
       <Input
-        aria-label="Manual input key"
+        aria-label={t("report-builder.manualInputKey")}
         value={manualKey}
         maxLength={80}
         onChange={(e) => setManualKey(e.target.value)}
       />
       <select
-        aria-label="Manual input type"
+        aria-label={t("report-builder.manualInputType")}
         className="w-full rounded border bg-background p-2"
         value={manualKind}
         onChange={(e) => {
@@ -65,11 +67,11 @@ export function ManualInputKeys({ draft }: { draft: SourceMappingDraft }) {
           }
         }}
       >
-        <option value="money">Money</option>
-        <option value="quantity">Quantity</option>
-        <option value="text">Text</option>
-        <option value="date">Date</option>
-        <option value="boolean">Boolean</option>
+        <option value="money">{t("report-builder.money")}</option>
+        <option value="quantity">{t("report-builder.quantity")}</option>
+        <option value="text">{t("report-builder.text")}</option>
+        <option value="date">{t("report-builder.date")}</option>
+        <option value="boolean">{t("report-builder.boolean")}</option>
       </select>
       <ManualUnitInput draft={draft} />
       <Button
@@ -80,7 +82,7 @@ export function ManualInputKeys({ draft }: { draft: SourceMappingDraft }) {
         }
         onClick={addKey}
       >
-        Add input key
+        {t("report-builder.addInputKey")}
       </Button>
     </div>
   );

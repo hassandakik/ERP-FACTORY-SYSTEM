@@ -5,6 +5,7 @@ import type { Account } from "@/components/AccountSidebar";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { focusScopedTestId } from "@/lib/scopedFocus";
 import type { VoucherEntriesTableProps } from "./VoucherEntriesTableTypes";
+import { VouchersMessage } from "@/i18n/catalog/vouchers";
 
 export function useVoucherEntriesTableState({
   form,
@@ -234,7 +235,7 @@ export function useVoucherEntriesTableState({
               : "text-muted-foreground"
         }`}
       >
-        bal {formatAmount(balance)}
+        <VouchersMessage k="vouchers.bal" params={{ balance: formatAmount(balance) }} />
       </p>
     );
   };

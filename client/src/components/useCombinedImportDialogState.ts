@@ -7,6 +7,8 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { Location } from "@shared/schema";
 import { useCompany } from "@/contexts/CompanyContext";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { combinedImportCatalog } from "@/i18n/catalog/combined-import";
 
 interface OpeningBalanceImportResult {
   message?: string;
@@ -18,6 +20,7 @@ export interface CombinedImportDialogProps {
 }
 
 export function useCombinedImportDialogState({ onOpenChange }: Pick<CombinedImportDialogProps, "onOpenChange">) {
+  const { t } = useModuleTranslation(combinedImportCatalog);
   const [pricesFile, setPricesFile] = useState<File | null>(null);
   const [openingFile, setOpeningFile] = useState<File | null>(null);
   const [selectedLocation, setSelectedLocation] = useState<string>("");
@@ -40,7 +43,7 @@ export function useCombinedImportDialogState({ onOpenChange }: Pick<CombinedImpo
     onSuccess: (result) => {
       const noneUpdated = result.updated === 0;
       toast({
-        title: noneUpdated ? "No Items Updated" : "Import Complete",
+        title: noneUpdated ? t("combined-import.noItemsUpdated") : t("combined-import.importComplete"),
         description: result.message,
         variant: noneUpdated ? "destructive" : "default",
       });
@@ -53,8 +56,8 @@ export function useCombinedImportDialogState({ onOpenChange }: Pick<CombinedImpo
     onError: (error: Error) => {
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
       toast({
-        title: "Import failed",
-        description: error.message || "Failed to import prices",
+        title: t("combined-import.importFailed"),
+        description: error.message || t("combined-import.failedImportPrices"),
         variant: "destructive",
       });
       setIsProcessing(false);
@@ -70,8 +73,8 @@ export function useCombinedImportDialogState({ onOpenChange }: Pick<CombinedImpo
     },
     onSuccess: (result) => {
       toast({
-        title: "Imported",
-        description: result.message || "Opening balances imported successfully",
+        title: t("combined-import.imported"),
+        description: result.message || t("combined-import.openingBalances"),
       });
       void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
       void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
@@ -83,8 +86,8 @@ export function useCombinedImportDialogState({ onOpenChange }: Pick<CombinedImpo
     onError: (error: Error) => {
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
       toast({
-        title: "Import failed",
-        description: error.message || "Failed to import opening balances",
+        title: t("combined-import.importFailed"),
+        description: error.message || t("combined-import.failedImportOpening"),
         variant: "destructive",
       });
       setIsProcessingOpening(false);
@@ -103,10 +106,7 @@ export function useCombinedImportDialogState({ onOpenChange }: Pick<CombinedImpo
     utils.book_append_sheet(wb, ws, "Prices");
     await writeFile(wb, "selling_prices_template.xlsx");
 
-    toast({
-      title: "Template Downloaded",
-      description: "Use this template to prepare your selling prices data",
-    });
+    toast({ title: t("combined-import.templateDownloaded"), description: t("combined-import.useTemplatePrepare") });
   };
 
   const handlePricesFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -119,8 +119,8 @@ export function useCombinedImportDialogState({ onOpenChange }: Pick<CombinedImpo
     const { read, utils } = await import("@/lib/excelHelper");
     if (!pricesFile) {
       toast({
-        title: "Missing information",
-        description: "Please select a file",
+        title: t("combined-import.missingInformation"),
+        description: t("combined-import.pleaseSelectFile"),
         variant: "destructive",
       });
       return;
@@ -128,8 +128,8 @@ export function useCombinedImportDialogState({ onOpenChange }: Pick<CombinedImpo
 
     if (!selectedLocation) {
       toast({
-        title: "Missing information",
-        description: "Please select a location",
+        title: t("combined-import.missingInformation"),
+        description: t("combined-import.pleaseSelectLocation"),
         variant: "destructive",
       });
       return;
@@ -148,8 +148,8 @@ export function useCombinedImportDialogState({ onOpenChange }: Pick<CombinedImpo
 
       if (data.length === 0) {
         toast({
-          title: "Import failed",
-          description: "No data found in file",
+          title: t("combined-import.importFailed"),
+          description: t("combined-import.noDataFoundFile"),
           variant: "destructive",
         });
         setIsProcessing(false);
@@ -166,8 +166,8 @@ export function useCombinedImportDialogState({ onOpenChange }: Pick<CombinedImpo
 
       if (prices.length === 0) {
         toast({
-          title: "Import failed",
-          description: "No valid barcode entries found",
+          title: t("combined-import.importFailed"),
+          description: t("combined-import.noValidBarcode"),
           variant: "destructive",
         });
         setIsProcessing(false);
@@ -177,8 +177,8 @@ export function useCombinedImportDialogState({ onOpenChange }: Pick<CombinedImpo
       importMutation.mutate(prices);
     } catch (error) {
       toast({
-        title: "Import failed",
-        description: getErrorDetails(error).message || "Failed to read file",
+        title: t("combined-import.importFailed"),
+        description: getErrorDetails(error).message || t("combined-import.failedReadFile"),
         variant: "destructive",
       });
       setIsProcessing(false);
@@ -198,8 +198,8 @@ export function useCombinedImportDialogState({ onOpenChange }: Pick<CombinedImpo
     await writeFile(wb, "opening_balances_template.xlsx");
 
     toast({
-      title: "Template Downloaded",
-      description: "Use this template to prepare your opening stock data",
+      title: t("combined-import.templateDownloaded"),
+      description: t("combined-import.useTemplatePrepareOpening"),
     });
   };
 
@@ -213,8 +213,8 @@ export function useCombinedImportDialogState({ onOpenChange }: Pick<CombinedImpo
     const { read, utils } = await import("@/lib/excelHelper");
     if (!openingFile) {
       toast({
-        title: "Missing information",
-        description: "Please select a file",
+        title: t("combined-import.missingInformation"),
+        description: t("combined-import.pleaseSelectFile"),
         variant: "destructive",
       });
       return;
@@ -234,8 +234,8 @@ export function useCombinedImportDialogState({ onOpenChange }: Pick<CombinedImpo
 
       if (data.length === 0) {
         toast({
-          title: "Import failed",
-          description: "No data found in file",
+          title: t("combined-import.importFailed"),
+          description: t("combined-import.noDataFoundFile"),
           variant: "destructive",
         });
         setIsProcessingOpening(false);
@@ -253,8 +253,8 @@ export function useCombinedImportDialogState({ onOpenChange }: Pick<CombinedImpo
 
       if (openingBalances.length === 0) {
         toast({
-          title: "Import failed",
-          description: "No valid barcode entries found",
+          title: t("combined-import.importFailed"),
+          description: t("combined-import.noValidBarcode"),
           variant: "destructive",
         });
         setIsProcessingOpening(false);
@@ -264,8 +264,8 @@ export function useCombinedImportDialogState({ onOpenChange }: Pick<CombinedImpo
       openingBalanceMutation.mutate(openingBalances);
     } catch (error) {
       toast({
-        title: "Import failed",
-        description: getErrorDetails(error).message || "Failed to read file",
+        title: t("combined-import.importFailed"),
+        description: getErrorDetails(error).message || t("combined-import.failedReadFile"),
         variant: "destructive",
       });
       setIsProcessingOpening(false);

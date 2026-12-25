@@ -14,6 +14,8 @@ import {
 } from "@/components/ui/phone-sheet";
 import { VisuallyHidden } from "@/components/ui/responsive-accessibility";
 import { cn } from "@/lib/utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog } from "@/i18n/catalog/shell";
 
 const Dialog = DialogPrimitive.Root;
 const DialogTrigger = DialogPrimitive.Trigger;
@@ -62,6 +64,7 @@ const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
 >(({ className, children, onKeyDown, ...props }, ref) => {
+  const { t } = useModuleTranslation(shellCatalog);
   const sheet = usePhoneSheet();
   const frame = React.useMemo(() => ({ sheet, padded: !isUnpadded(className) }), [sheet, className]);
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -101,14 +104,14 @@ const DialogContent = React.forwardRef<
           {children}
           <DialogPrimitive.Close
             data-slot="dialog-close"
-            aria-label="Close dialog"
+            aria-label={t("shell.closeDialog")}
             className={cn(
               "absolute end-2 top-2 flex min-h-10 min-w-10 items-center justify-center rounded-md opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none motion-reduce:transition-none sm:end-4 sm:top-4",
               sheet && dialogFrameClasses.sheetClose
             )}
           >
             <X className="h-4 w-4" aria-hidden="true" />
-            <VisuallyHidden>Close dialog</VisuallyHidden>
+            <VisuallyHidden>{t("shell.closeDialog")}</VisuallyHidden>
           </DialogPrimitive.Close>
         </DialogFrameContext.Provider>
       </DialogPrimitive.Content>

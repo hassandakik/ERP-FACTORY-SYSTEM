@@ -8,6 +8,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/page-state";
 import type { RecordedCostSummary } from "@/lib/recordedMixBatchCost";
 import type { EditableMixBatch, StoredMixBatchSource } from "./editMixBatchSources";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { mixbatchesCatalog } from "@/i18n/catalog/mixbatches";
 interface MixBatchRecordedDetailsDialogProps {
   batch: EditableMixBatch | null;
   open: boolean;
@@ -34,6 +36,7 @@ export function MixBatchRecordedDetailsDialog({
   sourcesError,
   recordedBatchCost,
 }: MixBatchRecordedDetailsDialogProps) {
+  const { t, tNode } = useModuleTranslation(mixbatchesCatalog);
   const renderTableHeader = () =>
     sourcesLoading ? (
       <div className="space-y-3 py-4">
@@ -41,70 +44,39 @@ export function MixBatchRecordedDetailsDialog({
         <Skeleton className="h-24 w-full" />
       </div>
     ) : !currentSources?.length ? (
-      <EmptyState title="No recorded source materials found for this batch." className="py-4" />
+      <EmptyState title={t("mixbatches.noRecordedSource")} className="py-4" />
     ) : (
       <div className="overflow-x-auto rounded-md border">
         <Table mobileLayout="cards">
           <TableHeader>
             <TableRow>
-              <TableHead>Type</TableHead>
-              <TableHead>Source / Container</TableHead>
-              <TableHead className="text-end">Weight (kg)</TableHead>
+              <TableHead>{t("mixbatches.type")}</TableHead>
+              <TableHead>{t("mixbatches.sourceContainer")}</TableHead>
+              <TableHead className="text-end">{t("mixbatches.weightKg")}</TableHead>
               {!hideCosts && <TableHead className="text-end">Cost/kg</TableHead>}
-              {!hideCosts && <TableHead className="text-end">Total Cost</TableHead>}
+              {!hideCosts && <TableHead className="text-end">{t("mixbatches.totalCost")}</TableHead>}
             </TableRow>
           </TableHeader>
-          <TableBody>
-            {currentSources.map((source) => (
-              <TableRow key={source.id} data-testid={`mix-batch-source-${source.id}`}>
-                <TableCell>
-                  <Badge variant={source.sourceBatchId ? "secondary" : "outline"}>
-                    {source.sourceBatchId ? "Batch" : "Supplier"}
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  <div className="font-medium">
-                    {source.sourceBatchId
-                      ? source.sourceBatchCode || `Batch #${source.sourceBatchId}`
-                      : source.supplierName || (source.supplierId ? `Supplier #${source.supplierId}` : "Raw material")}
-                  </div>
-                  {source.containerNumber && (
-                    <div className="text-xs text-muted-foreground">Container: {source.containerNumber}</div>
-                  )}
-                </TableCell>
-                <TableCell className="text-end font-mono text-sm">
-                  {formatNumber(parseFloat(source.weightKg) || 0, 3)}
-                </TableCell>
-                {!hideCosts && (
-                  <TableCell className="text-end font-mono text-sm">
-                    ${formatNumber(parseFloat(source.costPerKg ?? "0") || 0, 4)}
-                  </TableCell>
-                )}
-                {!hideCosts && (
-                  <TableCell className="text-end font-mono text-sm">
-                    ${formatNumber(parseFloat(source.totalCost ?? "0") || 0, 4)}
-                  </TableCell>
-                )}
-              </TableRow>
-            ))}
-          </TableBody>
+          <BatchSection currentSources={currentSources} hideCosts={hideCosts} />
         </Table>
       </div>
     );
   const renderRecordedBlendedCost = () => (
     <div className={`grid gap-3 rounded-md bg-muted p-4 ${hideCosts ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-3"}`}>
       <div>
-        <p className="text-sm text-muted-foreground">Total Weight</p>
-        <p className="text-lg font-semibold font-mono">{formatNumber(parseFloat(batch?.totalWeightKg || "0"), 3)} kg</p>
+        <p className="text-sm text-muted-foreground">{t("mixbatches.totalWeight")}</p>
+        <p className="text-lg font-semibold font-mono">
+          {tNode("mixbatches.kgNote", { totalWeightKg: formatNumber(parseFloat(batch?.totalWeightKg || "0"), 3) })}
+        </p>
       </div>
       {!hideCosts && (
         <>
           <div>
-            <p className="text-sm text-muted-foreground">Recorded Total Cost</p>
+            <p className="text-sm text-muted-foreground">{t("mixbatches.recordedTotalCostLabel")}</p>
             <p className="text-lg font-semibold font-mono">${formatNumber(parseFloat(batch?.totalCost || "0"), 4)}</p>
           </div>
           <div>
-            <p className="text-sm text-muted-foreground">Recorded Blended Cost/kg</p>
+            <p className="text-sm text-muted-foreground">{t("mixbatches.recordedBlendedCostKg")}</p>
             <p className="text-lg font-semibold font-mono" data-testid="text-recorded-blended-cost">
               ${formatNumber(recordedBatchCost.costPerKg, 4)}
             </p>
@@ -117,10 +89,10 @@ export function MixBatchRecordedDetailsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto" data-testid="mix-batch-details-dialog">
         <DialogHeader>
-          <DialogTitle>Mix Batch Details — {batch?.batchCode || "Loading…"}</DialogTitle>
-          <DialogDescription>
-            Recorded historical raw materials and costs, not current supplier prices.
-          </DialogDescription>
+          <DialogTitle>
+            {tNode("mixbatches.mixBatchDetails", { batchCode: batch?.batchCode || t("mixbatches.loading") })}
+          </DialogTitle>
+          <DialogDescription>{t("mixbatches.recordedHistoricalRaw")}</DialogDescription>
         </DialogHeader>
         {!batch && !errorMessage ? (
           <div className="space-y-3 py-4">
@@ -129,31 +101,82 @@ export function MixBatchRecordedDetailsDialog({
           </div>
         ) : errorMessage || sourcesError ? (
           <p role="alert" className="py-4 text-sm text-destructive">
-            {errorMessage || "Unable to load the recorded sources for this mix batch."}
+            {errorMessage || t("mixbatches.unableLoadRecorded")}
           </p>
         ) : (
           <div className="space-y-5">
             <div className="flex flex-wrap items-center gap-3 text-sm">
-              <Badge variant="outline">View only</Badge>
-              <span className="font-medium">{batch?.name || "Unnamed batch"}</span>
-              <span className="text-muted-foreground">{batch?.batchDate || "No batch date"}</span>
+              <Badge variant="outline">{t("mixbatches.viewOnly")}</Badge>
+              <span className="font-medium">{batch?.name || t("mixbatches.unnamedBatch")}</span>
+              <span className="text-muted-foreground">{batch?.batchDate || t("mixbatches.noBatchDate")}</span>
             </div>
             {renderTableHeader()}
             {renderRecordedBlendedCost()}
             {batch?.notes && (
               <div className="space-y-1">
-                <Label>Notes</Label>
+                <Label>{t("mixbatches.notes")}</Label>
                 <p className="whitespace-pre-wrap text-sm text-muted-foreground">{batch.notes}</p>
               </div>
             )}
             <div className="flex justify-end">
               <Button variant="outline" onClick={() => onOpenChange(false)}>
-                Close
+                {t("mixbatches.close")}
               </Button>
             </div>
           </div>
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function BatchSection({
+  currentSources,
+  hideCosts,
+}: {
+  currentSources: NonNullable<MixBatchRecordedDetailsDialogProps["currentSources"]>;
+  hideCosts: MixBatchRecordedDetailsDialogProps["hideCosts"];
+}) {
+  const { t, tNode } = useModuleTranslation(mixbatchesCatalog);
+  return (
+    <TableBody>
+      {currentSources.map((source) => (
+        <TableRow key={source.id} data-testid={`mix-batch-source-${source.id}`}>
+          <TableCell>
+            <Badge variant={source.sourceBatchId ? "secondary" : "outline"}>
+              {source.sourceBatchId ? t("mixbatches.batch") : t("mixbatches.supplier")}
+            </Badge>
+          </TableCell>
+          <TableCell>
+            <div className="font-medium">
+              {source.sourceBatchId
+                ? source.sourceBatchCode || t("mixbatches.batchText", { sourceBatchId: String(source.sourceBatchId) })
+                : source.supplierName ||
+                  (source.supplierId
+                    ? t("mixbatches.supplierLabel", { supplierId: String(source.supplierId) })
+                    : t("mixbatches.rawMaterial"))}
+            </div>
+            {source.containerNumber && (
+              <div className="text-xs text-muted-foreground">
+                {tNode("mixbatches.container", { containerNumber: source.containerNumber })}
+              </div>
+            )}
+          </TableCell>
+          <TableCell className="text-end font-mono text-sm">
+            {formatNumber(parseFloat(source.weightKg) || 0, 3)}
+          </TableCell>
+          {!hideCosts && (
+            <TableCell className="text-end font-mono text-sm">
+              ${formatNumber(parseFloat(source.costPerKg ?? "0") || 0, 4)}
+            </TableCell>
+          )}
+          {!hideCosts && (
+            <TableCell className="text-end font-mono text-sm">
+              ${formatNumber(parseFloat(source.totalCost ?? "0") || 0, 4)}
+            </TableCell>
+          )}
+        </TableRow>
+      ))}
+    </TableBody>
   );
 }

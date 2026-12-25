@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { Inbox } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog } from "@/i18n/catalog/shell";
 
 interface LoadingRowsProps {
   rows?: number;
@@ -10,8 +12,9 @@ interface LoadingRowsProps {
 }
 
 export function LoadingRows({ rows = 8, className, rowClassName }: LoadingRowsProps) {
+  const { t } = useModuleTranslation(shellCatalog);
   return (
-    <div className={cn("space-y-3 p-4", className)} role="status" aria-label="Loading">
+    <div className={cn("space-y-3 p-4", className)} role="status" aria-label={t("shell.loadingLabel")}>
       {Array.from({ length: rows }, (_, index) => (
         <Skeleton key={index} className={cn("h-10 w-full", rowClassName)} />
       ))}

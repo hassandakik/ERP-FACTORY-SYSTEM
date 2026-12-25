@@ -1,5 +1,7 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog } from "@/i18n/catalog/shell";
 
 // Each protected action retains its own matching rules and server checks.
 export function ConfirmationPhraseField({
@@ -19,14 +21,17 @@ export function ConfirmationPhraseField({
   testId?: string;
   autoFocus?: boolean;
 }) {
+  const { tNode } = useModuleTranslation(shellCatalog);
   return (
     <div className="mt-4 space-y-2">
       <Label htmlFor={id} className="text-xs">
-        Type{" "}
-        <span dir="auto" className="font-mono font-semibold wrap-break-word">
-          {phrase}
-        </span>{" "}
-        to confirm
+        {tNode("shell.typeConfirm", {
+          phrase: (
+            <span dir="auto" className="font-mono font-semibold wrap-break-word">
+              {phrase}
+            </span>
+          ),
+        })}
       </Label>
       <Input
         id={id}

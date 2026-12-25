@@ -20,6 +20,8 @@ import type { Serialized } from "@shared/apiTypes";
 import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
 import { fiscalCloseSchema } from "./fiscalCloseSchema";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { fiscalPeriodCatalog } from "@/i18n/catalog/fiscal-period";
 
 type FiscalCloseFormData = z.infer<typeof fiscalCloseSchema>;
 
@@ -29,6 +31,7 @@ export interface FiscalPeriodTabProps {
 }
 
 export function useFiscalPeriodTabState({ currentCompanyId, userRole }: FiscalPeriodTabProps) {
+  const { t } = useModuleTranslation(fiscalPeriodCatalog);
   const { toast } = useToast();
   const { formatDisplayDate } = useDateFormat();
   const [isConfirmDialogOpen, setIsConfirmDialogOpen] = useState(false);
@@ -79,11 +82,7 @@ export function useFiscalPeriodTabState({ currentCompanyId, userRole }: FiscalPe
       return await res.json();
     },
     onSuccess: () => {
-      toast({
-        title: "Fiscal Period Closed",
-        description:
-          "The fiscal period has been successfully closed. All Income and Expense accounts have been transferred to Retained Earnings.",
-      });
+      toast({ title: t("fiscal-period.fiscalPeriodClosed"), description: t("fiscal-period.fiscalPeriod") });
       // Invalidate relevant queries
       void queryClient.invalidateQueries({ queryKey: ["/api/fiscal-period/closures"] });
       void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
@@ -96,8 +95,8 @@ export function useFiscalPeriodTabState({ currentCompanyId, userRole }: FiscalPe
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
       toast({
         variant: "destructive",
-        title: "Update failed",
-        description: error.message || "Failed to close fiscal period",
+        title: t("fiscal-period.updateFailed"),
+        description: error.message || t("fiscal-period.failedCloseFiscal"),
       });
       setIsConfirmDialogOpen(false);
       setPendingFormData(null);
@@ -114,7 +113,7 @@ export function useFiscalPeriodTabState({ currentCompanyId, userRole }: FiscalPe
       return await res.json();
     },
     onSuccess: () => {
-      toast({ title: "Fiscal Period Reopened", description: "The period is open again." });
+      toast({ title: t("fiscal-period.fiscalPeriodReopened"), description: t("fiscal-period.periodOpenAgain") });
       void queryClient.invalidateQueries({ queryKey: ["/api/fiscal-period/closures"] });
       void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
       void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
@@ -125,8 +124,8 @@ export function useFiscalPeriodTabState({ currentCompanyId, userRole }: FiscalPe
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
       toast({
         variant: "destructive",
-        title: "Update failed",
-        description: error.message || "Failed to reopen fiscal period",
+        title: t("fiscal-period.updateFailed"),
+        description: error.message || t("fiscal-period.failedReopenFiscal"),
       });
     },
   });
@@ -183,9 +182,10 @@ export function FiscalPeriodTabCardSection({
   ReturnType<typeof useFiscalPeriodTabState>,
   "closePeriodMutation" | "equityAccounts" | "form" | "handleFormSubmit" | "isAuthorized" | "isLoadingAccounts"
 >) {
+  const { t } = useModuleTranslation(fiscalPeriodCatalog);
   return (
     <Card className="p-6">
-      <h3 className="text-lg font-semibold mb-4">Close Fiscal Period</h3>
+      <h3 className="text-lg font-semibold mb-4">{t("fiscal-period.closeFiscalPeriod")}</h3>
       <Form {...form}>
         <form onSubmit={voidAsync(form.handleSubmit(handleFormSubmit))} className="space-y-4" noValidate>
           <div className="grid grid-cols-2 gap-4">
@@ -194,7 +194,7 @@ export function FiscalPeriodTabCardSection({
               name="periodStartDate"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Period Start Date *</FormLabel>
+                  <FormLabel>{t("fiscal-period.periodStartDate")}</FormLabel>
                   <FormControl>
                     <Input
                       {...field}
@@ -203,7 +203,7 @@ export function FiscalPeriodTabCardSection({
                       data-testid="input-period-start-date"
                     />
                   </FormControl>
-                  <FormDescription>First day of the fiscal period</FormDescription>
+                  <FormDescription>{t("fiscal-period.firstDayFiscalPeriod")}</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -214,7 +214,7 @@ export function FiscalPeriodTabCardSection({
               name="periodEndDate"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Period End Date *</FormLabel>
+                  <FormLabel>{t("fiscal-period.periodEndDate")}</FormLabel>
                   <FormControl>
                     <Input
                       {...field}
@@ -223,7 +223,7 @@ export function FiscalPeriodTabCardSection({
                       data-testid="input-period-end-date"
                     />
                   </FormControl>
-                  <FormDescription>Last day of the fiscal period</FormDescription>
+                  <FormDescription>{t("fiscal-period.lastDayFiscalPeriod")}</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -235,16 +235,18 @@ export function FiscalPeriodTabCardSection({
             name="retainedEarningsAccountId"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Retained Earnings Account *</FormLabel>
+                <FormLabel>{t("fiscal-period.retainedEarningsAccount")}</FormLabel>
                 <UnifiedAccountPicker
                   value={field.value}
                   onChange={field.onChange}
                   options={equityAccounts.map((account) => ({ value: String(account.id), name: account.name }))}
-                  placeholder={isLoadingAccounts ? "Loading accounts..." : "Select equity account"}
+                  placeholder={
+                    isLoadingAccounts ? t("fiscal-period.loadingAccounts") : t("fiscal-period.selectEquityAccount")
+                  }
                   disabled={!isAuthorized || closePeriodMutation.isPending || isLoadingAccounts}
                   testId="select-retained-earnings"
                 />
-                <FormDescription>Net income will be transferred to this account</FormDescription>
+                <FormDescription>{t("fiscal-period.netIncomeTransferred")}</FormDescription>
                 <FormMessage />
               </FormItem>
             )}
@@ -255,11 +257,11 @@ export function FiscalPeriodTabCardSection({
             name="notes"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Notes (Optional)</FormLabel>
+                <FormLabel>{t("fiscal-period.notesOptional")}</FormLabel>
                 <FormControl>
                   <Textarea
                     {...field}
-                    placeholder="Add any notes about this fiscal period closing..."
+                    placeholder={t("fiscal-period.addAnyNotesAbout")}
                     disabled={!isAuthorized || closePeriodMutation.isPending}
                     data-testid="input-notes"
                   />
@@ -275,7 +277,7 @@ export function FiscalPeriodTabCardSection({
               disabled={!isAuthorized || closePeriodMutation.isPending || equityAccounts.length === 0}
               data-testid="button-close-period"
             >
-              {closePeriodMutation.isPending ? "Closing Period..." : "Close Fiscal Period"}
+              {closePeriodMutation.isPending ? t("fiscal-period.closingPeriod") : t("fiscal-period.closeFiscalPeriod")}
             </Button>
           </div>
         </form>

@@ -9,6 +9,8 @@ import {
   useBrowserPushAccount,
   type BrowserPushAccount,
 } from "@/lib/browserPushAccount";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog } from "@/i18n/catalog/shell";
 
 type Preferences = { muteAll: boolean; muteErp: boolean; muteFactory: boolean };
 const CONTROLS = [
@@ -18,6 +20,7 @@ const CONTROLS = [
 ] as const;
 
 export function NotificationPushPreferencesControl() {
+  const { t } = useModuleTranslation(shellCatalog);
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id;
   const account = useBrowserPushAccount();
@@ -68,12 +71,12 @@ export function NotificationPushPreferencesControl() {
   if (!companyId || !account) return null;
   return (
     <details className="pt-1" data-testid="push-company-preferences">
-      <summary className="cursor-pointer text-xs text-muted-foreground">Push preferences for this company</summary>
+      <summary className="cursor-pointer text-xs text-muted-foreground">{t("shell.pushPreferences")}</summary>
       <div className="mt-2 space-y-2">
-        {isPending && <p className="text-xs text-muted-foreground">Loading preferences…</p>}
+        {isPending && <p className="text-xs text-muted-foreground">{t("shell.loadingPreferences")}</p>}
         {isError && (
           <p role="alert" className="text-xs text-destructive">
-            Could not load push preferences
+            {t("shell.couldNotLoadPush")}
           </p>
         )}
         {data &&
@@ -93,12 +96,10 @@ export function NotificationPushPreferencesControl() {
               />
             </div>
           ))}
-        <p className="text-xs text-muted-foreground">
-          Muting affects push on all your devices for this company only. Alerts still appear in the bell inbox.
-        </p>
+        <p className="text-xs text-muted-foreground">{t("shell.mutingAffectsPushAll")}</p>
         {save.isError && (
           <p role="alert" className="text-xs text-destructive">
-            Could not save preferences
+            {t("shell.couldNotSave")}
           </p>
         )}
       </div>

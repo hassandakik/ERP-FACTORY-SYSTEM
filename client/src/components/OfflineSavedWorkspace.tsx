@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatDateTime } from "@/lib/format";
 import { SavedWorkspaceRoutes } from "./SavedWorkspaceRoutes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog } from "@/i18n/catalog/shell";
 
 const PASSPHRASE_FIELD = {
   type: "password",
@@ -14,6 +16,7 @@ const PASSPHRASE_FIELD = {
 };
 
 export function OfflineSavedWorkspace() {
+  const { t, tNode } = useModuleTranslation(shellCatalog);
   const {
     generation,
     automaticAttempts,
@@ -37,11 +40,9 @@ export function OfflineSavedWorkspace() {
   const queryString = useSearch();
   return (
     <main className="p-4 space-y-4 max-w-7xl mx-auto">
-      <div className="rounded border p-3 bg-muted text-foreground">
-        Offline saved workspace — read only. No transactions can be posted here.
-      </div>
+      <div className="rounded border p-3 bg-muted text-foreground">{t("shell.offlineSaved")}</div>
       <Button variant="outline" onClick={() => window.location.reload()}>
-        Reconnect / reload
+        {t("shell.reconnectReload")}
       </Button>
       {!workspace ? (
         <form
@@ -51,9 +52,9 @@ export function OfflineSavedWorkspace() {
             void unlock();
           }}
         >
-          <h1 className="text-xl font-semibold">Open a prepared company</h1>
+          <h1 className="text-xl font-semibold">{t("shell.openPreparedCompany")}</h1>
           <select
-            aria-label="Prepared company"
+            aria-label={t("shell.preparedCompany")}
             className="w-full border rounded p-2 bg-background"
             value={selected}
             disabled={busy}
@@ -61,30 +62,24 @@ export function OfflineSavedWorkspace() {
           >
             {tickets.map((ticket) => (
               <option key={ticket.key} value={ticket.key}>
-                Company {ticket.companyId} · {formatDateTime(ticket.verifiedAt)}
+                {t("shell.company", {
+                  companyId: String(ticket.companyId ?? ""),
+                  verifiedAt: String(formatDateTime(ticket.verifiedAt) ?? ""),
+                })}
               </option>
             ))}
           </select>
           <Input {...PASSPHRASE_FIELD} value={passphrase} onChange={(e) => setPassphrase(e.target.value)} />
           <Button disabled={busy || !selected || !passphrase} type="submit">
-            {busy ? "Unlocking…" : "Open saved data"}
+            {busy ? t("shell.unlocking") : t("shell.openSavedData")}
           </Button>
           {error && <p role="alert">{error}</p>}
         </form>
       ) : (
         <>
           <h1 className="text-xl font-semibold">{workspace.name}</h1>
-          <p>Available until {formatDateTime(workspace.expiresAt)}</p>
-          <Button
-            variant="outline"
-            onClick={() => {
-              generation.current++;
-              setWorkspace(null);
-              setSearch("");
-            }}
-          >
-            Lock / switch company
-          </Button>
+          <p>{tNode("shell.availableUntil", { expiresAt: formatDateTime(workspace.expiresAt) })}</p>
+          <LockSwitchCompanyButton generation={generation} setWorkspace={setWorkspace} setSearch={setSearch} />
           {tickets
             .filter((ticket) => ticket.key !== workspace.ticket.key)
             .map((ticket) => (
@@ -99,7 +94,7 @@ export function OfflineSavedWorkspace() {
                   setSearch("");
                 }}
               >
-                Switch to Company {ticket.companyId}
+                {tNode("shell.switchCompany", { companyId: ticket.companyId })}
               </Button>
             ))}
           <SavedWorkspaceRoutes
@@ -119,5 +114,29 @@ export function OfflineSavedWorkspace() {
         </>
       )}
     </main>
+  );
+}
+
+function LockSwitchCompanyButton({
+  generation,
+  setWorkspace,
+  setSearch,
+}: {
+  generation: ReturnType<typeof useOfflineWorkspaceSession>["generation"];
+  setWorkspace: ReturnType<typeof useOfflineWorkspaceSession>["setWorkspace"];
+  setSearch: ReturnType<typeof useOfflineWorkspaceSession>["setSearch"];
+}) {
+  const { t } = useModuleTranslation(shellCatalog);
+  return (
+    <Button
+      variant="outline"
+      onClick={() => {
+        generation.current++;
+        setWorkspace(null);
+        setSearch("");
+      }}
+    >
+      {t("shell.lockSwitchCompany")}
+    </Button>
   );
 }

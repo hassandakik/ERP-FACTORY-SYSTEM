@@ -5,6 +5,8 @@ import { ArrowRight, CheckCircle, Loader2, XCircle } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { cn } from "@/lib/utils";
 import { EVENT_META, formatAmount, getNavPath, useNotificationsCenterState } from "./useNotificationsCenterState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog } from "@/i18n/catalog/shell";
 
 export function NotificationsCenterPopoverSectionContent({
   activeTab,
@@ -71,6 +73,7 @@ export function NotificationsCenterPopoverSectionContent({
   | "setSelectedAccountId"
   | "showNotifEmpty"
 >) {
+  const { t, tNode } = useModuleTranslation(shellCatalog);
   return (
     <div className="max-h-[400px] overflow-y-auto">
       {/* Intercompany tab */}
@@ -80,10 +83,7 @@ export function NotificationsCenterPopoverSectionContent({
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
           </div>
         ) : icRequests.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 py-10 text-muted-foreground">
-            <CheckCircle className="h-6 w-6 text-success-soft-foreground" />
-            <p className="text-sm">No pending requests</p>
-          </div>
+          <NoPendingRequestsSection />
         ) : (
           <div className="divide-y">
             {icRequests.map((req) => (
@@ -100,7 +100,9 @@ export function NotificationsCenterPopoverSectionContent({
                 </div>
                 <div className="flex items-center gap-4 text-sm">
                   <span className="font-semibold">{formatAmount(req.amount)}</span>
-                  <span className="text-muted-foreground text-xs truncate">CR: {req.linkDestLedgerName}</span>
+                  <span className="text-muted-foreground text-xs truncate">
+                    {tNode("shell.cr", { linkDestLedgerName: req.linkDestLedgerName })}
+                  </span>
                 </div>
                 {req.description && <p className="text-xs text-muted-foreground truncate">{req.description}</p>}
                 <div className="flex gap-2 pt-0.5">
@@ -114,7 +116,7 @@ export function NotificationsCenterPopoverSectionContent({
                     data-testid={`button-approve-${req.id}`}
                   >
                     <CheckCircle className="h-3 w-3 me-1" />
-                    Approve
+                    {t("shell.approve")}
                   </Button>
                   <Button
                     size="sm"
@@ -127,7 +129,7 @@ export function NotificationsCenterPopoverSectionContent({
                     data-testid={`button-dismiss-${req.id}`}
                   >
                     <XCircle className="h-3 w-3 me-1" />
-                    Dismiss
+                    {t("shell.dismiss")}
                   </Button>
                 </div>
               </div>
@@ -143,17 +145,15 @@ export function NotificationsCenterPopoverSectionContent({
           </div>
         ) : notifError ? (
           <div className="flex flex-col items-center gap-2 py-10 text-muted-foreground" role="alert">
-            <p className="text-sm">Unable to load notifications</p>
+            <p className="text-sm">{t("shell.unableLoad")}</p>
             <Button size="sm" variant="outline" onClick={() => void retryNotifications()}>
-              Retry
+              {t("shell.retry")}
             </Button>
           </div>
         ) : showNotifEmpty ? (
           <div className="flex flex-col items-center gap-2 py-10 text-muted-foreground">
             <CheckCircle className="h-6 w-6 text-success-soft-foreground" />
-            <p className="text-sm">
-              {history ? "No notifications on this page" : "All caught up — no unread notifications"}
-            </p>
+            <p className="text-sm">{history ? t("shell.noNotificationsPage") : t("shell.allCaughtUpNo")}</p>
           </div>
         ) : (
           <div className="divide-y">
@@ -191,7 +191,8 @@ export function NotificationsCenterPopoverSectionContent({
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] text-muted-foreground leading-tight">
                       {formatDistanceToNow(new Date(item.createdAt), { addSuffix: true })}
-                      {item.triggeredByUsername && ` · by ${item.triggeredByUsername}`}
+                      {item.triggeredByUsername &&
+                        ` ${t("shell.by", { triggeredByUsername: String(item.triggeredByUsername) })}`}
                     </span>
                     <div className="flex items-center gap-1 shrink-0">
                       {!item.isRead && (
@@ -204,7 +205,7 @@ export function NotificationsCenterPopoverSectionContent({
                           className="text-[11px] text-muted-foreground underline hover:text-foreground"
                           data-testid={`button-mark-read-${item.id}`}
                         >
-                          Mark read
+                          {t("shell.markRead")}
                         </button>
                       )}
                       {navPath && (
@@ -218,7 +219,7 @@ export function NotificationsCenterPopoverSectionContent({
                           }}
                           data-testid={`button-go-to-record-${item.id}`}
                         >
-                          Go to record
+                          {t("shell.goRecord")}
                           <ArrowRight className="h-2.5 w-2.5 rtl:-scale-x-100" />
                         </Button>
                       )}
@@ -229,6 +230,16 @@ export function NotificationsCenterPopoverSectionContent({
             })}
           </div>
         ))}
+    </div>
+  );
+}
+
+function NoPendingRequestsSection() {
+  const { t } = useModuleTranslation(shellCatalog);
+  return (
+    <div className="flex flex-col items-center gap-2 py-10 text-muted-foreground">
+      <CheckCircle className="h-6 w-6 text-success-soft-foreground" />
+      <p className="text-sm">{t("shell.noPendingRequests")}</p>
     </div>
   );
 }

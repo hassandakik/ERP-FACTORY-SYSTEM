@@ -9,6 +9,8 @@ import { useHistoricalReplayPreview } from "./useHistoricalReplayPreview";
 import { HistoricalReplayGateGrid } from "./HistoricalReplayGateGrid";
 import { formatNumber } from "@/lib/format/numbers";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { inventoryRepairCatalog } from "@/i18n/catalog/inventory-repair";
 
 function money(value: number | null | undefined): string {
   if (value == null || !Number.isFinite(value)) return "Unavailable";
@@ -21,13 +23,14 @@ function number(value: number): string {
 }
 
 export function HistoricalReplaySafetyPanel() {
+  const { t, tNode } = useModuleTranslation(inventoryRepairCatalog);
   const { basisEvidenceByAdjustment, setBasisEvidenceByAdjustment, previewQuery, classifyMutation } =
     useHistoricalReplayPreview();
 
   if (previewQuery.isLoading) {
     return (
       <div className="mb-4 rounded-lg border bg-card p-4 text-sm text-muted-foreground">
-        Computing the protected Historical Replay financial preview…
+        {t("inventory-repair.computingProtected")}
       </div>
     );
   }
@@ -36,13 +39,13 @@ export function HistoricalReplaySafetyPanel() {
     return (
       <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-destructive-soft-border bg-destructive-soft p-4">
         <div>
-          <div className="font-medium text-destructive-soft-foreground">Historical Replay preview unavailable</div>
+          <div className="font-medium text-destructive-soft-foreground">{t("inventory-repair.historicalReplay")}</div>
           <div className="text-xs text-red-700/80 dark:text-red-400/80">
-            {(previewQuery.error as Error)?.message || "The preview could not be calculated."}
+            {(previewQuery.error as Error)?.message || t("inventory-repair.previewCouldNot")}
           </div>
         </div>
         <Button size="sm" variant="outline" onClick={voidAsync(() => previewQuery.refetch())}>
-          <RefreshCw className="me-2 h-3.5 w-3.5" /> Retry
+          <RefreshCw className="me-2 h-3.5 w-3.5" /> {t("inventory-repair.retry")}
         </Button>
       </div>
     );
@@ -53,7 +56,7 @@ export function HistoricalReplaySafetyPanel() {
   if (!impact) {
     return (
       <div className="mb-4 rounded-lg border border-warning-soft-border bg-warning-soft p-4 text-sm text-warning-soft-foreground">
-        Financial impact is not available. Prepare and Apply must not be used until the preview returns exact values.
+        {t("inventory-repair.financialImpactNot")}
       </div>
     );
   }
@@ -81,19 +84,18 @@ export function HistoricalReplaySafetyPanel() {
             ) : (
               <ShieldAlert className="h-5 w-5 text-warning-soft-foreground" />
             )}
-            Historical Replay — protected financial preview
+            {t("inventory-repair.historicalReplayProtected")}
           </div>
-          <p className="mt-1 max-w-3xl text-xs text-muted-foreground">
-            Read-only calculation from current database records. The replay changes cost fields only; liabilities,
-            vouchers, cash/bank, quantities and finalized/sold bale COGS remain outside the write scope.
-          </p>
+          <p className="mt-1 max-w-3xl text-xs text-muted-foreground">{t("inventory-repair.readOnlyCalculation")}</p>
         </div>
         <div className="flex items-center gap-2">
           <Badge variant={impact.allSafetyGatesPassed ? "default" : "outline"}>
-            {impact.allSafetyGatesPassed ? "All safety gates passed" : "Blocked — resolve issues first"}
+            {impact.allSafetyGatesPassed
+              ? t("inventory-repair.allSafetyGatesPassed")
+              : t("inventory-repair.blockedResolveIssues")}
           </Badge>
           <Button size="sm" variant="outline" onClick={voidAsync(() => previewQuery.refetch())}>
-            <RefreshCw className="me-2 h-3.5 w-3.5" /> Refresh
+            <RefreshCw className="me-2 h-3.5 w-3.5" /> {t("inventory-repair.refresh")}
           </Button>
         </div>
       </div>
@@ -118,7 +120,7 @@ export function HistoricalReplaySafetyPanel() {
       {(preview.missingSupplierTimelineRows?.length ?? 0) > 0 && (
         <div className="rounded-lg border border-destructive-soft-border bg-destructive-soft p-3">
           <div className="mb-2 text-sm font-semibold text-destructive-soft-foreground">
-            Suppliers with raw-material evidence but no replay timeline
+            {t("inventory-repair.suppliersRawMaterial")}
           </div>
           <div className="space-y-1 text-xs">
             {preview.missingSupplierTimelineRows?.map((row) => (
@@ -146,31 +148,21 @@ export function HistoricalReplaySafetyPanel() {
         <div className="space-y-2 rounded-lg border border-warning-soft-border bg-warning-soft p-3">
           <div className="flex items-center gap-2 text-sm font-semibold text-warning-soft-foreground">
             <AlertTriangle className="h-4 w-4" />
-            Historical additions requiring explicit valuation classification
+            {t("inventory-repair.historicalAdditions")}
           </div>
-          <p className="text-xs text-muted-foreground">
-            Do not classify from the description alone. Choose Quantity only when the addition used the supplier’s
-            existing rate; Valued transfer when its recorded cost is a real USD value; Opening balance only when it
-            established starting stock.
-          </p>
+          <p className="text-xs text-muted-foreground">{t("inventory-repair.doNotClassify")}</p>
           <div className="overflow-x-auto rounded-md border bg-card">
             <Table mobileLayout="cards" data-mobile-card-density="compact">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Supplier / reference</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead className="text-end">Kg</TableHead>
-                  <TableHead className="text-end">Recorded cost/kg</TableHead>
-                  <TableHead className="text-end">Classify</TableHead>
-                </TableRow>
-              </TableHeader>
+              <SupplierReferenceTableHeader />
               <TableBody>
                 {preview.unclassifiedAdjustmentRows?.map((row) => (
                   <TableRow key={row.adjustmentId}>
                     <TableCell>
                       <div className="font-medium">{row.supplierName}</div>
                       <div className="text-xs text-muted-foreground">
-                        {row.reference || row.notes || `Adjustment #${row.adjustmentId}`}
+                        {row.reference ||
+                          row.notes ||
+                          t("inventory-repair.adjustment", { adjustmentId: String(row.adjustmentId) })}
                       </div>
                     </TableCell>
                     <TableCell>{row.date}</TableCell>
@@ -191,8 +183,10 @@ export function HistoricalReplaySafetyPanel() {
                             }))
                           }
                           maxLength={1000}
-                          placeholder="Dated document/reference and reason (20+ characters)"
-                          aria-label={`Evidence for adjustment ${row.adjustmentId}`}
+                          placeholder={t("inventory-repair.datedDocument")}
+                          aria-label={t("inventory-repair.evidenceAdjustment", {
+                            adjustmentId: String(row.adjustmentId),
+                          })}
                           data-testid={`input-replay-adjustment-evidence-${row.adjustmentId}`}
                         />
                         <div className="flex flex-wrap justify-end gap-1">
@@ -221,10 +215,10 @@ export function HistoricalReplaySafetyPanel() {
                               })}
                             >
                               {basis === "QUANTITY_ONLY"
-                                ? "Quantity only"
+                                ? t("inventory-repair.quantityOnly")
                                 : basis === "VALUED_TRANSFER"
-                                  ? "Valued transfer"
-                                  : "Opening balance"}
+                                  ? t("inventory-repair.valuedTransfer")
+                                  : t("inventory-repair.openingBalance")}
                             </Button>
                           ))}
                         </div>
@@ -240,7 +234,9 @@ export function HistoricalReplaySafetyPanel() {
 
       {(preview.blockedBatches?.length ?? 0) > 0 && (
         <div className="rounded-lg border border-destructive-soft-border bg-destructive-soft p-3">
-          <div className="mb-2 text-sm font-semibold text-destructive-soft-foreground">Blocked batches</div>
+          <div className="mb-2 text-sm font-semibold text-destructive-soft-foreground">
+            {t("inventory-repair.blockedBatches")}
+          </div>
           <div className="space-y-1 text-xs">
             {preview.blockedBatches?.map((batch) => (
               <div
@@ -259,13 +255,13 @@ export function HistoricalReplaySafetyPanel() {
         <Table mobileLayout="cards" data-mobile-card-density="compact">
           <TableHeader>
             <TableRow>
-              <TableHead>Supplier</TableHead>
-              <TableHead className="text-end">Remaining kg</TableHead>
-              <TableHead className="text-end">Current rate</TableHead>
-              <TableHead className="text-end">Replay rate</TableHead>
-              <TableHead className="text-end">Current value</TableHead>
-              <TableHead className="text-end">Projected value</TableHead>
-              <TableHead className="text-end">Change</TableHead>
+              <TableHead>{t("inventory-repair.supplier")}</TableHead>
+              <TableHead className="text-end">{t("inventory-repair.remainingKg")}</TableHead>
+              <TableHead className="text-end">{t("inventory-repair.currentRate")}</TableHead>
+              <TableHead className="text-end">{t("inventory-repair.replayRate")}</TableHead>
+              <TableHead className="text-end">{t("inventory-repair.currentValue")}</TableHead>
+              <TableHead className="text-end">{t("inventory-repair.projectedValue")}</TableHead>
+              <TableHead className="text-end">{t("inventory-repair.change")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -289,11 +285,28 @@ export function HistoricalReplaySafetyPanel() {
       </div>
 
       <div className="text-xs text-muted-foreground">
-        Completed batches affected: <strong>{impact.completedBatchesAffected}</strong> · Available bales affected:{" "}
-        <strong>{impact.availableBalesAffected}</strong> · Finalized/sold bales excluded:{" "}
-        <strong>{impact.finalizedBalesExcluded}</strong> · Other ledger effect:{" "}
-        <strong>{money(impact.otherLedgerEffect)}</strong>
+        {tNode("inventory-repair.completedBatches", {
+          completedBatchesAffected: <strong>{impact.completedBatchesAffected}</strong>,
+          availableBalesAffected: <strong>{impact.availableBalesAffected}</strong>,
+          finalizedBalesExcluded: <strong>{impact.finalizedBalesExcluded}</strong>,
+          money: <strong>{money(impact.otherLedgerEffect)}</strong>,
+        })}
       </div>
     </div>
+  );
+}
+
+function SupplierReferenceTableHeader() {
+  const { t } = useModuleTranslation(inventoryRepairCatalog);
+  return (
+    <TableHeader>
+      <TableRow>
+        <TableHead>{t("inventory-repair.supplierReference")}</TableHead>
+        <TableHead>{t("inventory-repair.date")}</TableHead>
+        <TableHead className="text-end">{t("inventory-repair.kg")}</TableHead>
+        <TableHead className="text-end">{t("inventory-repair.recordedCostKg")}</TableHead>
+        <TableHead className="text-end">{t("inventory-repair.classify")}</TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

@@ -12,6 +12,8 @@ import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { useRemoteControlSession } from "@/hooks/use-remote-control-session";
 import { translateRemoteSupportPhase4Text } from "@/i18n/remoteSupportPhase4Translations";
 import { translateRemoteSupportPhase6Text } from "@/i18n/remoteSupportPhase6Translations";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog } from "@/i18n/catalog/shell";
 
 function formatRemaining(expiresAt: string, now: number): string {
   const remainingMs = Math.max(0, new Date(expiresAt).getTime() - now);
@@ -21,6 +23,7 @@ function formatRemaining(expiresAt: string, now: number): string {
 }
 
 export function RemoteSupportIndicator() {
+  const { t } = useModuleTranslation(shellCatalog);
   const { language } = useApplicationLanguage();
   const { session, stopping, stop, tabId } = useRemoteControlSession();
   const [now, setNow] = useState(Date.now());
@@ -77,7 +80,7 @@ export function RemoteSupportIndicator() {
             data-testid="button-stop-remote-support"
           >
             <Square className="me-1 h-3 w-3" aria-hidden="true" />
-            Stop
+            {t("shell.stop")}
           </Button>
         </div>
       )}

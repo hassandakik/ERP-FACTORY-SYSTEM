@@ -28,11 +28,14 @@ import { prepareSelectedDaybookPages } from "@/lib/offline/prepareSelectedDayboo
 import { prepareSelectedStockItemPages } from "@/lib/offline/prepareSelectedStockItemPages";
 import { prepareSelectedSalesDetailPages } from "@/lib/offline/prepareSelectedSalesDetailPages";
 import { prepareSelectedSingleCaptures } from "@/lib/offline/prepareSelectedSingleCaptures";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog, ShellMessage } from "@/i18n/catalog/shell";
 
 /** The verified read scope a completed preparation has just established. */
 const verifiedScope = () => defined(getVerifiedOfflineReadScope(), "verified offline read scope");
 
 export function useOfflinePrepPanelState() {
+  const { t: mt } = useModuleTranslation(shellCatalog);
   const { isOnline } = useConnectivity();
   const language = useOptionalApplicationLanguage();
   const t = language?.t ?? ((key: keyof typeof applicationEnglishTranslations) => applicationEnglishTranslations[key]);
@@ -101,8 +104,8 @@ export function useOfflinePrepPanelState() {
     }
     if (!isOnline) {
       toast({
-        title: "You're offline",
-        description: "Connect to the internet first to prepare offline data.",
+        title: mt("shell.youreOffline"),
+        description: mt("shell.connectInternetFirst"),
         variant: "destructive",
       });
       return;
@@ -138,8 +141,8 @@ export function useOfflinePrepPanelState() {
       }
     } catch (e) {
       toast({
-        title: "Preparation failed",
-        description: getErrorDetails(e).optionalMessage || "Unknown error",
+        title: mt("shell.preparationFailed"),
+        description: getErrorDetails(e).optionalMessage || mt("shell.unknownError"),
         variant: "destructive",
       });
     } finally {
@@ -155,10 +158,8 @@ export function useOfflinePrepPanelState() {
     setVaultUnlocked(unlocked);
     if (unlocked) await loadReadiness();
     toast({
-      title: unlocked ? "Offline snapshots unlocked" : "Unlock failed",
-      description: unlocked
-        ? "Prepared data is available only while your verified session remains active."
-        : "Check your passphrase and your verified session. No saved data was changed.",
+      title: unlocked ? mt("shell.offlineSnapshots") : mt("shell.unlockFailed"),
+      description: unlocked ? mt("shell.preparedData") : mt("shell.checkPassphrase"),
       variant: unlocked ? "default" : "destructive",
     });
   };
@@ -194,7 +195,7 @@ function renderBadge() {
   return (
     <Badge variant="outline" className="gap-1">
       <Loader2 className="h-3 w-3 animate-spin" />
-      Preparing…
+      <ShellMessage k="shell.preparing" />
     </Badge>
   );
 }
@@ -222,14 +223,14 @@ function readinessBadge(
     return (
       <Badge variant="outline" className="gap-1 text-muted-foreground">
         <WifiOff className="h-3 w-3" />
-        Not prepared
+        <ShellMessage k="shell.notPrepared" />
       </Badge>
     );
   if (readiness.ready && protectedSnapshot && !vaultUnlocked)
     return (
       <Badge variant="outline" className="gap-1">
         <Shield className="h-3 w-3" />
-        Prepared · Locked
+        <ShellMessage k="shell.preparedLocked" />
       </Badge>
     );
   if (readiness.ready)
@@ -243,13 +244,13 @@ function readinessBadge(
     return (
       <Badge variant="warning" className="gap-1">
         <AlertCircle className="h-3 w-3" />
-        Partially Ready
+        <ShellMessage k="shell.partiallyReady" />
       </Badge>
     );
   return (
     <Badge variant="destructive" className="gap-1">
       <XCircle className="h-3 w-3" />
-      Not Ready
+      <ShellMessage k="shell.notReady" />
     </Badge>
   );
 }

@@ -6,6 +6,8 @@ import { CalendarDays } from "lucide-react";
 import { format, parse, isValid } from "date-fns";
 
 import { getFormatSettings, type DateFormatPreference } from "@/lib/format/formatSettings";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog } from "@/i18n/catalog/shell";
 
 function parseFlexibleDate(raw: string, preference: DateFormatPreference): Date | null {
   const input = raw.trim();
@@ -31,9 +33,11 @@ function DateJumpHint({
   value: string;
   valid: boolean;
 }) {
-  if (displayDate && !valid) return <span className="text-destructive">Date is outside the permitted range</span>;
+  const { t, tNode } = useModuleTranslation(shellCatalog);
+  if (displayDate && !valid) return <span className="text-destructive">{t("shell.dateOutsidePermitted")}</span>;
   if (displayDate) return <span className="text-foreground font-medium">{displayDate}</span>;
-  if (value.trim()) return <span className="text-destructive">Unrecognised date — try {preference}</span>;
+  if (value.trim())
+    return <span className="text-destructive">{tNode("shell.unrecognisedDateTry", { preference })}</span>;
   return "Type a date and press Enter";
 }
 
@@ -46,13 +50,14 @@ function DateJumpActions({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  const { t } = useModuleTranslation(shellCatalog);
   return (
     <div className="flex gap-2 justify-end">
       <Button type="button" variant="outline" size="sm" onClick={onCancel}>
-        Cancel
+        {t("shell.cancel")}
       </Button>
       <Button type="button" size="sm" disabled={disabled} onClick={onConfirm} data-testid="button-date-jump-go">
-        Go
+        {t("shell.go")}
       </Button>
     </div>
   );
@@ -69,6 +74,7 @@ export function DateJumpDialogView({
   onConfirm: (date: string) => void;
   canConfirm?: (date: string) => boolean;
 }) {
+  const { t } = useModuleTranslation(shellCatalog);
   const [value, setValue] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   // Each F2 opening mounts a fresh view. Keep the displayed order stable while typing.
@@ -99,12 +105,7 @@ export function DateJumpDialogView({
       }}
     >
       <DialogContent className="max-w-sm">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <CalendarDays className="h-4 w-4 text-muted-foreground" />
-            Go to Date
-          </DialogTitle>
-        </DialogHeader>
+        <GoDateDialogHeader />
 
         <div className="flex flex-col gap-3 pt-1">
           <div className="flex flex-col gap-1.5">
@@ -113,7 +114,7 @@ export function DateJumpDialogView({
               value={value}
               onChange={(e) => setValue(e.target.value)}
               placeholder={preference + " or " + preference.replaceAll("/", "")}
-              aria-label="Date to jump to"
+              aria-label={t("shell.dateJump")}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                   e.preventDefault();
@@ -149,6 +150,18 @@ export function DateJumpDialogView({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function GoDateDialogHeader() {
+  const { t } = useModuleTranslation(shellCatalog);
+  return (
+    <DialogHeader>
+      <DialogTitle className="flex items-center gap-2">
+        <CalendarDays className="h-4 w-4 text-muted-foreground" />
+        {t("shell.goDate")}
+      </DialogTitle>
+    </DialogHeader>
   );
 }
 

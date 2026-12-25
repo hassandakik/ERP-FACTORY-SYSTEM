@@ -14,6 +14,7 @@ import {
   type RolePermissionRecord,
   type AdvancedRestrictionsPanelProps,
 } from "./AdvancedRestrictionsPanelHelpers";
+import { settingsText as t } from "@/i18n/catalog/settings";
 
 export function useAdvancedRestrictionsPanelState({
   role,
@@ -57,7 +58,7 @@ export function useAdvancedRestrictionsPanelState({
       void queryClient.invalidateQueries({ queryKey: ["/api/settings/role-permissions", companyId] });
     },
     onError: (err: Error) => {
-      toast({ title: "Save failed", description: err.message, variant: "destructive" });
+      toast({ title: t("settings.saveFailed"), description: err.message, variant: "destructive" });
     },
   });
 

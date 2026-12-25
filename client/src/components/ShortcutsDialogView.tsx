@@ -1,5 +1,7 @@
 // Extracted from ./KeyboardShortcuts.tsx
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog } from "@/i18n/catalog/shell";
 
 export interface ShortcutDef {
   keys: string[];
@@ -20,6 +22,7 @@ function KeyBadge({ children }: { children: string }) {
 }
 
 function ShortcutRow({ s }: { s: ShortcutDef }) {
+  const { t } = useModuleTranslation(shellCatalog);
   return (
     <div className="flex items-center justify-between gap-4">
       <span className="text-sm text-foreground">{s.description}</span>
@@ -28,7 +31,7 @@ function ShortcutRow({ s }: { s: ShortcutDef }) {
           <span key={i} className="flex items-center gap-1">
             {i > 0 && (
               <span className="text-[0.65rem] text-muted-foreground">
-                {i === s.keys.length - 1 && s.keys.length > 2 ? "then" : "+"}
+                {i === s.keys.length - 1 && s.keys.length > 2 ? t("shell.then") : "+"}
               </span>
             )}
             <KeyBadge>{k}</KeyBadge>
@@ -48,11 +51,12 @@ export function ShortcutsDialogView({
   onClose: () => void;
   groups: ShortcutGroup[];
 }) {
+  const { t } = useModuleTranslation(shellCatalog);
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-md max-h-[80vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Keyboard Shortcuts</DialogTitle>
+          <DialogTitle>{t("shell.keyboardShortcutsLabel")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-5 mt-1">
           {groups.map((group) => (
@@ -69,7 +73,7 @@ export function ShortcutsDialogView({
           ))}
         </div>
         <p className="text-xs text-muted-foreground mt-2">
-          Press <KeyBadge>?</KeyBadge> at any time to open this panel.
+          {t("shell.press")} <KeyBadge>?</KeyBadge> {t("shell.anyTimeOpenPanel")}
         </p>
       </DialogContent>
     </Dialog>

@@ -11,8 +11,11 @@ import type { CreditNoteTabProps } from "./CreditNoteTabTypes";
 import { useCreditNoteTabState } from "./useCreditNoteTabState";
 import { CreditNoteTabCardSection } from "./CreditNoteTabCardSection";
 import { activationProps } from "@/lib/keyboardActivation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 export function CreditNoteTab(props: CreditNoteTabProps) {
+  const { t, tNode } = useModuleTranslation(vouchersCatalog);
   const {
     addItemToCart,
     allAccounts,
@@ -51,7 +54,7 @@ export function CreditNoteTab(props: CreditNoteTabProps) {
   if (editLoading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="text-muted-foreground">Loading credit note...</div>
+        <div className="text-muted-foreground">{t("vouchers.loadingCreditNote")}</div>
       </div>
     );
   }
@@ -81,7 +84,7 @@ export function CreditNoteTab(props: CreditNoteTabProps) {
         <CardHeader className="pb-3 shrink-0">
           <div className="flex items-center gap-2 mb-3">
             <MapPin className="h-4 w-4" />
-            <span className="font-medium text-sm">Location</span>
+            <span className="font-medium text-sm">{t("vouchers.location")}</span>
           </div>
           <Select
             value={selectedLocationId?.toString() || ""}
@@ -91,8 +94,8 @@ export function CreditNoteTab(props: CreditNoteTabProps) {
               setHighlightedIndex(0);
             }}
           >
-            <SelectTrigger data-testid="select-location" aria-label="Location">
-              <SelectValue placeholder="Choose location..." />
+            <SelectTrigger data-testid="select-location" aria-label={t("vouchers.location")}>
+              <SelectValue placeholder={t("vouchers.chooseLocation")} />
             </SelectTrigger>
             <SelectContent>
               {locations.map((location) => (
@@ -107,28 +110,22 @@ export function CreditNoteTab(props: CreditNoteTabProps) {
               ref={searchInputRef}
               value={searchTerm}
               onValueChange={setSearchTerm}
-              placeholder="Search items..."
+              placeholder={t("vouchers.searchItems")}
               data-testid="input-search-item"
             />
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">Qty</label>
-              <NumericInput
-                step="1"
-                value={itemQuantity}
-                onChange={(event) => setItemQuantity(event.target.value)}
-                placeholder="1"
-                data-testid="input-item-quantity"
-              />
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">{t("vouchers.qty")}</label>
+              <ItemQuantitySection itemQuantity={itemQuantity} setItemQuantity={setItemQuantity} />
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">Refund Rate</label>
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">{t("vouchers.refundRate")}</label>
               <NumericInput
                 step="0.01"
                 value={refundRate}
                 onChange={(event) => setRefundRate(event.target.value)}
-                placeholder="Auto"
+                placeholder={t("vouchers.auto")}
                 data-testid="input-refund-rate"
               />
             </div>
@@ -140,7 +137,7 @@ export function CreditNoteTab(props: CreditNoteTabProps) {
             <div ref={itemListRef} className="p-2 space-y-1">
               {filteredItems.length === 0 ? (
                 <div className="text-center py-4 text-muted-foreground text-sm">
-                  {searchTerm ? "No items match your search" : "No stock items found"}
+                  {searchTerm ? t("vouchers.noItemsMatchSearch") : t("vouchers.noStockItemsFound")}
                 </div>
               ) : (
                 filteredItems.map((item, index) => {
@@ -166,7 +163,9 @@ export function CreditNoteTab(props: CreditNoteTabProps) {
                         </Badge>
                       </div>
                       {item.avgRate > 0 && (
-                        <div className="mt-1 text-xs text-muted-foreground">Avg Cost: {formatNumber(item.avgRate)}</div>
+                        <div className="mt-1 text-xs text-muted-foreground">
+                          {tNode("vouchers.avgCost", { avgRate: formatNumber(item.avgRate) })}
+                        </div>
                       )}
                     </div>
                   );
@@ -177,5 +176,23 @@ export function CreditNoteTab(props: CreditNoteTabProps) {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+function ItemQuantitySection({
+  itemQuantity,
+  setItemQuantity,
+}: {
+  itemQuantity: ReturnType<typeof useCreditNoteTabState>["itemQuantity"];
+  setItemQuantity: ReturnType<typeof useCreditNoteTabState>["setItemQuantity"];
+}) {
+  return (
+    <NumericInput
+      step="1"
+      value={itemQuantity}
+      onChange={(event) => setItemQuantity(event.target.value)}
+      placeholder="1"
+      data-testid="input-item-quantity"
+    />
   );
 }

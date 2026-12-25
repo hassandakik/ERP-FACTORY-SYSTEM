@@ -15,6 +15,8 @@ import {
   useBrowserPushAccount,
   type BrowserPushAccount,
 } from "@/lib/browserPushAccount";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog } from "@/i18n/catalog/shell";
 
 interface PushConfig {
   enabled: boolean;
@@ -38,6 +40,7 @@ function canUseWebPush(): boolean {
 }
 
 export function PushNotificationControl() {
+  const { t, tNode } = useModuleTranslation(shellCatalog);
   const { data: user } = useQuery(authenticatedUserQueryOptions());
   const userId = user?.id == null ? null : String(user.id);
   const account = useBrowserPushAccount();
@@ -225,20 +228,16 @@ export function PushNotificationControl() {
       />
       {deviceCount !== null && deviceCount > 0 && (
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs text-muted-foreground">{deviceCount} registered device(s)</span>
+          <span className="text-xs text-muted-foreground">{tNode("shell.registeredDeviceS", { deviceCount })}</span>
           <Button size="sm" variant="ghost" className="h-7 text-xs" disabled={busy} onClick={() => void disableAll()}>
-            Disable all devices
+            {t("shell.disableAllDevices")}
           </Button>
         </div>
       )}
       <NotificationPushPreferencesControl />
-      {!supported && (
-        <p className="text-xs text-muted-foreground">Web Push is not available in this browser or context.</p>
-      )}
+      {!supported && <p className="text-xs text-muted-foreground">{t("shell.webPushNotAvailable")}</p>}
       {supported && /iPhone|iPad|iPod/.test(navigator.userAgent) && !standalone && (
-        <p className="text-xs text-muted-foreground">
-          On iPhone or iPad, add Dakzo Systems to your Home Screen before enabling push.
-        </p>
+        <p className="text-xs text-muted-foreground">{t("shell.iphoneIpadAddDakzo")}</p>
       )}
       {error && (
         <p role="alert" className="text-xs text-destructive">
@@ -262,9 +261,10 @@ function PushDeviceToggle({
   subscribed: boolean;
   onToggle: () => void;
 }) {
+  const { t } = useModuleTranslation(shellCatalog);
   return (
     <div className="flex items-center justify-between gap-2">
-      <span className="text-xs text-muted-foreground">Phone and desktop push</span>
+      <span className="text-xs text-muted-foreground">{t("shell.phoneDesktopPush")}</span>
       <Button
         size="sm"
         variant="outline"
@@ -279,7 +279,7 @@ function PushDeviceToggle({
         ) : (
           <BellRing className="h-3 w-3" />
         )}
-        {subscribed ? "Disable" : "Enable"}
+        {subscribed ? t("shell.disable") : t("shell.enable")}
       </Button>
     </div>
   );

@@ -6,24 +6,31 @@ import { Badge } from "@/components/ui/badge";
 import { useCreateMixBatchDialogState } from "./useCreateMixBatchDialogState";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { mixbatchesCatalog, MixbatchesMessage } from "@/i18n/catalog/mixbatches";
 
-const ACTIONS_HEADING = <span className="sr-only">Actions</span>;
+const ACTIONS_HEADING = (
+  <span className="sr-only">
+    <MixbatchesMessage k="mixbatches.actions" />
+  </span>
+);
 
 export function CreateMixBatchDialogContent({
   handleRemoveSource,
   selectedSources,
 }: Pick<ReturnType<typeof useCreateMixBatchDialogState>, "handleRemoveSource" | "selectedSources">) {
+  const { t } = useModuleTranslation(mixbatchesCatalog);
   const formatUsd = useDisplayUsdFormatter();
   return (
     <div className="border rounded-md">
       <Table mobileLayout="cards">
         <TableHeader>
           <TableRow>
-            <TableHead>Type</TableHead>
-            <TableHead>Source</TableHead>
-            <TableHead className="text-end">Weight (kg)</TableHead>
+            <TableHead>{t("mixbatches.type")}</TableHead>
+            <TableHead>{t("mixbatches.source")}</TableHead>
+            <TableHead className="text-end">{t("mixbatches.weightKg")}</TableHead>
             <TableHead className="text-end">Cost/kg</TableHead>
-            <TableHead className="text-end">Total Cost</TableHead>
+            <TableHead className="text-end">{t("mixbatches.totalCost")}</TableHead>
             <TableHead className="w-12">{ACTIONS_HEADING}</TableHead>
           </TableRow>
         </TableHeader>
@@ -32,7 +39,7 @@ export function CreateMixBatchDialogContent({
             <TableRow key={`${selection.type}-${selection.sourceId}`}>
               <TableCell>
                 <Badge variant={selection.type === "batch" ? "secondary" : "outline"}>
-                  {selection.type === "batch" ? "Batch" : "Supplier"}
+                  {selection.type === "batch" ? t("mixbatches.batch") : t("mixbatches.supplier")}
                 </Badge>
               </TableCell>
               <TableCell className="font-medium">{selection.label}</TableCell>
@@ -43,7 +50,7 @@ export function CreateMixBatchDialogContent({
               <TableCell className="text-end font-mono">{formatUsd(selection.totalCost, 0, 2)}</TableCell>
               <TableCell>
                 <Button
-                  aria-label="Remove"
+                  aria-label={t("mixbatches.remove")}
                   type="button"
                   variant="ghost"
                   size="icon"

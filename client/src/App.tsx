@@ -24,6 +24,7 @@ import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { loadAppToaster, loadOfflineSavedWorkspace } from "@/lib/offline/loadOfflineSavedWorkspace";
 
 import { canTrySavedWorkspace } from "@/app/offlineWorkspaceAvailability";
+import { shellText, ShellMessage } from "@/i18n/catalog/shell";
 
 const OfflineSavedWorkspace = lazy(loadOfflineSavedWorkspace);
 const Toaster = lazy(loadAppToaster);
@@ -47,12 +48,12 @@ function clearRecoveryMarkersAndReload() {
 
 function showUpdateAvailableToast(toast: ReturnType<typeof useToast>["toast"]) {
   toast({
-    title: "Update available",
-    description: "A new version of the app is ready.",
+    title: shellText("shell.updateAvailable"),
+    description: shellText("shell.newVersionAppReady"),
     duration: 0,
     action: (
       <Button size="sm" variant="outline" data-testid="button-update-refresh" onClick={clearRecoveryMarkersAndReload}>
-        Refresh
+        <ShellMessage k="shell.refresh" />
       </Button>
     ),
   });

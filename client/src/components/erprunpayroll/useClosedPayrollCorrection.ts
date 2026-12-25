@@ -6,6 +6,8 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { PayrollRun, LedgerAccount } from "./types";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 const schema = z.object({
   reason: z.string().trim().min(3, "Enter at least 3 characters."),
@@ -51,6 +53,7 @@ function fundingOptions(originalFunding: number | null | undefined, cashAccounts
 
 /** Dialog state, form and posting mutation for correcting a closed payroll run. */
 export function useClosedPayrollCorrection(run: PayrollRun, cashAccounts: LedgerAccount[]) {
+  const { t } = useModuleTranslation(payrollCatalog);
   const [open, setOpen] = useState(false);
   const [review, setReview] = useState<PayrollRun | null>(null);
   const snapshot = review ?? run;
@@ -66,11 +69,12 @@ export function useClosedPayrollCorrection(run: PayrollRun, cashAccounts: Ledger
       setOpen(false);
       void queryClient.invalidateQueries();
       toast({
-        title: r.changed ? "Payroll correction posted" : "No changes",
-        description: r.changed ? `Current-period difference: USD ${r.delta}` : "No voucher was created.",
+        title: r.changed ? t("payroll.payrollCorrection") : t("payroll.noChanges"),
+        description: r.changed ? t("payroll.currentPeriod", { delta: String(r.delta) }) : t("payroll.noVoucherCreated"),
       });
     },
-    onError: (e: Error) => toast({ title: "Correction failed", description: e.message, variant: "destructive" }),
+    onError: (e: Error) =>
+      toast({ title: t("payroll.correctionFailed"), description: e.message, variant: "destructive" }),
   });
   const startReview = () => {
     setReview(run);
