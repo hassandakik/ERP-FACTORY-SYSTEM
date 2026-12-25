@@ -16,8 +16,11 @@ import {
 import { useChatState } from "./ChatUseChatState";
 import { ChatCardSection } from "./ChatChatCardSection";
 import { SearchField } from "@/components/ui/search-field";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { chatCatalog } from "@/i18n/catalog/chat";
 
 export default function Chat() {
+  const { t, tNode } = useModuleTranslation(chatCatalog);
   const {
     chatUsers,
     usersError,
@@ -66,9 +69,9 @@ export default function Chat() {
       {/* Left panel: conversations */}
       <Card className="w-64 shrink-0 flex flex-col max-md:w-full max-md:max-h-[min(36dvh,20rem)] max-md:flex-none">
         <div className="p-3 border-b flex items-center justify-between gap-2">
-          <h3 className="font-semibold text-sm">Messages</h3>
+          <h3 className="font-semibold text-sm">{t("chat.messages")}</h3>
           <Button
-            aria-label="Add"
+            aria-label={t("chat.add")}
             size="icon"
             variant="ghost"
             onClick={() => setNewChatOpen(true)}
@@ -87,7 +90,7 @@ export default function Chat() {
           ) : usersError && chatUsers.length === 0 ? (
             <ErrorState onAction={() => void refetchUsers()} actionLabel="Try again" className="m-3" />
           ) : conversationUsers.length === 0 ? (
-            <EmptyState title="No conversations yet." description="Click + to start one." className="m-3" />
+            <EmptyState title={t("chat.noConversationsYet")} description={t("chat.clickStartOne")} className="m-3" />
           ) : (
             conversationUsers.map((user) => (
               <button
@@ -114,7 +117,7 @@ export default function Chat() {
                     )}
                   </div>
                   <p className="text-xs text-muted-foreground truncate">
-                    {user.isOnline ? "Online" : user.lastSeen ? formatLastSeen(user) : "Offline"}
+                    {user.isOnline ? t("chat.online") : user.lastSeen ? formatLastSeen(user) : t("chat.offline")}
                   </p>
                 </div>
               </button>
@@ -152,15 +155,14 @@ export default function Chat() {
       <Dialog open={clearConfirmOpen} onOpenChange={setClearConfirmOpen}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>Clear Conversation</DialogTitle>
+            <DialogTitle>{t("chat.clearConversation")}</DialogTitle>
             <DialogDescription>
-              This will permanently delete all messages with <strong>{selectedUser?.username}</strong>. This cannot be
-              undone.
+              {tNode("chat.permanentlyDeleteAll", { username: <strong>{selectedUser?.username}</strong> })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setClearConfirmOpen(false)} data-testid="button-cancel-clear">
-              Cancel
+              {t("chat.cancel")}
             </Button>
             <Button
               variant="destructive"
@@ -168,7 +170,7 @@ export default function Chat() {
               disabled={clearMutation.isPending}
               data-testid="button-confirm-clear"
             >
-              {clearMutation.isPending ? "Clearing..." : "Clear Messages"}
+              {clearMutation.isPending ? t("chat.clearing") : t("chat.clearMessages")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -178,18 +180,18 @@ export default function Chat() {
       <Dialog open={newChatOpen} onOpenChange={setNewChatOpen}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>New Message</DialogTitle>
+            <DialogTitle>{t("chat.newMessage")}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
             <SearchField
               value={searchQuery}
               onValueChange={setSearchQuery}
-              placeholder="Search users..."
+              placeholder={t("chat.searchUsers")}
               data-testid="input-user-search"
             />
             <div className="max-h-72 overflow-y-auto divide-y rounded-md border">
               {filteredAllUsers.length === 0 ? (
-                <div className="p-4 text-center text-sm text-muted-foreground">No users found</div>
+                <div className="p-4 text-center text-sm text-muted-foreground">{t("chat.noUsersFound")}</div>
               ) : (
                 filteredAllUsers.map((user) => (
                   <button

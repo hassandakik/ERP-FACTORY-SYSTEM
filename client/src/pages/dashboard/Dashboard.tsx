@@ -33,8 +33,11 @@ import { FactoryProductionPanel } from "./components/FactoryProductionPanel";
 import { useDashboard } from "./useDashboard";
 import { getGreeting } from "./utils";
 import { DashboardCycleBreakdownPanel } from "./DashboardCycleBreakdownPanel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { dashboardCatalog, dashboardText } from "@/i18n/catalog/dashboard";
 
 export default function Dashboard() {
+  const { t } = useModuleTranslation(dashboardCatalog);
   const dashboard = useDashboard();
   const {
     selectedCompany,
@@ -63,7 +66,7 @@ export default function Dashboard() {
   const renderFactoryKpi = () =>
     !isFactoryMode && (
       <DashboardKPICard
-        title="Total Income"
+        title={t("dashboard.totalIncome")}
         value={
           incomeStatus === "loading"
             ? "Loading..."
@@ -81,26 +84,28 @@ export default function Dashboard() {
         testId="kpi-total-income"
       />
     );
-  const resolveValue = () => isLoading ? "Loading..." : isError || !profitData ? "Unavailable" : formatAmount(profitData.netPosition);
-  const renderDropdownMenuSeparator = () => !isFactoryMode ? (
+  const resolveValue = () =>
+    isLoading ? "Loading..." : isError || !profitData ? "Unavailable" : formatAmount(profitData.netPosition);
+  const renderDropdownMenuSeparator = () =>
+    !isFactoryMode ? (
       <>
         <DropdownMenuItem onClick={() => go("/vouchers?type=payment")} data-testid="quick-action-payment">
           <ReceiptText className="h-4 w-4 me-2" />
-          New Payment
+          {t("dashboard.newPayment")}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => go("/vouchers?type=receipt")} data-testid="quick-action-receipt">
           <ArrowDownLeft className="h-4 w-4 me-2" />
-          New Receipt
+          {t("dashboard.newReceipt")}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => go("/vouchers?type=journal")} data-testid="quick-action-journal">
           <BookOpen className="h-4 w-4 me-2" />
-          New Journal
+          {t("dashboard.newJournal")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         {!isProperties && (
           <DropdownMenuItem onClick={() => setLocation("/sales-report")} data-testid="quick-action-reports">
             <BarChart2 className="h-4 w-4 me-2" />
-            Sales Report
+            {t("dashboard.salesReport")}
           </DropdownMenuItem>
         )}
         <DropdownMenuItem
@@ -108,24 +113,18 @@ export default function Dashboard() {
           data-testid="quick-action-inventory"
         >
           <Boxes className="h-4 w-4 me-2" />
-          Inventory
+          {t("dashboard.inventory")}
         </DropdownMenuItem>
       </>
     ) : (
       <>
-        <DropdownMenuItem
-          onClick={() => setLocation("/factory/press-bale")}
-          data-testid="quick-action-press-bale"
-        >
+        <DropdownMenuItem onClick={() => setLocation("/factory/press-bale")} data-testid="quick-action-press-bale">
           <Factory className="h-4 w-4 me-2" />
-          Press Bale
+          {t("dashboard.pressBale")}
         </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={() => setLocation("/factory/stock-adjustment")}
-          data-testid="quick-action-stock-adj"
-        >
+        <DropdownMenuItem onClick={() => setLocation("/factory/stock-adjustment")} data-testid="quick-action-stock-adj">
           <Scale className="h-4 w-4 me-2" />
-          Stock Adjustment
+          {t("dashboard.stockAdjustment")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
@@ -133,7 +132,7 @@ export default function Dashboard() {
           data-testid="quick-action-factory-inventory"
         >
           <Boxes className="h-4 w-4 me-2" />
-          Inventory
+          {t("dashboard.inventory")}
         </DropdownMenuItem>
       </>
     );
@@ -145,8 +144,8 @@ export default function Dashboard() {
       {/* ── Net-profit error banner (non-fatal) ── */}
       {isError && (
         <ErrorState
-          title="Some financial data is unavailable"
-          description="Figures may be incomplete. Retry the financial summary without losing the rest of the dashboard."
+          title={t("dashboard.someFinancialData")}
+          description={t("dashboard.figuresMayIncomplete")}
           actionLabel="Retry financial data"
           onAction={() => void refetchProfit()}
           className="border-destructive/30"
@@ -175,13 +174,11 @@ export default function Dashboard() {
             <DropdownMenuTrigger asChild>
               <Button size="sm" variant="outline" data-testid="button-quick-actions">
                 <Zap className="h-3.5 w-3.5 me-1.5" />
-                Quick Actions
+                {t("dashboard.quickActions")}
                 <ChevronDown className="h-3.5 w-3.5 ms-1.5" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              {renderDropdownMenuSeparator()}
-            </DropdownMenuContent>
+            <DropdownMenuContent align="start">{renderDropdownMenuSeparator()}</DropdownMenuContent>
           </DropdownMenu>
         </div>
       )}
@@ -189,10 +186,8 @@ export default function Dashboard() {
       <div className={gridColumns(isFactoryMode)}>
         {renderFactoryKpi()}
         <DashboardKPICard
-          title="Net Position"
-          value={
-            resolveValue()
-          }
+          title={t("dashboard.netPosition")}
+          value={resolveValue()}
           change={
             isError ? "Financial summary incomplete" : profitData?.netPositionLabel || "What we have minus what we owe"
           }
@@ -250,7 +245,7 @@ function renderImportCycleBalance(
 ) {
   return (
     <DashboardKPICard
-      title="Import Cycle Balance"
+      title={dashboardText("dashboard.importCycleBalance")}
       value={importCycleIsError ? "Unavailable" : importCycleIsLoading ? "Loading..." : formatAmount(0)}
       change={
         importCycleIsError
@@ -273,7 +268,7 @@ function renderImportCycleBalance(
 function renderPageHeader(isFactoryMode: boolean) {
   return (
     <PageHeader
-      title={isFactoryMode ? "Factory Dashboard" : "Dashboard"}
+      title={isFactoryMode ? dashboardText("dashboard.factoryDashboard") : dashboardText("dashboard.dashboard")}
       subtitle={isFactoryMode ? "Today's factory floor overview" : "Business performance at a glance"}
       showHomeButton={false}
     />

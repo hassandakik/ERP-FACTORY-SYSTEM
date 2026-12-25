@@ -10,6 +10,8 @@ import { CompanyCustomersDialogSection } from "./CompanyCustomersDialogSection";
 import { CompanyCustomersContent } from "./CompanyCustomersContent";
 import { customerDirectoryColumns } from "./customerColumns";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { partiesHubCatalog, PartiesHubMessage } from "@/i18n/catalog/parties-hub";
 
 // Remount the filters on company switches, so the Retail default does not
 // inherit the previous company's hide-zero preference while context loads.
@@ -19,6 +21,7 @@ export default function Customers({ embedded = false }: { embedded?: boolean } =
 }
 
 function CompanyCustomers({ embedded }: { embedded: boolean }) {
+  const { t } = useModuleTranslation(partiesHubCatalog);
   const {
     customers,
     refetchCustomers,
@@ -69,7 +72,11 @@ function CompanyCustomers({ embedded }: { embedded: boolean }) {
       {embedded ? (
         <div className="flex flex-wrap justify-end gap-2">{headerActions}</div>
       ) : (
-        <PageHeader title="Customers" subtitle="Manage customer accounts and receivables" showBackButton={false}>
+        <PageHeader
+          title={t("parties-hub.customers")}
+          subtitle="Manage customer accounts and receivables"
+          showBackButton={false}
+        >
           {headerActions}
         </PageHeader>
       )}
@@ -85,24 +92,16 @@ function CompanyCustomers({ embedded }: { embedded: boolean }) {
           </>
         ) : (
           <>
-            <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-4 py-2 text-sm">
-              <Users className="h-4 w-4 text-muted-foreground" />
-              <span className="text-muted-foreground">Total Customers</span>
-              <span className="font-semibold">{totalCustomers}</span>
-            </div>
-            <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-4 py-2 text-sm">
-              <Wallet className="h-4 w-4 text-muted-foreground" />
-              <span className="text-muted-foreground">With Balance</span>
-              <span className="font-semibold">{withBalance}</span>
-            </div>
+            <TotalCustomersSection totalCustomers={totalCustomers} />
+            <WithBalanceSection withBalance={withBalance} />
             <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-4 py-2 text-sm">
               <TrendingUp className="h-4 w-4 text-blue-500" />
-              <span className="text-muted-foreground">Receivable</span>
+              <span className="text-muted-foreground">{t("parties-hub.receivable")}</span>
               <span className="font-semibold font-mono">{formatHistoricalBaseAmount(totalReceivable)}</span>
             </div>
             <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-4 py-2 text-sm">
               <TrendingDown className="h-4 w-4 text-destructive-soft-foreground" />
-              <span className="text-muted-foreground">Payable</span>
+              <span className="text-muted-foreground">{t("parties-hub.payable")}</span>
               <span className="font-semibold font-mono">{formatHistoricalBaseAmount(totalPayable)}</span>
             </div>
           </>
@@ -127,13 +126,13 @@ function CompanyCustomers({ embedded }: { embedded: boolean }) {
             data-testid="button-toggle-hide-zero"
           >
             {hideZero ? <Eye className="me-2 h-4 w-4" /> : <EyeOff className="me-2 h-4 w-4" />}
-            {hideZero ? "Show Zero" : "Hide Zero"}
+            {hideZero ? t("parties-hub.showZero") : t("parties-hub.hideZero")}
           </Button>
         }
         actions={
           hasActiveFilters ? (
             <Button variant="outline" type="button" onClick={resetFilters} data-testid="button-reset-filters">
-              Reset filters
+              {t("parties-hub.resetFilters")}
             </Button>
           ) : undefined
         }
@@ -174,7 +173,7 @@ function CompanyCustomers({ embedded }: { embedded: boolean }) {
       >
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Edit Customer</DialogTitle>
+            <DialogTitle>{t("parties-hub.editCustomerLabel")}</DialogTitle>
           </DialogHeader>
           <CustomerForm isEdit={true} />
         </DialogContent>
@@ -196,6 +195,36 @@ function CompanyCustomers({ embedded }: { embedded: boolean }) {
   );
 }
 
+function TotalCustomersSection({
+  totalCustomers,
+}: {
+  totalCustomers: ReturnType<typeof useCompanyCustomersState>["totalCustomers"];
+}) {
+  const { t } = useModuleTranslation(partiesHubCatalog);
+  return (
+    <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-4 py-2 text-sm">
+      <Users className="h-4 w-4 text-muted-foreground" />
+      <span className="text-muted-foreground">{t("parties-hub.totalCustomers")}</span>
+      <span className="font-semibold">{totalCustomers}</span>
+    </div>
+  );
+}
+
+function WithBalanceSection({
+  withBalance,
+}: {
+  withBalance: ReturnType<typeof useCompanyCustomersState>["withBalance"];
+}) {
+  const { t } = useModuleTranslation(partiesHubCatalog);
+  return (
+    <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-4 py-2 text-sm">
+      <Wallet className="h-4 w-4 text-muted-foreground" />
+      <span className="text-muted-foreground">{t("parties-hub.withBalance")}</span>
+      <span className="font-semibold">{withBalance}</span>
+    </div>
+  );
+}
+
 function buildHeaderActions(
   isCreateOpen: boolean,
   setIsCreateOpen: React.Dispatch<React.SetStateAction<boolean>>,
@@ -207,7 +236,9 @@ function buildHeaderActions(
         {renderCreateCustomerButton()}
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Add Customer</DialogTitle>
+            <DialogTitle>
+              <PartiesHubMessage k="parties-hub.addCustomer" />
+            </DialogTitle>
           </DialogHeader>
           <CustomerForm isEdit={false} />
         </DialogContent>
@@ -221,7 +252,7 @@ function renderCreateCustomerButton() {
     <DialogTrigger asChild>
       <Button data-testid="button-create-customer">
         <Plus className="me-2 h-4 w-4" />
-        Add Customer
+        <PartiesHubMessage k="parties-hub.addCustomer" />
       </Button>
     </DialogTrigger>
   );

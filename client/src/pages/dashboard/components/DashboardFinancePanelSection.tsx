@@ -9,6 +9,8 @@ import { ArrowUpRight, Check, ChevronsUpDown, GripVertical, Plus, X } from "luci
 import { useDashboardFinancePanelState } from "./useDashboardFinancePanelState";
 import { EmptyState } from "@/components/ui/page-state";
 import { DashboardFinancePanelSectionContent } from "./DashboardFinancePanelSectionContent";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { dashboardCatalog } from "@/i18n/catalog/dashboard";
 
 export function DashboardFinancePanelSection({
   addAccountMutation,
@@ -76,6 +78,7 @@ export function DashboardFinancePanelSection({
   | "totalAvailable"
   | "totalPayable"
 >) {
+  const { t } = useModuleTranslation(dashboardCatalog);
   const payableAccountName =
     selectedPayableAccountId > 0
       ? availablePayableAccounts.find((acc) => acc.accountId === selectedPayableAccountId)?.name || "Select account..."
@@ -106,25 +109,22 @@ export function DashboardFinancePanelSection({
       {/* ─── To Pay ─── */}
       <div className="p-4 sm:p-5 border-t lg:border-t-0">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-semibold text-destructive flex items-center gap-1.5">
-            <ArrowUpRight className="h-4 w-4" />
-            To Pay
-          </h3>
+          <PaySection />
           <Dialog open={isAddPayableDialogOpen} onOpenChange={setIsAddPayableDialogOpen}>
             <DialogTrigger asChild>
               <Button size="sm" variant="outline" disabled={isViewer} data-testid="button-add-payable-account">
                 <Plus className="h-3.5 w-3.5 me-1" />
-                Add
+                {t("dashboard.add")}
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Add Account to To Pay</DialogTitle>
+                <DialogTitle>{t("dashboard.addAccountPay")}</DialogTitle>
               </DialogHeader>
               <div className="space-y-4">
                 <div>
                   <label htmlFor="dashboard-payable-account" className="text-sm font-medium mb-2 block">
-                    Account
+                    {t("dashboard.account")}
                   </label>
                   <Popover open={payableComboboxOpen} onOpenChange={setPayableComboboxOpen}>
                     <PopoverTrigger asChild>
@@ -142,9 +142,9 @@ export function DashboardFinancePanelSection({
                     </PopoverTrigger>
                     <PopoverContent className="w-full p-0" align="start">
                       <Command>
-                        <CommandInput placeholder="Search accounts..." />
+                        <CommandInput placeholder={t("dashboard.searchAccounts")} />
                         <CommandList>
-                          <CommandEmpty>No account found.</CommandEmpty>
+                          <CommandEmpty>{t("dashboard.noAccountFound")}</CommandEmpty>
                           <CommandGroup>
                             {availablePayableAccounts.map((account) => (
                               <CommandItem
@@ -176,7 +176,7 @@ export function DashboardFinancePanelSection({
                   className="w-full"
                   data-testid="button-save-payable-account"
                 >
-                  {addPayableAccountMutation.isPending ? "Adding..." : "Add Account"}
+                  {addPayableAccountMutation.isPending ? t("dashboard.adding") : t("dashboard.addAccount")}
                 </Button>
               </div>
             </DialogContent>
@@ -184,9 +184,9 @@ export function DashboardFinancePanelSection({
         </div>
 
         {payableAccountsError ? (
-          <p className="text-sm text-destructive text-center py-4">Error loading accounts</p>
+          <p className="text-sm text-destructive text-center py-4">{t("dashboard.errorLoadingAccounts")}</p>
         ) : dashboardPayableAccounts.length === 0 ? (
-          <EmptyState title="No accounts added yet" className="min-h-0 py-6" />
+          <EmptyState title={t("dashboard.noAccountsAddedYet")} className="min-h-0 py-6" />
         ) : (
           <div className="space-y-1">
             {dashboardPayableAccounts.map((account, index, list) => (
@@ -232,7 +232,7 @@ export function DashboardFinancePanelSection({
                   {formatCashAmount(Math.abs(account.balance))}
                 </span>
                 <Button
-                  aria-label="Remove"
+                  aria-label={t("dashboard.remove")}
                   size="icon"
                   variant="ghost"
                   className="ms-1 opacity-100 md:opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity shrink-0"
@@ -245,12 +245,22 @@ export function DashboardFinancePanelSection({
               </div>
             ))}
             <div className="flex items-center justify-between py-2 px-2 bg-destructive/10 rounded-sm font-semibold mt-1">
-              <span className="text-sm">Total To Pay</span>
+              <span className="text-sm">{t("dashboard.totalPay")}</span>
               <span className="text-sm font-mono text-destructive">{formatCashAmount(totalPayable)}</span>
             </div>
           </div>
         )}
       </div>
     </div>
+  );
+}
+
+function PaySection() {
+  const { t } = useModuleTranslation(dashboardCatalog);
+  return (
+    <h3 className="text-sm font-semibold text-destructive flex items-center gap-1.5">
+      <ArrowUpRight className="h-4 w-4" />
+      {t("dashboard.pay")}
+    </h3>
   );
 }

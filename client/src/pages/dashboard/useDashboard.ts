@@ -5,8 +5,11 @@ import { queryClient } from "@/lib/queryClient";
 
 import type { DashboardCashAccount, PayableAccount } from "./types";
 import { useDashboardData, isGloballyHandled, getErrorMessage } from "./useDashboardData";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { dashboardCatalog } from "@/i18n/catalog/dashboard";
 
 export function useDashboard() {
+  const { t } = useModuleTranslation(dashboardCatalog);
   const dashboardData = useDashboardData();
   const {
     selectedCompany,
@@ -65,15 +68,12 @@ export function useDashboard() {
       void queryClient.refetchQueries({
         queryKey: ["/api/dashboard-payable-accounts", selectedCompany?.id],
       });
-      toast({
-        title: "Removed",
-        description: "Account removed from dashboard",
-      });
+      toast({ title: t("dashboard.removed"), description: t("dashboard.accountRemoved") });
     },
     onError: (error: unknown) => {
       if (isGloballyHandled(error)) return;
       toast({
-        title: "Delete failed",
+        title: t("dashboard.deleteFailed"),
         description: getErrorMessage(error, "Failed to remove payable account"),
         variant: "destructive",
       });

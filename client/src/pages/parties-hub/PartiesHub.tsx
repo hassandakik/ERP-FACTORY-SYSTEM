@@ -11,6 +11,8 @@ import { canAccessErpFeature, type ErpFeatureAccess } from "@/app/erpAccess";
 import { RestrictedTabsState } from "@/components/RestrictedTabsState";
 import { PageHeader } from "@/components/PageHeader";
 import { partiesHubTabImports } from "./partiesHubTabImports";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { partiesHubCatalog } from "@/i18n/catalog/parties-hub";
 
 const Suppliers = lazy(partiesHubTabImports.suppliers);
 const Customers = lazy(partiesHubTabImports.customers);
@@ -25,6 +27,7 @@ const TABS = [
 const TAB_KEYS = TABS.map((tab) => tab.key);
 
 export default function PartiesHub({ access }: { access?: ErpFeatureAccess }) {
+  const { t: mt } = useModuleTranslation(partiesHubCatalog);
   const { selectedCompany } = useCompany();
   const visibleTabs = TABS.filter(
     (tab) =>
@@ -49,7 +52,7 @@ export default function PartiesHub({ access }: { access?: ErpFeatureAccess }) {
   return (
     <div className="flex min-w-0 flex-col h-full">
       <div className="px-3 pt-3 sm:px-4">
-        <PageHeader title="Parties" subtitle="Suppliers and customers" showBackButton={false} />
+        <PageHeader title={mt("parties-hub.parties")} subtitle="Suppliers and customers" showBackButton={false} />
       </div>
       <Tabs
         value={activeTab}
@@ -57,7 +60,7 @@ export default function PartiesHub({ access }: { access?: ErpFeatureAccess }) {
         className="flex min-w-0 flex-col h-full"
       >
         <div className="border-b bg-background px-3 sm:px-4 pt-3">
-          <TabsList aria-label="Parties sections">
+          <TabsList aria-label={mt("parties-hub.partiesSections")}>
             {visibleTabs.map((t) => (
               <TabsTrigger key={t.key} value={t.key}>
                 <t.icon className="h-3.5 w-3.5" />
