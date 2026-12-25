@@ -2,8 +2,8 @@
 import type { Response } from "express";
 import { z, ZodError } from "zod";
 import { factoryPressingConfirmations } from "@shared/schema";
-import { ActiveCompanyPermissionContextError } from "../../services/security/activeCompanyPermissionContext";
 import { logger } from "../../lib/logger";
+import { replyToPermissionContextError } from "../../lib/permissionContextReply";
 
 export const confirmSchema = z
   .object({
@@ -71,10 +71,7 @@ export function sendFailure(res: Response, error: unknown): void {
     res.status(error.httpStatus).json({ code: error.code, message: error.message, ...error.details });
     return;
   }
-  if (error instanceof ActiveCompanyPermissionContextError) {
-    res.status(error.status).json({ code: error.code, message: error.message });
-    return;
-  }
+  if (replyToPermissionContextError(res, error)) return;
   if (error instanceof ZodError) {
     res
       .status(400)

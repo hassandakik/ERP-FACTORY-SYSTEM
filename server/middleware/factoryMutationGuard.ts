@@ -2,12 +2,10 @@
 import type { Database } from "../db";
 import type { RequestHandler } from "express";
 import { hasLiveFinancialTripTx } from "../services/factory/dispatchTripFinancialGuards";
-import {
-  ActiveCompanyPermissionContextError,
-  getActiveCompanyPermissionContext,
-} from "../services/security/activeCompanyPermissionContext";
+import { getActiveCompanyPermissionContext } from "../services/security/activeCompanyPermissionContext";
 import { isPrivilegedRole } from "../lib/privilegedRoles";
 import { isFactoryMutationExempt } from "../routes/factory/factoryMutationExceptions";
+import { replyToPermissionContextError } from "../lib/permissionContextReply";
 
 export function factoryMutationGuard(db: Database): RequestHandler {
   return async (req, res, next) => {
@@ -42,9 +40,7 @@ export function factoryMutationGuard(db: Database): RequestHandler {
         requiresAdminOverride: true,
       });
     } catch (error) {
-      if (error instanceof ActiveCompanyPermissionContextError) {
-        return res.status(error.status).json({ message: error.message, code: error.code });
-      }
+      if (replyToPermissionContextError(res, error)) return;
       return next(error);
     }
   };

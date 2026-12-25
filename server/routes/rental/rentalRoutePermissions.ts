@@ -1,9 +1,7 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { NextFunction, Request, Response } from "express";
-import {
-  ActiveCompanyPermissionContextError,
-  getActiveCompanyPermissionContext,
-} from "../../services/security/activeCompanyPermissionContext";
+import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
+import { replyToPermissionContextError } from "../../lib/permissionContextReply";
 
 /** The rental paths must use the active company's current assignment, not a
  * stale session role or the user's permissions in another company.
@@ -30,9 +28,7 @@ export async function requireRentalDeletePermission(req: Request, res: Response,
     }
     next();
   } catch (error) {
-    if (error instanceof ActiveCompanyPermissionContextError) {
-      return res.status(error.status).json({ code: error.code, message: error.message });
-    }
+    if (replyToPermissionContextError(res, error)) return;
     next(error);
   }
 }
@@ -48,9 +44,7 @@ export async function requireRentalReconciliationPermission(req: Request, res: R
     }
     next();
   } catch (error) {
-    if (error instanceof ActiveCompanyPermissionContextError) {
-      return res.status(error.status).json({ code: error.code, message: error.message });
-    }
+    if (replyToPermissionContextError(res, error)) return;
     next(error);
   }
 }

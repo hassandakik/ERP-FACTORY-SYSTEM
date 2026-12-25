@@ -6,11 +6,9 @@
 import type { Express } from "express";
 import { pool } from "../db";
 import { requireAuth } from "../auth";
-import {
-  getActiveCompanyPermissionContext,
-  ActiveCompanyPermissionContextError,
-} from "../services/security/activeCompanyPermissionContext";
+import { getActiveCompanyPermissionContext } from "../services/security/activeCompanyPermissionContext";
 import { isPrivilegedRole } from "../lib/privilegedRoles";
+import { replyToPermissionContextError } from "../lib/permissionContextReply";
 
 const TABLES = [
   "cost_centers",
@@ -117,8 +115,7 @@ function register(app: Express, prefix: string): void {
           : "Database structure incomplete. Do not enable automated cost centers or historical assignments until Claude validates and applies migrations.",
       });
     } catch (error) {
-      if (error instanceof ActiveCompanyPermissionContextError)
-        return res.status(error.status).json({ message: error.message, code: error.code });
+      if (replyToPermissionContextError(res, error)) return;
       return res.status(500).json({ message: "Cost center readiness inspection failed" });
     }
   });

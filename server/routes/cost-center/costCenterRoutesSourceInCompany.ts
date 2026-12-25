@@ -4,13 +4,11 @@ import type { PoolClient } from "pg";
 import { z } from "zod";
 import { pool } from "../../db";
 import { logger } from "../../lib/logger";
-import {
-  ActiveCompanyPermissionContextError,
-  getActiveCompanyPermissionContext,
-} from "../../services/security/activeCompanyPermissionContext";
+import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { toMoney } from "../../lib/money";
 import { reversalPairSql } from "../cost-center-reporting/costCenterReportingRoutes";
 import { PRIVILEGED_ROLES } from "../../lib/privilegedRoles";
+import { replyToPermissionContextError } from "../../lib/permissionContextReply";
 
 const EDIT_ROLES = new Set<string>(PRIVILEGED_ROLES);
 
@@ -118,9 +116,7 @@ export async function identity(req: Request, write: boolean) {
 
 export function sendError(res: Response, error: unknown) {
   if (error instanceof ApiError) return res.status(error.status).json({ message: error.message });
-  if (error instanceof ActiveCompanyPermissionContextError) {
-    return res.status(error.status).json({ message: error.message, code: error.code });
-  }
+  if (replyToPermissionContextError(res, error)) return;
   if (error && typeof error === "object") {
     const code = String((error as { code?: string }).code || "");
     if (code === "42P01") {
