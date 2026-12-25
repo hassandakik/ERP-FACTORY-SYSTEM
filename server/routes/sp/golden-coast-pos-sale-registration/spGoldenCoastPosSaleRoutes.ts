@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
+import { knownError, knownErrorReply } from "../../../lib/knownErrorReply";
 import { logger } from "../../../lib/logger";
 import { PostingValidationError } from "../../../services/accounting/centralPostingEngine";
 import { GoldenCoastPhase5SaleError } from "../../../services/accounting/golden-coast-pos-sale/goldenCoastPosSale";
@@ -12,6 +13,21 @@ import { GoldenCoastPhase6RouteError } from "./ensureCurrentInventoryLots";
 import { postGoldenCoastPosSale } from "./postGoldenCoastPosSale";
 export { PHASE6_READINESS_PATH, PHASE6_SALE_PATH, phase6RequestBudget } from "./ensureCurrentInventoryLots";
 export { handleReadiness } from "./spGoldenCoastPosSaleRoutesHandleReadiness";
+
+const respondKnownError = knownErrorReply([
+  knownError(GoldenCoastPhase6RouteError),
+  knownError(GoldenCoastPhase6AutoHadiError),
+  knownError(GoldenCoastPhase7TransferError, {
+    conflicts: ["GC_PHASE7_REMITTANCE_EXCEEDS_COLLECTIONS", "GC_PHASE7_SCOPE_INVALID"],
+  }),
+  knownError(GoldenCoastPhase6DeductionError, {
+    status: (error) => (error.code === "GC_PHASE6_DEDUCTION_INVALID" ? 400 : 409),
+  }),
+  knownError(GoldenCoastPhase5SaleError, { status: (error) => (error.code === "GC_PHASE5_INPUT_INVALID" ? 400 : 409) }),
+]);
+const respondPostingError = knownErrorReply([
+  knownError(PostingValidationError, { conflicts: ["POSTING_IDEMPOTENCY_CORRUPT"] }),
+]);
 
 export async function handlePostSale(req: Request, res: Response): Promise<void> {
   const startedAt = Date.now();
@@ -73,50 +89,9 @@ export async function handlePostSale(req: Request, res: Response): Promise<void>
       durationMs: Date.now() - startedAt,
       error,
     });
-    const handlePartnerError = () => {
-      if (error instanceof GoldenCoastPhase6RouteError) {
-        res.status(error.status).json({ code: error.code, message: error.message });
-        return { value: undefined };
-      }
-      if (error instanceof GoldenCoastPhase6AutoHadiError) {
-        res.status(error.status).json({ code: error.code, message: error.message });
-        return { value: undefined };
-      }
-      if (error instanceof GoldenCoastPhase7TransferError) {
-        const conflictCodes = new Set(["GC_PHASE7_REMITTANCE_EXCEEDS_COLLECTIONS", "GC_PHASE7_SCOPE_INVALID"]);
-        res.status(conflictCodes.has(error.code) ? 409 : 400).json({ code: error.code, message: error.message });
-        return { value: undefined };
-      }
-      if (error instanceof GoldenCoastPhase6DeductionError) {
-        res
-          .status(error.code === "GC_PHASE6_DEDUCTION_INVALID" ? 400 : 409)
-          .json({ code: error.code, message: error.message });
-        return { value: undefined };
-      }
-      if (error instanceof GoldenCoastPhase5SaleError) {
-        respondWithSettlementError(error, res);
-        return { value: undefined };
-      }
-      return null;
-    };
-    const handlePartnerErrorResult = handlePartnerError();
-    if (handlePartnerErrorResult) return handlePartnerErrorResult.value;
+    if (respondKnownError(res, error)) return;
     if (respondToSpInventoryIntegrityError(res, error)) return;
-    if (error instanceof PostingValidationError) {
-      respondWithPostingError(res, error);
-      return;
-    }
+    if (respondPostingError(res, error)) return;
     sendHttpError(res, error);
   }
-}
-
-function respondWithPostingError(res: Response, error: PostingValidationError) {
-  res
-    .status(error.code === "POSTING_IDEMPOTENCY_CORRUPT" ? 409 : 400)
-    .json({ code: error.code, message: error.message });
-}
-
-function respondWithSettlementError(error: GoldenCoastPhase5SaleError, res: Response) {
-  const status = error.code === "GC_PHASE5_INPUT_INVALID" ? 400 : 409;
-  res.status(status).json({ code: error.code, message: error.message });
 }
