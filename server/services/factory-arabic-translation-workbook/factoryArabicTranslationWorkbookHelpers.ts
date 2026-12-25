@@ -1,4 +1,5 @@
 // Extracted from ./factoryArabicTranslationWorkbook.ts
+import { writeWorkbookBuffer } from "../../lib/exportWorker/workbookWorker";
 import ExcelJS from "exceljs";
 import { type FactoryArabicImportMode } from "@shared/factoryBilingualContract";
 
@@ -244,5 +245,5 @@ export async function createArabicTranslationTemplate(products: TranslationCatal
     autoFilter: true,
     sort: true,
   });
-  return Buffer.from(await workbook.xlsx.writeBuffer());
+  return await writeWorkbookBuffer(workbook);
 }

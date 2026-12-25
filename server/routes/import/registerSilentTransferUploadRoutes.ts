@@ -1,5 +1,4 @@
 // Extracted from ./silent-transfer.ts
-import { contentDisposition } from "../../lib/contentDisposition";
 import type { Express } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { inventoryQuantity, subtractInventoryValues, toInventoryDecimal } from "../../lib/inventoryMath";
@@ -12,7 +11,14 @@ import { spreadsheetUpload } from "../helpers/_helpers";
 import { inventory } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { ownLocationIds } from "../helpers/companyOwnership";
-import { readExcel, sheetToJson, createWorkbook, jsonToSheet, writeWorkbook } from "../../excelHelper";
+import {
+  readExcel,
+  sheetToJson,
+  createWorkbook,
+  jsonToSheet,
+  writeWorkbook,
+  sendWorkbookBytes,
+} from "../../excelHelper";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
@@ -58,9 +64,7 @@ export function registerSilentTransferUploadRoutes(app: Express) {
       const workbook = createWorkbook();
       jsonToSheet(workbook, sampleData, "Transfer");
       const buffer = await writeWorkbook(workbook);
-      res.setHeader("Content-Disposition", contentDisposition("Silent_Transfer_Template.xlsx"));
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.send(buffer);
+      sendWorkbookBytes(res, buffer, "Silent_Transfer_Template.xlsx");
     } catch (err: unknown) {
       sendHttpError(res, err);
     }

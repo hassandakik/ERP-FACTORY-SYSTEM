@@ -1,4 +1,3 @@
-import fs from "node:fs";
 import type { Plugin } from "vite";
 
 /**
@@ -37,10 +36,10 @@ export function findBuildIdentityInAssets(bundle: Record<string, BundleEntry>, i
     .map(([fileName]) => fileName);
 }
 
-export function releaseBuildInfoPlugin(options: { historyPath: string; resolveInfo: () => ReleaseBuildInfo }): Plugin {
+export function releaseBuildInfoPlugin(options: { readHistory: () => unknown; resolveInfo: () => ReleaseBuildInfo }): Plugin {
   let info: ReleaseBuildInfo | null = null;
   const current = () => (info ??= options.resolveInfo());
-  const history = () => fs.readFileSync(options.historyPath, "utf8");
+  const history = () => JSON.stringify(options.readHistory());
   return {
     name: "dakzo-release-build-info",
     transformIndexHtml: {
@@ -55,7 +54,7 @@ export function releaseBuildInfoPlugin(options: { historyPath: string; resolveIn
             "Read it from readReleaseBuild() instead, or every deploy will change unrelated asset hashes."
         );
       }
-      this.emitFile({ type: "asset", fileName: RELEASE_HISTORY_FILE, source: JSON.stringify(JSON.parse(history())) });
+      this.emitFile({ type: "asset", fileName: RELEASE_HISTORY_FILE, source: history() });
     },
     configureServer(server) {
       server.middlewares.use(`/${RELEASE_HISTORY_FILE}`, (_req, res) => {

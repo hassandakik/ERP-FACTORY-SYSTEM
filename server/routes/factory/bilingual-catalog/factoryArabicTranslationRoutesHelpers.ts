@@ -6,7 +6,6 @@ import { and, eq, isNull } from "drizzle-orm";
 import { factoryBaleProducts, factoryCategories } from "@shared/schema";
 import { parseFactoryArabicImportMode } from "@shared/factoryBilingualContract";
 import { db, type DatabaseOrTransaction } from "../../../db";
-import { contentDisposition } from "../../../lib/contentDisposition";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import {
   createArabicTranslationPreviewEnvelope,
@@ -185,13 +184,6 @@ export async function buildPreview(input: {
     workbookSha256: createWorkbookSha256(input.buffer),
     preview,
   });
-}
-
-export function sendWorkbook(res: Response, workbook: Buffer, fileName: string): Response {
-  res.setHeader("Content-Type", XLSX_MIME);
-  res.setHeader("Content-Disposition", contentDisposition(fileName, "attachment"));
-  res.setHeader("Cache-Control", "private, no-store");
-  return res.send(workbook);
 }
 
 export function sendRouteError(res: Response, error: unknown): Response {

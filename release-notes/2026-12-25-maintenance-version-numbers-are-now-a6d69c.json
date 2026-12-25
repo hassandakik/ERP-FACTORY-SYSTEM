@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-25T22:23:11.561Z",
+  "changes": [
+    "Maintenance: version numbers are now added automatically when a change is released. What you see does not change."
+  ]
+}

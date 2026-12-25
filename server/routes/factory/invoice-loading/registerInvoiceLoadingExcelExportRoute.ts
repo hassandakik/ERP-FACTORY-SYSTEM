@@ -1,10 +1,11 @@
 // Extracted from ./invoice-reports.ts
+import { sendWorkbook } from "../../../excelHelper";
 import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWorkbookStyle";
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import { buildSafeFilename, contentDisposition } from "../../../lib/contentDisposition";
+import { buildSafeFilename } from "../../../lib/contentDisposition";
 import { requireAuth } from "../../../auth";
 import {
   buildLoadingSummary,
@@ -275,11 +276,7 @@ export function registerInvoiceLoadingExcelExportRoute(app: Express) {
           expectedSheetNames: ["Summary", "Loaded Bales", "Remaining Bales"],
           sheets: wb.worksheets.map((ws) => ({ name: ws.name, purpose: "report" as const })),
         });
-        const xlsBuf1 = Buffer.from(await wb.xlsx.writeBuffer());
-        res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        res.setHeader("Content-Disposition", contentDisposition(filename));
-        res.setHeader("Content-Length", xlsBuf1.byteLength);
-        res.end(xlsBuf1);
+        await sendWorkbook(res, wb, filename);
       } catch (error: unknown) {
         logger.error("loading report excel error:", { error: error });
         if (!res.headersSent) sendHttpError(res, error);

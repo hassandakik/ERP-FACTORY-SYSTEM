@@ -1,4 +1,6 @@
 // Extracted from ./costCenterReportingRoutes.ts
+import { writeWorkbookBuffer } from "../../lib/exportWorker/workbookWorker";
+import { sendWorkbookBytes } from "../../excelHelper";
 import { contentDisposition } from "../../lib/contentDisposition";
 import { buildUniversalExcelWorkbook } from "@shared/universal-excel/engine";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
@@ -73,7 +75,7 @@ async function costCenterWorkbook(rowData: string[][], cols: string[], view: str
   // Row 1 is part of the legacy CSV/XLSX round-trip contract. Apply shared
   // branding to its EXISTING header and print area without inserting rows.
   styleUniversalFinancialWorkbook(workbook, [{ name: "Cost Centers", headerRow: 1 }]);
-  return await workbook.xlsx.writeBuffer();
+  return await writeWorkbookBuffer(workbook);
 }
 
 export async function exportReport(res: Response, scope: Scope, filters: Filters, format: string, view: string) {
@@ -124,9 +126,7 @@ export async function exportReport(res: Response, scope: Scope, filters: Filters
   }
   if (format === "xlsx") {
     const buffer = await costCenterWorkbook(rowData, cols, view, filters);
-    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-    res.setHeader("Content-Disposition", contentDisposition(`${name}.xlsx`));
-    return res.end(Buffer.from(buffer));
+    return sendWorkbookBytes(res, buffer, `${name}.xlsx`);
   }
   if (format === "pdf") {
     const pdf = new PDFDocument({ margin: 34, size: "A4", layout: "landscape" });
