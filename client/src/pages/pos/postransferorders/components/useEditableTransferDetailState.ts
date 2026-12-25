@@ -9,6 +9,25 @@ import { fmtQty } from "../utils";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
 
+/** Items that were not on the transfer: they leave the location whose stock they were picked from. */
+function addedLines(extraItems: ExtraItem[], detail: TransferDetail, sourceLocationId: unknown) {
+  const sourceLocationName = detail.sourceLocationId
+    ? detail.sourceLocationName
+    : (detail.items[0]?.sourceLocationName ?? detail.sourceLocationName);
+  return extraItems
+    .map((e) => ({ ...e, qty: parseFloat(e.qtyDraft) || 0 }))
+    .filter((e) => e.qty > 0)
+    .map((e) => ({
+      stockItemId: e.stockItemId,
+      stockItemName: e.stockItemName,
+      sourceLocationId,
+      sourceLocationName,
+      originalQuantity: "0",
+      delta: String(e.qty),
+      newQuantity: String(e.qty),
+    }));
+}
+
 export function useEditableTransferDetailState({
   detail,
   posUser,
@@ -160,8 +179,9 @@ export function useEditableTransferDetailState({
     setTimeout(() => searchBarRef.current?.focus(), 30);
   };
 
+  // An item that was not on the transfer can only be added, never taken off.
   const updateExtraQty = (idx: number, val: string) =>
-    setExtraItems((p) => p.map((it, i) => (i === idx ? { ...it, qtyDraft: val } : it)));
+    setExtraItems((p) => p.map((it, i) => (i === idx ? { ...it, qtyDraft: val.replace(/-/g, "") } : it)));
   const removeExtra = (idx: number) => setExtraItems((p) => p.filter((_, i) => i !== idx));
 
   // Ordered list of all delta input keys for keyboard navigation
@@ -205,19 +225,7 @@ export function useEditableTransferDetailState({
       })
       .filter((item) => parseFloat(item.delta) !== 0);
 
-    const myLocationName = myItems[0]?.sourceLocationName ?? detail.sourceLocationName;
-    const newItems = extraItems
-      .map((e) => ({ ...e, qty: parseFloat(e.qtyDraft) || 0 }))
-      .filter((e) => e.qty !== 0)
-      .map((e) => ({
-        stockItemId: e.stockItemId,
-        stockItemName: e.stockItemName,
-        sourceLocationId: posUser.assignedLocationId,
-        sourceLocationName: myLocationName,
-        originalQuantity: "0",
-        delta: String(e.qty),
-        newQuantity: String(e.qty),
-      }));
+    const newItems = addedLines(extraItems, detail, inventoryLocationId);
 
     const allItems = [...changedBaseItems, ...newItems];
     if (allItems.length === 0) {
@@ -232,7 +240,7 @@ export function useEditableTransferDetailState({
   };
 
   const hasChanges =
-    myItems.some((i) => getDeltaNum(i.id) !== 0) || extraItems.some((e) => (parseFloat(e.qtyDraft) || 0) !== 0);
+    myItems.some((i) => getDeltaNum(i.id) !== 0) || extraItems.some((e) => (parseFloat(e.qtyDraft) || 0) > 0);
 
   const totalItems = myItems.length + extraItems.length;
   return {

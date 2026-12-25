@@ -229,7 +229,7 @@ export function DashboardFinancePanelSection({
                   className="text-sm font-bold font-mono text-destructive shrink-0"
                   data-testid={`text-payable-${account.id}`}
                 >
-                  {formatCashAmount(Math.abs(account.balance))}
+                  {formatCashAmount(account.balance === 0 ? 0 : -account.balance)}
                 </span>
                 <Button
                   aria-label="Remove"

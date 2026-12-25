@@ -25,7 +25,7 @@ export function useContainerFormDialogFormState(editingContainer: ContainerFormD
   // Hydrating an edit happens after the first render. The FX effect must not
   // apply the previous (usually USD/auto) state over that stored manual rate.
   const skipFxEffectForEditId = useRef<number | null>(null);
-  const { otherChargeLines, setOtherChargeLines, otherChargesLoaded } = useOtherChargeLines(editingContainer);
+  const otherCharges = useOtherChargeLines(editingContainer);
 
   const resetForm = () => {
     setFormData(BLANK_FORM);
@@ -147,9 +147,7 @@ export function useContainerFormDialogFormState(editingContainer: ContainerFormD
     setFxRateSource,
     fxEffectiveDate,
     fxIsSuggestion,
-    otherChargeLines,
-    otherChargesLoaded,
-    setOtherChargeLines,
+    ...otherCharges,
     resetForm,
   };
 }
@@ -168,6 +166,7 @@ type StoredCharge = {
 function useOtherChargeLines(editingContainer: ContainerFormDialogProps["editingContainer"]) {
   const [otherChargeLines, setOtherChargeLines] = useState<OtherChargeLine[]>([]);
   const [otherChargesLoaded, setOtherChargesLoaded] = useState(false);
+  const [hasStoredChargeLines, setHasStoredChargeLines] = useState(false);
   useEffect(() => {
     setOtherChargeLines([]);
     setOtherChargesLoaded(false);
@@ -177,6 +176,7 @@ function useOtherChargeLines(editingContainer: ContainerFormDialogProps["editing
       .then((res) => res.json())
       .then((charges: StoredCharge[]) => {
         if (cancelled) return;
+        setHasStoredChargeLines(charges.length > 0);
         setOtherChargeLines(
           charges.map((c) => ({
             amount: stripTrailingZeros(c.amount),
@@ -199,5 +199,5 @@ function useOtherChargeLines(editingContainer: ContainerFormDialogProps["editing
       cancelled = true;
     };
   }, [editingContainer]);
-  return { otherChargeLines, setOtherChargeLines, otherChargesLoaded };
+  return { otherChargeLines, setOtherChargeLines, otherChargesLoaded, hasStoredChargeLines };
 }
