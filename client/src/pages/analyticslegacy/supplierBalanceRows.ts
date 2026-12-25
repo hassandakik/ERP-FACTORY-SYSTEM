@@ -43,6 +43,11 @@ export function factorySupplierBalanceRows(suppliers: FactorySupplierBalance[]):
     .sort((a, b) => a.name.localeCompare(b.name) || a.id - b.id);
 }
 
+/** Leaves out balances that show as $0.00; an unavailable balance is not zero and stays listed. */
+export function withoutZeroBalances(rows: SupplierBalanceRow[]): SupplierBalanceRow[] {
+  return rows.filter((row) => row.balance === null || Math.round(Math.abs(row.balance) * 100) !== 0);
+}
+
 /** All posted supplier balances, Cr positive; an unavailable balance is not zero. */
 export function supplierBalanceTotal(rows: SupplierBalanceRow[]): number | null {
   let cents = 0;
