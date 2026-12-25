@@ -102,27 +102,10 @@ export function registerFactoryEdgeBoundary(app: Express): void {
   // Phase 10 operator buttons (pause/resume on the LAN, conflict decisions on the cloud console).
   registerPhase10OperatorRoutes(app, config);
   registerCloudEdgeSyncReceiver(app);
-  let pressingCheck: { value: boolean; at: number } | null = null;
-  async function pressingCaptureInstalled(): Promise<boolean> {
-    const now = Date.now();
-    if (pressingCheck && now - pressingCheck.at < 3_000) return pressingCheck.value;
-    const { rows } = await pool.query(
-      // Tables alone (e.g. from drizzle-kit push) are not a reviewed install:
-      // the immutable-evidence triggers must be present and enabled too.
-      `SELECT count(*) = 3 AS installed
-         FROM pg_trigger t
-        WHERE t.tgenabled = 'O' AND NOT t.tgisinternal
-          AND (t.tgrelid, t.tgname) IN (
-            ('public.factory_edge_pressing_outbox'::regclass, 'factory_edge_pressing_outbox_no_mutation'),
-            ('public.factory_edge_event_stage_receipts'::regclass, 'factory_edge_event_stage_receipts_no_mutation'),
-            ('public.factory_edge_event_applied_receipts'::regclass, 'factory_edge_event_applied_receipts_no_mutation')
-          )`
-    );
-    const value = rows[0]?.installed === true;
-    pressingCheck = { value, at: now };
-    return value;
-  }
-  /** Outbox + shared receipt logs + their enabled immutability triggers, cached briefly. */
+  /**
+   * Outbox + shared receipt logs + their enabled immutability triggers, cached briefly.
+   * Tables alone (e.g. from drizzle-kit push) are not a reviewed install.
+   */
   function outboxInstalled(outbox: string): () => Promise<boolean> {
     let cached: { value: boolean; at: number } | null = null;
     return async () => {
@@ -150,7 +133,7 @@ export function registerFactoryEdgeBoundary(app: Express): void {
       config,
       provisioned,
       () => hasVerifiedPhase7WriterAuthority(pool, config),
-      pressingCaptureInstalled,
+      outboxInstalled("factory_edge_pressing_outbox"),
       {
         [PHASE9_STOCK_ADJUST_ROUTE]: {
           installed: outboxInstalled("factory_edge_stock_outbox"),

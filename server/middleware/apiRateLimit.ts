@@ -39,7 +39,7 @@ export function apiClientRateLimitKey(req: Request): string {
   if (sessionUserId !== undefined && sessionUserId !== null && String(sessionUserId) !== "") {
     return `user:${String(sessionUserId)}`;
   }
-  // Same client address as the login limiter: req.ip as Express resolves it
+  // Same client address as the login limiter: the address Express resolves
   // under `trust proxy` (one Render/Replit proxy hop), never the client-written
   // left-most X-Forwarded-For entry.
   return clientAddressRateLimitKey(req);

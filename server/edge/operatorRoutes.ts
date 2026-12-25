@@ -110,35 +110,41 @@ function cloudOperatorConsole() {
 
 // The edge boundary registers these routes before the app-wide origin guard and
 // CSRF middleware (server/index.ts), so each write mounts both itself.
+
+/** Pause/resume of the LAN relay, on the LAN server only. */
+function registerLanSyncControlRoute(app: Express, config: EdgeConfiguration) {
+  app.post(
+    "/api/edge/operator/sync-control",
+    operatorWriteLimit,
+    originGuard,
+    csrfTokenGuard,
+    requireAuth,
+    async (req, res) => {
+      res.setHeader("Cache-Control", "no-store");
+      try {
+        const { userId, companyId } = await operatorContext(req, ["Admin", "Owner"], {
+          write: true,
+          password: req.body?.password,
+          lanConfig: config,
+        });
+        await recordPhase10OperatorSyncControl(pool, {
+          siteId: String(config.siteId),
+          companyId,
+          userId,
+          action: req.body?.action,
+          reason: req.body?.reason,
+        });
+        return res.json(await readPhase10SyncControl(pool, String(config.siteId)));
+      } catch (error) {
+        return sendOperatorError(res, error, "EDGE_OPERATOR_SYNC_CONTROL_UNAVAILABLE");
+      }
+    }
+  );
+}
+
 export function registerPhase10OperatorRoutes(app: Express, config: EdgeConfiguration) {
   if (config.mode === "lan") {
-    app.post(
-      "/api/edge/operator/sync-control",
-      operatorWriteLimit,
-      originGuard,
-      csrfTokenGuard,
-      requireAuth,
-      async (req, res) => {
-        res.setHeader("Cache-Control", "no-store");
-        try {
-          const { userId, companyId } = await operatorContext(req, ["Admin", "Owner"], {
-            write: true,
-            password: req.body?.password,
-            lanConfig: config,
-          });
-          await recordPhase10OperatorSyncControl(pool, {
-            siteId: String(config.siteId),
-            companyId,
-            userId,
-            action: req.body?.action,
-            reason: req.body?.reason,
-          });
-          return res.json(await readPhase10SyncControl(pool, String(config.siteId)));
-        } catch (error) {
-          return sendOperatorError(res, error, "EDGE_OPERATOR_SYNC_CONTROL_UNAVAILABLE");
-        }
-      }
-    );
+    registerLanSyncControlRoute(app, config);
     return;
   }
 
