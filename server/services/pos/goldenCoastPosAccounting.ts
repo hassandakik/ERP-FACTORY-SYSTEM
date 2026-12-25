@@ -13,7 +13,6 @@ import { removeFactoryDaybookMirrorTx } from "../accounting/factoryDaybookMirror
 import {
   GOLDEN_COAST_POS_SETTLEMENT_SOURCE_TYPE,
   activeSingleAccount,
-  digest,
   cashTargetNames,
   findHadiPostingLocation,
   findMatchingHadiCashTarget,
@@ -31,6 +30,7 @@ import {
   requireGoldenCoastSettlementClientSaleId,
   isGeneratedGoldenCoastSettlementVoucher,
 } from "./goldenCoastPosAccountingHelpers";
+import { resolveSettlementDigestTx } from "./goldenCoastPosSettlementDigest";
 export { GOLDEN_COAST_POS_SETTLEMENT_SOURCE_TYPE } from "./goldenCoastPosAccountingResolveCashTarget";
 
 export async function isGoldenCoastPosCompany(tx: DbTransaction, companyId: number): Promise<boolean> {
@@ -47,6 +47,24 @@ export async function isGoldenCoastPosCompany(tx: DbTransaction, companyId: numb
     );
   const roles = new Set(rows.map((row) => row.subType));
   return roles.has("gc_partner_capital") && roles.has("gc_owner_capital");
+}
+
+async function goldenCoastSettlementAccountsTx(tx: DbTransaction, companyId: number) {
+  const gcSalesCash = await activeSingleAccount(
+    tx,
+    companyId,
+    getGoldenCoastAccountDefinition("gc_sales_cash").subType,
+    "GC Sales Cash",
+    getGoldenCoastAccountDefinition("gc_sales_cash").acceptedAccountTypes
+  );
+  const gcIntercompany = await activeSingleAccount(
+    tx,
+    companyId,
+    "sp_hadi_intercompany",
+    "Golden Coast HADI intercompany account",
+    ["Intercompany"]
+  );
+  return { gcSalesCash, gcIntercompany };
 }
 
 export async function postGoldenCoastPosAccountingTx(input: {
@@ -71,20 +89,7 @@ export async function postGoldenCoastPosAccountingTx(input: {
   await assertTransactionCompanyScope(tx, companyId);
   const sourceCash = await resolveCashTarget(tx, companyId, input.paymentAccountType, input.paymentAccountId);
   const sourceNames = await cashTargetNames(tx, companyId, sourceCash);
-  const gcSalesCash = await activeSingleAccount(
-    tx,
-    companyId,
-    getGoldenCoastAccountDefinition("gc_sales_cash").subType,
-    "GC Sales Cash",
-    getGoldenCoastAccountDefinition("gc_sales_cash").acceptedAccountTypes
-  );
-  const gcIntercompany = await activeSingleAccount(
-    tx,
-    companyId,
-    "sp_hadi_intercompany",
-    "Golden Coast HADI intercompany account",
-    ["Intercompany"]
-  );
+  const { gcSalesCash, gcIntercompany } = await goldenCoastSettlementAccountsTx(tx, companyId);
 
   await assertTransactionCompanyScope(tx, parentCompanyId);
   const hadiCash = await findMatchingHadiCashTarget(tx, parentCompanyId, sourceNames);
@@ -101,40 +106,22 @@ export async function postGoldenCoastPosAccountingTx(input: {
 
   const amount = money(input.amountUsd);
   const payable = money(input.payableAmountUsd);
-  const digestPayload = {
-    companyId,
-    parentCompanyId,
-    locationId: input.locationId,
-    saleDate: input.saleDate,
-    amount,
-    payable,
-    sourceCash,
-    hadiCash,
-    gcSalesCash: gcSalesCash.id,
-    supplierPayable: input.supplierPayableAccountId,
-  };
-  let settlementDigest = digest({
-    ...digestPayload,
-    sourceCash: { kind: sourceCash.kind, id: sourceCash.id },
-    hadiCash: { kind: hadiCash.kind, id: hadiCash.id },
-  });
-  // Preserve replay compatibility with historical digests that included names.
-  // Match the exact stored source identity, never accept an arbitrary digest.
-  const [prior] = await tx.select({ sourceId: accountingPostingRequests.sourceId }).from(accountingPostingRequests)
-    .where(and(eq(accountingPostingRequests.companyId, companyId),
-      eq(accountingPostingRequests.idempotencyKey, idempotencyKey(companyId, input.clientSaleId, input.revision, "gc_cash_transfer")))).limit(1);
-  if (prior && prior.sourceId !== sourceId(input.clientSaleId, settlementDigest, input.revision, "gc_cash_transfer")) {
-    let verified = false;
-    for (const sourceName of sourceNames) for (const hadiName of hadiNames) {
-      const candidate = digest({ ...digestPayload,
-        sourceCash: { ...sourceCash, name: sourceName }, hadiCash: { ...hadiCash, name: hadiName } });
-      if (prior.sourceId === sourceId(input.clientSaleId, candidate, input.revision, "gc_cash_transfer")) {
-        settlementDigest = candidate;
-        verified = true;
-      }
-    }
-    if (!verified) throw new Error("Golden Coast POS settlement identity changed; refusing a conflicting replay");
-  }
+  const settlementDigest = await resolveSettlementDigestTx(
+    tx,
+    {
+      companyId,
+      parentCompanyId,
+      locationId: input.locationId,
+      saleDate: input.saleDate,
+      amount,
+      payable,
+      sourceCash,
+      hadiCash,
+      gcSalesCash: gcSalesCash.id,
+      supplierPayable: input.supplierPayableAccountId,
+    },
+    { clientSaleId: input.clientSaleId, revision: input.revision, sourceNames, hadiNames }
+  );
   const label = input.revision;
   const actor = input.actor;
   const postings: Array<{ companyId: number; request: Promise<CentralPostingRequest> }> = [];
