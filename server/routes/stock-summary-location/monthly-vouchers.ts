@@ -1,4 +1,4 @@
-import type { Request, Response } from "express";
+import type { NextFunction, Request, Response } from "express";
 /**
  * stockSummaryLocationRoutes: LocationMonthlyVoucher endpoints.
  *
@@ -6,9 +6,11 @@ import type { Request, Response } from "express";
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
+import rateLimit from "express-rate-limit";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireAuth, requireNonPOS } from "../../auth";
+import { apiClientRateLimitKey } from "../../middleware/apiRateLimit";
 import { requirePageAccess, requirePermission } from "../../lib/permissionMiddleware";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import {
@@ -21,6 +23,33 @@ import { collectLocationMonthVoucherRows } from "./collectLocationMonthVoucherRo
 import { collectLocationMonthOffloadRows } from "./collectLocationMonthOffloadRows";
 import { replyToPermissionContextError } from "../../lib/permissionContextReply";
 
+/** Each request rebuilds a month of stock history, so one user gets a smaller budget than the global API limit. */
+const locationMonthlyVoucherRateLimit = rateLimit({
+  windowMs: 60_000,
+  max: 240,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: apiClientRateLimitKey,
+  handler: (_req, res) =>
+    res.status(429).json({
+      message: "Too many requests. Please slow down and try again shortly.",
+      code: "API_RATE_LIMITED",
+    }),
+});
+
+/**
+ * Applies the budget inside the route's own handler, after its access checks, so
+ * refused requests do not spend it and the registered handler chain is unchanged.
+ */
+async function limitMonthlyVouchers(req: Request, res: Response, next: NextFunction, reply: () => Promise<unknown>) {
+  let pending: Promise<unknown> | undefined;
+  await locationMonthlyVoucherRateLimit(req, res, (error?: unknown) => {
+    if (error) next(error);
+    else pending = reply();
+  });
+  await pending;
+}
+
 export function registerLocationMonthlyVoucherRoutes(app: Express) {
   app.get(
     "/api/offline-reports/location-stock-movements/:locationId/stock-items/:stockItemId/vouchers/:year/:month",
@@ -28,68 +57,70 @@ export function registerLocationMonthlyVoucherRoutes(app: Express) {
     requireNonPOS,
     requirePermission("mod_inventory"),
     requirePageAccess("page_location_inventory"),
-    async (req, res) => {
-      try {
-        const locationId = Number(req.params.locationId);
-        const stockItemId = Number(req.params.stockItemId);
-        const year = Number(req.params.year);
-        const month = Number(req.params.month);
-        if (
-          !Number.isInteger(locationId) ||
-          locationId <= 0 ||
-          !Number.isInteger(stockItemId) ||
-          stockItemId <= 0 ||
-          !Number.isInteger(year) ||
-          year < 2000 ||
-          year > 2100 ||
-          !Number.isInteger(month) ||
-          month < 1 ||
-          month > 12 ||
-          Object.keys(req.query).length > 0
-        )
-          return res.status(400).json({ message: "A valid exact item and month scope is required." });
-        const context = await getActiveCompanyPermissionContext(req);
-        await resolveStockInSalesLocationIds({
-          userId: context.userId,
-          companyId: context.companyId,
-          role: context.role,
-          currentLocationId: context.assignedLocationId,
-          requestedLocationIds: [locationId],
-        });
-        const body = await buildLocationMonthVoucherBody(req, res);
-        if (!body) return;
-        return res.json({
-          basisVersion: "offline-location-stock-movements-v1",
-          companyId: context.companyId,
-          capturedAt: new Date().toISOString(),
-          complete: true,
-          scope: { locationId, stockItemId, year, month },
-          data: minimizeLocationMonthVoucherBody(body),
-        });
-      } catch (error: unknown) {
-        if (replyToPermissionContextError(res, error)) return;
-        if (error instanceof StockInSalesLocationAccessError)
-          return res.status(error.statusCode).json({ message: error.message });
-        logger.error("Offline location stock movements error:", { error });
-        return sendHttpError(res, error);
-      }
-    }
+    (req, res, next) => limitMonthlyVouchers(req, res, next, () => replyOfflineMonthVouchers(req, res))
   );
 
   // Location Stock Item Monthly Vouchers - Get detailed transactions for a specific month at a location
-  app.get(
-    "/api/locations/:locationId/stock-items/:stockItemId/vouchers/:year/:month",
-    requireAuth,
-    async (req, res) => {
-      try {
-        const body = await buildLocationMonthVoucherBody(req, res);
-        if (body) res.json(body);
-      } catch (error: unknown) {
-        logger.error("Location stock item monthly vouchers error:", { error: error });
-        sendHttpError(res, error);
-      }
-    }
+  app.get("/api/locations/:locationId/stock-items/:stockItemId/vouchers/:year/:month", requireAuth, (req, res, next) =>
+    limitMonthlyVouchers(req, res, next, () => replyMonthVouchers(req, res))
   );
+}
+
+async function replyMonthVouchers(req: Request, res: Response) {
+  try {
+    const body = await buildLocationMonthVoucherBody(req, res);
+    if (body) res.json(body);
+  } catch (error: unknown) {
+    logger.error("Location stock item monthly vouchers error:", { error: error });
+    sendHttpError(res, error);
+  }
+}
+
+async function replyOfflineMonthVouchers(req: Request, res: Response) {
+  try {
+    const locationId = Number(req.params.locationId);
+    const stockItemId = Number(req.params.stockItemId);
+    const year = Number(req.params.year);
+    const month = Number(req.params.month);
+    if (
+      !Number.isInteger(locationId) ||
+      locationId <= 0 ||
+      !Number.isInteger(stockItemId) ||
+      stockItemId <= 0 ||
+      !Number.isInteger(year) ||
+      year < 2000 ||
+      year > 2100 ||
+      !Number.isInteger(month) ||
+      month < 1 ||
+      month > 12 ||
+      Object.keys(req.query).length > 0
+    )
+      return res.status(400).json({ message: "A valid exact item and month scope is required." });
+    const context = await getActiveCompanyPermissionContext(req);
+    await resolveStockInSalesLocationIds({
+      userId: context.userId,
+      companyId: context.companyId,
+      role: context.role,
+      currentLocationId: context.assignedLocationId,
+      requestedLocationIds: [locationId],
+    });
+    const body = await buildLocationMonthVoucherBody(req, res);
+    if (!body) return;
+    return res.json({
+      basisVersion: "offline-location-stock-movements-v1",
+      companyId: context.companyId,
+      capturedAt: new Date().toISOString(),
+      complete: true,
+      scope: { locationId, stockItemId, year, month },
+      data: minimizeLocationMonthVoucherBody(body),
+    });
+  } catch (error: unknown) {
+    if (replyToPermissionContextError(res, error)) return;
+    if (error instanceof StockInSalesLocationAccessError)
+      return res.status(error.statusCode).json({ message: error.message });
+    logger.error("Offline location stock movements error:", { error });
+    return sendHttpError(res, error);
+  }
 }
 
 async function buildLocationMonthVoucherBody(req: Request, res: Response) {

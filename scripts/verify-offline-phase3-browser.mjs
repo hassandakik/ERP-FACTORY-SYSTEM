@@ -91,9 +91,15 @@ function scopedHeaders(companyId = activeCompanyId) {
   const scope = `${companyId}:synthetic-user`;
   return {
     "Content-Type": "application/json",
+    "X-Content-Type-Options": "nosniff",
     "X-ERP-Offline-Core-Scope": scope,
     "X-ERP-Offline-Read-Scope": scope,
   };
+}
+
+/** JSON whose request-supplied text can never be read as markup; clients parse it back unchanged. */
+function jsonBody(value) {
+  return JSON.stringify(value).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
 }
 
 async function requestBody(request) {
@@ -184,7 +190,7 @@ const server = createServer(async (request, response) => {
     const forUsTotal = companyId * 1000 + 100;
     const onUsTotal = 93;
     response.writeHead(200, scopedHeaders(companyId));
-    return response.end(JSON.stringify({
+    return response.end(jsonBody({
       basisVersion: "net-position-canonical-v3-3868",
       companyId,
       currency: "USD",
@@ -202,7 +208,7 @@ const server = createServer(async (request, response) => {
     if (!payload) throw new Error(`OFFLINE_PHASE3_RECONSTRUCTED_PAYLOAD_MISSING:${url.pathname}`);
     markReconstructedRequest(companyId, url.pathname);
     response.writeHead(200, scopedHeaders(companyId));
-    return response.end(JSON.stringify(payload));
+    return response.end(jsonBody(payload));
   }
   if (url.pathname.startsWith("/api/")) {
     if (request.headers["x-erp-offline-core-read"] === "1") await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));

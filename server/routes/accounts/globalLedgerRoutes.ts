@@ -31,14 +31,27 @@ import {
   withSource,
 } from "./globalLedgerAccess";
 
-const statementHandlers = new Map<string, (req: Request, res: Response) => Promise<unknown>>([
-  ["ledger", readAgentLedgerTransactions],
-  ["supplier", readAgentSupplierTransactions],
-  ["bank", readAgentBankTransactions],
-  ["fixed-asset", readAgentAssetTransactions],
-  ["employee", readAgentEmployeeTransactions],
-  ["customer", handleGetAccountsCustomerIdTransactions],
-]);
+type StatementHandler = (req: Request, res: Response) => Promise<unknown>;
+
+/** The statement reader for an account type, or null for a type that has none. */
+function statementHandlerFor(type: string): StatementHandler | null {
+  switch (type) {
+    case "ledger":
+      return readAgentLedgerTransactions;
+    case "supplier":
+      return readAgentSupplierTransactions;
+    case "bank":
+      return readAgentBankTransactions;
+    case "fixed-asset":
+      return readAgentAssetTransactions;
+    case "employee":
+      return readAgentEmployeeTransactions;
+    case "customer":
+      return handleGetAccountsCustomerIdTransactions;
+    default:
+      return null;
+  }
+}
 
 const accountKeySchema = z
   .string()
@@ -214,7 +227,7 @@ export function registerGlobalLedgerRoutes(app: Express) {
     res.setHeader("Cache-Control", "private, no-store");
     try {
       const targetId = parseStrictId(req.params.targetId);
-      const handler = statementHandlers.get(req.params.type);
+      const handler = statementHandlerFor(req.params.type);
       if (!targetId || !parseStrictId(req.params.id) || !handler)
         return res.status(400).json({ message: "Invalid account." });
       const allowedKeys = new Set([
