@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { drCrClass } from "@/lib/formatNumber";
 import type { Account } from "@/pages/agents/agentStatementMath";
 import type { UseReactToPrintFn } from "react-to-print";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { agentsCatalog, AgentsMessage } from "@/i18n/catalog/agents";
 
 export function AgentStatementPanelHeader({
   phone,
@@ -31,20 +33,10 @@ export function AgentStatementPanelHeader({
   hasTransactions: boolean;
   handlePrint: UseReactToPrintFn;
 }) {
+  const { t } = useModuleTranslation(agentsCatalog);
   return (
     <div className="flex flex-wrap items-center justify-between gap-4">
-      {phone && (
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onClearAccount}
-          className="w-full justify-start gap-2"
-          data-testid="button-back-to-agents"
-        >
-          <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
-          Back to agents
-        </Button>
-      )}
+      {phone && <BackAgentsButton onClearAccount={onClearAccount} />}
       <div className={phone ? "min-w-0 flex-1" : "flex min-w-0 flex-1 items-center gap-4"}>
         {!phone && (
           <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-sky-200 bg-blue-50 text-sky-600 shadow-sm dark:border-sky-400/25 dark:bg-card dark:text-sky-300">
@@ -90,7 +82,7 @@ export function AgentStatementPanelHeader({
             data-testid="button-print"
           />
           <Button
-            aria-label="Clear"
+            aria-label={t("agents.clear")}
             variant="ghost"
             size="icon"
             className="h-8 w-8"
@@ -102,6 +94,22 @@ export function AgentStatementPanelHeader({
         </div>
       )}
     </div>
+  );
+}
+
+function BackAgentsButton({ onClearAccount }: { onClearAccount: () => void }) {
+  const { t } = useModuleTranslation(agentsCatalog);
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={onClearAccount}
+      className="w-full justify-start gap-2"
+      data-testid="button-back-to-agents"
+    >
+      <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+      {t("agents.backAgents")}
+    </Button>
   );
 }
 
@@ -144,10 +152,18 @@ function renderStatementHeading({
         <span
           className={`text-xs font-semibold ${drCrClass(fxWallet ? (Number(fxWallet.state.eur) >= 0 ? "Dr" : "Cr") : selectedAccount.balanceSide)}`}
         >
-          {fxWallet ? (Number(fxWallet.state.eur) >= 0 ? "Dr" : "Cr") : (selectedAccount.balanceSide ?? "")}
+          {fxWallet ? (
+            Number(fxWallet.state.eur) >= 0 ? (
+              <AgentsMessage k="agents.dr" />
+            ) : (
+              <AgentsMessage k="agents.cr" />
+            )
+          ) : (
+            (selectedAccount.balanceSide ?? "")
+          )}
         </span>
         <span className="text-xs font-medium text-muted-foreground">
-          {fxWallet ? "native EUR balance" : "current balance"}
+          {fxWallet ? <AgentsMessage k="agents.nativeEurBalance" /> : <AgentsMessage k="agents.currentBalance" />}
         </span>
       </div>
     </div>

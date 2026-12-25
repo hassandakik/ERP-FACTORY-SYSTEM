@@ -6,6 +6,8 @@ import { parseSavedBusinessDirectory, type SafeDirectoryRow } from "./savedBusin
 import { parseSavedAccountBalances, parseSavedPartyBalances, type SafeBalanceRow } from "./savedBalanceDirectories";
 import { API } from "@/lib/api/endpoints";
 import { formatDateTime, formatNumber } from "@/lib/format";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 const formatAmount = (value: number) => formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -18,14 +20,17 @@ function BalanceDirectory({
   title: string;
   saved?: { rows: SafeBalanceRow[]; cachedAt: number };
 }) {
+  const { t, tNode } = useModuleTranslation(accountsCatalog);
   return (
     <section className="space-y-2">
       <h3 className="text-lg font-semibold">{title}</h3>
       {!saved ? (
-        <p role="status">This balance view wasn’t saved for this company.</p>
+        <p role="status">{t("accounts.balanceViewWasnt")}</p>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">Saved at {formatDateTime(saved.cachedAt)}</p>
+          <p className="text-sm text-muted-foreground">
+            {tNode("accounts.saved", { cachedAt: formatDateTime(saved.cachedAt) })}
+          </p>
           <ErpListTable companyId={companyId} pageKey={`offline-balance-${title}`} scrollLabel={`Saved ${title}`}>
             <TableHeader>
               <TableRow>
@@ -60,14 +65,17 @@ function Directory({
   title: string;
   saved?: { rows: SafeDirectoryRow[]; cachedAt: number };
 }) {
+  const { t, tNode } = useModuleTranslation(accountsCatalog);
   return (
     <section className="space-y-2">
       <h3 className="text-lg font-semibold">{title}</h3>
       {!saved ? (
-        <p role="status">This directory wasn’t saved for this company.</p>
+        <p role="status">{t("accounts.directoryWasntSaved")}</p>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">Saved at {formatDateTime(saved.cachedAt)}</p>
+          <p className="text-sm text-muted-foreground">
+            {tNode("accounts.saved", { cachedAt: formatDateTime(saved.cachedAt) })}
+          </p>
           <ErpListTable companyId={companyId} pageKey={`offline-${title}`} scrollLabel={`Saved ${title}`}>
             <TableHeader>
               <TableRow>
@@ -81,7 +89,7 @@ function Directory({
                 <TableRow key={r.id}>
                   <TableCell className="font-mono">{r.code}</TableCell>
                   <TableCell>{r.name}</TableCell>
-                  <TableCell>{r.active ? "Active" : "Inactive"}</TableCell>
+                  <TableCell>{r.active ? t("accounts.active") : t("accounts.inactive")}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -100,6 +108,7 @@ export function OfflineAccountsDirectory({
   reads: readonly SavedStockQueryRead[];
   now: number;
 }) {
+  const { t } = useModuleTranslation(accountsCatalog);
   const balances = reads
     .map((read) => parseSavedAccountBalances(read, now, companyId))
     .filter((value): value is NonNullable<ReturnType<typeof parseSavedAccountBalances>> => value !== null)
@@ -111,16 +120,13 @@ export function OfflineAccountsDirectory({
   return (
     <section className="space-y-4 sm:p-4 md:p-6" aria-labelledby="offline-accounts-heading">
       <h2 id="offline-accounts-heading" className="text-xl font-semibold">
-        Accounts
+        {t("accounts.accountsLabel")}
       </h2>
-      <p className="text-sm text-muted-foreground">
-        Saved account balances · read only. Groups, bank details, statements, vouchers, exports, and edits require a
-        connection.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("accounts.savedAccountBalances")}</p>
       {balances ? (
-        <BalanceDirectory companyId={companyId} title="Ledger accounts" saved={balances} />
+        <BalanceDirectory companyId={companyId} title={t("accounts.ledgerAccounts")} saved={balances} />
       ) : (
-        <Directory companyId={companyId} title="Ledger accounts" saved={saved} />
+        <Directory companyId={companyId} title={t("accounts.ledgerAccounts")} saved={saved} />
       )}
     </section>
   );
@@ -134,6 +140,7 @@ export function OfflinePartiesDirectory({
   reads: readonly SavedStockQueryRead[];
   now: number;
 }) {
+  const { t } = useModuleTranslation(accountsCatalog);
   const balance = (
     label: typeof API.offlineReports.supplierBalances.path | typeof API.offlineReports.customerBalances.path
   ) =>
@@ -149,29 +156,26 @@ export function OfflinePartiesDirectory({
   return (
     <section className="space-y-4 sm:p-4 md:p-6" aria-labelledby="offline-parties-heading">
       <h2 id="offline-parties-heading" className="text-xl font-semibold">
-        Parties
+        {t("accounts.parties")}
       </h2>
-      <p className="text-sm text-muted-foreground">
-        Saved party balances · read only. Contacts, tax IDs, payment terms, statements, orders, exports, and edits
-        require a connection.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("accounts.savedPartyBalances")}</p>
       {balance(API.offlineReports.supplierBalances.path) ? (
         <BalanceDirectory
           companyId={companyId}
-          title="Suppliers"
+          title={t("accounts.suppliers")}
           saved={balance(API.offlineReports.supplierBalances.path)}
         />
       ) : (
-        <Directory companyId={companyId} title="Suppliers" saved={latest(API.suppliers.list.path)} />
+        <Directory companyId={companyId} title={t("accounts.suppliers")} saved={latest(API.suppliers.list.path)} />
       )}
       {balance(API.offlineReports.customerBalances.path) ? (
         <BalanceDirectory
           companyId={companyId}
-          title="Customers"
+          title={t("accounts.customers")}
           saved={balance(API.offlineReports.customerBalances.path)}
         />
       ) : (
-        <Directory companyId={companyId} title="Customers" saved={latest(API.customers.list.path)} />
+        <Directory companyId={companyId} title={t("accounts.customers")} saved={latest(API.customers.list.path)} />
       )}
     </section>
   );

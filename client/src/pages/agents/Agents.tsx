@@ -35,12 +35,15 @@ import { useAgentLedger } from "./useAgentLedger";
 import { AgentListPanel } from "./AgentListPanel";
 import { voidAsync } from "@/lib/voidAsync";
 import { buildStatementError } from "./buildStatementError";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { agentsCatalog } from "@/i18n/catalog/agents";
 const AgentStatementPanel = lazy(() =>
   import("./AgentStatementPanel").then((m) => ({ default: m.AgentStatementPanel }))
 );
 const AddAgentDialog = lazy(() => import("./AddAgentDialog").then((m) => ({ default: m.AddAgentDialog })));
 
 export default function Agents() {
+  const { t } = useModuleTranslation(agentsCatalog);
   const { selectedCompany } = useCompany();
   const factoryMode = useAppMode() === "factory";
   const { formatAmount, selectedCurrency, exchangeRate, isMultiCurrency, baseCurrency, displayCurrency } =
@@ -133,7 +136,7 @@ export default function Agents() {
 
   const handleExportExcel = async () => {
     if (!selectedAccount || !statement || statementError || statement.vouchersWithBalance.length === 0) {
-      toast({ title: "No data to export", variant: "destructive" });
+      toast({ title: t("agents.noDataExport"), variant: "destructive" });
       return;
     }
     // Load the spreadsheet implementation only when the user exports; it is not needed to open the ledger.
@@ -147,7 +150,7 @@ export default function Agents() {
       },
       { selectedCurrency, baseCurrency, displayCurrency, exchangeRate, isMultiCurrency }
     );
-    toast({ title: "Exported successfully" });
+    toast({ title: t("agents.exportedSuccessfully") });
   };
 
   const handleAddAgent = (account: Account) => {
@@ -165,8 +168,8 @@ export default function Agents() {
         loadError={
           (accountsError || agentsError) && (
             <ErrorState
-              title="Unable to load some agent accounts"
-              description={agentAccounts.length > 0 ? "Showing the last loaded agents." : undefined}
+              title={t("agents.unableLoadSomeAgent")}
+              description={agentAccounts.length > 0 ? t("agents.showingLastLoaded") : undefined}
               actionLabel="Retry"
               onAction={() => {
                 if (accountsError) void retryAccounts();
@@ -197,7 +200,7 @@ export default function Agents() {
   );
   const listPanel = resolveListPanel();
   const statementPanel = selectedAccount ? (
-    <Suspense fallback={<LoadingState title="Opening agent statement…" />}>
+    <Suspense fallback={<LoadingState title={t("agents.openingAgent")} />}>
       <AgentStatementPanel
         companyName={selectedCompany?.name}
         selectedAccount={selectedAccount}
@@ -257,10 +260,8 @@ export default function Agents() {
                 <BookOpen className="h-8 w-8" />
               </div>
               <div>
-                <p className="text-base font-semibold">No agent selected</p>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Pick an agent from the list to view their ledger statement
-                </p>
+                <p className="text-base font-semibold">{t("agents.noAgentSelected")}</p>
+                <p className="text-sm text-muted-foreground mt-1">{t("agents.pickAgentListView")}</p>
               </div>
             </div>
           </div>

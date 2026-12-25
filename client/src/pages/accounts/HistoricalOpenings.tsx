@@ -1,6 +1,8 @@
 import { History } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { HistoricalOpeningResolver } from "./HistoricalOpeningResolver";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 /**
  * Resolves opening and acquisition values whose currency was never recorded.
@@ -8,10 +10,11 @@ import { HistoricalOpeningResolver } from "./HistoricalOpeningResolver";
  * reachable for Admin, Owner and Developer, the roles the save endpoint accepts.
  */
 export default function HistoricalOpenings() {
+  const { t } = useModuleTranslation(accountsCatalog);
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Historical opening values"
+        title={t("accounts.historicalOpening")}
         subtitle="Record the native currency and historical rate of opening values that were saved without them."
         icon={<History className="h-5 w-5" />}
       />

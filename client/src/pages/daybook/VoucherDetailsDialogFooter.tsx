@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import type { Voucher } from "@/pages/daybook/types";
 import type { PurchaseOrderDialogData } from "@/pages/daybook/voucherdetailsdialog/types";
 import { purchaseOrderLinks } from "@/pages/daybook/voucherdetailsdialog/purchaseOrderLinks";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { daybookCatalog } from "@/i18n/catalog/daybook";
 
 export function VoucherDetailsDialogFooter({
   onOpenChange,
@@ -27,14 +29,15 @@ export function VoucherDetailsDialogFooter({
   navigate: (path: string) => void;
   handleEdit: (v: Voucher) => void;
 }) {
+  const { t } = useModuleTranslation(daybookCatalog);
   return (
     <DialogFooter className="gap-2 pt-2 border-t">
       <Button variant="outline" onClick={() => onOpenChange(false)} data-testid="button-close-view-dialog">
-        Close
+        {t("daybook.close")}
       </Button>
       {mayCorrectFx && (
         <Button onClick={startFxCorrection} data-testid="button-correct-automatic-fx">
-          Edit / Correct FX
+          {t("daybook.editCorrectFx")}
         </Button>
       )}
       {!isAutomaticFx && canEdit(selectedVoucher) && (
@@ -50,7 +53,7 @@ export function VoucherDetailsDialogFooter({
           data-testid="button-edit-from-view-dialog"
         >
           <Pencil className="w-4 h-4 me-2" />
-          Edit
+          {t("daybook.editText")}
         </Button>
       )}
     </DialogFooter>

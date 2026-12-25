@@ -6,6 +6,8 @@ import { EmptyState } from "@/components/ui/page-state";
 import { AccountTableToolbar } from "./AccountTableToolbar";
 import { useAccountTableState, type AccountTableProps } from "./useAccountTableState";
 import { renderAccountTableParent, renderAccountTableChild } from "./renderAccountTableRowGroup";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 function AccountTableBody({
   tableProps,
@@ -14,6 +16,7 @@ function AccountTableBody({
   tableProps: AccountTableProps;
   tableState: ReturnType<typeof useAccountTableState>;
 }) {
+  const { t } = useModuleTranslation(accountsCatalog);
   const { expandedParents, searchActive, hideBalances } = tableProps;
   const { parents, childMap } = tableState;
   const rows = useMemo(
@@ -46,7 +49,7 @@ function AccountTableBody({
     <TableBody>
       <TableRow>
         <TableCell colSpan={hideBalances ? 1 : 2}>
-          <EmptyState title="No accounts found." />
+          <EmptyState title={t("accounts.noAccountsFoundLabel")} />
         </TableCell>
       </TableRow>
     </TableBody>
@@ -54,6 +57,7 @@ function AccountTableBody({
 }
 
 export function AccountTable(props: AccountTableProps) {
+  const { t, tNode } = useModuleTranslation(accountsCatalog);
   const { arranging = false, canArrange = false, isSavingOrder = false, hideBalances } = props;
   const tableState = useAccountTableState(
     arranging,
@@ -78,14 +82,14 @@ export function AccountTable(props: AccountTableProps) {
 
       {headers.active && (
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span>Showing {headers.filteredRows.length} matching account rows.</span>
+          <span>{tNode("accounts.showingMatching", { count: headers.filteredRows.length })}</span>
           <button type="button" className="underline" onClick={headers.clear}>
-            Clear column filters
+            {t("accounts.clearColumnFilters")}
           </button>
         </div>
       )}
 
-      <div className="flex flex-wrap gap-1 sm:hidden" aria-label="Account directory column filters">
+      <div className="flex flex-wrap gap-1 sm:hidden" aria-label={t("accounts.accountDirectory")}>
         {headers.render("name", "mobile")}
         {headers.render("accountId", "mobile")}
       </div>
@@ -98,7 +102,7 @@ export function AccountTable(props: AccountTableProps) {
           <TableHeader>
             <TableRow className="border-b border-slate-200/80 bg-slate-100/80 hover:bg-slate-100/80 dark:border-blue-800/60 dark:bg-card dark:hover:bg-card">
               <TableHead className="h-10 ps-5 text-xs font-semibold text-foreground">
-                <span className="sm:hidden">Account Name / Code</span>
+                <span className="sm:hidden">{t("accounts.accountNameCode")}</span>
                 <div className="hidden flex-wrap items-center gap-1 sm:flex">
                   {headers.render("name", "desktop")}
                   {headers.render("accountId", "desktop")}
@@ -106,7 +110,7 @@ export function AccountTable(props: AccountTableProps) {
               </TableHead>
               {!hideBalances && (
                 <TableHead className="h-10 text-end pe-5 text-xs font-semibold text-foreground max-sm:w-28 max-sm:pe-3">
-                  Balance
+                  {t("accounts.balance")}
                 </TableHead>
               )}
             </TableRow>

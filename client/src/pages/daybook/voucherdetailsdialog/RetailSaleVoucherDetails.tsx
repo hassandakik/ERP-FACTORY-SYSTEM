@@ -7,6 +7,8 @@ import { searchRetailSalesHistory } from "@/pages/pos/retailApi";
 import type { RetailSale } from "@/pages/pos/retailPosTypes";
 import { SaleBreakdown } from "@/pages/retail/SaleBreakdown";
 import type { Voucher } from "../types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { daybookCatalog } from "@/i18n/catalog/daybook";
 
 /** Retail settlement posts a Journal, not a normal ERP POS stock-line voucher. */
 export function retailSaleIdFromVoucher(voucher: Pick<Voucher, "voucherType" | "voucherNumber">): number | null {
@@ -34,6 +36,7 @@ export function RetailSaleVoucherDetails({
   currency?: string | null;
   locationName?: string;
 }) {
+  const { t } = useModuleTranslation(daybookCatalog);
   const url = `/api/pos/retail/sales/search?receipt=${saleId}&limit=1`;
   const query = useQuery({
     queryKey: companyDataKey(url, companyId, "daybook-retail-sale", voucherId),
@@ -50,17 +53,17 @@ export function RetailSaleVoucherDetails({
 
   return (
     <section className="space-y-3" data-testid="retail-voucher-sale-details">
-      <h3 className="text-lg font-semibold">Items sold</h3>
+      <h3 className="text-lg font-semibold">{t("daybook.itemsSold")}</h3>
       {query.isLoading ? (
-        <div className="space-y-2" role="status" aria-label="Loading sold items">
+        <div className="space-y-2" role="status" aria-label={t("daybook.loadingSoldItems")}>
           <Skeleton className="h-20 w-full" />
           <Skeleton className="h-12 w-full" />
         </div>
       ) : query.isError ? (
         <div className="rounded-lg border p-3 text-sm">
-          <p>Could not load the retail sale details. The accounting entries are still available below.</p>
+          <p>{t("daybook.couldNotLoadRetail")}</p>
           <Button variant="outline" size="sm" className="mt-2" onClick={() => void query.refetch()}>
-            Try again
+            {t("daybook.tryAgain")}
           </Button>
         </div>
       ) : sale ? (
@@ -77,9 +80,7 @@ export function RetailSaleVoucherDetails({
           />
         </div>
       ) : (
-        <p className="rounded-lg border p-3 text-sm text-muted-foreground">
-          No retail sale linked to this voucher could be found.
-        </p>
+        <p className="rounded-lg border p-3 text-sm text-muted-foreground">{t("daybook.noRetailSaleLinked")}</p>
       )}
     </section>
   );

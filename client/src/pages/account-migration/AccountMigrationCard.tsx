@@ -7,6 +7,8 @@ import { AccountMultiSelect, CompanyBadge } from "./AccountMultiSelect";
 import { useAccountMigrationState } from "./useAccountMigrationState";
 import { voidAsync } from "@/lib/voidAsync";
 import type { ReactNode } from "react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountMigrationCatalog } from "@/i18n/catalog/account-migration";
 
 function LoadFailure({
   title,
@@ -17,12 +19,13 @@ function LoadFailure({
   onRetry: () => Promise<unknown>;
   children?: ReactNode;
 }) {
+  const { t } = useModuleTranslation(accountMigrationCatalog);
   return (
     <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
       <p className="font-medium text-destructive">{title}</p>
       {children}
       <Button type="button" variant="outline" size="sm" className="mt-2" onClick={voidAsync(onRetry)}>
-        Retry
+        {t("account-migration.retry")}
       </Button>
     </div>
   );
@@ -62,23 +65,19 @@ export function AccountMigrationCard({
   | "srcAccountsQueryError"
   | "srcCompanyId"
 >) {
+  const { t } = useModuleTranslation(accountMigrationCatalog);
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground">
-            1
-          </span>
-          Source — pick company and accounts
-        </CardTitle>
+        <SourcePickCompanySection />
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">
-          <label className="text-sm font-medium">Source company</label>
+          <label className="text-sm font-medium">{t("account-migration.sourceCompany")}</label>
           {loadingCompanies ? (
             <Skeleton className="h-10 w-full" />
           ) : companiesError ? (
-            <LoadFailure title="Companies could not be loaded." onRetry={() => refetchCompanies()} />
+            <LoadFailure title={t("account-migration.companiesCouldNot")} onRetry={() => refetchCompanies()} />
           ) : (
             <Select
               value={srcCompanyId}
@@ -88,8 +87,8 @@ export function AccountMigrationCard({
                 setPreview(null);
               }}
             >
-              <SelectTrigger aria-label="Source company" data-testid="select-source-company">
-                <SelectValue placeholder="Select company..." />
+              <SelectTrigger aria-label={t("account-migration.sourceCompany")} data-testid="select-source-company">
+                <SelectValue placeholder={t("account-migration.selectCompany")} />
               </SelectTrigger>
               <SelectContent>
                 {companies.map((company) => (
@@ -111,15 +110,15 @@ export function AccountMigrationCard({
 
         {srcCompanyId && (
           <div className="space-y-2">
-            <label className="text-sm font-medium">Accounts</label>
+            <label className="text-sm font-medium">{t("account-migration.accounts")}</label>
             {loadingSrcAccounts ? (
               <Skeleton className="h-10 w-full" />
             ) : srcAccountsError ? (
-              <LoadFailure title="Accounts could not be loaded." onRetry={() => refetchSrcAccounts()}>
+              <LoadFailure title={t("account-migration.accountsCouldNot")} onRetry={() => refetchSrcAccounts()}>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {srcAccountsQueryError instanceof Error
                     ? srcAccountsQueryError.message
-                    : "The source company accounts request failed."}
+                    : t("account-migration.sourceCompanyAccounts")}
                 </p>
               </LoadFailure>
             ) : (
@@ -136,5 +135,17 @@ export function AccountMigrationCard({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function SourcePickCompanySection() {
+  const { t } = useModuleTranslation(accountMigrationCatalog);
+  return (
+    <CardTitle className="flex items-center gap-2">
+      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground">
+        1
+      </span>
+      {t("account-migration.sourcePickCompany")}
+    </CardTitle>
   );
 }

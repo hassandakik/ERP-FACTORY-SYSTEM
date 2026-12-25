@@ -22,8 +22,11 @@ import {
   type CashSummary,
   type RateRow,
 } from "./zambiaTransferValidation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 export function ZambiaCashCurrencyTransfer() {
+  const { t, tNode } = useModuleTranslation(accountsCatalog);
   const { selectedCompany } = useCompany();
   const { displayCurrency, baseCurrency } = useCurrencyContext();
   const { data: currentUser } = useQuery(authenticatedUserQueryOptions());
@@ -123,7 +126,7 @@ export function ZambiaCashCurrencyTransfer() {
     },
     onSuccess: (posted) => {
       toast({
-        title: posted.replayed ? "Previously posted transfer" : "Currency transfer posted",
+        title: posted.replayed ? t("accounts.previouslyPosted") : t("accounts.currencyTransfer"),
         description: "Voucher " + posted.voucherNumber,
       });
       requestId.current = null;
@@ -136,33 +139,32 @@ export function ZambiaCashCurrencyTransfer() {
       void queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
     },
     onError: (error: Error) => {
-      toast({ title: "Transfer not posted", description: error.message, variant: "destructive" });
+      toast({ title: t("accounts.transferNotPosted"), description: error.message, variant: "destructive" });
       // Preserve the same clientRequestId on retry to prevent double posting
       // when a network failure follows a successful database commit.
     },
   });
 
   if (!enabled || !canPost) return null;
-  const renderButton = () => <Button
-    disabled={!valid || mutate.isPending}
-    onClick={() => mutate.mutate()}
-    data-testid="button-post-zambia-cash-transfer"
-  >
-    {mutate.isPending ? "Posting transfer…" : "Post Currency Transfer"}
-  </Button>;
+  const renderButton = () => (
+    <Button
+      disabled={!valid || mutate.isPending}
+      onClick={() => mutate.mutate()}
+      data-testid="button-post-zambia-cash-transfer"
+    >
+      {mutate.isPending ? t("accounts.postingTransfer") : t("accounts.postCurrencyTransfer")}
+    </Button>
+  );
   return (
     <Card data-testid="zambia-cash-currency-transfer">
       <CardHeader>
-        <CardTitle className="text-base">USD / ZMW Cash &amp; Bank Currency Transfer</CardTitle>
+        <CardTitle className="text-base">{t("accounts.usdZmwCashBank")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        <p className="text-xs text-muted-foreground">
-          Converts between cash/bank currency balances using the rate approved for the transfer date. Posts one balanced
-          journal; historical vouchers are never revalued.
-        </p>
+        <p className="text-xs text-muted-foreground">{t("accounts.convertsBetweenCash")}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1">
-            <Label>Funds leaving</Label>
+            <Label>{t("accounts.fundsLeaving")}</Label>
             <UnifiedAccountPicker
               options={accounts.map((a) => ({ value: keyForAccount(a), name: a.name }))}
               value={source}
@@ -170,17 +172,20 @@ export function ZambiaCashCurrencyTransfer() {
                 setSource(v);
                 requestId.current = null;
               }}
-              placeholder="Source cash/bank account"
+              placeholder={t("accounts.sourceCashBank")}
               ariaLabel="Source cash or bank account"
             />
             {source && (
               <p className="text-xs text-muted-foreground" data-testid="zambia-transfer-source-balance">
-                Available {fromCurrency}: {fromAccount?.nativeBalancesByCurrency[fromCurrency] ?? "0"}
+                {tNode("accounts.available", {
+                  fromCurrency,
+                  nativeBalancesByCurrency: fromAccount?.nativeBalancesByCurrency[fromCurrency] ?? "0",
+                })}
               </p>
             )}
           </div>
           <div className="space-y-1">
-            <Label>Funds arriving</Label>
+            <Label>{t("accounts.fundsArriving")}</Label>
             <UnifiedAccountPicker
               options={accounts.map((a) => ({ value: keyForAccount(a), name: a.name }))}
               value={destination}
@@ -188,7 +193,7 @@ export function ZambiaCashCurrencyTransfer() {
                 setDestination(v);
                 requestId.current = null;
               }}
-              placeholder="Destination cash/bank account"
+              placeholder={t("accounts.destinationCashBank")}
               ariaLabel="Destination cash or bank account"
             />
           </div>
@@ -200,7 +205,7 @@ export function ZambiaCashCurrencyTransfer() {
             }}
           />
           <div className="space-y-1">
-            <Label htmlFor="zambia-transfer-date">Transfer date</Label>
+            <Label htmlFor="zambia-transfer-date">{t("accounts.transferDate")}</Label>
             <Input
               id="zambia-transfer-date"
               type="date"
@@ -213,7 +218,7 @@ export function ZambiaCashCurrencyTransfer() {
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="zambia-transfer-amount">Source amount ({fromCurrency})</Label>
+            <Label htmlFor="zambia-transfer-amount">{tNode("accounts.sourceAmount", { fromCurrency })}</Label>
             <Input
               id="zambia-transfer-amount"
               inputMode="decimal"
@@ -226,7 +231,7 @@ export function ZambiaCashCurrencyTransfer() {
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="zambia-transfer-purpose">Purpose (optional)</Label>
+            <Label htmlFor="zambia-transfer-purpose">{t("accounts.purposeOptional")}</Label>
             <Input
               id="zambia-transfer-purpose"
               value={note}
@@ -235,20 +240,16 @@ export function ZambiaCashCurrencyTransfer() {
                 setNote(e.target.value);
                 requestId.current = null;
               }}
-              placeholder="Cash exchanged"
+              placeholder={t("accounts.cashExchanged")}
             />
           </div>
         </div>
         <p className="text-sm" data-testid="zambia-transfer-preview">
           {transferPreview(rateLoading, historicalRate, toAmount, toCurrency)}
         </p>
-        {fromAccount?.totalsProvisional && (
-          <p className="text-sm text-destructive">
-            Resolve source account's historical currency amounts before transferring.
-          </p>
-        )}
+        {fromAccount?.totalsProvisional && <p className="text-sm text-destructive">{t("accounts.resolveSource")}</p>}
         {validAmount && available < numberAmount && (
-          <p className="text-sm text-destructive">Insufficient native {fromCurrency} funds in the source account.</p>
+          <p className="text-sm text-destructive">{tNode("accounts.insufficientNative", { fromCurrency })}</p>
         )}
         {renderButton()}
       </CardContent>
@@ -256,16 +257,17 @@ export function ZambiaCashCurrencyTransfer() {
   );
 }
 function SourceCurrencySelect({ value, onChange }: { value: Currency; onChange: (v: Currency) => void }) {
+  const { t } = useModuleTranslation(accountsCatalog);
   return (
     <div className="space-y-1">
-      <Label htmlFor="zambia-transfer-currency">Source currency</Label>
+      <Label htmlFor="zambia-transfer-currency">{t("accounts.sourceCurrency")}</Label>
       <Select value={value} onValueChange={(v) => onChange(v as Currency)}>
         <SelectTrigger id="zambia-transfer-currency">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="USD">USD → ZMW</SelectItem>
-          <SelectItem value="ZMW">ZMW → USD</SelectItem>
+          <SelectItem value="USD">{t("accounts.usdZmw")}</SelectItem>
+          <SelectItem value="ZMW">{t("accounts.zmwUsd")}</SelectItem>
         </SelectContent>
       </Select>
     </div>

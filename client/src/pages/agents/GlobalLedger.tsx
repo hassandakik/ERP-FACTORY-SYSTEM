@@ -18,6 +18,8 @@ import { GlobalLedgerListPanel } from "./GlobalLedgerListPanel";
 import { buildGlobalLedgerStatement, useGlobalLedgerActions } from "./useGlobalLedgerActions";
 import { GlobalLedgerSplitPane } from "./GlobalLedgerSplitPane";
 import { GlobalLedgerGroupDialog } from "./GlobalLedgerGroupDialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { agentsCatalog } from "@/i18n/catalog/agents";
 const AgentStatementPanel = lazy(() =>
   import("./AgentStatementPanel").then((m) => ({ default: m.AgentStatementPanel }))
 );
@@ -26,6 +28,7 @@ const AddGlobalLedgerDialog = lazy(() =>
 );
 
 export default function GlobalLedger() {
+  const { t } = useModuleTranslation(agentsCatalog);
   const { selectedCompany } = useCompany();
   const mode = useAppMode();
   const eligible = mode !== "factory" && isGlobalLedgerCompanyType(selectedCompany?.companyType);
@@ -38,17 +41,17 @@ export default function GlobalLedger() {
     refetchOnMount: "always",
     refetchInterval: 60_000,
   });
-  if (!eligible || !selectedCompany) return <ErrorState title="Global Ledger is unavailable in this workspace" />;
+  if (!eligible || !selectedCompany) return <ErrorState title={t("agents.globalLedger")} />;
   if (access.isError)
     return (
       <ErrorState
-        title="Unable to open Global Ledger"
+        title={t("agents.unableOpenGlobal")}
         description={access.error.message}
         actionLabel="Retry"
         onAction={() => void access.refetch()}
       />
     );
-  if (!access.data || access.isLoading) return <LoadingState title="Opening Global Ledger…" />;
+  if (!access.data || access.isLoading) return <LoadingState title={t("agents.openingGlobalLedger")} />;
   return (
     <GlobalLedgerWorkspace
       key={access.data.userId + ":" + selectedCompany.id}
@@ -59,6 +62,7 @@ export default function GlobalLedger() {
 }
 
 function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: number; access: GlobalLedgerAccess }) {
+  const { t } = useModuleTranslation(agentsCatalog);
   const { formatHistoricalBaseAmount: formatAmount } = useCurrencyContext();
   const { formatDisplayDate } = useDateFormat();
   const phone = useErpPhoneLayout();
@@ -95,7 +99,7 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
 
   const list = renderLedgerList();
   const detail = selected ? (
-    <Suspense fallback={<LoadingState title="Opening account statement…" />}>
+    <Suspense fallback={<LoadingState title={t("agents.openingAccount")} />}>
       <AgentStatementPanel
         companyName={selected.sourceCompanyName}
         selectedAccount={selected}
@@ -159,7 +163,7 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
           loading={ledger.loading}
           loadError={
             ledger.loadError ? (
-              <ErrorState title="Unable to load some accounts" actionLabel="Retry" onAction={ledger.retry} />
+              <ErrorState title={t("agents.unableLoadSome")} actionLabel="Retry" onAction={ledger.retry} />
             ) : undefined
           }
           {...accountSelection}
@@ -174,9 +178,7 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
           phone={phone}
         />
         {!ledger.loading && ledger.unavailableCount > 0 && (
-          <p className="text-xs text-muted-foreground px-2">
-            Some saved accounts are unavailable or no longer permitted.
-          </p>
+          <p className="text-xs text-muted-foreground px-2">{t("agents.someSavedAccounts")}</p>
         )}
       </div>
     );
@@ -224,6 +226,7 @@ function visibleGlobalAccounts(
 }
 
 function GlobalLedgerEmptyDetail() {
+  const { t } = useModuleTranslation(agentsCatalog);
   return (
     <div className="flex h-full min-h-72 items-center justify-center rounded-2xl border border-border bg-card shadow-sm">
       <div className="flex max-w-xs flex-col items-center gap-4 px-4 text-center">
@@ -231,10 +234,8 @@ function GlobalLedgerEmptyDetail() {
           <BookOpen className="h-8 w-8" />
         </div>
         <div>
-          <p className="text-base font-semibold">No account selected</p>
-          <p className="text-sm text-muted-foreground mt-1">
-            Pick an account from the list to view its ledger statement.
-          </p>
+          <p className="text-base font-semibold">{t("agents.noAccountSelected")}</p>
+          <p className="text-sm text-muted-foreground mt-1">{t("agents.pickAccountListView")}</p>
         </div>
       </div>
     </div>

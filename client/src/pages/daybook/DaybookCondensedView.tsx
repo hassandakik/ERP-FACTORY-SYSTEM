@@ -4,6 +4,7 @@ import { TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/tab
 import { CondensedDateRows, groupCondensedRows, type CondensedRowContext } from "./DaybookCondensedRows";
 import type { useBoundedTableRows } from "@/hooks/useBoundedTableRows";
 import type { DaybookTableProps } from "./daybookTableProps";
+import { DaybookMessage } from "@/i18n/catalog/daybook";
 
 export function renderDaybookCondensedView({
   visibleRows,
@@ -59,10 +60,10 @@ export function renderDaybookCondensedView({
         <TableHeader className="sticky top-0 z-20 bg-muted [&_th]:bg-muted [&_th]:text-foreground/90">
           <TableRow>
             <TableHead className="sticky start-0 bg-muted z-10 ps-4">
-              <span className="flex items-center gap-1">{offloadAlphabetical ? "Offloaded containers" : null} {columnHeaders.date ?? "Date"} / {columnHeaders.type ?? "Type"}</span>
+              <span className="flex items-center gap-1">{offloadAlphabetical ? <DaybookMessage k="daybook.offloadedContainers" /> : null} {columnHeaders.date ?? <DaybookMessage k="daybook.date" />} / {columnHeaders.type ?? <DaybookMessage k="daybook.type" />}</span>
             </TableHead>
-            <TableHead className="text-end">Count</TableHead>
-            {!hideAmounts && <TableHead className="text-end"><span className="flex items-center justify-end gap-1">{columnHeaders.amount ?? "Total"}</span></TableHead>}
+            <TableHead className="text-end"><DaybookMessage k="daybook.count" /></TableHead>
+            {!hideAmounts && <TableHead className="text-end"><span className="flex items-center justify-end gap-1">{columnHeaders.amount ?? <DaybookMessage k="daybook.total" />}</span></TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody className="text-foreground dark:[&_tr]:border-border/70 dark:[&_td]:border-border/70">

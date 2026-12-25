@@ -16,6 +16,8 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { EmptyState } from "@/components/ui/page-state";
 import type { GlobalLedgerGroup } from "@shared/globalLedgerPolicy";
 import type { GlobalAccount as Account } from "./useGlobalLedger";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { agentsCatalog } from "@/i18n/catalog/agents";
 export { GroupFilterRow } from "./GroupFilterRow";
 
 export type MoveAccount = (accountId: string, groupId: string | null) => Promise<void>;
@@ -93,11 +95,12 @@ function MoveToGroupMenu({
   groups: GlobalLedgerGroup[];
   onMove: MoveAccount;
 }) {
+  const { t } = useModuleTranslation(agentsCatalog);
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>
         <FolderInput className="h-4 w-4" aria-hidden="true" />
-        Move to group
+        {t("agents.moveGroup")}
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent>
         <DropdownMenuRadioGroup
@@ -106,7 +109,7 @@ function MoveToGroupMenu({
             void onMove(account.id, value || null).catch(() => undefined);
           }}
         >
-          <DropdownMenuRadioItem value="">Ungrouped</DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="">{t("agents.ungrouped")}</DropdownMenuRadioItem>
           {groups.map((group) => (
             <DropdownMenuRadioItem key={group.id} value={group.id}>
               {group.name}
@@ -131,6 +134,7 @@ export function AccountActionsMenu({
   onMove: MoveAccount;
   onRemove: RemoveAccount;
 }) {
+  const { t } = useModuleTranslation(agentsCatalog);
   const [removeOpen, setRemoveOpen] = useState(false);
   return (
     <>
@@ -143,7 +147,7 @@ export function AccountActionsMenu({
             disabled={busy}
             className="h-7 w-7 shrink-0 text-muted-foreground"
             aria-label={"Actions for " + account.name}
-            title="Account actions"
+            title={t("agents.accountActions")}
             data-testid={"global-ledger-account-actions-" + account.id}
           >
             <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
@@ -157,15 +161,15 @@ export function AccountActionsMenu({
             onSelect={() => setRemoveOpen(true)}
           >
             <Trash2 className="h-4 w-4" aria-hidden="true" />
-            Remove from Global Ledger
+            {t("agents.removeGlobalLedger")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       <ConfirmDialog
         open={removeOpen}
         onOpenChange={setRemoveOpen}
-        title="Remove from Global Ledger"
-        description="This removes the account from the shared Global Ledger for everyone. The actual account and its transactions will remain."
+        title={t("agents.removeGlobalLedger")}
+        description={t("agents.removesAccountShared")}
         confirmText="Remove"
         onConfirm={() => onRemove(account.id)}
       >
@@ -186,6 +190,7 @@ export function ExpandAllButtons({
   isExpanded: (id: string) => boolean;
   setAll: (expanded: boolean) => void;
 }) {
+  const { t } = useModuleTranslation(agentsCatalog);
   return (
     <div className="grid grid-cols-2 gap-2">
       <Button
@@ -197,7 +202,7 @@ export function ExpandAllButtons({
         disabled={!sections.length || sections.every((section) => isExpanded(section.id))}
       >
         <ChevronDown className="h-4 w-4" aria-hidden="true" />
-        Show all
+        {t("agents.showAll")}
       </Button>
       <Button
         type="button"
@@ -208,7 +213,7 @@ export function ExpandAllButtons({
         disabled={!sections.some((section) => isExpanded(section.id))}
       >
         <ChevronRight className="h-4 w-4" aria-hidden="true" />
-        Hide all
+        {t("agents.hideAll")}
       </Button>
     </div>
   );
@@ -223,15 +228,16 @@ export function ShareLegacySelections({
   busy: boolean;
   onImport: () => Promise<void>;
 }) {
+  const { t, tNode } = useModuleTranslation(agentsCatalog);
   return (
     <ConfirmDialog
-      title="Share your previous account selections?"
-      description="These accounts were previously saved only in this browser. Add them to the shared Global Ledger for authorized users?"
+      title={t("agents.sharePreviousAccount")}
+      description={t("agents.theseAccounts")}
       confirmText="Share accounts"
       onConfirm={onImport}
       trigger={
         <Button size="sm" variant="outline" disabled={busy}>
-          Share previous selections ({count})
+          {tNode("agents.sharePrevious", { count })}
         </Button>
       }
     />

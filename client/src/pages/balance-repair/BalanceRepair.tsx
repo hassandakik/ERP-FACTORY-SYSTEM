@@ -12,9 +12,12 @@ import { IssueBadge, MONTHS, ModuleBadge, useBalanceRepairState } from "./useBal
 import { BalanceRepairMissingEntriesCard } from "./BalanceRepairMissingEntriesCard";
 import { BalanceRepairDepositMismatchesCard } from "./BalanceRepairDepositMismatchesCard";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { balanceRepairCatalog, BalanceRepairMessage } from "@/i18n/catalog/balance-repair";
 
 // ── Main ───────────────────────────────────────────────────────────────────
 export default function BalanceRepair() {
+  const { t, tNode } = useModuleTranslation(balanceRepairCatalog);
   const { applied, applyFixes, phase, runScan, scan, setApplied, setPhase, setScan, setUndoRun, undoRun, toast } =
     useBalanceRepairState();
 
@@ -34,9 +37,9 @@ export default function BalanceRepair() {
       setApplied(null);
       setScan(null);
       setPhase("idle");
-      toast({ title: "Undo complete", description: "All changes have been reverted." });
+      toast({ title: t("balance-repair.undoComplete"), description: t("balance-repair.allChangesReverted") });
     } catch (e) {
-      toast({ title: "Undo failed", description: getErrorDetails(e).message, variant: "destructive" });
+      toast({ title: t("balance-repair.undoFailed"), description: getErrorDetails(e).message, variant: "destructive" });
       setPhase("applied");
     }
   }
@@ -52,18 +55,18 @@ export default function BalanceRepair() {
         ) : (
           <ScanSearch className="me-2 h-4 w-4" />
         )}
-        Scan for Issues
+        {t("balance-repair.scanIssues")}
       </Button>
       {phase === "scanned" && total > 0 && (
         <Button onClick={voidAsync(applyFixes)} disabled={busy} data-testid="button-apply-fixes">
           {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Wrench className="me-2 h-4 w-4" />}
-          Apply {total} Fix{total !== 1 ? "es" : ""}
+          {tNode("balance-repair.applyFixes", { count: Number(total), total })}
         </Button>
       )}
       {phase === "applied" && undoRun && (
         <Button variant="outline" onClick={voidAsync(undoFixes)} disabled={busy} data-testid="button-undo-repair">
           {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Undo2 className="me-2 h-4 w-4" />}
-          Undo Repair
+          {t("balance-repair.undoRepair")}
         </Button>
       )}
     </CardContent>
@@ -71,26 +74,26 @@ export default function BalanceRepair() {
   return (
     <div className="p-4 md:p-6 w-full min-w-0 max-w-full space-y-6">
       <PageHeader
-        title="Balance Repair Tool"
+        title={t("balance-repair.balanceRepairTool")}
         subtitle="Scans rent ledger amounts, voucher entries, inter-company transfer integrity, and deposit flags. Fixes drift with full undo support."
       />
 
       <Alert>
         <AlertTriangle className="h-4 w-4" />
         <AlertDescription>
-          This tool checks four areas for the current company: <strong>rent ledger paid amounts</strong>,{" "}
-          <strong>missing debit/credit entries on rent vouchers</strong>,{" "}
-          <strong>orphaned inter-company transfer sides</strong>, and <strong>tenant guarantee deposit flags</strong>.
-          Scan first to preview, then apply to fix.
+          {tNode("balance-repair.toolChecksFourAreas", {
+            strong: <strong>{t("balance-repair.rentLedgerPaid")}</strong>,
+            strong2: <strong>{t("balance-repair.missingDebitCredit")}</strong>,
+            strong3: <strong>{t("balance-repair.orphanedInterCompany")}</strong>,
+            strong4: <strong>{t("balance-repair.tenantGuarantee")}</strong>,
+          })}
         </AlertDescription>
       </Alert>
       {/* Actions */}
       <Card>
         <CardHeader>
-          <CardTitle>Run Repair Audit</CardTitle>
-          <CardDescription>
-            Scan first to preview all issues, then apply fixes in one click. An undo snapshot is saved automatically.
-          </CardDescription>
+          <CardTitle>{t("balance-repair.runRepairAudit")}</CardTitle>
+          <CardDescription>{t("balance-repair.scanFirstPreviewAll")}</CardDescription>
         </CardHeader>
         {renderCardContent()}
       </Card>
@@ -103,7 +106,7 @@ export default function BalanceRepair() {
         <Card>
           <CardContent className="flex items-center gap-3 py-6">
             <CheckCircle2 className="h-6 w-6 text-success-soft-foreground shrink-0" />
-            <p className="text-sm">All checks passed. No discrepancies detected.</p>
+            <p className="text-sm">{t("balance-repair.allChecksPassedNo")}</p>
           </CardContent>
         </Card>
       )}
@@ -114,15 +117,12 @@ export default function BalanceRepair() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Building2 className="h-5 w-5" />
-              Rent Ledger Drift
+              {t("balance-repair.rentLedgerDrift")}
               <Badge variant="destructive" className="ms-1">
                 {scan.ledgerDrifts.length}
               </Badge>
             </CardTitle>
-            <CardDescription>
-              The stored paid amount on these monthly rows doesn't match the sum of actual payment records. Fix will
-              update the stored amount to match.
-            </CardDescription>
+            <CardDescription>{t("balance-repair.storedPaidAmount")}</CardDescription>
           </CardHeader>
           <CardContent>
             <DataTable
@@ -169,15 +169,12 @@ export default function BalanceRepair() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Link2Off className="h-5 w-5" />
-              Orphaned Transfer Sides
+              {t("balance-repair.orphanedTransfer")}
               <Badge variant="destructive" className="ms-1">
                 {scan.orphanedTransfers.length}
               </Badge>
             </CardTitle>
-            <CardDescription>
-              These inter-company transfers have one side that is missing or deleted while the other side still exists.
-              Fix will delete the orphaned side and remove the broken transfer link.
-            </CardDescription>
+            <CardDescription>{t("balance-repair.theseInterCompany")}</CardDescription>
           </CardHeader>
           <CardContent>
             <DataTable
@@ -202,7 +199,9 @@ export default function BalanceRepair() {
                   id: "side",
                   header: "Broken Side",
                   cell: (d) => (
-                    <Badge variant="outline">{d.orphanedSide === "FROM" ? "Source side" : "Destination side"}</Badge>
+                    <Badge variant="outline">
+                      {d.orphanedSide === "FROM" ? t("balance-repair.sourceSide") : t("balance-repair.destinationSide")}
+                    </Badge>
                   ),
                 },
                 { id: "issue", header: "Issue", cell: (d) => <IssueBadge issue={d.issue} /> },
@@ -254,13 +253,17 @@ function renderRepairSummary(
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <CheckCircle2 className="h-5 w-5 text-success-soft-foreground" />
-            Repair Applied
+            <BalanceRepairMessage k="balance-repair.repairApplied" />
           </CardTitle>
           <CardDescription>
             {applied.ledger} ledger row{applied.ledger !== 1 ? "s" : ""} &middot; {applied.vouchers} voucher
             {applied.vouchers !== 1 ? "s" : ""} re-posted &middot; {applied.orphans} orphaned transfer
             {applied.orphans !== 1 ? "s" : ""} cleaned &middot; {applied.deposits} deposit flag
-            {applied.deposits !== 1 ? "s" : ""} fixed. Click <strong>Undo Repair</strong> to revert all changes.
+            {applied.deposits !== 1 ? "s" : ""} fixed. Click{" "}
+            <strong>
+              <BalanceRepairMessage k="balance-repair.undoRepair" />
+            </strong>{" "}
+            to revert all changes.
           </CardDescription>
         </CardHeader>
       </Card>
