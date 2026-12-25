@@ -29,18 +29,27 @@ conventions that apply to every change.
 
 ## Before you push
 
-Run the checks in [development-checklist.md](development-checklist.md). The
-fast ones are the static audits, `npm run check`, `npm run lint` and the
-changed-file format check.
+Commit, then run `npm run preflight`. It runs the quick checks that the changed
+files need. The rules it enforces are summarised in
+[CONTRIBUTING.md](../../CONTRIBUTING.md). The slower checks are in
+[development-checklist.md](development-checklist.md).
 
-### Git hook (type-check gate)
+### Git hook (preflight gate)
 
 `npm install` and `npm ci` run the `prepare` script
 (`scripts/setup-git-hooks.mjs`), which points git at the committed hooks in
-`scripts/git-hooks/`. The **pre-push** hook runs `npm run check` and blocks the
-push if the type-check fails.
+`scripts/git-hooks/`. The **pre-push** hook runs `npm run preflight` and blocks
+the push if a check fails. It does not repeat the run for a commit that already
+passed.
 
-Bypass it once, for a work-in-progress branch that is not `main`:
+Claude Code sessions also turn the hook on at start, show CONTRIBUTING.md before
+the first file edit, and refuse a push that skips the hook. This is set up in
+`.claude/settings.json` and `scripts/claude-session-gate.mjs`. Hooks do not run
+for changes made through the GitHub website or API; only required checks on
+`main` can stop those.
+
+The owner can bypass the hook once, for a work-in-progress branch that is not
+`main`:
 
 ```bash
 SKIP_TSC_CHECK=1 git push
