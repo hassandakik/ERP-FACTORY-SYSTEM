@@ -75,8 +75,11 @@ describe("list actions", () => {
 
   it("keeps a properties company in its own workspace", async () => {
     const page = openSuppliers({ company: { companyType: "properties" } });
-    // Properties lists every supplier, settled ones too.
-    expect(await screen.findByTestId("row-supplier-3")).toBeInTheDocument();
+    // Settled suppliers stay hidden here too, until asked for.
+    expect(await screen.findByTestId("row-supplier-1")).toBeInTheDocument();
+    expect(screen.queryByTestId("row-supplier-3")).toBeNull();
+    await page.user.click(screen.getByTestId("button-toggle-zero-balance"));
+    expect(screen.getByTestId("row-supplier-3")).toBeInTheDocument();
     await page.user.click(screen.getByTestId("button-edit-supplier-1"));
     expect(page.path()).toBe("/properties/suppliers/1/edit");
     await page.user.click(screen.getByTestId("button-proformas-supplier-1"));

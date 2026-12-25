@@ -12,6 +12,14 @@
     ]
   },
   {
+    "version": "3.46.1",
+    "date": "2026-12-25",
+    "changes": [
+      "Properties: suppliers with a zero balance no longer appear in Analytics → Suppliers or its export. The total is unchanged.",
+      "Properties: the Suppliers page now hides zero-balance suppliers by default. Use the Hide Zero / Show All button to see them."
+    ]
+  },
+  {
     "version": "3.46.0",
     "date": "2026-12-25",
     "changes": [

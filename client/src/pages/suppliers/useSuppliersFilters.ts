@@ -13,12 +13,15 @@ export function useSuppliersFilters(companyId: number | undefined, isProperties 
   const state = usePaginatedFilterState<SuppliersFilters>({
     createInitialFilters: () => ({
       companyFilter: "all",
-      hideZeroBalance: !isProperties,
+      hideZeroBalance: true,
       searchTerm: "",
       dateFilter: "all",
       hidePayments: false,
     }),
-    storageKey: companyId ? `${isProperties ? "properties" : "erp"}-suppliers-filters-v1:${companyId}` : undefined,
+    // Properties is on v2 so an open tab does not keep the earlier default of listing settled suppliers.
+    storageKey: companyId
+      ? `${isProperties ? "properties-suppliers-filters-v2" : "erp-suppliers-filters-v1"}:${companyId}`
+      : undefined,
   });
 
   return {
