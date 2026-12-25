@@ -2,7 +2,7 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { shellCatalog } from "@/i18n/catalog/shell";
+import { panelsCatalog } from "@/i18n/catalog/panels";
 
 /**
  * Bottom clearance for a page that shows a fixed {@link FactoryMobileActionBar} on phones. Below
@@ -41,12 +41,12 @@ FactoryMobileHeader.displayName = "FactoryMobileHeader";
 
 const FactoryMobileHeaderActions = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => {
-    const { t } = useModuleTranslation(shellCatalog);
+    const { t } = useModuleTranslation(panelsCatalog);
     return (
       <div
         ref={ref}
         role="group"
-        aria-label={t("shell.factoryPageActions")}
+        aria-label={t("panels.factoryPageActions")}
         data-factory-mobile-actions="true"
         className={cn(
           "grid w-full min-w-0 grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:flex sm:w-auto sm:flex-wrap sm:justify-end *:min-h-11 *:w-full sm:*:min-h-9 sm:*:w-auto",
@@ -99,12 +99,12 @@ FactoryMobileStatus.displayName = "FactoryMobileStatus";
 
 const FactoryMobileActionBar = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => {
-    const { t } = useModuleTranslation(shellCatalog);
+    const { t } = useModuleTranslation(panelsCatalog);
     return (
       <div
         ref={ref}
         role="group"
-        aria-label={t("shell.factoryWorkflow")}
+        aria-label={t("panels.factoryWorkflow")}
         data-factory-mobile-action-bar="true"
         className={cn(
           "fixed inset-x-0 bottom-[var(--mobile-bottom-nav-height,0px)] z-40 grid min-w-0 grid-cols-1 gap-2 border-t bg-background/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-sm min-[360px]:grid-cols-2 sm:static sm:flex sm:flex-wrap sm:justify-end sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none *:min-h-11 *:w-full sm:*:min-h-9 sm:*:w-auto",

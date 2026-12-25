@@ -6,7 +6,7 @@ import { formatDistanceToNow } from "date-fns";
 import { cn } from "@/lib/utils";
 import { EVENT_META, formatAmount, getNavPath, useNotificationsCenterState } from "./useNotificationsCenterState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { shellCatalog } from "@/i18n/catalog/shell";
+import { panelsCatalog } from "@/i18n/catalog/panels";
 
 export function NotificationsCenterPopoverSectionContent({
   activeTab,
@@ -73,7 +73,7 @@ export function NotificationsCenterPopoverSectionContent({
   | "setSelectedAccountId"
   | "showNotifEmpty"
 >) {
-  const { t, tNode } = useModuleTranslation(shellCatalog);
+  const { t, tNode } = useModuleTranslation(panelsCatalog);
   return (
     <div className="max-h-[400px] overflow-y-auto">
       {/* Intercompany tab */}
@@ -101,7 +101,7 @@ export function NotificationsCenterPopoverSectionContent({
                 <div className="flex items-center gap-4 text-sm">
                   <span className="font-semibold">{formatAmount(req.amount)}</span>
                   <span className="text-muted-foreground text-xs truncate">
-                    {tNode("shell.cr", { linkDestLedgerName: req.linkDestLedgerName })}
+                    {tNode("panels.cr", { linkDestLedgerName: req.linkDestLedgerName })}
                   </span>
                 </div>
                 {req.description && <p className="text-xs text-muted-foreground truncate">{req.description}</p>}
@@ -116,7 +116,7 @@ export function NotificationsCenterPopoverSectionContent({
                     data-testid={`button-approve-${req.id}`}
                   >
                     <CheckCircle className="h-3 w-3 me-1" />
-                    {t("shell.approve")}
+                    {t("panels.approve")}
                   </Button>
                   <Button
                     size="sm"
@@ -129,7 +129,7 @@ export function NotificationsCenterPopoverSectionContent({
                     data-testid={`button-dismiss-${req.id}`}
                   >
                     <XCircle className="h-3 w-3 me-1" />
-                    {t("shell.dismiss")}
+                    {t("panels.dismiss")}
                   </Button>
                 </div>
               </div>
@@ -145,15 +145,15 @@ export function NotificationsCenterPopoverSectionContent({
           </div>
         ) : notifError ? (
           <div className="flex flex-col items-center gap-2 py-10 text-muted-foreground" role="alert">
-            <p className="text-sm">{t("shell.unableLoad")}</p>
+            <p className="text-sm">{t("panels.unableLoad")}</p>
             <Button size="sm" variant="outline" onClick={() => void retryNotifications()}>
-              {t("shell.retry")}
+              {t("panels.retry")}
             </Button>
           </div>
         ) : showNotifEmpty ? (
           <div className="flex flex-col items-center gap-2 py-10 text-muted-foreground">
             <CheckCircle className="h-6 w-6 text-success-soft-foreground" />
-            <p className="text-sm">{history ? t("shell.noNotificationsPage") : t("shell.allCaughtUpNo")}</p>
+            <p className="text-sm">{history ? t("panels.noNotificationsPage") : t("panels.allCaughtUpNo")}</p>
           </div>
         ) : (
           <div className="divide-y">
@@ -192,7 +192,7 @@ export function NotificationsCenterPopoverSectionContent({
                     <span className="text-[11px] text-muted-foreground leading-tight">
                       {formatDistanceToNow(new Date(item.createdAt), { addSuffix: true })}
                       {item.triggeredByUsername &&
-                        ` ${t("shell.by", { triggeredByUsername: String(item.triggeredByUsername) })}`}
+                        ` ${t("panels.by", { triggeredByUsername: String(item.triggeredByUsername) })}`}
                     </span>
                     <div className="flex items-center gap-1 shrink-0">
                       {!item.isRead && (
@@ -205,7 +205,7 @@ export function NotificationsCenterPopoverSectionContent({
                           className="text-[11px] text-muted-foreground underline hover:text-foreground"
                           data-testid={`button-mark-read-${item.id}`}
                         >
-                          {t("shell.markRead")}
+                          {t("panels.markRead")}
                         </button>
                       )}
                       {navPath && (
@@ -219,7 +219,7 @@ export function NotificationsCenterPopoverSectionContent({
                           }}
                           data-testid={`button-go-to-record-${item.id}`}
                         >
-                          {t("shell.goRecord")}
+                          {t("panels.goRecord")}
                           <ArrowRight className="h-2.5 w-2.5 rtl:-scale-x-100" />
                         </Button>
                       )}
@@ -235,11 +235,11 @@ export function NotificationsCenterPopoverSectionContent({
 }
 
 function NoPendingRequestsSection() {
-  const { t } = useModuleTranslation(shellCatalog);
+  const { t } = useModuleTranslation(panelsCatalog);
   return (
     <div className="flex flex-col items-center gap-2 py-10 text-muted-foreground">
       <CheckCircle className="h-6 w-6 text-success-soft-foreground" />
-      <p className="text-sm">{t("shell.noPendingRequests")}</p>
+      <p className="text-sm">{t("panels.noPendingRequests")}</p>
     </div>
   );
 }

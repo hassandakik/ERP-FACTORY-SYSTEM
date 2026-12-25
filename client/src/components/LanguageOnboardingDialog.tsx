@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { cn } from "@/lib/utils";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { shellCatalog } from "@/i18n/catalog/shell";
+import { panelsCatalog } from "@/i18n/catalog/panels";
 
 interface LanguageOnboardingDialogProps {
   userId: number | string;
@@ -39,7 +39,7 @@ function storageKey(userId: number | string) {
 }
 
 export function LanguageOnboardingDialog({ userId }: LanguageOnboardingDialogProps) {
-  const { t } = useModuleTranslation(shellCatalog);
+  const { t } = useModuleTranslation(panelsCatalog);
   const { language, setLanguage, isSaving } = useApplicationLanguage();
   const [open, setOpen] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState<ApplicationLanguage>(language);
@@ -88,11 +88,11 @@ export function LanguageOnboardingDialog({ userId }: LanguageOnboardingDialogPro
           </DialogTitle>
           <DialogDescription asChild>
             <div className="space-y-3 text-sm leading-6 text-muted-foreground">
-              <p dir="ltr">{t("shell.pleaseSelect")}</p>
+              <p dir="ltr">{t("panels.pleaseSelect")}</p>
               <p dir="rtl" className="text-end">
                 يرجى اختيار لغتك المفضلة. يمكنك تغييرها لاحقًا من قائمة الملف الشخصي في الزاوية العلوية اليمنى.
               </p>
-              <p dir="ltr">{t("shell.veuillezSLectionner")}</p>
+              <p dir="ltr">{t("panels.veuillezSLectionner")}</p>
             </div>
           </DialogDescription>
         </DialogHeader>
@@ -144,10 +144,10 @@ export function LanguageOnboardingDialog({ userId }: LanguageOnboardingDialogPro
           aria-busy={isSaving}
           data-testid="language-onboarding-continue"
         >
-          <span>{t("shell.continueContinuer")}</span>
+          <span>{t("panels.continueContinuer")}</span>
           {isSaving && (
             <span className="ms-2 text-xs opacity-80" aria-hidden="true">
-              {t("shell.saving")}
+              {t("panels.saving")}
             </span>
           )}
         </Button>

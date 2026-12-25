@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Link } from "wouter";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { shellCatalog, shellText, ShellMessage } from "@/i18n/catalog/shell";
+import { panelsCatalog, panelsText, PanelsMessage } from "@/i18n/catalog/panels";
 
 interface PendingSyncIndicatorProps {
   className?: string;
@@ -16,7 +16,7 @@ export function PendingSyncIndicator({ className = "" }: PendingSyncIndicatorPro
 }
 
 function PendingSyncIndicatorInner({ className = "" }: PendingSyncIndicatorProps) {
-  const { t, tNode } = useModuleTranslation(shellCatalog);
+  const { t, tNode } = useModuleTranslation(panelsCatalog);
   const { isOnline, isSyncing, pendingCount, failedCount, conflictCount } = useConnectivity();
 
   const hasNothing = pendingCount === 0 && failedCount === 0 && conflictCount === 0;
@@ -30,13 +30,13 @@ function PendingSyncIndicatorInner({ className = "" }: PendingSyncIndicatorProps
             variant="outline"
             className="gap-1 border-warning-soft-border bg-warning-soft text-warning-soft-foreground text-[11px] cursor-pointer"
             data-testid="conflict-count-badge"
-            title={t("shell.syncConflictsClick", {
+            title={t("panels.syncConflictsClick", {
               count: Number(conflictCount),
               conflictCount: String(conflictCount),
             })}
           >
             <AlertTriangle className="h-3 w-3" />
-            {conflictCount} {conflictCount === 1 ? t("shell.conflict") : t("shell.conflictsLabel")}
+            {conflictCount} {conflictCount === 1 ? t("panels.conflict") : t("panels.conflictsLabel")}
           </Badge>
         </Link>
       )}
@@ -46,17 +46,17 @@ function PendingSyncIndicatorInner({ className = "" }: PendingSyncIndicatorProps
           variant="outline"
           className="gap-1 border-warning-soft-border bg-warning-soft text-warning-soft-foreground text-[11px]"
           data-testid="pending-sync-indicator"
-          title={t("shell.actionsQueuedSync", { count: Number(pendingCount), pendingCount: String(pendingCount) })}
+          title={t("panels.actionsQueuedSync", { count: Number(pendingCount), pendingCount: String(pendingCount) })}
         >
           <CloudOff className="h-3 w-3" />
-          {tNode("shell.queued", { pendingCount })}
+          {tNode("panels.queued", { pendingCount })}
         </Badge>
       )}
 
       {isOnline && isSyncing && (
         <Badge variant="info" className="gap-1 text-[11px]" data-testid="pending-sync-indicator">
           <RefreshCw className="h-3 w-3 animate-spin" />
-          {tNode("shell.syncing", { value: pendingCount > 0 ? ` (${pendingCount})` : "" })}
+          {tNode("panels.syncing", { value: pendingCount > 0 ? ` (${pendingCount})` : "" })}
         </Badge>
       )}
 
@@ -65,10 +65,10 @@ function PendingSyncIndicatorInner({ className = "" }: PendingSyncIndicatorProps
           variant="outline"
           className="gap-1 border-destructive-soft-border bg-destructive-soft text-destructive-soft-foreground text-[11px]"
           data-testid="pending-sync-indicator"
-          title={t("shell.syncFailuresCheck", { count: Number(failedCount), failedCount: String(failedCount) })}
+          title={t("panels.syncFailuresCheck", { count: Number(failedCount), failedCount: String(failedCount) })}
         >
           <CloudOff className="h-3 w-3" />
-          {tNode("shell.failed", { failedCount })}
+          {tNode("panels.failed", { failedCount })}
         </Badge>
       )}
 
@@ -87,13 +87,13 @@ function canSyncPending(isOnline: boolean, isSyncing: boolean, pendingCount: num
         variant="outline"
         className="gap-1 border-warning-soft-border bg-warning-soft text-warning-soft-foreground text-[11px]"
         data-testid="pending-sync-indicator"
-        title={shellText("shell.actionsPendingSync", {
+        title={panelsText("panels.actionsPendingSync", {
           count: Number(pendingCount),
           pendingCount: String(pendingCount),
         })}
       >
         <RefreshCw className="h-3 w-3" />
-        <ShellMessage k="shell.pending" params={{ pendingCount }} />
+        <PanelsMessage k="panels.pending" params={{ pendingCount }} />
       </Badge>
     )
   );

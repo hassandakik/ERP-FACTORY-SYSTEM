@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { formatDateTime } from "@/lib/format";
 import { SavedWorkspaceRoutes } from "./SavedWorkspaceRoutes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { shellCatalog } from "@/i18n/catalog/shell";
+import { panelsCatalog } from "@/i18n/catalog/panels";
 
 const PASSPHRASE_FIELD = {
   type: "password",
@@ -16,7 +16,7 @@ const PASSPHRASE_FIELD = {
 };
 
 export function OfflineSavedWorkspace() {
-  const { t, tNode } = useModuleTranslation(shellCatalog);
+  const { t, tNode } = useModuleTranslation(panelsCatalog);
   const {
     generation,
     automaticAttempts,
@@ -40,9 +40,9 @@ export function OfflineSavedWorkspace() {
   const queryString = useSearch();
   return (
     <main className="p-4 space-y-4 max-w-7xl mx-auto">
-      <div className="rounded border p-3 bg-muted text-foreground">{t("shell.offlineSaved")}</div>
+      <div className="rounded border p-3 bg-muted text-foreground">{t("panels.offlineSaved")}</div>
       <Button variant="outline" onClick={() => window.location.reload()}>
-        {t("shell.reconnectReload")}
+        {t("panels.reconnectReload")}
       </Button>
       {!workspace ? (
         <form
@@ -52,9 +52,9 @@ export function OfflineSavedWorkspace() {
             void unlock();
           }}
         >
-          <h1 className="text-xl font-semibold">{t("shell.openPreparedCompany")}</h1>
+          <h1 className="text-xl font-semibold">{t("panels.openPreparedCompany")}</h1>
           <select
-            aria-label={t("shell.preparedCompany")}
+            aria-label={t("panels.preparedCompany")}
             className="w-full border rounded p-2 bg-background"
             value={selected}
             disabled={busy}
@@ -62,7 +62,7 @@ export function OfflineSavedWorkspace() {
           >
             {tickets.map((ticket) => (
               <option key={ticket.key} value={ticket.key}>
-                {t("shell.company", {
+                {t("panels.company", {
                   companyId: String(ticket.companyId ?? ""),
                   verifiedAt: String(formatDateTime(ticket.verifiedAt) ?? ""),
                 })}
@@ -71,14 +71,14 @@ export function OfflineSavedWorkspace() {
           </select>
           <Input {...PASSPHRASE_FIELD} value={passphrase} onChange={(e) => setPassphrase(e.target.value)} />
           <Button disabled={busy || !selected || !passphrase} type="submit">
-            {busy ? t("shell.unlocking") : t("shell.openSavedData")}
+            {busy ? t("panels.unlocking") : t("panels.openSavedData")}
           </Button>
           {error && <p role="alert">{error}</p>}
         </form>
       ) : (
         <>
           <h1 className="text-xl font-semibold">{workspace.name}</h1>
-          <p>{tNode("shell.availableUntil", { expiresAt: formatDateTime(workspace.expiresAt) })}</p>
+          <p>{tNode("panels.availableUntil", { expiresAt: formatDateTime(workspace.expiresAt) })}</p>
           <LockSwitchCompanyButton generation={generation} setWorkspace={setWorkspace} setSearch={setSearch} />
           {tickets
             .filter((ticket) => ticket.key !== workspace.ticket.key)
@@ -94,7 +94,7 @@ export function OfflineSavedWorkspace() {
                   setSearch("");
                 }}
               >
-                {tNode("shell.switchCompany", { companyId: ticket.companyId })}
+                {tNode("panels.switchCompany", { companyId: ticket.companyId })}
               </Button>
             ))}
           <SavedWorkspaceRoutes
@@ -126,7 +126,7 @@ function LockSwitchCompanyButton({
   setWorkspace: ReturnType<typeof useOfflineWorkspaceSession>["setWorkspace"];
   setSearch: ReturnType<typeof useOfflineWorkspaceSession>["setSearch"];
 }) {
-  const { t } = useModuleTranslation(shellCatalog);
+  const { t } = useModuleTranslation(panelsCatalog);
   return (
     <Button
       variant="outline"
@@ -136,7 +136,7 @@ function LockSwitchCompanyButton({
         setSearch("");
       }}
     >
-      {t("shell.lockSwitchCompany")}
+      {t("panels.lockSwitchCompany")}
     </Button>
   );
 }

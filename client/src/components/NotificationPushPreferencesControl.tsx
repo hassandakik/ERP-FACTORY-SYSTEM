@@ -10,7 +10,7 @@ import {
   type BrowserPushAccount,
 } from "@/lib/browserPushAccount";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { shellCatalog } from "@/i18n/catalog/shell";
+import { panelsCatalog } from "@/i18n/catalog/panels";
 
 type Preferences = { muteAll: boolean; muteErp: boolean; muteFactory: boolean };
 const CONTROLS = [
@@ -20,7 +20,7 @@ const CONTROLS = [
 ] as const;
 
 export function NotificationPushPreferencesControl() {
-  const { t } = useModuleTranslation(shellCatalog);
+  const { t } = useModuleTranslation(panelsCatalog);
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id;
   const account = useBrowserPushAccount();
@@ -71,12 +71,12 @@ export function NotificationPushPreferencesControl() {
   if (!companyId || !account) return null;
   return (
     <details className="pt-1" data-testid="push-company-preferences">
-      <summary className="cursor-pointer text-xs text-muted-foreground">{t("shell.pushPreferences")}</summary>
+      <summary className="cursor-pointer text-xs text-muted-foreground">{t("panels.pushPreferences")}</summary>
       <div className="mt-2 space-y-2">
-        {isPending && <p className="text-xs text-muted-foreground">{t("shell.loadingPreferences")}</p>}
+        {isPending && <p className="text-xs text-muted-foreground">{t("panels.loadingPreferences")}</p>}
         {isError && (
           <p role="alert" className="text-xs text-destructive">
-            {t("shell.couldNotLoadPush")}
+            {t("panels.couldNotLoadPush")}
           </p>
         )}
         {data &&
@@ -96,10 +96,10 @@ export function NotificationPushPreferencesControl() {
               />
             </div>
           ))}
-        <p className="text-xs text-muted-foreground">{t("shell.mutingAffectsPushAll")}</p>
+        <p className="text-xs text-muted-foreground">{t("panels.mutingAffectsPushAll")}</p>
         {save.isError && (
           <p role="alert" className="text-xs text-destructive">
-            {t("shell.couldNotSave")}
+            {t("panels.couldNotSave")}
           </p>
         )}
       </div>

@@ -3,7 +3,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 import { PageShell } from "@/components/ui/page-shell";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { shellCatalog } from "@/i18n/catalog/shell";
+import { panelsCatalog } from "@/i18n/catalog/panels";
 
 const CoreErpPage = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(({ className, ...props }, ref) => (
   <PageShell as="section" layout="core-erp" ref={ref} data-core-erp-page="true" className={className} {...props} />
@@ -24,12 +24,12 @@ CoreErpHeader.displayName = "CoreErpHeader";
 
 const CoreErpHeaderActions = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => {
-    const { t } = useModuleTranslation(shellCatalog);
+    const { t } = useModuleTranslation(panelsCatalog);
     return (
       <div
         ref={ref}
         role="group"
-        aria-label={t("shell.pageActions")}
+        aria-label={t("panels.pageActions")}
         data-core-erp-actions="true"
         className={cn(
           "grid w-full grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:flex sm:w-auto sm:flex-wrap sm:justify-end *:min-h-11 *:w-full sm:*:min-h-9 sm:*:w-auto",

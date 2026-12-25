@@ -16,12 +16,12 @@ import { getNavPath } from "./notificationsCenterPresentation";
 import { API } from "@/lib/api/endpoints";
 import { invalidateIntercompanyRequestQueries, invalidateNotificationQueries } from "./notificationsCenterQueries";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { shellCatalog, shellText } from "@/i18n/catalog/shell";
+import { panelsCatalog, panelsText } from "@/i18n/catalog/panels";
 
 export { TABS, EVENT_META, getNavPath, formatAmount } from "./notificationsCenterPresentation";
 
 export function useNotificationsCenterState() {
-  const { t } = useModuleTranslation(shellCatalog);
+  const { t } = useModuleTranslation(panelsCatalog);
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -49,7 +49,7 @@ export function useNotificationsCenterState() {
   useEffect(() => {
     const showPushInbox = (eventCompanyId: number | null) => {
       if (eventCompanyId && companyId !== eventCompanyId) {
-        toast({ title: shellText("shell.notificationAnother"), description: shellText("shell.switchCompanyView") });
+        toast({ title: panelsText("panels.notificationAnother"), description: panelsText("panels.switchCompanyView") });
         return;
       }
       setActiveTabState("all");
@@ -174,7 +174,7 @@ export function useNotificationsCenterState() {
     mutationFn: () => apiRequest("POST", "/api/notifications/read-all", {}),
     onSuccess: () => {
       invalidateNotifs();
-      toast({ title: t("shell.allNotifications") });
+      toast({ title: t("panels.allNotifications") });
     },
   });
 
@@ -186,26 +186,26 @@ export function useNotificationsCenterState() {
       return parseIntercompanyApproval(await response.json());
     },
     onSuccess: (result) => {
-      toast({ title: t("shell.approved"), description: intercompanyApprovalMessage(result) });
+      toast({ title: t("panels.approved"), description: intercompanyApprovalMessage(result) });
       invalidateIC();
       setApproveReq(null);
       setSelectedAccountId("");
     },
     onError: (err: ClientErrorLike) =>
-      toast({ title: t("shell.approvalFailed"), description: err.message, variant: "destructive" }),
+      toast({ title: t("panels.approvalFailed"), description: err.message, variant: "destructive" }),
   });
 
   const dismissMutation = useMutation({
     mutationFn: ({ id, note }: { id: number; note: string }) =>
       apiRequest("POST", `/api/intercompany-requests/${id}/dismiss`, { note }),
     onSuccess: () => {
-      toast({ title: t("shell.dismissed") });
+      toast({ title: t("panels.dismissed") });
       invalidateIC();
       setDismissReq(null);
       setDismissNote("");
     },
     onError: (err: ClientErrorLike) =>
-      toast({ title: t("shell.dismissFailed"), description: err.message, variant: "destructive" }),
+      toast({ title: t("panels.dismissFailed"), description: err.message, variant: "destructive" }),
   });
 
   // Reuse the existing, individually authorized dismissal endpoint. Each request
@@ -221,16 +221,16 @@ export function useNotificationsCenterState() {
       setConfirmBulkDismiss(false);
       invalidateIC();
       toast({
-        title: failed ? t("shell.someRequestsCouldNot") : t("shell.intercompanyRequests"),
+        title: failed ? t("panels.someRequestsCouldNot") : t("panels.intercompanyRequests"),
         description: failed
-          ? t("shell.dismissedCouldNot", { dismissed: String(dismissed), failed: String(failed) })
-          : t("shell.pendingRequests", { count: Number(dismissed), dismissed: String(dismissed) }),
+          ? t("panels.dismissedCouldNot", { dismissed: String(dismissed), failed: String(failed) })
+          : t("panels.pendingRequests", { count: Number(dismissed), dismissed: String(dismissed) }),
         variant: failed ? "destructive" : "default",
       });
     },
     onError: (err: ClientErrorLike) => {
       invalidateIC();
-      toast({ title: t("shell.dismissAllFailed"), description: err.message, variant: "destructive" });
+      toast({ title: t("panels.dismissAllFailed"), description: err.message, variant: "destructive" });
     },
   });
 

@@ -12,7 +12,7 @@ import "@/styles/palette/christmas.css";
 import "@/styles/christmas-visual-extras.css";
 import "@/styles/christmas-ambient-scene.css";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { shellCatalog } from "@/i18n/catalog/shell";
+import { panelsCatalog } from "@/i18n/catalog/panels";
 
 /** Local-calendar countdown; UTC day numbers avoid daylight-saving errors. */
 export function daysUntilChristmas(now: Date): number {
@@ -51,7 +51,7 @@ function ChristmasCountdown() {
 
 /** Occasional low-stakes greeting: never changes the ERP or any user records. */
 function ChristmasSurpriseGift({ intensity }: { intensity: ChristmasIntensity }) {
-  const { t } = useModuleTranslation(shellCatalog);
+  const { t } = useModuleTranslation(panelsCatalog);
   const motionRestricted = useSeasonalMotionRestricted();
   const [visible, setVisible] = useState(false);
   const [greeting, setGreeting] = useState(false);
@@ -112,7 +112,7 @@ function ChristmasSurpriseGift({ intensity }: { intensity: ChristmasIntensity })
       {greeting && (
         <div className="christmas-gift-message" role="status" data-testid="christmas-gift-greeting">
           <Star aria-hidden="true" />
-          <span>{t("shell.wishingWonderful")}</span>
+          <span>{t("panels.wishingWonderful")}</span>
         </div>
       )}
     </>
@@ -126,12 +126,12 @@ function OpenChristmasSection({
   setVisible: Dispatch<SetStateAction<boolean>>;
   setGreeting: Dispatch<SetStateAction<boolean>>;
 }) {
-  const { t } = useModuleTranslation(shellCatalog);
+  const { t } = useModuleTranslation(panelsCatalog);
   return (
     <button
       type="button"
       className="christmas-gift-surprise"
-      aria-label={t("shell.openChristmas")}
+      aria-label={t("panels.openChristmas")}
       data-testid="christmas-surprise-gift"
       onClick={() => {
         setVisible(false);
@@ -145,19 +145,19 @@ function OpenChristmasSection({
 }
 
 function ChristmasAmbientCorner() {
-  const { t } = useModuleTranslation(shellCatalog);
+  const { t } = useModuleTranslation(panelsCatalog);
   const [minimized, setMinimized] = useState(false);
   return (
     <aside
       className={`christmas-ambient-corner${minimized ? " christmas-ambient-minimized" : ""}`}
-      aria-label={t("shell.christmasAmbient")}
+      aria-label={t("panels.christmasAmbient")}
       data-testid="christmas-ambient-corner"
     >
       <button
         type="button"
         className="christmas-ambient-control"
-        aria-label={minimized ? t("shell.showChristmasCorner") : t("shell.minimizeChristmas")}
-        title={minimized ? t("shell.showChristmasCorner") : t("shell.minimizeChristmas")}
+        aria-label={minimized ? t("panels.showChristmasCorner") : t("panels.minimizeChristmas")}
+        title={minimized ? t("panels.showChristmasCorner") : t("panels.minimizeChristmas")}
         onClick={() => setMinimized((previous) => !previous)}
       >
         {minimized ? <TreePine aria-hidden="true" /> : <Minus aria-hidden="true" />}

@@ -29,13 +29,13 @@ import { prepareSelectedStockItemPages } from "@/lib/offline/prepareSelectedStoc
 import { prepareSelectedSalesDetailPages } from "@/lib/offline/prepareSelectedSalesDetailPages";
 import { prepareSelectedSingleCaptures } from "@/lib/offline/prepareSelectedSingleCaptures";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { shellCatalog, ShellMessage } from "@/i18n/catalog/shell";
+import { panelsCatalog, PanelsMessage } from "@/i18n/catalog/panels";
 
 /** The verified read scope a completed preparation has just established. */
 const verifiedScope = () => defined(getVerifiedOfflineReadScope(), "verified offline read scope");
 
 export function useOfflinePrepPanelState() {
-  const { t: mt } = useModuleTranslation(shellCatalog);
+  const { t: mt } = useModuleTranslation(panelsCatalog);
   const { isOnline } = useConnectivity();
   const language = useOptionalApplicationLanguage();
   const t = language?.t ?? ((key: keyof typeof applicationEnglishTranslations) => applicationEnglishTranslations[key]);
@@ -104,8 +104,8 @@ export function useOfflinePrepPanelState() {
     }
     if (!isOnline) {
       toast({
-        title: mt("shell.youreOffline"),
-        description: mt("shell.connectInternetFirst"),
+        title: mt("panels.youreOffline"),
+        description: mt("panels.connectInternetFirst"),
         variant: "destructive",
       });
       return;
@@ -141,8 +141,8 @@ export function useOfflinePrepPanelState() {
       }
     } catch (e) {
       toast({
-        title: mt("shell.preparationFailed"),
-        description: getErrorDetails(e).optionalMessage || mt("shell.unknownError"),
+        title: mt("panels.preparationFailed"),
+        description: getErrorDetails(e).optionalMessage || mt("panels.unknownError"),
         variant: "destructive",
       });
     } finally {
@@ -158,8 +158,8 @@ export function useOfflinePrepPanelState() {
     setVaultUnlocked(unlocked);
     if (unlocked) await loadReadiness();
     toast({
-      title: unlocked ? mt("shell.offlineSnapshots") : mt("shell.unlockFailed"),
-      description: unlocked ? mt("shell.preparedData") : mt("shell.checkPassphrase"),
+      title: unlocked ? mt("panels.offlineSnapshots") : mt("panels.unlockFailed"),
+      description: unlocked ? mt("panels.preparedData") : mt("panels.checkPassphrase"),
       variant: unlocked ? "default" : "destructive",
     });
   };
@@ -195,7 +195,7 @@ function renderBadge() {
   return (
     <Badge variant="outline" className="gap-1">
       <Loader2 className="h-3 w-3 animate-spin" />
-      <ShellMessage k="shell.preparing" />
+      <PanelsMessage k="panels.preparing" />
     </Badge>
   );
 }
@@ -223,14 +223,14 @@ function readinessBadge(
     return (
       <Badge variant="outline" className="gap-1 text-muted-foreground">
         <WifiOff className="h-3 w-3" />
-        <ShellMessage k="shell.notPrepared" />
+        <PanelsMessage k="panels.notPrepared" />
       </Badge>
     );
   if (readiness.ready && protectedSnapshot && !vaultUnlocked)
     return (
       <Badge variant="outline" className="gap-1">
         <Shield className="h-3 w-3" />
-        <ShellMessage k="shell.preparedLocked" />
+        <PanelsMessage k="panels.preparedLocked" />
       </Badge>
     );
   if (readiness.ready)
@@ -244,13 +244,13 @@ function readinessBadge(
     return (
       <Badge variant="warning" className="gap-1">
         <AlertCircle className="h-3 w-3" />
-        <ShellMessage k="shell.partiallyReady" />
+        <PanelsMessage k="panels.partiallyReady" />
       </Badge>
     );
   return (
     <Badge variant="destructive" className="gap-1">
       <XCircle className="h-3 w-3" />
-      <ShellMessage k="shell.notReady" />
+      <PanelsMessage k="panels.notReady" />
     </Badge>
   );
 }

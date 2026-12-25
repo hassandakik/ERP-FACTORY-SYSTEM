@@ -7,7 +7,7 @@ import { format, parse, isValid } from "date-fns";
 
 import { getFormatSettings, type DateFormatPreference } from "@/lib/format/formatSettings";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { shellCatalog } from "@/i18n/catalog/shell";
+import { panelsCatalog } from "@/i18n/catalog/panels";
 
 function parseFlexibleDate(raw: string, preference: DateFormatPreference): Date | null {
   const input = raw.trim();
@@ -33,11 +33,11 @@ function DateJumpHint({
   value: string;
   valid: boolean;
 }) {
-  const { t, tNode } = useModuleTranslation(shellCatalog);
-  if (displayDate && !valid) return <span className="text-destructive">{t("shell.dateOutsidePermitted")}</span>;
+  const { t, tNode } = useModuleTranslation(panelsCatalog);
+  if (displayDate && !valid) return <span className="text-destructive">{t("panels.dateOutsidePermitted")}</span>;
   if (displayDate) return <span className="text-foreground font-medium">{displayDate}</span>;
   if (value.trim())
-    return <span className="text-destructive">{tNode("shell.unrecognisedDateTry", { preference })}</span>;
+    return <span className="text-destructive">{tNode("panels.unrecognisedDateTry", { preference })}</span>;
   return "Type a date and press Enter";
 }
 
@@ -50,14 +50,14 @@ function DateJumpActions({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
-  const { t } = useModuleTranslation(shellCatalog);
+  const { t } = useModuleTranslation(panelsCatalog);
   return (
     <div className="flex gap-2 justify-end">
       <Button type="button" variant="outline" size="sm" onClick={onCancel}>
-        {t("shell.cancel")}
+        {t("panels.cancel")}
       </Button>
       <Button type="button" size="sm" disabled={disabled} onClick={onConfirm} data-testid="button-date-jump-go">
-        {t("shell.go")}
+        {t("panels.go")}
       </Button>
     </div>
   );
@@ -74,7 +74,7 @@ export function DateJumpDialogView({
   onConfirm: (date: string) => void;
   canConfirm?: (date: string) => boolean;
 }) {
-  const { t } = useModuleTranslation(shellCatalog);
+  const { t } = useModuleTranslation(panelsCatalog);
   const [value, setValue] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   // Each F2 opening mounts a fresh view. Keep the displayed order stable while typing.
@@ -114,7 +114,7 @@ export function DateJumpDialogView({
               value={value}
               onChange={(e) => setValue(e.target.value)}
               placeholder={preference + " or " + preference.replaceAll("/", "")}
-              aria-label={t("shell.dateJump")}
+              aria-label={t("panels.dateJump")}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                   e.preventDefault();
@@ -154,12 +154,12 @@ export function DateJumpDialogView({
 }
 
 function GoDateDialogHeader() {
-  const { t } = useModuleTranslation(shellCatalog);
+  const { t } = useModuleTranslation(panelsCatalog);
   return (
     <DialogHeader>
       <DialogTitle className="flex items-center gap-2">
         <CalendarDays className="h-4 w-4 text-muted-foreground" />
-        {t("shell.goDate")}
+        {t("panels.goDate")}
       </DialogTitle>
     </DialogHeader>
   );

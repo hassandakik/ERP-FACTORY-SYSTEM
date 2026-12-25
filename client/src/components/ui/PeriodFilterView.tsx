@@ -18,7 +18,7 @@ import type { SetStateAction } from "react";
 
 import type { PeriodPreset, PeriodShortcut } from "@/lib/period-filter-types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { shellCatalog } from "@/i18n/catalog/shell";
+import { panelsCatalog } from "@/i18n/catalog/panels";
 export type { PeriodPreset, PeriodShortcut } from "@/lib/period-filter-types";
 
 const DEFAULT_SHORTCUTS = [
@@ -129,7 +129,7 @@ function PeriodCustomRangeDialog({
   maxDate?: Date;
   onOpenRange: (side: "from" | "to") => void;
 }) {
-  const { t } = useModuleTranslation(shellCatalog);
+  const { t } = useModuleTranslation(panelsCatalog);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[calc(100vw-1rem)] max-w-fit p-0" data-testid="period-custom-range-dialog">
@@ -146,7 +146,7 @@ function PeriodCustomRangeDialog({
         </DialogBody>
         {awaitingEndDate && (
           <div className="space-y-2 px-4 text-center text-xs text-muted-foreground">
-            <div>{t("shell.nowClickEndDate")}</div>
+            <div>{t("panels.nowClickEndDate")}</div>
             {!requireBoundedRange && (
               <div className="flex flex-wrap justify-center gap-2">
                 <Button
@@ -156,7 +156,7 @@ function PeriodCustomRangeDialog({
                   onClick={() => onOpenRange("from")}
                   data-testid="period-open-range-from"
                 >
-                  {t("shell.startDateOnly")}
+                  {t("panels.startDateOnly")}
                 </Button>
                 <Button
                   type="button"
@@ -165,7 +165,7 @@ function PeriodCustomRangeDialog({
                   onClick={() => onOpenRange("to")}
                   data-testid="period-open-range-to"
                 >
-                  {t("shell.endDateOnly")}
+                  {t("panels.endDateOnly")}
                 </Button>
               </div>
             )}
@@ -173,7 +173,7 @@ function PeriodCustomRangeDialog({
         )}
         <div className="flex justify-end px-4 pb-4">
           <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={() => onOpenChange(false)}>
-            <X className="me-1 h-3.5 w-3.5" /> {t("shell.close")}
+            <X className="me-1 h-3.5 w-3.5" /> {t("panels.close")}
           </Button>
         </div>
       </DialogContent>
@@ -253,13 +253,13 @@ export function PeriodFilterView({
 }
 
 function PeriodRangeHeader() {
-  const { t } = useModuleTranslation(shellCatalog);
+  const { t } = useModuleTranslation(panelsCatalog);
   return (
     <DialogHeader className="px-4 pb-0 pt-4">
       <DialogTitle className="flex items-center justify-between text-sm font-medium">
         {uiLabel("selectDateRange")}
       </DialogTitle>
-      <p className="mt-0.5 text-xs text-muted-foreground">{t("shell.clickStartDateThen")}</p>
+      <p className="mt-0.5 text-xs text-muted-foreground">{t("panels.clickStartDateThen")}</p>
     </DialogHeader>
   );
 }

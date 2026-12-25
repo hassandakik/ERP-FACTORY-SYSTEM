@@ -5,7 +5,7 @@ import { X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { shellCatalog } from "@/i18n/catalog/shell";
+import { panelsCatalog } from "@/i18n/catalog/panels";
 
 const ToastProvider = ToastPrimitives.Provider;
 
@@ -66,7 +66,7 @@ const ToastClose = React.forwardRef<
   React.ElementRef<typeof ToastPrimitives.Close>,
   React.ComponentPropsWithoutRef<typeof ToastPrimitives.Close>
 >(({ className, ...props }, ref) => {
-  const { t } = useModuleTranslation(shellCatalog);
+  const { t } = useModuleTranslation(panelsCatalog);
   return (
     <ToastPrimitives.Close
       ref={ref}
@@ -75,7 +75,7 @@ const ToastClose = React.forwardRef<
         className
       )}
       toast-close=""
-      aria-label={t("shell.closeNotification")}
+      aria-label={t("panels.closeNotification")}
       {...props}
     >
       <X className="h-4 w-4" aria-hidden="true" />

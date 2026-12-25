@@ -16,7 +16,7 @@ import {
 } from "@/lib/date-navigation";
 import type { PeriodFilterValue } from "@/lib/period-filter-types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { shellCatalog } from "@/i18n/catalog/shell";
+import { panelsCatalog } from "@/i18n/catalog/panels";
 
 interface DateNavigationProps {
   children: ReactNode;
@@ -129,7 +129,7 @@ function ScopedDateNavigation({
   className = "",
   showKeyboardDefault = false,
 }: DateNavigationProps) {
-  const { t } = useModuleTranslation(shellCatalog);
+  const { t } = useModuleTranslation(panelsCatalog);
   const { root, step, jumpOpen, setJumpOpen, jumpEnabled } = useScopedDateKeyboard({
     onStep,
     canStep,
@@ -159,7 +159,7 @@ function ScopedDateNavigation({
       <div className="min-w-0 flex-1">
         {children}
         {showKeyboardDefault && primary && active && (
-          <span className="block text-xs text-muted-foreground">{t("shell.keyboardDefault")}</span>
+          <span className="block text-xs text-muted-foreground">{t("panels.keyboardDefault")}</span>
         )}
       </div>
       <DateStepButton

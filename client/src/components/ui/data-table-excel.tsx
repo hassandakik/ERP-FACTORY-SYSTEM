@@ -16,7 +16,7 @@ import {
   type ScopedHeaderState,
 } from "./data-table-excel-model";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { shellCatalog, ShellMessage } from "@/i18n/catalog/shell";
+import { panelsCatalog, PanelsMessage } from "@/i18n/catalog/panels";
 
 export type {
   ExcelColumn,
@@ -65,7 +65,7 @@ function FilteredPresentation<Row>({
   countLabel: string;
   pending: boolean;
 }) {
-  const { t } = useModuleTranslation(shellCatalog);
+  const { t } = useModuleTranslation(panelsCatalog);
   const phone = useErpPhoneLayout() && (table.mobileLayout ?? "cards") === "cards";
   const { filtering: _filtering, filteredFooters, ...props } = table;
   const footers = filteredFooters?.(rows);
@@ -95,13 +95,13 @@ function FilteredPresentation<Row>({
       {schema.fields.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 border-b px-2 py-1.5">
           <span className="text-xs text-muted-foreground" role="status">
-            {pending ? t("shell.updatingFiltered") : countLabel}
+            {pending ? t("panels.updatingFiltered") : countLabel}
           </span>
           <Button type="button" size="sm" variant="ghost" disabled={!controls.active} onClick={() => controls.clear()}>
-            {t("shell.clearAllColumn")}
+            {t("panels.clearAllColumn")}
           </Button>
           {phone && (
-            <div className="flex w-full flex-wrap gap-1" aria-label={t("shell.columnFilters")}>
+            <div className="flex w-full flex-wrap gap-1" aria-label={t("panels.columnFilters")}>
               {schema.fields.map((field) => (
                 <div key={field}>{controls.render(field, "mobile")}</div>
               ))}
@@ -143,10 +143,10 @@ function ServerExcelTable<Row>({ table, schema }: { table: ExcelDataTableProps<R
     return (
       <div className="space-y-2">
         <p role="alert" className="text-sm text-muted-foreground">
-          <ShellMessage k="shell.columnConfiguration" />
+          <PanelsMessage k="panels.columnConfiguration" />
         </p>
         <Button type="button" variant="outline" size="sm" onClick={clear}>
-          <ShellMessage k="shell.clearAllColumn" />
+          <PanelsMessage k="panels.clearAllColumn" />
         </Button>
         <DataTable
           {...props}

@@ -1,7 +1,7 @@
 import { formatDateTime } from "@/lib/format";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { offlineWorkspaceCatalog } from "@/i18n/catalog/offline-workspace";
-import { shellCatalog } from "@/i18n/catalog/shell";
+import { panelsCatalog } from "@/i18n/catalog/panels";
 export function OfflineSavedPagePicker({
   page,
   pages,
@@ -13,7 +13,7 @@ export function OfflineSavedPagePicker({
   onPageChange: (page: number) => void;
   coherentRevision?: string | null;
 }) {
-  const { t: mt } = useModuleTranslation(shellCatalog);
+  const { t: mt } = useModuleTranslation(panelsCatalog);
   const { t } = useModuleTranslation(offlineWorkspaceCatalog);
   const available = [...new Map(pages.map((item) => [item.page, item])).values()].sort((a, b) => a.page - b.page);
   if (available.length < 2) return null;
@@ -26,11 +26,11 @@ export function OfflineSavedPagePicker({
         onChange={(event) => onPageChange(Number(event.target.value))}
       >
         {!available.some((item) => item.page === page) && (
-          <option value={page}>{mt("shell.pageUnavailable", { page: String(page ?? "") })}</option>
+          <option value={page}>{mt("panels.pageUnavailable", { page: String(page ?? "") })}</option>
         )}
         {available.map((item) => (
           <option key={item.page} value={item.page}>
-            {mt("shell.pageSaved", {
+            {mt("panels.pageSaved", {
               page: String(item.page ?? ""),
               cachedAt: String(formatDateTime(item.cachedAt) ?? ""),
             })}
@@ -38,7 +38,7 @@ export function OfflineSavedPagePicker({
         ))}
       </select>
       <span className="text-muted-foreground">
-        {coherentRevision ? mt("shell.allPagesPreparedOne") : mt("shell.pagesMayCome")}
+        {coherentRevision ? mt("panels.allPagesPreparedOne") : mt("panels.pagesMayCome")}
       </span>
     </label>
   );

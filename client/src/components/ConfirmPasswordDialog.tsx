@@ -9,7 +9,7 @@ import { Lock, ShieldAlert } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { shellCatalog } from "@/i18n/catalog/shell";
+import { panelsCatalog } from "@/i18n/catalog/panels";
 
 interface ConfirmPasswordDialogProps {
   open: boolean;
@@ -20,7 +20,7 @@ interface ConfirmPasswordDialogProps {
 }
 
 export function ConfirmPasswordDialog({ open, onClose, onConfirmed, action, description }: ConfirmPasswordDialogProps) {
-  const { t } = useModuleTranslation(shellCatalog);
+  const { t } = useModuleTranslation(panelsCatalog);
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -75,13 +75,13 @@ export function ConfirmPasswordDialog({ open, onClose, onConfirmed, action, desc
           )}
 
           <div className="space-y-1.5">
-            <Label htmlFor="cpd-password">{t("shell.yourPassword")}</Label>
+            <Label htmlFor="cpd-password">{t("panels.yourPassword")}</Label>
             <Input
               id="cpd-password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder={t("shell.enterPassword")}
+              placeholder={t("panels.enterPassword")}
               autoFocus
               autoComplete="current-password"
               data-testid="input-confirm-password"
@@ -95,10 +95,10 @@ export function ConfirmPasswordDialog({ open, onClose, onConfirmed, action, desc
               onClick={() => handleOpenChange(false)}
               data-testid="button-cancel-confirm-password"
             >
-              {t("shell.cancel")}
+              {t("panels.cancel")}
             </Button>
             <Button type="submit" disabled={loading || !password} data-testid="button-submit-confirm-password">
-              {loading ? t("shell.verifying") : t("shell.confirm")}
+              {loading ? t("panels.verifying") : t("panels.confirm")}
             </Button>
           </DialogFooter>
         </form>
@@ -108,12 +108,12 @@ export function ConfirmPasswordDialog({ open, onClose, onConfirmed, action, desc
 }
 
 function ConfirmPasswordDialogHeader() {
-  const { t } = useModuleTranslation(shellCatalog);
+  const { t } = useModuleTranslation(panelsCatalog);
   return (
     <DialogHeader>
       <DialogTitle className="flex items-center gap-2">
         <Lock className="h-4 w-4 text-muted-foreground" />
-        {t("shell.confirmPassword")}
+        {t("panels.confirmPassword")}
       </DialogTitle>
     </DialogHeader>
   );

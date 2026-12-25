@@ -4,11 +4,11 @@ import { Button } from "@/components/ui/button";
 import { useCompany } from "@/contexts/CompanyContext";
 import { onlineOrderPath } from "@shared/retailOnlineOrderLink";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { shellCatalog } from "@/i18n/catalog/shell";
+import { panelsCatalog } from "@/i18n/catalog/panels";
 
 /** Do not query an order under the wrong company session. Require a deliberate workspace switch. */
 export function RetailOrderCompanySwitch({ order }: { order: { id: string; companyId: number } }) {
-  const { t, tNode } = useModuleTranslation(shellCatalog);
+  const { t, tNode } = useModuleTranslation(panelsCatalog);
   const { companies, selectCompany } = useCompany();
   const [, navigate] = useLocation();
   const [busy, setBusy] = useState(false);
@@ -37,20 +37,20 @@ export function RetailOrderCompanySwitch({ order }: { order: { id: string; compa
   }
   return (
     <main className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center gap-4 p-6 text-center">
-      <h1 className="text-xl font-semibold">{t("shell.onlineRetailOrder")}</h1>
+      <h1 className="text-xl font-semibold">{t("panels.onlineRetailOrder")}</h1>
       {company ? (
         <>
-          <p>{tNode("shell.switchReviewOrder", { name: company.name })}</p>
+          <p>{tNode("panels.switchReviewOrder", { name: company.name })}</p>
           <Button disabled={busy} onClick={() => void openOrder()}>
-            {busy ? t("shell.switching") : t("shell.openOrder")}
+            {busy ? t("panels.switching") : t("panels.openOrder")}
           </Button>
-          {failed && <p role="alert">{t("shell.couldNotSwitch")}</p>}
+          {failed && <p role="alert">{t("panels.couldNotSwitch")}</p>}
         </>
       ) : (
-        <p role="alert">{t("shell.doNotAccessReview")}</p>
+        <p role="alert">{t("panels.doNotAccessReview")}</p>
       )}
       <Button variant="outline" disabled={busy} onClick={() => navigate("/", { replace: true })}>
-        {t("shell.backErp")}
+        {t("panels.backErp")}
       </Button>
     </main>
   );

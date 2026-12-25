@@ -4,7 +4,7 @@ import { translateCameraScanTitle } from "@/i18n/mobileCameraScanTranslations";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useMobileBarcodeScannerState, type MobileBarcodeScannerProps } from "./useMobileBarcodeScannerState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { shellCatalog, ShellMessage } from "@/i18n/catalog/shell";
+import { panelsCatalog, PanelsMessage } from "@/i18n/catalog/panels";
 export type { CameraScanFeedback } from "./useMobileBarcodeScannerState";
 
 /**
@@ -19,7 +19,7 @@ export function MobileBarcodeScanner({
   feedback = null,
   requireStableRescan = false,
 }: MobileBarcodeScannerProps) {
-  const { t, tNode } = useModuleTranslation(shellCatalog);
+  const { t, tNode } = useModuleTranslation(panelsCatalog);
   const {
     language,
     setOpen,
@@ -48,8 +48,8 @@ export function MobileBarcodeScanner({
         variant="outline"
         disabled={disabled}
         className={className}
-        title={t("shell.scanPhoneCamera")}
-        aria-label={t("shell.scanCamera")}
+        title={t("panels.scanPhoneCamera")}
+        aria-label={t("panels.scanCamera")}
         data-testid="button-mobile-camera-scan"
         onClick={() => {
           setError(null);
@@ -72,7 +72,7 @@ export function MobileBarcodeScanner({
               autoPlay
               playsInline
               muted
-              aria-label={t("shell.liveBarcodeCamera")}
+              aria-label={t("panels.liveBarcodeCamera")}
               className="aspect-[4/3] w-full object-cover"
             />
             <div className="pointer-events-none absolute inset-[18%] rounded-md border-2 border-success-soft-border" />
@@ -115,7 +115,7 @@ export function MobileBarcodeScanner({
           {torchAvailable && !error && (
             <Button type="button" variant="outline" size="sm" onClick={() => void toggleTorch()}>
               <Flashlight className="me-2 h-4 w-4" />
-              {torchOn ? t("shell.turnOffLight") : t("shell.turnLight")}
+              {torchOn ? t("panels.turnOffLight") : t("panels.turnLight")}
             </Button>
           )}
           {error && (
@@ -136,16 +136,16 @@ export function MobileBarcodeScanner({
                 }}
                 data-testid="button-mobile-camera-retry"
               >
-                {t("shell.retryCamera")}
+                {t("panels.retryCamera")}
               </Button>
             </div>
           )}
           {lastDetected && (
             <p role="status" className="break-all text-sm">
-              {tNode("shell.lastDetected", { lastDetected })}
+              {tNode("panels.lastDetected", { lastDetected })}
             </p>
           )}
-          <p className="text-xs text-muted-foreground">{t("shell.closeWindowStop")}</p>
+          <p className="text-xs text-muted-foreground">{t("panels.closeWindowStop")}</p>
         </DialogContent>
       </Dialog>
     </>
@@ -156,10 +156,10 @@ function renderDialogHeader() {
   return (
     <DialogHeader>
       <DialogTitle>
-        <ShellMessage k="shell.scanCamera" />
+        <PanelsMessage k="panels.scanCamera" />
       </DialogTitle>
       <DialogDescription>
-        <ShellMessage k="shell.pointRearCamera" />
+        <PanelsMessage k="panels.pointRearCamera" />
       </DialogDescription>
     </DialogHeader>
   );

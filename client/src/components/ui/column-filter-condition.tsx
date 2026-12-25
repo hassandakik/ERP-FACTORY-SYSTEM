@@ -9,7 +9,7 @@ import {
   type HeaderOperator,
 } from "@shared/columnHeaderConditions";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { shellCatalog } from "@/i18n/catalog/shell";
+import { panelsCatalog } from "@/i18n/catalog/panels";
 
 export type ColumnFilterConditionProps = {
   kind: HeaderKind;
@@ -39,7 +39,7 @@ const labels: Record<HeaderKind, Partial<Record<HeaderOperator, string>>> = {
 };
 
 export function ColumnFilterCondition({ kind, current, save, strictComparisons = false }: ColumnFilterConditionProps) {
-  const { t } = useModuleTranslation(shellCatalog);
+  const { t } = useModuleTranslation(panelsCatalog);
   const operators = headerOperatorsFor(kind, strictComparisons);
   const [operator, setOperator] = useState(current?.operator ?? operators[0]);
   const [value, setValue] = useState(current?.value ?? "");
@@ -48,11 +48,11 @@ export function ColumnFilterCondition({ kind, current, save, strictComparisons =
   const type = kind === "date" ? "date" : "text";
   return (
     <details open={current ? true : undefined} className="space-y-2 rounded border p-2">
-      <summary className="cursor-pointer text-sm">{t("shell.filterCondition")}</summary>
+      <summary className="cursor-pointer text-sm">{t("panels.filterCondition")}</summary>
       <select
         className="w-full rounded border bg-background p-1 text-sm"
         value={operator}
-        aria-label={t("shell.conditionOperator")}
+        aria-label={t("panels.conditionOperator")}
         onChange={(event) => setOperator(event.target.value as HeaderOperator)}
       >
         {operators.map((choice) => (
@@ -64,7 +64,7 @@ export function ColumnFilterCondition({ kind, current, save, strictComparisons =
       <Input
         type={type}
         inputMode={kind === "number" ? "decimal" : undefined}
-        aria-label={t("shell.conditionValue")}
+        aria-label={t("panels.conditionValue")}
         value={value}
         onChange={(event) => setValue(event.target.value)}
       />
@@ -72,7 +72,7 @@ export function ColumnFilterCondition({ kind, current, save, strictComparisons =
         <Input
           type={type}
           inputMode={kind === "number" ? "decimal" : undefined}
-          aria-label={t("shell.conditionUpperValue")}
+          aria-label={t("panels.conditionUpperValue")}
           value={end}
           onChange={(event) => setEnd(event.target.value)}
         />
@@ -96,7 +96,7 @@ export function ColumnFilterCondition({ kind, current, save, strictComparisons =
           else setError(save(parsed) ?? "");
         }}
       >
-        {t("shell.applyCondition")}
+        {t("panels.applyCondition")}
       </Button>
     </details>
   );

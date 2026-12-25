@@ -30,7 +30,7 @@ import {
   workspaceReadProps,
 } from "./savedWorkspaceReports";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { shellCatalog } from "@/i18n/catalog/shell";
+import { panelsCatalog } from "@/i18n/catalog/panels";
 
 function directoryRoutes({ path, queryString, workspace, now }: RouteContext): RouteMatch[] {
   const daybook = path === "/daybook" && !queryString;
@@ -204,9 +204,9 @@ const navigationLinks = [
 ];
 
 function SavedWorkspaceNavigation({ active }: { active: ReadonlySet<string> }) {
-  const { t } = useModuleTranslation(shellCatalog);
+  const { t } = useModuleTranslation(panelsCatalog);
   return (
-    <nav aria-label={t("shell.offlineErpPages")} className="flex gap-4 text-sm">
+    <nav aria-label={t("panels.offlineErpPages")} className="flex gap-4 text-sm">
       {navigationLinks.map(({ href, label, routes }) => (
         <Link key={href} href={href} aria-current={routes.some((route) => active.has(route)) ? "page" : undefined}>
           {label}

@@ -3,7 +3,7 @@ import { Inbox } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { shellCatalog } from "@/i18n/catalog/shell";
+import { panelsCatalog } from "@/i18n/catalog/panels";
 
 interface LoadingRowsProps {
   rows?: number;
@@ -12,9 +12,9 @@ interface LoadingRowsProps {
 }
 
 export function LoadingRows({ rows = 8, className, rowClassName }: LoadingRowsProps) {
-  const { t } = useModuleTranslation(shellCatalog);
+  const { t } = useModuleTranslation(panelsCatalog);
   return (
-    <div className={cn("space-y-3 p-4", className)} role="status" aria-label={t("shell.loadingLabel")}>
+    <div className={cn("space-y-3 p-4", className)} role="status" aria-label={t("panels.loadingLabel")}>
       {Array.from({ length: rows }, (_, index) => (
         <Skeleton key={index} className={cn("h-10 w-full", rowClassName)} />
       ))}
