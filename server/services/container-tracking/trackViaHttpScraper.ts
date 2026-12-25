@@ -9,6 +9,23 @@ import { logAndConfirmEta, logEtaResolution, resolveEtaFromShipment } from "./et
 import { saveParcelsAppEvents, saveTrackingCheck } from "./persistence";
 import { ep, initTrackingProgress } from "./validation-progress";
 
+function cachedMaerskOutcome(containerNumber: string, currentEta: string, now: Date, lastCheckedAt: Date) {
+  logger.info(
+    `[ContainerTracking] ${containerNumber}: Maersk ETA cached (${currentEta}) checked ${Math.round((now.getTime() - lastCheckedAt.getTime()) / 60000)}min ago — skipping providers`
+  );
+  return {
+    done: true as const,
+    value: {
+      success: true,
+      lastStatus: null,
+      lastLocation: null,
+      lastDescription: null,
+      lastCheckedAt: lastCheckedAt,
+      error: null,
+    },
+  };
+}
+
 // ─── ParcelsApp API — shared final step for all carriers ──────────────────────
 
 export async function trackViaHttpScraper({
@@ -120,20 +137,7 @@ export async function trackViaHttpScraper({
     lastCheckedAt &&
     now.getTime() - lastCheckedAt.getTime() < SIX_HOURS_MS
   ) {
-    logger.info(
-      `[ContainerTracking] ${containerNumber}: Maersk ETA cached (${currentEta}) checked ${Math.round((now.getTime() - lastCheckedAt.getTime()) / 60000)}min ago — skipping providers`
-    );
-    return {
-      done: true as const,
-      value: {
-        success: true,
-        lastStatus: null,
-        lastLocation: null,
-        lastDescription: null,
-        lastCheckedAt: lastCheckedAt,
-        error: null,
-      },
-    };
+    return cachedMaerskOutcome(containerNumber, currentEta, now, lastCheckedAt);
   }
   return { done: false as const, MAERSK_PREFIXES };
 }

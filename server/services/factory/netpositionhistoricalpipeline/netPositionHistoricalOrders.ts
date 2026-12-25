@@ -17,6 +17,23 @@ import {
   type HistoricalOrderStage,
 } from "./netPositionHistoricalOtw";
 
+function warnAboutLifecycle(r: OrderRow, warnings: Set<string>) {
+  if (r.current_status === "FINALIZED" && !r.finalized_at) {
+    warnings.add("HISTORICAL_ORDER_FINALIZATION_MISSING");
+  }
+  if (r.had_unknown_restores) warnings.add("HISTORICAL_ORDER_RESTORE_TIME_UNKNOWN");
+  if (Number(r.unknown_scans) > 0) warnings.add("HISTORICAL_ORDER_SCAN_TIME_MISSING");
+}
+
+function isUnchangedOrder(r: OrderRow, warnings: Set<string>) {
+  const exact = Boolean(r.unchanged_since_cutoff);
+  if (!exact) {
+    if (r.had_charges) warnings.add("HISTORICAL_ORDER_CHARGES_UNVERSIONED");
+    if (decimal(r.scanned_value).gt(0)) warnings.add("HISTORICAL_ORDER_SCAN_PRICE_EDITS_UNVERSIONED");
+  }
+  return exact;
+}
+
 export async function getHistoricalOrders(
   companyId: number,
   scope: FactoryNetPositionAsOf
@@ -178,28 +195,8 @@ export async function getHistoricalOrders(
       warnings.add("HISTORICAL_ORDER_LIFECYCLE_UNVERSIONED");
       continue;
     }
-    const applyCurrentStatus = () => {
-      if (r.current_status === "FINALIZED" && !r.finalized_at) {
-        warnings.add("HISTORICAL_ORDER_FINALIZATION_MISSING");
-      }
-      if (r.had_unknown_restores) warnings.add("HISTORICAL_ORDER_RESTORE_TIME_UNKNOWN");
-      if (Number(r.unknown_scans) > 0) warnings.add("HISTORICAL_ORDER_SCAN_TIME_MISSING");
-    };
-    applyCurrentStatus();
-    // An order untouched since the cutoff keeps today's valuation rule
-    // (grand_total incl. freight/charges and per-kg pricing). Otherwise the
-    // historic subtotal is the individually recorded bale scans plus the
-    // charges posted by then, never today's mutable grand_total /
-    // total_qty_bales.
-    const checkExactStatus = () => {
-      const exact = Boolean(r.unchanged_since_cutoff);
-      if (!exact) {
-        if (r.had_charges) warnings.add("HISTORICAL_ORDER_CHARGES_UNVERSIONED");
-        if (decimal(r.scanned_value).gt(0)) warnings.add("HISTORICAL_ORDER_SCAN_PRICE_EDITS_UNVERSIONED");
-      }
-      return exact;
-    };
-    const exact = checkExactStatus();
+    warnAboutLifecycle(r, warnings);
+    const exact = isUnchangedOrder(r, warnings);
     const appendHistoricalOrder = () => {
       const item: DatedPipelineOrder = {
         id: Number(r.id),

@@ -11,7 +11,6 @@ import {
 import {
   historicalSaleProposalFromState,
   historicalIssueInverseCandidates,
-  isRecordedLiveRateObservation,
 } from "./historicalSalesCostRepairEngineReplay";
 import { reverseHistoricalSalesRepairMovement } from "./historicalSalesCostRepairEngineReverse";
 import {
@@ -32,6 +31,7 @@ import {
   replayMergedSourceLocationForward,
 } from "./historicalSalesCostRepairRecoveryHelpers";
 import type { historicalSalesCostRepairRecoveryStep } from "./historicalSalesCostRepairRecoveryStep";
+import { statesBeforeMovement } from "./statesBeforeMovement";
 import { defined } from "@shared/defined";
 
 export function splitRecoveredMergeOpenings({
@@ -78,28 +78,11 @@ export function splitRecoveredMergeOpenings({
         if (!relevantLocations.has(movement.locationId)) continue;
         const current = keptCandidates.get(movement.locationId);
         if (!current) continue;
-        const next: HistoricalInventoryState[] = [];
-        let lastReason = "";
-        const collectCandidates = (stateAfter: HistoricalInventoryState) => {
-          const befores: HistoricalInventoryState[] = [];
-          const reversed = reverseHistoricalSalesRepairMovement(stateAfter, movement, {
-            priorCostMemoryRate: priorCostMemoryRateHints.get(movement.movementId) ?? null,
-          });
-          if (reversed.reversible) befores.push(reversed.stateBefore);
-          else lastReason = reversed.reason;
-          if (movement.evidence === "canonical")
-            befores.push(...historicalIssueInverseCandidates(stateAfter, movement));
-          for (const before of befores) {
-            if (
-              isRecordedLiveRateObservation(movement) &&
-              !repairRate(defined(movement.unitCost, "recorded unit cost")).eq(repairRate(before.averageRate))
-            ) {
-              continue;
-            }
-            if (!next.some((existing) => historicalInventoryStatesEqual(existing, before))) next.push(before);
-          }
-        };
-        for (const stateAfter of current) collectCandidates(stateAfter);
+        const { next, lastReason } = statesBeforeMovement(
+          current,
+          movement,
+          priorCostMemoryRateHints.get(movement.movementId) ?? null
+        );
         if (next.length === 0) {
           hrr1.keptRewindFailure = {
             locationId: movement.locationId,

@@ -25,6 +25,18 @@ function refuse(message: string): never {
   throw new LinkedReceiptCorrectionBlocked("LINKED_RECEIPT_HOLD_STATE", message);
 }
 
+/** Still as the user saw it, never re-dated, and only ever held. */
+function isUnchangedReceipt(current: Awaited<ReturnType<typeof loadLinkedReceiptHoldStateTx>>, input: Input) {
+  return (
+    current.state === "active" &&
+    current.version === input.expectedVersion &&
+    current.postingDate === input.expectedPostingDate &&
+    current.postingDate === current.originalPostingDate &&
+    current.originalPostingDate <= input.businessDay &&
+    (current.version === 1 || !!current.hold)
+  );
+}
+
 /** Only the browser's existing receiving-company reversal route invokes this.
  * The connector's separate reviewed historical receipt operation is unchanged. */
 export async function reversePristineExcelReceiptTx(
@@ -54,14 +66,7 @@ export async function reversePristineExcelReceiptTx(
     refuse("Only an active uncharged Excel Inventory/GIT receipt can use this correction");
   }
   const current = await loadLinkedReceiptHoldStateTx(tx, { companyId, receiptId: input.receiptId });
-  if (
-    current.state !== "active" ||
-    current.version !== input.expectedVersion ||
-    current.postingDate !== input.expectedPostingDate ||
-    current.postingDate !== current.originalPostingDate ||
-    current.originalPostingDate > input.businessDay ||
-    (current.version !== 1 && !current.hold)
-  ) {
+  if (!isUnchangedReceipt(current, input)) {
     refuse("Receipt changed, is on hold, or was re-dated; nothing reversed");
   }
   const day = current.originalPostingDate;

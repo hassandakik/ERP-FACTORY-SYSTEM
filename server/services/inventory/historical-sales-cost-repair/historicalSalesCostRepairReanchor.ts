@@ -17,6 +17,29 @@ import { compareMovementMutationAscending, movementKey } from "./historicalSales
 import { defined } from "@shared/defined";
 export { proveForwardCostMemoryResets } from "./historicalSalesCostRepairReanchorHelpers";
 
+/** Sales older than a recorded cost that the rewind does not reproduce keep their stored cost. */
+function blockUnresolvedSales(
+  sales: HistoricalSalesRepairMovement[],
+  request: ReanchorRequest,
+  checks: RepairCheck[],
+  companyId: number
+) {
+  for (const saleMovement of sales) {
+    const { salesItemId } = defined(saleMovement.sale, "legacy sale");
+    checks.push({
+      companyId,
+      locationId: saleMovement.locationId,
+      stockItemId: saleMovement.stockItemId,
+      salesItemId,
+      code: "CANONICAL_SALE_COST_EVIDENCE_MISMATCH",
+      status: "block",
+      expected: request.recorded.toFixed(2),
+      actual: request.inferred.toFixed(2),
+      detail: `Sales item ${salesItemId} predates canonical cost boundary ${request.anchor.movementId}`,
+    });
+  }
+}
+
 /** Settles rewind branches and re-anchors keys below unrecorded revaluations or cost-memory resets. */
 export function resolveRewindBranchesAndReanchor({
   companyId,
@@ -118,22 +141,6 @@ export function resolveRewindBranchesAndReanchor({
     const [, locationIdText, stockItemIdText] = request.key.split(":");
     const locationId = Number(locationIdText);
     const stockItemId = Number(stockItemIdText);
-    const blockUnresolved = (sales: HistoricalSalesRepairMovement[]) => {
-      for (const saleMovement of sales) {
-        checks.push({
-          companyId,
-          locationId: saleMovement.locationId,
-          stockItemId: saleMovement.stockItemId,
-          salesItemId: defined(saleMovement.sale, "legacy sale").salesItemId,
-          code: "CANONICAL_SALE_COST_EVIDENCE_MISMATCH",
-          status: "block",
-          expected: request.recorded.toFixed(2),
-          actual: request.inferred.toFixed(2),
-          detail: `Sales item ${defined(saleMovement.sale, "legacy sale").salesItemId} predates canonical cost boundary ${request.anchor.movementId}`,
-        });
-      }
-    };
-
     const earlier = movementsInCheckpoint.filter(
       (candidateMovement) =>
         movementKey(candidateMovement) === request.key &&
@@ -161,7 +168,7 @@ export function resolveRewindBranchesAndReanchor({
             : `${result.survivorCount} surviving of ${result.candidateCount} candidates, ${result.distinctOutcomeCount} distinct outcomes`,
         detail: `Re-anchor at ${request.anchor.movementId} below ${request.transition} ${request.transitionMovementId} is not unique`,
       });
-      blockUnresolved(request.unresolvedSales);
+      blockUnresolvedSales(request.unresolvedSales, request, checks, companyId);
       continue;
     }
 
@@ -184,7 +191,7 @@ export function resolveRewindBranchesAndReanchor({
               detail: `Sales item ${salesItemId} predates irreversible valuation boundary ${result.stoppedAt} below re-anchor ${request.anchor.movementId}`,
             });
           } else {
-            blockUnresolved([saleMovement]);
+            blockUnresolvedSales([saleMovement], request, checks, companyId);
           }
           continue;
         }

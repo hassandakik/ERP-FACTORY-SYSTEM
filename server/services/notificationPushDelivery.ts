@@ -14,6 +14,20 @@ import { sendBrowserPush, isWebPushConfigured } from "./webPushTransport";
 import { isWebPushMuted } from "./notificationPushPolicy";
 
 let running = false;
+async function loadPushPreferences(userId: string, companyId: number) {
+  // Re-check current user preference for each queued device delivery.
+  const [preferences] = await db
+    .select({
+      muteAll: notificationPushPreferences.muteAll,
+      muteErp: notificationPushPreferences.muteErp,
+      muteFactory: notificationPushPreferences.muteFactory,
+    })
+    .from(notificationPushPreferences)
+    .where(and(eq(notificationPushPreferences.userId, userId), eq(notificationPushPreferences.companyId, companyId)))
+    .limit(1);
+  return preferences;
+}
+
 export async function processPendingWebPush(): Promise<void> {
   if (running || !isWebPushConfigured()) return;
   running = true;
@@ -106,21 +120,7 @@ export async function processPendingWebPush(): Promise<void> {
           await db.update(notificationPushDeliveries).set({ status: "cancelled" }).where(ownedAttempt);
           continue;
         }
-        // Re-check current user preference for each queued device delivery.
-        const [preferences] = await db
-          .select({
-            muteAll: notificationPushPreferences.muteAll,
-            muteErp: notificationPushPreferences.muteErp,
-            muteFactory: notificationPushPreferences.muteFactory,
-          })
-          .from(notificationPushPreferences)
-          .where(
-            and(
-              eq(notificationPushPreferences.userId, device.userId),
-              eq(notificationPushPreferences.companyId, job.companyId)
-            )
-          )
-          .limit(1);
+        const preferences = await loadPushPreferences(device.userId, job.companyId);
         if (isWebPushMuted(job.eventType, preferences)) {
           await db.update(notificationPushDeliveries).set({ status: "cancelled", lastError: null }).where(ownedAttempt);
           continue;
