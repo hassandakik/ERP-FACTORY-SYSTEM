@@ -37,6 +37,12 @@ import {
 import { voidAsync } from "@shared/voidAsync";
 import { getSessionCompanyId } from "../../lib/requestContext";
 import { defined } from "@shared/defined";
+import { knownError, knownErrorReply } from "../../lib/knownErrorReply";
+
+const replyToKnownError = knownErrorReply([
+  knownError(PosZmwRateError, { status: (error) => error.statusCode }),
+  knownError(InvalidExchangeRateError, { status: 400, code: "IMPORT_EXCHANGE_RATE_INVALID" }),
+]);
 
 export function registerCreditSalesImportCommitRoutes(app: Express) {
   // Credit Sales Import - Import credit sales transactions
@@ -261,12 +267,7 @@ export function registerCreditSalesImportCommitRoutes(app: Express) {
         }
       } catch (error: unknown) {
         if (sendBaleMirrorMovementRefusal(res, error)) return;
-        if (error instanceof PosZmwRateError) {
-          return res.status(error.statusCode).json({ code: error.code, message: error.message });
-        }
-        if (error instanceof InvalidExchangeRateError) {
-          return res.status(400).json({ code: "IMPORT_EXCHANGE_RATE_INVALID", message: error.message });
-        }
+        if (replyToKnownError(res, error)) return;
         logger.error("Credit Sales Import error:", { error: error });
         sendHttpError(res, error);
       }

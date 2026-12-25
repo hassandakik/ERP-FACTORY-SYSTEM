@@ -14,6 +14,7 @@ import {
   type TripChargeKind,
   type ErpChargeType,
 } from "../loadingDispatchFinancialChargeModel";
+import { knownError, knownErrorReply } from "../../../../lib/knownErrorReply";
 
 class FinancialChargeHttpError extends Error {
   constructor(
@@ -238,16 +239,14 @@ export async function logChange(
   `);
 }
 
+const replyToKnownError = knownErrorReply([
+  knownError(FinancialChargeHttpError),
+  knownError(TripChargeValidationError, { status: 400, code: "INVALID_TRIP_CHARGE" }),
+  knownError(DispatchFinancialSourceError, { status: 409 }),
+]);
+
 export function sendFailure(res: Response, error: unknown) {
-  if (error instanceof FinancialChargeHttpError) {
-    return res.status(error.status).json({ code: error.code, message: error.message });
-  }
-  if (error instanceof TripChargeValidationError) {
-    return res.status(400).json({ code: "INVALID_TRIP_CHARGE", message: error.message });
-  }
-  if (error instanceof DispatchFinancialSourceError) {
-    return res.status(409).json({ code: error.code, message: error.message });
-  }
+  if (replyToKnownError(res, error)) return;
   if ((error as { code?: string } | null)?.code === "42P01") {
     return res.status(503).json({
       code: "TRIP_FINANCIAL_SCHEMA_PENDING",

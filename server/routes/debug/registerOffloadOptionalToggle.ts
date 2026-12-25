@@ -27,6 +27,14 @@ import {
 import { requestedOptionalState } from "./registerOffloadRepairAndListRoutes";
 import { z } from "zod";
 import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { knownError, knownErrorReply } from "../../lib/knownErrorReply";
+
+const replyToKnownError = knownErrorReply([
+  knownError(VoucherCorrectionError, { status: (error) => error.statusCode }),
+  knownError(IntercompanyEditError),
+  knownError(OffloadOptionalToggleError),
+  knownError(DurableFinancialOperationError, { status: financialOperationErrorStatus }),
+]);
 
 // client/src/pages/offload-detail/OffloadDetail.tsx sends { optional }; accountingRequestIdentity
 // adds clientRequestId, the durable replay key. requestedOptionalState reads a
@@ -142,18 +150,7 @@ function respondToToggleError(req: import("express").Request, res: import("expre
   ) {
     return res.status(409).json({ message: error.message, code: error.code });
   }
-  if (error instanceof VoucherCorrectionError) {
-    return res.status(error.statusCode).json({ message: error.message, code: error.code });
-  }
-  if (error instanceof IntercompanyEditError) {
-    return res.status(error.status).json({ message: error.message, code: error.code });
-  }
-  if (error instanceof OffloadOptionalToggleError) {
-    return res.status(error.status).json({ message: error.message, code: error.code });
-  }
-  if (error instanceof DurableFinancialOperationError) {
-    return res.status(financialOperationErrorStatus(error)).json({ message: error.message, code: error.code });
-  }
+  if (replyToKnownError(res, error)) return;
   logger.error("Error toggling offload optional:", { error: error });
   return sendCompanyAccessError(res, error);
 }
