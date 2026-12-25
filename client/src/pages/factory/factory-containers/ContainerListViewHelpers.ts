@@ -1,4 +1,5 @@
 // Extracted from ./ContainerListView.tsx
+import type { ReactNode } from "react";
 import type { FactorySupplier } from "@shared/schema";
 import { type ContainerWithSupplier } from "./otwHelpers";
 
@@ -34,4 +35,5 @@ export interface ContainerListViewProps {
   onPostOffload: (c: ContainerWithSupplier) => void;
   onReverseOffload: (c: ContainerWithSupplier) => void;
   onNavigateOffload: () => void;
+  columnControls: ReactNode;
 }

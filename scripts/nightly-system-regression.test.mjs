@@ -24,6 +24,17 @@ test("full-system suite covers actual browser, backend and frontend behavior", (
   }
 });
 
+test("the nightly backend suite is sharded with the settings the pull request jobs use", () => {
+  const workflow = read(".github/workflows/nightly-training-audit.yml");
+  const shards = workflow.slice(workflow.indexOf("\n  backend-shards:\n"), workflow.indexOf("\n  backend:\n"));
+  const merge = workflow.slice(workflow.indexOf("\n  backend:\n"), workflow.indexOf("\n  frontend:\n"));
+  assert.ok(shards.includes("SESSION_SECRET: ci-session-secret"), "two-step sign-in suites answer 500 without it");
+  assert.ok(shards.includes("shard: [1, 2, 3, 4, 5]") && shards.includes("--shard=${SHARD}/4"));
+  assert.ok(!shards.includes("--maxWorkers"), "suites share one database, so files run one at a time");
+  assert.ok(merge.includes("needs: backend-shards") && merge.includes('test "$SHARDS_RESULT" = "success"'));
+  assert.ok(merge.includes("run-backend-verification.mjs --merge-only"));
+});
+
 test("disposable fixture is mandatory for synthetic financial reconciliation", () => {
   const script = read("scripts/verify-nightly-transaction-reconciliation.mjs");
   assert.ok(script.includes("ERP_E2E_DISPOSABLE_DB"));
@@ -187,6 +198,10 @@ test("nightly publication is automatic but only for validated recordings of the 
   const gateway = read("training/gateway/api/upload-url.js");
   assert.ok(gateway.includes("nightly-training-audit.yml@refs/heads/main"));
   assert.ok(gateway.includes('payload.environment !== "training-publication"'));
+  // The repository moved owners once and every publication was refused until the
+  // gateway knew the new name: both checks must name the same, current repository.
+  assert.equal(gateway.match(/payload\.repository !== "([^"]+)"/)?.[1], "hassandakik/ERP-FACTORY-SYSTEM");
+  assert.equal(gateway.match(/"([^"]+)\/\.github\/workflows\/nightly-training-audit\.yml@/)?.[1], "hassandakik/ERP-FACTORY-SYSTEM");
   assert.ok(gateway.includes("allowOverwrite: overwrite") && gateway.includes("const overwrite = key === manifestKey"));
   // Clean-up: the gateway, not the publisher, decides what is superseded.
   assert.ok(gateway.includes('body?.operation === "prune"') && gateway.includes("async function pruneSuperseded()"));

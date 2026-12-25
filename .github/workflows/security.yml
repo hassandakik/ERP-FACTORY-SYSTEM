@@ -233,9 +233,13 @@ jobs:
 
   analyze:
     name: Analyze JavaScript / TypeScript
-    # Cost control: CodeQL runs weekly and on demand, not on every PR/push.
+    # Runs on every PR so a finding is fixed before it reaches main, plus weekly
+    # and on demand. Dependabot and fork tokens cannot upload results; the weekly
+    # run covers what they merge.
     if: |-
-      ((github.event_name == 'schedule' && (github.event.schedule == '23 4 * * 1'))
+      (github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
+      && github.event.pull_request.head.repo.full_name == github.repository)
+      || ((github.event_name == 'schedule' && (github.event.schedule == '23 4 * * 1'))
       || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'codeql')))
     runs-on: ubuntu-latest
     # Whole-repository JS/TS analysis outgrew 30 minutes on 2026-11-22: every run
@@ -442,6 +446,6 @@ jobs:
           SEMGREP_RESULT: ${{ needs.regression-scan.result }}
           FUZZ_SELECTED: "true"
           FUZZ_RESULT: ${{ needs.fuzz.result }}
-          CODEQL_SELECTED: "false"
+          CODEQL_SELECTED: ${{ github.actor != 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository }}
           CODEQL_RESULT: ${{ needs.analyze.result }}
         run: node scripts/ci-check-gate.mjs --group=security

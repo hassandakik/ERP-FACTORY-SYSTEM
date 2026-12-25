@@ -242,7 +242,7 @@ if want actions; then
   [[ -x "$AL" ]] || curl -fsSL "https://github.com/rhysd/actionlint/releases/download/v$AL_VERSION/actionlint_${AL_VERSION}_linux_amd64.tar.gz" | tar -xz -C "$OUT" actionlint 2>/dev/null
   if [[ -x "$AL" ]]; then step actionlint "find .github/workflows -maxdepth 1 \\( -name '*.yml' -o -name '*.yaml' \\) -print0 | xargs -0 $AL -color=false"
   else skip actionlint "could not download v$AL_VERSION"; fi
-  command -v zizmor >/dev/null || python3 -m pip install -q zizmor >/dev/null 2>&1
+  command -v zizmor >/dev/null || python3 -m pip install -q --require-hashes -r .github/requirements/zizmor.txt >/dev/null 2>&1
   if command -v zizmor >/dev/null; then step zizmor 'zizmor --offline --persona regular --min-severity low --min-confidence medium .github'
   else skip zizmor "zizmor is not installed"; fi
 fi

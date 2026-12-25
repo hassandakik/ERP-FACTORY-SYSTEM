@@ -1,5 +1,15 @@
 [
   {
+    "version": "3.47.0",
+    "date": "2026-12-25",
+    "changes": [
+      "New: column filters on Factory Containers (the on-the-way summary and the All Containers list) and on Company Transfer History. Totals and exports follow the rows you see, and changing a filter clears ticked containers so a hidden one is never deleted.",
+      "Security: fixed the code-scanning findings in the application code. Two outside packages were updated, live streams escape what they send, heavy stock reports and factory-server writes have request limits, and report filters refuse malformed values.",
+      "Security: every change is now scanned for code vulnerabilities before it can be merged.",
+      "Maintenance: the nightly system check finishes again, and nightly training recordings are published from the repository's new address."
+    ]
+  },
+  {
     "version": "3.46.5",
     "date": "2026-12-25",
     "changes": [
