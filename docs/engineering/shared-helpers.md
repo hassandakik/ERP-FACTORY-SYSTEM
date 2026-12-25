@@ -20,6 +20,7 @@ git fetch origin main && npm run audit:shared-helpers
 | `error-reply` | Answer a failed request | `sendHttpError(res, error)` in `server/lib/httpHandlers.ts` | `res.status(500).json(...)` |
 | `error-responder` | Refuse with a status and message | Throw `HttpError` (`server/lib/httpError.ts`), then `sendHttpError`; when replies carry a code, `knownErrorReply([...])` in `server/lib/knownErrorReply.ts` | A local `sendError()` or `errorResponse()` |
 | `no-company-reply` | Refuse a request when no company is selected | `sendNoCompanySelected(res)` in `server/lib/noCompanySelected.ts` | `res.status(400).json({ message: "No company selected" })` |
+| `permission-context-reply` | Refuse a user who has no active company, or no role in it | `if (replyToPermissionContextError(res, error)) return;` from `server/lib/permissionContextReply.ts` | `if (error instanceof ActiveCompanyPermissionContextError) return res.status(...)...` |
 | `sha256` | Fingerprint text or a file | `sha256Hex(value)` in `server/lib/sha256.ts` | `createHash("sha256").update(value).digest("hex")` |
 | `route-id` | Read an id from a URL or query | `parseId` in `server/lib/parseId.ts` (`parseStrictId` when "01" must be refused), or `validateRequest` | A local `positiveId()` |
 | `required-value` | Require an id or text inside a service | `positiveIdCheck`, `positiveNumberIdCheck`, `requiredTextCheck` or `limitedTextCheck` in `server/lib/requiredValue.ts`, given your own error | A local `positiveId()` or `requiredText()` |

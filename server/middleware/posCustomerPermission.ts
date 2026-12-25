@@ -1,9 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { canCreatePosCustomers, canViewPosCustomers, posCustomerAccessText } from "@shared/posCustomerAccess";
-import {
-  ActiveCompanyPermissionContextError,
-  getActiveCompanyPermissionContext,
-} from "../services/security/activeCompanyPermissionContext";
+import { getActiveCompanyPermissionContext } from "../services/security/activeCompanyPermissionContext";
+import { replyToPermissionContextError } from "../lib/permissionContextReply";
 
 /** Use the live company role for every customer read and write. */
 export async function requirePosCustomerPermission(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -20,10 +18,7 @@ export async function requirePosCustomerPermission(req: Request, res: Response, 
     }
     next();
   } catch (error) {
-    if (error instanceof ActiveCompanyPermissionContextError) {
-      res.status(error.status).json({ code: error.code, message: error.message });
-      return;
-    }
+    if (replyToPermissionContextError(res, error)) return;
     next(error);
   }
 }

@@ -83,6 +83,14 @@ export const SHARED_HELPER_RULES = [
     use: "sendNoCompanySelected(res) from server/lib/noCompanySelected.ts",
   },
   {
+    id: "permission-context-reply",
+    roots: ["server"],
+    homes: ["server/lib/permissionContextReply.ts"],
+    pattern:
+      /\binstanceof ActiveCompanyPermissionContextError\)\s*\{?\s*(?:return\s+)?(?:void\s+)?res\s*\.status\(\s*\w+\.status\s*\)\s*\.json\(\s*\{[^{}]*\bmessage: \w+\.message\b[^{}]*\}\s*\)/g,
+    use: "replyToPermissionContextError(res, error) from server/lib/permissionContextReply.ts",
+  },
+  {
     id: "sha256",
     roots: ["server"],
     homes: ["server/lib/sha256.ts"],

@@ -11,13 +11,13 @@ import {
   factoryPressingCorrections,
 } from "@shared/schema";
 import {
-  ActiveCompanyPermissionContextError,
   getActiveCompanyPermissionContext,
   type ActiveCompanyPermissionContext,
 } from "../../../services/security/activeCompanyPermissionContext";
 import { logAudit } from "../../helpers/auditHelpers";
 import { logger } from "../../../lib/logger";
 import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { replyToPermissionContextError } from "../../../lib/permissionContextReply";
 
 const SUPERVISORS = new Set(["Admin", "Owner"]);
 
@@ -48,8 +48,7 @@ export class CorrectionError extends Error {
 export function fail(res: Response, error: unknown) {
   if (error instanceof CorrectionError)
     return res.status(error.status).json({ code: error.code, message: error.message });
-  if (error instanceof ActiveCompanyPermissionContextError)
-    return res.status(error.status).json({ code: error.code, message: error.message });
+  if (replyToPermissionContextError(res, error)) return;
   if (error instanceof ZodError)
     return res.status(400).json({
       code: "PRESSING_INVALID_CORRECTION",

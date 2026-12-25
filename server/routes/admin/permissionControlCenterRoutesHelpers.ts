@@ -2,12 +2,10 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Request, Response } from "express";
 import { ZodError } from "zod";
-import {
-  getActiveCompanyPermissionContext,
-  ActiveCompanyPermissionContextError,
-} from "../../services/security/activeCompanyPermissionContext";
+import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { V2PolicyError } from "../../services/security/accessControlV2Store";
 import { recordPermissionSignal } from "../../services/security/permissionMonitor";
+import { replyToPermissionContextError } from "../../lib/permissionContextReply";
 
 type CompanyAdmin = { companyId: number; userId: string };
 
@@ -34,10 +32,7 @@ function handleV2Error(error: unknown, res: Response, req?: Request): void {
     res.status(error.status).json({ code: error.code, message: error.message });
     return;
   }
-  if (error instanceof ActiveCompanyPermissionContextError) {
-    res.status(error.status).json({ code: error.code, message: error.message });
-    return;
-  }
+  if (replyToPermissionContextError(res, error)) return;
   if (error instanceof ZodError) {
     res.status(400).json({ code: "INVALID_POLICY_INPUT", message: "INVALID_POLICY_INPUT", issues: error.issues });
     return;
