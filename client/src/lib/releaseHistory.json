@@ -1,9 +1,19 @@
 [
   {
-    "version": "3.46.2",
+    "version": "3.46.3",
     "date": "2026-12-25",
     "changes": [
       "Maintenance: people and AI tools now see the project rules before they change code, and the quick checks run before code is uploaded. What you see does not change."
+    ]
+  },
+  {
+    "version": "3.46.2",
+    "date": "2026-12-25",
+    "changes": [
+      "A container with an item whose order lines net below zero can be offloaded, suspended, restored and undone.",
+      "Monthly stock reports count consumption as stock out however it was entered, and leave out draft notes and suspended offloads.",
+      "The stock merge history loads, repeated voucher requests are recognised after a minute, and a daybook edit that fails leaves no entry behind.",
+      "A duplicate shipping row, alias or profit split gets a clear message, and a draft stock line cannot be changed to another company's item."
     ]
   },
   {
