@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Ship, Building2, Package, Boxes, ChevronDown, Coins } from "lucide-react";
 import { EmptyState } from "@/components/ui/page-state";
 import { Badge } from "@/components/ui/badge";
@@ -29,6 +30,66 @@ interface OtwSummaryViewProps {
   toggleOtwGroup: (key: string) => void;
   fmtOtwKg: (n: number) => string;
   onViewContainer: (c: ContainerWithSupplier) => void;
+  columnControls: ReactNode;
+}
+
+function OtwGrandTotalBar({ otwGrandTotals, fmtOtwKg }: Pick<OtwSummaryViewProps, "otwGrandTotals" | "fmtOtwKg">) {
+  return (
+    <div
+      className="sticky bottom-0 z-20 overflow-hidden rounded-2xl border border-blue-500/20 bg-card/95 shadow-lg shadow-blue-950/5 backdrop-blur-xl dark:border-blue-300/15 dark:bg-slate-900/95"
+      data-testid="div-otw-grand-total"
+    >
+      <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 start-0 w-1 bg-blue-500 " />
+      <div className="grid gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,2fr)] sm:gap-0 sm:p-5">
+        <div className="flex items-center gap-3 sm:border-e sm:border-border/70 sm:pe-4">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-300">
+            <Package className="h-5 w-5" />
+          </span>
+          <div>
+            <p className="text-xs font-medium text-muted-foreground">Containers</p>
+            <p
+              className="font-mono text-2xl font-bold tabular-nums tracking-tight"
+              data-testid="text-otw-grand-containers"
+            >
+              {otwGrandTotals.containers}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3 sm:border-e sm:border-border/70 sm:px-5">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-violet-500/10 text-violet-600 dark:text-violet-300">
+            <Boxes className="h-5 w-5" />
+          </span>
+          <div>
+            <p className="text-xs font-medium text-muted-foreground">Total KG</p>
+            <p className="font-mono text-2xl font-bold tabular-nums tracking-tight" data-testid="text-otw-grand-kg">
+              {fmtOtwKg(otwGrandTotals.kg)}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3 sm:ps-5">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-success-soft text-success-soft-foreground">
+            <Coins className="h-5 w-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="mb-1 text-xs font-medium text-muted-foreground">Total Value by Currency</p>
+            <div className="flex flex-wrap gap-x-6 gap-y-2" data-testid="text-otw-grand-totals">
+              {Object.entries(otwGrandTotals.totalsByCurrency)
+                .filter(([, v]) => v > 0)
+                .sort(([a], [b]) => a.localeCompare(b))
+                .map(([ccy, amt]) => (
+                  <div key={ccy} className="flex flex-col">
+                    <span className="text-xs text-muted-foreground">{ccy}</span>
+                    <span className="whitespace-nowrap font-mono text-xl font-bold tabular-nums tracking-tight">
+                      {otwFmtCcy(otwCcySymbol(ccy), amt)}
+                    </span>
+                  </div>
+                ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export function OtwSummaryView({
@@ -39,6 +100,7 @@ export function OtwSummaryView({
   toggleOtwGroup,
   fmtOtwKg,
   onViewContainer,
+  columnControls,
 }: OtwSummaryViewProps) {
   return (
     <div className="space-y-5" data-testid="factory-containers-summary">
@@ -48,6 +110,7 @@ export function OtwSummaryView({
         <EmptyState icon={Ship} title="No containers currently on the way." />
       ) : (
         <>
+          {columnControls}
           <div className="space-y-3" aria-label="Container suppliers">
             {otwSupplierGroups.map((group, idx) => {
               const key = String(group.supplierId ?? "none");
@@ -153,63 +216,7 @@ export function OtwSummaryView({
             })}
           </div>
 
-          <div
-            className="sticky bottom-0 z-20 overflow-hidden rounded-2xl border border-blue-500/20 bg-card/95 shadow-lg shadow-blue-950/5 backdrop-blur-xl dark:border-blue-300/15 dark:bg-slate-900/95"
-            data-testid="div-otw-grand-total"
-          >
-            <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 start-0 w-1 bg-blue-500 " />
-            <div className="grid gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,2fr)] sm:gap-0 sm:p-5">
-              <div className="flex items-center gap-3 sm:border-e sm:border-border/70 sm:pe-4">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-300">
-                  <Package className="h-5 w-5" />
-                </span>
-                <div>
-                  <p className="text-xs font-medium text-muted-foreground">Containers</p>
-                  <p
-                    className="font-mono text-2xl font-bold tabular-nums tracking-tight"
-                    data-testid="text-otw-grand-containers"
-                  >
-                    {otwGrandTotals.containers}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3 sm:border-e sm:border-border/70 sm:px-5">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-violet-500/10 text-violet-600 dark:text-violet-300">
-                  <Boxes className="h-5 w-5" />
-                </span>
-                <div>
-                  <p className="text-xs font-medium text-muted-foreground">Total KG</p>
-                  <p
-                    className="font-mono text-2xl font-bold tabular-nums tracking-tight"
-                    data-testid="text-otw-grand-kg"
-                  >
-                    {fmtOtwKg(otwGrandTotals.kg)}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3 sm:ps-5">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-success-soft text-success-soft-foreground">
-                  <Coins className="h-5 w-5" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="mb-1 text-xs font-medium text-muted-foreground">Total Value by Currency</p>
-                  <div className="flex flex-wrap gap-x-6 gap-y-2" data-testid="text-otw-grand-totals">
-                    {Object.entries(otwGrandTotals.totalsByCurrency)
-                      .filter(([, v]) => v > 0)
-                      .sort(([a], [b]) => a.localeCompare(b))
-                      .map(([ccy, amt]) => (
-                        <div key={ccy} className="flex flex-col">
-                          <span className="text-xs text-muted-foreground">{ccy}</span>
-                          <span className="whitespace-nowrap font-mono text-xl font-bold tabular-nums tracking-tight">
-                            {otwFmtCcy(otwCcySymbol(ccy), amt)}
-                          </span>
-                        </div>
-                      ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          <OtwGrandTotalBar otwGrandTotals={otwGrandTotals} fmtOtwKg={fmtOtwKg} />
         </>
       )}
     </div>
