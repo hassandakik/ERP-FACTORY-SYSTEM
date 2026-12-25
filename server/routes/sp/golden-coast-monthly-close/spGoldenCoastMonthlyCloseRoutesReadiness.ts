@@ -5,8 +5,8 @@ import Decimal from "decimal.js";
 import { accountingPostingRequests, spProfitSplits, vouchers } from "@shared/schema";
 import { getLatestSpProfitCorrection, isDeveloperForProfitCorrection } from "../shared/spProfitManualCorrections";
 import { db } from "../../../db";
-import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import { sendHttpError } from "../../../lib/httpHandlers";
+import { knownError, knownErrorReply } from "../../../lib/knownErrorReply";
 import { logger } from "../../../lib/logger";
 import { resultRows } from "../../../lib/queryResult";
 import { PostingValidationError } from "../../../services/accounting/centralPostingEngine";
@@ -116,23 +116,11 @@ export async function findReplay(tx: DatabaseTransaction, companyId: number, per
   return { split, voucher, sourceId: String(marker.sourceId ?? "") };
 }
 
-export function respondKnownError(res: Response, error: unknown): boolean {
-  if (error instanceof Phase11RouteError) {
-    res.status(error.status).json({ code: error.code, message: error.message });
-    return true;
-  }
-  if (error instanceof GoldenCoastPhase11CloseError) {
-    res
-      .status(error.code === "GC_PHASE11_NOTHING_TO_CLOSE" ? 409 : 400)
-      .json({ code: error.code, message: error.message });
-    return true;
-  }
-  if (error instanceof PostingValidationError) {
-    res.status(400).json({ code: error.code, message: releaseDebtEnglish(error.message) });
-    return true;
-  }
-  return false;
-}
+export const respondKnownError = knownErrorReply([
+  knownError(Phase11RouteError),
+  knownError(GoldenCoastPhase11CloseError, { conflicts: ["GC_PHASE11_NOTHING_TO_CLOSE"] }),
+  knownError(PostingValidationError, { status: 400 }),
+]);
 
 export async function readiness(req: Request, res: Response): Promise<void> {
   try {

@@ -4,7 +4,6 @@ import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { accountingPostingRequests, companies, locations, voucherEntries, vouchers } from "@shared/schema";
 import { db } from "../../../db";
-import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { resultRows } from "../../../lib/queryResult";
@@ -22,8 +21,7 @@ import {
   planGoldenCoastPhase6SpecialLocationDeduction,
 } from "../../../services/accounting/golden-coast/goldenCoastSpecialLocationDeduction";
 import { resolveGoldenCoastAutomaticHadiPair } from "./goldenCoastAutoHadi";
-import { isGoldenCoastCompany } from "../golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";
-import { requireSpCompany } from "../spHelpers";
+import { requireGoldenCoastCompany } from "../requireGoldenCoastCompany";
 import {
   GoldenCoastPhase6RouteError,
   countGoldenCoastFifoLots,
@@ -214,15 +212,8 @@ export async function findReplayedSale(input: {
 
 export async function handleReadiness(req: Request, res: Response): Promise<void> {
   try {
-    const companyId = await requireSpCompany(req, res);
+    const companyId = await requireGoldenCoastCompany(db, req, res, "GC_PHASE6_NOT_CONFIGURED");
     if (!companyId) return;
-    if (!(await isGoldenCoastCompany(db, companyId))) {
-      res.status(409).json({
-        code: "GC_PHASE6_NOT_CONFIGURED",
-        message: releaseDebtEnglish("Golden Coast account setup is not configured."),
-      });
-      return;
-    }
 
     const blockers: string[] = [];
     // Keep the legacy FIFO diagnostic in the response for setup screens and

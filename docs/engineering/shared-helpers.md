@@ -18,7 +18,7 @@ git fetch origin main && npm run audit:shared-helpers
 | `business-date-server` | Today's date on the server | `getClientDate(req)` for a date a person saves or views, `getCompanyBusinessDate(timezone)` for one the company shares, `utcToday()` for file names, job keys and "as of" defaults, in `server/lib/dateUtils.ts` | The same UTC expression |
 | `money-helper` | Parse, add or round money on the server | `toMoney`, `sumMoney`, `roundCents`, `moneyString` in `server/lib/money.ts` | A local `money()`, `round2()` or `toCents()` |
 | `error-reply` | Answer a failed request | `sendHttpError(res, error)` in `server/lib/httpHandlers.ts` | `res.status(500).json(...)` |
-| `error-responder` | Refuse with a status and message | Throw `HttpError` (`server/lib/httpError.ts`), then `sendHttpError` | A local `sendError()` or `errorResponse()` |
+| `error-responder` | Refuse with a status and message | Throw `HttpError` (`server/lib/httpError.ts`), then `sendHttpError`; when replies carry a code, `knownErrorReply([...])` in `server/lib/knownErrorReply.ts` | A local `sendError()` or `errorResponse()` |
 | `no-company-reply` | Refuse a request when no company is selected | `sendNoCompanySelected(res)` in `server/lib/noCompanySelected.ts` | `res.status(400).json({ message: "No company selected" })` |
 | `sha256` | Fingerprint text or a file | `sha256Hex(value)` in `server/lib/sha256.ts` | `createHash("sha256").update(value).digest("hex")` |
 | `route-id` | Read an id from a URL or query | `parseId` in `server/lib/parseId.ts` (`parseStrictId` when "01" must be refused), or `validateRequest` | A local `positiveId()` |
