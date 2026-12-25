@@ -36,6 +36,13 @@ export async function topUpMixBatchStep1(req: Request, res: Response) {
     return { done: true as const, value: res.status(400).json({ message: "At least one source is required" }) };
   }
 
+  if (batchSources.some((source: { sourceBatchId?: unknown }) => Number(source.sourceBatchId) === id)) {
+    return {
+      done: true as const,
+      value: res.status(400).json({ message: "A mix batch cannot be topped up from itself" }),
+    };
+  }
+
   // Source weights are read the way parseFloat reads them; one that does not
   // parse would otherwise reach usedKg as NaN.
   const allSources: Array<{ weightKg?: unknown }> = [...supplierSources, ...sources, ...batchSources];

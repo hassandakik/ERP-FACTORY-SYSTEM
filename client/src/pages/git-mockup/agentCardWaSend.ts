@@ -109,12 +109,11 @@ export async function sendAgentCardToWhatsApp(params: SendAgentDutyWaParams): Pr
       hasBalance,
       activePreviewRows,
       cbAllOpenPartial,
-      cbRemainder,
       openAndPartial,
     } = waContext;
 
     const waRows = buildAgentCardWaRows(
-      { openAndPartial, ledgerBalance, hasBalance, activePreviewRows, cbAllOpenPartial, cbRemainder },
+      { openAndPartial, ledgerBalance, hasBalance, activePreviewRows, cbAllOpenPartial },
       adjustments,
       dbPrepaidIds,
       agent

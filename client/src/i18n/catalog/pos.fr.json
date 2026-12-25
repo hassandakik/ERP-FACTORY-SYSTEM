@@ -299,6 +299,7 @@
   "pos.usePosPriceListDerived.updateFailed": "Échec de la mise à jour",
   "pos.usePosPriceListEditing.couldNotReadFile": "Impossible de lire le fichier",
   "pos.usePosPriceListEditing.enterAValidNumber": "Saisissez un(e) number. valide",
+  "pos.usePosPriceListEditing.unreadablePrice": "Ligne {row}, {column} : « {value} » n'est pas un prix. Corrigez-le et importez à nouveau le fichier. Rien n'a été modifié.",
   "pos.usePosPriceListModel.exportFailed": "Échec de l’exportation",
   "pos.usePrintPosReceipt.allowPopUpsToOpenThe": "Autorisez les fenêtres contextuelles pour ouvrir le reçu PDF.",
   "pos.useRetailPOSSaleMutations.approvedByCompletingSale": "Approuvé par {managerName}. Finalisation de la vente…",

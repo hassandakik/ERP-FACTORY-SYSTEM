@@ -138,6 +138,17 @@ describe("Adjusting a transfer order", () => {
     expect(page.writes()).toEqual([]);
   });
 
+  it("only adds a new item, never takes one off", async () => {
+    const page = await openAdjust();
+    await screen.findByTestId("row-item-1");
+    await addExtra(page, "oil");
+    const oil = await screen.findByRole("textbox", { name: "Quantity for Cooking Oil" });
+    await page.user.type(oil, "-3");
+    expect(oil).toHaveValue("3");
+    await page.user.clear(oil);
+    expect(screen.getByTestId("button-save-revision")).toBeDisabled();
+  });
+
   it("reports a refused revision and stays on the order", async () => {
     const page = await openAdjust({
       api: (api) =>

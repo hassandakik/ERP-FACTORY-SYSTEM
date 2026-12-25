@@ -36,6 +36,19 @@ export function numberValue(value: string, fallback: number): number {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
+/** The suggested lines, worked out for one destination. */
+function usePreviewState() {
+  const [preview, setPreview] = useState<SmartPreviewResponse | null>(null);
+  const [lines, setLines] = useState<SmartPreviewLine[]>([]);
+  const [expandedLineIds, setExpandedLineIds] = useState<Set<string>>(new Set());
+  const clearPreview = () => {
+    setPreview(null);
+    setLines([]);
+    setExpandedLineIds(new Set());
+  };
+  return { preview, setPreview, lines, setLines, expandedLineIds, setExpandedLineIds, clearPreview };
+}
+
 export function useSmartTransferGeneratorFormState(open: SmartTransferGeneratorDialogProps["open"]) {
   const { toast } = useToast();
   const [destinationLocationId, setDestinationLocationId] = useState<number | null>(null);
@@ -45,9 +58,8 @@ export function useSmartTransferGeneratorFormState(open: SmartTransferGeneratorD
   const [targetCoverageDays, setTargetCoverageDays] = useState("21");
   const [stockGroupIds, setStockGroupIds] = useState<number[]>([]);
   const [categoryIds, setCategoryIds] = useState<number[]>([]);
-  const [preview, setPreview] = useState<SmartPreviewResponse | null>(null);
-  const [lines, setLines] = useState<SmartPreviewLine[]>([]);
-  const [expandedLineIds, setExpandedLineIds] = useState<Set<string>>(new Set());
+  const previewState = usePreviewState();
+  const { setPreview, setLines, setExpandedLineIds } = previewState;
   const [manualItemId, setManualItemId] = useState<number | null>(null);
   const [manualSourceId, setManualSourceId] = useState<number | null>(null);
   const [manualQuantity, setManualQuantity] = useState("1");
@@ -207,11 +219,7 @@ export function useSmartTransferGeneratorFormState(open: SmartTransferGeneratorD
     setStockGroupIds,
     categoryIds,
     setCategoryIds,
-    preview,
-    lines,
-    setLines,
-    expandedLineIds,
-    setExpandedLineIds,
+    ...previewState,
     manualItemId,
     setManualItemId,
     manualSourceId,
