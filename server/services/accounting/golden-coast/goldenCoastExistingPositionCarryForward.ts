@@ -2,6 +2,7 @@ import { moneyString } from "../../../lib/money";
 import Decimal from "decimal.js";
 import { GOLDEN_COAST_CUTOVER_DATE, GOLDEN_COAST_CUTOVER_FIFO_SOURCE } from "./goldenCoastCutoverFifo";
 import { goldenCoastExistingPositionCarryForwardVoucherNumber } from "./goldenCoastCutoverMarkers";
+import { positiveNumberIdCheck } from "../../../lib/requiredValue";
 
 export interface ExistingPositionInventoryRow {
   inventoryId: number;
@@ -67,12 +68,7 @@ export class GoldenCoastExistingPositionCarryForwardError extends Error {
   }
 }
 
-function positiveId(value: number, label: string): number {
-  if (!Number.isInteger(value) || value <= 0) {
-    throw new GoldenCoastExistingPositionCarryForwardError(`${label} must be a positive integer`);
-  }
-  return value;
-}
+const positiveId = positiveNumberIdCheck((message) => new GoldenCoastExistingPositionCarryForwardError(message));
 
 function decimal(value: string | number, label: string): Decimal {
   try {

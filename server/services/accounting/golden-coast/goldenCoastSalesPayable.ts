@@ -3,6 +3,7 @@ import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import type { CentralPostingRequest, PostingActor } from "../centralPostingEngine";
 import { buildGenericVoucherPostingRequest } from "../genericVoucherPosting";
 import { sha256Hex } from "../../../lib/sha256";
+import { limitedTextCheck, positiveIdCheck } from "../../../lib/requiredValue";
 
 /**
  * Phase 15 makes GC Sales Cash one canonical credit-normal liability.
@@ -45,22 +46,9 @@ export interface GoldenCoastPhase15SalesPayableInput {
   gcSalesCashAccountId: number;
 }
 
-function positiveId(value: unknown, field: string): number {
-  const id = Number(value);
-  if (!Number.isInteger(id) || id <= 0) {
-    throw new GoldenCoastPhase15SalesPayableError(`${field} must be a positive integer`);
-  }
-  return id;
-}
+const positiveId = positiveIdCheck((message) => new GoldenCoastPhase15SalesPayableError(message));
 
-function requiredText(value: unknown, field: string, maxLength: number): string {
-  const text = typeof value === "string" ? value.trim() : "";
-  if (!text) throw new GoldenCoastPhase15SalesPayableError(`${field} is required`);
-  if (text.length > maxLength) {
-    throw new GoldenCoastPhase15SalesPayableError(`${field} must be at most ${maxLength} characters`);
-  }
-  return text;
-}
+const requiredText = limitedTextCheck((message) => new GoldenCoastPhase15SalesPayableError(message));
 
 function positiveMoney(value: unknown): string {
   let amount: Decimal;

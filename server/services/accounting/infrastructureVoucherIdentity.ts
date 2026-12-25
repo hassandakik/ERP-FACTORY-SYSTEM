@@ -5,6 +5,7 @@ import { assertTransactionCompanyScope } from "../security/transactionCompanySco
 import { PostingValidationError, type PostingSourceIdentity } from "./centralPostingEngine";
 import { currentAuditActor } from "../audit/auditActorContext";
 import { sha256Hex } from "../../lib/sha256";
+import { requiredTextCheck } from "../../lib/requiredValue";
 
 type VoucherInsert = typeof vouchers.$inferInsert;
 type VoucherRow = typeof vouchers.$inferSelect;
@@ -13,13 +14,7 @@ interface DatabaseLike {
   transaction: <T>(callback: (tx: DbTransaction) => Promise<T>) => Promise<T>;
 }
 
-function requiredText(value: unknown, field: string): string {
-  const normalized = String(value ?? "").trim();
-  if (!normalized) {
-    throw new PostingValidationError("POSTING_SOURCE_REQUIRED", `${field} is required`);
-  }
-  return normalized;
-}
+const requiredText = requiredTextCheck((message) => new PostingValidationError("POSTING_SOURCE_REQUIRED", message));
 
 export function assertPostingSourceIdentity(source: PostingSourceIdentity): PostingSourceIdentity {
   return {

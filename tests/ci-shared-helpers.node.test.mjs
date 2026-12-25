@@ -32,6 +32,10 @@ const EXAMPLES = {
   ],
   sha256: ['const hash = createHash("sha256").update(text, "utf8").digest("hex");', "const hash = sha256Hex(text);"],
   "route-id": ["function positiveId(value: unknown): number | null {", "const id = positiveId(req.params.id);"],
+  "required-value": [
+    "function positiveId(value: unknown, field: string): number {",
+    "const positiveId = positiveIdCheck((message) => new SaleError(message));",
+  ],
   "list-pagination": ["function parsePagination(req: Request): {", "const page = parseListPagination(req.query);"],
   "escape-html": ["const escapeHtml = (value: string) => value;", 'import { escapeHtml } from "@shared/escapeHtml";'],
   "is-record": ["function isRecord(value: unknown): value is Row {", "if (isRecord(value)) return;"],

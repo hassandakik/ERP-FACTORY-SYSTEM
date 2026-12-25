@@ -9,6 +9,7 @@ import {
   type SaleAuditSnapshot,
   type VoucherAuditSnapshot,
 } from "../accounting-audit/accountingAudit";
+import { requiredTextCheck } from "../../../lib/requiredValue";
 
 export type DrizzleTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -47,13 +48,9 @@ export function asPositiveInteger(value: unknown, field: string): number {
   return parsed;
 }
 
-export function asDecimal(value: unknown, field: string): string {
-  const normalized = String(value ?? "").trim();
-  if (!normalized) {
-    throw new Phase3AccountingAuditError("PHASE3_DATABASE_ROW_INVALID", `${field} is required`);
-  }
-  return normalized;
-}
+export const asDecimal = requiredTextCheck(
+  (message) => new Phase3AccountingAuditError("PHASE3_DATABASE_ROW_INVALID", message)
+);
 
 export async function loadDatabasePhase3AccountingAuditRows(input: { tx: DrizzleTransaction; companyId: number }) {
   const { tx, companyId } = input;
