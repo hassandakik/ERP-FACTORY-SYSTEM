@@ -10,10 +10,7 @@ import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { requirePageAccess, requirePermission } from "../../lib/permissionMiddleware";
-import {
-  ActiveCompanyPermissionContextError,
-  getActiveCompanyPermissionContext,
-} from "../../services/security/activeCompanyPermissionContext";
+import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import {
   resolveStockInSalesLocationIds,
   StockInSalesLocationAccessError,
@@ -22,6 +19,7 @@ import { sumMoney } from "../../lib/money";
 import { computeLocationMonthOpeningBalance } from "./computeLocationMonthOpeningBalance";
 import { collectLocationMonthVoucherRows } from "./collectLocationMonthVoucherRows";
 import { collectLocationMonthOffloadRows } from "./collectLocationMonthOffloadRows";
+import { replyToPermissionContextError } from "../../lib/permissionContextReply";
 
 export function registerLocationMonthlyVoucherRoutes(app: Express) {
   app.get(
@@ -69,8 +67,7 @@ export function registerLocationMonthlyVoucherRoutes(app: Express) {
           data: minimizeLocationMonthVoucherBody(body),
         });
       } catch (error: unknown) {
-        if (error instanceof ActiveCompanyPermissionContextError)
-          return res.status(error.status).json({ message: error.message, code: error.code });
+        if (replyToPermissionContextError(res, error)) return;
         if (error instanceof StockInSalesLocationAccessError)
           return res.status(error.statusCode).json({ message: error.message });
         logger.error("Offline location stock movements error:", { error });

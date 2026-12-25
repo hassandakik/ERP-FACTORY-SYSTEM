@@ -146,14 +146,14 @@ it("a cashier may correct a sale only with a live role, at an assigned shop, ins
             });
           })
         )?.body.code;
-      const role = (viewOnly: boolean, days: number | null) =>
+      const role = (viewOnly: boolean, days: number) =>
         w.q(
           `UPDATE user_company_roles SET pos_view_only = $3, daybook_edit_days = $4,
                   assigned_location_id = CASE WHEN $3 THEN assigned_location_id END
             WHERE company_id = $1 AND user_id = $2`,
           [w.companyId, user, viewOnly, days]
         );
-      await role(true, null);
+      await role(true, 5);
       expect(await check()).toBe("POS_SALE_EDIT_ROLE_REVOKED");
       await role(false, 5);
       await w.q("DELETE FROM user_locations WHERE company_id = $1 AND user_id = $2", [w.companyId, user]);

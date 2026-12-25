@@ -3,10 +3,7 @@ import type { Express, Request, Response } from "express";
 import { requireAuth, requireNonPOS } from "../auth";
 import { writeWorkbookToResponse } from "../excelHelper";
 import { validateRequest, type RequestSchemas } from "../lib/validateRequest";
-import {
-  ActiveCompanyPermissionContextError,
-  getActiveCompanyPermissionContext,
-} from "../services/security/activeCompanyPermissionContext";
+import { getActiveCompanyPermissionContext } from "../services/security/activeCompanyPermissionContext";
 import {
   readSackProfitability,
   SackProfitEvidenceError,
@@ -14,6 +11,7 @@ import {
 } from "../services/retail/read-sack-profitability/readSackProfitability";
 import { buildRetailSackProfitabilityWorkbook } from "../services/retail/retailSackProfitabilityWorkbook";
 import { requireRetailCompany } from "./retailCompanyGuard";
+import { replyToPermissionContextError } from "../lib/permissionContextReply";
 
 const input = { query: sackProfitabilityQuerySchema } satisfies RequestSchemas;
 const filterLabels: Record<string, string> = {
@@ -68,10 +66,7 @@ function sendFailure(res: Response, error: unknown) {
     });
     return;
   }
-  if (error instanceof ActiveCompanyPermissionContextError) {
-    res.status(error.status).json({ code: error.code, message: error.message });
-    return;
-  }
+  if (replyToPermissionContextError(res, error)) return;
   res.status(500).json({ message: "Unable to prepare the sack profitability report." });
 }
 

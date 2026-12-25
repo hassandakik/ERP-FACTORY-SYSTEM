@@ -5,10 +5,7 @@ import { saveSackInvoiceBatch } from "../services/retail/saveSackInvoiceBatch";
 import { requireAuth, requireNonPOS } from "../auth";
 import { SackCompanyAccessError } from "../services/retail/sackCompanyPermissions";
 import { hasCompanyFeaturePermissions } from "../lib/permissionMiddleware";
-import {
-  ActiveCompanyPermissionContextError,
-  getActiveCompanyPermissionContext,
-} from "../services/security/activeCompanyPermissionContext";
+import { getActiveCompanyPermissionContext } from "../services/security/activeCompanyPermissionContext";
 import { requireRetailCompany } from "./retailCompanyGuard";
 import { validateRequest } from "../lib/validateRequest";
 import { getErrorMessage } from "../lib/httpHandlers";
@@ -30,6 +27,7 @@ import { sackSubmissionEnabled } from "../services/retail/planSackSubmission";
 import { sackReversalEnabled } from "../services/retail/reverse-external-pending-sack/reverseExternalPendingSack";
 import { defined } from "@shared/defined";
 import { factoryLinkInput, createInput, discardInput } from "./retailSackIntakeRouteSchemas";
+import { replyToPermissionContextError } from "../lib/permissionContextReply";
 
 async function intakeCompany(req: Request, res: Response) {
   const companyId = await requireRetailCompany(req, res);
@@ -46,9 +44,7 @@ async function intakeCompany(req: Request, res: Response) {
   return companyId;
 }
 function errorResponse(res: Response, error: unknown) {
-  if (error instanceof ActiveCompanyPermissionContextError) {
-    return res.status(error.status).json({ code: error.code, message: error.message });
-  }
+  if (replyToPermissionContextError(res, error)) return;
   if (error instanceof SackCompanyAccessError) return res.status(403).json({ message: error.message });
   const message = getErrorMessage(error);
   return res.status(/already|changed|conflict/i.test(message) ? 409 : 400).json({ message });

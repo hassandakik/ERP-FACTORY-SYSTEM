@@ -129,6 +129,7 @@ vi.mock("../server/inventoryHelper", () => ({ adjustInventory: harness.adjustInv
 vi.mock("../server/helpers/sendTransferWhatsApp", () => ({ sendTransferWhatsApp: harness.sendTransferWhatsApp }));
 vi.mock("../server/services/security/activeCompanyPermissionContext", () => ({
   getActiveCompanyPermissionContext: harness.getActiveCompanyPermissionContext,
+  ActiveCompanyPermissionContextError: class extends Error {},
 }));
 vi.mock("@shared/schema", () => harness.tables);
 // The canonical journal has its own database-backed coverage in

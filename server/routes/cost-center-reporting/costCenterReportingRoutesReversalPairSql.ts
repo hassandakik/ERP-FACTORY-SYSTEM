@@ -4,15 +4,13 @@ import type { Request, Response } from "express";
 import type { PoolClient } from "pg";
 import { pool } from "../../db";
 import { logger } from "../../lib/logger";
-import {
-  ActiveCompanyPermissionContextError,
-  getActiveCompanyPermissionContext,
-} from "../../services/security/activeCompanyPermissionContext";
+import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { COST_CENTER_ERP_PAGE_KEY } from "../../middleware/costCenterErpPageAccess";
 import { toMoney } from "../../lib/money";
 import { assertSqlAlias } from "../../lib/sqlTextGuards";
 import { PRIVILEGED_ROLES } from "../../lib/privilegedRoles";
+import { replyToPermissionContextError } from "../../lib/permissionContextReply";
 const READ = new Set(["Developer", "Owner", "Admin", "Manager"]);
 
 const WRITE = new Set<string>(PRIVILEGED_ROLES);
@@ -138,8 +136,7 @@ export async function resolveScope(
 
 export function fail(res: Response, e: unknown) {
   if (e instanceof ReportError) return res.status(e.status).json({ message: e.message });
-  if (e instanceof ActiveCompanyPermissionContextError)
-    return res.status(e.status).json({ message: e.message, code: e.code });
+  if (replyToPermissionContextError(res, e)) return;
   if (e && typeof e === "object" && String((e as { code?: string }).code) === "23514")
     return res.status(409).json({ message: "Invalid budget amount or period" });
   if (e && typeof e === "object" && String((e as { code?: string }).code) === "42P01")

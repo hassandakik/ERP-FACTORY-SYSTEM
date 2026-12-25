@@ -11,11 +11,9 @@ import { effectiveErpPageKeys } from "../services/security/erpViewerPagePolicy";
 import { getApplicableUserFeatureOverrides } from "../services/security/userFeatureOverrideReader";
 import { applyUserOverridesToErpPageKeys } from "@shared/userAccessOverrides";
 import { FEATURE_KEYS } from "@shared/schema";
-import {
-  ActiveCompanyPermissionContextError,
-  getActiveCompanyPermissionContext,
-} from "../services/security/activeCompanyPermissionContext";
+import { getActiveCompanyPermissionContext } from "../services/security/activeCompanyPermissionContext";
 import { logger } from "../lib/logger";
+import { replyToPermissionContextError } from "../lib/permissionContextReply";
 
 /** ERP page grant that owns Cost Centers (see ERP_COMPOSITE_ROUTE_FEATURES). */
 export const COST_CENTER_ERP_PAGE_KEY = "accounts";
@@ -44,10 +42,7 @@ export async function enforceCostCenterErpPageAccess(req: Request, res: Response
     }
     next();
   } catch (error) {
-    if (error instanceof ActiveCompanyPermissionContextError) {
-      res.status(error.status).json({ message: error.message, code: error.code });
-      return;
-    }
+    if (replyToPermissionContextError(res, error)) return;
     logger.error("Cost Center ERP permission check failed", {
       module: "cost-centers",
       action: "page-access",

@@ -1,14 +1,12 @@
 // Extracted from ./immutableStockTransferRevisionRoutes.ts
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import {
-  getActiveCompanyPermissionContext,
-  ActiveCompanyPermissionContextError,
-} from "../../services/security/activeCompanyPermissionContext";
+import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { getPosDaybookLocations } from "../../services/pos/posDaybookTransferAccess";
 import { canReadCompleteRevision } from "../../services/security/filterReportReadPolicy";
 import type { Request, Response } from "express";
 import { listImmutableStockTransferRevisions } from "../../services/immutable-stock-transfer-revision-lifecycle/immutableStockTransferRevisionLifecycle";
 import { sendError } from "./immutableStockTransferRevisionRoutesHelpers";
+import { replyToPermissionContextError } from "../../lib/permissionContextReply";
 
 /**
  * Register before the legacy revision handlers. These routes own the immutable
@@ -39,8 +37,7 @@ export async function sendAuthorizedRevisionHistory(
       return res.status(403).json({ message: "Complete revision history is outside your assigned location scope" });
     return res.json(revisions);
   } catch (error) {
-    if (error instanceof ActiveCompanyPermissionContextError)
-      return res.status(error.status).json({ message: error.message, code: error.code });
+    if (replyToPermissionContextError(res, error)) return;
     return sendError(res, error, "Read");
   }
 }

@@ -12,14 +12,12 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
 import { factoryPressingMachines, factoryPressingAssignments, factoryPressingSessions, users } from "@shared/schema";
-import {
-  ActiveCompanyPermissionContextError,
-  getActiveCompanyPermissionContext,
-} from "../../services/security/activeCompanyPermissionContext";
+import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { logAudit } from "../helpers/auditHelpers";
 import { logger } from "../../lib/logger";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
+import { replyToPermissionContextError } from "../../lib/permissionContextReply";
 
 // client/src/pages/factory/bale-stock-entry/PressingMachineManagement.tsx posts {}.
 const activateInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
@@ -35,8 +33,7 @@ class AccessError extends Error {
 }
 function sendError(res: Response, error: unknown) {
   if (error instanceof AccessError) return res.status(error.status).json({ code: error.code, message: error.message });
-  if (error instanceof ActiveCompanyPermissionContextError)
-    return res.status(error.status).json({ code: error.code, message: error.message });
+  if (replyToPermissionContextError(res, error)) return;
   logger.error("Pressing access initialization failed", { error });
   return res.status(500).json({
     code: "PRESSING_ACCESS_FAILED",
