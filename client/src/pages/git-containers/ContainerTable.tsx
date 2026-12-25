@@ -1,3 +1,4 @@
+import { formatTrackingDay } from "@/lib/format/dates";
 import {
   renderBillOfLading,
   renderAgent,
@@ -17,7 +18,7 @@ import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import React from "react";
 
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
-import { fmtDate, canEditTrackedContainer } from "./gitContainerTypes";
+import { canEditTrackedContainer } from "./gitContainerTypes";
 import { InlineDateCell } from "./InlineCells";
 
 import { useBoundedTableRows } from "@/hooks/useBoundedTableRows";
@@ -146,7 +147,7 @@ export function ContainerTable({
                             {canEditRow ? (
                               <InlineDateCell id={c.id} field="docsSentDate" value={c.docsSentDate} />
                             ) : (
-                              fmtDate(c.docsSentDate)
+                              formatTrackingDay(c.docsSentDate)
                             )}
                           </TableCell>
                         )}
@@ -196,7 +197,7 @@ function BorderDateCell({
       {canEdit ? (
         <InlineDateCell id={container.id} field="borderDate" value={container.borderDate} />
       ) : (
-        fmtDate(container.borderDate)
+        formatTrackingDay(container.borderDate)
       )}
     </TableCell>
   );

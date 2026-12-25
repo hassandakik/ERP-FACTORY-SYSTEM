@@ -217,11 +217,12 @@ describe("Production comparison helpers", () => {
 
 describe("Shipping container helpers", () => {
   it("formats dates and status labels", async () => {
-    const { fmtDate, statusLabel, shippingStatusKind } =
+    const { statusLabel, shippingStatusKind } =
       await import("../../client/src/pages/factory/factoryshippingcontainers/utils");
-    expect(fmtDate("2026-12-03T10:00:00Z")).toBe("03/12/26");
-    expect(fmtDate("")).toBe("—");
-    expect(fmtDate("2026/12/03")).toBe("—");
+    const { formatTrackingDay } = await import("../../client/src/lib/format/dates");
+    expect(formatTrackingDay("2026-12-03T10:00:00Z")).toBe("03/12/26");
+    expect(formatTrackingDay("")).toBe("—");
+    expect(formatTrackingDay("2026/12/03")).toBe("—");
     expect(statusLabel("PENDING_VERIFICATION")).toBe("Verified");
     expect(statusLabel("IN_TRANSIT")).toBe("in transit");
     expect(shippingStatusKind("PENDING_VERIFICATION")).toBe("VERIFIED");

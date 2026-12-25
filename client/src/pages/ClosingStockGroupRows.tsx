@@ -1,6 +1,6 @@
 // Extracted from ./ClosingStockSummary.tsx
 import { Package, ChevronRight } from "lucide-react";
-import { formatErpFixedQuantity } from "@/erp-core";
+import { formatStockBalance } from "@/lib/format/numbers";
 import { EmptyState, LoadingRows } from "@/components/ui/display-state";
 import { ErrorState } from "@/components/ui/page-state";
 import { financialNumberClassName } from "@/components/ui/page-shell";
@@ -16,11 +16,6 @@ export interface StockGroupSummary {
     value: number;
   };
   itemCount: number;
-}
-
-function formatQty(value: number): string {
-  if (value === 0) return "";
-  return `${formatErpFixedQuantity(value)} BL`;
 }
 
 export function ClosingStockGroupRows({
@@ -61,7 +56,9 @@ export function ClosingStockGroupRows({
               <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground rtl:-scale-x-100" />
               <span className="truncate">{group.name}</span>
             </span>
-            <span className={cn(financialNumberClassName, "text-sm")}>{formatQty(group.closing.quantity)}</span>
+            <span className={cn(financialNumberClassName, "text-sm")}>
+              {formatStockBalance(group.closing.quantity)}
+            </span>
             <span className={cn(financialNumberClassName, "hidden text-sm sm:block")}>
               {group.closing.rate > 0 ? formatAmount(group.closing.rate) : ""}
             </span>

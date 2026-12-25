@@ -22,7 +22,8 @@ import { Input } from "@/components/ui/input";
 import { format } from "date-fns";
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { type PeriodFilterValue, getDefaultPeriodValue } from "@/components/ui/period-filter";
-import { ErpPage, formatErpFixedQuantity } from "@/erp-core";
+import { ErpPage } from "@/erp-core";
+import { formatFixed } from "@/lib/format/numbers";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { erpCompanyDataKey, erpRequestUrl, invalidateErpDataFamilies } from "@/erp-core/erpData";
 import { PageActions, financialNumberClassName } from "@/components/ui/page-shell";
@@ -216,7 +217,7 @@ export default function ClosingStockSummary() {
           <div className="border-t-2 border-primary bg-muted/50">
             <div className="grid grid-cols-2 p-2 font-bold sm:grid-cols-4 phone-land:grid-cols-2 sm:p-3">
               <div className="text-xs sm:text-sm">{t("stock.closing.grandTotal")}</div>
-              <div className={financialNumberClassName}>{formatErpFixedQuantity(data.grandTotal.quantity)} BL</div>
+              <div className={financialNumberClassName}>{formatFixed(data.grandTotal.quantity)} BL</div>
               <div className={cn(financialNumberClassName, "hidden sm:block phone-land:hidden")}>
                 {formatAmount(data.grandTotal.rate)}
               </div>

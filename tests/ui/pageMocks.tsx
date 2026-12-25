@@ -110,6 +110,7 @@ export const currencyMock = {
 };
 
 export const dateFormatMock = {
+  useOptionalDateFormat: () => ({ dateFormat: "MM/DD/YYYY" }),
   useDateFormat: () => ({
     dateFormat: "MM/DD/YYYY",
     setDateFormat: vi.fn(),

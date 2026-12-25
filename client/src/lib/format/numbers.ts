@@ -92,6 +92,11 @@ export function formatQuantity(value: number | string | null | undefined, maxDec
   return formatNumber(numeric, digits);
 }
 
+/** A stock balance with its unit, blank at zero: `formatStockBalance(1250.5)` → "1,250.50 BL". */
+export function formatStockBalance(value: number, unit = "BL"): string {
+  return value === 0 ? "" : `${formatFixed(value)} ${unit}`;
+}
+
 /** A weight with its unit: `formatKg(12.34, 1)` → "12.3 kg"; blank or zero → "0 kg". */
 export function formatKg(value: number | string | null | undefined, maxDecimals = 1, minDecimals = 0): string {
   return `${formatQuantity(value, maxDecimals, minDecimals)} kg`;

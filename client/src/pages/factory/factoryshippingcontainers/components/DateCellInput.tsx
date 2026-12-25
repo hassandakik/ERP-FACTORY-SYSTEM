@@ -3,9 +3,9 @@
  *
  * Extracted from FactoryShippingContainers.tsx during the Phase 4 god-file split.
  */
+import { formatTrackingDay } from "@/lib/format/dates";
 import { useState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
-import { fmtDate } from "../utils";
 
 export function DateCellInput({
   value,
@@ -26,7 +26,7 @@ export function DateCellInput({
   }, [value, editing]);
 
   if (!editing) {
-    const display = fmtDate(value);
+    const display = formatTrackingDay(value);
     return (
       <button
         type="button"

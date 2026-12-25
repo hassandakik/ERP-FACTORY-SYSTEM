@@ -26,6 +26,7 @@ export {
   formatNumber,
   formatPercent,
   formatQuantity,
+  formatStockBalance,
   type NumberFormatOptions,
 } from "./numbers";
 export { formatMoney, type MoneyFormatOptions } from "./money";
@@ -36,6 +37,7 @@ export {
   formatDateTime,
   formatShortDate,
   formatTime,
+  formatTrackingDay,
   formatZonedClock,
   parseDateValue,
   toIsoLocalDate,
