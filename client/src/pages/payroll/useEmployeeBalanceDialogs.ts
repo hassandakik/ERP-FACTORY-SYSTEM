@@ -11,6 +11,7 @@ import type { PayrollActionEnv } from "./payrollContracts";
 import type { PayrollDirectory } from "./usePayrollData";
 import { type DepositFormData, depositSchema, type WithdrawalFormData, withdrawalSchema } from "./payrollSchemas";
 import type { WithdrawalDialogProps } from "./WithdrawalDialog";
+import { payrollText as t } from "@/i18n/catalog/payroll";
 
 export interface EmployeeBalanceController {
   openDeposit: (employee: Employee) => void;
@@ -56,7 +57,7 @@ export function useEmployeeBalanceDialogs(
       });
     },
     onSuccess: () => {
-      env.toast({ title: "Saved", description: "Deposit recorded successfully" });
+      env.toast({ title: t("payroll.saved"), description: t("payroll.depositRecorded") });
       invalidateEmployee();
       setDepositDialogOpen(false);
       depositForm.reset();
@@ -80,7 +81,7 @@ export function useEmployeeBalanceDialogs(
       });
     },
     onSuccess: () => {
-      env.toast({ title: "Saved", description: "Withdrawal recorded successfully" });
+      env.toast({ title: t("payroll.saved"), description: t("payroll.withdrawalRecorded") });
       invalidateEmployee();
       setWithdrawalDialogOpen(false);
       withdrawalForm.reset();

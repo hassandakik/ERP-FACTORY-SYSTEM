@@ -5,6 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Account } from "@/pages/accounts/accountTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 export function AccountStatementFactorySupplierPanel({
   selectedAccount,
@@ -19,12 +21,13 @@ export function AccountStatementFactorySupplierPanel({
   factoryStatementLoading: boolean;
   brokerStatementLoading: boolean;
 }) {
+  const { t } = useModuleTranslation(accountsCatalog);
   return (
     <div className="account-ledger-modern space-y-4">
       {/* Account info bar */}
       <div className="flex items-center justify-between gap-2 px-1">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-xs text-muted-foreground shrink-0">Account</span>
+          <span className="text-xs text-muted-foreground shrink-0">{t("accounts.account")}</span>
           <span className="font-semibold truncate">{selectedAccount?.name}</span>
           {selectedAccount?.accountId && (
             <Badge variant="outline" className="font-mono text-[11px] shrink-0">
@@ -32,7 +35,13 @@ export function AccountStatementFactorySupplierPanel({
             </Badge>
           )}
         </div>
-        <Button aria-label="Close" size="icon" variant="ghost" onClick={onClose} data-testid="button-close-ledger">
+        <Button
+          aria-label={t("accounts.close")}
+          size="icon"
+          variant="ghost"
+          onClick={onClose}
+          data-testid="button-close-ledger"
+        >
           <X className="h-4 w-4" />
         </Button>
       </div>
@@ -40,7 +49,8 @@ export function AccountStatementFactorySupplierPanel({
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base">
-            {isBrokerSupplier ? "Broker Consolidated Statement" : "Factory Supplier"}: {selectedAccount?.name}
+            {isBrokerSupplier ? t("accounts.brokerConsolidated") : t("accounts.factorySupplier")}:{" "}
+            {selectedAccount?.name}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -51,7 +61,7 @@ export function AccountStatementFactorySupplierPanel({
               ))}
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">No statement data available.</p>
+            <p className="text-sm text-muted-foreground">{t("accounts.noStatementData")}</p>
           )}
         </CardContent>
       </Card>

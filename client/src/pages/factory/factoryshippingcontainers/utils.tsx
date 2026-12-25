@@ -50,18 +50,6 @@ export const STATUS_ORDER: Record<string, number> = {
   CANCELLED: 5,
 };
 
-/** Format YYYY-MM-DD or ISO timestamp → dd/mm/yy, returns "—" for empty */
-
-export /** Format YYYY-MM-DD or ISO timestamp → dd/mm/yy, returns "—" for empty */
-function fmtDate(d: string | null | undefined): string {
-  if (!d) return "—";
-  const plain = d.slice(0, 10);
-  const parts = plain.split("-");
-  if (parts.length !== 3) return "—";
-  const [y, m, day] = parts;
-  return `${day}/${m}/${y.slice(2)}`;
-}
-
 // ─── Column visibility config ──────────────────────────────────────────────────
 
 export // ─── Column visibility config ──────────────────────────────────────────────────

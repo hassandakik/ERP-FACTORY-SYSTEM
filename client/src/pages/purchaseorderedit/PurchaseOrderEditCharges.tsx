@@ -5,10 +5,13 @@ import { Label } from "@/components/ui/label";
 import { formatCurrency } from "@/lib/formatNumber";
 import { FreightAccountPicker } from "./components/FreightAccountPicker";
 import { usePurchaseOrderEditState } from "./usePurchaseOrderEditState";
-import type {LinkedFreightContext} from "./types";
+import type { LinkedFreightContext } from "./types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { purchaseordereditCatalog } from "@/i18n/catalog/purchaseorderedit";
 
 export function PurchaseOrderEditCharges({
-  linkedMode=false,linkedFreightContext,
+  linkedMode = false,
+  linkedFreightContext,
   chargesTotal,
   discount,
   documentCharges,
@@ -61,25 +64,42 @@ export function PurchaseOrderEditCharges({
   | "setOtherCharges"
   | "setSurcharge"
   | "surcharge"
->&{linkedMode?:boolean;linkedFreightContext?:LinkedFreightContext|null}) {
-  const renderLinkedFreightContext = () => <p className="text-xs text-muted-foreground">{linkedFreightContext?.payer==="parent"?linkedFreightContext.freightEditable?"Properties freight — "+(linkedFreightContext.accountName??"Properties creditor")+" (#"+linkedFreightContext.successorAccountId+")":"Parent freight — original account #"+linkedFreightContext.originalAccountId+". Complete Account Migration before editing freight.":linkedFreightContext?.payer==="supplier"?"By supplier — effective creditor.":"Linked freight payer is protected."}</p>;
+> & { linkedMode?: boolean; linkedFreightContext?: LinkedFreightContext | null }) {
+  const { t, tNode } = useModuleTranslation(purchaseordereditCatalog);
+  const renderLinkedFreightContext = () => (
+    <p className="text-xs text-muted-foreground">
+      {linkedFreightContext?.payer === "parent"
+        ? linkedFreightContext.freightEditable
+          ? "Properties freight — " +
+            (linkedFreightContext.accountName ?? "Properties creditor") +
+            " (#" +
+            linkedFreightContext.successorAccountId +
+            ")"
+          : "Parent freight — original account #" +
+            linkedFreightContext.originalAccountId +
+            ". Complete Account Migration before editing freight."
+        : linkedFreightContext?.payer === "supplier"
+          ? t("purchaseorderedit.supplierEffective")
+          : t("purchaseorderedit.linkedFreightPayer")}
+    </p>
+  );
   return (
     <div className="space-y-4">
-      <Label>Freight & Other Charges</Label>
+      <Label>{t("purchaseorderedit.freightOtherCharges")}</Label>
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
         <div className="space-y-2">
-          <Label htmlFor="freight">Freight</Label>
+          <Label htmlFor="freight">{t("purchaseorderedit.freight")}</Label>
           <NumericInput
             id="freight"
-            disabled={linkedMode&&!linkedFreightContext?.freightEditable}
+            disabled={linkedMode && !linkedFreightContext?.freightEditable}
             step="0.01"
             value={freight}
             onChange={(event) => setFreight(event.target.value)}
             className="text-end"
             data-testid="input-freight"
           />
-          {linkedMode&&renderLinkedFreightContext()}
-          {!linkedMode&&parseFloat(freight) > 0 && (
+          {linkedMode && renderLinkedFreightContext()}
+          {!linkedMode && parseFloat(freight) > 0 && (
             <div className="space-y-1.5">
               <div className="flex gap-1 flex-wrap">
                 <Button
@@ -93,7 +113,7 @@ export function PurchaseOrderEditCharges({
                   }}
                   data-testid="button-freight-by-supplier"
                 >
-                  By Supplier
+                  {t("purchaseorderedit.supplier")}
                 </Button>
                 {isFactory && (
                   <Button
@@ -106,7 +126,7 @@ export function PurchaseOrderEditCharges({
                     }}
                     data-testid="button-freight-by-own"
                   >
-                    Own Account
+                    {t("purchaseorderedit.ownAccount")}
                   </Button>
                 )}
                 {!isFactory && (
@@ -120,7 +140,7 @@ export function PurchaseOrderEditCharges({
                     }}
                     data-testid="button-freight-by-parent"
                   >
-                    Parent Co.
+                    {t("purchaseorderedit.parentCo")}
                   </Button>
                 )}
               </div>
@@ -141,76 +161,80 @@ export function PurchaseOrderEditCharges({
             </div>
           )}
         </div>
-        <div>
-          <Label htmlFor="surcharge">Surcharge</Label>
-          <NumericInput
-            id="surcharge"
-            step="0.01"
-            value={surcharge}
-            onChange={(event) => setSurcharge(event.target.value)}
-            className="text-end"
-            data-testid="input-surcharge"
-          />
-        </div>
-        <div>
-          <Label htmlFor="fumigation">Fumigation</Label>
-          <NumericInput
-            id="fumigation"
-            step="0.01"
-            value={fumigation}
-            onChange={(event) => setFumigation(event.target.value)}
-            className="text-end"
-            data-testid="input-fumigation"
-          />
-        </div>
-        <div>
-          <Label htmlFor="documentCharges">Document Charges</Label>
-          <NumericInput
-            id="documentCharges"
-            step="0.01"
-            value={documentCharges}
-            onChange={(event) => setDocumentCharges(event.target.value)}
-            className="text-end"
-            data-testid="input-document-charges"
-          />
-        </div>
-        <div>
-          <Label htmlFor="discount">Discount</Label>
-          <NumericInput
-            id="discount"
-            step="0.01"
-            value={discount}
-            onChange={(event) => setDiscount(event.target.value)}
-            className="text-end"
-            data-testid="input-discount"
-          />
-        </div>
-        <div>
-          <Label htmlFor="otherCharges">Other Charges</Label>
-          <NumericInput
-            id="otherCharges"
-            step="0.01"
-            value={otherCharges}
-            onChange={(event) => setOtherCharges(event.target.value)}
-            className="text-end"
-            data-testid="input-other-charges"
-          />
-        </div>
+        <ChargeField
+          id="surcharge"
+          label={t("purchaseorderedit.surcharge")}
+          value={surcharge}
+          onChange={setSurcharge}
+          testId="input-surcharge"
+        />
+        <ChargeField
+          id="fumigation"
+          label={t("purchaseorderedit.fumigation")}
+          value={fumigation}
+          onChange={setFumigation}
+          testId="input-fumigation"
+        />
+        <ChargeField
+          id="documentCharges"
+          label={t("purchaseorderedit.documentCharges")}
+          value={documentCharges}
+          onChange={setDocumentCharges}
+          testId="input-document-charges"
+        />
+        <ChargeField
+          id="discount"
+          label={t("purchaseorderedit.discount")}
+          value={discount}
+          onChange={setDiscount}
+          testId="input-discount"
+        />
+        <ChargeField
+          id="otherCharges"
+          label={t("purchaseorderedit.otherCharges")}
+          value={otherCharges}
+          onChange={setOtherCharges}
+          testId="input-other-charges"
+        />
       </div>
       <div className="bg-muted/50 rounded-md p-4">
         <div className="flex justify-between items-center">
-          <span className="font-medium">Grand Total:</span>
+          <span className="font-medium">{t("purchaseorderedit.grandTotal")}</span>
           <span className="text-xl font-bold font-mono">
             {priceSymbol}
             {formatCurrency(parseFloat(grandTotal))}
           </span>
         </div>
         <p className="text-sm text-muted-foreground mt-1">
-          Items ({priceSymbol}
-          {formatCurrency(parseFloat(itemsTotal))}) + Charges ({priceSymbol}
-          {formatCurrency(parseFloat(chargesTotal))})
+          {tNode("purchaseorderedit.itemsCharges", {
+            priceSymbol,
+            itemsTotal: formatCurrency(parseFloat(itemsTotal)),
+            chargesTotal: formatCurrency(parseFloat(chargesTotal)),
+          })}
         </p>
       </div>
+    </div>
+  );
+}
+
+function ChargeField(props: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  testId: string;
+}) {
+  return (
+    <div>
+      <Label htmlFor={props.id}>{props.label}</Label>
+      <NumericInput
+        id={props.id}
+        step="0.01"
+        value={props.value}
+        onChange={(event) => props.onChange(event.target.value)}
+        className="text-end"
+        data-testid={props.testId}
+      />
     </div>
   );
 }

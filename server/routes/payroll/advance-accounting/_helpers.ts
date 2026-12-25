@@ -6,6 +6,7 @@
 
 import { and, eq, inArray } from "drizzle-orm";
 import { ledgerAccounts } from "@shared/schema";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 /** Cash returned by a worker must land in an active cash or bank ledger. */
 export function receiptAccountCondition() {
@@ -13,8 +14,8 @@ export function receiptAccountCondition() {
 }
 
 /** Prefer the factory-pinned company ID so cross-tab ERP company switches don't corrupt factory writes. */
-export function getFactoryCompanyId(req: import("express").Request): number | undefined {
-  return req.session.factoryCompanyId || req.session.currentCompanyId;
+export function getFactoryCompanyId(req: import("express").Request): number | null {
+  return resolveActiveCompanyId(req);
 }
 
 /** Write a single daybook entry (factory audit log). */

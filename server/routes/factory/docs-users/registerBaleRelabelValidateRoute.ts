@@ -8,6 +8,7 @@ import { factoryBales } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 /** One uploaded row; the handlers read only currentRef (String(...) of it). */
 export const relabelRows = z
@@ -30,7 +31,7 @@ export function registerBaleRelabelValidateRoute(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { rows } = req.body;
         if (!Array.isArray(rows) || rows.length === 0) {

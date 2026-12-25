@@ -18,6 +18,7 @@ import {
   updateErpPayrollRunDraft,
 } from "../../services/payroll/erpPayrollRunUpdate";
 import { PayrollServiceError } from "../../services/payroll/payrollServiceError";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 /** WhatsApp auto-statement for the paying account (non-fatal; per-account rule in Accounts → WhatsApp). */
 async function notifyPayrollPayment(companyId: number, paymentAccountId: number, payDate: string) {
@@ -45,7 +46,7 @@ export function registerPayrollRunUpdateRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const runId = parseInt(req.params.id);
         const { action, items, paymentAccountId, date, notes, currency, exchangeRate } = req.body;
 

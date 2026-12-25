@@ -30,5 +30,7 @@ export const updateVoucherWithEntriesInput = {
       })
       .optional(),
     entries: z.array(z.strictObject({ ...replacementEntryFields, ...entryCurrencyFields })).optional(),
+    // The editVersion the edit was made against; absent from older clients.
+    expectedVersion: z.string().optional(),
   }),
 } satisfies RequestSchemas;

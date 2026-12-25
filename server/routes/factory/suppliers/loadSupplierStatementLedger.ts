@@ -18,6 +18,8 @@ import {
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { buildSettlementStatementRow } from "./balance/settlementPools";
 import { entryStoredUsdAmounts, voucherEntryCurrencyColumns } from "../../../services/factory/voucherEntryCurrency";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { standingOffloadCharges } from "../../../services/factory/post-offload-charge/standingCharges";
 
 // Amounts are summed as exact decimals (server/lib/money.ts) and only turned
@@ -34,8 +36,8 @@ export const formatLedgerAmount = (amount: string | null, cc: string, negative: 
 };
 
 export async function loadSupplierStatementLedger(req: Request, res: Response) {
-  const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  const companyId = resolveActiveCompanyId(req);
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   const supplierId = parseId(req.params.id);
 

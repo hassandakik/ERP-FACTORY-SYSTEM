@@ -8,6 +8,7 @@ import { sql } from "drizzle-orm";
 import { getCompanyId } from "./_helpers";
 import { validateRequest } from "../../../lib/validateRequest";
 import * as schemas from "./shippingContainerRouteSchemas";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerShippingContainerGhostDocumentCleanupRoute(app: Express) {
   // ── POST cleanup ghost document records ──────────────────────────────────────
@@ -19,7 +20,7 @@ export function registerShippingContainerGhostDocumentCleanupRoute(app: Express)
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const result = await db.execute(sql`
         DELETE FROM factory_shipping_container_documents

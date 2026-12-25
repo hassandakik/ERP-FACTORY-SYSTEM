@@ -12,6 +12,7 @@ import {
   getCashBankRevaluation,
 } from "../../services/accounting/cash-bank-revaluation/cashBankRevaluationService";
 import { translateCurrentNetPosition } from "./currentNetPositionTranslation";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 /**
  * Registered from statsRoutes only to keep the top-level route registry small.
@@ -51,7 +52,7 @@ export function registerStatsMultiCurrencyRoutes(app: Express) {
   // totals yet; later phases will integrate uniquely attributed rows.
   app.get("/api/accounts/multi-currency/monetary-valuation", requireAuth, requireNonPOS, async (req, res) => {
     const companyId = req.session.currentCompanyId;
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
     res.setHeader("Cache-Control", "private, no-store");
     try {
       return res.json(await getMonetaryFxValuation(companyId));
@@ -99,7 +100,7 @@ export function registerStatsMultiCurrencyRoutes(app: Express) {
   app.get("/api/accounts/multi-currency/cash-bank-revaluation", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       return res.json(await getCashBankRevaluation(companyId));
     } catch (error: unknown) {
       logger.error("Multi-currency cash/bank revaluation failed:", {
@@ -112,7 +113,7 @@ export function registerStatsMultiCurrencyRoutes(app: Express) {
   app.get("/api/accounts/multi-currency/:kind/:id", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const kind = req.params.kind;
       if (kind !== "ledger" && kind !== "bank") {
@@ -140,7 +141,7 @@ function registerFxActivity(app: Express) {
     // ERP Accounts scope only. Factory uses /api/factory/net-position/fx-activity,
     // which is governed by Factory Net Position's own page permission.
     const companyId = req.session.currentCompanyId;
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
     res.setHeader("Cache-Control", "private, no-store");
     try {
       return res.json(

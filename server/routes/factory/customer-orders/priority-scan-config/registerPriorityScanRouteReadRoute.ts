@@ -13,12 +13,14 @@ import { evaluateProformaArticleCapacity } from "../proformaCapacityEnforcement"
 import { advanceSatisfiedPriorityScanConfigs } from "../priority-scan-queue/priorityScanQueue";
 import { customerOrderPriorityScanConfigs, customerOrders, factoryBales } from "@shared/schema";
 import { PRIORITY_SCAN_ROUTE_PATH, disableStalePriorityScanConfigs } from "./disableStalePriorityScanConfigs";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 
 export function registerPriorityScanRouteReadRoute(app: Express) {
   app.get(PRIORITY_SCAN_ROUTE_PATH, requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       if (req.query.view === "today-history") {
         const companySettings = await storage.getCompanySettings(companyId);
@@ -228,7 +230,7 @@ function getRawCode(req: Request) {
 }
 
 function getCompanyId(req: Request) {
-  return req.session.factoryCompanyId || req.session.currentCompanyId;
+  return resolveActiveCompanyId(req);
 }
 
 function loadScanCandidates(companyId: number, businessDate: string) {

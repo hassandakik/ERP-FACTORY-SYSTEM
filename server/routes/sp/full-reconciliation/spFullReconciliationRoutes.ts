@@ -1,3 +1,4 @@
+import { contentDisposition } from "../../../lib/contentDisposition";
 import type { Express, Request, Response } from "express";
 import { requireAuth, requireRole } from "../../../auth";
 import { sendHttpError } from "../../../lib/httpHandlers";
@@ -51,7 +52,7 @@ export function registerSpFullReconciliationRoutes(app: Express): void {
           ),
         ].join("\n");
         res.setHeader("Content-Type", "text/csv; charset=utf-8");
-        res.setHeader("Content-Disposition", `attachment; filename=sp-reconciliation-${companyId}.csv`);
+        res.setHeader("Content-Disposition", contentDisposition(`sp-reconciliation-${companyId}.csv`));
         res.send(csv);
       } catch (error: unknown) {
         sendHttpError(res, error);

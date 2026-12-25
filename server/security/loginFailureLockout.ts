@@ -9,9 +9,9 @@
  * it is shared by every instance and survives restarts; the in-memory counter
  * below is used in tests and as the fallback when the database cannot answer.
  */
-import { createHash } from "node:crypto";
 import type { Pool } from "pg";
 import { logger } from "../lib/logger";
+import { sha256Hex } from "../lib/sha256";
 
 export interface LoginFailureLockoutOptions {
   maxFailures: number;
@@ -101,7 +101,7 @@ type LockoutPool = Pick<Pool, "query">;
 
 /** Counter keys hold a hash, never the typed username, and stay a fixed length. */
 function lockoutKey(kind: "fail" | "lock", username: string): string {
-  const digest = createHash("sha256").update(normalizeUsername(username)).digest("hex");
+  const digest = sha256Hex(normalizeUsername(username));
   return `login-lockout:${kind}:${digest}`;
 }
 

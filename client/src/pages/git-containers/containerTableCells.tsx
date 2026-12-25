@@ -1,7 +1,7 @@
+import { formatTrackingDay } from "@/lib/format/dates";
 import type { EnrichedContainerRow } from "./gitContainerTypes";
 import { Link } from "wouter";
 import { TableCell } from "@/components/ui/table";
-import { fmtDate } from "./gitContainerTypes";
 import { EtaCell, InlineTextCell, InlineNumberCell, InlineTransporterCell, InlineBoolCell } from "./InlineCells";
 import { cn } from "@/lib/utils";
 import { gitContainerDetailPath } from "./gitTrackingPatchUrl";
@@ -82,14 +82,14 @@ export function renderDelay(c: EnrichedContainerRow) {
 
 export function renderOffloadDeadline(maxOffDate: string | null, c: EnrichedContainerRow) {
   return maxOffDate ? (
-    <span className={cn(c.isOverdue && "text-destructive-soft-foreground")}>{fmtDate(maxOffDate)}</span>
+    <span className={cn(c.isOverdue && "text-destructive-soft-foreground")}>{formatTrackingDay(maxOffDate)}</span>
   ) : (
     "—"
   );
 }
 
 export function renderEtaCell(canEditRow: boolean, c: EnrichedContainerRow) {
-  return <TableCell className="h-10">{canEditRow ? <EtaCell container={c} /> : fmtDate(c.eta)}</TableCell>;
+  return <TableCell className="h-10">{canEditRow ? <EtaCell container={c} /> : formatTrackingDay(c.eta)}</TableCell>;
 }
 
 export function renderShopCell(c: EnrichedContainerRow, canEditRow: boolean) {

@@ -9,6 +9,7 @@ import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchema
 import { factoryDaybookEntries } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
 import { bonusSource, reverseBonusFromDaybook } from "./daybookEditPolicy";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const deleteEntryInput = {
   params: z.strictObject({ id: stringParam }),
@@ -30,7 +31,7 @@ export function registerDaybookEntryDeleteRoute(app: Express) {
       try {
         const session = req.session;
         const companyId = session.factoryCompanyId || session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const role = (session.currentRole || session.role || "").toLowerCase();
         if (!["admin", "owner", "developer"].includes(role)) {
           return res.status(403).json({ message: "Only Admin or Owner can delete bonus payments" });

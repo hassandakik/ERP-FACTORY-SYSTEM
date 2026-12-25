@@ -4,6 +4,8 @@ import { Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { VoucherSearchResult } from "./chatWidgetTypes";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { chatCatalog } from "@/i18n/catalog/chat";
 
 // ── Voucher Search Results Card ──────────────────────────────────────
 const VOUCHER_TYPE_TAB: Record<string, string> = {
@@ -24,6 +26,7 @@ export function VoucherSearchResultsCard({
   results: VoucherSearchResult[];
   onDismiss: () => void;
 }) {
+  const { t, tNode } = useModuleTranslation(chatCatalog);
   const formatUsd = useDisplayUsdFormatter();
   const [, setLocation] = useLocation();
   return (
@@ -35,10 +38,10 @@ export function VoucherSearchResultsCard({
         <div className="flex items-center gap-2">
           <Search className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" />
           <span className="text-sm font-semibold text-blue-700 dark:text-blue-400">
-            {results.length} Voucher{results.length !== 1 ? "s" : ""} Found
+            {tNode("chat.vouchersFound", { count: results.length })}
           </span>
         </div>
-        <Button aria-label="Dismiss" variant="ghost" size="icon" className="h-5 w-5" onClick={onDismiss}>
+        <Button aria-label={t("chat.dismiss")} variant="ghost" size="icon" className="h-5 w-5" onClick={onDismiss}>
           <X className="h-3 w-3" />
         </Button>
       </div>
@@ -56,7 +59,7 @@ export function VoucherSearchResultsCard({
                   </span>
                   {v.optional && (
                     <span className="text-[11px] text-warning-soft-foreground bg-warning-soft rounded-sm px-1 py-0.5">
-                      Optional
+                      {t("chat.optional")}
                     </span>
                   )}
                 </div>
@@ -73,7 +76,7 @@ export function VoucherSearchResultsCard({
                 onClick={() => setLocation(`/vouchers?tab=${tab}`)}
                 data-testid={`button-view-voucher-${v.id}`}
               >
-                View
+                {t("chat.view")}
               </Button>
             </div>
           );

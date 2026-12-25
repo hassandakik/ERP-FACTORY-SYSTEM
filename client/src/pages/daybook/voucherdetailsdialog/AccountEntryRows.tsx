@@ -2,6 +2,7 @@
 import { TableCell, TableRow } from "@/components/ui/table";
 import type { ViewVoucherEntry, Voucher, DaybookUser, TransferDetailData } from ".././types";
 import { isSingleAmountVoucherType, txCurrencyLabel } from "./utils";
+import { DaybookMessage } from "@/i18n/catalog/daybook";
 
 export interface LedgerVoucherEntriesProps {
   selectedVoucher: Voucher;
@@ -122,7 +123,7 @@ function renderEntryBalance(
     (isSingleAmount || showEntryBalances) &&
     entryBalances[entry.id] !== undefined && (
       <div className="text-xs text-muted-foreground mt-0.5">
-        Balance: {formatAmount(entryBalances[entry.id] ?? "0")}
+        <DaybookMessage k="daybook.balance" params={{ entryBalances: formatAmount(entryBalances[entry.id] ?? "0") }} />
       </div>
     )
   );

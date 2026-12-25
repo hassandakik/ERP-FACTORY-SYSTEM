@@ -10,6 +10,8 @@ import { Layers } from "lucide-react";
 import { useLegacyAccountGroupsState } from "./useLegacyAccountGroupsState";
 import { LegacyAccountGroupsSection } from "./LegacyAccountGroupsSection";
 import { LegacyAccountGroupsDialog } from "./LegacyAccountGroupsDialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 const ACCOUNT_TYPES = [
   "Asset",
@@ -30,6 +32,7 @@ const ACCOUNT_TYPES = [
 ] as const;
 
 function LegacyAccountGroups() {
+  const { t: mt } = useModuleTranslation(accountsCatalog);
   const {
     accountSearch,
     addAccountsOpen,
@@ -76,17 +79,15 @@ function LegacyAccountGroups() {
       <div className={isErp ? "border-b border-transparent px-6 pt-4 max-md:px-3" : "border-b px-6 py-4 max-md:px-3"}>
         {isErp ? (
           <PageHeader
-            title="Account Groups"
+            title={mt("accounts.accountGroups")}
             subtitle="Group ledger accounts together for better reporting"
             icon={<Layers className="h-5 w-5 text-primary" />}
           />
         ) : (
           <div className="flex items-center gap-2">
             <Layers className="h-5 w-5 text-primary shrink-0" />
-            <PageHeader title="Account Groups" />
-            <p className="text-sm text-muted-foreground ms-2 hidden sm:block">
-              Group ledger accounts together for better reporting
-            </p>
+            <PageHeader title={mt("accounts.accountGroups")} />
+            <p className="text-sm text-muted-foreground ms-2 hidden sm:block">{mt("accounts.groupLedgerAccounts")}</p>
           </div>
         )}
       </div>
@@ -116,14 +117,14 @@ function LegacyAccountGroups() {
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Create Account Group</DialogTitle>
+            <DialogTitle>{mt("accounts.createAccountGroup")}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
-            <ErpField id="group-name" label="Group Name" required>
+            <ErpField id="group-name" label={mt("accounts.groupName")} required>
               {(control) => (
                 <Input
                   {...control}
-                  placeholder="e.g. Fixed Assets, Operating Expenses"
+                  placeholder={mt("accounts.eGFixedAssets")}
                   value={newGroupName}
                   onChange={(e) => setNewGroupName(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleCreateGroup()}
@@ -131,26 +132,11 @@ function LegacyAccountGroups() {
                 />
               )}
             </ErpField>
-            <ErpField id="group-type" label="Account Type" required>
-              {(control) => (
-                <Select value={newGroupType} onValueChange={setNewGroupType}>
-                  <SelectTrigger {...control} data-testid="select-group-type">
-                    <SelectValue placeholder="Select account type…" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {ACCOUNT_TYPES.map((t) => (
-                      <SelectItem key={t} value={t}>
-                        {t}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </ErpField>
+            <GroupTypeSection newGroupType={newGroupType} setNewGroupType={setNewGroupType} />
           </div>
           <ErpFormActions layout="dialog">
             <Button variant="outline" onClick={() => setCreateOpen(false)}>
-              Cancel
+              {mt("accounts.cancel")}
             </Button>
             <ErpPendingButton
               onClick={handleCreateGroup}
@@ -159,7 +145,7 @@ function LegacyAccountGroups() {
               pendingLabel="Creating…"
               data-testid="button-confirm-create-group"
             >
-              Create Group
+              {mt("accounts.createGroup")}
             </ErpPendingButton>
           </ErpFormActions>
         </DialogContent>
@@ -169,9 +155,9 @@ function LegacyAccountGroups() {
       <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Rename Group</DialogTitle>
+            <DialogTitle>{mt("accounts.renameGroup")}</DialogTitle>
           </DialogHeader>
-          <ErpField id="rename-group" label="Group Name" className="py-2" required>
+          <ErpField id="rename-group" label={mt("accounts.groupName")} className="py-2" required>
             {(control) => (
               <Input
                 {...control}
@@ -184,7 +170,7 @@ function LegacyAccountGroups() {
           </ErpField>
           <ErpFormActions layout="dialog">
             <Button variant="outline" onClick={() => setRenameOpen(false)}>
-              Cancel
+              {mt("accounts.cancel")}
             </Button>
             <ErpPendingButton
               onClick={submitRename}
@@ -193,7 +179,7 @@ function LegacyAccountGroups() {
               pendingLabel="Saving…"
               data-testid="button-confirm-rename"
             >
-              Save
+              {mt("accounts.save")}
             </ErpPendingButton>
           </ErpFormActions>
         </DialogContent>
@@ -220,8 +206,10 @@ function LegacyAccountGroups() {
         onOpenChange={(open) => {
           if (!open) setDissolveConfirmId(null);
         }}
-        title="Dissolve this group?"
-        description={`This will unlink ${dissolveConfirmId ? childCount(dissolveConfirmId) : 0} account(s) from the group. The accounts and their vouchers remain unchanged.`}
+        title={mt("accounts.dissolveGroup")}
+        description={mt("accounts.unlinkAccountSGroup", {
+          value: String(dissolveConfirmId ? childCount(dissolveConfirmId) : 0),
+        })}
         tone="destructive"
         confirmText="Dissolve Group"
         confirmButtonTestId="button-confirm-dissolve"
@@ -235,9 +223,38 @@ function LegacyAccountGroups() {
   );
 }
 
+function GroupTypeSection({
+  newGroupType,
+  setNewGroupType,
+}: {
+  newGroupType: ReturnType<typeof useLegacyAccountGroupsState>["newGroupType"];
+  setNewGroupType: ReturnType<typeof useLegacyAccountGroupsState>["setNewGroupType"];
+}) {
+  const { t: mt } = useModuleTranslation(accountsCatalog);
+  return (
+    <ErpField id="group-type" label={mt("accounts.accountType")} required>
+      {(control) => (
+        <Select value={newGroupType} onValueChange={setNewGroupType}>
+          <SelectTrigger {...control} data-testid="select-group-type">
+            <SelectValue placeholder={mt("accounts.selectAccountType")} />
+          </SelectTrigger>
+          <SelectContent>
+            {ACCOUNT_TYPES.map((t) => (
+              <SelectItem key={t} value={t}>
+                {t}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+    </ErpField>
+  );
+}
+
 /** New presentation-only groups are the default; keep old ledger parent trees
  * accessible explicitly for existing installations without migrating their data. */
 export default function AccountGroups() {
+  const { t: mt } = useModuleTranslation(accountsCatalog);
   const [mode, setMode] = useState<"display" | "ledger">("display");
   return (
     <div>
@@ -247,23 +264,21 @@ export default function AccountGroups() {
           onClick={() => setMode("display")}
           data-testid="button-mode-display-groups"
         >
-          Display Groups (no vouchers)
+          {mt("accounts.displayGroupsNo")}
         </Button>
         <Button
           variant={mode === "ledger" ? "default" : "outline"}
           onClick={() => setMode("ledger")}
           data-testid="button-mode-ledger-groups"
         >
-          Legacy Ledger Hierarchy
+          {mt("accounts.legacyLedger")}
         </Button>
       </div>
       {mode === "display" ? (
         <DisplayAccountGroups />
       ) : (
         <div>
-          <p className="mx-4 mt-3 text-sm text-warning-soft-foreground">
-            Legacy ledger parent groups are real accounting accounts. Use Display Groups for new visual groupings.
-          </p>
+          <p className="mx-4 mt-3 text-sm text-warning-soft-foreground">{mt("accounts.legacyLedgerParent")}</p>
           <LegacyAccountGroups />
         </div>
       )}

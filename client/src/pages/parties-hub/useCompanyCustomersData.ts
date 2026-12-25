@@ -1,4 +1,5 @@
 // Extracted from ./useCompanyCustomersState.tsx
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { defined } from "@shared/defined";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -18,6 +19,7 @@ import { z } from "zod";
 import { usePaginatedFilterState } from "@/hooks/use-paginated-filter-state";
 import { API } from "@/lib/api/endpoints";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
+import { partiesHubText as t } from "@/i18n/catalog/parties-hub";
 
 export const formSchema = insertCustomerSchema.extend({
   legalName: z.string().min(1, "Legal name is required"),
@@ -85,7 +87,7 @@ export function useCompanyCustomersData() {
       return await customersApi.create(data);
     },
     onSuccess: () => {
-      toast({ title: "Created", description: "Customer created successfully" });
+      toast({ title: t("parties-hub.created"), description: t("parties-hub.customerCreated") });
       void invalidateErpDataFamilies(queryClient, [
         API.customers.list.path,
         API.accounts.all.path,
@@ -115,7 +117,7 @@ export function useCompanyCustomersData() {
         return;
       }
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Save failed", description: error.message, variant: "destructive" });
+      toast({ title: t("parties-hub.saveFailed"), description: error.message, variant: "destructive" });
     },
   });
 
@@ -124,7 +126,7 @@ export function useCompanyCustomersData() {
       return await customersApi.update(data.id, data);
     },
     onSuccess: () => {
-      toast({ title: "Updated", description: "Customer updated successfully" });
+      toast({ title: t("parties-hub.updated"), description: t("parties-hub.customerUpdated") });
       void invalidateErpDataFamilies(queryClient, [
         API.customers.list.path,
         API.accounts.all.path,
@@ -140,10 +142,7 @@ export function useCompanyCustomersData() {
         openingBalanceSide: "Dr",
       });
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Update failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("parties-hub.updateFailed") }),
   });
   return {
     selectedCompany,

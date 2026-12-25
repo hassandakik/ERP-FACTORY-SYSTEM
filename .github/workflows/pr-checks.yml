@@ -1368,9 +1368,9 @@ jobs:
 
       - name: Enforce ERP version and immutable release history
         if: github.event_name == 'pull_request'
-        env:
-          RELEASE_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: node --test tests/ci-release-version.node.test.mjs
+        # The checkout is GitHub's merge of main and the PR. Its first parent is the main it was
+        # merged with; the event's base SHA can be older and would count other PRs' notes too.
+        run: RELEASE_BASE_SHA="$(git rev-parse HEAD^1)" node --test tests/ci-release-version.node.test.mjs
 
       - name: Enforce limits and grandfathered one-way ratchet
         shell: bash

@@ -37,6 +37,7 @@ import {
   saveFetchedFactoryFxRate,
 } from "../../../services/accounting/exchange-rate-writes/exchangeRateWrites";
 import { getSessionUserId } from "../../../lib/requestContext";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 /** Saving or removing a rate (wave 14, owner decision 2); Developer passes requireRole too. */
 const RATE_EDITOR_ROLES = ["Admin", "Owner"] as const;
@@ -72,7 +73,7 @@ export function registerFactoryFxRatesRoutes(app: Express) {
   app.get("/api/factory/fx-rates", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const { currencyCode } = req.query;
       // Only return manually-set rates in the UI list (auto rows are internal cache only)
       const conditions = [eq(factoryFxRates.companyId, companyId), eq(factoryFxRates.source, "manual")];
@@ -107,7 +108,7 @@ export function registerFactoryFxRatesRoutes(app: Express) {
   app.get("/api/factory/fx-rates/latest/:currencyCode", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const currency = req.params.currencyCode.toUpperCase();
       const today = await companyBusinessDate(companyId);
       try {
@@ -123,7 +124,7 @@ export function registerFactoryFxRatesRoutes(app: Express) {
   app.get("/api/factory/fx-rates/:currencyCode/:date", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const currency = req.params.currencyCode.toUpperCase();
       const dateISO = req.params.date;
       if (!ISO_DATE.test(dateISO)) {
@@ -154,7 +155,7 @@ export function registerFactoryFxRatesRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const currencyCode = String(req.body?.currencyCode ?? "")
           .trim()
           .toUpperCase();
@@ -187,7 +188,7 @@ export function registerFactoryFxRatesRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const today = getClientDate(req);
         const parsed = insertFactoryFxRateSchema.parse({
           effectiveDate: today,
@@ -220,7 +221,7 @@ export function registerFactoryFxRatesRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const rateId = validatedInput(req, removeRateRowInput).params.id;
         const result = await removeFactoryFxRateById(
           { userId: getSessionUserId(req), username: req.session.username || "unknown", companyId },
@@ -246,7 +247,7 @@ export function registerFactoryFxRatesRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const currency = req.params.currency.toUpperCase();
         const result = await deleteFactoryFxRates(
           { userId: getSessionUserId(req), username: req.session.username || "unknown", companyId },

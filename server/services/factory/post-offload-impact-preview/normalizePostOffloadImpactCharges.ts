@@ -1,7 +1,7 @@
 // Extracted from ./postOffloadImpactPreview.ts to keep that module under the source-size cap.
-import crypto from "node:crypto";
 import Decimal from "decimal.js";
 import { getFxRateToUsdReadOnly } from "../factoryFxRateReadOnly";
+import { sha256Hex } from "../../../lib/sha256";
 
 export const PREVIEW_KIND = "POST_OFFLOAD_IMPACT_PREVIEW_V1" as const;
 
@@ -153,7 +153,7 @@ export function normalizePostOffloadImpactCharges(value: unknown): NormalizedCha
 }
 
 export function stableHash(value: unknown): string {
-  return crypto.createHash("sha256").update(JSON.stringify(value), "utf8").digest("hex");
+  return sha256Hex(JSON.stringify(value));
 }
 
 export function computePostOffloadImpactRequestFingerprint(input: {

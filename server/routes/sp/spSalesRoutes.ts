@@ -1,6 +1,6 @@
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
-import { db } from "../../db";
+import { db, type DbTransaction } from "../../db";
 import { requireAuth } from "../../auth";
 import { sql, eq, and, isNull } from "drizzle-orm";
 import { ledgerAccounts, bankAccounts, stockItemCodeAliases } from "@shared/schema";
@@ -50,6 +50,32 @@ type SpSaleLotRow = {
   description: string | null;
   stock_item_id: number | null;
 } & Record<string, unknown>;
+
+/** Oldest lots first, by stock item or by article code when the line has none. */
+async function lockFifoLotsTx(
+  tx: DbTransaction,
+  stockItemId: number | null,
+  companyId: number,
+  articleCode: string | null
+) {
+  // ── FIFO lot selection (server-side) ──────────────────────────────
+  let lotsQuery: unknown;
+  if (stockItemId) {
+    lotsQuery = await tx.execute(
+      sql`SELECT * FROM sp_stock_movements
+                  WHERE company_id = ${companyId} AND stock_item_id = ${stockItemId} AND qty_remaining > 0
+                  ORDER BY created_at ASC, id ASC FOR UPDATE`
+    );
+  } else {
+    lotsQuery = await tx.execute(
+      sql`SELECT * FROM sp_stock_movements
+                  WHERE company_id = ${companyId} AND article_code = ${articleCode} AND qty_remaining > 0
+                  ORDER BY created_at ASC, id ASC FOR UPDATE`
+    );
+  }
+
+  return resultRows<SpSaleLotRow>(lotsQuery);
+}
 
 // ── Sales + Stock Movements ───────────────────────────────────────────────────
 
@@ -138,23 +164,7 @@ export function registerSpSalesRoutes(app: Express) {
             };
             const stockItemId = await resolveStockItem();
 
-            // ── FIFO lot selection (server-side) ──────────────────────────────
-            let lotsQuery: unknown;
-            if (stockItemId) {
-              lotsQuery = await tx.execute(
-                sql`SELECT * FROM sp_stock_movements
-                  WHERE company_id = ${companyId} AND stock_item_id = ${stockItemId} AND qty_remaining > 0
-                  ORDER BY created_at ASC, id ASC FOR UPDATE`
-              );
-            } else {
-              lotsQuery = await tx.execute(
-                sql`SELECT * FROM sp_stock_movements
-                  WHERE company_id = ${companyId} AND article_code = ${articleCode} AND qty_remaining > 0
-                  ORDER BY created_at ASC, id ASC FOR UPDATE`
-              );
-            }
-
-            const lots = resultRows<SpSaleLotRow>(lotsQuery);
+            const lots = await lockFifoLotsTx(tx, stockItemId, companyId, articleCode);
             const totalAvail = sumMoney(lots.map((l) => num(l.qty_remaining)));
             if (qtySold.greaterThan(totalAvail.plus("0.0001"))) {
               throw new Error(

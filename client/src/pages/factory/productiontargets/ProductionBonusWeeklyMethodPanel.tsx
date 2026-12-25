@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useState } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -95,8 +96,7 @@ export function ProductionBonusWeeklyMethodPanel({ initialDate }: { initialDate:
       void queryClient.invalidateQueries({ queryKey: [endpoint] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/production-target-bonuses/weekly-preview"] });
     },
-    onError: (cause: Error) =>
-      toast({ title: "Weekly method not saved", description: cause.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Weekly method not saved" }),
   });
   const parsedAmount = parseWeeklyFlatBonusUsd(flatBonusUsd);
   const enteredWeekDate = parseTypedProductionBonusDate(effectiveWeek);

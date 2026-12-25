@@ -13,6 +13,41 @@ export function plannerMixNameMatchesWeight(name: string | null, totalWeightKg: 
   return tons !== undefined && toMoney(tons).times(1000).eq(totalWeightKg);
 }
 
+/** The shape the planner creates: first-in first-out from a supplier's container, never touched since. */
+function isUntouchedSupplierSource(source: FactoryMixBatchSource, createdAt: number): boolean {
+  return !(
+    source.sourceType !== "SUPPLIER_FIFO" ||
+    source.sourceBatchId != null ||
+    source.containerId == null ||
+    source.supplierId == null ||
+    source.sourceId !== source.supplierId ||
+    source.inventorySupplierId !== source.supplierId ||
+    source.notes != null ||
+    !toMoney(source.weightKg).gt(0) ||
+    !toMoney(source.costPerKg).gt(0) ||
+    !toMoney(source.totalCost).gt(0) ||
+    !toMoney(source.weightKg).eq(toMoney(source.quantityKg)) ||
+    source.createdAt.getTime() !== createdAt
+  );
+}
+
+function recordsCreationOf(entry: typeof auditLog.$inferSelect, batch: FactoryMixBatch): boolean {
+  return (
+    entry.action === "create" &&
+    entry.createdAt.getTime() === batch.createdAt.getTime() &&
+    entry.recordIdentifier === `${batch.batchCode} – ${batch.name}`
+  );
+}
+
+function hasUntouchedHeader(batch: FactoryMixBatch): boolean {
+  return (
+    batch.updatedAt.getTime() === batch.createdAt.getTime() &&
+    batch.notes == null &&
+    batch.operatorUser == null &&
+    batch.batchDate == null
+  );
+}
+
 export async function proveUnconsumedPlannerMix(
   tx: DbTransaction,
   batch: FactoryMixBatch,
@@ -25,27 +60,10 @@ export async function proveUnconsumedPlannerMix(
     batch.carryForwardFromId != null ||
     !total.gt(0) ||
     !total.eq(batch.usedKg) ||
-    batch.updatedAt.getTime() !== createdAt ||
-    batch.notes != null ||
-    batch.operatorUser != null ||
-    batch.batchDate != null ||
+    !hasUntouchedHeader(batch) ||
     !plannerMixNameMatchesWeight(batch.name, batch.totalWeightKg) ||
     !sources.length ||
-    sources.some(
-      (source) =>
-        source.sourceType !== "SUPPLIER_FIFO" ||
-        source.sourceBatchId != null ||
-        source.containerId == null ||
-        source.supplierId == null ||
-        source.sourceId !== source.supplierId ||
-        source.inventorySupplierId !== source.supplierId ||
-        source.notes != null ||
-        !toMoney(source.weightKg).gt(0) ||
-        !toMoney(source.costPerKg).gt(0) ||
-        !toMoney(source.totalCost).gt(0) ||
-        !toMoney(source.weightKg).eq(toMoney(source.quantityKg)) ||
-        source.createdAt.getTime() !== createdAt
-    ) ||
+    sources.some((source) => !isUntouchedSupplierSource(source, createdAt)) ||
     !sources.reduce((sum, source) => sum.plus(source.weightKg), toMoney(0)).eq(total) ||
     !sources
       .reduce((sum, source) => sum.plus(source.totalCost), toMoney(0))
@@ -70,9 +88,7 @@ export async function proveUnconsumedPlannerMix(
   if (
     !creation ||
     other ||
-    creation.action !== "create" ||
-    creation.createdAt.getTime() !== createdAt ||
-    creation.recordIdentifier !== `${batch.batchCode} – ${batch.name}` ||
+    !recordsCreationOf(creation, batch) ||
     changes?.totalWeightKg?.old !== null ||
     changes.totalWeightKg.new !== total.toFixed(3) ||
     changes.totalCost?.old !== null ||

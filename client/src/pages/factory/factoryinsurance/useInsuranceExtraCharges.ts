@@ -1,9 +1,9 @@
 // Extracted from ../useFactoryInsuranceState.tsx: the Extra Charges form (one
 // reducer instead of nine separate useState fields), its account pickers and the
 // posting mutation.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { defined } from "@shared/defined";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { getQueryFn, apiRequest, queryClient } from "@/lib/queryClient";
@@ -105,7 +105,7 @@ export function useInsuranceExtraCharges(recordChanges: ExistingRecordChangeAcce
       setForm(emptyExtraChargeForm());
       toast({ title: "Extra charge posted", description: "Voucher created and visible in Daybook & Accounts." });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Failed" }),
   });
 
   return {

@@ -1,4 +1,3 @@
-import { replaceVoucherEntriesTx } from "../accounting/replaceVoucherEntriesTx";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { auditLog, ledgerAccounts, stockTransferVouchers, voucherEntries, vouchers } from "@shared/schema";
 import { isSupportedAccountingCurrency, normalizeAccountingCurrencyAlias } from "@shared/currencyCatalog";
@@ -9,6 +8,7 @@ import { MoneyDecimal, toMoney } from "../../lib/money";
 import { lockInventoryRow } from "../../storage/inventoryRowLock";
 import { classifyAccountType } from "../accounting/account/accountClassification";
 import { buildErpVoucherEntries, type ErpVoucherLine } from "../accounting/erp-voucher-posting/erpVoucherPosting";
+import { replaceVoucherEntriesTx } from "../accounting/replaceVoucherEntriesTx";
 import { writeStockChargeValueMovementTx } from "./stock-transfer-charges/chargeCorrectionEffects";
 import { readChargeSnapshot } from "./stockTransferChargeLifecycleState";
 import { getOrCreateInventoryControlAccount } from "../accounting/inventoryControlAccount";

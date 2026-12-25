@@ -23,6 +23,7 @@ import {
 } from "../../lib/validateRequest";
 
 import { verifyContainerOwnership } from "./_helpers";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const itemIdParams = z.strictObject({ itemId: stringParam });
 const numericText = z.union([z.number(), z.string()]).nullable();
@@ -57,7 +58,7 @@ export function registerContainerLoadedItemCrudRoutes(app: Express, requireAuth:
   app.get("/api/containers/:containerId/loaded-items", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const containerId = parseId(req.params.containerId);
       if (containerId === null) return res.status(400).json({ message: "Invalid id" });
       if (!(await verifyContainerOwnership(containerId, companyId)))
@@ -79,7 +80,7 @@ export function registerContainerLoadedItemCrudRoutes(app: Express, requireAuth:
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const containerId = parseId(req.params.containerId);
         if (containerId === null) return res.status(400).json({ message: "Invalid id" });
         if (!(await verifyContainerOwnership(containerId, companyId)))
@@ -114,7 +115,7 @@ export function registerContainerLoadedItemCrudRoutes(app: Express, requireAuth:
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const itemId = parseId(req.params.itemId);
         if (itemId === null) return res.status(400).json({ message: "Invalid id" });
         const [item] = await db
@@ -149,7 +150,7 @@ export function registerContainerLoadedItemCrudRoutes(app: Express, requireAuth:
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const itemId = parseId(req.params.itemId);
         if (itemId === null) return res.status(400).json({ message: "Invalid id" });
         const [item] = await db

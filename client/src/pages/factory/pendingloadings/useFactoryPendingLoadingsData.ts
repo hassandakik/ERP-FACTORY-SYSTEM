@@ -1,5 +1,5 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDateFormat } from "@/contexts/DateFormatContext";
@@ -102,9 +102,7 @@ export function useFactoryPendingLoadingsData() {
       void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/v5/stock-allocation") });
     },
-    onError: (err: ClientErrorLike) => {
-      toast({ title: "Delete failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   const restoreMutation = useMutation({
@@ -115,9 +113,7 @@ export function useFactoryPendingLoadingsData() {
       void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/v5/stock-allocation") });
     },
-    onError: (err: ClientErrorLike) => {
-      toast({ title: "Restore failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Restore failed" }),
   });
 
   const handleDelete = (load: PendingLoad) => {
@@ -161,9 +157,7 @@ export function useFactoryPendingLoadingsData() {
       toast({ title: "Proforma updated", description: "The loading's proforma has been saved successfully." });
       closeLinkDialog();
     },
-    onError: (err: ClientErrorLike) => {
-      toast({ title: "Link failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Link failed" }),
   });
 
   const closeLinkDialog = () => {
@@ -289,9 +283,6 @@ function useSaveNoteMutation(
       setEditingNoteId(null);
       toast({ title: "Note saved" });
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Failed to save note", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Failed to save note" }),
   });
 }

@@ -2,10 +2,10 @@
   "description": "Coverage floors for the backend and frontend suites. Read by vitest.config.ts, vitest.config.frontend.ts, and scripts/audit-coverage-ratchet.mjs. Global floors sit just below measured coverage (10% of the measured value, capped at 2 points globally and 3 per file), so ordinary churn does not fail CI but deleting tests does. Raise a floor when the ratchet audit reports headroom; never lower one without saying why in the commit message.",
   "backend": {
     "global": {
-      "lines": 88,
-      "statements": 86,
-      "functions": 88,
-      "branches": 80
+      "lines": 95,
+      "statements": 93,
+      "functions": 94,
+      "branches": 86
     },
     "perFile": {
       "server/services/accounting/centralPostingEngine.ts": {
@@ -60,7 +60,7 @@
         "lines": 98,
         "statements": 95,
         "functions": 98,
-        "branches": 91
+        "branches": 99
       },
       "server/routes/helpers/passwordHelpers.ts": {
         "lines": 98,
@@ -114,7 +114,7 @@
         "lines": 99,
         "statements": 99,
         "functions": 99,
-        "branches": 89
+        "branches": 95
       },
       "server/services/security/namedPermissionService.ts": {
         "lines": 99,
@@ -143,7 +143,7 @@
       "server/routes/vouchers/fxAgentPaymentSourceGuard.ts": {
         "lines": 94,
         "statements": 93,
-        "functions": 68,
+        "functions": 82,
         "branches": 90
       },
       "server/routes/factory/fxAgentWalletDraftLifecycle.ts": {
@@ -174,7 +174,7 @@
         "lines": 96,
         "statements": 96,
         "functions": 97,
-        "branches": 88
+        "branches": 93
       },
       "server/routes/rental/units-contracts/contract-end.ts": {
         "lines": 97,
@@ -183,6 +183,12 @@
         "branches": 87
       },
       "server/routes/payroll/worker-statement/repair.ts": {
+        "lines": 99,
+        "statements": 97,
+        "functions": 97,
+        "branches": 94
+      },
+      "server/services/payroll/orphanedPayrollVouchers.ts": {
         "lines": 94,
         "statements": 92,
         "functions": 97,
@@ -197,7 +203,7 @@
       "server/routes/sp-migration/spMigrationSalesRoutes.ts": {
         "lines": 93,
         "statements": 94,
-        "functions": 85,
+        "functions": 93,
         "branches": 95
       },
       "server/routes/sp-migration/spMigrationReconciliationRoutes.ts": {
@@ -210,7 +216,7 @@
         "lines": 97,
         "statements": 97,
         "functions": 97,
-        "branches": 89
+        "branches": 99
       },
       "server/routes/vouchers/sales-update/update.ts": {
         "lines": 94,
@@ -258,10 +264,10 @@
   },
   "frontend": {
     "global": {
-      "lines": 63,
-      "statements": 60,
-      "functions": 54,
-      "branches": 52
+      "lines": 91,
+      "statements": 89,
+      "functions": 89,
+      "branches": 81
     },
     "perFile": {
       "client/src/pages/StockHub.tsx": {

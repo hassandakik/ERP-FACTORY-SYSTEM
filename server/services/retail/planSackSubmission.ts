@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { retailStockOperations } from "@shared/schema";
 import { db } from "../../db";
@@ -6,6 +5,7 @@ import { MoneyDecimal } from "../../lib/money";
 import { pendingSackStoredMetadata } from "./retail-sack-custody/retailPendingSackService";
 import { allocateRetailSackCost } from "./retail-sack-custody/retailSackCostAllocation.mjs";
 import { z } from "zod";
+import { sha256Hex } from "../../lib/sha256";
 
 export const submitSackInputSchema = z.strictObject({
   expectedVersion: z.number().int().nonnegative(),
@@ -18,22 +18,20 @@ export const sackSubmissionEnabled = () => process.env.RETAIL_SACK_SUBMISSION_EN
 export function planSackSubmission(companyId: number, sackId: number, raw: unknown) {
   const meta = pendingSackStoredMetadata.parse(raw);
   const allocation = allocateRetailSackCost(meta.baseTotal, meta.contents);
-  const fingerprint = createHash("sha256")
-    .update(
-      JSON.stringify({
-        companyId,
-        sackId,
-        version: meta.version,
-        locationId: meta.locationId,
-        supplierId: meta.supplierId,
-        voucherId: meta.voucherId,
-        pendingAccountId: meta.pendingAccountId,
-        baseTotal: meta.baseTotal,
-        contents: meta.contents,
-        allocation,
-      })
-    )
-    .digest("hex");
+  const fingerprint = sha256Hex(
+    JSON.stringify({
+      companyId,
+      sackId,
+      version: meta.version,
+      locationId: meta.locationId,
+      supplierId: meta.supplierId,
+      voucherId: meta.voucherId,
+      pendingAccountId: meta.pendingAccountId,
+      baseTotal: meta.baseTotal,
+      contents: meta.contents,
+      allocation,
+    })
+  );
   const average = new MoneyDecimal(allocation.totalCost).div(allocation.quantity).toFixed(6);
   return {
     version: meta.version,

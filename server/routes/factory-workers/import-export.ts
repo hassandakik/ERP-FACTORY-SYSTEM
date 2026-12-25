@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { sendWorkbook } from "../../excelHelper";
 import type { Express, Request, Response } from "express";
 import type { AppDb, AuthMiddleware } from "../shared/routeBoundaryTypes";
 import { validateRequest } from "../../lib/validateRequest";
@@ -16,6 +17,7 @@ import { factoryWorkers } from "@shared/schema";
 
 import { getFactoryCompanyId } from "./_helpers";
 import { registerFactoryWorkerExcelImportRoutes } from "./registerFactoryWorkerExcelImportRoutes";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerFactoryWorkerImportExportRoutes(app: Express, requireAuth: AuthMiddleware, db: AppDb) {
   // GET /api/factory/workers/template.xlsx - Download Excel import template
@@ -167,11 +169,7 @@ export function registerFactoryWorkerImportExportRoutes(app: Express, requireAut
       headers.forEach((_, i) => {
         sheet.getColumn(i + 1).width = 22;
       });
-      const xlsBuffer = Buffer.from(await wb.xlsx.writeBuffer());
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.setHeader("Content-Disposition", 'attachment; filename="worker_import_template.xlsx"');
-      res.setHeader("Content-Length", xlsBuffer.byteLength);
-      res.end(xlsBuffer);
+      await sendWorkbook(res, wb, "worker_import_template.xlsx");
     } catch (error: unknown) {
       logger.error("Error generating template:", { error: error });
       if (!res.headersSent) sendHttpError(res, error);
@@ -189,7 +187,7 @@ export function registerFactoryWorkerImportExportRoutes(app: Express, requireAut
       try {
         // Only the session's company: never trust a companyId from the body.
         const companyId = getFactoryCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const prefix = (req.body.prefix as string) || "HMD";
 

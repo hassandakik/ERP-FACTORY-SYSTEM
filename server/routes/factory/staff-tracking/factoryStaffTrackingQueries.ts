@@ -19,6 +19,7 @@ import {
   type TrackingStatus,
 } from "./factoryStaffTrackingValueHelpers";
 import { isPrivilegedRole } from "../../../lib/privilegedRoles";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 export const PAGE_TYPES = new Set<TrackingPage>(["production", "attendance"]);
 export const PERIOD_TYPES = new Set<PeriodType>(["daily", "weekly", "monthly"]);
@@ -26,8 +27,8 @@ export const STATUSES = new Set<TrackingStatus>(["Present", "Absent", "New"]);
 export const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 export const COUNTED_PRODUCTION_BALE_STATUSES = BONUS_CATEGORY_COUNTED_BALE_STATUSES;
 
-export function getFactoryCompanyId(req: Request): number | undefined {
-  return req.session.factoryCompanyId || req.session.currentCompanyId;
+export function getFactoryCompanyId(req: Request): number | null {
+  return resolveActiveCompanyId(req);
 }
 
 export const STAFF_TRACKING_HIDDEN_TAB_KEYS: Record<TrackingPage, string> = {

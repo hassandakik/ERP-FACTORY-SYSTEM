@@ -6,6 +6,8 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Loader2 } from "lucide-react";
 import type { Employee } from "@shared/schema";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 export interface WorkerDeductionDialogProps {
   target: Employee | null;
@@ -30,6 +32,7 @@ export function WorkerDeductionDialog({
   setDate,
   mutation,
 }: WorkerDeductionDialogProps) {
+  const { t } = useModuleTranslation(payrollCatalog);
   return (
     <Dialog
       open={!!target}
@@ -39,16 +42,12 @@ export function WorkerDeductionDialog({
     >
       <DialogContent data-testid="dialog-worker-deduction">
         <DialogHeader>
-          <DialogTitle>Add Deduction</DialogTitle>
-          <DialogDescription>
-            {target
-              ? `Deduction for ${[target.firstName, target.lastName].filter(Boolean).join(" ")}. Pending deductions are applied automatically at the next payroll run.`
-              : "Add a pending deduction for this worker."}
-          </DialogDescription>
+          <DialogTitle>{t("payroll.addDeduction")}</DialogTitle>
+          <DeductionPendingDialog target={target} />
         </DialogHeader>
         <div className="space-y-4 pt-1">
           <div className="space-y-1.5">
-            <Label htmlFor="ded-amount">Amount</Label>
+            <Label htmlFor="ded-amount">{t("payroll.amount")}</Label>
             <NumericInput
               id="ded-amount"
               min="0.01"
@@ -60,17 +59,17 @@ export function WorkerDeductionDialog({
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="ded-reason">Reason (optional)</Label>
+            <Label htmlFor="ded-reason">{t("payroll.reasonOptionalLabel")}</Label>
             <Input
               id="ded-reason"
-              placeholder="e.g. Uniform, Damage, etc."
+              placeholder={t("payroll.eGUniformDamage")}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               data-testid="input-worker-deduction-reason"
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="ded-date">Date</Label>
+            <Label htmlFor="ded-date">{t("payroll.date")}</Label>
             <Input
               id="ded-date"
               type="date"
@@ -82,7 +81,7 @@ export function WorkerDeductionDialog({
         </div>
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="outline" onClick={onClose} data-testid="button-cancel-worker-deduction">
-            Cancel
+            {t("payroll.cancel")}
           </Button>
           <Button
             onClick={() => mutation.mutate()}
@@ -90,11 +89,24 @@ export function WorkerDeductionDialog({
             data-testid="button-submit-worker-deduction"
           >
             {mutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
-            Save Deduction
+            {t("payroll.saveDeduction")}
           </Button>
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function DeductionPendingDialog({ target }: { target: WorkerDeductionDialogProps["target"] }) {
+  const { t } = useModuleTranslation(payrollCatalog);
+  return (
+    <DialogDescription>
+      {target
+        ? t("payroll.deductionPending", {
+            filter: String([target.firstName, target.lastName].filter(Boolean).join(" ")),
+          })
+        : t("payroll.addPendingDeduction")}
+    </DialogDescription>
   );
 }
 

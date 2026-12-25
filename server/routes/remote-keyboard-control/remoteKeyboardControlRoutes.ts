@@ -1,4 +1,4 @@
-import type { Express, Response } from "express";
+import type { Express } from "express";
 import { requireAuth, requireLogin } from "../../auth";
 import { getSessionCompanyId } from "../../lib/requestContext";
 import {
@@ -20,6 +20,7 @@ import {
 } from "../../services/remoteSupportCommandAuditQueue";
 import { isRemoteKeyboardAllowedOnRoute } from "../../services/remoteSupportSensitiveActionPolicy";
 import { validateRequest } from "../../lib/validateRequest";
+import { openEventStream, writeEvent, writeHeartbeat } from "../remote-control-session/remoteControlSessionHelpers";
 import {
   authorizationInput,
   keyboardCommandInput,
@@ -38,29 +39,6 @@ import {
 import { registerRemoteKeyboardCommandResultRoute } from "./remoteKeyboardCommandResultRoute";
 
 const STREAM_HEARTBEAT_MS = 5000;
-type FlushableResponse = Response & { flush?: () => void };
-
-function openEventStream(res: Response): void {
-  res.status(200);
-  res.setHeader("Content-Type", "text/event-stream");
-  res.setHeader("Cache-Control", "no-cache, no-transform");
-  res.setHeader("Connection", "keep-alive");
-  res.setHeader("X-Accel-Buffering", "no");
-  res.flushHeaders();
-  res.write("retry: 3000\n\n");
-}
-
-function writeEvent(res: Response, event: string, payload: unknown): void {
-  if (res.writableEnded || res.destroyed) return;
-  res.write(`event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`);
-  (res as FlushableResponse).flush?.();
-}
-
-function writeHeartbeat(res: Response): void {
-  if (res.writableEnded || res.destroyed) return;
-  res.write(`: heartbeat ${Date.now()}\n\n`);
-  (res as FlushableResponse).flush?.();
-}
 
 export function registerRemoteKeyboardControlRoutes(app: Express): void {
   app.post(

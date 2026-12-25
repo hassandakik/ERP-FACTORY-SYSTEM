@@ -10,6 +10,7 @@ import { db } from "../../db";
 import { storage } from "../../storage";
 import { logger } from "../../lib/logger";
 import { sendHttpError } from "../../lib/httpHandlers";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 /** The company's "PURCHASES" expense ledger account, created when it does not exist yet. */
 async function purchasesLedgerAccount(companyId: number) {
@@ -42,7 +43,7 @@ export function registerPoImportBackfillRoute(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       // Get all POs without voucher IDs

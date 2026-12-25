@@ -68,7 +68,7 @@ for (const token of [
 
 for (const token of [
   "CoreErpFilterGrid",
-  'label="Daybook filters"',
+  'label={t("daybook.daybookFilters")}',
   'data-testid="select-voucher-type"',
   'data-testid="select-status-filter"',
   'searchTestId = "input-search"',

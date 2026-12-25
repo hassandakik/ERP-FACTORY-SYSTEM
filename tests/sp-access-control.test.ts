@@ -137,6 +137,9 @@ describe("Phase 33E Supplier Partner permission classification", () => {
     expect(classifyPermission({ path: "/containers/12", method: "PATCH" })).toBe("sp_container_manage");
     expect(classifyPermission({ path: "/sales", method: "POST" })).toBe("sp_sales_create");
     expect(classifyPermission({ path: "/containers/12", method: "GET" })).toBe("sp_view");
+    expect(classifyPermission({ path: "/prepaid", method: "GET" })).toBe("sp_view");
+    expect(classifyPermission({ path: "/prepaid", method: "POST" })).toBe("sp_container_manage");
+    expect(classifyPermission({ path: "/aliases/3", method: "DELETE" })).toBe("sp_container_manage");
   });
 
   it("classifies the Golden Coast mutation surfaces", () => {

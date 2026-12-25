@@ -18,6 +18,7 @@ import { eq, and, sql } from "drizzle-orm";
 import { _getKpiCached, _setKpiCached } from "./_helpers";
 import { registerBaleDailySummaryAndHistoryRoutes } from "./registerBaleDailySummaryAndHistoryRoutes";
 import { registerBaleBarcodeLookupRoute } from "./registerBaleBarcodeLookupRoute";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerBalesReportRoutes(app: Express) {
   registerBaleDailySummaryAndHistoryRoutes(app);
@@ -33,7 +34,7 @@ function registerProductionSummaryRoute(app: Express) {
   app.get("/api/factory/production-summary", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const allBales = await db
         .select({
@@ -99,7 +100,7 @@ function registerProductionSummaryRoute(app: Express) {
   app.get("/api/factory/dashboard-kpis", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const todayStart = new Date();
       todayStart.setHours(0, 0, 0, 0);

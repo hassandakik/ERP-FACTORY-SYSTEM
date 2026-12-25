@@ -2,6 +2,7 @@ import { moneyString } from "../../../lib/money";
 import Decimal from "decimal.js";
 import { GOLDEN_COAST_CUTOVER_DATE, GOLDEN_COAST_CUTOVER_FIFO_SOURCE } from "./goldenCoastCutoverFifo";
 import { goldenCoastExistingPositionCarryForwardVoucherNumber } from "./goldenCoastCutoverMarkers";
+import { positiveNumberIdCheck } from "../../../lib/requiredValue";
 
 export interface ExistingPositionInventoryRow {
   inventoryId: number;
@@ -67,12 +68,7 @@ export class GoldenCoastExistingPositionCarryForwardError extends Error {
   }
 }
 
-function positiveId(value: number, label: string): number {
-  if (!Number.isInteger(value) || value <= 0) {
-    throw new GoldenCoastExistingPositionCarryForwardError(`${label} must be a positive integer`);
-  }
-  return value;
-}
+const positiveId = positiveNumberIdCheck((message) => new GoldenCoastExistingPositionCarryForwardError(message));
 
 function decimal(value: string | number, label: string): Decimal {
   try {
@@ -92,70 +88,71 @@ function quantity(value: Decimal): string {
   return value.toDecimalPlaces(4, Decimal.ROUND_HALF_UP).toFixed(4);
 }
 
-export function buildGoldenCoastExistingPositionCarryForwardPlan(input: {
-  companyId: number;
-  accounts: ExistingPositionCarryForwardAccounts;
-  inventory: readonly ExistingPositionInventoryRow[];
-  otwContainers: readonly ExistingPositionOtwContainerRow[];
-}): ExistingPositionCarryForwardPlan {
-  const companyId = positiveId(input.companyId, "companyId");
-  const accountIds = Object.entries(input.accounts).map(([label, value]) => positiveId(value, label));
+type LocationTotals = Map<number, { locationName: string; quantity: Decimal; value: Decimal; rowCount: number }>;
 
-  validateDistinctAccounts();
+function positionError(message: string) {
+  return new GoldenCoastExistingPositionCarryForwardError(message);
+}
 
-  const seenInventoryIds = new Set<number>();
-  const seenItemLocations = new Set<string>();
-  const locationTotals = new Map<
-    number,
-    { locationName: string; quantity: Decimal; value: Decimal; rowCount: number }
-  >();
+/** The checked identities of one inventory row; an inventory id or an item in a location may appear only once. */
+function readInventoryIdentity(row: ExistingPositionInventoryRow, seen: { rows: Set<number>; places: Set<string> }) {
+  const inventoryId = positiveId(row.inventoryId, "inventoryId");
+  const locationId = positiveId(row.locationId, `inventory ${inventoryId} locationId`);
+  const stockItemId = positiveId(row.stockItemId, `inventory ${inventoryId} stockItemId`);
+  const articleCode = String(row.articleCode ?? "").trim();
+  if (!articleCode) throw positionError(`inventory ${inventoryId} is missing an article code`);
+  if (seen.rows.has(inventoryId)) throw positionError(`duplicate inventory row ${inventoryId}`);
+  const place = `${stockItemId}:${locationId}`;
+  if (seen.places.has(place)) throw positionError(`duplicate stock item/location snapshot ${place}`);
+  seen.rows.add(inventoryId);
+  seen.places.add(place);
+  return { inventoryId, locationId, stockItemId, articleCode };
+}
+
+function readInventoryAmounts(row: ExistingPositionInventoryRow, inventoryId: number) {
+  const rowQuantity = decimal(row.quantity, `inventory ${inventoryId} quantity`);
+  const rate = decimal(row.averageRate, `inventory ${inventoryId} averageRate`);
+  if (rowQuantity.isNegative() || rate.isNegative()) {
+    throw positionError(`inventory ${inventoryId} quantity and average rate cannot be negative`);
+  }
+  return { rowQuantity, rate };
+}
+
+function addToLocation(
+  totals: LocationTotals,
+  locationId: number,
+  name: string | null | undefined,
+  moved: Decimal,
+  value: Decimal
+) {
+  const location = totals.get(locationId) ?? {
+    locationName: String(name ?? `Location #${locationId}`),
+    quantity: new Decimal(0),
+    value: new Decimal(0),
+    rowCount: 0,
+  };
+  location.quantity = location.quantity.plus(moved);
+  location.value = location.value.plus(value);
+  location.rowCount += 1;
+  totals.set(locationId, location);
+}
+
+/** Checks every inventory row and turns it into FIFO movements, location totals and the stock-in-hand value. */
+function readInventorySnapshot(companyId: number, inventory: readonly ExistingPositionInventoryRow[]) {
+  const seen = { rows: new Set<number>(), places: new Set<string>() };
+  const locationTotals: LocationTotals = new Map();
   const fifoMovements: ExistingPositionFifoMovement[] = [];
   let stockInHand = new Decimal(0);
 
-  for (const row of input.inventory) {
-    const inventoryId = positiveId(row.inventoryId, "inventoryId");
-    const locationId = positiveId(row.locationId, `inventory ${inventoryId} locationId`);
-    const stockItemId = positiveId(row.stockItemId, `inventory ${inventoryId} stockItemId`);
-    const articleCode = String(row.articleCode ?? "").trim();
-    if (!articleCode) {
-      throw new GoldenCoastExistingPositionCarryForwardError(`inventory ${inventoryId} is missing an article code`);
-    }
-    if (seenInventoryIds.has(inventoryId)) {
-      throw new GoldenCoastExistingPositionCarryForwardError(`duplicate inventory row ${inventoryId}`);
-    }
-    const itemLocationKey = `${stockItemId}:${locationId}`;
-    if (seenItemLocations.has(itemLocationKey)) {
-      throw new GoldenCoastExistingPositionCarryForwardError(
-        `duplicate stock item/location snapshot ${itemLocationKey}`
-      );
-    }
-    seenInventoryIds.add(inventoryId);
-    seenItemLocations.add(itemLocationKey);
-
-    const rowQuantity = decimal(row.quantity, `inventory ${inventoryId} quantity`);
-    const rate = decimal(row.averageRate, `inventory ${inventoryId} averageRate`);
-
-    validateOpeningValue();
-
-    const location = locationTotals.get(locationId) ?? {
-      locationName: String(row.locationName ?? `Location #${locationId}`),
-      quantity: new Decimal(0),
-      value: new Decimal(0),
-      rowCount: 0,
-    };
-    location.quantity = location.quantity.plus(rowQuantity);
-    location.value = location.value.plus(rowQuantity.times(rate));
-    location.rowCount += 1;
-    locationTotals.set(locationId, location);
+  for (const row of inventory) {
+    const { inventoryId, locationId, stockItemId, articleCode } = readInventoryIdentity(row, seen);
+    const { rowQuantity, rate } = readInventoryAmounts(row, inventoryId);
+    const rowValue = rowQuantity.times(rate);
+    addToLocation(locationTotals, locationId, row.locationName, rowQuantity, rowValue);
 
     if (rowQuantity.isZero()) continue;
-    if (rate.isZero()) {
-      throw new GoldenCoastExistingPositionCarryForwardError(
-        `inventory ${inventoryId} has positive quantity with zero average rate`
-      );
-    }
+    if (rate.isZero()) throw positionError(`inventory ${inventoryId} has positive quantity with zero average rate`);
 
-    const rowValue = rowQuantity.times(rate);
     stockInHand = stockInHand.plus(rowValue);
     const finalUnitCost = unitCost(rate);
     fifoMovements.push({
@@ -171,18 +168,14 @@ export function buildGoldenCoastExistingPositionCarryForwardPlan(input: {
       landedUnitCostUsd: finalUnitCost,
       finalUnitCostUsd: finalUnitCost,
     });
-
-    function validateOpeningValue() {
-      if (rowQuantity.isNegative() || rate.isNegative()) {
-        throw new GoldenCoastExistingPositionCarryForwardError(
-          `inventory ${inventoryId} quantity and average rate cannot be negative`
-        );
-      }
-    }
   }
 
+  return { locationTotals, fifoMovements, stockInHand };
+}
+
+function readOtwContainers(rows: readonly ExistingPositionOtwContainerRow[]) {
   const seenContainerIds = new Set<number>();
-  const otwContainers = input.otwContainers.map((container) => {
+  return rows.map((container) => {
     const containerId = positiveId(container.containerId, "containerId");
     if (seenContainerIds.has(containerId)) {
       throw new GoldenCoastExistingPositionCarryForwardError(`duplicate OTW container ${containerId}`);
@@ -198,6 +191,21 @@ export function buildGoldenCoastExistingPositionCarryForwardPlan(input: {
     }
     return { containerId, containerNumber, valueUsd: moneyString(valueUsd) };
   });
+}
+
+export function buildGoldenCoastExistingPositionCarryForwardPlan(input: {
+  companyId: number;
+  accounts: ExistingPositionCarryForwardAccounts;
+  inventory: readonly ExistingPositionInventoryRow[];
+  otwContainers: readonly ExistingPositionOtwContainerRow[];
+}): ExistingPositionCarryForwardPlan {
+  const companyId = positiveId(input.companyId, "companyId");
+  const accountIds = Object.entries(input.accounts).map(([label, value]) => positiveId(value, label));
+
+  validateDistinctAccounts();
+
+  const { locationTotals, fifoMovements, stockInHand } = readInventorySnapshot(companyId, input.inventory);
+  const otwContainers = readOtwContainers(input.otwContainers);
   const stockOtw = otwContainers.reduce((sum, container) => sum.plus(container.valueUsd), new Decimal(0));
   const totalPosition = stockInHand.plus(stockOtw);
   if (totalPosition.lte(0)) {

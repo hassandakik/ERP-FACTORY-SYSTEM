@@ -7,12 +7,28 @@ import { sendHttpError } from "../../lib/httpHandlers";
 import { debitMinusCredit, signedOpeningBalance, sumMoney, toMoney } from "../../lib/money";
 import { ledgerAccounts, voucherEntries, vouchers } from "@shared/schema";
 import { monthlyStatementAccountIds } from "./reportsLedgerRoutesMonthlyStatementAccountIds";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+
+const MONTH_LABELS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
 
 export function registerLedgerMonthlySummaryRoutes(app: Express) {
   app.get("/api/reports/ledger-monthly-summary/:accountId", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const accountId = parseInt(req.params.accountId);
       if (isNaN(accountId)) return res.status(400).json({ message: "Invalid account ID" });
@@ -77,20 +93,6 @@ export function registerLedgerMonthlySummaryRoutes(app: Express) {
         )
         .execute();
 
-      const monthNames = [
-        "January",
-        "February",
-        "March",
-        "April",
-        "May",
-        "June",
-        "July",
-        "August",
-        "September",
-        "October",
-        "November",
-        "December",
-      ];
       const monthlyData: { month: number; monthName: string; debit: number; credit: number; closingBalance: number }[] =
         [];
       let runningBalance = openingBalance;
@@ -109,7 +111,7 @@ export function registerLedgerMonthlySummaryRoutes(app: Express) {
         runningBalance = runningBalance.plus(credit).minus(debit);
         monthlyData.push({
           month: month + 1,
-          monthName: monthNames[month],
+          monthName: MONTH_LABELS[month],
           debit: debit.toNumber(),
           credit: credit.toNumber(),
           closingBalance: runningBalance.toNumber(),
@@ -172,7 +174,7 @@ export function registerLedgerMonthlySummaryRoutes(app: Express) {
               const serviceDate = `2026-${String(month).padStart(2, "0")}-01`;
               return serviceDate >= start.toISOString().slice(0, 10) && serviceDate <= end.toISOString().slice(0, 10);
             })
-            .map(([month, group]) => ({ month, monthName: monthNames[month - 1], amount: group.total.toNumber() }));
+            .map(([month, group]) => ({ month, monthName: MONTH_LABELS[month - 1], amount: group.total.toNumber() }));
           rentServiceMonthPreview = {
             months: previewMonths,
             total: sumMoney(previewMonths.map((m) => m.amount)).toNumber(),

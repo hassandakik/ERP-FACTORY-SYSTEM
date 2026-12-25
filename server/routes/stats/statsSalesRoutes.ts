@@ -7,6 +7,7 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 
 import { getProfitLoss, getBalanceSheet } from "../../services/reports/financialReportsService";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // The route only refuses (409); it takes no input.
 const recalculateCostsInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
@@ -19,7 +20,7 @@ export function registerStatsSalesRoutes(app: Express) {
     validateRequest(recalculateCostsInput),
     async (req, res) => {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       // Historical sales are immutable. The old implementation rewrote every
       // posted sale from the location's current inventory average, corrupting
@@ -35,7 +36,7 @@ export function registerStatsSalesRoutes(app: Express) {
   app.get("/api/reports/profit-loss", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const { startDate, endDate } = req.query;
       res.json(await getProfitLoss(companyId, startDate as string | undefined, endDate as string | undefined));
     } catch (error: unknown) {
@@ -46,7 +47,7 @@ export function registerStatsSalesRoutes(app: Express) {
   app.get("/api/reports/balance-sheet", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const { asOfDate } = req.query;
       const sheet = await getBalanceSheet(companyId, asOfDate as string | undefined);
       // Current statement only: eligible monetary lines (cash/bank, customers,

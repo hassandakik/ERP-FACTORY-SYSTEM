@@ -13,10 +13,30 @@ import { buildFactoryCustomerStatement } from "./statementRows";
 import path from "path";
 import fs from "fs";
 import type { Request, Response } from "express";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
+
+/** The company logo, or null when it has none or it cannot be downloaded. */
+async function fetchLogo(logoUrl: string | undefined): Promise<Buffer | null> {
+  if (!logoUrl) return null;
+  try {
+    return await new Promise<Buffer>((resolve, reject) => {
+      const get = logoUrl.startsWith("https") ? httpsGet : httpGet;
+      get(logoUrl, (r: IncomingMessage) => {
+        const parts: Buffer[] = [];
+        r.on("data", (d: Buffer) => parts.push(d));
+        r.on("end", () => resolve(Buffer.concat(parts)));
+        r.on("error", reject);
+      }).on("error", reject);
+    });
+  } catch {
+    return null;
+  }
+}
 
 export async function statementPdfStep({ req, res }: { req: Request; res: Response }) {
   const companyId = getCompanyId(req);
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
   const customerId = parseInt(req.params.id);
   if (isNaN(customerId))
     return { done: true as const, value: res.status(400).json({ message: "Invalid customer ID" }) };
@@ -164,23 +184,7 @@ export async function statementPdfStep({ req, res }: { req: Request; res: Respon
   const custHmdLogoPath = path.join(process.cwd(), "server", "hmd-logo.png");
 
   // ── Fetch company logo — prefer companySettings.logoUrl, fall back to disk ──
-  let logoBuffer: Buffer | null = null;
-  const logoUrl = settings?.logoUrl as string | undefined;
-  if (logoUrl) {
-    try {
-      logoBuffer = await new Promise<Buffer>((resolve, reject) => {
-        const get = logoUrl.startsWith("https") ? httpsGet : httpGet;
-        get(logoUrl, (r: IncomingMessage) => {
-          const parts: Buffer[] = [];
-          r.on("data", (d: Buffer) => parts.push(d));
-          r.on("end", () => resolve(Buffer.concat(parts)));
-          r.on("error", reject);
-        }).on("error", reject);
-      });
-    } catch {
-      logoBuffer = null;
-    }
-  }
+  let logoBuffer = await fetchLogo(settings?.logoUrl as string | undefined);
 
   drawCustomerLogo();
 
@@ -271,7 +275,7 @@ function resolveStatementFilters(req: Request) {
 }
 
 function getCompanyId(req: Request) {
-  return req.session.factoryCompanyId || req.session.currentCompanyId;
+  return resolveActiveCompanyId(req);
 }
 
 function getDateFromParam(req: Request) {

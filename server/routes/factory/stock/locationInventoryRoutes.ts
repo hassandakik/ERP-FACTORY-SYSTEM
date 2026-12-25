@@ -14,10 +14,31 @@ import { amount, plus } from "./locationInventoryRoutesAmount";
 import { registerLocationInventoryExcelExportRoute } from "./registerLocationInventoryExcelExportRoute";
 import { hasCurrentBaleOrder } from "../../../services/factory/baleCurrentOrderState";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryLocationInventoryRoutes(app: Express) {
   registerLocationInventoryReadRoutes(app);
   registerLocationInventoryExcelExportRoute(app);
+}
+
+/** All products of the company, because bales imported long ago may carry only an article code, and their category names. */
+async function loadProductLookup(companyId: number) {
+  // Fetch ALL products for the company so we can also match by articleCode
+  // (bales imported historically may have productId=null but articleCode set)
+  const allProducts = await db.select().from(factoryBaleProducts).where(eq(factoryBaleProducts.companyId, companyId));
+
+  const categoryIds = [...new Set(allProducts.map((p) => p.categoryId).filter((id): id is number => id != null))];
+  const categories =
+    categoryIds.length > 0
+      ? await db
+          .select()
+          .from(factoryCategories)
+          .where(and(eq(factoryCategories.companyId, companyId), inArray(factoryCategories.id, categoryIds)))
+      : [];
+
+  const categoryMap = new Map(categories.map((c) => [c.id, c.name]));
+  const getProduct = productLookup(allProducts);
+  return { getProduct, categoryMap };
 }
 
 function registerLocationInventoryReadRoutes(app: Express) {
@@ -25,7 +46,7 @@ function registerLocationInventoryReadRoutes(app: Express) {
     try {
       const resolveCompany = () => resolveActiveCompanyId(req);
       const companyId = resolveCompany();
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const locationId = parseId(req.params.locationId);
 
@@ -67,24 +88,7 @@ function registerLocationInventoryReadRoutes(app: Express) {
           )
         );
 
-      // Fetch ALL products for the company so we can also match by articleCode
-      // (bales imported historically may have productId=null but articleCode set)
-      const allProducts = await db
-        .select()
-        .from(factoryBaleProducts)
-        .where(eq(factoryBaleProducts.companyId, companyId));
-
-      const categoryIds = [...new Set(allProducts.map((p) => p.categoryId).filter((id): id is number => id != null))];
-      const categories =
-        categoryIds.length > 0
-          ? await db
-              .select()
-              .from(factoryCategories)
-              .where(and(eq(factoryCategories.companyId, companyId), inArray(factoryCategories.id, categoryIds)))
-          : [];
-
-      const categoryMap = new Map(categories.map((c) => [c.id, c.name]));
-      const getProduct = productLookup(allProducts);
+      const { getProduct, categoryMap } = await loadProductLookup(companyId);
 
       const grouped = new Map<
         string,
@@ -180,7 +184,7 @@ function registerLocationInventoryReadRoutes(app: Express) {
   app.get("/api/factory/location-inventory/:locationId/available", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const locationId = parseId(req.params.locationId);
 

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   baleItemCodes,
   baleItemCoder,
-  groupBy,
   markInventoryShortfalls,
   stockItemDemand,
   transferCandidate,
@@ -10,6 +9,7 @@ import {
   type TransferCandidate,
   type TransferRowContext,
 } from "../server/services/factory/factoryRefTransferValidationRows";
+import { groupBy } from "../server/lib/groupBy";
 
 type Bale = Parameters<typeof transferCandidate>[1] extends TransferRowContext<infer B> ? B : never;
 

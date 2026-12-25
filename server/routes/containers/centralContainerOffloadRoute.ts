@@ -19,6 +19,7 @@ import {
   validateRequest,
   type RequestSchemas,
 } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // offloadRequestSchema with unknown fields rejected at every depth. The id
 // stays a string: runCentralOffload answers its own 400 for a bad one.
@@ -42,7 +43,7 @@ async function runCentralOffload(req: Request, res: Response, mode: ContainerOff
   const containerId = parseId(req.params.id);
 
   if (!Number.isInteger(companyId) || companyId <= 0) {
-    res.status(400).json({ message: "No company selected" });
+    sendNoCompanySelected(res);
     return;
   }
   if (containerId === null) {

@@ -27,6 +27,8 @@ import { validateRequest } from "../../lib/validateRequest";
 import { confirmPoImportInput } from "./chatbotPoImportRoutesHelpers";
 import { assertLegacyContainerPurchasingAllowed } from "../../services/intercompany/propertiesPurchasingPolicy";
 import { parseImportLines } from "./chatbotPurchaseImportLines";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { nativeKwachaLines } from "../../services/containers/nativeKwachaLines";
 
 export function registerChatbotPoImportRoutes(app: Express) {
   registerChatbotPoParseRoutes(app);
@@ -43,7 +45,7 @@ function registerChatbotPoConfirmRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const denied = await requireAIActionPermission(req, "write");
         if (denied) return res.status(denied.code).json({ message: denied.message });
@@ -162,29 +164,7 @@ function registerChatbotPoConfirmRoutes(app: Express) {
           .plus(docChargesAmt)
           .minus(discountAmt)
           .plus(otherChargesAmt);
-
-        const buildNativeLines = () =>
-          zwmHistorical
-            ? lines.map(
-                (
-                  line: {
-                    stockItemId: unknown;
-                    itemName?: string;
-                    rawName?: string;
-                  },
-                  index: number
-                ) => ({
-                  stockItemId: Number(line.stockItemId),
-                  itemName: line.itemName || line.rawName || "Unknown Item",
-                  quantity: storedLines[index].qty.toFixed(3),
-                  rate: storedLines[index].rate.toFixed(2),
-                  lineTotal: storedLines[index].lineTotal.toFixed(2),
-                  nativeRate: zwmHistorical.lines[index].nativeRate,
-                  nativeLineTotal: zwmHistorical.lines[index].nativeLineTotal,
-                })
-              )
-            : undefined;
-        const atomicNativeLines = buildNativeLines();
+        const atomicNativeLines = nativeKwachaLines(zwmHistorical, lines, storedLines);
         const buildPurchaseOrderInput = () => ({
           companyId,
           poNumber,

@@ -1,5 +1,5 @@
 // Extracted from ./BarcodeManager.tsx
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -11,6 +11,7 @@ import { apiGetFresh } from "@/lib/api/request";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useStockReportColumnMenus, type StockReportColumn } from "../stock-ledger/stockReportColumnMenus";
 import { type PendingBarcode, barcodeLabelDocument } from "./barcodeLabelDocument";
+import { barcodeManagerText as t } from "@/i18n/catalog/barcode-manager";
 
 const pendingColumns: StockReportColumn<PendingBarcode>[] = [
   { id: "barcode", label: "Barcode", kind: "text", value: (b) => b.barcode },
@@ -123,7 +124,7 @@ export function useBarcodeManagerState() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
       setSelectedIds([]);
-      toast({ title: "Marked as printed" });
+      toast({ title: t("barcode-manager.markedPrinted") });
     },
   });
 
@@ -146,10 +147,10 @@ export function useBarcodeManagerState() {
         if (barcodeList.length > 0) {
           importBarcodes.mutate(barcodeList);
         } else {
-          toast({ title: "No barcodes found in file", variant: "destructive" });
+          toast({ title: t("barcode-manager.noBarcodesFoundFile"), variant: "destructive" });
         }
       } catch {
-        toast({ title: "Error reading file", variant: "destructive" });
+        toast({ title: t("barcode-manager.errorReadingFile"), variant: "destructive" });
       }
     };
     reader.readAsArrayBuffer(file);
@@ -165,7 +166,7 @@ export function useBarcodeManagerState() {
         : visibleUnusedBarcodes.filter((b) => !b.printed);
 
     if (toPrint.length === 0) {
-      toast({ title: "No barcodes to print", variant: "destructive" });
+      toast({ title: t("barcode-manager.noBarcodesPrint"), variant: "destructive" });
       return;
     }
 
@@ -243,12 +244,9 @@ function useDeleteBarcode(
     onSuccess: async (res) => {
       const data = (await res.json()) as { count: number };
       void queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
-      toast({ title: `Imported ${data.count} barcodes` });
+      toast({ title: t("barcode-manager.importedBarcodes", { count: String(data.count) }) });
     },
-    onError: (error: ClientErrorLike) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Import failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("barcode-manager.importFailed") }),
   });
 
   const addBarcode = useMutation({
@@ -257,13 +255,10 @@ function useDeleteBarcode(
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
-      toast({ title: "Barcode added" });
+      toast({ title: t("barcode-manager.barcodeAdded") });
       setManualBarcode("");
     },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Error adding barcode", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("barcode-manager.errorAddingBarcode") }),
   });
 
   const deleteBarcode = useMutation({
@@ -272,7 +267,7 @@ function useDeleteBarcode(
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
-      toast({ title: "Barcode deleted" });
+      toast({ title: t("barcode-manager.barcodeDeleted") });
     },
   });
   return { importBarcodes, addBarcode, deleteBarcode };

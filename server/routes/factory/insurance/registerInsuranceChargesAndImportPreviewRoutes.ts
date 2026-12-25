@@ -1,4 +1,5 @@
 // Extracted from ./factoryInsuranceRoutes.ts to keep that module under the source-size cap.
+import type { SQL } from "drizzle-orm";
 import type { Express, Request, Response } from "express";
 import { logger } from "../../../lib/logger";
 import { requireFactoryTabAccess } from "../../../lib/factoryAccessControl";
@@ -15,11 +16,29 @@ import { isCompanyIsolationError, resolveRequestCompanyId } from "../../../servi
 import { privilegedMutationRateLimit, privilegedReadRateLimit } from "../../../middleware/privilegedEndpointSecurity";
 import { spreadsheetUpload } from "../../helpers/_helpers";
 import { readExcel, writeWorkbook } from "../../../excelHelper";
-import { createInsuranceImportTemplate, parseInsuranceWorkbook } from "../../../services/factory/insuranceWorkbookImport";
+import {
+  createInsuranceImportTemplate,
+  parseInsuranceWorkbook,
+} from "../../../services/factory/insuranceWorkbookImport";
 import { toMoney } from "../../../lib/money";
 import { errorMessage, insuranceExtraChargeSchema, sendRouteError } from "./factoryInsuranceRoutesHelpers";
 import { registerInsuranceMemberRoutes } from "./registerInsuranceMemberRoutes";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendBoundedList } from "../../../lib/sqlListPage";
+
+function insuranceMemberList(scope: SQL | undefined) {
+  return {
+    rows: (limit: number, offset: number) =>
+      db
+        .select()
+        .from(insuranceMembers)
+        .where(scope)
+        .orderBy(insuranceMembers.name, insuranceMembers.id)
+        .limit(limit)
+        .offset(offset),
+    count: () => db.$count(insuranceMembers, scope),
+  };
+}
 
 export function registerInsuranceChargesAndImportPreviewRoutes(app: Express) {
   // Payroll & Benefits > Insurance owns this action, not the Vouchers page.
@@ -114,11 +133,10 @@ export function registerInsuranceChargesAndImportPreviewRoutes(app: Express) {
     try {
       const companyId = resolveRequestCompanyId(req);
       const includeInactive = req.query.includeInactive === "true";
-      const where = includeInactive
+      const scope = includeInactive
         ? eq(insuranceMembers.companyId, companyId)
         : and(eq(insuranceMembers.companyId, companyId), eq(insuranceMembers.active, true));
-      const rows = await db.select().from(insuranceMembers).where(where).orderBy(insuranceMembers.name);
-      res.json(rows);
+      await sendBoundedList(req, res, insuranceMemberList(scope));
     } catch (error: unknown) {
       logger.error("GET /api/insurance/members error:", { error });
       sendRouteError(res, error, "Failed to fetch insurance members");

@@ -14,6 +14,7 @@ import { recalcUndoInput } from "../rawStockWriteRouteSchemas";
 import { pool } from "../../../../db";
 
 import { ADMIN_ROLES } from "./_helpers";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export function registerRawStockRecalcUndoRoutes(app: Express) {
   // ── Undo log — list recent applies ─────────────────────────────────────────
@@ -24,7 +25,7 @@ export function registerRawStockRecalcUndoRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = undoCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { rows } = await pool.query(
           `SELECT id, company_id AS "companyId", user_id AS "userId", username,
                   description, container_count AS "containerCount",
@@ -56,7 +57,7 @@ export function registerRawStockRecalcUndoRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = undoCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { undoLogId } = req.body;
         if (!undoLogId || isNaN(parseInt(undoLogId))) {

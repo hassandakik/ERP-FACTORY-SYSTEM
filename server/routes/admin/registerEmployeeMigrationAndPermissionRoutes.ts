@@ -13,12 +13,14 @@ import {
   LegacyEmployeeAccountRefusal,
   migrateLegacyEmployeeAccountTx,
 } from "../../services/accounting/legacyEmployeeAccountMigration";
-import { ledgerAccounts, userCompanyRoles } from "@shared/schema";
-import { and, eq, inArray, isNull, like, sql } from "drizzle-orm";
+import { userCompanyRoles } from "@shared/schema";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { validateRequest } from "../../lib/validateRequest";
 import * as schema from "./userManagementWriteSchemas";
 import { loadMyPermissionRows } from "../../services/security/personalAccessReads";
 import { invalidatePermissionCache } from "../../services/security/permissionMapCache";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { migrateAllLegacyEmployeeAccounts } from "../../services/admin/legacyEmployeeAccounts";
 
 export function registerEmployeeMigrationAndPermissionRoutes(app: Express) {
   // Legacy EMP-* ledger accounts onto the employee (phase 19 A, G2): one
@@ -34,7 +36,7 @@ export function registerEmployeeMigrationAndPermissionRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
         const accountId = parseInt(req.params.accountId);
         if (isNaN(accountId)) {
@@ -73,61 +75,10 @@ export function registerEmployeeMigrationAndPermissionRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
         const actor = sessionRetirementActor(req);
-        const results = await db.transaction(async (tx) => {
-          const empAccounts = await tx
-            .select({ id: ledgerAccounts.id, code: ledgerAccounts.code })
-            .from(ledgerAccounts)
-            .where(
-              and(
-                eq(ledgerAccounts.companyId, companyId),
-                like(ledgerAccounts.code, "EMP-%"),
-                isNull(ledgerAccounts.deletedAt)
-              )
-            )
-            .orderBy(ledgerAccounts.id);
-          const rows: Array<{
-            accountCode: string;
-            accountId: number;
-            employeeCode: string;
-            migratedEntries: number;
-            status: "migrated" | "deleted" | "skipped";
-            code?: string;
-            message: string;
-          }> = [];
-          for (const account of empAccounts) {
-            const employeeCode = account.code.slice("EMP-".length);
-            try {
-              const result = await migrateLegacyEmployeeAccountTx(tx, { companyId, accountId: account.id, actor });
-              rows.push({
-                accountCode: account.code,
-                accountId: account.id,
-                employeeCode,
-                migratedEntries: result.migratedEntries,
-                status: result.migratedEntries > 0 ? "migrated" : "deleted",
-                message:
-                  result.migratedEntries > 0
-                    ? `Migrated ${result.migratedEntries} entries to employee ${employeeCode}`
-                    : "Account had no entries, soft-deleted",
-              });
-            } catch (error: unknown) {
-              // Every refusal is raised before the account or its lines change.
-              if (!(error instanceof LegacyEmployeeAccountRefusal)) throw error;
-              rows.push({
-                accountCode: account.code,
-                accountId: account.id,
-                employeeCode,
-                migratedEntries: 0,
-                status: "skipped",
-                code: error.code,
-                message: error.message,
-              });
-            }
-          }
-          return rows;
-        });
+        const results = await migrateAllLegacyEmployeeAccounts(companyId, actor);
 
         const migrated = results.filter((r) => r.status === "migrated").length;
         const deleted = results.filter((r) => r.status === "deleted").length;
@@ -157,7 +108,7 @@ export function registerEmployeeMigrationAndPermissionRoutes(app: Express) {
         companyId = parseInt(req.query.companyId as string);
       }
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const permissions = await storage.getRoleFeaturePermissions(companyId);
@@ -177,7 +128,7 @@ export function registerEmployeeMigrationAndPermissionRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         if (req.body.customType) return await writeTypes(req, res);

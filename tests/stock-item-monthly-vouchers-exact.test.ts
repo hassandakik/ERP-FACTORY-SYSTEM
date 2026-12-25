@@ -19,6 +19,8 @@ vi.mock("../server/storage", () => ({
   storage: {
     getStockItemById: async (id: number) => ({ id, companyId: 7, name: "Sacks" }),
     getLocationById: async (id: number) => ({ id, name: `Location ${id}` }),
+    getLocationNamesByIds: async (ids: Array<number | null>) =>
+      new Map(ids.flatMap((id) => (id ? [[id, `Location ${id}`] as const] : []))),
   },
 }));
 vi.mock("../server/db", () => ({

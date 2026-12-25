@@ -9,6 +9,7 @@
  * consumed token cannot be replayed for a different sale.
  */
 import crypto from "node:crypto";
+import { sha256Hex } from "../../lib/sha256";
 
 /** Roles that may approve their own discounts / overrides. */
 export const RETAIL_MANAGER_ROLES = ["Admin", "Owner", "Manager", "Developer"] as const;
@@ -147,7 +148,7 @@ export function retailApprovalFingerprint(
       value: canonicalAmount(orderDiscount?.value),
     },
   };
-  return crypto.createHash("sha256").update(JSON.stringify(canonical)).digest("hex").slice(0, 32);
+  return sha256Hex(JSON.stringify(canonical)).slice(0, 32);
 }
 
 export function signRetailApprovalToken(

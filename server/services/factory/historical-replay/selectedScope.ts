@@ -1,4 +1,3 @@
-import crypto from "crypto";
 import { pool } from "../../../db";
 import {
   FINALIZED_BALE_STATUSES,
@@ -13,6 +12,7 @@ import { selectSafeHistoricalReplaySuppliers } from "./selectSafeHistoricalRepla
 import { planHistoricalReplaySupplierCorrections } from "./planHistoricalReplaySupplierCorrections";
 import { collectHistoricalReplayCorrectionTargets } from "./collectHistoricalReplayCorrectionTargets";
 import { assembleHistoricalReplayScope } from "./assembleHistoricalReplayScope";
+import { sha256Hex } from "../../../lib/sha256";
 export { captureReplaySnapshot } from "./scope";
 
 export function buildNotFinalizedClause(includeFinalizedBales: boolean): string {
@@ -119,7 +119,7 @@ export function computeReplayFingerprint(
         safeToRepair: container.safeToRepair,
       })),
   };
-  return crypto.createHash("sha256").update(JSON.stringify(payload)).digest("hex");
+  return sha256Hex(JSON.stringify(payload));
 }
 
 export async function buildHistoricalReplayScope(params: {

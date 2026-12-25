@@ -123,8 +123,11 @@ describe("the figures", () => {
     expect(screen.getByText("Assets 75%")).toBeInTheDocument();
     expect(screen.getByText("Liabilities 25%")).toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId("text-total-available")).toHaveTextContent(/350/));
-    expect(screen.getByTestId("text-total-payable")).toHaveTextContent(/100/);
-    expect(screen.getByTestId("text-net-position")).toHaveTextContent(/250/);
+    // Rent was paid in advance: it is shown as such and is not part of what is owed.
+    expect(screen.getByTestId("text-payable-7")).toHaveTextContent(/^\D*80/);
+    expect(screen.getByTestId("text-payable-8")).toHaveTextContent(/-.*20|\(.*20/);
+    expect(screen.getByTestId("text-total-payable")).toHaveTextContent(/80/);
+    expect(screen.getByTestId("text-net-position")).toHaveTextContent(/270/);
     expect(page.api.callsTo("GET", "/api/stats/net-profit")[0].query.get("stockAdjustments")).toBe("1");
     await page.user.click(screen.getByTestId("kpi-net-position"));
     expect(page.path()).toBe("/net-position-details");

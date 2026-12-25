@@ -1,0 +1,7 @@
+{
+  "spreadsheet-editor.couldNotReadFile": "Impossible de lire le fichier",
+  "spreadsheet-editor.couldNotSave": "Enregistrement impossible.",
+  "spreadsheet-editor.errorCreating": "Erreur de création de la feuille de calcul",
+  "spreadsheet-editor.errorDeleting": "Erreur de suppression de la feuille de calcul",
+  "spreadsheet-editor.makeSureValidXlsx": "Vérifiez qu’il s’agit d’un fichier .xlsx valide."
+}

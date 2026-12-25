@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { and, eq } from "drizzle-orm";
 import { connectorTransaction } from "./connectorTransaction";
@@ -11,6 +10,7 @@ import {
   type ContainerOffloadLifecycleInput,
 } from "../containers/offload-lifecycle/types";
 import { inventory } from "@shared/schema";
+import { sha256Hex } from "../../lib/sha256";
 
 const SYSTEM_WRITE_ROLES = new Set(["Admin", "Developer"]);
 
@@ -52,7 +52,7 @@ export function asTransaction(context: unknown): DbTransaction {
 }
 
 export function revision(value: unknown): string {
-  return `hmd-${createHash("sha256").update(JSON.stringify(value)).digest("hex")}`;
+  return `hmd-${sha256Hex(JSON.stringify(value))}`;
 }
 
 export function balance(row: { quantity: string; totalValue: string } | undefined) {

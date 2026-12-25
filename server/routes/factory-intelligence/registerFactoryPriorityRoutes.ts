@@ -12,6 +12,7 @@ import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../factory/customer-orders/priorit
 import { factorySettings } from "@shared/schema";
 import { z } from "zod";
 import { emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // client/src/pages/factory/factorysettings/AutomaticPriorityPrintingCard.tsx sends { enabled }.
 const automaticPriorityModeInput = {
@@ -48,7 +49,7 @@ export function registerFactoryPriorityRoutes(app: Express, requireAuth: AuthMid
   app.get("/api/factory/non-bale-priority-items", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const [row] = await db
         .select({ extraSettings: factorySettings.extraSettings })
         .from(factorySettings)
@@ -76,7 +77,7 @@ export function registerFactoryPriorityRoutes(app: Express, requireAuth: AuthMid
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const ids = req.body?.selectedIds;
         if (
           !Array.isArray(ids) ||
@@ -120,7 +121,7 @@ export function registerFactoryPriorityRoutes(app: Express, requireAuth: AuthMid
   app.get("/api/factory/automatic-priority-mode", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const [row] = await db
         .select({ extraSettings: factorySettings.extraSettings })
         .from(factorySettings)
@@ -147,7 +148,7 @@ export function registerFactoryPriorityRoutes(app: Express, requireAuth: AuthMid
     validateRequest(automaticPriorityModeInput),
     async (req: Request, res: Response) => {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const { enabled } = validatedInput(req, automaticPriorityModeInput).body;
       try {
         const { changed } = await db.transaction(async (tx) => {

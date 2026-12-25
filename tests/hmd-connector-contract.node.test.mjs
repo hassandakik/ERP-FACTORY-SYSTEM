@@ -7,6 +7,7 @@ import {
   verifyAccountTwoFactorDelta,
   verifyAttendanceDelta,
   verifyPrintSettingsAuthorizationDelta,
+  verifyRouteGuardTightening,
   verifySignInDelta,
   verifyFactoryIntelligenceDelta,
 } from "../scripts/lib/hmd-connector-contract.mjs";
@@ -192,13 +193,74 @@ const printSettingsReview = {
     { path: "config/route-manifest.json", blobSha: "da297c02825d51d745592be0d4c43e1052d4532b" },
   ],
 };
+const tightenedRoutes = [
+  "POST /api/supplier-profit-check/analyze#1",
+  "GET /api/screen-feed/admin/runtime#1",
+  "GET /api/screen-feed/admin/audit-queue-health#1",
+  "PATCH /api/screen-feed/admin/runtime#1",
+  "POST /api/screen-feed/admin/runtime/emergency-stop#1",
+  "POST /api/screen-feed/admin/runtime/restore-defaults#1",
+  "POST /api/screen-feed/admin/runtime/reset-metrics#1",
+  "GET /api/screen-feed/admin/rollout#1",
+  "PATCH /api/screen-feed/admin/rollout#1",
+  "POST /api/screen-feed/admin/rollout/rollback#1",
+  "GET /api/retail/online-orders#1",
+  "POST /api/retail/online-orders/:id/decision#1",
+  "POST /api/files/upload#1",
+  "PATCH /api/files/:id#1",
+  "DELETE /api/files/:id#1",
+  "GET /api/whatsapp/message-schedules#1",
+  "GET /api/whatsapp/message-schedules/history#1",
+  "POST /api/whatsapp/message-schedules#1",
+  "PUT /api/whatsapp/message-schedules/:id#1",
+  "DELETE /api/whatsapp/message-schedules/:id#1",
+  "GET /api/container-tracking/:id/progress#1",
+  "GET /api/container-tracking/status#1",
+  "POST /api/container-tracking/test-connection#1",
+  "POST /api/container-tracking/:id/track-now#1",
+  "GET /api/container-tracking/:id/events#1",
+  "POST /api/container-tracking/bulk-settings#1",
+  "GET /api/container-tracking/bulk-progress#1",
+  "POST /api/container-tracking/bulk-track-now#1",
+  "POST /api/container-tracking/:id/debug-eta#1",
+  "PATCH /api/container-tracking/:id/settings#1",
+  "POST /api/approvals/:id/approve#1",
+  "POST /api/approvals/:id/reject#1",
+  "POST /api/approvals/:id/execute#1",
+  "POST /api/business-alerts/run-checks#1",
+  "POST /api/business-alerts/:id/reopen#1",
+  "GET /api/notification-rules#1",
+  "PUT /api/notification-rules#1",
+  "GET /api/notification-users#1",
+];
+/** These two rows only list the same roles in another order. */
+const reorderedRoutes = ["GET /api/retail/online-orders#1", "POST /api/retail/online-orders/:id/decision#1"];
+/** The reviewed rule change: today's row, and the same row before its role rule moved in front of the handler. */
+function tighteningReview() {
+  const rows = new Map(JSON.parse(read("config/route-access-manifest.json")).routes.map((row) => [row.id, row]));
+  return {
+    base: "fixture",
+    enabled: false,
+    changes: tightenedRoutes.map((id) => {
+      const current = rows.get(id);
+      if (reorderedRoutes.includes(id)) {
+        const session = { allow: ["Developer", "Owner", "Admin"] };
+        return { id, previous: { ...current, roles: { ...current.roles, session } }, current };
+      }
+      const guards = current.guards.replace(/^requireAuth > (<anonymous>|requireNonPOS) > /, "requireAuth > ");
+      return { id, previous: { ...current, guards, roles: "any" }, current };
+    }),
+    sources: [{ path: "config/route-access-manifest.json", blobSha: "f2d9ea373e0526d139575d0151c91a5ce943d25f" }],
+  };
+}
 function check(
   delta,
   reader = read,
   intelligence = intelligenceReview,
   signIn = signInReview,
   account = accountTwoFactorReview,
-  printSettings = printSettingsReview
+  printSettings = printSettingsReview,
+  tightening = tighteningReview()
 ) {
   const lock = { erpCommit: "fixture", sources: structuredClone(sources) };
   const reconciliation = {
@@ -206,10 +268,13 @@ function check(
     baselineRegistrations: 2637,
     accessRegistrations: 2651,
     reviewedAdditions: 14,
+    reviewedGuardReplacements: 70,
   };
   const evidence = intelligenceReview.sourceChanges.map(({ path }) => [{ path, blobSha: sha }]);
-  // Newest first: print settings approval, account two-step sign-in, two-step sign-in, then Factory Intelligence, then attendance.
-  const printing = verifyPrintSettingsAuthorizationDelta(printSettings, [account, signIn, intelligence, delta], reader);
+  // Newest first: rules moved in front of handlers, print settings approval, account two-step sign-in, two-step sign-in, then Factory Intelligence, then attendance.
+  const older = [account, signIn, intelligence, delta];
+  const tightened = verifyRouteGuardTightening(tightening, [printSettings, ...older], reader);
+  const printing = verifyPrintSettingsAuthorizationDelta(printSettings, older, tightened.read);
   const accountSecured = verifyAccountTwoFactorDelta(account, [signIn, intelligence, delta], printing.read);
   const signedIn = verifySignInDelta(signIn, [intelligence, delta], accountSecured.read);
   const undone = verifyFactoryIntelligenceDelta(intelligence, delta, signedIn.read);
@@ -218,13 +283,18 @@ function check(
   signedIn.apply(lock, reconciliation);
   accountSecured.apply(lock, reconciliation);
   printing.apply(lock, reconciliation);
+  tightened.apply(lock, reconciliation);
   return { reconciliation, evidence, lock };
 }
 test("attendance exclusions preserve the original manifests and reject changed scope", () => {
   const { reconciliation, lock } = check(review);
   assert.equal(reconciliation.accessRegistrations, 2691);
   assert.equal(reconciliation.baselineRegistrations, 2659);
-  assert.deepEqual(lock.sources, printSettingsReview.sources);
+  assert.equal(reconciliation.reviewedGuardReplacements, 106);
+  assert.deepEqual(
+    new Set(lock.sources.map((entry) => entry.path + entry.blobSha)),
+    new Set([tighteningReview().sources[0], printSettingsReview.sources[1]].map((entry) => entry.path + entry.blobSha))
+  );
   assert.throws(() => check({ ...review, enabled: true }));
   assert.throws(() => check({ ...review, ids: ids.slice(1) }));
   assert.throws(() => check(review, (file) => read(file).replace("limitAttendancePush", "otherGuard")));
@@ -304,4 +374,37 @@ test("print settings approval exclusion undoes exactly its one reviewed route", 
       JSON.stringify(edit)
     );
   assert.throws(() => check(review, (file) => read(file).replace("/api/factory/print-settings-authorize", "/api/x")));
+});
+
+test("a reviewed rule change may only narrow who can use a route", () => {
+  const good = tighteningReview();
+  const [first, ...rest] = good.changes;
+  const reordered = good.changes.findIndex((change) => reorderedRoutes.includes(change.id));
+  const widened = structuredClone(good.changes);
+  widened[reordered].previous.roles.session.allow.pop();
+  const changed = (edit) => ({ changes: [{ ...first, ...edit }, ...rest] });
+  for (const edit of [
+    { enabled: true },
+    { base: "other" },
+    { sources: [] },
+    { changes: rest },
+    { changes: widened },
+    { changes: [...rest, rest[0]] },
+    changed({ id: "GET /api/vouchers#1" }),
+    changed({ current: { ...first.current, roles: "any" } }),
+    changed({ current: { ...first.current, auth: "public" } }),
+    changed({ current: { ...first.current, companyScope: "none" } }),
+    changed({ previous: { ...first.previous, roles: first.current.roles } }),
+    changed({ previous: { ...first.previous, permission: ["sales"] } }),
+    changed({ previous: { ...first.previous, guards: "<anonymous>" } }),
+  ])
+    assert.throws(
+      () =>
+        check(review, read, intelligenceReview, signInReview, accountTwoFactorReview, printSettingsReview, {
+          ...good,
+          ...edit,
+        }),
+      JSON.stringify(Object.keys(edit))
+    );
+  assert.throws(() => check(review, (file) => read(file).replace("requireNonPOS > ", "")));
 });

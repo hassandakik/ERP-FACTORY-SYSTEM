@@ -14,6 +14,8 @@ import {
   type CorrectionInput,
 } from "./bulkStockCorrectionInput";
 import { StockCorrectionHeadings, CorrectionFilePicker } from "./StockCorrectionHeadings";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { bulkStockCorrectionCatalog } from "@/i18n/catalog/bulk-stock-correction";
 
 type Match = {
   voucherId: number;
@@ -29,15 +31,17 @@ const endpoint = "/api/stock-adjustments/bulk-correction";
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 export default function BulkStockCorrection() {
+  const { t } = useModuleTranslation(bulkStockCorrectionCatalog);
   const { selectedCompany } = useCompany();
   if (!selectedCompany || selectedCompany.companyType !== "erp")
-    return <PageHeader title="Bulk Stock Correction" meta="Select an ERP company." />;
+    return <PageHeader title={t("bulk-stock-correction.bulkStockCorrection")} meta="Select an ERP company." />;
   return (
     <CorrectionWorkspace key={selectedCompany.id} companyId={selectedCompany.id} companyName={selectedCompany.name} />
   );
 }
 
 function CorrectionWorkspace({ companyId, companyName }: { companyId: number; companyName: string }) {
+  const { t, tNode } = useModuleTranslation(bulkStockCorrectionCatalog);
   const [paste, setPaste] = useState("");
   const [rows, setRows] = useState<CorrectionInput[]>([]);
   const [preview, setPreview] = useState<Preview[]>([]);
@@ -128,60 +132,56 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
       setBusy(false);
     }
   }
-  const renderCorrectionFilePicker = () => <div className="flex flex-wrap items-center gap-2">
-    <Button disabled={busy || !paste.trim()} onClick={loadPaste}>
-      Load pasted rows
-    </Button>
-    <CorrectionFilePicker {...{ busy, loadFile }} />
-    <Button variant="outline" disabled={busy || !rows.length || !!receipt} onClick={() => void runPreview()}>
-      Find original vouchers
-    </Button>
-  </div>;
+  const renderCorrectionFilePicker = () => (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button disabled={busy || !paste.trim()} onClick={loadPaste}>
+        {t("bulk-stock-correction.loadPastedRows")}
+      </Button>
+      <CorrectionFilePicker {...{ busy, loadFile }} />
+      <Button variant="outline" disabled={busy || !rows.length || !!receipt} onClick={() => void runPreview()}>
+        {t("bulk-stock-correction.findOriginalVouchers")}
+      </Button>
+    </div>
+  );
   return (
     <div className="space-y-4 p-4">
       <PageHeader
-        title="Bulk Stock Correction"
+        title={t("bulk-stock-correction.bulkStockCorrection")}
         meta={companyName}
         subtitle="Reduce historical production quantities without opening vouchers one at a time."
       />
       <Card className="space-y-3 p-4">
         <label htmlFor="correction-paste" className="text-sm font-medium">
-          Paste stock history or import Excel
+          {t("bulk-stock-correction.pasteStockHistory")}
         </label>
         <Textarea
           id="correction-paste"
           rows={5}
           value={paste}
           disabled={busy}
-          placeholder={"Date\tStock In\tLocation\tItem Name\tQty Produced\tQty to Remove"}
+          placeholder={t("bulk-stock-correction.dateStockLocation")}
           onChange={(e) => {
             setPaste(e.target.value);
             reset([]);
           }}
         />
         {renderCorrectionFilePicker()}
-        <p className="text-sm text-muted-foreground">
-          Use MM/DD/YYYY or YYYY-MM-DD. Blank removal quantities are skipped. Only exact date, location, item and
-          produced-quantity matches can be applied.
-        </p>
+        <p className="text-sm text-muted-foreground">{t("bulk-stock-correction.useMmDdYyyy")}</p>
       </Card>
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}
-      {receipt && (
-        <Card className="p-4" role="status">
-          Completed: {receipt.removed} units removed from {receipt.lines} lines in {receipt.vouchers} vouchers. Reload a
-          new list to start another correction.
-        </Card>
-      )}
+      {receipt && <CompletedUnitsCard receipt={receipt} />}
       {rows.length > 0 && (
         <Card className="space-y-3 p-4">
           <div className="flex flex-wrap justify-between gap-2">
             <p className="font-medium">
-              {rows.length} rows · {preview.filter((p) => p.match).length} matched ·{" "}
-              {total.toFixed(3).replace(/\.?0+$/, "") || "0"} units to remove
+              {tNode("bulk-stock-correction.rows", { count: rows.length })} {preview.filter((p) => p.match).length}{" "}
+              {tNode("bulk-stock-correction.matchedUnitsRemove", {
+                total: total.toFixed(3).replace(/\.?0+$/, "") || "0",
+              })}
             </p>
             <Button
               variant="outline"
@@ -192,7 +192,7 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
                 );
               }}
             >
-              Set matched rows to full removal
+              {t("bulk-stock-correction.setMatchedRowsFull")}
             </Button>
           </div>
           <div className="overflow-x-auto">
@@ -224,9 +224,13 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
                     <TableCell>
                       {validQuantity(Number(r.remove)) && Number(r.remove) <= r.produced
                         ? Number((r.produced - Number(r.remove)).toFixed(3))
-                        : "Invalid"}
+                        : t("bulk-stock-correction.invalid")}
                     </TableCell>
-                    <TableCell>{preview[i]?.match?.voucherNumber ?? preview[i]?.message ?? "Not previewed"}</TableCell>
+                    <TableCell>
+                      {preview[i]?.match?.voucherNumber ??
+                        preview[i]?.message ??
+                        t("bulk-stock-correction.notPreviewed")}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -234,27 +238,37 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
           </div>
           {duplicate && (
             <p role="alert" className="text-sm text-destructive">
-              Duplicate original line selected. Clear one of the removal quantities.
+              {t("bulk-stock-correction.duplicateOriginal")}
             </p>
           )}
           {!valid && (
             <p role="alert" className="text-sm text-destructive">
-              Every nonzero removal must be within the produced quantity and matched to an original voucher.
+              {t("bulk-stock-correction.everyNonzeroRemoval")}
             </p>
           )}
-          <p className="text-sm">
-            Confirming reduces production and current inventory, updates accounting and cancels empty vouchers. Stock
-            may become negative.
-          </p>
+          <p className="text-sm">{t("bulk-stock-correction.confirmingReduces")}</p>
           <Button variant="outline" disabled={busy || !preview.length} onClick={() => setPreview([])}>
-            Cancel preview
+            {t("bulk-stock-correction.cancelPreview")}
           </Button>
           <Button variant="destructive" disabled={!ready || busy} onClick={() => void apply()}>
-            {busy ? "Processing…" : "Confirm stock corrections"}
+            {busy ? t("bulk-stock-correction.processing") : t("bulk-stock-correction.confirmStock")}
           </Button>
         </Card>
       )}
     </div>
+  );
+}
+
+function CompletedUnitsCard({ receipt }: { receipt: Receipt }) {
+  const { tNode } = useModuleTranslation(bulkStockCorrectionCatalog);
+  return (
+    <Card className="p-4" role="status">
+      {tNode("bulk-stock-correction.completedUnits", {
+        removed: receipt.removed,
+        lines: receipt.lines,
+        vouchers: receipt.vouchers,
+      })}
+    </Card>
   );
 }
 

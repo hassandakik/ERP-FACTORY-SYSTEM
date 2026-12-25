@@ -1,5 +1,4 @@
 /** Turns one scheduled day and its scans into a reviewable attendance row. */
-import { createHash } from "node:crypto";
 import type {
   MachineAttendanceRow,
   MachineDayCalculation,
@@ -10,6 +9,7 @@ import { toMoney } from "../../lib/money";
 import type { MachineReportData, ScanEvent, ScheduleDay } from "./machineAttendanceReportData";
 import { addCalendarDays, calculateMachineDay, shiftWindow } from "./machineDayCalculation";
 import { personKey } from "./machineScheduleService";
+import { sha256Hex } from "../../lib/sha256";
 
 type ShiftWindow = ReturnType<typeof shiftWindow>;
 type Worker = MachineReportData["workerRows"][number];
@@ -36,7 +36,7 @@ export function fingerprintDay(day: ScheduleDay, calculation: MachineDayCalculat
     calculation.scans,
     outsideIds,
   ];
-  return createHash("sha256").update(JSON.stringify(data)).digest("hex");
+  return sha256Hex(JSON.stringify(data));
 }
 
 /** A scan nobody owns: its PIN was never mapped, or was retired before the scan. */

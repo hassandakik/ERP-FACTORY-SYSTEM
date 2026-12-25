@@ -18,6 +18,7 @@ import { buildItemLevelChanges } from "../../routes/helpers/_helpers";
 import { syncPurchaseOrderGitTx } from "./perpetualInventory/stockReceipts";
 import { assertHistoricalUsdPurchaseCost } from "./zambia/zambiaPurchaseCurrencyGuard";
 import { assertVoucherEditableTx, recordVoucherEditAuditTx } from "./voucherCorrection";
+import type { EditVersionCheck } from "./voucher/assertEditVersion";
 
 /** The columns a voucher edit may set, checked against the vouchers table. */
 type VoucherUpdate = PgUpdateSetSource<typeof vouchers>;
@@ -54,6 +55,7 @@ export async function updatePurchaseVoucherTx(
     description,
     items,
     actor,
+    versionCheck,
   }: {
     voucherId: number;
     existingVoucher: Voucher;
@@ -61,6 +63,7 @@ export async function updatePurchaseVoucherTx(
     description: string | undefined;
     items: PurchaseVoucherItem[];
     actor: { userId: string | null | undefined; username: string | null | undefined };
+    versionCheck?: EditVersionCheck;
   }
 ) {
   const [po] = await tx.select().from(purchaseOrders).where(eq(purchaseOrders.voucherId, id)).limit(1);
@@ -97,6 +100,7 @@ export async function updatePurchaseVoucherTx(
   const editContext = await assertVoucherEditableTx(tx, id, {
     companyId: existingVoucher.companyId,
     newVoucherDate: voucherDate ?? null,
+    versionCheck,
   });
   const oldPOTotal = toMoney(lockedPO.itemsTotal);
   const difference = totalAmount.minus(oldPOTotal);
@@ -119,41 +123,8 @@ export async function updatePurchaseVoucherTx(
       .where(eq(containers.id, po.containerId));
   }
 
-  // The voucher carries the PO's charges as well as its items, so the item
-  // change moves the goods lines (first purchases debit, first non-freight
-  // credit) and the voucher total by the same difference; freight lines are
-  // left as they are. The voucher stays balanced.
   const entries = await tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, id));
-  // A voucher with no lines posts nothing; only its header total follows the PO, as before.
-  const postDifference = async () => {
-    if (!difference.isZero() && entries.length > 0) {
-      const freightAccountIds = new Set(
-        [lockedPO.freightOwnAccountId, lockedPO.freightParentAccountId].filter((v): v is number => v != null)
-      );
-      const isFreight = (entry: (typeof entries)[number]) =>
-        (entry.ledgerAccountId != null && freightAccountIds.has(entry.ledgerAccountId)) ||
-        (entry.narration ?? "").startsWith("Freight");
-      const goodsDebit = entries.find((e) => toMoney(e.debitAmount).gt(0) && !isFreight(e));
-      const goodsCredit = entries.find((e) => toMoney(e.creditAmount).gt(0) && !isFreight(e));
-      if (!goodsDebit || !goodsCredit) {
-        throw new HttpError(409, "The purchase voucher has no goods lines to adjust; edit the purchase order instead.");
-      }
-      const newDebit = toMoney(goodsDebit.debitAmount).plus(difference);
-      const newCredit = toMoney(goodsCredit.creditAmount).plus(difference);
-      if (newDebit.lt(0) || newCredit.lt(0)) {
-        throw new HttpError(400, "The new items total is below the purchase voucher's other lines");
-      }
-      await tx
-        .update(voucherEntries)
-        .set({ debitAmount: newDebit.toFixed(2) })
-        .where(eq(voucherEntries.id, goodsDebit.id));
-      await tx
-        .update(voucherEntries)
-        .set({ creditAmount: newCredit.toFixed(2) })
-        .where(eq(voucherEntries.id, goodsCredit.id));
-    }
-  };
-  await postDifference();
+  await moveGoodsLinesTx(tx, { lockedPO, entries, difference });
 
   // The header total is the voucher's debit side as it now stands.
   const finalEntries = await tx
@@ -168,13 +139,6 @@ export async function updatePurchaseVoucherTx(
   const updatedRows = await tx.update(vouchers).set(voucherUpdates).where(eq(vouchers.id, id)).returning();
   // Perpetual inventory (wave 8.2): goods in transit follows the edited PO voucher.
   await syncPurchaseOrderGitTx(tx, existingVoucher.companyId, po.id);
-  const _purChanges: Record<string, { old: unknown; new: unknown }> = {};
-  if (existingVoucher.voucherDate !== updatedRows[0].voucherDate)
-    _purChanges.date = { old: existingVoucher.voucherDate, new: updatedRows[0].voucherDate };
-  if (existingVoucher.totalAmount !== updatedRows[0].totalAmount)
-    _purChanges.totalAmount = { old: existingVoucher.totalAmount, new: updatedRows[0].totalAmount };
-  if (existingVoucher.description !== updatedRows[0].description)
-    _purChanges.description = { old: existingVoucher.description ?? "", new: updatedRows[0].description ?? "" };
   const _itemDiff = await buildItemLevelChanges(
     _oldPOItems.map((it) => ({
       stockItemId: it.stockItemId,
@@ -198,9 +162,66 @@ export async function updatePurchaseVoucherTx(
     before: editContext.before,
     actor: { userId: actor.userId, username: actor.username, companyId: existingVoucher.companyId },
     reason: "Purchase voucher update",
-    extra: { ..._purChanges, ..._itemDiff },
+    extra: { ...headerChanges(existingVoucher, updatedRows[0]), ..._itemDiff },
   });
   return updatedRows;
+}
+
+/**
+ * The voucher carries the PO's charges as well as its items, so an item change
+ * moves the goods lines (first purchases debit, first non-freight credit) by the
+ * same difference; freight lines are left as they are. The voucher stays
+ * balanced. A voucher with no lines posts nothing; only its header follows the PO.
+ */
+async function moveGoodsLinesTx(
+  tx: DbTransaction,
+  {
+    lockedPO,
+    entries,
+    difference,
+  }: {
+    lockedPO: typeof purchaseOrders.$inferSelect;
+    entries: (typeof voucherEntries.$inferSelect)[];
+    difference: ReturnType<typeof toMoney>;
+  }
+) {
+  if (difference.isZero() || entries.length === 0) return;
+  const freightAccountIds = new Set(
+    [lockedPO.freightOwnAccountId, lockedPO.freightParentAccountId].filter((v): v is number => v != null)
+  );
+  const isFreight = (entry: (typeof entries)[number]) =>
+    (entry.ledgerAccountId != null && freightAccountIds.has(entry.ledgerAccountId)) ||
+    (entry.narration ?? "").startsWith("Freight");
+  const goodsDebit = entries.find((e) => toMoney(e.debitAmount).gt(0) && !isFreight(e));
+  const goodsCredit = entries.find((e) => toMoney(e.creditAmount).gt(0) && !isFreight(e));
+  if (!goodsDebit || !goodsCredit) {
+    throw new HttpError(409, "The purchase voucher has no goods lines to adjust; edit the purchase order instead.");
+  }
+  const newDebit = toMoney(goodsDebit.debitAmount).plus(difference);
+  const newCredit = toMoney(goodsCredit.creditAmount).plus(difference);
+  if (newDebit.lt(0) || newCredit.lt(0)) {
+    throw new HttpError(400, "The new items total is below the purchase voucher's other lines");
+  }
+  await tx
+    .update(voucherEntries)
+    .set({ debitAmount: newDebit.toFixed(2) })
+    .where(eq(voucherEntries.id, goodsDebit.id));
+  await tx
+    .update(voucherEntries)
+    .set({ creditAmount: newCredit.toFixed(2) })
+    .where(eq(voucherEntries.id, goodsCredit.id));
+}
+
+function headerChanges(before: Voucher, after: Voucher) {
+  const changes: Record<string, { old: unknown; new: unknown }> = {};
+  if (before.voucherDate !== after.voucherDate) changes.date = { old: before.voucherDate, new: after.voucherDate };
+  if (before.totalAmount !== after.totalAmount) {
+    changes.totalAmount = { old: before.totalAmount, new: after.totalAmount };
+  }
+  if (before.description !== after.description) {
+    changes.description = { old: before.description ?? "", new: after.description ?? "" };
+  }
+  return changes;
 }
 
 function setVoucherDate(

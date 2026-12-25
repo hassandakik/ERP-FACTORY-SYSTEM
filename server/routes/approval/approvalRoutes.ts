@@ -1,7 +1,7 @@
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
-import { requireAuth } from "../../auth";
+import { requireAuth, requireRole } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { approvalRequests } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
@@ -10,6 +10,36 @@ import { logAudit } from "../helpers/_helpers";
 import { createApprovalInput, reviewApprovalInput, approvalActionInput } from "./approvalRoutesHelpers";
 import { getSessionUserId } from "../../lib/requestContext";
 import { listMyApprovals, listCompanyApprovals } from "./approvalListHandlers";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+
+const requireApprover = requireRole("Admin");
+
+/** Cancel own pending request. */
+async function cancelOwnApproval(req: Request, res: Response) {
+  try {
+    const userId = getSessionUserId(req);
+    const companyId = req.session.currentCompanyId;
+    if (!companyId) return sendNoCompanySelected(res);
+    const id = parseInt(req.params.id);
+    const [existing] = await db
+      .select()
+      .from(approvalRequests)
+      .where(and(eq(approvalRequests.id, id), eq(approvalRequests.companyId, companyId)));
+    if (!existing) return res.status(404).json({ message: "Request not found" });
+    if (existing.actionType === IGNORE_PROFORMA_ACTION)
+      return res.status(403).json({ message: "Use the Factory loading approval workflow" });
+    if (existing.requestedByUserId !== userId) {
+      return res.status(403).json({ message: "You can only cancel your own requests" });
+    }
+    if (existing.status !== "pending") {
+      return res.status(400).json({ message: "Only pending requests can be cancelled" });
+    }
+    await db.update(approvalRequests).set({ status: "cancelled" }).where(eq(approvalRequests.id, id));
+    res.json({ ok: true });
+  } catch (e: unknown) {
+    sendHttpError(res, e);
+  }
+}
 
 export function registerApprovalRoutes(app: Express) {
   // ── List all requests for company (Admin / Developer / Owner only) ──────────
@@ -22,7 +52,7 @@ export function registerApprovalRoutes(app: Express) {
   app.post("/api/approvals", requireAuth, validateRequest(createApprovalInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const userId = getSessionUserId(req);
       const username = req.session.username ?? "Unknown";
       const { actionType, targetTable, targetRecordId, targetIdentifier, payload, oldValue, newValue, amountValue } =
@@ -71,195 +101,179 @@ export function registerApprovalRoutes(app: Express) {
   });
 
   // ── Approve a pending request (Admin / Developer, not own request) ──────────
-  app.post("/api/approvals/:id/approve", requireAuth, validateRequest(reviewApprovalInput), async (req, res) => {
-    try {
-      const role = req.session.currentRole ?? "";
-      if (!["Admin", "Developer"].includes(role)) {
-        return res.status(403).json({ message: "Only Admin or Developer can approve requests" });
+  app.post(
+    "/api/approvals/:id/approve",
+    requireAuth,
+    requireApprover,
+    validateRequest(reviewApprovalInput),
+    async (req, res) => {
+      try {
+        const userId = getSessionUserId(req);
+        const username = req.session.username ?? "Unknown";
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return sendNoCompanySelected(res);
+        const id = parseInt(req.params.id);
+        const [existing] = await db
+          .select()
+          .from(approvalRequests)
+          .where(and(eq(approvalRequests.id, id), eq(approvalRequests.companyId, companyId)));
+        if (!existing) return res.status(404).json({ message: "Request not found" });
+        if (existing.actionType === IGNORE_PROFORMA_ACTION)
+          return res.status(403).json({ message: "Use the Factory loading approval workflow" });
+        if (existing.status !== "pending") return res.status(400).json({ message: "Request is not pending" });
+        if (existing.requestedByUserId === userId) {
+          return res.status(403).json({ message: "You cannot approve your own request" });
+        }
+        const { reviewerNote } = req.body;
+        // Phase 21 (B): the write and its audit commit together.
+        const updated = await db.transaction(async (tx) => {
+          const [written] = await tx
+            .update(approvalRequests)
+            .set({
+              status: "approved",
+              reviewedByUserId: userId,
+              reviewedByUsername: username,
+              reviewedAt: new Date(),
+              reviewerNote: reviewerNote ?? null,
+            })
+            .where(eq(approvalRequests.id, id))
+            .returning();
+          await logAudit(
+            {
+              userId,
+              username,
+              companyId,
+              action: "update",
+              tableName: "approval_requests",
+              recordId: id,
+              recordIdentifier: `Approved: ${existing.actionType}`,
+              changes: { status: { old: "pending", new: "approved" } },
+            },
+            tx
+          );
+          return written;
+        });
+        res.json(updated);
+      } catch (e: unknown) {
+        sendHttpError(res, e);
       }
-      const userId = getSessionUserId(req);
-      const username = req.session.username ?? "Unknown";
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const id = parseInt(req.params.id);
-      const [existing] = await db
-        .select()
-        .from(approvalRequests)
-        .where(and(eq(approvalRequests.id, id), eq(approvalRequests.companyId, companyId)));
-      if (!existing) return res.status(404).json({ message: "Request not found" });
-      if (existing.actionType === IGNORE_PROFORMA_ACTION)
-        return res.status(403).json({ message: "Use the Factory loading approval workflow" });
-      if (existing.status !== "pending") return res.status(400).json({ message: "Request is not pending" });
-      if (existing.requestedByUserId === userId) {
-        return res.status(403).json({ message: "You cannot approve your own request" });
-      }
-      const { reviewerNote } = req.body;
-      // Phase 21 (B): the write and its audit commit together.
-      const updated = await db.transaction(async (tx) => {
-        const [written] = await tx
-          .update(approvalRequests)
-          .set({
-            status: "approved",
-            reviewedByUserId: userId,
-            reviewedByUsername: username,
-            reviewedAt: new Date(),
-            reviewerNote: reviewerNote ?? null,
-          })
-          .where(eq(approvalRequests.id, id))
-          .returning();
-        await logAudit(
-          {
-            userId,
-            username,
-            companyId,
-            action: "update",
-            tableName: "approval_requests",
-            recordId: id,
-            recordIdentifier: `Approved: ${existing.actionType}`,
-            changes: { status: { old: "pending", new: "approved" } },
-          },
-          tx
-        );
-        return written;
-      });
-      res.json(updated);
-    } catch (e: unknown) {
-      sendHttpError(res, e);
     }
-  });
+  );
 
   // ── Reject a pending request (Admin / Developer, not own request) ───────────
-  app.post("/api/approvals/:id/reject", requireAuth, validateRequest(reviewApprovalInput), async (req, res) => {
-    try {
-      const role = req.session.currentRole ?? "";
-      if (!["Admin", "Developer"].includes(role)) {
-        return res.status(403).json({ message: "Only Admin or Developer can reject requests" });
+  app.post(
+    "/api/approvals/:id/reject",
+    requireAuth,
+    requireApprover,
+    validateRequest(reviewApprovalInput),
+    async (req, res) => {
+      try {
+        const userId = getSessionUserId(req);
+        const username = req.session.username ?? "Unknown";
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return sendNoCompanySelected(res);
+        const id = parseInt(req.params.id);
+        const [existing] = await db
+          .select()
+          .from(approvalRequests)
+          .where(and(eq(approvalRequests.id, id), eq(approvalRequests.companyId, companyId)));
+        if (!existing) return res.status(404).json({ message: "Request not found" });
+        if (existing.actionType === IGNORE_PROFORMA_ACTION)
+          return res.status(403).json({ message: "Use the Factory loading approval workflow" });
+        if (existing.status !== "pending") return res.status(400).json({ message: "Request is not pending" });
+        if (existing.requestedByUserId === userId) {
+          return res.status(403).json({ message: "You cannot reject your own request" });
+        }
+        const { reviewerNote } = req.body;
+        // Phase 21 (B): the write and its audit commit together.
+        const updated = await db.transaction(async (tx) => {
+          const [written] = await tx
+            .update(approvalRequests)
+            .set({
+              status: "rejected",
+              reviewedByUserId: userId,
+              reviewedByUsername: username,
+              reviewedAt: new Date(),
+              reviewerNote: reviewerNote ?? null,
+            })
+            .where(eq(approvalRequests.id, id))
+            .returning();
+          await logAudit(
+            {
+              userId,
+              username,
+              companyId,
+              action: "update",
+              tableName: "approval_requests",
+              recordId: id,
+              recordIdentifier: `Rejected: ${existing.actionType}`,
+              changes: { status: { old: "pending", new: "rejected" } },
+            },
+            tx
+          );
+          return written;
+        });
+        res.json(updated);
+      } catch (e: unknown) {
+        sendHttpError(res, e);
       }
-      const userId = getSessionUserId(req);
-      const username = req.session.username ?? "Unknown";
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const id = parseInt(req.params.id);
-      const [existing] = await db
-        .select()
-        .from(approvalRequests)
-        .where(and(eq(approvalRequests.id, id), eq(approvalRequests.companyId, companyId)));
-      if (!existing) return res.status(404).json({ message: "Request not found" });
-      if (existing.actionType === IGNORE_PROFORMA_ACTION)
-        return res.status(403).json({ message: "Use the Factory loading approval workflow" });
-      if (existing.status !== "pending") return res.status(400).json({ message: "Request is not pending" });
-      if (existing.requestedByUserId === userId) {
-        return res.status(403).json({ message: "You cannot reject your own request" });
-      }
-      const { reviewerNote } = req.body;
-      // Phase 21 (B): the write and its audit commit together.
-      const updated = await db.transaction(async (tx) => {
-        const [written] = await tx
-          .update(approvalRequests)
-          .set({
-            status: "rejected",
-            reviewedByUserId: userId,
-            reviewedByUsername: username,
-            reviewedAt: new Date(),
-            reviewerNote: reviewerNote ?? null,
-          })
-          .where(eq(approvalRequests.id, id))
-          .returning();
-        await logAudit(
-          {
-            userId,
-            username,
-            companyId,
-            action: "update",
-            tableName: "approval_requests",
-            recordId: id,
-            recordIdentifier: `Rejected: ${existing.actionType}`,
-            changes: { status: { old: "pending", new: "rejected" } },
-          },
-          tx
-        );
-        return written;
-      });
-      res.json(updated);
-    } catch (e: unknown) {
-      sendHttpError(res, e);
     }
-  });
+  );
 
   // ── Mark an approved request as executed ────────────────────────────────────
-  app.post("/api/approvals/:id/execute", requireAuth, validateRequest(approvalActionInput), async (req, res) => {
-    try {
-      const role = req.session.currentRole ?? "";
-      if (!["Admin", "Developer"].includes(role)) {
-        return res.status(403).json({ message: "Only Admin or Developer can mark requests as executed" });
+  app.post(
+    "/api/approvals/:id/execute",
+    requireAuth,
+    requireApprover,
+    validateRequest(approvalActionInput),
+    async (req, res) => {
+      try {
+        const userId = getSessionUserId(req);
+        const username = req.session.username ?? "Unknown";
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return sendNoCompanySelected(res);
+        const id = parseInt(req.params.id);
+        const [existing] = await db
+          .select()
+          .from(approvalRequests)
+          .where(and(eq(approvalRequests.id, id), eq(approvalRequests.companyId, companyId)));
+        if (!existing) return res.status(404).json({ message: "Request not found" });
+        if (existing.actionType === IGNORE_PROFORMA_ACTION)
+          return res.status(403).json({ message: "Use the Factory loading approval workflow" });
+        if (existing.status !== "approved") {
+          return res.status(400).json({ message: "Request must be approved before it can be executed" });
+        }
+        // Phase 21 (B): the write and its audit commit together.
+        const updated = await db.transaction(async (tx) => {
+          const [written] = await tx
+            .update(approvalRequests)
+            .set({ status: "executed", executedAt: new Date() })
+            .where(eq(approvalRequests.id, id))
+            .returning();
+          await logAudit(
+            {
+              userId,
+              username,
+              companyId,
+              action: "update",
+              tableName: "approval_requests",
+              recordId: id,
+              recordIdentifier: `Executed: ${existing.actionType}`,
+              changes: { status: { old: "approved", new: "executed" } },
+            },
+            tx
+          );
+          return written;
+        });
+        res.json(updated);
+      } catch (e: unknown) {
+        sendHttpError(res, e);
       }
-      const userId = getSessionUserId(req);
-      const username = req.session.username ?? "Unknown";
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const id = parseInt(req.params.id);
-      const [existing] = await db
-        .select()
-        .from(approvalRequests)
-        .where(and(eq(approvalRequests.id, id), eq(approvalRequests.companyId, companyId)));
-      if (!existing) return res.status(404).json({ message: "Request not found" });
-      if (existing.actionType === IGNORE_PROFORMA_ACTION)
-        return res.status(403).json({ message: "Use the Factory loading approval workflow" });
-      if (existing.status !== "approved") {
-        return res.status(400).json({ message: "Request must be approved before it can be executed" });
-      }
-      // Phase 21 (B): the write and its audit commit together.
-      const updated = await db.transaction(async (tx) => {
-        const [written] = await tx
-          .update(approvalRequests)
-          .set({ status: "executed", executedAt: new Date() })
-          .where(eq(approvalRequests.id, id))
-          .returning();
-        await logAudit(
-          {
-            userId,
-            username,
-            companyId,
-            action: "update",
-            tableName: "approval_requests",
-            recordId: id,
-            recordIdentifier: `Executed: ${existing.actionType}`,
-            changes: { status: { old: "approved", new: "executed" } },
-          },
-          tx
-        );
-        return written;
-      });
-      res.json(updated);
-    } catch (e: unknown) {
-      sendHttpError(res, e);
     }
-  });
+  );
 
   // ── Cancel own pending request ──────────────────────────────────────────────
-  app.delete("/api/approvals/:id", requireAuth, validateRequest(approvalActionInput), async (req, res) => {
-    try {
-      const userId = getSessionUserId(req);
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const id = parseInt(req.params.id);
-      const [existing] = await db
-        .select()
-        .from(approvalRequests)
-        .where(and(eq(approvalRequests.id, id), eq(approvalRequests.companyId, companyId)));
-      if (!existing) return res.status(404).json({ message: "Request not found" });
-      if (existing.actionType === IGNORE_PROFORMA_ACTION)
-        return res.status(403).json({ message: "Use the Factory loading approval workflow" });
-      if (existing.requestedByUserId !== userId) {
-        return res.status(403).json({ message: "You can only cancel your own requests" });
-      }
-      if (existing.status !== "pending") {
-        return res.status(400).json({ message: "Only pending requests can be cancelled" });
-      }
-      await db.update(approvalRequests).set({ status: "cancelled" }).where(eq(approvalRequests.id, id));
-      res.json({ ok: true });
-    } catch (e: unknown) {
-      sendHttpError(res, e);
-    }
-  });
+  app.delete("/api/approvals/:id", requireAuth, validateRequest(approvalActionInput), (req, res) =>
+    cancelOwnApproval(req, res)
+  );
 }

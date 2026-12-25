@@ -18,6 +18,48 @@ import {
 import type { drawInvoicePdfHeader } from "./drawInvoicePdfHeader";
 import type { resolveInvoicePdfLayout } from "./resolveInvoicePdfLayout";
 
+/** The brand-coloured bar with the invoice total. */
+function drawTotalPaidBar({
+  compactMode,
+  totalUSD,
+  doc,
+  MARGIN_X,
+  y,
+  USABLE_W,
+  paidH,
+}: {
+  compactMode: boolean | undefined;
+  totalUSD: number;
+  doc: PDFKit.PDFDocument;
+  MARGIN_X: number;
+  y: number;
+  USABLE_W: number;
+  paidH: number;
+}) {
+  const paidStr = fmtUSD(totalUSD);
+  doc.save();
+  doc.rect(MARGIN_X, y, USABLE_W, paidH).fill(CLR_BRAND);
+  const restoreDrawing = () => {
+    doc.restore();
+
+    doc
+      .font("Helvetica")
+      .fontSize(compactMode ? 7 : 8)
+      .fillColor(CLR_MUTED);
+    doc.text("TOTAL PAID", MARGIN_X + 10, y + (compactMode ? 6 : 8), {
+      lineBreak: false,
+    });
+
+    doc
+      .font("Helvetica-Bold")
+      .fontSize(compactMode ? 11 : 14)
+      .fillColor(CLR_WHITE);
+    const paidW = doc.widthOfString(paidStr);
+    doc.text(paidStr, MARGIN_X + USABLE_W - paidW - 10, y + (compactMode ? 7 : 9), { lineBreak: false });
+  };
+  restoreDrawing();
+}
+
 export function drawInvoicePdfItemRows(
   {
     y,
@@ -193,28 +235,7 @@ export function drawInvoicePdfItemRows(
 
   // ── TOTAL PAID block ──────────────────────────────────────────────────────────
   const drawPaymentSummary = () => {
-    const paidStr = fmtUSD(totalUSD);
-    doc.save();
-    doc.rect(MARGIN_X, y, USABLE_W, paidH).fill(CLR_BRAND);
-    const restoreDrawing = () => {
-      doc.restore();
-
-      doc
-        .font("Helvetica")
-        .fontSize(d.compactMode ? 7 : 8)
-        .fillColor(CLR_MUTED);
-      doc.text("TOTAL PAID", MARGIN_X + 10, y + (d.compactMode ? 6 : 8), {
-        lineBreak: false,
-      });
-
-      doc
-        .font("Helvetica-Bold")
-        .fontSize(d.compactMode ? 11 : 14)
-        .fillColor(CLR_WHITE);
-      const paidW = doc.widthOfString(paidStr);
-      doc.text(paidStr, MARGIN_X + USABLE_W - paidW - 10, y + (d.compactMode ? 7 : 9), { lineBreak: false });
-    };
-    restoreDrawing();
+    drawTotalPaidBar({ compactMode: d.compactMode, totalUSD, doc, MARGIN_X, y, USABLE_W, paidH });
 
     y += paidH + (d.compactMode ? 5 : 8);
 

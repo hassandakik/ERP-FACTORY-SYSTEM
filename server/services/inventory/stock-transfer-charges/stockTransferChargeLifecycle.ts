@@ -1,7 +1,6 @@
 import { suspendChargeJournals } from "./suspendChargeJournals";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import { isTransferBaleUnit } from "@shared/stockTransferBaleUnit";
-import { auditLog, companies, stockItems, stockTransferItems, stockTransferVouchers, vouchers } from "@shared/schema";
+import { eq, sql } from "drizzle-orm";
+import { auditLog, companies, stockTransferVouchers, vouchers } from "@shared/schema";
 import type { DbTransaction } from "../../../db";
 import { HttpError } from "../../../lib/httpError";
 import { applyStockTransferInventoryTx } from "../../../storage/stock-ops/applyStockTransferInventoryTx";
@@ -29,72 +28,15 @@ import {
 } from "./chargeCorrectionEffects";
 
 import { assertFirstChargeOrder, assertFirstChargeStock, readFirstChargeStart } from "./firstChargeEligibility";
-
-import type { LifecycleInput, ChargeTransitionFor } from "./chargeLifecycleInput";
-export type { LifecycleInput } from "./chargeLifecycleInput";
-
-async function lockOrder(tx: DbTransaction, input: LifecycleInput) {
-  const [order] = await tx
-    .select({ transfer: stockTransferVouchers, voucher: vouchers })
-    .from(stockTransferVouchers)
-    .innerJoin(vouchers, eq(vouchers.id, stockTransferVouchers.voucherId))
-    .where(
-      and(
-        eq(stockTransferVouchers.id, input.transferId),
-        eq(vouchers.companyId, input.companyId),
-        isNull(vouchers.deletedAt)
-      )
-    )
-    .for("update");
-  if (!order) throw new HttpError(404, "Stock Transfer Order not found.");
-  if (order.transfer.workflowOrigin !== "stock_transfer_order")
-    throw stockChargeConflict("This is not a charged Stock Transfer Order.");
-  return order;
-}
-
-async function getOrderItems(tx: DbTransaction, transferId: number) {
-  const rows = await tx
-    .select()
-    .from(stockTransferItems)
-    .where(eq(stockTransferItems.transferId, transferId))
-    .orderBy(stockTransferItems.sourceLocationId, stockTransferItems.stockItemId);
-  if (!rows.length) throw stockChargeConflict("This order has no stock lines.");
-  return rows.map((row) => {
-    if (!row.sourceLocationId) throw stockChargeConflict("An original source location is missing.");
-    return { ...row, sourceLocationId: row.sourceLocationId };
-  });
-}
-
-type LockedOrder = Awaited<ReturnType<typeof lockOrder>>;
-type ChargeTransition = ChargeTransitionFor<LockedOrder>;
-
-async function readCostedOrderItems(tx: DbTransaction, transferId: number) {
-  return (await getOrderItems(tx, transferId)).map((row) => {
-    if (row.valueMoved == null) throw stockChargeConflict("Exact source costs were not recorded.");
-    return { ...row, valueMoved: row.valueMoved };
-  });
-}
-
-async function verifyOrderBales(
-  tx: DbTransaction,
-  input: LifecycleInput,
-  rows: Awaited<ReturnType<typeof getOrderItems>>
-) {
-  const itemIds = [...new Set(rows.map((row) => row.stockItemId))];
-  const eligibleItems = await tx
-    .select({ uom: stockItems.uom })
-    .from(stockItems)
-    .where(
-      and(eq(stockItems.companyId, input.companyId), inArray(stockItems.id, itemIds), isNull(stockItems.deletedAt))
-    )
-    .for("share");
-  if (
-    eligibleItems.length !== itemIds.length ||
-    eligibleItems.some((item) => !item.uom || !isTransferBaleUnit(item.uom))
-  ) {
-    throw stockChargeConflict("Every order item must still be a bale item in the active company.");
-  }
-}
+import {
+  getOrderItems,
+  lockOrder,
+  readCostedOrderItems,
+  verifyOrderBales,
+  type ChargeTransition,
+  type LifecycleInput,
+  type LockedOrder,
+} from "./chargeLifecycleOrder";
 
 async function finalizeChargedDraft(tx: DbTransaction, change: ChargeTransition) {
   const {

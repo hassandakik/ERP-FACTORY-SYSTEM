@@ -17,6 +17,7 @@ import {
   saveSupplierTrackingDefault,
 } from "../../services/supplierTrackingDefaults";
 import { PRIVILEGED_ROLE_LIST } from "../../lib/privilegedRoles";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const saveDefaultInput = {
   params: z.strictObject({ supplierId: positiveIntParam }),
@@ -29,7 +30,7 @@ const backfillInput = { query: emptyQuery, body: emptyBody } satisfies RequestSc
 export function registerSupplierTrackingDefaultRoutes(app: Express) {
   app.get("/api/tracking-defaults/suppliers", requireAuth, requireNonPOS, async (req, res) => {
     if (!req.session.currentCompanyId) {
-      return res.status(400).json({ message: "No company selected" });
+      return sendNoCompanySelected(res);
     }
 
     try {
@@ -47,7 +48,7 @@ export function registerSupplierTrackingDefaultRoutes(app: Express) {
     validateRequest(saveDefaultInput),
     async (req, res) => {
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       const { params, body } = validatedInput(req, saveDefaultInput);
 
@@ -70,7 +71,7 @@ export function registerSupplierTrackingDefaultRoutes(app: Express) {
     validateRequest(backfillInput),
     async (req, res) => {
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       try {

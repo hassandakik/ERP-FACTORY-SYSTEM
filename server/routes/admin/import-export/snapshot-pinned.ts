@@ -12,6 +12,7 @@ import { snapshotPinnedAccounts } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // The handlers keep their own check that :cardKey is an allowed card.
 const pinAccountInput = {
@@ -36,7 +37,7 @@ export function registerSnapshotPinnedAccountRoutes(app: Express) {
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = req.session.currentCompanyId || req.session.factoryCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { cardKey } = req.params;
         if (!ALLOWED_CARD_KEYS.has(cardKey)) return res.status(400).json({ message: "Invalid cardKey" });
         const rows = await db
@@ -58,7 +59,7 @@ export function registerSnapshotPinnedAccountRoutes(app: Express) {
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = req.session.currentCompanyId || req.session.factoryCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { cardKey } = req.params;
         if (!ALLOWED_CARD_KEYS.has(cardKey)) return res.status(400).json({ message: "Invalid cardKey" });
         const { accountId, accountType, accountName } = req.body;
@@ -91,7 +92,7 @@ export function registerSnapshotPinnedAccountRoutes(app: Express) {
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = req.session.currentCompanyId || req.session.factoryCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { cardKey } = req.params;
         if (!ALLOWED_CARD_KEYS.has(cardKey)) return res.status(400).json({ message: "Invalid cardKey" });
         const accountId = decodeURIComponent(req.params.accountId);

@@ -1,3 +1,4 @@
+import { writeWorkbookBuffer } from "../../../lib/exportWorker/workbookWorker";
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
 import { defined } from "@shared/defined";
 /**
@@ -167,5 +168,5 @@ export async function buildWeeklyReportExcelBuffer(companyId: number, period: st
     row++;
     row++;
   }
-  return Buffer.from((await wb.xlsx.writeBuffer()) as ArrayBuffer);
+  return await writeWorkbookBuffer(wb);
 }

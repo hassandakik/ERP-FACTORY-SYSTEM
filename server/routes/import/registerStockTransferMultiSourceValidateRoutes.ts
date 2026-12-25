@@ -11,6 +11,7 @@ import { toMoney } from "../../lib/money";
 import type { ValidatedStockTransferItem } from "./stockTransferImportTypes";
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const idValue = z.union([z.number(), z.string()]);
 
@@ -33,6 +34,39 @@ const validateMultiSourceInput = {
   }),
 } satisfies RequestSchemas;
 
+/** Puts the source location's stock and rate on the row, with a warning when it does not cover the quantity. */
+function describeSourceStock({
+  stockItemName,
+  invRecord,
+  validatedItem,
+  item,
+  warnings,
+}: {
+  stockItemName: string;
+  invRecord: typeof inventory.$inferSelect | undefined;
+  validatedItem: ValidatedStockTransferItem;
+  item: { rowNum: number; sourceLocation: string; quantity: number };
+  warnings: string[];
+}) {
+  if (!invRecord) {
+    validatedItem.warning = `No inventory at source location '${item.sourceLocation}', will go negative`;
+    validatedItem.currentStock = 0;
+    validatedItem.rate = "0";
+    warnings.push(`Row ${item.rowNum}: '${stockItemName}' has no inventory at '${item.sourceLocation}'`);
+  } else {
+    const currentQty = toMoney(invRecord.quantity).toNumber();
+    validatedItem.currentStock = currentQty;
+    validatedItem.rate = invRecord.averageRate;
+
+    if (item.quantity > currentQty) {
+      validatedItem.warning = `Stock will go negative (available: ${currentQty.toFixed(2)})`;
+      warnings.push(
+        `Row ${item.rowNum}: '${stockItemName}' - requested ${item.quantity}, available ${currentQty.toFixed(2)}`
+      );
+    }
+  }
+}
+
 export function registerStockTransferMultiSourceValidateRoutes(app: Express) {
   // Multi-source Stock Transfer Import - Validate
   app.post(
@@ -43,7 +77,7 @@ export function registerStockTransferMultiSourceValidateRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { destinationLocationId, items } = req.body;
 
@@ -124,23 +158,7 @@ export function registerStockTransferMultiSourceValidateRoutes(app: Express) {
                 .limit(1);
 
               const invRecord = inventoryResult[0];
-              if (!invRecord) {
-                validatedItem.warning = `No inventory at source location '${item.sourceLocation}', will go negative`;
-                validatedItem.currentStock = 0;
-                validatedItem.rate = "0";
-                warnings.push(`Row ${item.rowNum}: '${stockItem.name}' has no inventory at '${item.sourceLocation}'`);
-              } else {
-                const currentQty = toMoney(invRecord.quantity).toNumber();
-                validatedItem.currentStock = currentQty;
-                validatedItem.rate = invRecord.averageRate;
-
-                if (item.quantity > currentQty) {
-                  validatedItem.warning = `Stock will go negative (available: ${currentQty.toFixed(2)})`;
-                  warnings.push(
-                    `Row ${item.rowNum}: '${stockItem.name}' - requested ${item.quantity}, available ${currentQty.toFixed(2)}`
-                  );
-                }
-              }
+              describeSourceStock({ stockItemName: stockItem.name, invRecord, validatedItem, item, warnings });
             }
           };
           await checkStockItem();

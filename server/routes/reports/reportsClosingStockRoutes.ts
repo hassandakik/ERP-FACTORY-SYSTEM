@@ -21,6 +21,7 @@ import {
 } from "./registerClosingStockSummaryRoutes";
 export { TRANSFER_CLOSING_STOCK_RETIRED_MESSAGE } from "./registerClosingStockSummaryRoutes";
 import { registerClosingStockCarryForwardRoutes } from "./registerClosingStockCarryForwardRoutes";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerReportsClosingStockRoutes(app: Express) {
   registerClosingStockSummaryRoutes(app);
@@ -32,7 +33,7 @@ export function registerReportsClosingStockRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const { stockGroupId } = req.params;

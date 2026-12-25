@@ -73,7 +73,39 @@ export const SHARED_HELPER_RULES = [
     homes: ["server/lib/httpHandlers.ts"],
     pattern: FUNCTION_DEFINITION,
     names: /^(?:sendError|errorResponse|sendFailure|respondError|sendRouteError|respondKnownError)$/,
-    use: "throw HttpError (server/lib/httpError.ts) and answer with sendHttpError from server/lib/httpHandlers.ts",
+    use: "HttpError (server/lib/httpError.ts) with sendHttpError, or knownErrorReply from server/lib/knownErrorReply.ts when replies carry a code",
+  },
+  {
+    id: "no-company-reply",
+    roots: ["server"],
+    homes: ["server/lib/noCompanySelected.ts"],
+    pattern: /\.status\(\s*400\s*\)\s*\.json\(\s*\{\s*message:\s*["']No company selected["'],?\s*\}\s*\)/g,
+    use: "sendNoCompanySelected(res) from server/lib/noCompanySelected.ts",
+  },
+  {
+    id: "permission-context-reply",
+    roots: ["server"],
+    homes: ["server/lib/permissionContextReply.ts"],
+    pattern:
+      /\binstanceof ActiveCompanyPermissionContextError\)\s*\{?\s*(?:return\s+)?(?:void\s+)?res\s*\.status\(\s*\w+\.status\s*\)\s*\.json\(\s*\{[^{}]*\bmessage: \w+\.message\b[^{}]*\}\s*\)/g,
+    use: "replyToPermissionContextError(res, error) from server/lib/permissionContextReply.ts",
+  },
+  {
+    id: "sha256",
+    roots: ["server"],
+    homes: ["server/lib/sha256.ts"],
+    // One value, as hex. Several updates, or another output, is a different job.
+    pattern:
+      /\bcreateHash\(\s*["']sha256["']\s*\)\s*\.update\((?:(?!\.update\()[^;])*?\)\s*\.digest\(\s*["']hex["']\s*\)/g,
+    use: "sha256Hex(value) from server/lib/sha256.ts",
+  },
+  {
+    id: "required-value",
+    roots: ["server/services", "server/offline"],
+    homes: ["server/lib/requiredValue.ts"],
+    pattern: FUNCTION_DEFINITION,
+    names: /^(?:require)?(?:positiveId|positiveInt|positiveInteger|requiredText|PositiveId|PositiveInteger|RequiredText)$/,
+    use: "positiveIdCheck, positiveNumberIdCheck, requiredTextCheck or limitedTextCheck from server/lib/requiredValue.ts",
   },
   {
     id: "route-id",
@@ -128,6 +160,31 @@ export const SHARED_HELPER_RULES = [
     pattern: FUNCTION_DEFINITION,
     names: /^(?:\w*(?:StatCard|KpiCard|KPICard|MetricCard|StatTile)|SummaryCard)$/,
     use: "StatCard from client/src/components/StatCard.tsx",
+  },
+  {
+    id: "save-error-toast",
+    roots: ["client/src"],
+    homes: ["client/src/lib/saveErrorToast.ts"],
+    // The failure message of a save that shows the server's reason and nothing else.
+    pattern:
+      /\bonError:\s*\(\s*(\w+)[^()]*\)\s*=>\s*(?:\{\s*(?:if\s*\([^\n;{}]*andledGlobally[^\n;{}]*\)\s*(?:\{\s*)?return;\s*(?:\}\s*)?)?)?toast\(\{\s*(?:variant:\s*"destructive",\s*)?title:[^\n]*?,\s*description:\s*\1\.message\s*,?\s*(?:variant:\s*"destructive"\s*,?\s*)?\}\)/g,
+    use: "onError: saveErrorToast(toast, { title }) from client/src/lib/saveErrorToast.ts",
+  },
+  {
+    id: "content-disposition",
+    roots: ["server"],
+    homes: ["server/lib/contentDisposition.ts"],
+    // A download header written by hand. A name with Arabic letters makes the reply fail.
+    pattern: /["'`](?:attachment|inline|\$\{\w+\});\s*filename\s*=/g,
+    use: "contentDisposition(fileName) from server/lib/contentDisposition.ts",
+  },
+  {
+    id: "excel-bytes",
+    roots: ["server"],
+    homes: ["server/lib/exportWorker/workbookWorker.ts"],
+    // Writes the file on the main thread, where a large one holds up every other request.
+    pattern: /\.xlsx\.writeBuffer\(/g,
+    use: "sendWorkbook(res, workbook, fileName) from server/excelHelper.ts, or writeWorkbookBuffer(workbook) from server/lib/exportWorker/workbookWorker.ts",
   },
   {
     id: "print-document",

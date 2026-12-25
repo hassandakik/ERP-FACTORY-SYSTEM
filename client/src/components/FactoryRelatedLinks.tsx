@@ -6,6 +6,8 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { accessQueryPolicy } from "@/lib/queryPolicies";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { panelsCatalog } from "@/i18n/catalog/panels";
 
 export interface FactoryRelatedLink {
   href: string;
@@ -26,6 +28,7 @@ export function FactoryRelatedLinks({
   links: readonly FactoryRelatedLink[];
   className?: string;
 }) {
+  const { t } = useModuleTranslation(panelsCatalog);
   const { selectedCompany } = useCompany();
   const { data: user } = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
   const { data: access } = useQuery<FactoryMyAccess>({
@@ -49,7 +52,7 @@ export function FactoryRelatedLinks({
   if (visibleLinks.length === 0) return null;
 
   return (
-    <nav aria-label="Related Factory workflows" className={`flex flex-wrap items-center gap-2 ${className}`}>
+    <nav aria-label={t("panels.relatedFactory")} className={`flex flex-wrap items-center gap-2 ${className}`}>
       {visibleLinks.map(({ href, label }) => (
         <Link
           key={href}

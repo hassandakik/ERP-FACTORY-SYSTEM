@@ -1,3 +1,5 @@
+import { workerAdvanceList } from "../../../services/payroll/workerPayLists";
+import { advanceList } from "../../../services/payroll/workerPayLists";
 import { findLedgerAccountByRoleName } from "../../../services/accounting/ledgerRoleIdentity";
 import { parseId, parseOptionalId } from "../../../lib/parseId";
 import { getErrorMessage } from "../../../lib/httpHandlers";
@@ -5,9 +7,9 @@ import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../db";
-import { sendBoundedList } from "../../../lib/sqlListPage";
+import { sendBoundedList, sendCompleteList } from "../../../lib/sqlListPage";
 import { requireAuth } from "../../../auth";
-import { eq, and, desc, sql, inArray, count } from "drizzle-orm";
+import { eq, and, desc, sql, count } from "drizzle-orm";
 import { postErpVoucherTx } from "../../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { factoryWorkers, factoryWorkerAdvances, factoryAdvanceRepayments, ledgerAccounts } from "@shared/schema";
 import { getFactoryCompanyId, writeDaybookEntry } from "./helpers";
@@ -113,27 +115,8 @@ export function registerWorkerAdvancesRoutes(app: Express) {
       if (req.query.status === "outstanding") conditions.push(eq(factoryWorkerAdvances.fullyPaid, false));
       if (req.query.status === "paid") conditions.push(eq(factoryWorkerAdvances.fullyPaid, true));
 
-      const advances = await db
-        .select()
-        .from(factoryWorkerAdvances)
-        .where(and(...conditions))
-        .orderBy(desc(factoryWorkerAdvances.advanceDate));
-
-      const workerIds = [...new Set(advances.map((a) => a.workerId))];
-      let workerMap: Record<number, string> = {};
-      if (workerIds.length > 0) {
-        const workers = await db
-          .select({ id: factoryWorkers.id, fullName: factoryWorkers.fullName })
-          .from(factoryWorkers)
-          .where(inArray(factoryWorkers.id, workerIds));
-        workerMap = Object.fromEntries(workers.map((w) => [w.id, w.fullName]));
-      }
-
-      const enriched = advances.map((a) => ({
-        ...a,
-        workerName: workerMap[a.workerId] || `Worker #${a.workerId}`,
-      }));
-      res.json(enriched);
+      const scope = and(...conditions);
+      await sendCompleteList(req, res, advanceList(scope));
     } catch (error: unknown) {
       logger.error("Error fetching advances:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });
@@ -148,13 +131,8 @@ export function registerWorkerAdvancesRoutes(app: Express) {
       const workerId = parseId(req.params.id);
       if (workerId === null) return res.status(400).json({ message: "Invalid id" });
 
-      const advances = await db
-        .select()
-        .from(factoryWorkerAdvances)
-        .where(and(eq(factoryWorkerAdvances.companyId, companyId), eq(factoryWorkerAdvances.workerId, workerId)))
-        .orderBy(desc(factoryWorkerAdvances.advanceDate));
-
-      res.json(advances);
+      const scope = and(eq(factoryWorkerAdvances.companyId, companyId), eq(factoryWorkerAdvances.workerId, workerId));
+      await sendBoundedList(req, res, workerAdvanceList(scope));
     } catch (error: unknown) {
       logger.error("Error fetching worker advances:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });
@@ -212,7 +190,11 @@ export function registerWorkerAdvancesRoutes(app: Express) {
           let voucherId: number | null = null;
 
           if (cashAccountId) {
-            let advancesAccount: { id: number } | undefined = await findLedgerAccountByRoleName(tx, companyId, "Factory Worker Advances");
+            let advancesAccount: { id: number } | undefined = await findLedgerAccountByRoleName(
+              tx,
+              companyId,
+              "Factory Worker Advances"
+            );
 
             if (!advancesAccount) {
               const maxCodeResult = await tx

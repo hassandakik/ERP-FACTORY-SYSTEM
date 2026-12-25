@@ -98,6 +98,44 @@ export interface ContainerChargeDelta {
   chargeDelta: string | number | Decimal;
 }
 
+/** Writes the new charge total, per-bale cost and charge column on the offload, and the duty on its container. */
+async function repriceOffloadHeaderTx(
+  tx: DbTransaction,
+  {
+    prefix,
+    containerId,
+    newTotalCharges,
+    newCostPerBale,
+    offload,
+    chargeDelta,
+  }: {
+    prefix: ContainerChargeDelta["prefix"];
+    containerId: number;
+    newTotalCharges: Decimal;
+    newCostPerBale: Decimal;
+    offload: typeof schema.containerOffloads.$inferSelect;
+    chargeDelta: Decimal;
+  }
+) {
+  const offloadUpdate: Partial<typeof schema.containerOffloads.$inferInsert> = {
+    totalCharges: inventoryMoney(newTotalCharges),
+    additionalCostPerBale: newCostPerBale.toFixed(2),
+  };
+  const column = CHARGE_COLUMN[prefix];
+  if (column) {
+    const next = addInventoryValues(offload[column], chargeDelta);
+    offloadUpdate[column] = inventoryMoney(next.isNegative() ? 0 : next);
+  }
+  await tx.update(schema.containerOffloads).set(offloadUpdate).where(eq(schema.containerOffloads.id, offload.id));
+
+  if (prefix === "DUTY") {
+    await tx
+      .update(schema.containers)
+      .set({ dutyFee: offloadUpdate.duties })
+      .where(eq(schema.containers.id, containerId));
+  }
+}
+
 /**
  * Apply a change of `chargeDelta` in one charge category to an offloaded
  * container: the offload record, its lines and the inventory still on hand.
@@ -138,23 +176,14 @@ export async function applyContainerChargeDeltaTx(
   const newTotalCharges = addInventoryValues(offload.totalCharges, chargeDelta);
   const newCostPerBale = roundInventoryValue(divideInventoryValues(newTotalCharges, totalBales), 2);
 
-  const offloadUpdate: Partial<typeof schema.containerOffloads.$inferInsert> = {
-    totalCharges: inventoryMoney(newTotalCharges),
-    additionalCostPerBale: newCostPerBale.toFixed(2),
-  };
-  const column = CHARGE_COLUMN[change.prefix];
-  if (column) {
-    const next = addInventoryValues(offload[column], chargeDelta);
-    offloadUpdate[column] = inventoryMoney(next.isNegative() ? 0 : next);
-  }
-  await tx.update(schema.containerOffloads).set(offloadUpdate).where(eq(schema.containerOffloads.id, offload.id));
-
-  if (change.prefix === "DUTY") {
-    await tx
-      .update(schema.containers)
-      .set({ dutyFee: offloadUpdate.duties })
-      .where(eq(schema.containers.id, container.id));
-  }
+  await repriceOffloadHeaderTx(tx, {
+    prefix: change.prefix,
+    containerId: container.id,
+    newTotalCharges,
+    newCostPerBale,
+    offload,
+    chargeDelta,
+  });
 
   const items = await tx
     .select()

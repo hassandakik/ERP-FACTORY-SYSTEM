@@ -18,6 +18,8 @@ import {
 } from "./offloadDialogSubmit";
 
 import type { useLinkedOffloadCorrection } from "./useLinkedOffloadCorrection";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { offloadCatalog } from "@/i18n/catalog/offload";
 
 function prepareOffloadSubmission(
   containerId: number,
@@ -182,6 +184,7 @@ export function useOffloadSubmission(
   form: ReturnType<typeof useOffloadDialogFormState>,
   linked: ReturnType<typeof useLinkedOffloadCorrection>
 ) {
+  const { t } = useModuleTranslation(offloadCatalog);
   const { recordChanges, setLocation, toast } = form;
   const { correcting, correctionAction, canSubmitLinkedReceipt } = linked;
   const { spPrepaidExpAcct, mutationFn } = prepareOffloadSubmission(containerId, containerNumber, form, linked);
@@ -238,7 +241,7 @@ export function useOffloadSubmission(
         return;
       }
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Offload failed", description: error.message, variant: "destructive" });
+      toast({ title: t("offload.offloadFailed"), description: error.message, variant: "destructive" });
     },
   });
 
@@ -247,11 +250,7 @@ export function useOffloadSubmission(
     if (!recordChanges.allowed) return;
     if (!canSubmitLinkedReceipt || reviewDraft.busy) return;
     if (OFFLINE_MODE_ENABLED && isKnownOffline() && !canQueueOffload) {
-      toast({
-        title: "Not posted",
-        description: "Use Save offline draft and reconnect to post the receipt.",
-        variant: "destructive",
-      });
+      toast({ title: t("offload.notPosted"), description: t("offload.useSaveOfflineDraft"), variant: "destructive" });
       return;
     }
 

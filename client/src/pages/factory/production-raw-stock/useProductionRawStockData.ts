@@ -1,4 +1,5 @@
 // Extracted from ./ProductionRawStock.tsx
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState, useRef } from "react";
 import { useAdminOverride } from "@/hooks/use-admin-override";
@@ -197,9 +198,7 @@ export function useProductionRawStockData() {
       void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
       toast({ title: "Deleted", description: "Mix batch deleted." });
     },
-    onError: (err: ClientErrorLike) => {
-      toast({ title: "Delete failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
   return {
     wrapAdminAction,

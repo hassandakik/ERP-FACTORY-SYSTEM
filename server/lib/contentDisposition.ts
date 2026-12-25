@@ -27,12 +27,14 @@ export function buildSafeFilename(parts: (string | number | null | undefined)[],
   return ext ? `${base}.${ext}` : base;
 }
 
+/** The header that names a sent file. A missing name becomes "download". */
 export function contentDisposition(
-  filenameWithExt: string,
+  filenameWithExt: string | null | undefined,
   disposition: "attachment" | "inline" = "attachment"
 ): string {
-  const safe = sanitiseFilename(filenameWithExt);
-  const encoded = encodeRFC5987(filenameWithExt);
+  const name = filenameWithExt || "download";
+  const safe = sanitiseFilename(name);
+  const encoded = encodeRFC5987(name);
   return `${disposition}; filename="${safe}"; filename*=UTF-8''${encoded}`;
 }
 

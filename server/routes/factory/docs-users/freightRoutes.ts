@@ -21,6 +21,8 @@ import {
   addFreightPaymentInput,
   deleteFreightPaymentInput,
 } from "./freightRoutesHelpers";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 export function registerFactoryFreightRoutes(app: Express) {
   // ─────── CONTAINER FREIGHT ───────
@@ -35,7 +37,7 @@ export function registerFactoryFreightRoutes(app: Express) {
       try {
         const containerId = Number(req.params.containerId);
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         if (!(await verifyContainerOwnership(containerId, companyId))) {
           return res.status(403).json({ message: "Access denied" });
@@ -115,8 +117,8 @@ export function registerFactoryFreightRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const freightId = Number(req.params.freightId);
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         // Verify the freight belongs to this company (via its container)
         const freightContainerId = await getFreightContainerId(freightId, companyId);
@@ -176,7 +178,7 @@ export function registerFactoryFreightRoutes(app: Express) {
       try {
         const freightId = Number(req.params.freightId);
         const paymentId = Number(req.params.paymentId);
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
 
         // Verify the freight belongs to this company
         if (!companyId || (await getFreightContainerId(freightId, companyId)) === null) {
@@ -232,7 +234,7 @@ export function registerFactoryFreightRoutes(app: Express) {
 
   app.get("/api/factory/containers/freight-status", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.json({});
       const allFreight = await db.select().from(containerFreight).where(eq(containerFreight.companyId, companyId));
       const freightIds = allFreight.map((f) => f.id);

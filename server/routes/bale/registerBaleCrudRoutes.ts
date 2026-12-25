@@ -17,6 +17,7 @@ import {
   priceImportApplyInput,
   type BwipJsModule,
 } from "./baleRouteInputs";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 export { LabelPrintRequestError } from "./baleRouteInputs";
 
 let _bwipjs: BwipJsModule | null = null;
@@ -37,7 +38,7 @@ export function registerBaleCrudRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const bales = await storage.getAllBales(companyId);
@@ -52,7 +53,7 @@ export function registerBaleCrudRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const id = parseInt(req.params.id, 10);
@@ -79,7 +80,7 @@ export function registerBaleCrudRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const barcode = req.params.barcode;
@@ -100,7 +101,7 @@ export function registerBaleCrudRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       const data = insertBaleSchema.parse({ ...req.body, companyId });
 
@@ -122,7 +123,7 @@ export function registerBaleCrudRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const id = parseInt(validatedInput(req, updateBaleInput).params.id, 10);
@@ -152,7 +153,7 @@ export function registerBaleCrudRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const id = parseInt(validatedInput(req, deleteBaleInput).params.id, 10);
@@ -180,7 +181,7 @@ export function registerBaleCrudRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       const balesData = req.body.bales || [];
 
@@ -206,7 +207,7 @@ export function registerBaleCrudRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const rows: { barcode: string; price: string }[] = req.body.rows || [];
         if (!Array.isArray(rows) || rows.length === 0) {
@@ -226,7 +227,7 @@ export function registerBaleCrudRoutes(app: Express) {
   app.post("/api/bales/price-import/apply", requireAuth, validateRequest(priceImportApplyInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const rows: { id: number; price: string }[] = req.body.rows || [];
       if (!Array.isArray(rows) || rows.length === 0) {

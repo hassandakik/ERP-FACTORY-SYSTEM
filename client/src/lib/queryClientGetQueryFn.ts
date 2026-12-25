@@ -53,14 +53,15 @@ function scheduleSessionExpiredRedirect() {
 // ── Session verification (prevents false logout on business 401s) ──────────
 // A shared promise ensures multiple simultaneous 401 responses only trigger
 // ONE /api/auth/me check. Uses originalFetch directly to bypass the patched
-// window.fetch and avoid an infinite interception loop.
+// window.fetch and avoid an infinite interception loop, so the native apps'
+// server address is added here rather than by that patch.
 let _sessionVerificationPromise: Promise<boolean> | null = null;
 
 export async function verifySessionExpired(originalFetch: typeof window.fetch): Promise<boolean> {
   if (_sessionVerificationPromise) return _sessionVerificationPromise;
   _sessionVerificationPromise = (async () => {
     try {
-      const res = await originalFetch(API.auth.me.path, {
+      const res = await originalFetch(`${_CAPACITOR_API_BASE}${API.auth.me.path}`, {
         method: "GET",
         credentials: "include",
         cache: "no-store",

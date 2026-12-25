@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { contentDisposition } from "../../../lib/contentDisposition";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import {
@@ -24,6 +25,7 @@ import {
   BALES_EXPORT_BATCH_SIZE,
   streamBalesFullWorkbook,
 } from "../../../services/factory/bales/streamBalesFullWorkbook";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 export { BALES_EXPORT_BATCH_SIZE } from "../../../services/factory/bales/streamBalesFullWorkbook";
 
 export function registerBalesExportRoutes(app: Express) {
@@ -34,7 +36,7 @@ export function registerBalesExportRoutes(app: Express) {
   app.get("/api/factory/bales/export-full.xlsx", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const { date } = req.query;
       if (!date) return res.status(400).json({ message: "date query parameter is required (YYYY-MM-DD)" });
@@ -59,7 +61,7 @@ export function registerBalesExportRoutes(app: Express) {
       const showCostBale = !fCfgBale?.hideAvgCost && !userHideAllCosts;
 
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.setHeader("Content-Disposition", `attachment; filename="bales_export_${date}.xlsx"`);
+      res.setHeader("Content-Disposition", contentDisposition(`bales_export_${date}.xlsx`));
       await streamBalesFullWorkbook(res, conditions, showCostBale);
     } catch (error: unknown) {
       logger.error("Error exporting full bales:", { error: error });
@@ -72,7 +74,7 @@ export function registerBalesExportRoutes(app: Express) {
   app.get("/api/factory/bales/stock-register.xlsx", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const { from, to } = req.query as { from?: string; to?: string };
 
@@ -89,7 +91,7 @@ export function registerBalesExportRoutes(app: Express) {
 
       const dateSuffix = from && to ? `_${from}_to_${to}` : `_all`;
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.setHeader("Content-Disposition", `attachment; filename="stock_register${dateSuffix}.xlsx"`);
+      res.setHeader("Content-Disposition", contentDisposition(`stock_register${dateSuffix}.xlsx`));
       await streamStockRegisterWorkbook(res, conditions);
     } catch (error: unknown) {
       logger.error("Error exporting stock register:", { error: error });

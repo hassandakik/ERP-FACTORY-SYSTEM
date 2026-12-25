@@ -1,5 +1,4 @@
 // Extracted from ./goldenCoastHadiTransfer.ts
-import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import type { CentralPostingRequest } from "../centralPostingEngine";
 import {
@@ -14,6 +13,7 @@ import {
   type GoldenCoastPhase7RoleAccounts,
   type GoldenCoastPhase7TransferInput,
 } from "./parseGoldenCoastTransferInput";
+import { sha256Hex } from "../../../lib/sha256";
 
 export function goldenCoastPhase7TransferDigest(input: {
   transfer: GoldenCoastPhase7TransferInput;
@@ -32,22 +32,19 @@ export function goldenCoastPhase7TransferDigest(input: {
     ),
   };
 
-  return createHash("sha256")
-    .update(
-      JSON.stringify({
-        companyId: transfer.companyId,
-        parentCompanyId: transfer.parentCompanyId,
-        operation: transfer.operation,
-        transferDate: transfer.transferDate,
-        amountUsd: new Decimal(transfer.amountUsd).toFixed(MONEY_SCALE),
-        reference: transfer.reference,
-        hadiCashAccount: transfer.hadiCashAccount,
-        goldenCoastCashAccount: transfer.goldenCoastCashAccount,
-        accounts: canonicalAccounts,
-      })
-    )
-    .digest("hex")
-    .slice(0, 32);
+  return sha256Hex(
+    JSON.stringify({
+      companyId: transfer.companyId,
+      parentCompanyId: transfer.parentCompanyId,
+      operation: transfer.operation,
+      transferDate: transfer.transferDate,
+      amountUsd: new Decimal(transfer.amountUsd).toFixed(MONEY_SCALE),
+      reference: transfer.reference,
+      hadiCashAccount: transfer.hadiCashAccount,
+      goldenCoastCashAccount: transfer.goldenCoastCashAccount,
+      accounts: canonicalAccounts,
+    })
+  ).slice(0, 32);
 }
 
 export function goldenCoastPhase7SourceId(

@@ -14,8 +14,11 @@ import { MixBatchesDialogSection } from "./MixBatchesDialogSection";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { MixBatchesHeader } from "./MixBatchesHeader";
 import { MixBatchesDeleteDialog } from "./MixBatchesDeleteDialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { mixbatchesCatalog } from "@/i18n/catalog/mixbatches";
 
 export default function MixBatches() {
+  const { t, tNode } = useModuleTranslation(mixbatchesCatalog);
   const {
     batches,
     refetch,
@@ -78,7 +81,7 @@ export default function MixBatches() {
     canCreateBatch && (statusFilter === "all" || statusFilter === "ACTIVE") ? (
       <Button onClick={() => setCreateDialogOpen(true)}>
         <Plus className="h-4 w-4 me-2" />
-        Create First Batch
+        {t("mixbatches.createFirstBatch")}
       </Button>
     ) : undefined;
   const resolveDescription = () =>
@@ -100,16 +103,16 @@ export default function MixBatches() {
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <CardTitle>Batch List</CardTitle>
+            <CardTitle>{t("mixbatches.batchList")}</CardTitle>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-48" aria-label="Status" data-testid="select-status-filter">
-                <SelectValue placeholder="Filter by status" />
+              <SelectTrigger className="w-48" aria-label={t("mixbatches.status")} data-testid="select-status-filter">
+                <SelectValue placeholder={t("mixbatches.filterStatus")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ACTIVE">Active</SelectItem>
-                <SelectItem value="CLOSED">Closed</SelectItem>
-                <SelectItem value="COMPLETED">Completed</SelectItem>
-                <SelectItem value="all">All Batches</SelectItem>
+                <SelectItem value="ACTIVE">{t("mixbatches.active")}</SelectItem>
+                <SelectItem value="CLOSED">{t("mixbatches.closed")}</SelectItem>
+                <SelectItem value="COMPLETED">{t("mixbatches.completed")}</SelectItem>
+                <SelectItem value="all">{t("mixbatches.allBatches")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -126,17 +129,7 @@ export default function MixBatches() {
           ) : filteredBatches && filteredBatches.length > 0 ? (
             <div>
               <Table wrapperClassName="overflow-visible" mobileLayout="cards">
-                <TableHeader className="sticky top-0 z-30 bg-background">
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead className="text-end">Total (kg)</TableHead>
-                    <TableHead className="text-end">Cost/kg</TableHead>
-                    <TableHead>Created</TableHead>
-                    <TableHead className="w-20">
-                      <span className="sr-only">Actions</span>
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
+                <NameTableHeader />
                 <TableBody>
                   {(() => {
                     const sorted = [...filteredBatches].sort((a, b) => {
@@ -168,7 +161,7 @@ export default function MixBatches() {
                           {recordChanges.allowed && (
                             <div className="flex items-center gap-1">
                               <Button
-                                aria-label="Edit"
+                                aria-label={t("mixbatches.edit")}
                                 size="icon"
                                 variant="ghost"
                                 onClick={() => setEditBatch(batch)}
@@ -177,7 +170,7 @@ export default function MixBatches() {
                                 <Pencil className="h-4 w-4" />
                               </Button>
                               <Button
-                                aria-label="Delete"
+                                aria-label={t("mixbatches.delete")}
                                 size="icon"
                                 variant="ghost"
                                 onClick={() => setDeleteId(batch.id)}
@@ -199,9 +192,9 @@ export default function MixBatches() {
                     <tfoot className="border-t-2 border-border bg-muted/40">
                       <tr>
                         <td className="px-4 py-3 text-sm font-semibold text-foreground">
-                          Combined Total
+                          {t("mixbatches.combinedTotal")}
                           <div className="text-xs text-muted-foreground font-normal">
-                            {filteredBatches.length} batch{filteredBatches.length !== 1 ? "es" : ""}
+                            {tNode("mixbatches.batches", { count: filteredBatches.length })}
                           </div>
                         </td>
                         <td
@@ -231,7 +224,9 @@ export default function MixBatches() {
                     onClick={() => setShowAllBatches((v) => !v)}
                     data-testid="button-toggle-show-all-batches"
                   >
-                    {showAllBatches ? `Show less` : `Show all ${filteredBatches.length} batches`}
+                    {showAllBatches
+                      ? t("mixbatches.showLess")
+                      : t("mixbatches.showAllBatches", { count: String(filteredBatches.length) })}
                   </Button>
                 </div>
               )}
@@ -239,7 +234,7 @@ export default function MixBatches() {
           ) : (
             <EmptyState
               icon={Package}
-              title="No batches found"
+              title={t("mixbatches.noBatchesFound")}
               description={resolveDescription()}
               action={renderButton()}
               className="py-12"
@@ -281,5 +276,22 @@ export default function MixBatches() {
         unlinkedBales={unlinkedBales}
       />
     </div>
+  );
+}
+
+function NameTableHeader() {
+  const { t } = useModuleTranslation(mixbatchesCatalog);
+  return (
+    <TableHeader className="sticky top-0 z-30 bg-background">
+      <TableRow>
+        <TableHead>{t("mixbatches.name")}</TableHead>
+        <TableHead className="text-end">{t("mixbatches.totalKg")}</TableHead>
+        <TableHead className="text-end">Cost/kg</TableHead>
+        <TableHead>{t("mixbatches.created")}</TableHead>
+        <TableHead className="w-20">
+          <span className="sr-only">{t("mixbatches.actions")}</span>
+        </TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

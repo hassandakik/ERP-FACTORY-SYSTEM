@@ -5,6 +5,7 @@ import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { toInventoryDecimal } from "../../lib/inventoryMath";
 import { db } from "../../db";
+import { readVoucherEditVersionForClient } from "../../services/accounting/voucher/voucherEditVersion";
 import { requireAuth } from "../../auth";
 import {
   containerOffloadItems,
@@ -17,16 +18,19 @@ import {
   vouchers,
 } from "@shared/schema";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerCreditNoteReadRoutes(app: Express) {
   app.get("/api/credit-notes/:id", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const voucherId = parseInt(req.params.id);
       if (isNaN(voucherId)) return res.status(400).json({ message: "Invalid credit note ID" });
 
+      // Read first: a write during this read makes the edit stale instead of silently lost.
+      const editVersion = await readVoucherEditVersionForClient(voucherId, companyId);
       const [voucher] = await db
         .select()
         .from(vouchers)
@@ -58,10 +62,7 @@ export function registerCreditNoteReadRoutes(app: Express) {
             ).map((ledger) => [ledger.id, ledger.accountType])
           : []
       );
-      let cashAccountId = 0;
-      let cashAccountType = "";
-
-      collectPaymentAccounts();
+      const { cashAccountId, cashAccountType } = notePaymentAccount(entries, ledgerTypes);
 
       const costRateFor = await loadCreditNoteItemCostRates(noteItems);
       const itemsWithCosts = noteItems.map((item) => ({
@@ -90,28 +91,27 @@ export function registerCreditNoteReadRoutes(app: Express) {
         cashAccountId,
         cashAccountType,
         items: itemsWithCosts,
+        editVersion,
       });
-
-      function collectPaymentAccounts() {
-        for (const entry of entries) {
-          if (entry.bankAccountId) {
-            cashAccountId = entry.bankAccountId;
-            cashAccountType = "bank";
-            break;
-          } else if (entry.ledgerAccountId && ledgerTypes.has(entry.ledgerAccountId)) {
-            if (["Cash", "Bank"].includes(ledgerTypes.get(entry.ledgerAccountId) || "")) {
-              cashAccountId = entry.ledgerAccountId;
-              cashAccountType = "ledger";
-              break;
-            }
-          }
-        }
-      }
     } catch (error: unknown) {
       logger.error("Get credit note error:", { error });
       sendHttpError(res, error);
     }
   });
+}
+
+/** The cash or bank account the note was paid from: the first such line. */
+function notePaymentAccount(
+  entries: Awaited<ReturnType<typeof loadNoteEntries>>,
+  ledgerTypes: ReadonlyMap<number, string | null>
+) {
+  for (const { bankAccountId, ledgerAccountId } of entries) {
+    if (bankAccountId) return { cashAccountId: bankAccountId, cashAccountType: "bank" };
+    if (ledgerAccountId && ["Cash", "Bank"].includes(ledgerTypes.get(ledgerAccountId) || "")) {
+      return { cashAccountId: ledgerAccountId, cashAccountType: "ledger" };
+    }
+  }
+  return { cashAccountId: 0, cashAccountType: "" };
 }
 
 const isPositiveRate = (rate: string | null | undefined): rate is string =>

@@ -20,7 +20,10 @@ import {
   type Reconciliation,
   type Split,
 } from "./CostCenterHistoricalTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { financialCatalog } from "@/i18n/catalog/financial";
 export function useCostCenterHistoricalState({ baseUrl, centers }: { baseUrl: string; centers: CostCenter[] }) {
+  const { t } = useModuleTranslation(financialCatalog);
   const { selectedCompany } = useCompany();
   const isFactory = useAppMode() === "factory";
   const { toast } = useToast();
@@ -110,13 +113,11 @@ export function useCostCenterHistoricalState({ baseUrl, centers }: { baseUrl: st
     onSuccess: (result) => {
       setPreview(result);
       setApplied(null);
-      toast({
-        title: "Dry-run preview saved",
-        description: "No original vouchers or cost-center allocations were changed.",
-      });
+      toast({ title: t("financial.dryRunPreviewSaved"), description: t("financial.noOriginalVouchers") });
       void refreshHistory();
     },
-    onError: (error) => toast({ title: "Preview unavailable", description: err(error), variant: "destructive" }),
+    onError: (error) =>
+      toast({ title: t("financial.previewUnavailable"), description: err(error), variant: "destructive" }),
   });
   const applyWrite = useMutation({
     mutationFn: () => {
@@ -131,16 +132,12 @@ export function useCostCenterHistoricalState({ baseUrl, centers }: { baseUrl: st
       setApplied(result);
       setPreview(null);
       await queryClient.invalidateQueries({ queryKey: [baseUrl, companyId] });
-      toast({
-        title: "Historical allocation applied",
-        description:
-          "Analytical tags added. The original vouchers, inventory values and account balances are unchanged.",
-      });
+      toast({ title: t("financial.historicalAllocation"), description: t("financial.analyticalTagsAdded") });
       void refreshRecon();
       void refreshHistory();
     },
     onError: (e) => {
-      toast({ title: "Batch rejected — nothing applied", description: err(e), variant: "destructive" });
+      toast({ title: t("financial.batchRejectedNothing"), description: err(e), variant: "destructive" });
     },
   });
   const samePreview = !!preview && !previewWrite.isPending && !applyWrite.isPending;

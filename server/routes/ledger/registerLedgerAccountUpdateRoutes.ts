@@ -10,6 +10,7 @@ import { ledgerParentErrorResponse } from "./ledgerParentErrorResponse";
 import { LedgerAccountUpdateRefusal, updateLedgerAccountTx } from "./ledgerAccountUpdate";
 import { capturePcLedgerAccountUpdateTx, pcLedgerAccountBeforeTx } from "./ledgerAccountPcCapture";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerLedgerAccountUpdateRoutes(app: Express) {
   app.put(
@@ -21,7 +22,7 @@ export function registerLedgerAccountUpdateRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const accountId = parseInt(req.params.id);

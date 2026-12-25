@@ -23,13 +23,13 @@ let ctx: TestContext;
 let pair: SpMigrationPair;
 let agent: ReturnType<typeof request.agent>;
 
-async function setRole(role: string): Promise<void> {
+async function setRole(role: string, companyId = pair.targetId): Promise<void> {
   await pool.query(`UPDATE user_company_roles SET role = $1 WHERE user_id = $2 AND company_id = $3`, [
     role,
     ctx.userId,
-    pair.targetId,
+    companyId,
   ]);
-  const switched = await agent.post("/api/auth/set-company").send({ companyId: pair.targetId });
+  const switched = await agent.post("/api/auth/set-company").send({ companyId });
   expect(switched.status).toBe(200);
 }
 
@@ -55,11 +55,18 @@ afterAll(async () => {
 
 describe("SP migration HTTP gate", () => {
   it("refuses a session whose company is not a Supplier Partner company", async () => {
-    const response = await agent
-      .get("/api/sp/migration/final-verification")
-      .query({ sourceCompanyId: pair.sourceId, targetCompanyId: pair.targetId });
-    expect(response.status).toBe(403);
-    expect(response.body.message).toBe("Forbidden");
+    const verify = () =>
+      agent
+        .get("/api/sp/migration/final-verification")
+        .query({ sourceCompanyId: pair.sourceId, targetCompanyId: pair.targetId });
+    // The role is checked first, so an Admin does not learn what kind of company it is.
+    const admin = await verify();
+    expect([admin.status, admin.body.code]).toEqual([403, "ROLE_FORBIDDEN"]);
+
+    await setRole("Developer", ctx.companyId);
+    const developer = await verify();
+    expect([developer.status, developer.body.message]).toEqual([403, "Not a supplier_partner company"]);
+    await setRole("Admin", ctx.companyId);
   });
 
   it("refuses non-Developer roles on the migration routes", async () => {

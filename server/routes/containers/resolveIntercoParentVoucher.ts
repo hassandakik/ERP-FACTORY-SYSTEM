@@ -1,17 +1,15 @@
 // Extracted from ./containerHelpers.ts
 import { utcToday } from "../../lib/dateUtils";
 import { logger } from "../../lib/logger";
-import { vouchers, voucherEntries, intercompanyPosConfigs } from "@shared/schema";
+import { vouchers, intercompanyPosConfigs } from "@shared/schema";
 import { eq, and, isNull } from "drizzle-orm";
 import type { DatabaseOrTransaction, DbTransaction } from "../../db";
-import {
-  postFactoryVoucherTx,
-  usdLineAmounts,
-} from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
-import { VoucherCorrectionError, editPostedFactoryVoucherTx } from "../../services/factory/factoryVoucherCorrection";
+import { postFactoryVoucherTx } from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
+import { VoucherCorrectionError } from "../../services/factory/factoryVoucherCorrection";
 import type Decimal from "decimal.js";
-import { toMoney, type MoneyInput } from "../../lib/money";
+import { type MoneyInput } from "../../lib/money";
 import { containerHelpersStep } from "./containerHelpersStep";
+import { resyncParentFreightVoucherTx } from "../../services/containers/parentFreightFallbackVoucher";
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Inter-company sync helper
@@ -116,43 +114,14 @@ export async function resolveIntercoParentVoucher({
             .limit(1);
 
           if (existingFallback) {
-            // Update existing fallback voucher entries (phase 22 C: an audited
-            // open-period edit; refused with 409 in a closed period).
-            await editPostedFactoryVoucherTx(
-              tx,
-              {
-                companyId: parentCompanyId,
-                voucherIds: [existingFallback.id],
-                reason: "parent-freight-journal-resync",
-              },
-              async () => {
-                await tx
-                  .update(vouchers)
-                  .set({ totalAmount: freightAmtStr })
-                  .where(eq(vouchers.id, existingFallback.id));
-                const fbEntries = await tx
-                  .select()
-                  .from(voucherEntries)
-                  .where(eq(voucherEntries.voucherId, existingFallback.id));
-                for (const fe of fbEntries) {
-                  if (toMoney(fe.debitAmount).greaterThan(0)) {
-                    await tx
-                      .update(voucherEntries)
-                      .set(usdLineAmounts(freightAmtStr, 0))
-                      .where(eq(voucherEntries.id, fe.id));
-                  } else if (toMoney(fe.creditAmount).greaterThan(0)) {
-                    await tx
-                      .update(voucherEntries)
-                      .set({
-                        ...usdLineAmounts(0, freightAmtStr),
-                        ledgerAccountId: freightOpts.freightParentAccountId,
-                        narration: `Freight - ${nums.join(", ")}${containerNumber ? ` (${containerNumber})` : ""}`,
-                      })
-                      .where(eq(voucherEntries.id, fe.id));
-                  }
-                }
-              }
-            );
+            await resyncParentFreightVoucherTx(tx, {
+              voucherId: existingFallback.id,
+              freightAccountId: freightOpts.freightParentAccountId,
+              parentCompanyId,
+              freightAmtStr,
+              nums,
+              containerNumber,
+            });
             logger.info(
               `[syncIntercoParentVoucher] Updated fallback PARENT-FREIGHT journal #${existingFallback.id} for PO(s) ${nums.join(", ")}`
             );

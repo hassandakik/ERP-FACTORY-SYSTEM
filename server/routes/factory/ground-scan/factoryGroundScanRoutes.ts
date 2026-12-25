@@ -19,6 +19,7 @@ import {
   listLatestGroundScanItems,
   type BulkGroundScanScope,
 } from "./factoryGroundScanQueries";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryGroundScanRoutes(app: Express) {
   app.get(
@@ -27,7 +28,7 @@ export function registerFactoryGroundScanRoutes(app: Express) {
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const location = await resolveScanLocation(companyId, req.query.locationId);
         if ("status" in location) return res.status(location.status).json({ message: location.message });
         const { locVal } = location;
@@ -46,7 +47,7 @@ export function registerFactoryGroundScanRoutes(app: Express) {
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const userId = req.session.userId;
         const { locationId, referenceNumber } = req.body;
         const ref = normalizeGroundScanReference(String(referenceNumber ?? ""));
@@ -80,7 +81,7 @@ export function registerFactoryGroundScanRoutes(app: Express) {
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const userId = req.session.userId;
         const { locationId, items } = req.body;
         if (!Array.isArray(items) || items.length === 0) return res.json({ inserted: 0, skipped: 0 });
@@ -111,7 +112,7 @@ export function registerFactoryGroundScanRoutes(app: Express) {
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const id = parseInt(req.params.id, 10);
         if (isNaN(id)) return res.status(400).json({ message: "Invalid id" });
         await pool.query(`DELETE FROM factory_ground_scan_items WHERE id=$1 AND company_id=$2`, [id, companyId]);
@@ -129,7 +130,7 @@ export function registerFactoryGroundScanRoutes(app: Express) {
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const location = await resolveScanLocation(companyId, req.query.locationId);
         if ("status" in location) return res.status(location.status).json({ message: location.message });
         const { locVal } = location;

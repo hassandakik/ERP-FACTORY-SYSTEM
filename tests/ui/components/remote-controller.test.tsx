@@ -328,6 +328,8 @@ describe("Using the mouse remotely", () => {
   it("explains refused clicks and clears the message after one that worked", async () => {
     controlling();
     await screen.findByTestId("input-remote-keyboard-capture");
+    // Mouse results are heard only once the screen takes mouse input.
+    await screenImage();
     mouseResult("blocked", "protected-element");
     expect(screen.getByRole("alert")).toHaveTextContent("That control is protected and cannot be activated remotely.");
     expect(screen.getByText("Blocked")).toBeInTheDocument();

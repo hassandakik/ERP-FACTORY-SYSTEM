@@ -16,6 +16,7 @@ import { eq, and } from "drizzle-orm";
 import { sql } from "drizzle-orm";
 
 import { assertJobOwnership, postRows } from "./_helpers";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerAiImportPostRoutes(app: Express) {
   // POST /api/ai-import/jobs/:id/post
@@ -26,7 +27,7 @@ export function registerAiImportPostRoutes(app: Express) {
       const userId = req.session.userId;
       const username = req.session.username || "Unknown";
 
-      if (!companyId || !userId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId || !userId) return sendNoCompanySelected(res);
 
       const jobId = parseInt(req.params.id);
       if (isNaN(jobId)) return res.status(400).json({ message: "Invalid job id" });

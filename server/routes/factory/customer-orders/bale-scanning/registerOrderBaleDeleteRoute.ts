@@ -4,7 +4,7 @@ import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { resultRows } from "../../../../lib/queryResult";
-import { db } from "../../../../db";
+import { db, type DbTransaction } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { recalculateOrderTotals } from "../../helpers/_helpers";
 import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
@@ -36,6 +36,7 @@ import {
   type RequestSchemas,
 } from "../../../../lib/validateRequest";
 import { orderAnswer } from "../bookingInfo";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 // source=dispatch-reconciliation is still read so the handler can answer its
 // USE_ATOMIC_DISPATCH_RECONCILIATION refusal.
@@ -44,6 +45,28 @@ const removeOrderBaleInput = {
   query: z.strictObject({ source: z.string().optional() }),
   body: emptyBody,
 } satisfies RequestSchemas;
+
+/** A bale scanned into any active truck leaves the loading through its dispatch trip, never from here. */
+async function assertNotScannedOnTripTx(tx: DbTransaction, baleId: number, companyId: number, orderId: number) {
+  const scanned = resultRows(
+    await tx.execute(sql`
+            SELECT 1
+              FROM factory_loading_dispatch_scans s
+              JOIN factory_loading_dispatches d
+                ON d.id = s.dispatch_id AND d.company_id = s.company_id AND d.order_id = s.order_id
+             WHERE s.company_id = ${companyId} AND s.order_id = ${orderId}
+               AND s.bale_id = ${baleId} AND s.removed_at IS NULL
+               AND d.status <> 'CANCELLED'
+             LIMIT 1
+          `)
+  );
+  if (scanned.length > 0) {
+    throw new DispatchReconciliationRefusal(
+      409,
+      "This item is scanned on a dispatch trip. Remove the scan through Dispatch Management first."
+    );
+  }
+}
 
 export function registerOrderBaleDeleteRoute(app: Express) {
   app.delete(
@@ -64,7 +87,7 @@ export function registerOrderBaleDeleteRoute(app: Express) {
           });
         }
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { id: orderId, baleId } = validatedInput(req, removeOrderBaleInput).params;
 
@@ -121,24 +144,7 @@ export function registerOrderBaleDeleteRoute(app: Express) {
           // from the parent loading, whether or not that truck has posted yet.
           // Use the dedicated dispatch workflow to correct its scans instead.
           if (orderBale) {
-            const scanned = resultRows(
-              await tx.execute(sql`
-            SELECT 1
-              FROM factory_loading_dispatch_scans s
-              JOIN factory_loading_dispatches d
-                ON d.id = s.dispatch_id AND d.company_id = s.company_id AND d.order_id = s.order_id
-             WHERE s.company_id = ${companyId} AND s.order_id = ${orderId}
-               AND s.bale_id = ${orderBale.baleId} AND s.removed_at IS NULL
-               AND d.status <> 'CANCELLED'
-             LIMIT 1
-          `)
-            );
-            if (scanned.length > 0) {
-              throw new DispatchReconciliationRefusal(
-                409,
-                "This item is scanned on a dispatch trip. Remove the scan through Dispatch Management first."
-              );
-            }
+            await assertNotScannedOnTripTx(tx, orderBale.baleId, companyId, orderId);
           }
 
           let baleDetails: typeof factoryBales.$inferSelect | undefined;

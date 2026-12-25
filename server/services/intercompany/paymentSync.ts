@@ -1,5 +1,4 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { createHash } from "node:crypto";
 /** Confirmed physical transfers: destination Payment and Properties Receipt, atomic and audited. */
 import { eq, sql } from "drizzle-orm";
 import {
@@ -27,6 +26,7 @@ import {
   postPaymentReversalVouchersTx,
   recordPaymentReversalAuditTx,
 } from "./postPaymentReversalVouchersTx";
+import { sha256Hex } from "../../lib/sha256";
 export { type MirroredReversalInput } from "./postPaymentReversalVouchersTx";
 export { accessiblePaymentPair } from "./accessiblePaymentPair";
 export type { CashRef, ManualPoChoice, MirroredPaymentInput } from "./accessiblePaymentPair";
@@ -46,16 +46,14 @@ function validateReversal(input: MirroredReversalInput, historical = false) {
   ) {
     rejectEdit("Confirm both real cash movements were reversed, with a reason", "IC_PAYMENT_REVERSAL", 422);
   }
-  const reversalFingerprint = createHash("sha256")
-    .update(
-      JSON.stringify({
-        paymentId: input.paymentId,
-        reversalDate: input.reversalDate,
-        reason: input.reason.trim(),
-        ...(historical ? { historicalRehearsal: true } : {}),
-      })
-    )
-    .digest("hex");
+  const reversalFingerprint = sha256Hex(
+    JSON.stringify({
+      paymentId: input.paymentId,
+      reversalDate: input.reversalDate,
+      reason: input.reason.trim(),
+      ...(historical ? { historicalRehearsal: true } : {}),
+    })
+  );
   return reversalFingerprint;
 }
 export async function reverseMirroredPayment(input: MirroredReversalInput, actor: EditIdentity) {
@@ -97,6 +95,21 @@ export async function rehearseHistoricalPaymentReversalTx(
   return reversePaymentTx(tx, { input, actor, pair, reversalFingerprint: fingerprint, historical: true });
 }
 
+function requireReversiblePayment(
+  payment: typeof intercompanyContainerPayments.$inferSelect,
+  pair: typeof intercompanyRelationshipPolicies.$inferSelect,
+  input: MirroredReversalInput
+) {
+  if (!payment) rejectEdit("Payment was not found");
+  if (
+    payment.relationshipId !== pair.id ||
+    payment.sourceCompanyId !== pair.sourceCompanyId ||
+    payment.destinationCompanyId !== pair.destinationCompanyId
+  )
+    rejectEdit("Original payment company pair changed");
+  if (input.reversalDate < payment.paymentDate) rejectEdit("Reversal cannot predate original confirmed cash");
+}
+
 async function reversePaymentTx(
   tx: DbTransaction,
   { input, actor, pair, reversalFingerprint, historical }: PaymentReversalContext
@@ -107,17 +120,7 @@ async function reversePaymentTx(
     .from(intercompanyContainerPayments)
     .where(eq(intercompanyContainerPayments.id, input.paymentId))
     .for("update");
-  const checkPayment = () => {
-    if (!payment) rejectEdit("Payment was not found");
-    if (
-      payment.relationshipId !== pair.id ||
-      payment.sourceCompanyId !== pair.sourceCompanyId ||
-      payment.destinationCompanyId !== pair.destinationCompanyId
-    )
-      rejectEdit("Original payment company pair changed");
-    if (input.reversalDate < payment.paymentDate) rejectEdit("Reversal cannot predate original confirmed cash");
-  };
-  checkPayment();
+  requireReversiblePayment(payment, pair, input);
   const [confirmation] = await tx
     .select()
     .from(intercompanyAuditEvents)

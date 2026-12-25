@@ -424,6 +424,8 @@ describe("PC local copy: freshness and read-only server", () => {
     const local = await cookieFor({ ...base, OFFLINE_PC_LOCAL_MODE: "read-only" });
     expect(local).toMatch(/=/); // set over plain http on the loopback
     expect(local).not.toMatch(/;\s*Secure/i);
+    // A deployed server never hands out a session cookie over plain http.
+    expect(await cookieFor(base)).toBe("");
     // The cloud (no local mode) keeps its secure cookie.
     const cloudApp = express();
     Object.assign(process.env, base);

@@ -9,6 +9,7 @@ const harness = vi.hoisted(() => {
     stockTransferVouchers: { name: "stockTransferVouchers" },
     stockTransferItems: { name: "stockTransferItems" },
     vouchers: { name: "vouchers" },
+    voucherEntries: { name: "voucherEntries" },
     locations: { name: "locations", id: "locations.id" },
   };
   const handlers = new Map<string, Handler>();
@@ -128,6 +129,7 @@ vi.mock("../server/inventoryHelper", () => ({ adjustInventory: harness.adjustInv
 vi.mock("../server/helpers/sendTransferWhatsApp", () => ({ sendTransferWhatsApp: harness.sendTransferWhatsApp }));
 vi.mock("../server/services/security/activeCompanyPermissionContext", () => ({
   getActiveCompanyPermissionContext: harness.getActiveCompanyPermissionContext,
+  ActiveCompanyPermissionContextError: class extends Error {},
 }));
 vi.mock("@shared/schema", () => harness.tables);
 // The canonical journal has its own database-backed coverage in
@@ -146,6 +148,8 @@ vi.mock("../server/services/accounting/voucher/voucherNumbering", () => ({
   allocateVoucherNumberTx: vi.fn(async () => "ST-4-2026-000001"),
 }));
 vi.mock("drizzle-orm", () => ({
+  // Read once when the voucher entry service loads; no route here posts charges.
+  getTableColumns: () => ({}),
   eq: (column: unknown, value: unknown) => ({ column, value }),
   and: (...conditions: unknown[]) => conditions,
 }));

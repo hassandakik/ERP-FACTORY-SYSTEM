@@ -2,12 +2,14 @@
 import type { Express } from "express";
 import { z } from "zod";
 import { requireAuth, requireRole } from "../../auth";
+import { HttpError } from "../../lib/httpError";
 import { logger } from "../../lib/logger";
 import { upload } from "../helpers/_helpers";
 import { previewDestinationStock } from "../../services/intercompany/destinationStockPreview";
 import { StockMappingError } from "../../services/intercompany/destinationStockMapping";
 import { parseIntercompanyWorkbook, TradingImportError } from "../../services/intercompany/containerTradingImport";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { knownError, knownErrorReply } from "../../lib/knownErrorReply";
 
 const stockPreviewInput = {
   query: emptyQuery,
@@ -30,13 +32,14 @@ export const importInput = {
     .optional(),
 } satisfies RequestSchemas;
 
+const replyToKnownError = knownErrorReply([
+  knownError(StockMappingError),
+  knownError(TradingImportError),
+  knownError(HttpError, { status: (error) => error.statusCode, code: "INTERCOMPANY_IMPORT_INVALID" }),
+]);
+
 export function sendError(res: import("express").Response, error: unknown) {
-  if (error instanceof StockMappingError) {
-    return res.status(error.status).json({ code: error.code, message: error.message });
-  }
-  if (error instanceof TradingImportError) {
-    return res.status(error.status).json({ code: error.code, message: error.message });
-  }
+  if (replyToKnownError(res, error)) return;
   if (error instanceof z.ZodError) {
     return res.status(400).json({
       code: "INTERCOMPANY_INVALID_INPUT",

@@ -14,6 +14,7 @@ import {
 } from "./baleProductRoutesSchemas";
 import { insertBaleProductSchema, insertBaleProductCategorySchema } from "@shared/schema";
 import { z } from "zod";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 /** Editable category fields; companyId and timestamps are never taken from the body. */
 const baleCategoryPatchSchema = z.object({
@@ -25,7 +26,7 @@ export function registerBaleProductCatalogRoutes(app: Express) {
   app.delete("/api/pending-barcodes/:id", requireAuth, validateRequest(deleteByIdInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const _bid = parseInt(req.params.id, 10);
       if (isNaN(_bid)) return res.status(400).json({ message: "Invalid barcode ID" });
       const deleted = await storage.deletePendingBarcode(_bid, companyId);
@@ -40,7 +41,7 @@ export function registerBaleProductCatalogRoutes(app: Express) {
   app.get("/api/bale-product-categories", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const categories = await storage.getAllBaleProductCategories(companyId);
       res.json(categories);
     } catch (error: unknown) {
@@ -56,7 +57,7 @@ export function registerBaleProductCatalogRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const data = insertBaleProductCategorySchema.parse({ ...req.body, companyId });
         const existing = await storage.getBaleProductCategoryByName(data.name, companyId);
         if (existing) return res.status(409).json({ message: `Category "${data.name}" already exists` });
@@ -76,7 +77,7 @@ export function registerBaleProductCatalogRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const id = parseInt(req.params.id, 10);
         if (isNaN(id)) return res.status(400).json({ message: "Invalid category ID" });
         const existing = await storage.getBaleProductCategoryById(id, companyId);
@@ -99,7 +100,7 @@ export function registerBaleProductCatalogRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const id = parseInt(req.params.id, 10);
         if (isNaN(id)) return res.status(400).json({ message: "Invalid category ID" });
         const deleted = await storage.deleteBaleProductCategory(id, companyId);
@@ -116,7 +117,7 @@ export function registerBaleProductCatalogRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const products = await storage.getAllBaleProducts(companyId);
@@ -131,7 +132,7 @@ export function registerBaleProductCatalogRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const id = parseInt(req.params.id);
@@ -161,7 +162,7 @@ export function registerBaleProductCatalogRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
         let articleCode = req.body.articleCode || "";
         if (!articleCode && req.body.itemNumber) {
@@ -203,7 +204,7 @@ export function registerBaleProductCatalogRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const id = parseInt(req.params.id);
@@ -239,7 +240,7 @@ export function registerBaleProductCatalogRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const id = parseInt(req.params.id);

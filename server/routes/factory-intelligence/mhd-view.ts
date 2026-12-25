@@ -90,7 +90,7 @@ async function companyProducts(db: AppDb, companyId: number): Promise<ProductRow
     }));
 }
 
-export function registerFactoryMhdViewRoutes(app: Express, requireAuth: AuthMiddleware, db: AppDb) {
+function registerMhdViewReadRoute(db: AppDb, app: Express, requireAuth: AuthMiddleware) {
   app.get("/api/factory/mhd-view", requireAuth, async (req: Request, res: Response) => {
     const companyId = companyFor(req);
     if (!Number.isSafeInteger(companyId) || companyId <= 0)
@@ -114,6 +114,10 @@ export function registerFactoryMhdViewRoutes(app: Express, requireAuth: AuthMidd
       return sendHttpError(res, error);
     }
   });
+}
+
+export function registerFactoryMhdViewRoutes(app: Express, requireAuth: AuthMiddleware, db: AppDb) {
+  registerMhdViewReadRoute(db, app, requireAuth);
 
   app.put(
     "/api/factory/mhd-view",

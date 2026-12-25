@@ -1,4 +1,5 @@
 // Extracted from ./useFactorySuppliersModel.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { queryClient } from "@/lib/queryClient";
@@ -140,8 +141,7 @@ export function useFactorySuppliersMutations({
       refreshSuppliers();
       toast({ title: "Supplier created" });
     },
-    onError: (error: Error) =>
-      toast({ title: "Failed to create supplier", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Failed to create supplier" }),
   });
   const updateMutation = useMutation({
     mutationFn: async (data: SupplierPatch) => {
@@ -152,8 +152,7 @@ export function useFactorySuppliersMutations({
       refreshSuppliers();
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/net-position"] });
     },
-    onError: (error: Error) =>
-      toast({ title: "Failed to update supplier", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Failed to update supplier" }),
   });
   const deactivateMutation = useMutation({
     mutationFn: async (id: number) => {
@@ -196,7 +195,7 @@ export function useFactorySuppliersMutations({
       refreshSuppliers();
       toast({ title: variables.isBroker ? "Supplier marked as Broker" : "Broker flag removed" });
     },
-    onError: (error: Error) => toast({ title: "Failed", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Failed" }),
   });
 
   const { moveContainerMutation, assignContainersMutation, updateObCommissionMutation } =

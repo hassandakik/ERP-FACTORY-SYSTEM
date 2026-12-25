@@ -1,7 +1,7 @@
-import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
 
 import { db, type DbTransaction } from "../../db";
+import { sha256Hex } from "../../lib/sha256";
 
 const MAX_OPERATION_NAME = 160;
 const MAX_IDEMPOTENCY_KEY = 180;
@@ -76,9 +76,7 @@ function validateInput(input: DurableFinancialOperationInput): DurableFinancialO
 }
 
 function jsonFingerprint(value: unknown): string {
-  return createHash("sha256")
-    .update(JSON.stringify(value ?? null))
-    .digest("hex");
+  return sha256Hex(JSON.stringify(value ?? null));
 }
 
 export function financialOperationFingerprint(value: unknown): string {

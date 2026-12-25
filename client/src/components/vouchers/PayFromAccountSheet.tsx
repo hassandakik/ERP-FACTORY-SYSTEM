@@ -9,6 +9,8 @@ import {} from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import type { Account } from "@/components/AccountSidebar";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 export function PayFromAccountSheet({
   open,
@@ -35,18 +37,16 @@ export function PayFromAccountSheet({
   formatAmount: (amount: number | string | null | undefined) => string;
   onSelect: (account: Account) => void;
 }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="bottom" className="flex flex-col p-0" style={{ height: "auto", maxHeight: "88vh" }}>
         <SheetHeader className="px-4 pt-4 pb-3 border-b shrink-0">
           <SheetTitle className="text-base">{accountLabel}</SheetTitle>
-          <SearchField
-            autoFocus
-            value={payFromSearch}
-            onValueChange={setPayFromSearch}
-            placeholder={`Search ${accountLabel.toLowerCase()}...`}
-            wrapperClassName="mt-2"
-            data-testid="input-pay-from-mobile-search"
+          <SearchSection
+            payFromSearch={payFromSearch}
+            setPayFromSearch={setPayFromSearch}
+            accountLabel={accountLabel}
           />
         </SheetHeader>
         <div className="flex-1 overflow-y-auto min-h-0">
@@ -58,7 +58,7 @@ export function PayFromAccountSheet({
             if (filtered.length === 0) {
               return (
                 <div className="px-4 py-8 text-center text-sm text-muted-foreground">
-                  {payFromSearch ? "No accounts match your search" : "No accounts available"}
+                  {payFromSearch ? t("vouchers.noAccountsMatch") : t("vouchers.noAccountsAvailable")}
                 </div>
               );
             }
@@ -90,5 +90,27 @@ export function PayFromAccountSheet({
         </div>
       </SheetContent>
     </Sheet>
+  );
+}
+
+function SearchSection({
+  payFromSearch,
+  setPayFromSearch,
+  accountLabel,
+}: {
+  payFromSearch: string;
+  setPayFromSearch: (value: string) => void;
+  accountLabel: string;
+}) {
+  const { t } = useModuleTranslation(vouchersCatalog);
+  return (
+    <SearchField
+      autoFocus
+      value={payFromSearch}
+      onValueChange={setPayFromSearch}
+      placeholder={t("vouchers.search", { accountLabel: String(accountLabel.toLowerCase()) })}
+      wrapperClassName="mt-2"
+      data-testid="input-pay-from-mobile-search"
+    />
   );
 }

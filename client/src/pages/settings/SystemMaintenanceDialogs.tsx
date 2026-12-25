@@ -1,4 +1,4 @@
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -37,7 +37,7 @@ export function ResetCompanyDataDialog({ open, onOpenChange, companies }: ResetC
       setResult(data);
       toast({ title: "Deleted", description: data.message });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Reset failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Reset failed" }),
   });
 
   return (

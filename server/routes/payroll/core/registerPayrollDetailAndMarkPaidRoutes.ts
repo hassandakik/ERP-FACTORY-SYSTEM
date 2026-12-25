@@ -29,6 +29,7 @@ import { toMoney } from "../../../lib/money";
 import { defined } from "@shared/defined";
 import { lockUnpaidPayrollsTx } from "../../../services/payroll/lockUnpaidPayrollsTx";
 import { sendPayrollPaymentError } from "./payrollPaymentErrorResponse";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export async function ensureNoPendingProductionBonuses(companyId: number, payrollIds: number[]) {
   if (payrollIds.length === 0) return { ok: true as const };
@@ -128,7 +129,7 @@ export function registerPayrollDetailAndMarkPaidRoutes(app: Express) {
   app.get("/api/factory/payrolls/:id/detail", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getFactoryCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const id = parseId(req.params.id);
       if (id === null) return res.status(400).json({ message: "Invalid id" });
 
@@ -164,7 +165,7 @@ export function registerPayrollDetailAndMarkPaidRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getFactoryCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { id } = validatedInput(req, payrollMarkPaidInput).params;
         const cashAccountId = req.body.cashAccountId ? parseInt(req.body.cashAccountId) : null;
         const paymentDate = req.body.paymentDate || getClientDate(req);

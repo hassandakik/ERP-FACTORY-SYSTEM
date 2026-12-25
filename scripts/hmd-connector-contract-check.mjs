@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { checkConnectorContract, verifyAccountTwoFactorDelta, verifyAttendanceDelta, verifyFactoryIntelligenceDelta, verifySignInDelta, verifyPrintSettingsAuthorizationDelta } from "./lib/hmd-connector-contract.mjs";
+import { checkConnectorContract, verifyAccountTwoFactorDelta, verifyAttendanceDelta, verifyFactoryIntelligenceDelta, verifySignInDelta, verifyPrintSettingsAuthorizationDelta, verifyRouteGuardTightening } from "./lib/hmd-connector-contract.mjs";
 
 const [erp, connector] = process.argv.slice(2);
 assert.ok(erp && connector && process.argv.length === 4, "Usage: node scripts/hmd-connector-contract-check.mjs ERP_DIR CONNECTOR_DIR");
@@ -22,7 +22,9 @@ const intelligenceReview = read(connector,"audit/factory-intelligence-exclusions
 // Each reviewed delta is undone newest first, so older evidence is checked against its own bytes.
 const signInReview = read(connector,"audit/sign-in-exclusions.json");
 const twoFactorReview = read(connector,"audit/account-two-factor-exclusions.json");
-const printSettings = verifyPrintSettingsAuthorizationDelta(read(connector,"audit/print-settings-authorization-exclusion.json"),[twoFactorReview,signInReview,intelligenceReview,attendance],file=>readFileSync(path.join(erp,file),"utf8"));
+const printSettingsReview = read(connector,"audit/print-settings-authorization-exclusion.json");
+const tightening = verifyRouteGuardTightening(read(connector,"audit/route-guard-tightening.json"),[printSettingsReview,twoFactorReview,signInReview,intelligenceReview,attendance],file=>readFileSync(path.join(erp,file),"utf8"));
+const printSettings = verifyPrintSettingsAuthorizationDelta(printSettingsReview,[twoFactorReview,signInReview,intelligenceReview,attendance],tightening.read);
 const accountTwoFactor = verifyAccountTwoFactorDelta(twoFactorReview,[signInReview,intelligenceReview,attendance],printSettings.read);
 const signIn = verifySignInDelta(signInReview,[intelligenceReview,attendance],accountTwoFactor.read);
 const intelligence = verifyFactoryIntelligenceDelta(intelligenceReview,attendance,signIn.read);
@@ -31,6 +33,7 @@ intelligence.apply({ lock: sourceLock, reconciliation, evidence: [navigation.sou
 signIn.apply(sourceLock,reconciliation);
 accountTwoFactor.apply(sourceLock,reconciliation);
 printSettings.apply(sourceLock,reconciliation);
+tightening.apply(sourceLock,reconciliation);
 const facts = checkConnectorContract({
   pin,
   sourceLock,

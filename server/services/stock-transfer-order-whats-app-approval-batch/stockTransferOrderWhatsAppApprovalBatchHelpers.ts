@@ -1,7 +1,7 @@
 // Extracted from ./stockTransferOrderWhatsAppApprovalBatch.ts
-import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { type DbTransaction } from "../../db";
+import { sha256Hex } from "../../lib/sha256";
 
 const MAX_ORDERS = 100;
 
@@ -74,7 +74,7 @@ function lineHashes(rows: readonly LineRow[]): Map<number, string> {
   }
   return new Map(
     [...lines].map(([id, values]) => [
-      id, createHash("sha256").update(JSON.stringify(values)).digest("hex"),
+      id, sha256Hex(JSON.stringify(values)),
     ])
   );
 }

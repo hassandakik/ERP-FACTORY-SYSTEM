@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { outsideAssignedScope } from "../server/routes/stats/stockInSalesFilters";
 import {
   StockInSalesLocationAccessError,
   applyRequestedLocationScope,
@@ -22,5 +23,15 @@ describe("stock in and sales report location scope", () => {
 
   it("rejects restricted users without an assigned report location", () => {
     expect(() => applyRequestedLocationScope([], [])).toThrow(StockInSalesLocationAccessError);
+  });
+
+  it("accepts only a list holding exactly the assigned location", () => {
+    expect(outsideAssignedScope(12, [12])).toBe(false);
+    expect(outsideAssignedScope(null, [1, 2])).toBe(false);
+    expect(outsideAssignedScope(12, [])).toBe(true);
+    expect(outsideAssignedScope(12, [12, 13])).toBe(true);
+    // A repeated or malformed query value can reach a filter as a string.
+    expect(outsideAssignedScope(1, JSON.parse('"1"'))).toBe(true);
+    expect(outsideAssignedScope(12, JSON.parse('{"0":12,"length":1}'))).toBe(true);
   });
 });

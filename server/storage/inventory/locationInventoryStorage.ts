@@ -10,6 +10,7 @@ import { setInventoryValuationTx } from "../../services/inventory/inventory-bala
 import { LOCATION_HOLDS_STOCK_MESSAGE, locationHoldsStock } from "./locationInventoryStorageHelpers";
 export {
   getLocationById,
+  getLocationNamesByIds,
   createLocation,
   LOCATION_HOLDS_STOCK_MESSAGE,
   locationHoldsStock,

@@ -35,6 +35,7 @@ import {
   workerDisplayName,
   writePayrollPaymentDaybook,
 } from "./registerPayrollDetailAndMarkPaidRoutes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerPayrollMarkPaidRoutes(app: Express) {
   registerPayrollDetailAndMarkPaidRoutes(app);
@@ -46,7 +47,7 @@ export function registerPayrollMarkPaidRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getFactoryCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { id } = validatedInput(req, payrollFixAccountingInput).params;
         const cashAccountId = req.body.cashAccountId ? parseInt(req.body.cashAccountId) : null;
         if (!cashAccountId) return res.status(400).json({ message: "cashAccountId is required" });
@@ -143,7 +144,7 @@ export function registerPayrollMarkPaidRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getFactoryCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { payrollIds, cashAccountId } = req.body;
         if (!payrollIds?.length) return res.status(400).json({ message: "payrollIds required" });
         const normalizedIds = [

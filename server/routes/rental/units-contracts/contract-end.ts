@@ -22,6 +22,7 @@ import { parseMoneyInput } from "../../../lib/money";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { endContractInput } from "../rentalWriteRouteSchemas";
 import { getSessionUserId } from "../../../lib/requestContext";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 type Contract = typeof propertyContracts.$inferSelect;
 
@@ -78,7 +79,7 @@ export function registerRentalContractEndRoutes(app: Express, ctx: RentalRoutesC
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const {
           params: { id },
           body: { endDate, notes, refundGuarantee, refundAmount, refundCashAccountId, refundNotes },

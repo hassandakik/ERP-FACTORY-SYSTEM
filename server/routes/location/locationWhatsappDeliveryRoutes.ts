@@ -1,7 +1,7 @@
 import { getErrorDetails } from "@shared/errorUtils";
 import type { Express, NextFunction, Request, Response } from "express";
 import { requireAuth, requireNonPOS } from "../../auth";
-import { sendHttpError } from "../../lib/httpHandlers";
+import { sendHttpError, isUniqueViolation } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireExportAccess, requireSensitiveAccess } from "../../lib/permissionMiddleware";
 import {
@@ -30,6 +30,7 @@ import {
 import { apiError } from "@shared/i18n/serverMessages";
 import { getSessionUserId } from "../../lib/requestContext";
 import { defined } from "@shared/defined";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const requireCostPriceAccess = requireSensitiveAccess("fld_cost_price");
 const requireTotalValueAccess = requireSensitiveAccess("fld_total_value");
@@ -114,7 +115,7 @@ export function registerLocationWhatsappDeliveryRoutes(app: Express) {
         const locationId = Number.parseInt(req.params.locationId, 10);
         if (!Number.isFinite(locationId)) return res.status(400).json(apiError("INVALID_LOCATION_ID"));
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const location = await storage.getLocationById(locationId);
         if (!location) return res.status(404).json({ message: "Location not found" });
@@ -189,7 +190,7 @@ export function registerLocationWhatsappDeliveryRoutes(app: Express) {
 
         res.json({ message: "Stock report retry sent successfully", ...result });
       } catch (error: unknown) {
-        if ((error as { code: "23505" })?.code === "23505") {
+        if (isUniqueViolation(error)) {
           return res
             .status(409)
             .json({ message: "A retry for this delivery is already in progress or has already succeeded" });

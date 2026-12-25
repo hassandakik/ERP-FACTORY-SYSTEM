@@ -1,9 +1,12 @@
 // Extracted from ./PropertiesWhatsAppStatement.tsx
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequestPrivileged } from "@/lib/queryClient";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 export interface PropertiesWaSettings {
   chatId: string;
@@ -76,6 +79,7 @@ export function usePropertiesWhatsAppStatementState(
     compact?: boolean;
   }["toDate"]
 ) {
+  const { t } = useModuleTranslation(accountsCatalog);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<PropertiesWaSettings>(defaults);
   const [filter, setFilter] = useState<"all" | "group" | "person">("all");
@@ -135,14 +139,9 @@ export function usePropertiesWhatsAppStatementState(
     mutationFn: async (settingsToSave: PropertiesWaSettings) => jsonRequest(endpoint, "PUT", settingsToSave),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: settingsKey });
-      toast({ title: "Properties WhatsApp settings saved" });
+      toast({ title: t("accounts.propertiesWhatsapp") });
     },
-    onError: (error: Error) =>
-      toast({
-        title: "Could not save WhatsApp settings",
-        description: error.message,
-        variant: "destructive",
-      }),
+    onError: saveErrorToast(toast, { title: t("accounts.couldNotSaveWhatsapp") }),
   });
   const sendMutation = useRecordChangeMutation({
     mutationFn: async () => {
@@ -158,11 +157,11 @@ export function usePropertiesWhatsAppStatementState(
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: historyKey });
-      toast({ title: "WhatsApp accepted the statement PDF", description: "Check the selected chat for delivery." });
+      toast({ title: t("accounts.whatsappAccepted"), description: t("accounts.checkSelectedChat") });
     },
     onError: (error: Error) => {
       void queryClient.invalidateQueries({ queryKey: historyKey });
-      toast({ title: "Statement not confirmed", description: error.message, variant: "destructive" });
+      toast({ title: t("accounts.statementNot"), description: error.message, variant: "destructive" });
     },
   });
   return {

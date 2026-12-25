@@ -1,4 +1,5 @@
 // Extracted from ./preview.ts
+import { sendWorkbook } from "../../../excelHelper";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 import { toArrayBuffer } from "../../../lib/bufferCompatibility";
 import type { Express, Request, Response } from "express";
@@ -262,11 +263,7 @@ export function registerPayrollPreviewExcelRoutes(app: Express) {
 
         // ── Stream out ───────────────────────────────────────────────────────
         styleUniversalFinancialWorkbook(wb, [{ name: "Payroll", headerRow: hdr.number }]);
-        const buf = Buffer.from(await wb.xlsx.writeBuffer());
-        res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        res.setHeader("Content-Disposition", `attachment; filename="Payroll_${periodStart}_${periodEnd}.xlsx"`);
-        res.setHeader("Content-Length", buf.byteLength);
-        res.end(buf);
+        await sendWorkbook(res, wb, `Payroll_${periodStart}_${periodEnd}.xlsx`);
       } catch (err) {
         logger.error("preview-excel error", { error: err });
         if (!res.headersSent) sendHttpError(res, err);

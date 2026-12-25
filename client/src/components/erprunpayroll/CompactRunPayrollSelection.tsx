@@ -10,8 +10,11 @@ import {
   useCompactRunPayrollSelectionState,
   type CompactRunPayrollSelectionProps,
 } from "./useCompactRunPayrollSelectionState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 export function CompactRunPayrollSelection({ model }: CompactRunPayrollSelectionProps) {
+  const { t, tNode } = useModuleTranslation(payrollCatalog);
   const {
     isLoading,
     setActiveTab,
@@ -48,10 +51,10 @@ export function CompactRunPayrollSelection({ model }: CompactRunPayrollSelection
 
   return (
     <div className="space-y-4 pt-3">
-      <TabsList className="w-max max-w-full" aria-label="Payroll sections">
+      <TabsList className="w-max max-w-full" aria-label={t("payroll.payrollSections")}>
         <PillTabButton selected data-testid="tab-run-payroll">
           <PlayCircle className="me-2 h-4 w-4" />
-          Run Payroll
+          {t("payroll.runPayroll")}
         </PillTabButton>
         <PillTabButton
           selected={false}
@@ -62,10 +65,10 @@ export function CompactRunPayrollSelection({ model }: CompactRunPayrollSelection
           data-testid="tab-payroll-history"
         >
           <History className="me-2 h-4 w-4" />
-          Payroll History
+          {t("payroll.payrollHistory")}
           {draftCount > 0 && (
             <Badge variant="outline" className="ms-2 text-[11px] no-default-active-elevate">
-              {draftCount} draft
+              {tNode("payroll.draft", { draftCount })}
             </Badge>
           )}
         </PillTabButton>
@@ -77,7 +80,7 @@ export function CompactRunPayrollSelection({ model }: CompactRunPayrollSelection
             <SearchField
               value={searchQuery}
               onValueChange={setSearchQuery}
-              placeholder="Search by name, code, department..."
+              placeholder={t("payroll.searchNameCode")}
               wrapperClassName="flex-1 xl:max-w-2xl"
               className="bg-background"
               data-testid="input-search-workers"
@@ -85,7 +88,7 @@ export function CompactRunPayrollSelection({ model }: CompactRunPayrollSelection
 
             <div className="flex flex-wrap items-end gap-2">
               <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">Payroll Date</Label>
+                <Label className="text-xs text-muted-foreground">{t("payroll.payrollDate")}</Label>
                 <Input
                   type="date"
                   value={previewDate}
@@ -101,25 +104,21 @@ export function CompactRunPayrollSelection({ model }: CompactRunPayrollSelection
                 data-testid="button-preview-payroll"
               >
                 <ClipboardList className="me-2 h-4 w-4" />
-                Preview Payroll ({selectedWorkers.size})
+                {tNode("payroll.previewPayroll", { size: selectedWorkers.size })}
               </Button>
             </div>
           </div>
 
           <div className="mt-3 grid grid-cols-2 gap-2 border-t pt-3 sm:flex sm:items-center sm:gap-6">
-            <div className="flex items-center gap-2 text-sm">
-              <Users className="h-4 w-4 text-muted-foreground" />
-              <span className="text-muted-foreground">Workers</span>
-              <span className="font-semibold tabular-nums">{visibleWorkerCount}</span>
-            </div>
+            <WorkersSection visibleWorkerCount={visibleWorkerCount} />
             <div className="flex items-center gap-2 text-sm">
               <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
-              <span className="text-muted-foreground">Selected</span>
+              <span className="text-muted-foreground">{t("payroll.selected")}</span>
               <span className="font-semibold tabular-nums">{selectedWorkers.size}</span>
             </div>
             <div className="col-span-2 flex items-center gap-2 text-sm sm:ms-auto">
               <Banknote className="h-4 w-4 text-muted-foreground" />
-              <span className="text-muted-foreground">Total</span>
+              <span className="text-muted-foreground">{t("payroll.totalLabel")}</span>
               <span className="font-semibold tabular-nums">{formatAmount(totalSelectedBase)}</span>
             </div>
           </div>
@@ -128,7 +127,9 @@ export function CompactRunPayrollSelection({ model }: CompactRunPayrollSelection
         {!hasResults ? (
           <div className="px-6 py-16 text-center text-muted-foreground">
             <Users className="mx-auto mb-3 h-9 w-9 opacity-40" />
-            <p className="font-medium">{searchQuery ? "No workers match your search" : "No active workers found"}</p>
+            <p className="font-medium">
+              {searchQuery ? t("payroll.noWorkersMatchSearch") : t("payroll.noActiveWorkersFound")}
+            </p>
           </div>
         ) : (
           <div>
@@ -148,6 +149,21 @@ export function CompactRunPayrollSelection({ model }: CompactRunPayrollSelection
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+function WorkersSection({
+  visibleWorkerCount,
+}: {
+  visibleWorkerCount: ReturnType<typeof useCompactRunPayrollSelectionState>["visibleWorkerCount"];
+}) {
+  const { t } = useModuleTranslation(payrollCatalog);
+  return (
+    <div className="flex items-center gap-2 text-sm">
+      <Users className="h-4 w-4 text-muted-foreground" />
+      <span className="text-muted-foreground">{t("payroll.workers")}</span>
+      <span className="font-semibold tabular-nums">{visibleWorkerCount}</span>
     </div>
   );
 }

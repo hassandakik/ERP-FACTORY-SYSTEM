@@ -8,6 +8,7 @@ import {
 } from "./propertiesProductionCutoverApproval";
 import { assertTransactionCompanyScope } from "../../security/transactionCompanyScope";
 import { getDatabaseScopeRuntimeContext } from "../../security/databaseScopeRuntimeContext";
+import { HistoricalLifecycleRefusal } from "./historicalLifecycleRefusal";
 import type { EditIdentity, Trade } from "../tradeSyncLoadTradeTx";
 
 type Operation =
@@ -90,14 +91,19 @@ export async function withCommittedHistoricalLifecycleTx<T>(
   }
 }
 
+/** The destination corrects its own receipt; only the source's Owner or Developer adds freight. */
+function isOperationRefused(operation: Operation, identity: EditIdentity, trade: Trade) {
+  if (operation === "receipt-correction") return identity.initiatingCompanyId !== trade.destinationCompanyId;
+  if (operation !== "initial-freight" && operation !== "additional-carrier-freight") return false;
+  return identity.initiatingCompanyId !== trade.sourceCompanyId || !["Owner", "Developer"].includes(identity.actorRole);
+}
+
 function verifyLifecycleAccess(tx: DbTransaction, trade: Trade, identity: EditIdentity, operation: Operation) {
   if (
     active.has(tx) ||
     !["Admin", "Owner", "Developer"].includes(identity.actorRole) ||
     ![trade.sourceCompanyId, trade.destinationCompanyId].includes(identity.initiatingCompanyId) ||
-    (operation === "receipt-correction" && identity.initiatingCompanyId !== trade.destinationCompanyId) ||
-    ((operation === "initial-freight" || operation === "additional-carrier-freight") &&
-      (identity.initiatingCompanyId !== trade.sourceCompanyId || !["Owner", "Developer"].includes(identity.actorRole)))
+    isOperationRefused(operation, identity, trade)
   )
     throw new Error("Verified linked historical lifecycle authority required");
   const scope = getDatabaseScopeRuntimeContext();
@@ -111,6 +117,21 @@ function verifyLifecycleAccess(tx: DbTransaction, trade: Trade, identity: EditId
     throw new Error("Verified historical lifecycle company pair required");
   return pair;
 }
+/** The production database this transaction runs on, proven to be the primary under the tenant role. */
+async function primaryProductionDatabaseTx(tx: DbTransaction) {
+  const production = productionOtwDatabase(
+    (
+      await tx.execute<ProductionDatabaseIdentity>(sql`
+        SELECT current_database() AS db, system_identifier::text AS cluster,
+          NOT pg_is_in_recovery() AS "primary", NOT (rolsuper OR rolbypassrls) AS "rlsRole"
+        FROM pg_control_system(), pg_roles WHERE rolname=current_user
+      `)
+    ).rows[0]
+  );
+  if (!production) throw new Error("Verified primary production database required");
+  return production;
+}
+
 async function conversionEvidence(tx: DbTransaction, trade: Trade, operation: Operation) {
   // Verify the primary database identity recorded by the original cutover.
   const freight = operation === "locked-freight";
@@ -121,25 +142,12 @@ async function conversionEvidence(tx: DbTransaction, trade: Trade, operation: Op
     (freight && !productionTarget) ||
     ((freight || (initial && productionTarget)) && (trade.sourceCompanyId !== 13 || trade.destinationCompanyId !== 1))
   )
-    throw new Error("Locked freight requires the original Properties to Lubumbashi trade");
+    throw new HistoricalLifecycleRefusal("Locked freight requires the original Properties to Lubumbashi trade");
   if (additional && productionTarget && trade.sourceCompanyId !== 13)
     throw new Error("Verified Hassan Trading source required for additional carrier freight");
   const productionOperation =
     operation === "receipt" || operation === "receipt-correction" || freight || initial || additional;
-  const production =
-    productionOperation && productionOtwTarget()
-      ? productionOtwDatabase(
-          (
-            await tx.execute<ProductionDatabaseIdentity>(sql`
-        SELECT current_database() AS db, system_identifier::text AS cluster,
-          NOT pg_is_in_recovery() AS "primary", NOT (rolsuper OR rolbypassrls) AS "rlsRole"
-        FROM pg_control_system(), pg_roles WHERE rolname=current_user
-      `)
-          ).rows[0]
-        )
-      : null;
-  if (productionOperation && productionOtwTarget() && !production)
-    throw new Error("Verified primary production database required");
+  const production = productionOperation && productionOtwTarget() ? await primaryProductionDatabaseTx(tx) : null;
   const database =
     production?.database ??
     assertTestCutoverDatabase(
@@ -166,7 +174,8 @@ async function verifyLockedOrder(tx: DbTransaction, trade: Trade) {
         AND least(v.voucher_date,v.effective_date)<=public.erp_management_locked_through(p.company_id)
         AND NOT EXISTS (SELECT 1 FROM public.intercompany_destination_receipts r WHERE r.trade_id=t.id)
     ) AS ok`);
-  if (eligible.rows[0]?.ok !== true) throw new Error("An unreceived PO with a locked original voucher is required");
+  if (eligible.rows[0]?.ok !== true)
+    throw new HistoricalLifecycleRefusal("An unreceived PO with a locked original voucher is required");
 }
 
 /** A newly incurred amount need not change the original date or voucher.
@@ -184,5 +193,5 @@ async function verifyUnreceivedCarrierOrder(tx: DbTransaction, trade: Trade) {
         AND NOT EXISTS (SELECT 1 FROM public.intercompany_destination_receipts r WHERE r.trade_id=t.id)
     ) AS ok`);
   if (eligible.rows[0]?.ok !== true)
-    throw new Error("Additional carrier freight requires a verified unreceived original PO pair");
+    throw new HistoricalLifecycleRefusal("Additional carrier freight requires a verified unreceived original PO pair");
 }

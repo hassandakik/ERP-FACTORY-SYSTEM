@@ -1,6 +1,7 @@
 import { useUnsavedEdits } from "@/hooks/use-unsaved-edits";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { isHandledGlobally } from "@/lib/saveErrorToast";
 
 export interface UseSectionSaveOptions<T> {
   /** The values as last saved on the server (or the defaults while nothing is saved yet). */
@@ -28,10 +29,6 @@ export interface SectionSaveState<T> {
 }
 
 const jsonEqual = <T>(a: T, b: T) => JSON.stringify(a) === JSON.stringify(b);
-
-function isHandledGlobally(error: unknown): boolean {
-  return Boolean((error as { _handledGlobally?: boolean } | null)?._handledGlobally);
-}
 
 function errorText(error: unknown): string | undefined {
   if (error instanceof Error) return error.message || undefined;

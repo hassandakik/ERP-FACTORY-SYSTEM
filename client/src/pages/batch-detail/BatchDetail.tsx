@@ -13,8 +13,11 @@ import { recordedMixBatchCost } from "@/lib/recordedMixBatchCost";
 import { BatchDetailCardSources, useBatchDetailState, type BatchDetailProps } from "./useBatchDetailState";
 import { BatchDetailInfoCard } from "./BatchDetailInfoCard";
 import { BatchDetailEditDialog } from "./BatchDetailEditDialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { batchDetailCatalog } from "@/i18n/catalog/batch-detail";
 
 export default function BatchDetail(props: BatchDetailProps) {
+  const { t, tNode } = useModuleTranslation(batchDetailCatalog);
   const {
     balesData,
     batch,
@@ -50,11 +53,11 @@ export default function BatchDetail(props: BatchDetailProps) {
       <div className="space-y-4">
         <Button variant="ghost" onClick={onBack} data-testid="button-back">
           <ArrowLeft className="h-4 w-4 me-2 rtl:-scale-x-100" />
-          Back
+          {t("batch-detail.back")}
         </Button>
         <div className="text-center py-12 text-muted-foreground">
           <Package className="h-12 w-12 mx-auto mb-3 opacity-30" />
-          <p className="text-sm">Batch not found</p>
+          <p className="text-sm">{t("batch-detail.batchNotFound")}</p>
         </div>
       </div>
     );
@@ -78,11 +81,11 @@ export default function BatchDetail(props: BatchDetailProps) {
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <Button variant="ghost" onClick={onBack} data-testid="button-back">
           <ArrowLeft className="h-4 w-4 me-2 rtl:-scale-x-100" />
-          Back
+          {t("batch-detail.back")}
         </Button>
         <div className="flex items-center gap-2">
           <Button
-            aria-label="Edit"
+            aria-label={t("batch-detail.edit")}
             size="icon"
             variant="outline"
             onClick={() => {
@@ -95,7 +98,7 @@ export default function BatchDetail(props: BatchDetailProps) {
             <Pencil className="h-4 w-4" />
           </Button>
           <Button
-            aria-label="Delete"
+            aria-label={t("batch-detail.delete")}
             size="icon"
             variant="outline"
             onClick={() => setDeleteOpen(true)}
@@ -122,29 +125,29 @@ export default function BatchDetail(props: BatchDetailProps) {
         <CardHeader>
           <div className="flex items-center gap-3 flex-wrap">
             <Package className="h-5 w-5 text-muted-foreground" />
-            <CardTitle>Bales Produced</CardTitle>
+            <CardTitle>{t("batch-detail.balesProduced")}</CardTitle>
             <Badge variant="secondary" data-testid="badge-bales-count">
-              {totalBalesCount} bales
+              {tNode("batch-detail.bales", { totalBalesCount })}
             </Badge>
           </div>
         </CardHeader>
         <CardContent>
           {bales.length === 0 ? (
-            <EmptyState icon={Package} title="No bales produced from this batch yet" className="py-8" />
+            <EmptyState icon={Package} title={t("batch-detail.noBalesProducedBatch")} className="py-8" />
           ) : (
             <>
               <div className="border rounded-md overflow-auto">
                 <Table mobileLayout="cards">
                   <TableHeader className="sticky top-0 z-30 bg-background">
                     <TableRow>
-                      <TableHead>Bale Code</TableHead>
-                      <TableHead>Product Name</TableHead>
-                      <TableHead>Article Code</TableHead>
-                      <TableHead className="text-end">Weight (kg)</TableHead>
+                      <TableHead>{t("batch-detail.baleCode")}</TableHead>
+                      <TableHead>{t("batch-detail.productName")}</TableHead>
+                      <TableHead>{t("batch-detail.articleCode")}</TableHead>
+                      <TableHead className="text-end">{t("batch-detail.weightKg")}</TableHead>
                       <TableHead className="text-end">Cost/kg</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Location</TableHead>
-                      <TableHead>Date</TableHead>
+                      <TableHead>{t("batch-detail.status")}</TableHead>
+                      <TableHead>{t("batch-detail.location")}</TableHead>
+                      <TableHead>{t("batch-detail.date")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -206,29 +209,26 @@ export default function BatchDetail(props: BatchDetailProps) {
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Delete Batch</DialogTitle>
-            <DialogDescription>
-              This will permanently delete the batch and unlink any bales associated with it. The bales themselves are
-              not deleted — they will simply become unlinked and available to reassign.
-            </DialogDescription>
+            <DialogTitle>{t("batch-detail.deleteBatch")}</DialogTitle>
+            <DialogDescription>{t("batch-detail.permanentlyDelete")}</DialogDescription>
           </DialogHeader>
           <div className="p-3 rounded-md bg-muted text-sm space-y-1">
             <p>
-              <span className="text-muted-foreground">Batch:</span>{" "}
+              <span className="text-muted-foreground">{t("batch-detail.batch")}</span>{" "}
               <span className="font-medium">{batch.name || batch.batchCode}</span>
             </p>
             <p>
-              <span className="text-muted-foreground">Bales linked:</span>{" "}
+              <span className="text-muted-foreground">{t("batch-detail.balesLinked")}</span>{" "}
               <span className="font-mono">{totalBalesCount}</span>
             </p>
             <p>
-              <span className="text-muted-foreground">Total weight:</span>{" "}
-              <span className="font-mono">{formatNumber(totalWeight)} kg</span>
+              <span className="text-muted-foreground">{t("batch-detail.totalWeight")}</span>{" "}
+              <span className="font-mono">{tNode("batch-detail.kg", { totalWeight: formatNumber(totalWeight) })}</span>
             </p>
           </div>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setDeleteOpen(false)} data-testid="button-cancel-delete">
-              Cancel
+              {t("batch-detail.cancel")}
             </Button>
             <Button
               variant="destructive"
@@ -236,7 +236,7 @@ export default function BatchDetail(props: BatchDetailProps) {
               disabled={deleteMutation.isPending}
               data-testid="button-confirm-delete"
             >
-              {deleteMutation.isPending ? "Deleting..." : "Delete Batch"}
+              {deleteMutation.isPending ? t("batch-detail.deleting") : t("batch-detail.deleteBatch")}
             </Button>
           </div>
         </DialogContent>
@@ -254,19 +254,29 @@ function BatchBalesSummary({
   totalBalesWeight: number;
   avgCost: number;
 }) {
+  const { t, tNode } = useModuleTranslation(batchDetailCatalog);
   return (
     <div
       className="flex items-center gap-6 flex-wrap mt-4 pt-4 border-t text-sm text-muted-foreground"
       data-testid="summary-footer"
     >
       <span>
-        Total Bales: <span className="font-mono font-medium text-foreground">{totalBalesCount}</span>
+        {tNode("batch-detail.totalBales", {
+          totalBalesCount: <span className="font-mono font-medium text-foreground">{totalBalesCount}</span>,
+        })}
       </span>
       <span>
-        Total Weight: <span className="font-mono font-medium text-foreground">{formatNumber(totalBalesWeight)} kg</span>
+        {tNode("batch-detail.totalWeightLabel", {
+          span: (
+            <span className="font-mono font-medium text-foreground">
+              {tNode("batch-detail.kgLabel", { totalBalesWeight: formatNumber(totalBalesWeight) })}
+            </span>
+          ),
+        })}
       </span>
       <span>
-        Avg Cost/kg: <ViewUsdText className="font-mono font-medium text-foreground" value={avgCost} precision={4} />
+        {t("batch-detail.avgCostKg")}{" "}
+        <ViewUsdText className="font-mono font-medium text-foreground" value={avgCost} precision={4} />
       </span>
     </div>
   );

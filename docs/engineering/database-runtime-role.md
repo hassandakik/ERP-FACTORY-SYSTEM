@@ -28,6 +28,10 @@ and [`0069_runtime_app_role.sql`](../../migrations/0069_runtime_app_role.sql).
   would make every code path that touches them without a scope fail at the next
   deploy. With ENABLE, the owner (today's application connection and the migration
   runner) is unaffected; the policies bind any role that does not own the tables.
+- **0112** adds five tables that 0068 had deferred, with the same ENABLE'd policy:
+  `bale_product_categories`, `pressing_batches`, `sp_permission_grants`,
+  `factory_daily_bale_scans` and `factory_ground_scan_items`. The last two have a
+  text `company_id`, so their policy compares the scope as text.
 - **0069** creates `erp_app`: `NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE
   NOREPLICATION NOBYPASSRLS`, with `SELECT, INSERT, UPDATE, DELETE` on every table,
   `USAGE, SELECT, UPDATE` on every sequence, the same as default privileges for
@@ -108,18 +112,21 @@ from 0069 do not apply to its objects: re-run the grants in step 2.
 
 - **Nullable `company_id`** (NULL marks a shared/global row that this policy would
   hide; each needs a `company_id IS NULL OR ...` read rule and a write rule decided
-  per table): agent_declarant_mappings, audit_log, bale_product_categories,
-  container_document_types, erp_user_page_access, login_history, notifications,
-  pressing_batches, scheduled_whatsapp_occurrences, user_activity_log,
-  user_presence, whatsapp_recipients, whatsapp_stock_settings.
-- **Text `company_id`** (needs a type migration first): factory_daily_bale_scans,
-  factory_ground_scan_items.
+  per table): audit_log, erp_user_page_access, login_history, notifications,
+  user_activity_log, user_presence. Checked again for 0112 and still not safe:
+  - agent_declarant_mappings: the group agent and duty report reads every assigned
+    company in one request, under the scope of the active company only;
+  - container_document_types: the factory document routes read all types without
+    a company filter to decide whether a container's documents are complete;
+  - whatsapp_recipients, whatsapp_stock_settings, scheduled_whatsapp_occurrences:
+    senders look recipients up by id alone, and the stock report settings are one
+    row (id 1) for the whole system.
 - **Identity and authorization tables** that are read to compute the scope itself
   (before a company is resolved, or across all of a user's companies); they need a
   user-based policy, not a company one: user_company_roles, user_locations,
   user_location_cash_accounts, user_security_permissions, user_feature_overrides,
   role_feature_permissions, factory_user_page_access, factory_user_profiles,
-  sp_permission_grants, notification_push_preferences.
+  notification_push_preferences.
 - **LAN edge sync** (own restricted-role rollout): factory_edge_applied_events,
   factory_edge_applied_receipts, factory_edge_applied_vouchers,
   factory_edge_apply_approvals, factory_edge_attachment_outbox,
@@ -164,9 +171,11 @@ from 0069 do not apply to its objects: re-run the grants in step 2.
 
 - `tests/tenant-rls-runtime-role.test.ts`: as `erp_app` on the migrated database,
   company A sees only its rows, cannot insert or move rows into company B on every
-  one of the 312 covered tables, fails closed without a scope, and the
+  one of the covered tables, fails closed without a scope, and the
   authorized-companies, maintenance and counterpart-company paths still see both
   companies; the role cannot run DDL or write the migration history.
+- `tests/company-scope-runtime-role-routes.database.test.ts`: the pages of the 0112
+  tables, over HTTP, while the database session runs as `erp_app`.
 - `tests/runtime-role-posture.test.ts`: the startup posture check.
 - `tests/db/migration-runner.node.test.mjs`: fresh install equals the manifest,
   `verify` passes, and `deploy` migrates through `MIGRATION_DATABASE_URL`.

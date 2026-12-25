@@ -11,12 +11,13 @@ import { factoryWorkers, factoryWorkerAdvances, vouchers } from "@shared/schema"
 import { sumMoney } from "../../lib/money";
 
 import { getFactoryCompanyId } from "./advanceRouteHelpers";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerUnvoucheredAdvancesRoute(app: Express): void {
   app.get("/api/factory/advances/unvouchered", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.query.companyId ? parseOptionalId(req.query.companyId) : getFactoryCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const allAdvances = await db
         .select({
@@ -60,7 +61,7 @@ export function registerWorkerAdvanceBalanceRoute(app: Express): void {
   app.get("/api/factory/workers/:id/advance-balance", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.query.companyId ? parseOptionalId(req.query.companyId) : getFactoryCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const workerId = parseId(req.params.id);
       if (workerId === null) return res.status(400).json({ message: "Invalid id" });
 

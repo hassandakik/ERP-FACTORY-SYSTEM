@@ -1,5 +1,5 @@
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
-import { db } from "../../db";
+import { db, type DbTransaction } from "../../db";
 import * as schema from "@shared/schema";
 import { moneyString, parseMoneyInput, sumMoney, toMoney } from "../../lib/money";
 import { postRetailShiftOverShortTx } from "../../services/retail/retail-cash-journal/retailCashJournal";
@@ -40,6 +40,54 @@ export async function openShift(shift: schema.InsertPosShift): Promise<schema.Po
   return created;
 }
 
+/** The sales the shift took and the net cash that went through its drawer. */
+async function retailShiftTotalsTx(tx: DbTransaction, shift: schema.PosShift) {
+  const payments = await tx
+    .select({
+      saleId: schema.retailPosPayments.saleId,
+      paymentType: schema.retailPosPayments.paymentType,
+      method: schema.retailPosPayments.method,
+      amount: schema.retailPosPayments.amount,
+      ledgerAccountId: schema.retailPosPayments.ledgerAccountId,
+    })
+    .from(schema.retailPosPayments)
+    .where(
+      and(eq(schema.retailPosPayments.companyId, shift.companyId), eq(schema.retailPosPayments.shiftId, shift.id))
+    );
+  const cashMovements = await tx
+    .select({
+      movementType: schema.retailCashMovements.movementType,
+      amount: schema.retailCashMovements.amount,
+    })
+    .from(schema.retailCashMovements)
+    .where(
+      and(eq(schema.retailCashMovements.companyId, shift.companyId), eq(schema.retailCashMovements.shiftId, shift.id))
+    );
+
+  // Reconcile only the drawer ledger captured at shift opening. A sale
+  // paid to another Cash ledger must not inflate this drawer's expected count.
+  const drawerAccountId =
+    shift.cashAccountId ??
+    (await ensureRetailAccountingSettingsTx(tx, shift.companyId, shift.locationId)).cashLedgerAccountId;
+  const saleIds = new Set<number>();
+  let salesTotal = toMoney(0);
+  let cashNet = toMoney(0);
+  for (const payment of payments) {
+    const amount = toMoney(payment.amount);
+    if (payment.paymentType === "payment") {
+      saleIds.add(payment.saleId);
+      salesTotal = salesTotal.plus(amount);
+      if (payment.method === "cash" && (payment.ledgerAccountId === drawerAccountId || payment.ledgerAccountId == null))
+        cashNet = cashNet.plus(amount);
+    } else if (isDrawerRefund(payment, drawerAccountId)) cashNet = cashNet.minus(amount);
+  }
+  for (const movement of cashMovements) {
+    const amount = toMoney(movement.amount);
+    cashNet = movement.movementType === "cash_in" ? cashNet.plus(amount) : cashNet.minus(amount);
+  }
+  return { salesCount: saleIds.size, salesTotal, cashNet };
+}
+
 export async function closeShift(
   id: number,
   closingCash: string,
@@ -61,63 +109,13 @@ export async function closeShift(
 
     let salesCount: number;
     // Exact sums, so the stored variance is closing cash minus expected cash to the cent.
-    let salesTotal = toMoney(0);
+    let salesTotal: ReturnType<typeof toMoney>;
     let expectedCash = toMoney(shift.openingCash);
 
     if (company?.companyType === "retail") {
-      const payments = await tx
-        .select({
-          saleId: schema.retailPosPayments.saleId,
-          paymentType: schema.retailPosPayments.paymentType,
-          method: schema.retailPosPayments.method,
-          amount: schema.retailPosPayments.amount,
-          ledgerAccountId: schema.retailPosPayments.ledgerAccountId,
-        })
-        .from(schema.retailPosPayments)
-        .where(and(eq(schema.retailPosPayments.companyId, shift.companyId), eq(schema.retailPosPayments.shiftId, id)));
-      const cashMovements = await tx
-        .select({
-          movementType: schema.retailCashMovements.movementType,
-          amount: schema.retailCashMovements.amount,
-        })
-        .from(schema.retailCashMovements)
-        .where(
-          and(eq(schema.retailCashMovements.companyId, shift.companyId), eq(schema.retailCashMovements.shiftId, id))
-        );
-
-      // Reconcile only the drawer ledger captured at shift opening. A sale
-      // paid to another Cash ledger must not inflate this drawer's expected count.
-      const drawerAccountId =
-        shift.cashAccountId ??
-        (await ensureRetailAccountingSettingsTx(tx, shift.companyId, shift.locationId)).cashLedgerAccountId;
-      const saleIds = new Set<number>();
-      let cashNet = toMoney(0);
-
-      accumulatePayments();
-      for (const movement of cashMovements) {
-        const amount = toMoney(movement.amount);
-        cashNet = movement.movementType === "cash_in" ? cashNet.plus(amount) : cashNet.minus(amount);
-      }
-      salesCount = saleIds.size;
-      expectedCash = expectedCash.plus(cashNet);
-
-      function accumulatePayments() {
-        for (const payment of payments) {
-          const amount = toMoney(payment.amount);
-          if (payment.paymentType === "payment") {
-            saleIds.add(payment.saleId);
-            salesTotal = salesTotal.plus(amount);
-            if (
-              payment.method === "cash" &&
-              (payment.ledgerAccountId === drawerAccountId || payment.ledgerAccountId == null)
-            ) {
-              cashNet = cashNet.plus(amount);
-            }
-          } else if (isDrawerRefund(payment, drawerAccountId)) {
-            cashNet = cashNet.minus(amount);
-          }
-        }
-      }
+      const totals = await retailShiftTotalsTx(tx, shift);
+      ({ salesCount, salesTotal } = totals);
+      expectedCash = expectedCash.plus(totals.cashNet);
     } else {
       const salesVouchers = await tx
         .select()

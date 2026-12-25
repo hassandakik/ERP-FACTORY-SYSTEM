@@ -1,6 +1,7 @@
 // Extracted from ./spReportRoutes.ts
+import type { SQL } from "drizzle-orm";
 import type { Express, Request, Response } from "express";
-import { sendHttpError } from "../../../lib/httpHandlers";
+import { sendHttpError, isUniqueViolation } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { sql, eq, asc, desc } from "drizzle-orm";
@@ -10,6 +11,7 @@ import { resultRows } from "../../../lib/queryResult";
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { amountish, spWriteFields } from "../request-schemas/spRequestSchemas";
+import { sendBoundedList } from "../../../lib/sqlListPage";
 
 const createProfitSplitInput = {
   body: z.strictObject({
@@ -41,6 +43,20 @@ function newArticleStockGroup(articleCode: string, description: string | null): 
     totalValueIn: 0,
     totalValueRemaining: 0,
     movements: [],
+  };
+}
+
+function profitSplitList(scope: SQL | undefined) {
+  return {
+    rows: (limit: number, offset: number) =>
+      db
+        .select()
+        .from(spProfitSplits)
+        .where(scope)
+        .orderBy(desc(spProfitSplits.periodMonth), desc(spProfitSplits.id))
+        .limit(limit)
+        .offset(offset),
+    count: () => db.$count(spProfitSplits, scope),
   };
 }
 
@@ -183,13 +199,8 @@ export function registerSpStockAndProfitSplitRoutes(app: Express) {
       const companyId = await requireSpCompany(req, res);
       if (!companyId) return;
 
-      const splits = await db
-        .select()
-        .from(spProfitSplits)
-        .where(eq(spProfitSplits.companyId, companyId))
-        .orderBy(desc(spProfitSplits.periodMonth));
-
-      res.json(splits);
+      const scope = eq(spProfitSplits.companyId, companyId);
+      await sendBoundedList(req, res, profitSplitList(scope));
     } catch (error: unknown) {
       sendHttpError(res, error);
     }
@@ -235,7 +246,7 @@ export function registerSpStockAndProfitSplitRoutes(app: Express) {
 
         res.json(split);
       } catch (error: unknown) {
-        if ((error as { code?: string }).code === "23505") {
+        if (isUniqueViolation(error)) {
           return res.status(400).json({ message: `Profit split for ${req.body.periodMonth} already exists` });
         }
         sendHttpError(res, error);

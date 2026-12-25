@@ -12,6 +12,7 @@ import { fixedAssets, insertFixedAssetSchema } from "@shared/schema";
 import { buildAuditChanges } from "../../services/audit";
 import { toMoney } from "../../lib/money";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // The fixed_assets columns as JSON types; the handler still parses with insertFixedAssetSchema.
 const nullableString = z.string().nullable().optional();
@@ -47,7 +48,7 @@ export function registerFixedAssetRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       const assets = await storage.getAllFixedAssets(companyId);
 
@@ -101,7 +102,7 @@ export function registerFixedAssetRoutes(app: Express) {
   app.post("/api/fixed-assets", requireAuth, validateRequest(createFixedAssetInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       // The asset always belongs to the active company; a companyId in the body
       // used to be trusted, so an asset could be created in any tenant.
       const parsed = insertFixedAssetSchema.parse({ ...req.body, companyId });

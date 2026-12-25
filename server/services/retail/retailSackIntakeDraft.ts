@@ -3,7 +3,6 @@
  * not contribute to inventory, payable or net position. Confirmed pending
  * receipts are a separate state handled by the posting workflow.
  */
-import { createHash } from "node:crypto";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { accountingPostingRequests, companies, retailStockOperations } from "@shared/schema";
@@ -20,6 +19,7 @@ import {
   verifyDraftParties,
   verifyDraftReference,
 } from "./sackDraftValidation";
+import { sha256Hex } from "../../lib/sha256";
 export { sackIntakeDraftSchema } from "./sackDraftValidation";
 
 export const SACK_INTAKE_DRAFT = "sack_intake_draft";
@@ -29,7 +29,7 @@ export const sackIntakeListSchema = z.strictObject({
   limit: z.coerce.number().int().min(1).max(100).default(30),
   offset: z.coerce.number().int().min(0).max(10000).default(0),
 });
-const fingerprintOf = (input: unknown) => createHash("sha256").update(JSON.stringify(input)).digest("hex");
+const fingerprintOf = (input: unknown) => sha256Hex(JSON.stringify(input));
 async function readDraftReplay({ tx, companyId }: DraftScope, input: DraftInput, fingerprint: string) {
   await assertTransactionCompanyScope(tx, companyId);
   await lockSackReceiptNamespaceTx(tx, companyId);

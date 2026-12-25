@@ -1,4 +1,5 @@
 // Extracted from ./useFactorySettingsModel.ts to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -59,10 +60,7 @@ export function useFactorySettingsMaintenanceTools() {
         toast({ title: "All clear", description: "No other charges found with non-USD currency." });
       }
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Preview failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Preview failed" }),
   });
 
   const ocFixMutation = useMutation({
@@ -79,10 +77,7 @@ export function useFactorySettingsMaintenanceTools() {
       void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
       void queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Fix failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Fix failed" }),
   });
 
   const previewMutation = useMutation({
@@ -103,10 +98,7 @@ export function useFactorySettingsMaintenanceTools() {
         });
       }
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Preview failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Preview failed" }),
   });
 
   const applyMutation = useMutation({
@@ -119,10 +111,7 @@ export function useFactorySettingsMaintenanceTools() {
       setRenamePreview(null);
       void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Rename failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Rename failed" }),
   });
 
   const excelUploadMutation = useMutation({
@@ -137,10 +126,7 @@ export function useFactorySettingsMaintenanceTools() {
         description: `${data.updated} updated, ${data.created} created${data.categoriesCreated > 0 ? `, ${data.categoriesCreated} categories created` : ""}`,
       });
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Import error", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Import error" }),
   });
 
   const baleValidateMutation = useMutation({
@@ -174,10 +160,7 @@ export function useFactorySettingsMaintenanceTools() {
         });
       }
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Validation error", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Validation error" }),
   });
 
   const baleImportMutation = useMutation({
@@ -207,10 +190,7 @@ export function useFactorySettingsMaintenanceTools() {
         description: `${data.totalBalesCreated} bale(s) created${data.skippedRows > 0 ? `, ${data.skippedRows} row(s) skipped` : ""}`,
       });
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Import error", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Import error" }),
   });
   return {
     applyMutation,

@@ -12,6 +12,7 @@ import { insertStockItemCodeAliasSchema } from "@shared/schema";
 import {} from "drizzle-orm";
 import { validateRequest } from "../../../lib/validateRequest";
 import { createCodeAliasInput, deleteByIdInput } from "./transferAdjRouteSchemas";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerStockItemCodeAliasRoutes(app: Express) {
   // Get all code aliases for a stock item
@@ -23,7 +24,7 @@ export function registerStockItemCodeAliasRoutes(app: Express) {
       }
 
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       // Verify stock item exists and belongs to current company
@@ -59,7 +60,7 @@ export function registerStockItemCodeAliasRoutes(app: Express) {
         }
 
         if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         // Verify stock item exists and belongs to current company
@@ -106,7 +107,7 @@ export function registerStockItemCodeAliasRoutes(app: Express) {
         }
 
         if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         // Get the alias first to verify ownership

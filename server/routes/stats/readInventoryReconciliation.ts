@@ -1,11 +1,12 @@
 import type { Request, Response } from "express";
 import { normalizeInventoryReportDay } from "../../services/stats/inventoryReconciliationMath";
 import { readInventoryReconciliation } from "../../services/stats/inventoryReconciliation";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export async function sendInventoryReconciliation(req: Request, res: Response) {
   res.setHeader("Cache-Control", "private, no-store");
   const companyId = req.session.currentCompanyId;
-  if (!companyId) return res.status(400).json({ message: "No company selected" });
+  if (!companyId) return sendNoCompanySelected(res);
   // It's a consistency check, not an override: never query a different tenant.
   if (req.query.expectedCompany !== String(companyId))
     return res.status(409).json({ message: "Selected company changed" });

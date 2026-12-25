@@ -18,6 +18,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const planIdParams = z.strictObject({ planId: stringParam });
 
@@ -50,7 +51,7 @@ function registerV5ContainerPlanLockAndRebalanceRoutes(app: Express) {
         const containerId = positiveInt(params.containerId);
         const isLocked = req.body?.isLocked;
 
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!planId || !containerId || typeof isLocked !== "boolean") {
           return res.status(400).json({ message: "Valid plan, container and lock state are required" });
         }
@@ -130,7 +131,7 @@ function registerV5ContainerPlanLockAndRebalanceRoutes(app: Express) {
       try {
         const companyId = companyIdFor(req);
         const planId = positiveInt(validatedInput(req, rebalancePlanInput).params.planId);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!planId) return res.status(400).json({ message: "Invalid plan id" });
 
         await client.query("BEGIN");
@@ -232,7 +233,7 @@ function registerV5ContainerPlanLockAndRebalanceRoutes(app: Express) {
       try {
         const companyId = companyIdFor(req);
         const planId = positiveInt(validatedInput(req, deletePlanInput).params.planId);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!planId) return res.status(400).json({ message: "Invalid plan id" });
 
         await client.query("BEGIN");

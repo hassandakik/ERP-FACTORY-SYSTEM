@@ -9,6 +9,7 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { stockItems, containers, purchaseOrders, poLineItems } from "@shared/schema";
 import { eq, inArray } from "drizzle-orm";
 import { parseMoneyInput, sumMoney, toMoney } from "../../lib/money";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // The handlers pass barcode, price and newRate through String().
 const textOrNumber = z.union([z.string(), z.number()]);
@@ -38,7 +39,7 @@ export function registerContainerCostingRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const containerId = validatedInput(req, pricePreviewInput).params.id;
         const rows: { barcode?: string | number | null; price?: string | number | null }[] = req.body.rows || [];
@@ -123,7 +124,7 @@ export function registerContainerCostingRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const containerId = validatedInput(req, priceApplyInput).params.id;
         const rows: { lineItemIds?: number[]; newRate: string | number }[] = req.body.rows || [];

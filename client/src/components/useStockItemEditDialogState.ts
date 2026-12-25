@@ -6,6 +6,8 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { stockItemEditPayload, stockItemRequiredTextError } from "@/lib/stockItemEditPayload";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
 
 export interface StockItemEditDialogProps {
   open: boolean;
@@ -35,6 +37,7 @@ export function useStockItemEditDialogState({
   onOpenChange,
   stockItemId,
 }: Pick<StockItemEditDialogProps, "open" | "onOpenChange" | "stockItemId">) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
   const { toast } = useToast();
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
@@ -81,17 +84,14 @@ export function useStockItemEditDialogState({
       void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       void queryClient.invalidateQueries({ queryKey: [`/api/stock-items/${stockItemId}`] });
       void queryClient.invalidateQueries({ queryKey: ["/api/pos/stock-items"] });
-      toast({
-        title: "Stock Item Updated",
-        description: "The stock item has been updated successfully.",
-      });
+      toast({ title: t("stock-items.stockItemUpdated"), description: t("stock-items.stockItemUpdatedSuccessfully") });
       onOpenChange(false);
     },
     onError: (error: ClientErrorLike) => {
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
       toast({
-        title: "Update Failed",
-        description: error.message || "Failed to update stock item",
+        title: t("stock-items.updateFailed"),
+        description: error.message || t("stock-items.failedUpdateStock"),
         variant: "destructive",
       });
     },
@@ -105,18 +105,15 @@ export function useStockItemEditDialogState({
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
       void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
-      toast({
-        title: "Stock Item Deleted",
-        description: "The stock item has been deleted successfully.",
-      });
+      toast({ title: t("stock-items.stockItemDeleted"), description: t("stock-items.stockItemDeletedSuccessfully") });
       setShowDeleteDialog(false);
       onOpenChange(false);
     },
     onError: (error: ClientErrorLike) => {
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
       toast({
-        title: "Delete Failed",
-        description: error.message || "Failed to delete stock item",
+        title: t("stock-items.deleteFailed"),
+        description: error.message || t("stock-items.failedDeleteStock"),
         variant: "destructive",
       });
       setShowDeleteDialog(false);
@@ -126,13 +123,13 @@ export function useStockItemEditDialogState({
   const handleSave = () => {
     const description = stockItemRequiredTextError(code, name, uom);
     if (description) {
-      toast({ title: "Validation Error", description, variant: "destructive" });
+      toast({ title: t("stock-items.validationError"), description, variant: "destructive" });
       return;
     }
     if (!stockGroupId) {
       toast({
-        title: "Validation Error",
-        description: "Stock Group is required. Please select a stock group before saving.",
+        title: t("stock-items.validationError"),
+        description: t("stock-items.stockGroupRequired"),
         variant: "destructive",
       });
       return;

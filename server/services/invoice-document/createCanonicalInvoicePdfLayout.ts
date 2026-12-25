@@ -5,6 +5,23 @@ import { applyFactoryPdfLanguage, FACTORY_DOCUMENT_LABELS } from "../factoryDocu
 import type { CanonicalInvoiceDocument, InvoiceRenderOptions } from "./factoryInvoiceDocumentModel";
 import { concatBuffers, currencySymbol, unitPriceLabel } from "./buildCanonicalInvoiceExcel";
 
+/** Draws the logo when the file is there and returns where the title starts. */
+function drawInvoiceLogo(firstPage: boolean, doc: PDFKit.PDFDocument) {
+  let y = 26;
+  if (firstPage) {
+    const logo = path.join(process.cwd(), "server", "hmd-logo.png");
+    if (fs.existsSync(logo)) {
+      try {
+        doc.image(logo, (doc.page.width - 150) / 2, 18, { width: 150 });
+        y = 82;
+      } catch {
+        y = 28;
+      }
+    }
+  }
+  return y;
+}
+
 export async function createCanonicalInvoicePdfLayout(
   options: InvoiceRenderOptions,
   document: CanonicalInvoiceDocument
@@ -48,18 +65,7 @@ export async function createCanonicalInvoicePdfLayout(
     value.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
   const drawPageBranding = (firstPage: boolean) => {
-    let y = 26;
-    if (firstPage) {
-      const logo = path.join(process.cwd(), "server", "hmd-logo.png");
-      if (fs.existsSync(logo)) {
-        try {
-          doc.image(logo, (doc.page.width - 150) / 2, 18, { width: 150 });
-          y = 82;
-        } catch {
-          y = 28;
-        }
-      }
-    }
+    let y = drawInvoiceLogo(firstPage, doc);
     boldFont()
       .fontSize(firstPage ? 14 : 10)
       .fillColor("#000000");

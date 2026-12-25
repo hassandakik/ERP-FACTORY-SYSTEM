@@ -18,10 +18,17 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useToast } from "@/hooks/use-toast";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { jsonRequest, type FrenchCatalogRow, type PreviewRow } from "./FactoryFrenchCatalogManagerHelpers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { productNamesCatalog, productNamesText, ProductNamesMessage } from "@/i18n/catalog/product-names";
 
-const ACTIONS_HEADING = <span className="sr-only">Actions</span>;
+const ACTIONS_HEADING = (
+  <span className="sr-only">
+    <ProductNamesMessage k="product-names.actions" />
+  </span>
+);
 
 export function FactoryFrenchCatalogManager() {
+  const { t, tNode } = useModuleTranslation(productNamesCatalog);
   const { language } = useApplicationLanguage();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -44,7 +51,7 @@ export function FactoryFrenchCatalogManager() {
       setRows(await jsonRequest(`/api/factory/french-catalog?${params}`));
     } catch (error) {
       toast({
-        title: "Unable to load French translations",
+        title: productNamesText("product-names.unableLoadFrench"),
         description: error instanceof Error ? error.message : String(error),
         variant: "destructive",
       });
@@ -64,8 +71,8 @@ export function FactoryFrenchCatalogManager() {
       });
     } catch (error) {
       toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Please try again.",
+        title: t("product-names.exportFailed"),
+        description: error instanceof Error ? error.message : t("product-names.pleaseTryAgain"),
         variant: "destructive",
       });
     }
@@ -93,12 +100,12 @@ export function FactoryFrenchCatalogManager() {
           body: JSON.stringify({ nameFr: categoryNameFr }),
         });
       }
-      toast({ title: "French translation saved" });
+      toast({ title: t("product-names.frenchTranslation") });
       setEditing(null);
       await loadRows();
     } catch (error) {
       toast({
-        title: "Unable to save translation",
+        title: t("product-names.unableSave"),
         description: error instanceof Error ? error.message : String(error),
         variant: "destructive",
       });
@@ -117,10 +124,13 @@ export function FactoryFrenchCatalogManager() {
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload?.message || "Unable to preview workbook");
       setPreviewRows(payload.rows ?? []);
-      toast({ title: "Workbook preview ready", description: `${payload.readyRows ?? 0} rows are ready to apply.` });
+      toast({
+        title: t("product-names.workbookPreviewReady"),
+        description: t("product-names.rowsReadyApply", { readyRows: String(payload.readyRows ?? 0) }),
+      });
     } catch (error) {
       toast({
-        title: "Workbook preview failed",
+        title: t("product-names.workbookPreview"),
         description: error instanceof Error ? error.message : String(error),
         variant: "destructive",
       });
@@ -135,14 +145,17 @@ export function FactoryFrenchCatalogManager() {
         body: JSON.stringify({ rows: readyPreviewRows }),
       });
       toast({
-        title: "French translations imported",
-        description: `${result.updatedProducts} products and ${result.updatedCategories} categories updated.`,
+        title: t("product-names.frenchTranslations"),
+        description: t("product-names.productsCategories", {
+          updatedProducts: String(result.updatedProducts),
+          updatedCategories: String(result.updatedCategories),
+        }),
       });
       setPreviewRows([]);
       await loadRows();
     } catch (error) {
       toast({
-        title: "Import failed",
+        title: t("product-names.importFailed"),
         description: error instanceof Error ? error.message : String(error),
         variant: "destructive",
       });
@@ -155,16 +168,13 @@ export function FactoryFrenchCatalogManager() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button type="button" variant="outline" size="sm" className="mb-3">
-          <Languages /> Gérer les traductions françaises
+          <Languages /> {t("product-names.gRerLesTraductions")}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] max-w-6xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Traductions françaises du catalogue</DialogTitle>
-          <DialogDescription>
-            Modifier, rechercher et importer les noms français sans changer les noms anglais, les codes, le stock ou les
-            coûts.
-          </DialogDescription>
+          <DialogTitle>{t("product-names.traductionsFranAises")}</DialogTitle>
+          <DialogDescription>{t("product-names.modifierRechercherEt")}</DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-wrap gap-2">
@@ -172,28 +182,28 @@ export function FactoryFrenchCatalogManager() {
             <Input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Rechercher code, anglais, arabe ou français"
+              placeholder={t("product-names.rechercherCode")}
               onKeyDown={(event) => event.key === "Enter" && void loadRows()}
             />
             <Button type="button" variant="outline" onClick={() => void loadRows()} isLoading={loading}>
-              <Search /> Rechercher
+              <Search /> {t("product-names.rechercher")}
             </Button>
           </div>
           <Select value={status} onValueChange={(value) => setStatus(value as typeof status)}>
-            <SelectTrigger className="w-auto" aria-label="Statut de traduction">
+            <SelectTrigger className="w-auto" aria-label={t("product-names.statutDeTraduction")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Toutes</SelectItem>
-              <SelectItem value="missing">Traduction manquante</SelectItem>
-              <SelectItem value="complete">Traduction complète</SelectItem>
+              <SelectItem value="all">{t("product-names.toutes")}</SelectItem>
+              <SelectItem value="missing">{t("product-names.traductionManquante")}</SelectItem>
+              <SelectItem value="complete">{t("product-names.traductionComplTe")}</SelectItem>
             </SelectContent>
           </Select>
           <Button type="button" variant="outline" onClick={() => void downloadTemplate()}>
-            <Download /> Modèle Excel
+            <Download /> {t("product-names.modLeExcel")}
           </Button>
           <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium">
-            <Upload className="h-4 w-4" /> Importer Excel
+            <Upload className="h-4 w-4" /> {t("product-names.importerExcel")}
             <input
               className="hidden"
               type="file"
@@ -211,37 +221,33 @@ export function FactoryFrenchCatalogManager() {
           <div className="rounded-md border p-3">
             <div className="mb-2 flex items-center justify-between gap-3">
               <span className="text-sm">
-                {readyPreviewRows.length} prêtes · {previewRows.length - readyPreviewRows.length} inconnues
+                {tNode("product-names.prTesInconnues", {
+                  count: readyPreviewRows.length,
+                  value: previewRows.length - readyPreviewRows.length,
+                })}
               </span>
               <Button type="button" onClick={() => void applyWorkbook()} disabled={readyPreviewRows.length === 0}>
-                Appliquer les lignes valides
+                {t("product-names.appliquerLesLignes")}
               </Button>
             </div>
           </div>
         )}
 
         <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Code</TableHead>
-              <TableHead>Anglais</TableHead>
-              <TableHead>Français</TableHead>
-              <TableHead>Catégorie FR</TableHead>
-              <TableHead>État</TableHead>
-              <TableHead>{ACTIONS_HEADING}</TableHead>
-            </TableRow>
-          </TableHeader>
+          <CodeTableHeader />
           <TableBody>
             {rows.map((row) => (
               <TableRow key={row.id}>
                 <TableCell className="font-mono">{row.articleCode}</TableCell>
                 <TableCell>{row.nameEn}</TableCell>
-                <TableCell>{row.nameFr || <span className="text-muted-foreground">Manquante</span>}</TableCell>
+                <TableCell>
+                  {row.nameFr || <span className="text-muted-foreground">{t("product-names.manquante")}</span>}
+                </TableCell>
                 <TableCell>{row.categoryNameFr || "—"}</TableCell>
-                <TableCell>{row.nameFr ? "Complète" : "Manquante"}</TableCell>
+                <TableCell>{row.nameFr ? t("product-names.complTe") : t("product-names.manquante")}</TableCell>
                 <TableCell>
                   <Button type="button" size="sm" variant="ghost" onClick={() => startEdit(row)}>
-                    <Pencil /> Modifier
+                    <Pencil /> {t("product-names.modifier")}
                   </Button>
                 </TableCell>
               </TableRow>
@@ -252,34 +258,50 @@ export function FactoryFrenchCatalogManager() {
         <Dialog open={Boolean(editing)} onOpenChange={(next) => !next && setEditing(null)}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Modifier la traduction française</DialogTitle>
+              <DialogTitle>{t("product-names.modifierLaTraduction")}</DialogTitle>
               <DialogDescription>
                 {editing?.articleCode} · {editing?.nameEn}
               </DialogDescription>
             </DialogHeader>
             <label className="space-y-1 text-sm">
-              <span>Nom français</span>
+              <span>{t("product-names.nomFranAis")}</span>
               <Input value={nameFr} onChange={(event) => setNameFr(event.target.value)} />
             </label>
             <label className="space-y-1 text-sm">
-              <span>Catégorie française</span>
+              <span>{t("product-names.catGorieFranAise")}</span>
               <Input value={categoryNameFr} onChange={(event) => setCategoryNameFr(event.target.value)} />
             </label>
             <label className="space-y-1 text-sm">
-              <span>Description française</span>
+              <span>{t("product-names.descriptionFranAise")}</span>
               <Textarea value={descriptionFr} onChange={(event) => setDescriptionFr(event.target.value)} />
             </label>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setEditing(null)}>
-                Annuler
+                {t("product-names.annuler")}
               </Button>
               <Button type="button" onClick={() => void saveEdit()}>
-                Enregistrer
+                {t("product-names.enregistrer")}
               </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function CodeTableHeader() {
+  const { t } = useModuleTranslation(productNamesCatalog);
+  return (
+    <TableHeader>
+      <TableRow>
+        <TableHead>{t("product-names.code")}</TableHead>
+        <TableHead>{t("product-names.anglais")}</TableHead>
+        <TableHead>{t("product-names.franAis")}</TableHead>
+        <TableHead>{t("product-names.catGorieFr")}</TableHead>
+        <TableHead>{t("product-names.tat")}</TableHead>
+        <TableHead>{ACTIONS_HEADING}</TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

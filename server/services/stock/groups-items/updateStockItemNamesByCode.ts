@@ -10,11 +10,12 @@ import {
   updateStockItemFieldsTx,
 } from "../../inventory/stockItemEditCapture";
 import { getSessionUserId } from "../../../lib/requestContext";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export async function updateStockItemNamesByCode(req: Request, res: Response) {
   try {
     const companyId = req.session.currentCompanyId;
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
 
     const inputRows = req.body?.rows as Array<{ code?: unknown; newName?: unknown }> | undefined;
     if (!Array.isArray(inputRows) || inputRows.length === 0) {

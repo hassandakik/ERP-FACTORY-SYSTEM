@@ -1,3 +1,4 @@
+import { contentDisposition } from "../../lib/contentDisposition";
 import type { Express } from "express";
 import { and, desc, eq } from "drizzle-orm";
 
@@ -7,6 +8,7 @@ import { z } from "zod";
 import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { erpWorkerDocs, insertErpWorkerDocSchema } from "@shared/schema";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // The handlers parse ids with parseInt, so the ids stay strings here.
 const docIdParams = z.strictObject({ id: stringParam });
@@ -33,7 +35,7 @@ export function registerErpWorkerDocumentRoutes(app: Express): void {
   app.get("/api/employees/:id/docs", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const employeeId = parseInt(req.params.id);
       if (isNaN(employeeId)) return res.status(400).json({ message: "Invalid employee ID" });
       const docs = await db
@@ -60,7 +62,7 @@ export function registerErpWorkerDocumentRoutes(app: Express): void {
   app.post("/api/employees/:id/docs", requireAuth, requireNonPOS, validateRequest(createDocInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const employeeId = parseInt(req.params.id);
       if (isNaN(employeeId)) return res.status(400).json({ message: "Invalid employee ID" });
       const parsed = insertErpWorkerDocSchema.parse({ ...req.body, companyId, employeeId });
@@ -79,7 +81,7 @@ export function registerErpWorkerDocumentRoutes(app: Express): void {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const docId = parseInt(req.params.id);
         if (isNaN(docId)) return res.status(400).json({ message: "Invalid doc ID" });
         const [existing] = await db
@@ -108,7 +110,7 @@ export function registerErpWorkerDocumentRoutes(app: Express): void {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const docId = parseInt(req.params.id);
         if (isNaN(docId)) return res.status(400).json({ message: "Invalid doc ID" });
         const [existing] = await db
@@ -127,7 +129,7 @@ export function registerErpWorkerDocumentRoutes(app: Express): void {
   app.get("/api/erp-worker-docs/:id/download", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const docId = parseInt(req.params.id);
       if (isNaN(docId)) return res.status(400).json({ message: "Invalid doc ID" });
       const [doc] = await db
@@ -138,7 +140,7 @@ export function registerErpWorkerDocumentRoutes(app: Express): void {
       const base64Data = doc.fileData.split(",").pop() || doc.fileData;
       const buffer = Buffer.from(base64Data, "base64");
       res.set("Content-Type", doc.fileType);
-      res.set("Content-Disposition", `attachment; filename="${doc.fileName}"`);
+      res.set("Content-Disposition", contentDisposition(doc.fileName));
       res.send(buffer);
     } catch (error: unknown) {
       sendHttpError(res, error);

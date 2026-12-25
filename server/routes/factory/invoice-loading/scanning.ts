@@ -25,6 +25,7 @@ import { buildLoadingSummary, getCompanyId } from "./_helpers";
 import { resultRows } from "../../../lib/queryResult";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // parseId() still checks the ids.
 const scanBaleInput = {
@@ -70,7 +71,7 @@ export function registerInvoiceLoadingScanRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const sessionId = parseId(req.params.sessionId);
 
@@ -221,7 +222,7 @@ export function registerInvoiceLoadingScanRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const sessionId = parseId(req.params.sessionId);
 

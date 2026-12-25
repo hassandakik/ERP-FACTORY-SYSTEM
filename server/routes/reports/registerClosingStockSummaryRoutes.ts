@@ -12,6 +12,7 @@ import { countedStockRowValue } from "../../services/inventory/stock-valuation/s
 import { inventory, locations } from "@shared/schema";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, toMoney } from "../../lib/money";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export const TRANSFER_CLOSING_STOCK_RETIRED_MESSAGE =
   "Transferring closing stock to another company has been retired: it moved stock value with no journal in either company. Use stock documents or the opening inventory journal instead.";
@@ -85,7 +86,7 @@ export function registerClosingStockSummaryRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       // Get all stock groups for the company

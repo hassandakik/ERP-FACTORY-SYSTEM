@@ -6,7 +6,8 @@
  * value by that residue showed a closing rate in the trillions.
  */
 import { describe, expect, it, vi } from "vitest";
-import type { Request, Response } from "express";
+import express, { type Request, type Response } from "express";
+import request from "supertest";
 
 const harness = vi.hoisted(() => ({
   rows: {} as Record<string, unknown[]>,
@@ -22,6 +23,8 @@ vi.mock("../server/storage", () => ({
   storage: {
     getStockItemById: async (id: number) => ({ id, name: "Sacks", companyId: harness.stockCompanyId }),
     getLocationById: async (id: number) => ({ id, name: `Location ${id}`, companyId: harness.locationCompanyId }),
+    getLocationNamesByIds: async (ids: Array<number | null>) =>
+      new Map(ids.flatMap((id) => (id ? [[id, `Location ${id}`] as const] : []))),
   },
 }));
 vi.mock("../server/routes/helpers/inventoryHistoryHelpers", () => ({
@@ -62,17 +65,18 @@ async function ledger() {
   );
   let body: { transactions: Row[] } | undefined;
   // An error answer (status(...).json(...)) is not recorded.
-  const ignored: JsonResponse = { status: () => ignored, json: () => ignored };
+  const ignored: JsonResponse = { status: () => ignored, json: () => ignored, setHeader: () => ignored };
   const res: JsonResponse = {
     status: () => ignored,
     json: (b) => {
       body = b as typeof body;
       return res;
     },
+    setHeader: () => res,
   };
   const req: RequestDouble = {
     params: { locationId: "1", stockItemId: "2", year: "2026", month: "3" },
-    session: { currentCompanyId: 7 },
+    session: { currentCompanyId: 7, userId: "ledger-test" },
   };
   await handler(req as Request, res as Response, () => undefined);
   return defined(body, "body").transactions;
@@ -84,17 +88,18 @@ async function requestStatus() {
     "GET /api/locations/:locationId/stock-items/:stockItemId/vouchers/:year/:month"
   );
   let status = 200;
-  const answered: JsonResponse = { status: () => answered, json: () => answered };
+  const answered: JsonResponse = { status: () => answered, json: () => answered, setHeader: () => answered };
   const res: JsonResponse = {
     status: (value) => {
       status = value;
       return answered;
     },
     json: () => res,
+    setHeader: () => res,
   };
   const req: RequestDouble = {
     params: { locationId: "1", stockItemId: "2", year: "2026", month: "3" },
-    session: { currentCompanyId: 7 },
+    session: { currentCompanyId: 7, userId: "ledger-test" },
   };
   await handler(req as Request, res as Response, () => undefined);
   return status;
@@ -114,6 +119,8 @@ const transfer = (day: string, quantity: string, totalAmount: string, inward: bo
 interface JsonResponse {
   status(code: number): JsonResponse;
   json(body: unknown): JsonResponse;
+  /** The rate limiter reports the remaining budget in headers. */
+  setHeader(name: string, value: unknown): JsonResponse;
 }
 
 describe("location monthly voucher ledger", () => {
@@ -138,5 +145,26 @@ describe("location monthly voucher ledger", () => {
     harness.locationCompanyId = 8;
     expect(await requestStatus()).toBe(404);
     harness.locationCompanyId = 7;
+  });
+
+  it("gives one signed-in user a bounded number of monthly rebuilds without affecting another user", async () => {
+    const app = express();
+    app.use((req, _res, next) => {
+      Object.assign(req, { session: { userId: req.headers["x-test-user"] } });
+      next();
+    });
+    registerLocationMonthlyVoucherRoutes(app);
+    // An invalid month is refused before any database work, but still counts.
+    const send = (user: string) =>
+      request(app).get("/api/locations/1/stock-items/1/vouchers/2026/99").set("x-test-user", user);
+    const first = await send("limit-a");
+    expect(first.status).not.toBe(429);
+    const budget = Number(first.headers["ratelimit-remaining"]);
+    expect(budget).toBe(239);
+    for (let i = 0; i < budget; i++) await send("limit-a");
+    const refused = await send("limit-a");
+    expect(refused.status).toBe(429);
+    expect(refused.body.code).toBe("API_RATE_LIMITED");
+    expect((await send("limit-b")).status).not.toBe(429);
   });
 });

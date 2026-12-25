@@ -15,6 +15,7 @@ import {
   type ValidationResult,
 } from "./checkUploadedItemCodes";
 import { defined } from "@shared/defined";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -232,7 +233,7 @@ export function registerAiValidationRoutes(app: Express) {
   app.post("/api/ai-validation/run", requireAuth, fileFields, validateRequest(runValidationInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const validationType = String(req.body.validationType ?? "").trim();
       if (!validationType) return res.status(400).json({ message: "validationType is required" });

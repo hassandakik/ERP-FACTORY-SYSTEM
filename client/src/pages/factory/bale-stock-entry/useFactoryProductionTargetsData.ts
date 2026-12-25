@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryProductionTargetsState.ts
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
@@ -133,13 +134,7 @@ export function useFactoryProductionTargetsData() {
     onSuccess: () => {
       toast({ title: tr("productionWhatsappImageSent") });
     },
-    onError: (error: Error) => {
-      toast({
-        title: tr("productionWhatsappImageFailed"),
-        description: error.message,
-        variant: "destructive",
-      });
-    },
+    onError: saveErrorToast(toast, { title: tr("productionWhatsappImageFailed") }),
   });
 
   const endProductionMutation = useMutation({
@@ -163,9 +158,7 @@ export function useFactoryProductionTargetsData() {
       });
       setReferenceDate(addIsoDays(endedDate, 1));
     },
-    onError: (error: Error) => {
-      toast({ title: tr("endProductionFailed"), description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: tr("endProductionFailed") }),
   });
   return {
     toast,

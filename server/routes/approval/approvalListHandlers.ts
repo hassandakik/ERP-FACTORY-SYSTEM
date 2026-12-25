@@ -3,13 +3,14 @@ import type { Request, Response } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { listCompanyApprovalRequests, listUserApprovalRequests } from "../../services/approval/approvalRequestLists";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 /** Approval requests raised by the current user in the current company (latest 100). */
 export async function listMyApprovals(req: Request, res: Response) {
   try {
     const userId = getSessionUserId(req);
     const companyId = req.session.currentCompanyId;
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
     const rows = await listUserApprovalRequests(companyId, userId);
     res.json(rows);
   } catch (e: unknown) {
@@ -21,7 +22,7 @@ export async function listMyApprovals(req: Request, res: Response) {
 export async function listCompanyApprovals(req: Request, res: Response) {
   try {
     const companyId = req.session.currentCompanyId;
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
     if (!isPrivilegedRole(req.session.currentRole)) {
       return res.status(403).json({ message: "Access denied" });
     }

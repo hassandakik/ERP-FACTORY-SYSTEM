@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../lib/sha256";
 
 /**
  * USD voucher number for one side of a transfer. The posting engine includes
@@ -10,6 +10,6 @@ import { createHash } from "node:crypto";
  */
 export function usdTransferVoucherNumber(prefix: string, clientRequestId: string | undefined, timestamp: number) {
   if (!clientRequestId) return `${prefix}-${timestamp}`;
-  const digest = createHash("sha256").update(clientRequestId).digest("hex").slice(0, 24);
+  const digest = sha256Hex(clientRequestId).slice(0, 24);
   return `${prefix}-${digest}`;
 }

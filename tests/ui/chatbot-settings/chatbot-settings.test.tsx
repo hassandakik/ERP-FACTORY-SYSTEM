@@ -28,7 +28,7 @@ const GITHUB = "/api/chatbot/github-settings";
 async function openPage(api: RenderPageOptions["api"] = () => undefined) {
   const page = renderPage(<ChatbotSettings />, {
     route: "/settings/chatbot",
-    role: "Developer",
+    role: "Admin",
     confirmHost: true,
     api: (fake) => {
       fake.get("/api/chatbot/status", status);

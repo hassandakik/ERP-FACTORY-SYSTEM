@@ -1,8 +1,8 @@
 // Extracted from ./postOffloadSafetyImpl.ts to keep that module under the source-size cap.
-import crypto from "node:crypto";
 import Decimal from "decimal.js";
 import { normalizeReplayWriteScope, type ReplayWriteScope } from "../historicalCostReplay";
 import type { PostOffloadPhase6ScopeCounts } from "./postOffloadSafetyImplParseReplayScopeModel";
+import { sha256Hex } from "../../../lib/sha256";
 export {
   PHASE6_TOKEN_KIND,
   PHASE6_TOKEN_VERSION,
@@ -42,7 +42,7 @@ export class StalePostOffloadPhase6TokenError extends Error {
 }
 
 export function sha256(value: string): string {
-  return crypto.createHash("sha256").update(value, "utf8").digest("hex");
+  return sha256Hex(value);
 }
 
 export function stableHash(value: unknown): string {

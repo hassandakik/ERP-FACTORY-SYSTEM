@@ -2,6 +2,8 @@
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { AccountsLegacyModel } from "./useAccountsLegacyModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 export function EditAccountDialogActions({
   model,
@@ -12,6 +14,7 @@ export function EditAccountDialogActions({
   deleteLedgerMutation: { model: AccountsLegacyModel }["model"]["deleteLedgerMutation"];
   updateLedgerMutation: { model: AccountsLegacyModel }["model"]["updateLedgerMutation"];
 }) {
+  const { t } = useModuleTranslation(accountsCatalog);
   return (
     <div className="flex justify-between gap-2 pt-1">
       <Button
@@ -23,7 +26,7 @@ export function EditAccountDialogActions({
         data-testid="button-alter-delete"
       >
         <Trash2 className="w-3.5 h-3.5 me-1.5" />
-        Delete
+        {t("accounts.deleteLabel")}
       </Button>
       <div className="flex gap-2">
         <Button
@@ -33,10 +36,10 @@ export function EditAccountDialogActions({
           onClick={model.closeEditAccountDialog}
           data-testid="button-alter-cancel"
         >
-          Cancel
+          {t("accounts.cancel")}
         </Button>
         <Button type="submit" size="sm" disabled={updateLedgerMutation.isPending} data-testid="button-alter-save">
-          {updateLedgerMutation.isPending ? "Saving…" : "Save"}
+          {updateLedgerMutation.isPending ? t("accounts.saving") : t("accounts.save")}
         </Button>
       </div>
     </div>

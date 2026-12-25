@@ -8,8 +8,11 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useChatState } from "./ChatUseChatState";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { chatCatalog } from "@/i18n/catalog/chat";
 
 function EmptyThread({ load }: { load: ReturnType<typeof useChatState>["messagesLoad"] }) {
+  const { t } = useModuleTranslation(chatCatalog);
   if (load.loading) {
     return (
       <div className="space-y-3">
@@ -20,7 +23,7 @@ function EmptyThread({ load }: { load: ReturnType<typeof useChatState>["messages
     );
   }
   if (load.failed) return <ErrorState onAction={load.retry} actionLabel="Try again" />;
-  return <EmptyState title="No messages yet. Say hello!" className="py-8" />;
+  return <EmptyState title={t("chat.noMessagesYetSay")} className="py-8" />;
 }
 
 export function ChatCardSection({
@@ -69,6 +72,7 @@ export function ChatCardSection({
   | "selectedUserId"
   | "setClearConfirmOpen"
 >) {
+  const { t } = useModuleTranslation(chatCatalog);
   const renderAvatarFallback = () => (
     <div className="p-3 border-b flex items-center gap-3">
       <div className="relative shrink-0">
@@ -85,7 +89,7 @@ export function ChatCardSection({
           <p
             className={`text-xs leading-tight ${isTyping ? "text-muted-foreground italic" : selectedUser.isOnline ? "text-success-soft-foreground" : "text-muted-foreground"}`}
           >
-            {isTyping ? "typing..." : formatLastSeen(selectedUser)}
+            {isTyping ? t("chat.typing") : formatLastSeen(selectedUser)}
           </p>
         )}
       </div>
@@ -95,7 +99,7 @@ export function ChatCardSection({
         onClick={() => setClearConfirmOpen(true)}
         disabled={messages.length === 0}
         data-testid="button-clear-messages"
-        title="Clear conversation"
+        title={t("chat.clearConversationLabel")}
       >
         <Trash2 className="h-4 w-4 text-muted-foreground" />
       </Button>
@@ -105,11 +109,7 @@ export function ChatCardSection({
     <Card className="flex-1 flex flex-col max-md:min-h-0 max-md:w-full max-md:min-w-0 max-md:overflow-hidden">
       {!selectedUserId ? (
         <CardContent className="flex-1 flex items-center justify-center">
-          <div className="text-center text-muted-foreground">
-            <MessageCircle className="h-12 w-12 mx-auto mb-3 opacity-50" />
-            <p className="text-lg font-medium">Select a conversation</p>
-            <p className="text-sm mt-1">Choose from the list or click + to start a new chat</p>
-          </div>
+          <SelectConversationSection />
         </CardContent>
       ) : (
         <>
@@ -128,7 +128,7 @@ export function ChatCardSection({
                     <a href={fileUrl} target="_blank" rel="noopener noreferrer">
                       <img
                         src={fileUrl}
-                        alt={msg.fileName ?? "image"}
+                        alt={msg.fileName ?? t("chat.image")}
                         className="max-w-full rounded-md max-h-64 object-contain"
                         data-testid={`msg-image-${msg.id}`}
                       />
@@ -141,7 +141,7 @@ export function ChatCardSection({
                       data-testid={`msg-file-${msg.id}`}
                     >
                       <FileText className="h-4 w-4 shrink-0" />
-                      <span className="truncate max-w-[180px]">{msg.fileName ?? "File"}</span>
+                      <span className="truncate max-w-[180px]">{msg.fileName ?? t("chat.file")}</span>
                       {msg.fileSize && (
                         <span
                           className={`text-xs shrink-0 ${isMine ? "text-primary-foreground/60" : "text-muted-foreground"}`}
@@ -171,11 +171,11 @@ export function ChatCardSection({
                         </span>
                         {isMine &&
                           (msg.readAt ? (
-                            <span title="Read">
+                            <span title={t("chat.read")}>
                               <CheckCheck className="h-3 w-3 text-sky-300" />
                             </span>
                           ) : (
-                            <span title="Delivered">
+                            <span title={t("chat.delivered")}>
                               <CheckCheck className="h-3 w-3 text-primary-foreground/50" />
                             </span>
                           ))}
@@ -205,7 +205,7 @@ export function ChatCardSection({
                 {pendingFile.previewUrl ? (
                   <img
                     src={pendingFile.previewUrl}
-                    alt="preview"
+                    alt={t("chat.preview")}
                     className="h-12 w-12 object-cover rounded-md shrink-0"
                   />
                 ) : (
@@ -218,7 +218,7 @@ export function ChatCardSection({
                   <p className="text-xs text-muted-foreground">{formatFileSize(pendingFile.file.size)}</p>
                 </div>
                 <Button
-                  aria-label="Remove"
+                  aria-label={t("chat.remove")}
                   size="icon"
                   variant="ghost"
                   onClick={removePendingFile}
@@ -234,7 +234,7 @@ export function ChatCardSection({
                 type="file"
                 className="hidden"
                 onChange={handleFileSelect}
-                aria-label="Attach file"
+                aria-label={t("chat.attachFile")}
                 data-testid="input-file-upload"
               />
               <Button
@@ -243,7 +243,7 @@ export function ChatCardSection({
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isSending}
                 data-testid="button-attach-file"
-                title="Attach file"
+                title={t("chat.attachFile")}
               >
                 <Paperclip className="h-4 w-4" />
               </Button>
@@ -252,12 +252,12 @@ export function ChatCardSection({
                 value={messageText}
                 onChange={handleTextChange}
                 onKeyDown={handleKeyDown}
-                placeholder={pendingFile ? "Add a caption..." : "Type a message..."}
+                placeholder={pendingFile ? t("chat.addCaption") : t("chat.typeMessage")}
                 disabled={isSending}
                 data-testid="input-chat-message"
               />
               <Button
-                aria-label="Send"
+                aria-label={t("chat.send")}
                 size="icon"
                 onClick={voidAsync(handleSend)}
                 disabled={(!messageText.trim() && !pendingFile) || isSending}
@@ -270,5 +270,16 @@ export function ChatCardSection({
         </>
       )}
     </Card>
+  );
+}
+
+function SelectConversationSection() {
+  const { t } = useModuleTranslation(chatCatalog);
+  return (
+    <div className="text-center text-muted-foreground">
+      <MessageCircle className="h-12 w-12 mx-auto mb-3 opacity-50" />
+      <p className="text-lg font-medium">{t("chat.selectConversation")}</p>
+      <p className="text-sm mt-1">{t("chat.chooseListClickStart")}</p>
+    </div>
   );
 }

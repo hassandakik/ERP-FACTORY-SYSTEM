@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils";
 import { PaymentReceiptHeaderActions } from "@/components/vouchers/PaymentReceiptHeaderActions";
 import type { usePaymentReceiptTabModel } from "./PaymentReceiptTabModel";
 import { type PaymentReceiptTabProps } from "./PaymentReceiptHero";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 export function PaymentReceiptActionBar({
   isEditMode,
@@ -23,6 +25,7 @@ export function PaymentReceiptActionBar({
   handlePrint: () => void;
   handleExportVoucher: ((detailed: boolean) => void) | undefined;
 }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   return (
     <VoucherActionBar
       isEditing={!!isEditMode}
@@ -34,12 +37,11 @@ export function PaymentReceiptActionBar({
       className="mt-0"
       summary={
         <div className="flex items-center gap-5">
+          <LinesSection m={m} />
           <div className="flex flex-col">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Lines</span>
-            <span className="text-sm font-semibold font-mono tabular-nums">{m.validEntryCount}</span>
-          </div>
-          <div className="flex flex-col">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Total</span>
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              {t("vouchers.total")}
+            </span>
             <span
               className={cn(
                 "text-xl font-bold font-mono tabular-nums leading-tight",
@@ -79,5 +81,17 @@ export function PaymentReceiptActionBar({
         />
       }
     />
+  );
+}
+
+function LinesSection({ m }: { m: ReturnType<typeof usePaymentReceiptTabModel> }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
+  return (
+    <div className="flex flex-col">
+      <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+        {t("vouchers.lines")}
+      </span>
+      <span className="text-sm font-semibold font-mono tabular-nums">{m.validEntryCount}</span>
+    </div>
   );
 }

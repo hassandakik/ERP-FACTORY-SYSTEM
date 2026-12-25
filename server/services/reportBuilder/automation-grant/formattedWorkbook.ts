@@ -1,10 +1,10 @@
 import JSZip from "jszip";
-import { createHash } from "node:crypto";
 import { WorksheetLayoutError, type WorksheetPlan } from "@shared/reportBuilder/worksheetLayout";
 import { CONTENT, NS, PKG, REL, XML_HEADER, element } from "./importXml";
 import { readStyleSource, type PrivateLayoutArtifact } from "./importedStyleSource";
 import { StyleRegistry } from "./styleRegistry";
 import { formatWorksheet } from "./formatWorksheet";
+import { sha256Hex } from "../../../lib/sha256";
 
 const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.";
 const MAX_EXPANDED_BYTES = 48 * 1024 * 1024;
@@ -100,5 +100,5 @@ export async function renderFormattedWorkbook(plan: WorksheetPlan, artifact?: Pr
   const bytes = await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
   if (bytes.length > MAX_OUTPUT_BYTES)
     throw new WorksheetLayoutError("FORMAT_LIMIT", "Formatted workbook exceeds file size budget");
-  return { bytes, sha256: createHash("sha256").update(bytes).digest("hex") };
+  return { bytes, sha256: sha256Hex(bytes) };
 }

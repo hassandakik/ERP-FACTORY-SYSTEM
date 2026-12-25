@@ -12,7 +12,7 @@ import { customers, locations, retailPosSales, retailStockOperations } from "@sh
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
-import { loadSaleResponse } from "../../services/retail/retail-sale/retailSaleService";
+import { loadSaleResponses } from "../../services/retail/retail-sale/retailSaleService";
 import { ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
 import { retailSalesHistoryHeaderContract } from "@shared/retailSalesHistoryHeaderFilters";
 import {
@@ -23,6 +23,8 @@ import {
 } from "./retailSalesHistoryHeaderQuery";
 
 import { loadCustomerReturns, searchSalesByItem } from "../../services/pos/loadCustomerReturns";
+
+const idsOf = (rows: { id: number }[]) => rows.map((row) => row.id);
 
 export function registerRetailCustomerHistoryRoutes(app: Express) {
   /** Purchase, receipt, return and exchange history for one customer. */
@@ -64,7 +66,7 @@ export function registerRetailCustomerHistoryRoutes(app: Express) {
         .orderBy(desc(retailPosSales.createdAt))
         .limit(limit);
       const saleIds = saleRows.map((row) => row.id);
-      const sales = (await Promise.all(saleIds.map((saleId) => loadSaleResponse(companyId, saleId)))).filter(Boolean);
+      const sales = await loadSaleResponses(companyId, saleIds);
 
       const returnsById = await loadCustomerReturns(saleIds, companyId);
 
@@ -168,8 +170,7 @@ export function registerRetailCustomerHistoryRoutes(app: Express) {
         .where(and(...conditions))
         .orderBy(desc(retailPosSales.createdAt))
         .limit(limit);
-      const results = (await Promise.all(rows.map((row) => loadSaleResponse(companyId, row.id)))).filter(Boolean);
-      res.json(results);
+      res.json(await loadSaleResponses(companyId, idsOf(rows)));
     } catch (error) {
       res.status(400).json({ message: getErrorMessage(error) });
     }
@@ -277,7 +278,7 @@ export function registerRetailCustomerHistoryRoutes(app: Express) {
         .orderBy(...historyHeaderOrder(headers, timeZone))
         .limit(pageSize)
         .offset((safePage - 1) * pageSize);
-      const items = (await Promise.all(rows.map((row) => loadSaleResponse(companyId, row.id)))).filter(Boolean);
+      const items = await loadSaleResponses(companyId, idsOf(rows));
       res.json({ items, total, page: safePage, pageSize, totalPages });
     } catch (error) {
       res.status(400).json({ message: getErrorMessage(error) });

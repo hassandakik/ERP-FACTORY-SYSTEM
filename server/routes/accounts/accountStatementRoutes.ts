@@ -19,6 +19,7 @@ import {
 } from "./registerAccountDeletedVoucherAndPdfRoutes";
 import { loadAccountStatementExportData } from "./loadAccountStatementExportData";
 import { sendAccountStatementExcel } from "./sendAccountStatementExcel";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerAccountStatementRoutes(app: Express) {
   registerAccountDeletedVoucherRoutes(app);
@@ -31,7 +32,7 @@ export function registerAccountStatementRoutes(app: Express) {
       const companyId = (req.path ?? "").toLowerCase().startsWith("/api/factory/agents/")
         ? req.session.factoryCompanyId || req.session.currentCompanyId
         : req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       if (isNaN(accountId)) return res.status(400).json({ message: "Invalid account ID" });
       if (endDateRaw !== undefined && typeof endDateRaw !== "string") {
         return res.status(400).json({ message: "endDate must be a single YYYY-MM-DD value" });

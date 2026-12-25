@@ -13,6 +13,7 @@ import {} from "@shared/schema";
 
 import { getCompanyId } from "./_helpers";
 import { resultRows } from "../../../lib/queryResult";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerDispatchBaleSearchRoutes(app: Express) {
   // ── GET /api/factory/bale-search ──────────────────────────────────────────
@@ -20,7 +21,7 @@ export function registerDispatchBaleSearchRoutes(app: Express) {
   app.get("/api/factory/bale-search", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const q = ((req.query.q as string) || "").trim();
       if (!q) return res.status(400).json({ message: "q parameter is required" });
 

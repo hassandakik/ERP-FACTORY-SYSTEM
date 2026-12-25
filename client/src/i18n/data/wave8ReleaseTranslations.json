@@ -671,7 +671,7 @@
   },
   {
     "en": "Proforma Column (Invoices)",
-    "ar": "عمود الفاتورة المبدئية (الفواتير)",
+    "ar": "عمود البروفرما (الفواتير)",
     "fr": "Colonne Proforma (factures)"
   },
   {
@@ -2121,7 +2121,7 @@
   },
   {
     "en": "The load's proforma or its customer was not found in this company.",
-    "ar": "لم يتم العثور على الفاتورة المبدئية للحمولة أو على عميلها في هذه الشركة.",
+    "ar": "لم يتم العثور على البروفرما للحمولة أو على عميلها في هذه الشركة.",
     "fr": "La facture proforma du chargement ou son client est introuvable dans cette société."
   },
   {
@@ -2141,7 +2141,7 @@
   },
   {
     "en": "Some bales of this load have an article that is not on the load's proforma, so they have no price. Add the article to the proforma before finalizing the load.",
-    "ar": "بعض بالات هذه الحمولة لها صنف غير موجود في الفاتورة المبدئية للحمولة، لذلك ليس لها سعر. أضف الصنف إلى الفاتورة المبدئية قبل إنهاء الحمولة.",
+    "ar": "بعض بالات هذه الحمولة لها صنف غير موجود في البروفرما للحمولة، لذلك ليس لها سعر. أضف الصنف إلى البروفرما قبل إنهاء الحمولة.",
     "fr": "Certaines balles de ce chargement ont un article absent de la facture proforma du chargement ; elles n’ont donc pas de prix. Ajoutez l’article à la proforma avant de finaliser le chargement."
   },
   {

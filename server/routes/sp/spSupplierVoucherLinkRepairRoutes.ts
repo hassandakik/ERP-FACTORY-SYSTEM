@@ -25,6 +25,7 @@ import {
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { spWriteFields } from "./request-schemas/spRequestSchemas";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const PLAN_HASH = /^[0-9a-f]{64}$/;
 const PLAN_ROUTE = "/api/sp/admin/supplier-voucher-links/plan";
@@ -38,7 +39,7 @@ export function registerSpSupplierVoucherLinkRepairRoutes(app: Express) {
   app.get(PLAN_ROUTE, requireAuth, requireRole("Owner"), async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       res.json(await planSpSupplierVoucherLinkRepair(companyId));
     } catch (error: unknown) {
       logger.error("Error previewing the SP supplier voucher link repair:", { error });
@@ -54,7 +55,7 @@ export function registerSpSupplierVoucherLinkRepairRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (req.body?.confirm !== true) return res.status(400).json({ message: "Confirmation is required" });
         const planHash = req.body?.planHash;
         if (typeof planHash !== "string" || !PLAN_HASH.test(planHash)) {

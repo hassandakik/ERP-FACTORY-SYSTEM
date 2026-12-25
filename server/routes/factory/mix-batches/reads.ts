@@ -1,3 +1,4 @@
+import { contentDisposition } from "../../../lib/contentDisposition";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { HistoricalMixAuditReport } from "../../../services/factory/historical-mix-batch-reconciliation/historicalMixBatchEvidenceHelpers";
 import type { Phase4SourceProvenanceReport } from "../../../services/factory/mix-provenance-audit/mixProvenanceAuditHelpers";
@@ -36,12 +37,13 @@ import {
   phase6MixLifecycleCsv,
 } from "../../../services/factory/mix-lifecycle-audit/mixLifecycleAudit";
 import { getMixMonitorStatus } from "../../../services/factory/mix-integrity-monitor/mixIntegrityMonitor";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryMixBatchReadRoutes(app: Express) {
   app.get("/api/factory/mix-batches", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const reportAccess = await requireFactoryReportReadAccess(req, res, companyId, { wholeCompany: true });
       if (!reportAccess) return;
       const checkReportAccess = async () => {
@@ -93,7 +95,7 @@ export function registerFactoryMixBatchReadRoutes(app: Express) {
           res.set("X-ERP-Payload-Profile", "factory-mix-lifecycle-audit-read-only");
           if (req.query.format === "csv") {
             res.set("Content-Type", "text/csv; charset=utf-8");
-            res.set("Content-Disposition", 'attachment; filename="factory-mix-lifecycle-audit.csv"');
+            res.set("Content-Disposition", contentDisposition("factory-mix-lifecycle-audit.csv"));
             return res.send(phase6MixLifecycleCsv(report));
           }
           return res.json(report);
@@ -115,7 +117,7 @@ export function registerFactoryMixBatchReadRoutes(app: Express) {
           res.set("X-ERP-Payload-Profile", "factory-mix-downstream-audit-read-only");
           if (req.query.format === "csv") {
             res.set("Content-Type", "text/csv; charset=utf-8");
-            res.set("Content-Disposition", 'attachment; filename="factory-mix-downstream-audit.csv"');
+            res.set("Content-Disposition", contentDisposition("factory-mix-downstream-audit.csv"));
             return res.send(phase5MixDownstreamCsv(report));
           }
           return res.json(report);
@@ -223,7 +225,7 @@ export function registerFactoryMixBatchReadRoutes(app: Express) {
   app.get("/api/factory/mix-batches/cost-sources", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const reportAccess = await requireFactoryReportReadAccess(req, res, companyId, { wholeCompany: true });
       if (!reportAccess) return;
 
@@ -241,7 +243,7 @@ export function registerFactoryMixBatchReadRoutes(app: Express) {
   app.get("/api/factory/mix-batches/:id", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const reportAccess = await requireFactoryReportReadAccess(req, res, companyId, { wholeCompany: true });
       if (!reportAccess) return;
 
@@ -272,7 +274,7 @@ function respondWithMixAudit(res: Response, req: Request, report: HistoricalMixA
   if (req.query.format === "csv") {
     const level = req.query.level === "sources" ? "sources" : "batches";
     res.set("Content-Type", "text/csv; charset=utf-8");
-    res.set("Content-Disposition", 'attachment; filename="factory-mix-historical-' + level + '-audit.csv"');
+    res.set("Content-Disposition", contentDisposition(`factory-mix-historical-${level}-audit.csv`));
     return res.send(historicalMixAuditCsv(report, level));
   }
   if (req.query.includeSources === "false") {
@@ -291,7 +293,7 @@ function respondWithProvenance(res: Response, req: Request, report: Phase4Source
     const section =
       req.query.section === "ownership" || req.query.section === "adjustments" ? req.query.section : "stock";
     res.set("Content-Type", "text/csv; charset=utf-8");
-    res.set("Content-Disposition", `attachment; filename="factory-mix-${section}-audit.csv"`);
+    res.set("Content-Disposition", contentDisposition(`factory-mix-${section}-audit.csv`));
     return res.send(phase4MixProvenanceCsv(report, section));
   }
   return res.json(report);

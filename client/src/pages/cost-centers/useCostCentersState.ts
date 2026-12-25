@@ -10,6 +10,7 @@ import { useLocation } from "wouter";
 import type { CostCenter, CostCenterCatalog, CostCenterBalance, CostCenterActivity } from "@/api/costCentersApi";
 import { readCostCenterApi, writeCostCenterApi } from "@/api/costCentersApi";
 import { emptyForm, detailsFrom, errorMessage, sortCenters, type Form } from "./CostCentersHelpers";
+import { costCentersText as t } from "@/i18n/catalog/cost-centers";
 
 export function useCostCentersState() {
   const { selectedCompany } = useCompany();
@@ -79,20 +80,20 @@ export function useCostCentersState() {
     onSuccess: async () => {
       setDialogOpen(false);
       await invalidate();
-      toast({ title: editingId == null ? "Cost center created" : "Cost center updated" });
+      toast({ title: editingId == null ? t("cost-centers.costCenterCreated") : t("cost-centers.costCenterUpdated") });
     },
     onError: (e: unknown) =>
-      toast({ title: "Could not save cost center", description: errorMessage(e), variant: "destructive" }),
+      toast({ title: t("cost-centers.couldNotSaveCost"), description: errorMessage(e), variant: "destructive" }),
   });
   const archive = useMutation({
     mutationFn: (id: number) => writeCostCenterApi("POST", baseUrl + "/" + id + "/archive", {}),
     onSuccess: async () => {
       await invalidate();
       setSelectedId(null);
-      toast({ title: "Cost center archived", description: "Historical allocations are preserved." });
+      toast({ title: t("cost-centers.costCenterArchived"), description: t("cost-centers.historical") });
     },
     onError: (e: unknown) =>
-      toast({ title: "Could not archive cost center", description: errorMessage(e), variant: "destructive" }),
+      toast({ title: t("cost-centers.couldNotArchiveCost"), description: errorMessage(e), variant: "destructive" }),
   });
   function edit(center?: CostCenter) {
     setEditingId(center?.id || null);

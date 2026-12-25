@@ -19,6 +19,7 @@ import {
 } from "../../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 // parseMoneyInput reads a number or a numeric string; the handlers answer
 // their own 400s for a missing amount, date or cash account.
@@ -66,7 +67,7 @@ export function registerFactoryEmployeeCashRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseInt(req.params.id);
         if (isNaN(id)) return res.status(400).json({ message: "Invalid employee ID" });
@@ -164,7 +165,7 @@ export function registerFactoryEmployeeCashRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseInt(req.params.id);
         if (isNaN(id)) return res.status(400).json({ message: "Invalid employee ID" });

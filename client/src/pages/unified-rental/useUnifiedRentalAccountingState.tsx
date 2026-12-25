@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { LabelledInput, LabelledNumericInput } from "@/components/ui/labelled-input";
 import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 // Extracted from ./UnifiedRentalAccounting.tsx to keep that module under the source-size cap.
@@ -85,7 +86,7 @@ export function useUnifiedRentalAccountingState() {
       setRequestId(crypto.randomUUID());
       await client.invalidateQueries({ queryKey: ["/api/accounting/rentals/contracts"] });
     },
-    onError: (e: Error) => toast({ title: "Allocation refused", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Allocation refused" }),
   });
   const voidLink = useMutation({
     mutationFn: async (linkId: number) => {
@@ -98,7 +99,7 @@ export function useUnifiedRentalAccountingState() {
       toast({ title: "Expense link cancelled", description: "Original financial voucher preserved" });
       await client.invalidateQueries({ queryKey: ["/api/accounting/rentals/contracts"] });
     },
-    onError: (e: Error) => toast({ title: "Cannot cancel link", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Cannot cancel link" }),
   });
   const voucherLink = (n: number) =>
     mod === "FACTORY"

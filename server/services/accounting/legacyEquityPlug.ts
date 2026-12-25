@@ -26,7 +26,6 @@
  *   writes one audit row with the value before and after and the live
  *   difference, in the same transaction.
  */
-import { createHash } from "node:crypto";
 
 import { sql } from "drizzle-orm";
 
@@ -34,6 +33,7 @@ import { db, type DatabaseOrTransaction, type DbTransaction } from "../../db";
 import { toMoney } from "../../lib/money";
 import { writeAuditEvent } from "../audit";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
+import { sha256Hex } from "../../lib/sha256";
 
 export const legacyEquityPlugKey = (companyId: number) => `equity_adjustment_${companyId}`;
 
@@ -92,7 +92,7 @@ async function derivePlan(
     storedValue: parsedValue(stored?.value ?? null),
     blockers: stored ? [] : (["NOTHING_TO_CLEAR"] as "NOTHING_TO_CLEAR"[]),
   };
-  return { ...body, planHash: createHash("sha256").update(JSON.stringify(body)).digest("hex") };
+  return { ...body, planHash: sha256Hex(JSON.stringify(body)) };
 }
 
 /** Read-only plan for the company. */

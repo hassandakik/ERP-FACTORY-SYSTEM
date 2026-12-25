@@ -17,6 +17,7 @@ import { validateRequest } from "../../../lib/validateRequest";
 import * as schemas from "./shippingContainerRouteSchemas";
 import { registerShippingContainerRowStatusRoutes } from "./rowStatusRoutes";
 import { registerShippingContainerRowCrudRoutes } from "./registerShippingContainerRowCrudRoutes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerShippingContainerRowRoutes(app: Express) {
   // ── GET available-invoices for dropdown ──────────────────────────────────────
@@ -27,7 +28,7 @@ export function registerShippingContainerRowRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const rows = await db
           .select({
@@ -77,7 +78,7 @@ export function registerShippingContainerRowRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const orders = await db
           .select({ id: customerOrders.id, orderDate: customerOrders.orderDate })

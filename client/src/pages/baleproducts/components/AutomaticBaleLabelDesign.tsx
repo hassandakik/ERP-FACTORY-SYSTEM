@@ -1,4 +1,6 @@
 import type { DesignColorOption } from "@/hooks/useLabelDesignColors";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { baleproductsCatalog } from "@/i18n/catalog/baleproducts";
 
 const defaultNames: Record<string, string> = {
   white: "Cream",
@@ -16,11 +18,12 @@ export function AutomaticBaleLabelDesign({
   colors: DesignColorOption[];
   testId?: string;
 }) {
+  const { t, tNode } = useModuleTranslation(baleproductsCatalog);
   const design = colors.find((option) => option.value === slug);
   return (
     <span
       className="inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-xs"
-      title="A4 banner set automatically from the article code"
+      title={t("baleproducts.a4BannerSet")}
       data-testid={testId}
     >
       <span
@@ -28,7 +31,7 @@ export function AutomaticBaleLabelDesign({
         className="h-3 w-3 rounded-full border border-foreground/30"
         style={{ backgroundColor: design?.color }}
       />
-      {design?.label ?? defaultNames[slug] ?? slug} · Auto
+      {tNode("baleproducts.auto", { label: design?.label ?? defaultNames[slug] ?? slug })}
     </span>
   );
 }

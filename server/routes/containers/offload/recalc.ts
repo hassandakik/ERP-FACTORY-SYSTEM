@@ -40,6 +40,7 @@ import {
   reverseOffloadRefusal,
   reverseUnitCost,
 } from "./reverseOffloadInputs";
+import { offloadMovement } from "../../../services/containers/offload-lifecycle/offloadMovement";
 import {
   offloadChangedError,
   reverseUnrecordedOffloadTx,
@@ -141,10 +142,8 @@ export function registerContainerOffloadRecalcRoutes(app: Express) {
                   {
                     companyId: container.companyId,
                     stockItemId: offloadItem.stockItemId,
-                    kind: "adjustment",
-                    quantity: quantity.abs().toString(),
+                    ...offloadMovement("taken back", quantity, offloadRecord.locationId),
                     unitCost: reverseUnitCost(totalValue, quantity),
-                    fromLocationId: offloadRecord.locationId,
                     occurredAt,
                     source: {
                       sourceType: "container-reverse-offload",
@@ -183,10 +182,8 @@ export function registerContainerOffloadRecalcRoutes(app: Express) {
                   {
                     companyId: container.companyId,
                     stockItemId,
-                    kind: "adjustment",
-                    quantity: data.totalQuantity.abs().toString(),
+                    ...offloadMovement("taken back", data.totalQuantity, offloadRecord.locationId),
                     unitCost: reverseUnitCost(estimatedValue, data.totalQuantity),
-                    fromLocationId: offloadRecord.locationId,
                     occurredAt,
                     source: {
                       sourceType: "container-reverse-offload-legacy",

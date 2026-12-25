@@ -1,3 +1,4 @@
+import { sendWorkbook } from "../../../excelHelper";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWorkbookStyle";
 import { toArrayBuffer } from "../../../lib/bufferCompatibility";
@@ -12,7 +13,7 @@ import { parseId } from "../../../lib/parseId";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getExportPriceVisibility } from "../../../helpers/exportVisibility";
-import { buildSafeFilename, contentDisposition } from "../../../lib/contentDisposition";
+import { buildSafeFilename } from "../../../lib/contentDisposition";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { factoryBaleProducts, customerProformas, customerProformaLines, customers, companies } from "@shared/schema";
@@ -22,13 +23,14 @@ import fs from "fs";
 import { toMoney } from "../../../lib/money";
 import { registerProformaPdfExportRoute } from "./registerProformaPdfExportRoute";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryCustomerProformaExportRoutes(app: Express) {
   app.get("/api/factory/customer-proformas/:id/export/excel", requireAuth, async (req: Request, res: Response) => {
     try {
       const resolveCompanyId = () => resolveActiveCompanyId(req);
       const companyId = resolveCompanyId();
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const id = parseId(req.params.id);
 
       if (id === null) return res.status(400).json({ message: "Invalid id" });
@@ -206,11 +208,7 @@ export function registerFactoryCustomerProformaExportRoutes(app: Express) {
         expectedSheetNames: ["Proforma Invoice"],
         sheets: [{ name: "Proforma Invoice", purpose: "report" }],
       });
-      const xlsBuffer = Buffer.from(await workbook.xlsx.writeBuffer());
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.setHeader("Content-Disposition", contentDisposition(buildSafeFilename(["proforma", proforma.name], "xlsx")));
-      res.setHeader("Content-Length", xlsBuffer.byteLength);
-      res.end(xlsBuffer);
+      await sendWorkbook(res, workbook, buildSafeFilename(["proforma", proforma.name], "xlsx"));
     } catch (error: unknown) {
       logger.error("Error exporting proforma to Excel:", { error: error });
       if (!res.headersSent) sendHttpError(res, error);

@@ -1,5 +1,5 @@
 // Extracted from ./FactoryPendingInvoices.tsx
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useAppMode } from "@/contexts/AppModeContext";
@@ -108,10 +108,7 @@ export function useFactoryPendingInvoicesState() {
       toast({ title: "Deleted", description: "Invoice deleted successfully." });
       void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
     },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Delete failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   const pendingOrders = pendingList?.rows ?? [];

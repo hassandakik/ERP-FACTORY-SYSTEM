@@ -5,6 +5,7 @@ import { logger } from "../../../../lib/logger";
 import { computeRecalcFingerprint } from "../../../../services/factory/raw-stock-recalc";
 import { ExpiredRepairTokenError } from "../../../../services/factory/repairToken";
 import { RecalcTokenPayload } from "./_helpers";
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 
 export function logApplyFailure(err: unknown, res: Response) {
   logger.error("[raw-stock recalc apply] error:", { error: err });
@@ -39,6 +40,6 @@ export function respondToTokenError(err: unknown, res: Response) {
 }
 
 export function getFactoryCompanyId(req: Request) {
-  const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+  const companyId = resolveActiveCompanyId(req);
   return companyId;
 }

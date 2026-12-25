@@ -15,22 +15,22 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import type { AccountsLegacyModel } from "./useAccountsLegacyModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 export function AccountsConfirmDialogs({ model }: { model: AccountsLegacyModel }) {
+  const { t, tNode } = useModuleTranslation(accountsCatalog);
   const { alterSelectedAccount, selectedVoucherIds } = model;
   return (
     <>
       <AlertDialog open={model.showDeleteAccountConfirm} onOpenChange={model.setShowDeleteAccountConfirm}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete "{alterSelectedAccount?.name}"?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will permanently delete this ledger account. This cannot be undone. Accounts with existing
-              transactions or child accounts cannot be deleted.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{tNode("accounts.delete", { name: alterSelectedAccount?.name })}</AlertDialogTitle>
+            <AlertDialogDescription>{t("accounts.permanentlyDeleteLedger")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("accounts.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={() => {
@@ -40,7 +40,7 @@ export function AccountsConfirmDialogs({ model }: { model: AccountsLegacyModel }
                 model.setShowDeleteAccountConfirm(false);
               }}
             >
-              Delete
+              {t("accounts.deleteLabel")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -49,20 +49,17 @@ export function AccountsConfirmDialogs({ model }: { model: AccountsLegacyModel }
       <AlertDialog open={model.showBulkDeleteConfirm} onOpenChange={model.setShowBulkDeleteConfirm}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete {selectedVoucherIds.size} voucher(s)?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will permanently delete the selected vouchers and reverse any associated inventory or balance
-              changes. This cannot be undone.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{tNode("accounts.deleteVoucherS", { size: selectedVoucherIds.size })}</AlertDialogTitle>
+            <AlertDialogDescription>{t("accounts.permanentlyDelete")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel data-testid="button-cancel-bulk-delete">Cancel</AlertDialogCancel>
+            <AlertDialogCancel data-testid="button-cancel-bulk-delete">{t("accounts.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               data-testid="button-confirm-bulk-delete"
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={() => model.bulkDeleteMutation.mutate(Array.from(selectedVoucherIds))}
             >
-              Delete
+              {t("accounts.deleteLabel")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -1,4 +1,5 @@
 // Extracted from ./AdvancesTab.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMemo } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,8 @@ import { useAdvancesTabData } from "./useAdvancesTabData";
 import { emptyWorkerDeduction } from "./AddWorkerDeductionDialog";
 
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog, payrollText as t } from "@/i18n/catalog/payroll";
 export interface AdvancesTabProps {
   cashAccounts?: AccountOption[];
 }
@@ -69,16 +72,14 @@ export function useAdvancesTabState({ cashAccounts = [] }: AdvancesTabProps) {
       return await modeApiRequest("POST", `/api/salary-advances/${selectedAdvance.id}/deduction`, data);
     },
     onSuccess: () => {
-      toast({ title: "Saved", description: "Deduction recorded successfully" });
+      toast({ title: t("payroll.saved"), description: t("payroll.deductionRecorded") });
       void queryClient.invalidateQueries({ queryKey: ["/api/salary-advances", selectedCompany?.id] });
       void queryClient.invalidateQueries({ queryKey: ["/api/salary-advance-deductions", selectedCompany?.id] });
       setDeductionDialogOpen(false);
       deductionForm.reset();
       setSelectedAdvance(null);
     },
-    onError: (error: Error) => {
-      toast({ title: "Save failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("payroll.saveFailed") }),
   });
 
   const workerDeductionsWorkerBase = appMode === "factory" ? API.factory.workers.path : "/api/payroll/workers";
@@ -93,15 +94,13 @@ export function useAdvancesTabState({ cashAccounts = [] }: AdvancesTabProps) {
       });
     },
     onSuccess: () => {
-      toast({ title: "Deduction added", description: "Worker deduction recorded successfully." });
+      toast({ title: t("payroll.deductionAdded"), description: t("payroll.workerDeductionRecorded") });
       void queryClient.invalidateQueries({ queryKey: [workerDeductionsBase, selectedCompany?.id] });
       void queryClient.invalidateQueries({ queryKey: ["/api/payroll/employees-with-balances", selectedCompany?.id] });
       setAddWorkerDeductionDialogOpen(false);
       addWorkerDeductionForm.reset(emptyWorkerDeduction());
     },
-    onError: (error: Error) => {
-      toast({ title: "Save failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("payroll.saveFailed") }),
   });
 
   const deleteWorkerDeductionMutation = useMutation({
@@ -114,13 +113,11 @@ export function useAdvancesTabState({ cashAccounts = [] }: AdvancesTabProps) {
       );
     },
     onSuccess: () => {
-      toast({ title: "Deleted", description: "Worker deduction deleted." });
+      toast({ title: t("payroll.deleted"), description: t("payroll.workerDeduction") });
       void queryClient.invalidateQueries({ queryKey: [workerDeductionsBase, selectedCompany?.id] });
       void queryClient.invalidateQueries({ queryKey: ["/api/payroll/employees-with-balances", selectedCompany?.id] });
     },
-    onError: (error: Error) => {
-      toast({ title: "Delete failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("payroll.deleteFailed") }),
   });
 
   const stats = useMemo(() => calculateAdvanceStats(salaryAdvances), [salaryAdvances]);
@@ -197,12 +194,10 @@ function useDeleteAdvanceMutation(
       return await modeApiRequest("DELETE", `/api/salary-advances/${advanceId}`, undefined);
     },
     onSuccess: () => {
-      toast({ title: "Deleted", description: "Salary advance deleted" });
+      toast({ title: t("payroll.deleted"), description: t("payroll.salaryAdvanceDeleted") });
       void queryClient.invalidateQueries({ queryKey: ["/api/salary-advances", selectedCompany?.id] });
     },
-    onError: (error: Error) => {
-      toast({ title: "Delete failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("payroll.deleteFailed") }),
   });
 }
 
@@ -224,14 +219,15 @@ export function AdvancesTabSection({
   | "workerFilter"
   | "workerStaff"
 >) {
+  const { t } = useModuleTranslation(payrollCatalog);
   return (
     <div className="flex items-center gap-2 flex-wrap">
       <Select value={workerFilter} onValueChange={setWorkerFilter}>
-        <SelectTrigger className="w-44" aria-label="Worker" data-testid="select-worker-filter">
-          <SelectValue placeholder="All Workers" />
+        <SelectTrigger className="w-44" aria-label={t("payroll.worker")} data-testid="select-worker-filter">
+          <SelectValue placeholder={t("payroll.allWorkers")} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">All Workers</SelectItem>
+          <SelectItem value="all">{t("payroll.allWorkers")}</SelectItem>
           {workerStaff.map((w) => (
             <SelectItem key={w.id} value={String(w.id)}>
               {w.firstName} {w.lastName}
@@ -241,13 +237,13 @@ export function AdvancesTabSection({
       </Select>
 
       <Select value={statusFilter} onValueChange={setStatusFilter}>
-        <SelectTrigger className="w-40" aria-label="Status" data-testid="select-status-filter">
-          <SelectValue placeholder="All Status" />
+        <SelectTrigger className="w-40" aria-label={t("payroll.status")} data-testid="select-status-filter">
+          <SelectValue placeholder={t("payroll.allStatus")} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">All Status</SelectItem>
-          <SelectItem value="outstanding">Outstanding</SelectItem>
-          <SelectItem value="paid">Fully Paid</SelectItem>
+          <SelectItem value="all">{t("payroll.allStatus")}</SelectItem>
+          <SelectItem value="outstanding">{t("payroll.outstanding")}</SelectItem>
+          <SelectItem value="paid">{t("payroll.fullyPaid")}</SelectItem>
         </SelectContent>
       </Select>
 
@@ -255,7 +251,7 @@ export function AdvancesTabSection({
         <div className="ms-auto flex gap-2">
           <Button onClick={() => setAdvanceDialogOpen(true)} data-testid="button-create-advance">
             <Plus className="me-2 h-4 w-4" />
-            Add Advance
+            {t("payroll.addAdvance")}
           </Button>
         </div>
       )}

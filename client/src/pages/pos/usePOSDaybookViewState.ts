@@ -1,4 +1,5 @@
 // Extracted from ./POSDaybook.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -227,13 +228,7 @@ export function usePOSDaybookViewState() {
         }),
       });
     },
-    onError: (error: Error) => {
-      toast({
-        title: t("pos.usePOSDaybookViewState.whatsappSendFailed"),
-        description: error.message,
-        variant: "destructive",
-      });
-    },
+    onError: saveErrorToast(toast, { title: t("pos.usePOSDaybookViewState.whatsappSendFailed") }),
   });
   return {
     canEditDaybook,

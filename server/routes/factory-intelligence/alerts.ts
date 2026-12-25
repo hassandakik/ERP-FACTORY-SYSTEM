@@ -24,6 +24,7 @@ import { plusMoney, toMoney } from "../../lib/money";
 import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // client/src/pages/factory/FactoryAlerts.tsx posts with no body. An optional
 // body companyId is still accepted (the global company-scope stage refuses one
@@ -40,11 +41,23 @@ const markAlertReadInput = {
 } satisfies RequestSchemas;
 const generateAlertsInput = { query: emptyQuery, body: alertWriteBody } satisfies RequestSchemas;
 
+/** Tells whether the company already has an unread alert of that kind for the record. */
+async function unreadAlertLookup(db: AppDb, companyId: number) {
+  const existingAlerts = await db
+    .select()
+    .from(factoryAlerts)
+    .where(and(eq(factoryAlerts.companyId, companyId), eq(factoryAlerts.isRead, false)));
+
+  return (type: string, entityType: string, entityId: number) => {
+    return existingAlerts.some((a) => a.type === type && a.entityType === entityType && a.entityId === entityId);
+  };
+}
+
 export function registerFactoryAlertRoutes(app: Express, requireAuth: AuthMiddleware, db: AppDb) {
   app.get("/api/factory/alerts", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const results = await db
         .select()
@@ -67,7 +80,7 @@ export function registerFactoryAlertRoutes(app: Express, requireAuth: AuthMiddle
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseInt(req.params.id);
         const [updated] = await db
@@ -92,19 +105,12 @@ export function registerFactoryAlertRoutes(app: Express, requireAuth: AuthMiddle
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         let newAlertCount = 0;
         const today = getClientDate(req);
 
-        const existingAlerts = await db
-          .select()
-          .from(factoryAlerts)
-          .where(and(eq(factoryAlerts.companyId, companyId), eq(factoryAlerts.isRead, false)));
-
-        const alertExists = (type: string, entityType: string, entityId: number) => {
-          return existingAlerts.some((a) => a.type === type && a.entityType === entityType && a.entityId === entityId);
-        };
+        const alertExists = await unreadAlertLookup(db, companyId);
 
         const requiredDocTypes = await db
           .select()

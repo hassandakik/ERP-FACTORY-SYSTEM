@@ -1,6 +1,6 @@
 // Extracted from ./creditSalesImportRoutes.ts to keep that module under the source-size cap.
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { and, eq } from "drizzle-orm";
 import { db } from "../../db";
@@ -14,6 +14,7 @@ import { readExcel, sheetToJson } from "../../excelHelper";
 import { parseMoneyInput, sumMoney, toMoney } from "../../lib/money";
 import type Decimal from "decimal.js";
 import { inventory } from "@shared/schema";
+import { noteRemainingStockWarning } from "../../services/inventory/remainingStockWarning";
 
 export const canonicalStockMovementAdapter = createDatabaseStockMovementAdapter();
 
@@ -23,6 +24,38 @@ export function importLineAmounts(quantity: unknown, rate: unknown) {
   const r = parseMoneyInput(String(rate ?? ""));
   if (!q || !r || !q.gt(0) || !r.gt(0)) return null;
   return { quantity: q, rate: r };
+}
+
+/** Puts the stock left after the sale on the row, with a warning when it reaches zero or goes negative. */
+function describeStockAfterSale({
+  inventoryItem,
+  validatedItem,
+  item,
+  stockItem,
+  warnings,
+}: {
+  inventoryItem: (typeof inventory.$inferSelect)[];
+  validatedItem: Record<string, unknown>;
+  item: { quantity: string | number };
+  stockItem: { uom: string; name: string };
+  warnings: string[];
+}) {
+  if (inventoryItem.length > 0) {
+    validatedItem.costPrice = toMoney(inventoryItem[0].averageRate).toNumber();
+    const currentQty = toMoney(inventoryItem[0].quantity);
+    const saleQty = toMoney(item.quantity);
+    const remainingQty = currentQty.minus(saleQty);
+
+    validatedItem.currentStock = currentQty.toNumber();
+    validatedItem.remainingStock = remainingQty.toNumber();
+
+    noteRemainingStockWarning({ row: validatedItem, warnings }, stockItem, currentQty, saleQty);
+  } else {
+    validatedItem.currentStock = 0;
+    validatedItem.remainingStock = toMoney(item.quantity).neg().toNumber();
+    validatedItem.warning = `No stock at this location, will go negative`;
+    warnings.push(`${stockItem.name}: No stock at this location (Selling: ${item.quantity} ${stockItem.uom})`);
+  }
 }
 
 export function registerCreditSalesImportPreviewRoutes(app: Express) {
@@ -61,10 +94,11 @@ export function registerCreditSalesImportPreviewRoutes(app: Express) {
           const row = rows[i];
           const rowNum = i + 2;
           const barcode = row.Barcode || row.barcode || row.Code || row.code;
-          const resolveAmounts = () => importLineAmounts(
-            row.Quantity || row.quantity || row.Qty || row.qty || "0",
-            row.Rate || row.rate || row.Price || row.price || "0"
-          );
+          const resolveAmounts = () =>
+            importLineAmounts(
+              row.Quantity || row.quantity || row.Qty || row.qty || "0",
+              row.Rate || row.rate || row.Price || row.price || "0"
+            );
           const amounts = resolveAmounts();
 
           if (!barcode) {
@@ -94,7 +128,7 @@ export function registerCreditSalesImportPreviewRoutes(app: Express) {
         });
       } catch (error: unknown) {
         logger.error("Credit Sales Import parse error:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
       }
     }
   );
@@ -144,33 +178,7 @@ export function registerCreditSalesImportPreviewRoutes(app: Express) {
               .where(and(eq(inventory.stockItemId, stockItem.id), eq(inventory.locationId, locationId)))
               .limit(1);
 
-            if (inventoryItem.length > 0) {
-              validatedItem.costPrice = toMoney(inventoryItem[0].averageRate).toNumber();
-              const currentQty = toMoney(inventoryItem[0].quantity);
-              const saleQty = toMoney(item.quantity);
-              const remainingQty = currentQty.minus(saleQty);
-
-              validatedItem.currentStock = currentQty.toNumber();
-              validatedItem.remainingStock = remainingQty.toNumber();
-
-              const warnAboutRemainingStock = () => {
-                if (remainingQty.lt(0)) {
-                  validatedItem.warning = `Stock will go negative (${remainingQty.toFixed(2)} ${stockItem.uom})`;
-                  warnings.push(`${stockItem.name}: Stock will go negative (Current: ${currentQty.toFixed(2)}, Selling: ${saleQty.toFixed(2)}, Remaining: ${remainingQty.toFixed(2)} ${stockItem.uom})`);
-                } else if (remainingQty.isZero()) {
-                  validatedItem.warning = `Stock will reach zero`;
-                  warnings.push(`${stockItem.name}: Stock will reach zero (Current: ${currentQty.toFixed(2)}, Selling: ${saleQty.toFixed(2)} ${stockItem.uom})`);
-                }
-              };
-              warnAboutRemainingStock();
-            } else {
-              validatedItem.currentStock = 0;
-              validatedItem.remainingStock = toMoney(item.quantity).neg().toNumber();
-              validatedItem.warning = `No stock at this location, will go negative`;
-              warnings.push(
-                `${stockItem.name}: No stock at this location (Selling: ${item.quantity} ${stockItem.uom})`
-              );
-            }
+            describeStockAfterSale({ inventoryItem, validatedItem, item, stockItem, warnings });
           }
 
           validatedItems.push(validatedItem);
@@ -183,7 +191,7 @@ export function registerCreditSalesImportPreviewRoutes(app: Express) {
         });
       } catch (error: unknown) {
         logger.error("Credit Sales Import validation error:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
       }
     }
   );

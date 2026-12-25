@@ -17,6 +17,7 @@ import { lookupBaleByReference } from "./lookupBaleByReference";
 import { loadPurgedBaleInfo } from "./purgedBaleRecordRecovery";
 import { hasLegacyMissingBale } from "./legacyMissingBaleRecovery";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // Both actions take only the reference number from the path; clients send {}.
 const referenceActionInput = {
@@ -92,7 +93,7 @@ export function registerBaleReferenceLookupRoutes(app: Express) {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const referenceNumber = decodeURIComponent(req.params.referenceNumber).trim().toUpperCase();
@@ -141,7 +142,7 @@ export function registerBaleReferenceLookupRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const referenceNumber = decodeURIComponent(req.params.referenceNumber).trim().toUpperCase();
         const labelMatches = await db

@@ -10,6 +10,7 @@ import { propertyMonthlyLedger, propertyContracts, propertyPayments } from "../.
 import { eq, and, sql } from "drizzle-orm";
 import { parseNum } from "./_helpers";
 import { HADI_UNLINK_CONTRACT_IDS } from "../../services/rental/hadiRentalUnlinkPolicy";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // The handler's parseInt check stays, so the contract id is kept as a string.
 // client/src/pages/properties/property-rental/components/useLedgerViewState.tsx posts {}.
@@ -17,6 +18,58 @@ const reallocatePaymentsInput = {
   params: z.strictObject({ contractId: stringParam }),
   body: emptyBody,
 } satisfies RequestSchemas;
+
+/** Fills the oldest unpaid months first and returns the month each payment starts in; ledgerMap holds what each month received. */
+function allocatePaymentsToMonths(
+  payments: (typeof propertyPayments.$inferSelect)[],
+  ledgerMap: Map<string, { id: number; expected: number; paid: number }>
+) {
+  const paymentUpdates: Array<{ id: number; forYear: number; forMonth: number; ledgerRowId: number | null }> = [];
+
+  for (const payment of payments) {
+    let remaining = parseNum(payment.amount);
+    let firstAlloc = true;
+
+    allocateRemainingPayment();
+
+    function allocateRemainingPayment() {
+      while (remaining > 0.005) {
+        let target: {
+          key: string;
+          year: number;
+          month: number;
+          id: number;
+          expected: number;
+          paid: number;
+        } | null = null;
+        for (const [key, row] of ledgerMap) {
+          const [y, m] = key.split("-").map(Number);
+          if (row.expected - row.paid > 0.005) {
+            target = { key, year: y, month: m, ...row };
+            break;
+          }
+        }
+        if (!target) break;
+
+        const chunk = Math.min(remaining, target.expected - target.paid);
+        target.paid += chunk;
+        remaining = Math.round((remaining - chunk) * 100) / 100;
+        ledgerMap.set(target.key, target);
+
+        if (firstAlloc) {
+          paymentUpdates.push({
+            id: payment.id,
+            forYear: target.year,
+            forMonth: target.month,
+            ledgerRowId: target.id,
+          });
+          firstAlloc = false;
+        }
+      }
+    }
+  }
+  return paymentUpdates;
+}
 
 export function registerPaymentReallocationRoutes(app: Express) {
   // ── POST /api/properties/repair/reallocate-payments/:contractId ────────────
@@ -34,7 +87,7 @@ export function registerPaymentReallocationRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId: number | undefined = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const contractId = parseInt(req.params.contractId, 10);
         if (isNaN(contractId)) return res.status(400).json({ message: "Invalid contractId" });
 
@@ -134,50 +187,7 @@ export function registerPaymentReallocationRoutes(app: Express) {
           });
         }
 
-        const paymentUpdates: Array<{ id: number; forYear: number; forMonth: number; ledgerRowId: number | null }> = [];
-
-        for (const payment of payments) {
-          let remaining = parseNum(payment.amount);
-          let firstAlloc = true;
-
-          allocateRemainingPayment();
-
-          function allocateRemainingPayment() {
-            while (remaining > 0.005) {
-              let target: {
-                key: string;
-                year: number;
-                month: number;
-                id: number;
-                expected: number;
-                paid: number;
-              } | null = null;
-              for (const [key, row] of ledgerMap) {
-                const [y, m] = key.split("-").map(Number);
-                if (row.expected - row.paid > 0.005) {
-                  target = { key, year: y, month: m, ...row };
-                  break;
-                }
-              }
-              if (!target) break;
-
-              const chunk = Math.min(remaining, target.expected - target.paid);
-              target.paid += chunk;
-              remaining = Math.round((remaining - chunk) * 100) / 100;
-              ledgerMap.set(target.key, target);
-
-              if (firstAlloc) {
-                paymentUpdates.push({
-                  id: payment.id,
-                  forYear: target.year,
-                  forMonth: target.month,
-                  ledgerRowId: target.id,
-                });
-                firstAlloc = false;
-              }
-            }
-          }
-        }
+        const paymentUpdates = allocatePaymentsToMonths(payments, ledgerMap);
 
         let fixed = 0;
         await db.transaction(async (tx) => {

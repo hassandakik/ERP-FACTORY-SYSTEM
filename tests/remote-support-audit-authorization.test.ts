@@ -2,8 +2,13 @@ import express, { type NextFunction, type Request, type Response } from "express
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../server/auth", () => ({
-  requireAuth: (_req: Request, _res: Response, next: NextFunction) => next(),
+vi.mock("../server/auth", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../server/auth")>()),
+  // The real guard loads the user from the session; the role guards behind it read req.user.
+  requireAuth: (req: Request, _res: Response, next: NextFunction) => {
+    req.user = { id: req.session.userId, role: req.session.currentRole } as NonNullable<Request["user"]>;
+    next();
+  },
   requireLogin: (_req: Request, _res: Response, next: NextFunction) => next(),
 }));
 

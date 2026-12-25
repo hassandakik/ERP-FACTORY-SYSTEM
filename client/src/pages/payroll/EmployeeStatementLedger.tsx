@@ -7,6 +7,8 @@ import { cn } from "@/lib/utils";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { employeeStatementColumns } from "./employeeStatementColumns";
 import type { EmployeeTransaction } from "./payrollTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 type Format = (value: number) => string;
 
@@ -56,6 +58,7 @@ function AmountOrDash({ show, value, formatAmount }: { show: boolean; value: num
 }
 
 function DesktopLines({ shown, totals, formatAmount, formatDisplayDate, describe }: LinesProps) {
+  const { t } = useModuleTranslation(payrollCatalog);
   const { openingBalance, totalDebit, totalCredit, currentBalance } = totals;
   const amountColumn = (id: string, header: string, debit: boolean) => ({
     id,
@@ -87,7 +90,7 @@ function DesktopLines({ shown, totals, formatAmount, formatDisplayDate, describe
         headerRows={
           <TableRow className="bg-muted/20 font-medium">
             <TableCell className="text-sm text-muted-foreground" colSpan={2}>
-              Opening Balance
+              {t("payroll.openingBalance")}
             </TableCell>
             <TableCell className="text-end font-mono text-sm">
               <AmountOrDash show={openingBalance < 0} value={Math.abs(openingBalance)} formatAmount={formatAmount} />
@@ -101,18 +104,18 @@ function DesktopLines({ shown, totals, formatAmount, formatDisplayDate, describe
           <>
             <TableRow className="border-t-2 font-semibold bg-muted/40">
               <TableCell colSpan={2} className="text-sm">
-                Total
+                {t("payroll.totalLabel")}
               </TableCell>
               <TableCell className="text-end font-mono text-sm">{formatAmount(totalDebit)}</TableCell>
               <TableCell className="text-end font-mono text-sm">{formatAmount(totalCredit)}</TableCell>
             </TableRow>
             <TableRow className="font-semibold bg-muted/20">
               <TableCell colSpan={3} className="text-sm text-muted-foreground">
-                Current Balance
+                {t("payroll.currentBalance")}
               </TableCell>
               <TableCell className={`text-end font-mono text-sm ${currentBalance >= 0 ? "" : "text-destructive"}`}>
                 {formatAmount(Math.abs(currentBalance))}
-                {currentBalance < 0 ? " (Dr)" : ""}
+                {currentBalance < 0 ? ` ${t("payroll.dr")}` : ""}
               </TableCell>
             </TableRow>
           </>
@@ -123,29 +126,30 @@ function DesktopLines({ shown, totals, formatAmount, formatDisplayDate, describe
 }
 
 function PhoneTotals({ totals, formatAmount }: Pick<LinesProps, "totals" | "formatAmount">) {
+  const { t } = useModuleTranslation(payrollCatalog);
   const { openingBalance, totalDebit, totalCredit, currentBalance } = totals;
   return (
     <div className="px-3 pt-2 pb-3 space-y-1 border-t-2">
       <div className="flex justify-between text-sm">
-        <span className="text-muted-foreground">Opening Balance</span>
+        <span className="text-muted-foreground">{t("payroll.openingBalance")}</span>
         <span className="font-mono font-semibold">
           {formatAmount(Math.abs(openingBalance))}
-          {openingBalance < 0 ? " (Dr)" : ""}
+          {openingBalance < 0 ? ` ${t("payroll.dr")}` : ""}
         </span>
       </div>
       <div className="flex justify-between text-sm">
-        <span className="text-muted-foreground">Total Debit</span>
+        <span className="text-muted-foreground">{t("payroll.totalDebit")}</span>
         <span className="font-mono font-semibold">{formatAmount(totalDebit)}</span>
       </div>
       <div className="flex justify-between text-sm">
-        <span className="text-muted-foreground">Total Credit</span>
+        <span className="text-muted-foreground">{t("payroll.totalCredit")}</span>
         <span className="font-mono font-semibold">{formatAmount(totalCredit)}</span>
       </div>
       <div className="flex justify-between text-sm font-semibold">
-        <span>Current Balance</span>
+        <span>{t("payroll.currentBalance")}</span>
         <span className={`font-mono ${currentBalance >= 0 ? "" : "text-destructive"}`}>
           {formatAmount(Math.abs(currentBalance))}
-          {currentBalance < 0 ? " (Dr)" : ""}
+          {currentBalance < 0 ? ` ${t("payroll.dr")}` : ""}
         </span>
       </div>
     </div>
@@ -153,6 +157,7 @@ function PhoneTotals({ totals, formatAmount }: Pick<LinesProps, "totals" | "form
 }
 
 function PhoneLines({ shown, totals, formatAmount, formatDisplayDate, describe }: LinesProps) {
+  const { t } = useModuleTranslation(payrollCatalog);
   return (
     <div className="md:hidden space-y-0 border rounded-md overflow-hidden">
       <div className="divide-y">
@@ -166,7 +171,7 @@ function PhoneLines({ shown, totals, formatAmount, formatDisplayDate, describe }
               <p className={cn("font-mono text-sm font-medium", !txn.isDebit && "text-success-soft-foreground")}>
                 {formatAmount(amountOf(txn))}
               </p>
-              <p className="text-xs text-muted-foreground">{txn.isDebit ? "Dr" : "Cr"}</p>
+              <p className="text-xs text-muted-foreground">{txn.isDebit ? t("payroll.drLabel") : t("payroll.cr")}</p>
             </div>
           </div>
         ))}
@@ -182,6 +187,7 @@ function PhoneLines({ shown, totals, formatAmount, formatDisplayDate, describe }
  * balance always describe the whole statement.
  */
 export function EmployeeStatementLedger(props: EmployeeStatementLedgerProps) {
+  const { t, tNode } = useModuleTranslation(payrollCatalog);
   const { transactions, complete, scope, calculatedBalance, expanded, setExpanded, cleanTxnDesc } = props;
   const sorted = [...transactions].sort((a, b) => new Date(a.date || "").getTime() - new Date(b.date || "").getTime());
   const rules = useToolbarColumnRules(
@@ -207,14 +213,14 @@ export function EmployeeStatementLedger(props: EmployeeStatementLedgerProps) {
         className="flex w-full items-center justify-between rounded-md border px-3 py-2 text-sm hover-elevate"
         data-testid="button-toggle-statement"
       >
-        <span className="text-muted-foreground">{sorted.length} transactions</span>
+        <span className="text-muted-foreground">{tNode("payroll.transactionsLabel", { count: sorted.length })}</span>
         <ChevronDown className={cn("h-4 w-4 transition-transform text-muted-foreground", expanded && "rotate-180")} />
       </button>
       {expanded && (
         <div className="space-y-0">
           {rules.controls}
           {rules.noMatches && (
-            <p className="py-3 text-center text-sm text-muted-foreground">No lines match these filters.</p>
+            <p className="py-3 text-center text-sm text-muted-foreground">{t("payroll.noLinesMatchThese")}</p>
           )}
           <DesktopLines {...lines} />
           <PhoneLines {...lines} />

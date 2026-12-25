@@ -17,7 +17,9 @@ import {
   formatNumber,
   formatPercent,
   formatShortDate,
+  formatStockBalance,
   formatTime,
+  formatTrackingDay,
   resetFormatSettings,
   setFormatSettings,
   toIsoLocalDate,
@@ -118,9 +120,28 @@ describe("date formatters", () => {
       expect(toIsoLocalDate(date)).toBe(date.toLocaleDateString("en-CA"));
     }
   });
+
+  it("writes tracking days as day/month/year whatever the user's date format", () => {
+    setFormatSettings({ dateFormat: "MM/DD/YYYY" });
+    expect(formatTrackingDay("2026-12-09")).toBe("09/12/26");
+    expect(formatTrackingDay("2026-12-09T23:30:00.000Z")).toBe("09/12/26");
+    for (const empty of [null, undefined, "", "soon"]) expect(formatTrackingDay(empty)).toBe("—");
+  });
+
+  it("writes stock balances with two decimals and their unit, blank at zero", () => {
+    expect(formatStockBalance(1250.5)).toBe("1,250.50 BL");
+    expect(formatStockBalance(-3, "KG")).toBe("-3.00 KG");
+    expect(formatStockBalance(0)).toBe("");
+  });
 });
 
 describe("useFormatters", () => {
+  it("keeps a stored day on that day and shows a dash for a blank or unreadable one", () => {
+    const { formatDateOrDash } = renderHook(() => useFormatters()).result.current;
+    expect(formatDateOrDash("2026-12-09")).toBe("12/09/2026");
+    for (const empty of [null, undefined, "", "soon"]) expect(formatDateOrDash(empty)).toBe("—");
+  });
+
   it("binds the formatters to the stored interface language outside the providers", () => {
     window.localStorage.setItem(APPLICATION_LANGUAGE_STORAGE_KEY, "fr");
     const { result } = renderHook(() => useFormatters());

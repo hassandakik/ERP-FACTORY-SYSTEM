@@ -1,8 +1,8 @@
 // Extracted from ./repairRun.ts
-import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
 import type { DatabaseOrTransaction } from "../../db";
 import { resultRows } from "../../lib/queryResult";
+import { sha256Hex } from "../../lib/sha256";
 
 export const REPAIR_RUN_TABLE = "balance_repair_runs";
 
@@ -68,9 +68,7 @@ function canonical(value: unknown): unknown {
 
 /** SHA-256 of the snapshot's canonical JSON (sorted keys), as the client receives it. */
 export function snapshotFingerprint(snapshot: unknown): string {
-  return createHash("sha256")
-    .update(JSON.stringify(canonical(snapshot)) ?? "")
-    .digest("hex");
+  return sha256Hex(JSON.stringify(canonical(snapshot)) ?? "");
 }
 
 const isId = (value: unknown): value is number => Number.isInteger(value) && (value as number) > 0;

@@ -4,11 +4,13 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { postedVouchersOf } from "../stock-summary/postedStock";
 import type { Express } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
-import { eq, and, or, isNull, sql } from "drizzle-orm";
+import { eq, and, or, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { MoneyDecimal, toMoney } from "../../lib/money";
+import { isStockAdjustmentIn } from "../../services/inventory/stockAdjustmentDirection";
 import { requireAuth } from "../../auth";
 import {
   vouchers,
@@ -19,6 +21,7 @@ import {
   stockAdjustmentItems,
   creditNoteItems,
 } from "@shared/schema";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerLocationMonthlyDetailRoutes(app: Express) {
   // Per-month drill-down: individual transactions for a stock item at a location
@@ -32,7 +35,7 @@ export function registerLocationMonthlyDetailRoutes(app: Express) {
       const year = parseInt(req.query.year as string);
       const month = parseInt(req.query.month as string);
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const hasInvalidYearMonth = () => !year || !month || month < 1 || month > 12;
       if (hasInvalidYearMonth()) return res.status(400).json({ message: "Invalid year/month" });
       const inTx = [];
@@ -54,9 +57,7 @@ export function registerLocationMonthlyDetailRoutes(app: Express) {
         .where(
           and(
             eq(salesItems.stockItemId, stockItemId),
-            eq(vouchers.companyId, companyId),
-            isNull(vouchers.deletedAt),
-            eq(vouchers.optional, false),
+            postedVouchersOf(companyId),
             eq(vouchers.locationId, locationId),
             sql`EXTRACT(YEAR  FROM ${vouchers.voucherDate}) = ${year}`,
             sql`EXTRACT(MONTH FROM ${vouchers.voucherDate}) = ${month}`
@@ -105,9 +106,7 @@ export function registerLocationMonthlyDetailRoutes(app: Express) {
         .where(
           and(
             eq(stockTransferItems.stockItemId, stockItemId),
-            eq(vouchers.companyId, companyId),
-            isNull(vouchers.deletedAt),
-            eq(vouchers.optional, false),
+            postedVouchersOf(companyId),
             sql`EXTRACT(YEAR  FROM ${vouchers.voucherDate}) = ${year}`,
             sql`EXTRACT(MONTH FROM ${vouchers.voucherDate}) = ${month}`,
             or(
@@ -145,9 +144,7 @@ export function registerLocationMonthlyDetailRoutes(app: Express) {
         .where(
           and(
             eq(stockAdjustmentItems.stockItemId, stockItemId),
-            eq(vouchers.companyId, companyId),
-            isNull(vouchers.deletedAt),
-            eq(vouchers.optional, false),
+            postedVouchersOf(companyId),
             eq(stockAdjustmentVouchers.locationId, locationId),
             sql`EXTRACT(YEAR  FROM ${vouchers.voucherDate}) = ${year}`,
             sql`EXTRACT(MONTH FROM ${vouchers.voucherDate}) = ${month}`
@@ -165,9 +162,8 @@ export function registerLocationMonthlyDetailRoutes(app: Express) {
           value: val.toNumber(),
         });
         const entry = resolveEntry();
-        const matchesAdjustmentProductionSignedQty = () =>
-          r.adjustmentType === "Production" || signedQty.greaterThan(0);
-        if (matchesAdjustmentProductionSignedQty()) inTx.push({ ...entry, type: `Adjustment (${r.adjustmentType})` });
+        if (isStockAdjustmentIn(r.adjustmentType, signedQty))
+          inTx.push({ ...entry, type: `Adjustment (${r.adjustmentType})` });
         else outTx.push({ ...entry, type: `Adjustment (${r.adjustmentType})` });
       }
       // ── Credit / Debit Notes ─────────────────────────────────────────────────
@@ -185,8 +181,7 @@ export function registerLocationMonthlyDetailRoutes(app: Express) {
           and(
             eq(creditNoteItems.stockItemId, stockItemId),
             eq(creditNoteItems.locationId, locationId),
-            eq(vouchers.companyId, companyId),
-            isNull(vouchers.deletedAt),
+            postedVouchersOf(companyId),
             sql`EXTRACT(YEAR  FROM ${vouchers.voucherDate}) = ${year}`,
             sql`EXTRACT(MONTH FROM ${vouchers.voucherDate}) = ${month}`
           )

@@ -4,6 +4,8 @@ import { WORKSHEET_LAYOUT_LIMITS as L } from "@shared/reportBuilder/worksheetLay
 import { columnLabel } from "./editorGridLabels";
 import { EditorGridCell } from "./EditorGridCell";
 import { FootprintChips } from "./FootprintChips";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
 export { columnLabel };
 const ROWS = 16,
   COLS = 10;
@@ -15,6 +17,7 @@ interface Props {
   onSelect: (row: number, column: number, sectionKey: string | null) => void;
 }
 export function EditorGrid({ sheet, row, column, selectedKey, onSelect }: Props) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const footprints = editorFootprints(sheet);
   const startRow = Math.min(Math.floor((row - 1) / ROWS) * ROWS + 1, L.rows - ROWS + 1);
   const startCol = Math.min(Math.floor((column - 1) / COLS) * COLS + 1, L.columns - COLS + 1);
@@ -22,20 +25,18 @@ export function EditorGrid({ sheet, row, column, selectedKey, onSelect }: Props)
   const columns = Array.from({ length: COLS }, (_, i) => startCol + i);
   return (
     <div className="space-y-2">
-      <p className="text-xs text-muted-foreground">
-        Layout sketch only. Dynamic sections can grow; original imported colors and final values are not previewed here.
-      </p>
+      <p className="text-xs text-muted-foreground">{t("report-builder.layoutSketchOnly")}</p>
       {footprints.some((f) => f.conflict || f.outside) && (
         <p role="alert" className="text-sm text-destructive">
-          Minimum section footprints overlap or exceed supported bounds. Review anchors before generating.
+          {t("report-builder.minimumSection")}
         </p>
       )}
       <div className="overflow-auto rounded-md border">
         <table className="w-full table-fixed border-collapse text-xs" style={{ minWidth: 900 }}>
-          <caption className="sr-only">Worksheet layout coordinates</caption>
+          <caption className="sr-only">{t("report-builder.worksheetLayout")}</caption>
           <thead>
             <tr>
-              <th className="w-12 border bg-muted">Row</th>
+              <th className="w-12 border bg-muted">{t("report-builder.row")}</th>
               {columns.map((c) => (
                 <th key={c} className="border bg-muted p-1">
                   {columnLabel(c)}

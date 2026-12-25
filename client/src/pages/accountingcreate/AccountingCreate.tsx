@@ -16,6 +16,8 @@ import { entityConfig } from "./utils";
 import { EntityFormWrapper } from "./components/EntityFormWrapper";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { isCreateOnlyVerifiedSignature } from "@shared/createOnlyRolePolicy";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountingcreateCatalog } from "@/i18n/catalog/accountingcreate";
 
 /** Entity forms whose endpoint is a handler-verified Create Only create. */
 function isCreateOnlyEntity(entity: EntityType): boolean {
@@ -23,6 +25,7 @@ function isCreateOnlyEntity(entity: EntityType): boolean {
 }
 
 export default function AccountingCreate() {
+  const { t } = useModuleTranslation(accountingcreateCatalog);
   // Create Only may open only the forms the server accepts (supplier, stock
   // item); every other master-data create stays hidden for that role.
   const { isCreateOnly } = useExistingRecordChangeAccess();
@@ -60,14 +63,11 @@ export default function AccountingCreate() {
 
   return (
     <div className="w-full min-w-0 max-w-full space-y-6 pb-10">
-      <PageHeader title="Create Master Data" />
-      <p className="text-sm text-muted-foreground">
-        Set up accounts, people, locations, and inventory for your selected company. Choose what to create below.
-      </p>
+      <PageHeader title={t("accountingcreate.createMasterData")} />
+      <p className="text-sm text-muted-foreground">{t("accountingcreate.setUpAccountsPeople")}</p>
       {isCreateOnly && (
         <p role="status" data-testid="create-only-master-data-note" className="text-xs text-muted-foreground">
-          Create Only users can add new suppliers and stock items here. Other master data is managed by an
-          administrator.
+          {t("accountingcreate.createOnlyUsersAdd")}
         </p>
       )}
 
@@ -101,7 +101,7 @@ export default function AccountingCreate() {
       <div className="flex flex-col gap-6 md:flex-row md:items-start">
         <nav
           className="hidden md:block w-56 shrink-0 space-y-6 rounded-2xl border border-border/70 bg-card/70 p-3"
-          aria-label="Master data types"
+          aria-label={t("accountingcreate.masterDataTypes")}
         >
           {sidebarGroups.map((group) => (
             <div key={group.label}>

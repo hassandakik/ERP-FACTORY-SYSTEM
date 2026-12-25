@@ -1,8 +1,9 @@
 // Extracted from ./centralPostingEngine.ts
-import { createHash } from "crypto";
 import Decimal from "decimal.js";
 import type { VoucherEntryInsertFields, VoucherInsertFields } from "./account/accountingTypes";
 import { PostingValidationError } from "./postingValidationError";
+import { sha256Hex } from "../../lib/sha256";
+import { requiredTextCheck } from "../../lib/requiredValue";
 
 const TARGET_FIELDS = [
   "ledgerAccountId",
@@ -42,13 +43,9 @@ export interface ValidatedPostingTotals {
   creditTotal: string;
 }
 
-export function requiredText(value: unknown, field: string): string {
-  const normalized = String(value ?? "").trim();
-  if (!normalized) {
-    throw new PostingValidationError("POSTING_SOURCE_REQUIRED", `${field} is required`);
-  }
-  return normalized;
-}
+export const requiredText = requiredTextCheck(
+  (message) => new PostingValidationError("POSTING_SOURCE_REQUIRED", message)
+);
 
 export function amount(value: string | undefined, field: string, index: number): Decimal {
   let parsed: Decimal;
@@ -128,7 +125,7 @@ export function buildPostingRequestFingerprint(request: CentralPostingRequest): 
     })),
   };
 
-  return createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
+  return sha256Hex(JSON.stringify(canonical));
 }
 
 export function populatedPostingTargets(entry: VoucherEntryInsertFields): TargetField[] {

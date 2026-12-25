@@ -8,9 +8,19 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useSmartTransferGeneratorDialogState } from "./useSmartTransferGeneratorDialogState";
 import { SmartTransferGeneratorDialogSectionTableBody } from "./SmartTransferGeneratorDialogSectionTableBody";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockTransferCatalog, StockTransferMessage } from "@/i18n/catalog/stock-transfer";
 
-const DETAILS_HEADING = <span className="sr-only">Details</span>;
-const ACTIONS_HEADING = <span className="sr-only">Actions</span>;
+const DETAILS_HEADING = (
+  <span className="sr-only">
+    <StockTransferMessage k="stock-transfer.details" />
+  </span>
+);
+const ACTIONS_HEADING = (
+  <span className="sr-only">
+    <StockTransferMessage k="stock-transfer.actions" />
+  </span>
+);
 
 const QUANTITY_FIELD = { min: "1", step: "1", "aria-label": "Quantity" } as const;
 
@@ -62,36 +72,35 @@ export function SmartTransferGeneratorDialogSection({
   | "updateLineSource"
   | "validationErrors"
 >) {
+  const { t } = useModuleTranslation(stockTransferCatalog);
   return (
     <div className="flex min-h-0 flex-col overflow-hidden">
       {!preview ? (
         <div className="flex flex-1 flex-col items-center justify-center p-8 text-center text-muted-foreground">
           <Sparkles className="mb-4 h-12 w-12 opacity-40" />
-          <p className="font-medium text-foreground">Choose the destination, sources and target quantity</p>
-          <p className="mt-1 max-w-lg text-sm">
-            The generator will return an editable preview only. It will not create a voucher or move stock.
-          </p>
+          <p className="font-medium text-foreground">{t("stock-transfer.chooseDestination")}</p>
+          <p className="mt-1 max-w-lg text-sm">{t("stock-transfer.generatorReturn")}</p>
         </div>
       ) : (
         <>
           <div className="border-b p-4">
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
               <div className="rounded-md border p-3">
-                <p className="text-xs text-muted-foreground">Requested</p>
+                <p className="text-xs text-muted-foreground">{t("stock-transfer.requested")}</p>
                 <p className="text-xl font-semibold">{formatNumber(target, 0)}</p>
               </div>
               <div className="rounded-md border p-3">
-                <p className="text-xs text-muted-foreground">Preview total</p>
+                <p className="text-xs text-muted-foreground">{t("stock-transfer.previewTotal")}</p>
                 <p className="text-xl font-semibold">{formatNumber(editedTotal, 0)}</p>
               </div>
               <div className="rounded-md border p-3">
-                <p className="text-xs text-muted-foreground">Shortfall</p>
+                <p className="text-xs text-muted-foreground">{t("stock-transfer.shortfall")}</p>
                 <p className={cn("text-xl font-semibold", editedShortfall > 0 && "text-warning-soft-foreground")}>
                   {formatNumber(editedShortfall, 0)}
                 </p>
               </div>
               <div className="rounded-md border p-3">
-                <p className="text-xs text-muted-foreground">Suggested lines</p>
+                <p className="text-xs text-muted-foreground">{t("stock-transfer.suggestedLines")}</p>
                 <p className="text-xl font-semibold">{lines.length}</p>
               </div>
             </div>
@@ -116,13 +125,13 @@ export function SmartTransferGeneratorDialogSection({
               <TableHeader className="sticky top-0 z-20 bg-background">
                 <TableRow>
                   <TableHead className="w-9">{DETAILS_HEADING}</TableHead>
-                  <TableHead className="min-w-[190px]">Item</TableHead>
-                  <TableHead className="min-w-[150px]">Source</TableHead>
-                  <TableHead className="text-end">Available</TableHead>
-                  <TableHead className="text-end">Last 2 sent</TableHead>
-                  <TableHead className="text-end">Sold since</TableHead>
-                  <TableHead className="text-end">Dest + OTW</TableHead>
-                  <TableHead className="w-28 text-end">Suggested</TableHead>
+                  <TableHead className="min-w-[190px]">{t("stock-transfer.item")}</TableHead>
+                  <TableHead className="min-w-[150px]">{t("stock-transfer.source")}</TableHead>
+                  <TableHead className="text-end">{t("stock-transfer.available")}</TableHead>
+                  <TableHead className="text-end">{t("stock-transfer.last2Sent")}</TableHead>
+                  <TableHead className="text-end">{t("stock-transfer.soldSince")}</TableHead>
+                  <TableHead className="text-end">{t("stock-transfer.destOtw")}</TableHead>
+                  <TableHead className="w-28 text-end">{t("stock-transfer.suggested")}</TableHead>
                   <TableHead className="w-10">{ACTIONS_HEADING}</TableHead>
                 </TableRow>
               </TableHeader>
@@ -143,12 +152,12 @@ export function SmartTransferGeneratorDialogSection({
           <div className="border-t p-4" data-testid="smart-transfer-manual">
             <div className="mb-2 flex items-center gap-2">
               <Plus className="h-4 w-4" />
-              <p className="text-sm font-medium">Add another item manually</p>
+              <p className="text-sm font-medium">{t("stock-transfer.addAnotherItem")}</p>
             </div>
             <div className="grid gap-2 md:grid-cols-[minmax(180px,1fr)_minmax(150px,220px)_100px_auto]">
               <Select value={manualItemId?.toString() ?? ""} onValueChange={(value) => setManualItemId(Number(value))}>
-                <SelectTrigger aria-label="Stock item">
-                  <SelectValue placeholder="Stock item" />
+                <SelectTrigger aria-label={t("stock-transfer.stockItem")}>
+                  <SelectValue placeholder={t("stock-transfer.stockItem")} />
                 </SelectTrigger>
                 <SelectContent>
                   {stockItems.map((item) => (
@@ -162,8 +171,8 @@ export function SmartTransferGeneratorDialogSection({
                 value={manualSourceId?.toString() ?? ""}
                 onValueChange={(value) => setManualSourceId(Number(value))}
               >
-                <SelectTrigger aria-label="Source">
-                  <SelectValue placeholder="Source" />
+                <SelectTrigger aria-label={t("stock-transfer.source")}>
+                  <SelectValue placeholder={t("stock-transfer.source")} />
                 </SelectTrigger>
                 <SelectContent>
                   {sourceLocationIds.map((sourceId) => (
@@ -179,7 +188,7 @@ export function SmartTransferGeneratorDialogSection({
                 onChange={(event) => setManualQuantity(event.target.value)}
               />
               <Button type="button" variant="outline" onClick={addManualLine}>
-                <Plus className="me-1 h-4 w-4" /> Add
+                <Plus className="me-1 h-4 w-4" /> {t("stock-transfer.add")}
               </Button>
             </div>
           </div>

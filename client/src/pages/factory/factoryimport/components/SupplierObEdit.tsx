@@ -3,6 +3,7 @@
  *
  * Extracted from FactoryImport.tsx during the Phase 4 god-file split.
  */
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
@@ -48,10 +49,7 @@ export function SupplierObEdit() {
       setSelectedSupplierId("");
       setObValue("");
     },
-    onError: (err: Error) => {
-      if (err?._handledGlobally) return;
-      toast({ title: "Save failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   return (

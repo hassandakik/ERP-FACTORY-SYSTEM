@@ -9,6 +9,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { usePropertiesWhatsAppStatementState, type PropertiesWaSettings } from "./usePropertiesWhatsAppStatementState";
 import { PropertiesWhatsAppSendHistory } from "./PropertiesWhatsAppSendHistory";
 import { PropertiesWhatsAppStatementFooter } from "./PropertiesWhatsAppStatementFooter";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -25,6 +27,7 @@ export function PropertiesWhatsAppStatement({
   toDate?: string | null;
   compact?: boolean;
 }) {
+  const { t, tNode } = useModuleTranslation(accountsCatalog);
   const statementState = usePropertiesWhatsAppStatementState(accountId, fromDate, toDate);
   const {
     open,
@@ -63,10 +66,10 @@ export function PropertiesWhatsAppStatement({
           setSearch("");
         }}
         data-testid="properties-account-whatsapp-statement"
-        title="Send or schedule this Properties account statement on WhatsApp"
+        title={t("accounts.sendSchedule")}
       >
         <MessageCircle className="h-4 w-4 text-success-soft-foreground" />
-        {!compact && <span className="ms-2">WhatsApp</span>}
+        {!compact && <span className="ms-2">{t("accounts.whatsapp")}</span>}
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
@@ -74,22 +77,20 @@ export function PropertiesWhatsAppStatement({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <MessageCircle className="w-5 h-5 text-success-soft-foreground" />
-              WhatsApp Account Statements
+              {t("accounts.whatsappAccount")}
             </DialogTitle>
-            <DialogDescription>
-              {accountName} · Send the selected ledger period now, or automatically deliver a PDF on a schedule.
-            </DialogDescription>
+            <DialogDescription>{tNode("accounts.sendSelectedLedger", { accountName })}</DialogDescription>
           </DialogHeader>
 
           {settingsError && (
             <p className="text-sm text-destructive">
-              {settingsError instanceof Error ? settingsError.message : "Unable to load account settings"}
+              {settingsError instanceof Error ? settingsError.message : t("accounts.unableLoadAccount")}
             </p>
           )}
 
           <div className="space-y-4 py-2">
             <div className="space-y-2">
-              <Label>Send to a WhatsApp group or person</Label>
+              <Label>{t("accounts.sendWhatsappGroup")}</Label>
               <div className="flex gap-2 flex-wrap">
                 {(["all", "group", "person"] as const).map((item) => (
                   <Button
@@ -99,15 +100,19 @@ export function PropertiesWhatsAppStatement({
                     variant={filter === item ? "default" : "outline"}
                     onClick={() => setFilter(item)}
                   >
-                    {item === "all" ? "All chats" : item === "group" ? "Groups" : "People"}
+                    {item === "all"
+                      ? t("accounts.allChats")
+                      : item === "group"
+                        ? t("accounts.groups")
+                        : t("accounts.people")}
                   </Button>
                 ))}
               </div>
-              <SearchField value={search} onValueChange={setSearch} placeholder="Search connected WhatsApp chats" />
+              <SearchField value={search} onValueChange={setSearch} placeholder={t("accounts.searchConnected")} />
               <div className="max-h-36 overflow-y-auto rounded-md border">
-                {chatsLoading && <p className="p-3 text-xs text-muted-foreground">Loading connected chats…</p>}
+                {chatsLoading && <p className="p-3 text-xs text-muted-foreground">{t("accounts.loadingConnected")}</p>}
                 {!chatsLoading && displayedChats.length === 0 && (
-                  <p className="p-3 text-xs text-muted-foreground">No matching chats. Enter a phone number below.</p>
+                  <p className="p-3 text-xs text-muted-foreground">{t("accounts.noMatchingChatsEnter")}</p>
                 )}
                 {displayedChats.map((chat) => (
                   <button
@@ -122,14 +127,14 @@ export function PropertiesWhatsAppStatement({
                     <span className="truncate">
                       {chat.name}
                       <span className="ms-2 text-xs text-muted-foreground">
-                        {chat.id.endsWith("@g.us") ? "Group" : "Person"}
+                        {chat.id.endsWith("@g.us") ? t("accounts.groupLabel") : t("accounts.person")}
                       </span>
                     </span>
                     {draft.chatId === chat.id && <Check className="h-4 w-4 text-success-soft-foreground shrink-0" />}
                   </button>
                 ))}
               </div>
-              <Label htmlFor="properties-wa-phone">Or add a person's phone number (including country code)</Label>
+              <Label htmlFor="properties-wa-phone">{t("accounts.addPersonsPhone")}</Label>
               <Input
                 id="properties-wa-phone"
                 value={newPhone}
@@ -140,7 +145,7 @@ export function PropertiesWhatsAppStatement({
                 }}
               />
               <p className="text-xs text-muted-foreground">
-                Selected: {recipientLabel}. Group chats must be available to your connected WhatsApp instance.
+                {tNode("accounts.selectedGroupChats", { recipientLabel })}
               </p>
             </div>
 
@@ -152,12 +157,12 @@ export function PropertiesWhatsAppStatement({
                   onCheckedChange={(value) => setField("enabled", value === true)}
                 />
                 <Label htmlFor="properties-wa-auto" className="flex items-center gap-2 cursor-pointer">
-                  <CalendarClock className="w-4 h-4" /> Send automatically on a schedule
+                  <CalendarClock className="w-4 h-4" /> {t("accounts.sendAutomatically")}
                 </Label>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="properties-wa-frequency">Frequency</Label>
+                  <Label htmlFor="properties-wa-frequency">{t("accounts.frequency")}</Label>
                   <Select
                     value={draft.frequency}
                     onValueChange={(value) => setField("frequency", value as PropertiesWaSettings["frequency"])}
@@ -166,14 +171,14 @@ export function PropertiesWhatsAppStatement({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="daily">Every day</SelectItem>
-                      <SelectItem value="weekly">Every week</SelectItem>
-                      <SelectItem value="monthly">Every month</SelectItem>
+                      <SelectItem value="daily">{t("accounts.everyDay")}</SelectItem>
+                      <SelectItem value="weekly">{t("accounts.everyWeek")}</SelectItem>
+                      <SelectItem value="monthly">{t("accounts.everyMonth")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="properties-wa-send-time">Send time</Label>
+                  <Label htmlFor="properties-wa-send-time">{t("accounts.sendTime")}</Label>
                   <Input
                     id="properties-wa-send-time"
                     type="time"
@@ -183,7 +188,7 @@ export function PropertiesWhatsAppStatement({
                 </div>
                 {draft.frequency === "weekly" && (
                   <div className="space-y-1.5">
-                    <Label htmlFor="properties-wa-day-of-week">Day of week</Label>
+                    <Label htmlFor="properties-wa-day-of-week">{t("accounts.dayWeek")}</Label>
                     <Select
                       value={String(draft.dayOfWeek)}
                       onValueChange={(value) => setField("dayOfWeek", Number(value))}
@@ -203,7 +208,7 @@ export function PropertiesWhatsAppStatement({
                 )}
                 {draft.frequency === "monthly" && (
                   <div className="space-y-1.5">
-                    <Label htmlFor="properties-wa-day-of-month">Day of month</Label>
+                    <Label htmlFor="properties-wa-day-of-month">{t("accounts.dayMonth")}</Label>
                     <Select
                       value={String(draft.dayOfMonth)}
                       onValueChange={(value) => setField("dayOfMonth", Number(value))}
@@ -222,7 +227,7 @@ export function PropertiesWhatsAppStatement({
                   </div>
                 )}
                 <div className="space-y-1.5">
-                  <Label htmlFor="properties-wa-period">PDF statement period</Label>
+                  <Label htmlFor="properties-wa-period">{t("accounts.pdfStatementPeriod")}</Label>
                   <Select
                     value={draft.periodMode}
                     onValueChange={(value) => setField("periodMode", value as PropertiesWaSettings["periodMode"])}
@@ -231,17 +236,14 @@ export function PropertiesWhatsAppStatement({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="previous_month">Previous full month</SelectItem>
-                      <SelectItem value="current_month">Current month to date</SelectItem>
+                      <SelectItem value="previous_month">{t("accounts.previousFullMonth")}</SelectItem>
+                      <SelectItem value="current_month">{t("accounts.currentMonthDate")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <TimeZoneField value={draft.timezone} onChange={(value) => setField("timezone", value)} />
               </div>
-              <p className="text-xs text-muted-foreground">
-                Automatic sends are off until enabled and saved. A scheduled PDF is sent at most once per account per
-                day.
-              </p>
+              <p className="text-xs text-muted-foreground">{t("accounts.automaticSendsOff")}</p>
             </div>
 
             <PropertiesWhatsAppSendHistory history={history} />
@@ -261,9 +263,10 @@ export function PropertiesWhatsAppStatement({
 }
 
 function TimeZoneField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const { t } = useModuleTranslation(accountsCatalog);
   return (
     <div className="space-y-1.5 col-span-2">
-      <Label htmlFor="properties-wa-timezone">Time zone</Label>
+      <Label htmlFor="properties-wa-timezone">{t("accounts.timeZone")}</Label>
       <Input
         id="properties-wa-timezone"
         value={value}

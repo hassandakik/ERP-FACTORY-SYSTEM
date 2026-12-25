@@ -8,6 +8,8 @@ import {
 import { trimBaleLabelArtwork } from "@/lib/baleLabelArtwork";
 import { fitBaleLabelText } from "@/lib/baleLabelTextFit";
 import type { LabelData } from "@/lib/labelHtmlHelpers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { printingCatalog } from "@/i18n/catalog/printing";
 
 /** The preview uses the same document and measured text fitting as the printer. */
 export function BrandedBaleLabelPreview({
@@ -19,6 +21,7 @@ export function BrandedBaleLabelPreview({
   branding: BaleLabelBranding;
   format?: BrandedLabelFormat;
 }) {
+  const { t } = useModuleTranslation(printingCatalog);
   const dimensions = BRANDED_LABEL_DIMENSIONS[format];
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [fitError, setFitError] = useState(false);
@@ -47,7 +50,7 @@ export function BrandedBaleLabelPreview({
     <div className="w-full max-w-xl">
       <iframe
         ref={frameRef}
-        title="Bale label print preview"
+        title={t("printing.baleLabelPrint")}
         sandbox="allow-same-origin"
         className="block w-full rounded-sm border bg-white"
         style={{ aspectRatio: dimensions.ratio, height: "auto" }}
@@ -59,7 +62,7 @@ export function BrandedBaleLabelPreview({
         }}
         data-testid="branded-bale-label-preview"
       />
-      {fitError && <p className="text-sm text-destructive">A label field is too long for this format.</p>}
+      {fitError && <p className="text-sm text-destructive">{t("printing.labelFieldTooLong")}</p>}
     </div>
   );
 }

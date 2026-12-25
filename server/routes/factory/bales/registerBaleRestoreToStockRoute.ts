@@ -18,6 +18,7 @@ import { factoryBales, factoryPhysicalBaleDeletions, stockItems } from "@shared/
 import { eq, and, desc } from "drizzle-orm";
 import { baleWriteErrorResponse, lockPriorityScanQueueTx } from "./baleStatusWriteGuards";
 import { recordBaleReentry } from "./recordBaleReentry";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerBaleRestoreToStockRoute(app: Express) {
   /**
@@ -33,7 +34,7 @@ export function registerBaleRestoreToStockRoute(app: Express) {
     validateRequest(restoreToStockInput),
     async (req: Request, res: Response) => {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const id = parseId(req.params.id);
       if (id === null) return res.status(400).json({ message: "Invalid bale id" });
       const reason = typeof req.body?.reason === "string" ? req.body.reason.trim() : "";

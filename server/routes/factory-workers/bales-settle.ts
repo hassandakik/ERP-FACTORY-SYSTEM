@@ -14,13 +14,14 @@ import { factoryBales } from "@shared/schema";
 
 import { getFactoryCompanyId } from "./_helpers";
 import { registerFactoryWorkerSettleRoutes } from "./registerFactoryWorkerSettleRoutes";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerFactoryWorkerBaleSettleRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
   // GET /api/factory/workers/:id/bales - Get bales associated with worker
   app.get("/api/factory/workers/:id/bales", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.query.companyId ? parseOptionalId(req.query.companyId) : getFactoryCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const id = parseId(req.params.id);
 

@@ -1,5 +1,3 @@
-import { assertFxSourceVoucherDeletableTx } from "../../services/accounting/automaticFxVoucherGuard";
-import { assertStandalonePurchaseVoucherDeletionTx } from "../../services/accounting/purchaseVoucherDeletionGuard";
 /**
  * voucherEntryRoutes: VoucherBulkDelete endpoints.
  *
@@ -8,31 +6,15 @@ import { assertStandalonePurchaseVoucherDeletionTx } from "../../services/accoun
  */
 import type { Express } from "express";
 import { getErrorMessage, errorStatus } from "../../lib/httpHandlers";
-import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth, requireRole } from "../../auth";
 import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
 import { recalculateIntercompanyForDate } from "../helpers/intercompanyHelpers";
-import { softDeleteInterCompanyCounterpartTx } from "./delete";
-import { reversePaidPayrollRunForVoucherTx } from "./bulkDeletePayrollReversal";
-import { syncEmployeeBalancesFromEntries } from "../helpers/_helpers";
-import { readVoucherAuditState, writeVoucherAuditTx } from "../helpers/voucherAuditTrail";
-import {
-  vouchers,
-  voucherEntries,
-  interCompanyTransfers,
-  propertyPayments,
-  intercompanyPaymentRequests,
-} from "@shared/schema";
-import { eq, and, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
-import { reverseVoucherStockTx } from "../../services/inventory/voucher-stock-reversal/voucherStockReversal";
-import { isRetailReversibleVoucher } from "../../services/retail/retailVoucherDeletionPolicy";
-import { deleteRetailSystemVoucherTx } from "../../services/retail/retail-voucher-deletion/retailVoucherDeletion";
 import { sessionRetirementActor } from "../../services/accounting/voucher-retirement/voucherRetirement";
-import { syncPurchaseOrderGitForVoucherTx } from "../../services/accounting/perpetualInventory/stockReceipts";
-import { syncFactoryInvoiceForChargeVoucherTx } from "../../services/accounting/perpetualInventory/factoryInvoice";
+import { deleteVoucherOfBulk } from "../../services/voucher-entries/bulkVoucherDeletion";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // Ids arrive as numbers or numeric strings; the loop below parses each one.
 const bulkDeleteInput = {
@@ -54,7 +36,7 @@ export function registerVoucherBulkDeleteRoutes(app: Express) {
         const { voucherIds } = validatedInput(req, bulkDeleteInput).body;
 
         if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const currentCompanyId = req.session.currentCompanyId;
@@ -91,116 +73,12 @@ export function registerVoucherBulkDeleteRoutes(app: Express) {
 
             const occurredAt = new Date().toISOString();
 
-            // Use the same transaction-wrapped deletion logic as the single delete endpoint
-            await db.transaction(async (tx) => {
-              await assertFxSourceVoucherDeletableTx(tx, currentCompanyId, id);
-              await assertStandalonePurchaseVoucherDeletionTx(tx, currentCompanyId, voucher);
-              if (isRetailReversibleVoucher(voucher)) {
-                await deleteRetailSystemVoucherTx(tx, currentCompanyId, id, sessionRetirementActor(req));
-                return;
-              }
-              const auditBefore = await readVoucherAuditState(tx, id);
-              // Wave 11: every stock document moves back exactly the value its
-              // lines moved, and a sale's COGS journal leaves with it.
-              await reverseVoucherStockTx(tx, {
-                companyId: currentCompanyId,
-                voucher,
-                occurredAt,
-                actor: {
-                  userId: req.session.userId,
-                  username: req.session.username,
-                  reason: `Bulk delete voucher ${voucher.voucherNumber}`,
-                },
-                sourcePrefix: "bulk_voucher_delete",
-                keyPrefix: "bulk-voucher-delete",
-              });
-
-              // Reverse employee balance effects for non-optional vouchers
-              if (!voucher.optional) {
-                const entries = await tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, id));
-
-                await syncEmployeeBalancesFromEntries(
-                  entries.map((e) => ({
-                    ledgerAccountId: e.ledgerAccountId,
-                    employeeId: e.employeeId,
-                    debitAmount: e.debitAmount,
-                    creditAmount: e.creditAmount,
-                  })),
-                  currentCompanyId,
-                  true, // reverse
-                  tx
-                );
-              }
-
-              // IMPORTANT: If this voucher is linked to a property payment entry,
-              // reverse the monthly ledger and delete the payment log row so the
-              // rent balance and payment history stay consistent.
-              const linkedPayments = await tx.select().from(propertyPayments).where(eq(propertyPayments.voucherId, id));
-              for (const pmt of linkedPayments) {
-                if (pmt.ledgerRowId) {
-                  await tx.execute(sql`
-                  UPDATE property_monthly_ledger
-                  SET paid_amount = GREATEST(0, paid_amount - ${pmt.amount}::numeric)
-                  WHERE id = ${pmt.ledgerRowId}
-                `);
-                }
-                await tx.delete(propertyPayments).where(eq(propertyPayments.id, pmt.id));
-              }
-
-              // IMPORTANT: If this voucher is one side of an inter-company transfer,
-              // also take the OTHER side out of the books and remove the transfer record,
-              // so both companies' books stay consistent.
-              const linkedTransfers = await tx
-                .select()
-                .from(interCompanyTransfers)
-                .where(or(eq(interCompanyTransfers.fromVoucherId, id), eq(interCompanyTransfers.toVoucherId, id)));
-              for (const transfer of linkedTransfers) {
-                await tx.delete(interCompanyTransfers).where(eq(interCompanyTransfers.id, transfer.id));
-                // Wave 9: the other side is soft-deleted (lines kept) and audited
-                // under its own company in this transaction, never hard-deleted.
-                await softDeleteInterCompanyCounterpartTx(tx, {
-                  transfer,
-                  voucherId: id,
-                  voucherNumber: voucher.voucherNumber,
-                  actor: { userId: req.session.userId, username: req.session.username },
-                });
-              }
-
-              // Clean up any pending IC notification requests for this voucher
-              await tx
-                .delete(intercompanyPaymentRequests)
-                .where(
-                  and(
-                    eq(intercompanyPaymentRequests.fromVoucherId, id),
-                    eq(intercompanyPaymentRequests.status, "pending")
-                  )
-                );
-
-              // Soft delete: Set deletedAt instead of hard delete
-              await tx.update(vouchers).set({ deletedAt: new Date() }).where(eq(vouchers.id, id));
-              // Perpetual inventory (wave 8.2): a deleted PO voucher is no longer in transit.
-              await syncPurchaseOrderGitForVoucherTx(tx, currentCompanyId, id);
-              // Perpetual inventory (wave 8.4): an order whose charge this voucher carries re-syncs its invoice journal.
-              await syncFactoryInvoiceForChargeVoucherTx(tx, currentCompanyId, id);
-
-              // Cascade: remove factory daybook entries linked to this voucher
-              await tx.execute(
-                sql`DELETE FROM factory_daybook_entries WHERE reference_table = 'vouchers' AND reference_id = ${id}`
-              );
-
-              // If this is a SAL- payroll voucher, also reverse the payroll run
-              await reversePaidPayrollRunForVoucherTx(tx, currentCompanyId, voucher.voucherNumber);
-
-              // Wave 12 (decision 2): audited with every line in this transaction;
-              // a failed audit write rolls this voucher's delete back.
-              await writeVoucherAuditTx(tx, {
-                actor: { userId: req.session.userId, username: req.session.username, companyId: currentCompanyId },
-                action: "delete",
-                voucherId: id,
-                before: auditBefore,
-                after: null,
-                extra: { softDelete: { new: true }, bulkDelete: { new: true } },
-              });
+            await deleteVoucherOfBulk({
+              companyId: currentCompanyId,
+              voucher,
+              occurredAt,
+              actor: { userId: req.session.userId, username: req.session.username },
+              retirementActor: sessionRetirementActor(req),
             });
 
             const validateSalesVoucher = () => {

@@ -18,6 +18,7 @@ import { browserDispatchScanFingerprint } from "../../../offline/browserSync/bro
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { getCompanyId, getUsername } from "./_helpers";
 import { resultRows, firstRow } from "../../../lib/queryResult";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const optionalText = z.string().nullable().optional();
 const numberOrString = z.union([z.number(), z.string()]);
@@ -43,7 +44,7 @@ export function registerDispatchBatchCreateAndDetailRoutes(app: Express) {
   app.get("/api/factory/dispatch-batches/:id", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const batchId = parseId(req.params.id);
       if (batchId === null) return res.status(400).json({ message: "Invalid id" });
 
@@ -163,7 +164,7 @@ function registerDispatchBatchCreationRoute(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { customerId, proformaId, batchDate, destination, notes, currency, priceMode } = req.body;
         if (!customerId) return res.status(400).json({ message: "customerId is required" });

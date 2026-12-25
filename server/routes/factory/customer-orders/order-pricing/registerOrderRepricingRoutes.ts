@@ -26,6 +26,7 @@ import {
 import { apiError } from "@shared/i18n/serverMessages";
 import { defined } from "@shared/defined";
 import { loadRepriced, registerArticleRepricing } from "./registerArticleRepricing";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export function registerOrderRepricingRoutes(app: Express) {
   // Apply a specific proforma's prices to all bales in an order (by articleCode match)
@@ -175,7 +176,7 @@ export function registerOrderRepricingRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         // Find all LOADING / PENDING_VERIFICATION orders that have a proforma
         const ordersToScan = await db

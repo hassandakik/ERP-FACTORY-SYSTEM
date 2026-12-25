@@ -6,6 +6,8 @@ import { MONTH_NAMES } from "../utils";
 import { useRentalDisplayMoney } from "../rentalDisplayCurrency";
 import { useLedgerViewState } from "./useLedgerViewState";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { propertiesCatalog, PropertiesMessage } from "@/i18n/catalog/properties";
 
 export function LedgerViewSection({
   apiBase,
@@ -32,19 +34,12 @@ export function LedgerViewSection({
   | "totalExpected"
   | "totalPaid"
 > & { historical?: boolean }) {
+  const { t } = useModuleTranslation(propertiesCatalog);
   const fmtMoneyCurrency = useRentalDisplayMoney();
   return (
     <div className="border rounded-md overflow-hidden">
       <MobileCardsTable data-mobile-card-density="compact" className="w-full text-sm" {...ledgerCards.tableProps}>
-        <thead className="bg-muted/50 text-xs uppercase">
-          <tr>
-            <th className="text-start px-3 py-2">Month</th>
-            <th className="text-end px-3 py-2">Expected</th>
-            <th className="text-end px-3 py-2">Paid</th>
-            <th className="text-end px-3 py-2">Outstanding</th>
-            <th className="text-start px-3 py-2">Notes</th>
-          </tr>
-        </thead>
+        <MonthSection />
         <tbody>
           {ledger.map((r) => {
             // FIX #7: prefer backend-calculated fields, fall back to frontend estimation.
@@ -58,51 +53,53 @@ export function LedgerViewSection({
             const credit = Math.max(0, paid - expected);
             const statusLabel = r.status;
             const showAsCreditRow = isCreditRow(isDue, paid);
-            const renderRotateCcw = () => <span className="flex items-center gap-1.5 flex-wrap">
-                    <span>
-                      {MONTH_NAMES[r.month]} {r.year}
-                    </span>
-                    {!isDue && (
-                      <span className="text-[11px] text-muted-foreground italic">{statusLabel ?? "not due"}</span>
+            const renderRotateCcw = () => (
+              <span className="flex items-center gap-1.5 flex-wrap">
+                <span>
+                  {MONTH_NAMES[r.month]} {r.year}
+                </span>
+                {!isDue && (
+                  <span className="text-[11px] text-muted-foreground italic">
+                    {statusLabel ?? t("properties.notDue")}
+                  </span>
+                )}
+                {renderCreditBadge(isDue, credit)}
+                {statusLabel === "SCHEDULED" && (
+                  <Badge variant="warning" className="text-[11px]">
+                    {t("properties.scheduled")}
+                  </Badge>
+                )}
+                {r.accrualVoucherId && (
+                  <>
+                    <Badge
+                      variant="secondary"
+                      className="text-[11px]"
+                      data-testid={`badge-accrued-${r.year}-${r.month}`}
+                    >
+                      {t("properties.accrued")}
+                    </Badge>
+                    {canEditPayment(isAdmin, readOnly, apiBase, paid) && (
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        title={t("properties.reverseAccrualPosts")}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          reverseAccrual.mutate(r.id);
+                        }}
+                        disabled={reverseAccrual.isPending && reverseAccrual.variables === r.id}
+                        data-testid={`button-reverse-accrual-${r.year}-${r.month}`}
+                      >
+                        <RotateCcw className="h-3 w-3" />
+                      </Button>
                     )}
-                    {renderCreditBadge(isDue, credit)}
-                    {statusLabel === "SCHEDULED" && (
-                      <Badge variant="warning" className="text-[11px]">
-                        Scheduled
-                      </Badge>
-                    )}
-                    {r.accrualVoucherId && (
-                      <>
-                        <Badge
-                          variant="secondary"
-                          className="text-[11px]"
-                          data-testid={`badge-accrued-${r.year}-${r.month}`}
-                        >
-                          Accrued
-                        </Badge>
-                        {canEditPayment(isAdmin, readOnly, apiBase, paid) && (
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            title="Reverse this accrual (posts Dr Accrued Rent Payable / Cr Rent Expense)"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              reverseAccrual.mutate(r.id);
-                            }}
-                            disabled={reverseAccrual.isPending && reverseAccrual.variables === r.id}
-                            data-testid={`button-reverse-accrual-${r.year}-${r.month}`}
-                          >
-                            <RotateCcw className="h-3 w-3" />
-                          </Button>
-                        )}
-                      </>
-                    )}
-                  </span>;
+                  </>
+                )}
+              </span>
+            );
             return (
               <tr key={r.id} className="border-t" data-testid={`row-ledger-${r.year}-${r.month}`}>
-                <td className="px-3 py-1.5">
-                  {renderRotateCcw()}
-                </td>
+                <td className="px-3 py-1.5">{renderRotateCcw()}</td>
                 <td className="px-3 py-1.5 text-end tabular-nums text-muted-foreground">
                   {isDue ? fmtMoneyCurrency(expected, contract.currency) : "—"}
                 </td>
@@ -130,18 +127,39 @@ export function LedgerViewSection({
   );
 }
 
+function MonthSection() {
+  const { t } = useModuleTranslation(propertiesCatalog);
+  return (
+    <thead className="bg-muted/50 text-xs uppercase">
+      <tr>
+        <th className="text-start px-3 py-2">{t("properties.month")}</th>
+        <th className="text-end px-3 py-2">{t("properties.expected")}</th>
+        <th className="text-end px-3 py-2">{t("properties.paid")}</th>
+        <th className="text-end px-3 py-2">{t("properties.outstanding")}</th>
+        <th className="text-start px-3 py-2">{t("properties.notes")}</th>
+      </tr>
+    </thead>
+  );
+}
+
 function RentalLedgerTotals({
   totalExpected,
   totalPaid,
   balance,
   contract,
   historical,
-}: Pick<ReturnType<typeof useLedgerViewState>, "totalExpected" | "totalPaid" | "balance" | "contract"> & { historical?: boolean }) {
+}: Pick<ReturnType<typeof useLedgerViewState>, "totalExpected" | "totalPaid" | "balance" | "contract"> & {
+  historical?: boolean;
+}) {
+  const { t } = useModuleTranslation(propertiesCatalog);
   const fmtMoneyCurrency = useRentalDisplayMoney();
   return (
     <tr className="border-t-2 bg-muted/30 font-semibold">
       <td className="px-3 py-2">
-        TOTALS <span className="font-normal text-[11px] text-muted-foreground">{historical ? "(contract ended)" : "(as of today)"}</span>
+        TOTALS{" "}
+        <span className="font-normal text-[11px] text-muted-foreground">
+          {historical ? t("properties.contractEnded") : t("properties.today")}
+        </span>
       </td>
       <td className="px-3 py-2 text-end tabular-nums">{fmtMoneyCurrency(totalExpected, contract.currency)}</td>
       <td className="px-3 py-2 text-end tabular-nums">{fmtMoneyCurrency(totalPaid, contract.currency)}</td>
@@ -159,7 +177,12 @@ function RentalLedgerTotals({
 
 function renderCreditBadge(isDue: boolean, credit: number) {
   return (
-    isDue && credit > 0.005 && <span className="text-[11px] text-success-soft-foreground font-medium">+credit</span>
+    isDue &&
+    credit > 0.005 && (
+      <span className="text-[11px] text-success-soft-foreground font-medium">
+        <PropertiesMessage k="properties.credit" />
+      </span>
+    )
   );
 }
 

@@ -10,6 +10,7 @@ import { loadNetPositionParties } from "../../services/accounting/balances/netPo
 import { resolveErpNetPositionStock } from "../../services/accounting/erpNetPositionStockSource";
 import { readErpNetPositionOtw } from "../../services/accounting/erp-net-position-otw/erpNetPositionOtw";
 import { groupErpNetPositionTransit } from "../../services/accounting/groupErpNetPositionTransit";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export async function computeNetPositionFigures(req: Request, res: Response) {
   const companyId = req.session.currentCompanyId;
@@ -149,6 +150,6 @@ function otwLine(stockOtwValue: number) {
 function missingCompanyResponse(res: Response) {
   return {
     done: true as const,
-    value: { done: true as const, value: res.status(400).json({ message: "No company selected" }) },
+    value: { done: true as const, value: sendNoCompanySelected(res) },
   };
 }

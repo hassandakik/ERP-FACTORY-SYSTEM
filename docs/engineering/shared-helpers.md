@@ -18,13 +18,20 @@ git fetch origin main && npm run audit:shared-helpers
 | `business-date-server` | Today's date on the server | `getClientDate(req)` for a date a person saves or views, `getCompanyBusinessDate(timezone)` for one the company shares, `utcToday()` for file names, job keys and "as of" defaults, in `server/lib/dateUtils.ts` | The same UTC expression |
 | `money-helper` | Parse, add or round money on the server | `toMoney`, `sumMoney`, `roundCents`, `moneyString` in `server/lib/money.ts` | A local `money()`, `round2()` or `toCents()` |
 | `error-reply` | Answer a failed request | `sendHttpError(res, error)` in `server/lib/httpHandlers.ts` | `res.status(500).json(...)` |
-| `error-responder` | Refuse with a status and message | Throw `HttpError` (`server/lib/httpError.ts`), then `sendHttpError` | A local `sendError()` or `errorResponse()` |
+| `error-responder` | Refuse with a status and message | Throw `HttpError` (`server/lib/httpError.ts`), then `sendHttpError`; when replies carry a code, `knownErrorReply([...])` in `server/lib/knownErrorReply.ts` | A local `sendError()` or `errorResponse()` |
+| `no-company-reply` | Refuse a request when no company is selected | `sendNoCompanySelected(res)` in `server/lib/noCompanySelected.ts` | `res.status(400).json({ message: "No company selected" })` |
+| `permission-context-reply` | Refuse a user who has no active company, or no role in it | `if (replyToPermissionContextError(res, error)) return;` from `server/lib/permissionContextReply.ts` | `if (error instanceof ActiveCompanyPermissionContextError) return res.status(...)...` |
+| `sha256` | Fingerprint text or a file | `sha256Hex(value)` in `server/lib/sha256.ts` | `createHash("sha256").update(value).digest("hex")` |
 | `route-id` | Read an id from a URL or query | `parseId` in `server/lib/parseId.ts` (`parseStrictId` when "01" must be refused), or `validateRequest` | A local `positiveId()` |
+| `required-value` | Require an id or text inside a service | `positiveIdCheck`, `positiveNumberIdCheck`, `requiredTextCheck` or `limitedTextCheck` in `server/lib/requiredValue.ts`, given your own error | A local `positiveId()` or `requiredText()` |
 | `list-pagination` | Read page and limit | `parseListPagination` in `server/lib/listPagination.ts` | A local `parsePagination()` |
 | `escape-html` | Put text into generated HTML | `escapeHtml` in `shared/escapeHtml.ts` | A local `escapeHtml()` |
 | `is-record` | Check an unknown value is an object | `isRecord` in `shared/typeGuards.ts` | A local `isRecord()` |
-| `display-format` | Show a number, amount or date | `client/src/lib/format`: `formatNumber`, `formatFixed`, `formatQuantity`, `formatKg`, `formatMoney`, `formatDate`; US dollars: `formatUsd` or `formatUsdOrZero` in `client/src/lib/moneyDisplay.ts` | A local `fmt()`, `formatQty()` or `fmtDate()` |
+| `display-format` | Show a number, amount or date | `client/src/lib/format`: `formatNumber`, `formatFixed`, `formatQuantity`, `formatKg`, `formatStockBalance`, `formatMoney`, `formatDate`, `formatTrackingDay`; US dollars: `formatUsd` or `formatUsdOrZero` in `client/src/lib/moneyDisplay.ts` | A local `fmt()`, `formatQty()` or `fmtDate()` |
 | `stat-card` | A summary or KPI card | `StatCard` in `client/src/components/StatCard.tsx` | A new `SummaryCard` or `KpiCard` |
+| `save-error-toast` | Say that a save failed | `onError: saveErrorToast(toast, { title })` from `client/src/lib/saveErrorToast.ts` | `onError: (e) => toast({ title, description: e.message, variant: "destructive" })`. It hides the "saved, waiting to send" message when offline |
+| `content-disposition` | Name a file the server sends | `contentDisposition(fileName)`, or `contentDisposition(fileName, "inline")` to show it, in `server/lib/contentDisposition.ts` | A header written by hand, such as `attachment; filename="..."`. A name with Arabic letters makes the download fail |
+| `excel-bytes` | Send or write an Excel file | `sendWorkbook(res, workbook, fileName)` in `server/excelHelper.ts`; for the bytes alone, `writeWorkbookBuffer(workbook)` in `server/lib/exportWorker/workbookWorker.ts` | `workbook.xlsx.writeBuffer()`. It runs on the main thread, where a large file holds up every other request |
 | `print-document` | Print generated HTML | `printDocument(html)` in `client/src/lib/printDocument.ts` | `window.open("")` plus `.print()`. A button that prints the current page with `window.print()` is fine |
 | `old-alias` | Debounce, confirm or KPI card | `useDebounce`, `ConfirmDialog`, `StatCard` | `useDebouncedValue`, `ConfirmationDialog`, `KPICard` |
 

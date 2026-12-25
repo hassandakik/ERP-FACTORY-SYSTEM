@@ -3,14 +3,11 @@ import type { RentalModule } from "./shared";
 import { db } from "../../db";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { voucherEntries, vouchers } from "@shared/schema";
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../lib/sha256";
 
 /** A stable key for a set of ledger rows (the posting identity of a repair batch). */
 export function ledgerRowsKey(ids: number[]): string {
-  return createHash("sha256")
-    .update([...ids].sort((a, b) => a - b).join(","))
-    .digest("hex")
-    .slice(0, 24);
+  return sha256Hex([...ids].sort((a, b) => a - b).join(",")).slice(0, 24);
 }
 
 /** Narrations of these per-row corrections already on a live voucher of the company. */

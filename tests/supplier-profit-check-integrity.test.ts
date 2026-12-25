@@ -30,7 +30,7 @@ interface WorkbookResponseDouble {
   setHeader: (name: string, value: string | number | readonly string[]) => void;
   status: (statusCode: number) => WorkbookResponseDouble;
   json: (body: unknown) => void;
-  send: (body: Buffer) => WorkbookResponseDouble;
+  end: (body: Buffer) => WorkbookResponseDouble;
 }
 type Handler = (req: RouteRequest, res: JsonResponseDouble | WorkbookResponseDouble) => Promise<void>;
 
@@ -94,7 +94,7 @@ function workbookResponseHarness() {
       return res;
     }),
     json: vi.fn(),
-    send: vi.fn((body: Buffer) => {
+    end: vi.fn((body: Buffer) => {
       res.sent = body;
       return res;
     }),

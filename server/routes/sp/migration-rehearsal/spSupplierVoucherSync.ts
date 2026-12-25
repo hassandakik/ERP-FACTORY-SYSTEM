@@ -1,9 +1,9 @@
-import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
 
 import { db, pool, type DatabaseOrTransaction } from "../../../db";
 import { writeAuditEvent } from "../../../services/audit";
 import { assertTransactionCompanyScope } from "../../../services/security/transactionCompanyScope";
+import { sha256Hex } from "../../../lib/sha256";
 
 /** A Goods-OTW voucher whose supplier differs from its container's, as the repair would change it. */
 export interface SpSupplierLinkRepairVoucher {
@@ -128,13 +128,9 @@ async function deriveSpSupplierLinkPlan(
     }
   }
   const vouchers = [...byVoucher.values()];
-  const planHash = createHash("sha256")
-    .update(
-      JSON.stringify(
-        vouchers.map((voucher) => [voucher.voucherId, voucher.periodClosed, voucher.header, voucher.lines])
-      )
-    )
-    .digest("hex");
+  const planHash = sha256Hex(
+    JSON.stringify(vouchers.map((voucher) => [voucher.voucherId, voucher.periodClosed, voucher.header, voucher.lines]))
+  );
   return {
     companyId,
     vouchers,

@@ -9,6 +9,8 @@ import {
   groupTransactions,
 } from "./agentStatementMath";
 import type { GlobalAccount, useGlobalLedger } from "./useGlobalLedger";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { agentsCatalog, agentsText } from "@/i18n/catalog/agents";
 
 type Ledger = ReturnType<typeof useGlobalLedger>;
 type StatementData = NonNullable<Ledger["statement"]["data"]>;
@@ -50,7 +52,7 @@ async function exportStatement(selected: GlobalAccount, statement: GlobalLedgerS
       fxNote: null,
     });
     await exportAgentStatementExcel(account, rows, "USD");
-    toast({ title: "Exported successfully" });
+    toast({ title: agentsText("agents.exportedSuccessfully") });
   } catch (error) {
     failure(toast, "Export failed", error);
   }
@@ -68,13 +70,14 @@ export function useGlobalLedgerActions({
   clearSelection: () => void;
   statement: GlobalLedgerStatement | undefined;
 }) {
+  const { t } = useModuleTranslation(agentsCatalog);
   const { toast } = useToast();
   const [importing, setImporting] = useState(false);
   async function changePin(id: string, add: boolean, groupId: string | null = null) {
     try {
       await ledger.updatePin(id, add, groupId);
       if (!add && selectedId === id) clearSelection();
-      toast({ title: add ? "Account added to Global Ledger" : "Account removed from Global Ledger" });
+      toast({ title: add ? t("agents.accountAddedGlobal") : t("agents.accountRemovedGlobal") });
     } catch (error) {
       failure(toast, "Could not save selection", error, "Please try again.");
       throw error;
@@ -82,7 +85,7 @@ export function useGlobalLedgerActions({
   }
   async function changeGroup(change: GlobalLedgerGroupAction) {
     await ledger.changeGroup(change);
-    toast({ title: "Shared account groups updated" });
+    toast({ title: t("agents.sharedAccountGroups") });
   }
   async function moveAccount(id: string, groupId: string | null) {
     try {
@@ -96,7 +99,7 @@ export function useGlobalLedgerActions({
     setImporting(true);
     try {
       await ledger.importPreviousSelections();
-      toast({ title: "Previous selections shared" });
+      toast({ title: t("agents.previousSelections") });
     } finally {
       setImporting(false);
     }

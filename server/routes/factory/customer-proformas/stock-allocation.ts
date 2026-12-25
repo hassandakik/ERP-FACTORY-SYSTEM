@@ -18,6 +18,7 @@ import { eq, and, sql, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { registerStockAllocationOverviewRoute } from "./registerStockAllocationOverviewRoute";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // The handler keeps its "proformaId and articleCode required" check.
 const toggleReservationInput = {
@@ -37,7 +38,7 @@ export function registerFactoryStockAllocationRoutes(app: Express) {
   app.get("/api/factory/stock-allocation/loading-mode", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       // 1. Free bale counts (truly available, not assigned to any order)
       const freeStockRaw = await db.execute(
@@ -202,7 +203,7 @@ export function registerFactoryStockAllocationRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { proformaId, articleCode } = req.body;
         if (!proformaId || !articleCode)

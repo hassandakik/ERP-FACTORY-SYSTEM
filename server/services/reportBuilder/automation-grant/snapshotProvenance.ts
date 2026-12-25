@@ -1,13 +1,13 @@
-import { createHash } from "node:crypto";
 import {
   sortAccountIdentities,
   type ReportSourceRequest,
   type ReportSourceResult,
 } from "@shared/reportBuilder/dataSources";
 import type { ReportDatasetProvenance } from "@shared/reportBuilder/snapshot";
+import { sha256Hex } from "../../../lib/sha256";
 
 export function sha256(value: string): string {
-  return createHash("sha256").update(value, "utf8").digest("hex");
+  return sha256Hex(value);
 }
 
 export function reportDateAt(instant: string, timezone: string): string {

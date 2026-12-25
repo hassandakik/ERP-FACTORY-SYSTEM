@@ -5,6 +5,7 @@ import {
   CREATE_ONLY_VERIFIED_CREATE_SIGNATURES,
   isCreateOnlyWriteBlocked,
 } from "../server/services/security/createOnlyWritePolicy";
+import { isPrintSettingsAuthorization } from "../shared/printSettingsAuthorization";
 import { refuseInactiveCreateOnlyAssignment } from "../server/services/security/createOnlyActivation";
 import {
   evaluateAccessControl,
@@ -51,8 +52,8 @@ describe("Phase 7 deny-by-default inventory and data integrity release contract"
         !m[2].startsWith("/api/auth/") &&
         !m[2].startsWith("/api/user-presence") &&
         !m[2].startsWith("/api/screen-feed") &&
-        // Verifies local printer credentials without creating a record or granting a session.
-        !(m[1] === "POST" && m[2] === "/api/factory/print-settings-authorize") &&
+        // Only answers whether the printer settings may be opened; it writes nothing.
+        !isPrintSettingsAuthorization(m[1], m[2]) &&
         !personalNotificationWrites.has(`${m[1]} ${m[2]}`)
     );
     const verified = [...Object.values(CREATE_ONLY_VERIFIED_CREATE_SIGNATURES).flat()].sort();

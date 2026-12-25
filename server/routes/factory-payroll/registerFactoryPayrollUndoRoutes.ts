@@ -20,6 +20,7 @@ import {
 } from "@shared/schema";
 import { toMoney } from "../../lib/money";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerFactoryPayrollUndoRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
   app.post(
@@ -30,7 +31,7 @@ export function registerFactoryPayrollUndoRoutes(app: Express, requireAuth: Requ
       try {
         if (!checkFactoryAdmin(req, res)) return;
         const companyId = req.query.companyId ? parseOptionalId(req.query.companyId) : resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseId(req.params.id);
         if (id === null) return res.status(400).json({ message: "Invalid id" });

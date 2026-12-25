@@ -67,6 +67,16 @@ export async function matchLocationByName(
   return { matched: null, candidates: [] };
 }
 
+/** The normalized name and code a container's shop name must equal to be bound for this location. */
+async function destinationNeedles(destinationLocationId: number, companyId: number) {
+  const [destLoc] = await db
+    .select({ name: locations.name, code: locations.code })
+    .from(locations)
+    .where(and(eq(locations.id, destinationLocationId), eq(locations.companyId, companyId)))
+    .limit(1);
+  return destLoc ? [normalizeShopName(destLoc.name), normalizeShopName(destLoc.code)].filter(Boolean) : [];
+}
+
 /**
  * Load real "on the way" (OTW) stock quantities/details for a company, reusing
  * the exact same data flow as `client/src/pages/stockotw/StockOTW.tsx` and
@@ -109,17 +119,7 @@ export async function loadOtwStockByItem(companyId: number, destinationLocationI
     return { otwQtyByItem, otwDetailsByItem };
   }
 
-  let destLocationNeedles: string[] = [];
-  if (destinationLocationId) {
-    const [destLoc] = await db
-      .select({ name: locations.name, code: locations.code })
-      .from(locations)
-      .where(and(eq(locations.id, destinationLocationId), eq(locations.companyId, companyId)))
-      .limit(1);
-    if (destLoc) {
-      destLocationNeedles = [normalizeShopName(destLoc.name), normalizeShopName(destLoc.code)].filter(Boolean);
-    }
-  }
+  const destLocationNeedles = destinationLocationId ? await destinationNeedles(destinationLocationId, companyId) : [];
 
   const [supplierRows, allPos] = await Promise.all([
     db

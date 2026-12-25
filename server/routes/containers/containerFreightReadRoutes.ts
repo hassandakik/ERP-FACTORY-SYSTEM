@@ -3,7 +3,7 @@ import { activeLinkedReceipt } from "../../services/intercompany/activeLinkedRec
 import { parseId } from "../../lib/parseId";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import type { Express } from "express";
+import type { Express, Request } from "express";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
@@ -28,6 +28,7 @@ import {
   linkedRowsCoverEveryLine,
   storedPoCharges,
 } from "./purchaseOrderDetailCharges";
+import { readPurchaseOrderEditVersionForClient } from "../../services/accounting/voucher/voucherEditVersion";
 import { linkedEditFreightContext } from "../../services/containers/purchaseOrderLinkedEdit";
 
 export function registerContainerFreightReadRoutes(app: Express) {
@@ -58,6 +59,8 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
         return res.status(403).json({ message: "Only Admin and Owner can view purchase orders" });
       }
 
+      // Read first: a write during this read makes the edit stale instead of silently lost.
+      const editVersion = await readPurchaseOrderEditVersionForClient(id, Number(req.session.currentCompanyId));
       const po = await db.query.purchaseOrders.findFirst({
         where: eq(purchaseOrders.id, id),
       });
@@ -77,24 +80,10 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
         });
       }
 
-      // The role gate above reads req.session.currentRole, which is the role
-      // held in the *selected* company. While this route only served the
-      // selected company that was the same thing. Now that membership in
-      // another company is enough to reach the row, it is not: a caller who is
-      // Admin here and an ordinary member elsewhere would otherwise read that
-      // other company's purchase orders on the strength of this company's
-      // role. So for a purchase order outside the selected company, the
-      // privileged role is required in the company that owns it.
-      if (po.companyId !== req.session.currentCompanyId) {
-        const companyRoles = await storage.getUserCompaniesWithRoles(getSessionUserId(req));
-        const isDeveloperAccount = companyRoles.some((entry) => hasRolePermission(entry.role, "system.developer"));
-        const owningRole = companyRoles.find((entry) => Number(entry.companyId) === po.companyId)?.role;
-        const hasAccessDeniedPurchaseOrder = () => !isDeveloperAccount && !isPrivilegedRole(owningRole);
-        if (hasAccessDeniedPurchaseOrder()) {
-          return res.status(403).json({
-            message: "Access denied: Purchase order belongs to a different company",
-          });
-        }
+      if (po.companyId !== req.session.currentCompanyId && !(await isPrivilegedInCompany(req, po.companyId))) {
+        return res.status(403).json({
+          message: "Access denied: Purchase order belongs to a different company",
+        });
       }
       // Get line items for this PO
       const lineItems = await db.query.poLineItems.findMany({
@@ -204,6 +193,7 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
       }
       const buildPoLinkedEditItemsResponse = () => ({
         ...po,
+        editVersion,
         linkedEdit,
         items: lineItems,
         ...purchaseOrderHeader(supplier, container),
@@ -216,6 +206,22 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
       sendHttpError(res, error);
     }
   });
+}
+
+/**
+ * The role gate of the detail route reads req.session.currentRole, which is the
+ * role held in the *selected* company. Membership in another company is enough
+ * to reach that company's purchase orders, so a caller who is Admin here and an
+ * ordinary member there would otherwise read them on the strength of this
+ * company's role. For a purchase order outside the selected company, the
+ * privileged role is required in the company that owns it.
+ */
+async function isPrivilegedInCompany(req: Request, companyId: number): Promise<boolean> {
+  const companyRoles = await storage.getUserCompaniesWithRoles(getSessionUserId(req));
+  const owningRole = companyRoles.find((entry) => Number(entry.companyId) === companyId)?.role;
+  return (
+    companyRoles.some((entry) => hasRolePermission(entry.role, "system.developer")) || isPrivilegedRole(owningRole)
+  );
 }
 
 function purchaseOrderHeader(

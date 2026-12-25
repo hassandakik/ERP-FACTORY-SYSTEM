@@ -9,10 +9,11 @@ import { FILE_SIZE_LIMITS, sizeLimitLabel, spreadsheetImportLimitBytes } from "@
 import path from "path";
 import fs from "fs";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 
 /** Prefer the factory-pinned company ID so cross-tab ERP company switches don't corrupt factory writes. */
-export function getFactoryCompanyId(req: import("express").Request): number | undefined {
-  return req.session.factoryCompanyId || req.session.currentCompanyId;
+export function getFactoryCompanyId(req: import("express").Request): number | null {
+  return resolveActiveCompanyId(req);
 }
 
 /**

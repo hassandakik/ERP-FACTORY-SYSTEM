@@ -1,4 +1,5 @@
 // Extracted from ./whatsappFastSendRoutes.ts to keep that module under the source-size cap.
+import { contentDisposition } from "../../lib/contentDisposition";
 import type { Request, Response } from "express";
 import { and, eq } from "drizzle-orm";
 import { db } from "../../db";
@@ -126,7 +127,7 @@ export function serveFastAttachment(req: Request, res: Response): void {
 
   res.setHeader("Content-Type", entry.contentType);
   res.setHeader("Content-Length", String(entry.buffer.length));
-  res.setHeader("Content-Disposition", `inline; filename="${entry.fileName.replace(/[\r\n"]/g, "_")}"`);
+  res.setHeader("Content-Disposition", contentDisposition(entry.fileName, "inline"));
   res.setHeader("Cache-Control", "private, no-store, max-age=0");
   res.setHeader("X-Content-Type-Options", "nosniff");
   logger.info("[WA fast send] Provider fetched queued attachment", {

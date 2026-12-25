@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../lib/sha256";
 
 export type RentSource = {
   contract: number;
@@ -17,7 +17,7 @@ export type RentSource = {
 
 export function verifyRentSources(rows: RentSource[]) {
   // Only the exact reviewed snapshot may be installed. Unrelated environments fail closed.
-  const digest = createHash("sha256").update(JSON.stringify(rows)).digest("hex");
+  const digest = sha256Hex(JSON.stringify(rows));
   if (digest !== "dbc4e90ee1a1c3b0d3ec91aa621b864c1aec2aa6243a675f1caa659749f137cb") {
     throw new Error("Rent source snapshot changed");
   }
@@ -62,9 +62,6 @@ export function calendarShares(m: BookedMonth) {
 
 // Both generic voucher mutations and standalone reversals use this RENT identity.
 export function bookedRentVoucherNumber(date: string, key: string) {
-  const suffix = createHash("sha256")
-    .update("mali-booked-rent:" + key)
-    .digest("hex")
-    .slice(0, 20);
+  const suffix = sha256Hex("mali-booked-rent:" + key).slice(0, 20);
   return `RENT-${date.replace(/-/g, "")}-${suffix}`;
 }

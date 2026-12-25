@@ -20,10 +20,20 @@ The check, the guide, and a module map that is tested against the real folders.
 | Done | Small helpers: `isRecord`, route ids, paging, old aliases | 1 `isRecord` left on purpose | Page sizes and the wider input the permission guards accept are unchanged. `chatRedaction.ts` skips dates and is pinned by the HMD connector audit, so it stays. |
 | Done | Summary cards, print windows | 15 cards and 7 windows left on purpose | The cards left are thin wrappers around `StatCard`, a list panel and a row of small counters. The windows left print labels and receipts, which keep their own layout. |
 | Done | Number display: plain, fixed-decimal, quantity, kg and US dollar amounts | 40 copies removed | `lib/format` has `formatFixed`, `formatQuantity` and `formatKg`; `lib/moneyDisplay` has `formatUsdOrZero`. |
-| 4 | Dates, and numbers that show blanks or signs their own way | 78 in 68 files | Low to medium. Dates: some screens ignore the user's date format on purpose. Numbers: many hide zeros. Then retire `lib/formatNumber`. |
-| 5 | Error replies | 372 in 230 files | Medium. The identical replies are done. Those left add their own text or code, which some screens read, or sit in files that must be split first. |
+| Done | "No company selected" replies | 127 in 72 files | `sendNoCompanySelected(res)`, with the same reply. Those left are in files that must be formatted first. |
+| Done | Content fingerprints | 34 in 30 files | `sha256Hex(value)`. Stored fingerprints are unchanged. Those left are in files that must be formatted first. |
+| Done | Required ids and text inside services | 35 in 35 files | `server/lib/requiredValue.ts`: four checks that take the error to throw. Those left answer differently on bad input, or sit in files that must be formatted first. |
+| Done | Golden Coast error replies and setup check | 11 error tables, 10 setup checks | `knownErrorReply` in `server/lib/knownErrorReply.ts` answers from one table, and `requireGoldenCoastCompany` picks the company. The table fits other routes too; see row 5. |
+| Done | Stock balances, tracking days, date ranges and dates with a dash | 17 in 15 files | `formatStockBalance`, `formatTrackingDay` and `toIsoLocalDate`; in components `formatDateOrDash` from `useFormatters()`. Stored days no longer show one day early west of Greenwich. |
+| Done | "No active company or role" replies | 25 in 24 files | `replyToPermissionContextError(res, error)`, with the same status, code and message. The seven left sit in files that must be formatted first. |
+| Done | Other error tables with a code | 15 tables in 14 files | The same `knownErrorReply` table, for imports, mix batches, loading charges, bank reconciliation and others. Tables of one error stay as they are. |
+| Done | "Save failed" messages in the browser | 438 in 231 files | `onError: saveErrorToast(toast, { title })`. 274 of them replaced "saved, waiting to send" with a red failure when offline. 38 are left in 26 files that must be formatted first or were being changed in other PRs. |
+| Done | Names of downloaded files | 70 in 54 files | `contentDisposition(fileName)`. An employee document with an Arabic name could not be downloaded at all. 14 are left in 13 files that must be formatted first or were being changed in other PRs. |
+| Done | Writing and sending Excel files | 54 in 46 files | `sendWorkbook(res, workbook, fileName)`. Files are written off the main thread, so a large report no longer holds up other requests. 8 are left in 8 files that must be formatted first, or belong to the sales form and the HMD connector. |
+| 4 | Dates, and numbers that show blanks or signs their own way | 61 in 53 files | Low to medium. Dates: some screens ignore the user's date format on purpose. Numbers: many hide zeros. Then retire `lib/formatNumber`. |
+| 5 | Error replies | 372 in 230 files | Medium. The identical replies are done. Those left add their own text or code, which some screens read (`knownErrorReply` can send these), or sit in files that must be split first. |
 | 6 | Server dates | 9 in 8 files | Low. The rest are done. Two of these files are pinned by the HMD connector audit and stay; the others must be split first. Still open for the owner: some automatic vouchers are dated by the UTC day. |
-| 7 | Company selection | 204 in 149 files | High. Files whose routes are all under `/api/factory` or `/api/properties` are done: there the shared version picks the same company. On other routes it ignores the pinned Factory company, which changes whose data is shown, so each needs a company-isolation test and the owner's decision. |
+| 7 | Company selection | 97 in 73 files | The places only Factory or Properties addresses can reach are done: there the shared version picks the same company. 28 more are safe but sit in files that must be formatted first. High risk for the rest: they serve ERP addresses, or both, or put the ERP company first on a Factory address, so the shared version would change whose data is shown. Each needs a company-isolation test and the owner's decision. |
 | 8 | Money | 61 copies | High. The 16 copies that gave exactly the same result as `moneyString` are done, with a test that compares them. The rest throw on bad input, keep 4 or 6 decimals, or round negative half cents the other way: changing one can move a cent, so each needs the owner's decision. Two of them are pinned by the HMD connector audit. |
 
 ## Phase 3: build the shared version, then convert
@@ -32,17 +42,13 @@ These have no agreed shared version yet. Each gets one, then a rule.
 
 | Item | Found | Shared version to build |
 |---|---|---|
-| "No company selected" replies | 1,314 in 694 server files | `requireActiveCompanyId(req)`: returns the company or throws the standard error |
-| Save actions in the browser | 789 `useMutation` calls in 415 files | One hook for save, success or error message, and list refresh |
+| Save actions in the browser | 789 `useMutation` calls in 415 files | The failure message is done (`saveErrorToast`). Next: the success message and list refresh |
 | List refresh after a save | 1,475 `invalidateQueries` calls in 470 files | Named refresh groups, such as "stock changed" |
 | Search, filter and page state | 112 files hold their own search state | Extend `usePaginatedFilterState` (11 files use it) |
 | Database locks | 279 mentions in 226 files | One lock helper with named keys. High risk: old and new keys must match. |
-| Content fingerprints | 166 `createHash` calls in 152 files | One `sha256` helper. Stored fingerprints must not change. |
-| Required-text and id checks in services | About 20 `requiredText` and 45 `positiveId` copies | One validation module that takes the error to throw |
 | PDF documents | 22 files start their own PDF | One base with header, footer, fonts and table |
-| Server Excel files | 47 files build their own workbook | One styled workbook builder |
+| Server Excel files | 47 files build their own workbook | Writing and sending is done (`sendWorkbook`). Next: one styled workbook builder |
 | Container tracking | Separate ERP and Factory versions | Finish joining the two; status and saving are already shared |
-| Golden Coast routes | Several near-identical error and readiness handlers | One handler with an error table per phase |
 
 ## Phase 4: easier navigation
 

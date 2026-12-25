@@ -14,6 +14,7 @@ import { inventory, locations, salesItems, stockItems, vouchers } from "@shared/
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { countedStockRowValue } from "../../services/inventory/stock-valuation/stockValuation";
 import { registerContainerReportRoutes } from "./registerContainerReportRoutes";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const numberValue = (value: unknown) =>
   toInventoryDecimal(value as Parameters<typeof toInventoryDecimal>[0]).toNumber();
@@ -32,7 +33,7 @@ export function registerSalesAndStockMovementReportRoutes(app: Express) {
   app.get("/api/reports/sales", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const { startDate, endDate, locationId, stockGroupId } = req.query;
       const conditions = [eq(vouchers.companyId, companyId)];
       if (startDate) conditions.push(sql`${vouchers.voucherDate} >= ${startDate}`);
@@ -92,7 +93,7 @@ export function registerSalesAndStockMovementReportRoutes(app: Express) {
   app.get("/api/reports/stock-movement", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const { startDate, endDate, locationId, stockGroupId } = req.query;
       const allStockItems = await storage.getAllStockItems(companyId);
       const stockItemsToReport = stockGroupId

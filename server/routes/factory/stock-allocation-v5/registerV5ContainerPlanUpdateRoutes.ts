@@ -15,6 +15,8 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import type { PoolClient } from "pg";
 
 const numberOrString = z.union([z.number(), z.string()]);
 const planIdParams = z.strictObject({ planId: stringParam });
@@ -37,6 +39,36 @@ const movePlanInput = {
   }),
 } satisfies RequestSchemas;
 
+/** A plan line with nothing left to load is removed. */
+async function setPlannedQty({
+  lineId,
+  remaining,
+  client,
+  companyId,
+  planId,
+}: {
+  lineId: number;
+  remaining: number;
+  client: PoolClient;
+  companyId: number;
+  planId: number;
+}) {
+  if (remaining === 0) {
+    await client.query(
+      `DELETE FROM factory_container_plan_lines
+           WHERE id = $1 AND company_id = $2 AND plan_id = $3`,
+      [lineId, companyId, planId]
+    );
+  } else {
+    await client.query(
+      `UPDATE factory_container_plan_lines
+           SET planned_qty = $1, updated_at = NOW()
+           WHERE id = $2 AND company_id = $3 AND plan_id = $4`,
+      [remaining, lineId, companyId, planId]
+    );
+  }
+}
+
 export function registerV5ContainerPlanUpdateRoutes(app: Express) {
   app.patch(
     "/api/factory/v5/container-plans/:planId",
@@ -47,7 +79,7 @@ export function registerV5ContainerPlanUpdateRoutes(app: Express) {
       try {
         const companyId = companyIdFor(req);
         const planId = positiveInt(validatedInput(req, renamePlanInput).params.planId);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!planId) return res.status(400).json({ message: "Invalid plan id" });
         const name = cleanPlanName(req.body?.name);
         if (!name) return res.status(400).json({ message: "Plan name is required" });
@@ -94,7 +126,7 @@ export function registerV5ContainerPlanUpdateRoutes(app: Express) {
         const quantity = positiveInt(req.body?.quantity);
         const articleCode = typeof req.body?.articleCode === "string" ? req.body.articleCode.trim() : "";
 
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const checkPlan = async () => {
           if (!planId || !fromContainerId || !toContainerId || !quantity || !articleCode) {
             return res
@@ -160,20 +192,7 @@ export function registerV5ContainerPlanUpdateRoutes(app: Express) {
           }
 
           const remaining = Number(fromLine.planned_qty) - quantity;
-          if (remaining === 0) {
-            await client.query(
-              `DELETE FROM factory_container_plan_lines
-           WHERE id = $1 AND company_id = $2 AND plan_id = $3`,
-              [fromLine.id, companyId, planId]
-            );
-          } else {
-            await client.query(
-              `UPDATE factory_container_plan_lines
-           SET planned_qty = $1, updated_at = NOW()
-           WHERE id = $2 AND company_id = $3 AND plan_id = $4`,
-              [remaining, fromLine.id, companyId, planId]
-            );
-          }
+          await setPlannedQty({ lineId: fromLine.id, remaining, client, companyId, planId });
 
           await client.query(
             `INSERT INTO factory_container_plan_lines

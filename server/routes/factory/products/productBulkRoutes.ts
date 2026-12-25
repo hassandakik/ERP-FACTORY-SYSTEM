@@ -10,14 +10,15 @@ import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { sqlArray } from "../../../lib/sqlArray";
 import { checkFactoryAdmin } from "../helpers/_helpers";
 import { factoryBaleProducts } from "@shared/schema";
-import { eq, and, sql, inArray } from "drizzle-orm";
+import { eq, and, inArray } from "drizzle-orm";
 import { parseMoneyInput } from "../../../lib/money";
 import { validateRequest } from "../../../lib/validateRequest";
 import { bulkUpdatePricesInput, mergeProductsInput } from "./factoryProductRouteSchemas";
 import { registerProductBulkEditRoutes } from "./registerProductBulkEditRoutes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { mergeFactoryProducts } from "../../../services/factory/mergeFactoryProducts";
 
 export function registerFactoryProductBulkRoutes(app: Express) {
   registerProductBulkEditRoutes(app);
@@ -31,7 +32,7 @@ export function registerFactoryProductBulkRoutes(app: Express) {
       try {
         if (!checkFactoryAdmin(req, res)) return;
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { targetId, sourceIds } = req.body;
         if (!targetId || !Array.isArray(sourceIds) || sourceIds.length === 0) {
@@ -54,46 +55,7 @@ export function registerFactoryProductBulkRoutes(app: Express) {
           return res.status(400).json({ message: "One or more source products not found for this company" });
         }
 
-        // In a transaction: reroute all referencing rows then deactivate sources
-        let movedBales = 0;
-        await db.transaction(async (tx) => {
-          // Update factory_bales: reassign product + fix inline article_code and product_name
-          const updateResult = await tx.execute(sql`
-          UPDATE factory_bales
-          SET product_id = ${targetId},
-              article_code = ${target.articleCode || null},
-              product_name = ${target.name}
-          WHERE product_id = ANY(${sqlArray(sourceIds)})
-            AND company_id = ${companyId}
-        `);
-          movedBales = updateResult.rowCount ?? 0;
-
-          // Update factory_pressing_batches: reassign product
-          await tx.execute(sql`
-          UPDATE factory_pressing_batches
-          SET product_id = ${targetId}
-          WHERE product_id = ANY(${sqlArray(sourceIds)})
-            AND company_id = ${companyId}
-        `);
-
-          // Update factory_pos_sale_items: reassign product + fix inline name/articleCode
-          await tx.execute(sql`
-          UPDATE factory_pos_sale_items
-          SET product_id = ${targetId},
-              product_name = ${target.name},
-              article_code = ${target.articleCode || null}
-          WHERE product_id = ANY(${sqlArray(sourceIds)})
-            AND company_id = ${companyId}
-        `);
-
-          // Soft-delete source products
-          await tx.execute(sql`
-          UPDATE factory_bale_products
-          SET active = false, updated_at = NOW()
-          WHERE id = ANY(${sqlArray(sourceIds)})
-            AND company_id = ${companyId}
-        `);
-        });
+        const movedBales = await mergeFactoryProducts(targetId, target, sourceIds, companyId);
 
         res.json({ movedBales, mergedProducts: sources.length, targetName: target.name });
       } catch (error: unknown) {
@@ -110,7 +72,7 @@ export function registerFactoryProductBulkRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { prices } = req.body;
         if (!Array.isArray(prices) || prices.length === 0) {

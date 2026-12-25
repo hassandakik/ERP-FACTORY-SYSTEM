@@ -21,6 +21,7 @@ import {
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
 import { defined } from "@shared/defined";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 const numeric = z.union([z.number(), z.string()]);
 const text = z.string().nullable().optional();
@@ -57,7 +58,7 @@ export function registerFactoryEmployeeBulkWithdrawRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { withdrawals, date, notes, cashAccountId } = req.body;
         if (!withdrawals || !Array.isArray(withdrawals) || withdrawals.length === 0)
           return res.status(400).json({ message: "No withdrawals provided" });

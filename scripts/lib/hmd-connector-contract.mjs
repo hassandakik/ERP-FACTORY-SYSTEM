@@ -119,6 +119,53 @@ export function verifyPrintSettingsAuthorizationDelta(review,earlier,read){
   return verifyReviewedRouteDelta(review,earlier,read,{pattern:/^POST \/api\/factory\/print-settings-authorize#1$/,additions:1,guardChanges:0});
 }
 
+function sortedRoles(roles){
+  return Object.fromEntries(Object.entries(roles).map(([scope,rule])=>[scope,{...rule,allow:rule.allow?.toSorted(),deny:rule.deny?.toSorted()}]));
+}
+
+// Route rules moved in front of their handlers (security release) are a reviewed
+// tightening: no route is added, removed or opened, and none is a connector
+// business candidate. Each changed row may only gain one guard after requireAuth
+// and a role rule where there was none, or list the same roles in another order. Undoing them must restore the bytes of
+// the newest earlier review.
+export function verifyRouteGuardTightening(review,earlier,read){
+  assert.equal(review.enabled,false);
+  assert.ok(earlier.length>0&&earlier.every(older=>older.base===review.base),"Reviewed deltas use different ERP bases");
+  assert.equal(review.changes.length,38);
+  assert.equal(new Set(review.changes.map(change=>change.id)).size,38);
+  assert.deepEqual(review.sources.map(entry=>entry.path),[ACCESS_MANIFEST]);
+  const text=read(ACCESS_MANIFEST);
+  assert.equal(blob(text),review.sources[0].blobSha);
+  let prior=text;
+  let tightened=0;
+  for(const {id,previous,current} of review.changes){
+    assert.equal(current.id,id);
+    if(previous.roles==="any"){
+      assert.ok(Object.values(current.roles).some(rule=>rule.allow?.length>0||rule.deny?.length>0),id);
+      assert.equal(current.guards.replace(/^requireAuth > (<anonymous>|requireNonPOS) > /,"requireAuth > "),previous.guards,id);
+      tightened++;
+    }else{
+      assert.equal(current.guards,previous.guards,id);
+      assert.deepEqual(sortedRoles(current.roles),sortedRoles(previous.roles),id);
+    }
+    assert.deepEqual({...current,guards:previous.guards,roles:previous.roles},previous,id);
+    const row=JSON.stringify(current);
+    assert.equal(prior.split(row).length,2,"Reviewed rule change not found once: "+id);
+    prior=prior.replace(row,()=>JSON.stringify(previous));
+  }
+  assert.equal(tightened,36);
+  const before=earlier.find(older=>older.sources.some(entry=>entry.path===ACCESS_MANIFEST));
+  assert.ok(before,"No earlier review covers "+ACCESS_MANIFEST);
+  assert.equal(blob(prior),sourceBlob(before,ACCESS_MANIFEST));
+  return {
+    read:file=>file===ACCESS_MANIFEST?prior:read(file),
+    apply(lock,reconciliation){
+      for(const evidence of [lock,reconciliation])evidence.sources.find(entry=>entry.path===ACCESS_MANIFEST).blobSha=review.sources[0].blobSha;
+      reconciliation.reviewedGuardReplacements+=tightened;
+    },
+  };
+}
+
 function verifyReviewedRouteDelta(review,earlier,read,scope){
   assert.equal(review.enabled,false);
   assert.ok(earlier.length>0&&earlier.every(older=>older.base===review.base),"Reviewed deltas use different ERP bases");

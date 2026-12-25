@@ -14,6 +14,7 @@ import { factorySettings, factoryBales, factoryMixBatches, factoryMixBatchSource
 import { plusMoney, toMoney } from "../../lib/money";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const numberLike = z.union([z.number(), z.string()]);
 
@@ -64,7 +65,7 @@ export function registerFactoryMixOptimizeRoutes(app: Express, requireAuth: Auth
       try {
         const body = req.body as MixOptimizeRequest;
         const companyId = body.companyId || resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { targetProductId, desiredMarginPct, availableMaterials } = body;
 

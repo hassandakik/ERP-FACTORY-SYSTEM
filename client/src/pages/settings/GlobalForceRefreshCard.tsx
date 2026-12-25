@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation } from "@tanstack/react-query";
 import { RefreshCw, Shield } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
@@ -26,13 +27,7 @@ export function GlobalForceRefreshCard() {
         window.dispatchEvent(new Event("erp:check-build-info"));
       }
     },
-    onError: (error: Error) => {
-      toast({
-        title: "Could not force refresh",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
+    onError: saveErrorToast(toast, { title: "Could not force refresh" }),
   });
 
   return (

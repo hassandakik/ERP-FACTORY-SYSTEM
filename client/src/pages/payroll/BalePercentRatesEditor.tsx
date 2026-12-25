@@ -7,6 +7,8 @@ import { BaleRateRow } from "./BaleRateRow";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { Company } from "@/contexts/useCompanySelectionState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 export function BalePercentRatesEditor({
   setEditBalePctRates,
@@ -23,6 +25,7 @@ export function BalePercentRatesEditor({
   otherCompanies: Company[];
   selectedCompany: Company | null;
 }) {
+  const { t } = useModuleTranslation(payrollCatalog);
   const patchRow = (index: number, change: Partial<(typeof editBalePctRates)[number]>) =>
     setEditBalePctRates((previous) =>
       previous.map((row, rateIndex) => (rateIndex === index ? { ...row, ...change } : row))
@@ -31,8 +34,8 @@ export function BalePercentRatesEditor({
     <div className="rounded-lg border bg-muted/15 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <Label className="text-sm font-semibold">Bales % by Location</Label>
-          <p className="mt-0.5 text-xs text-muted-foreground">Percentage-based bale bonus.</p>
+          <Label className="text-sm font-semibold">{t("payroll.balesLocation")}</Label>
+          <p className="mt-0.5 text-xs text-muted-foreground">{t("payroll.percentageBasedBale")}</p>
         </div>
         <Button
           type="button"
@@ -43,14 +46,14 @@ export function BalePercentRatesEditor({
           }
           data-testid="button-add-bale-pct-rate"
         >
-          <Plus className="me-1.5 h-3.5 w-3.5" /> Add Location
+          <Plus className="me-1.5 h-3.5 w-3.5" /> {t("payroll.addLocation")}
         </Button>
       </div>
 
       <div className="mt-3 space-y-2.5">
         {editBalePctRates.length === 0 && (
           <div className="rounded-md border border-dashed px-3 py-5 text-center text-xs text-muted-foreground">
-            No percentage bale rates configured.
+            {t("payroll.noPercentageBale")}
           </div>
         )}
         {editBalePctRates.map((row, index) => (

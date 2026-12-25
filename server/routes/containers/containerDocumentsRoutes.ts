@@ -21,10 +21,11 @@ import { exportOffloadDetails, exportPurchaseOrders } from "./containerExportPay
 import { hasIntercompanyTradesTable } from "../../lib/intercompanyTradeAvailability";
 import { containerDetailVisibilityCondition } from "../../lib/containerDetailVisibilityCondition";
 import { sumMoney, toMoney } from "../../lib/money";
-import { createWorkbook, aoaToSheet, writeWorkbook } from "../../excelHelper";
+import { createWorkbook, aoaToSheet, writeWorkbook, sendWorkbookBytes } from "../../excelHelper";
 import { canExportErpCosts } from "../../helpers/exportVisibility";
 import { loadContainersExportDetails } from "../../storage/containers-store/loadContainersExportDetails";
 import { appendOffloadWorksheetRows } from "./appendOffloadWorksheetRows";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 async function loadOffloadStockRows(offloadStockIds: number[]) {
   return offloadStockIds.length > 0
@@ -44,7 +45,7 @@ export function registerContainerDocumentsRoutes(app: Express) {
   app.get("/api/containers/:id/export", requireAuth, requireNonPOS, async (req, res) => {
     try {
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const containerId = parseId(req.params.id);
@@ -200,7 +201,7 @@ export function registerContainerDocumentsRoutes(app: Express) {
   app.get("/api/containers/export-all", requireAuth, requireNonPOS, async (req, res) => {
     try {
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const includeCosts = await canExportErpCosts(req, "container_costs");
@@ -279,9 +280,7 @@ export function registerContainerDocumentsRoutes(app: Express) {
       });
       const buffer = await writeWorkbook(workbook);
 
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.setHeader("Content-Disposition", `attachment; filename="containers_export_${getClientDate(req)}.xlsx"`);
-      res.send(buffer);
+      sendWorkbookBytes(res, buffer, `containers_export_${getClientDate(req)}.xlsx`);
     } catch (error: unknown) {
       logger.error("Container export-all error:", { error: error });
       sendHttpError(res, error);

@@ -1,4 +1,5 @@
 // Extracted from ./FxAgentEurStatement.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,8 @@ import type { PeriodFilterValue } from "@/components/ui/period-filter";
 import type { EurStatement } from "./fxEurStatementUrlTypes";
 import { formatNumber } from "@/lib/format/numbers";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 export const eur = (amount: string) =>
   formatNumber(Number(amount), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -49,6 +52,7 @@ export function useFxAgentEurStatementState({
   periodFilter: PeriodFilterValue;
   hideBalances: boolean;
 }) {
+  const { t } = useModuleTranslation(accountsCatalog);
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -126,12 +130,8 @@ export function useFxAgentEurStatementState({
       return deleted;
     },
     onSuccess: (count) =>
-      toast({
-        title: count + " EUR payment(s) deleted",
-        description: "EUR restored; linked USD postings and FX gain/loss reversed.",
-      }),
-    onError: (error: Error) =>
-      toast({ title: "EUR payment deletion failed", description: error.message, variant: "destructive" }),
+      toast({ title: count + " EUR payment(s) deleted", description: t("accounts.eurRestoredLinkedUsd") }),
+    onError: saveErrorToast(toast, { title: t("accounts.eurPaymentDeletion") }),
     onSettled: () => {
       invalidateFx();
       setConfirmDelete(false);
@@ -147,12 +147,11 @@ export function useFxAgentEurStatementState({
       });
     },
     onSuccess: () => {
-      toast({ title: "EUR conversion reversed", description: "Original USD basis restored to the wallet." });
+      toast({ title: t("accounts.eurConversion"), description: t("accounts.originalUsdBasis") });
       invalidateFx();
       setReverseId(null);
     },
-    onError: (error: Error) =>
-      toast({ title: "Conversion reversal failed", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: t("accounts.conversionReversal") }),
   });
   return {
     allSelected,
@@ -184,6 +183,7 @@ export function FxAgentEurStatementDialogSection({
   reverseMutation,
   setReverseId,
 }: Pick<ReturnType<typeof useFxAgentEurStatementState>, "reverseId" | "reverseMutation" | "setReverseId">) {
+  const { t, tNode } = useModuleTranslation(accountsCatalog);
   return (
     <Dialog
       open={reverseId != null}
@@ -195,15 +195,12 @@ export function FxAgentEurStatementDialogSection({
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Reverse EUR conversion</DialogTitle>
-          <DialogDescription>
-            Conversion #{reverseId}. Restores the original USD amount and deducts the matching EUR. A conversion cannot
-            be reversed after any later EUR settlement.
-          </DialogDescription>
+          <DialogTitle>{t("accounts.reverseEurConversion")}</DialogTitle>
+          <DialogDescription>{tNode("accounts.conversionRestores", { reverseId })}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" disabled={reverseMutation.isPending} onClick={() => setReverseId(null)}>
-            Cancel
+            {t("accounts.cancel")}
           </Button>
           <Button
             disabled={reverseMutation.isPending || reverseId == null}
@@ -213,7 +210,7 @@ export function FxAgentEurStatementDialogSection({
             }}
             data-testid="fx-agent-eur-confirm-reverse"
           >
-            {reverseMutation.isPending ? "Reversing..." : "Reverse Conversion"}
+            {reverseMutation.isPending ? t("accounts.reversing") : t("accounts.reverseConversionLabel")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -230,19 +227,16 @@ export function FxAgentEurStatementAlertDialogSection({
   ReturnType<typeof useFxAgentEurStatementState>,
   "confirmDelete" | "deleteMutation" | "selectedPayments" | "setConfirmDelete"
 >) {
+  const { t, tNode } = useModuleTranslation(accountsCatalog);
   return (
     <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete {selectedPayments.length} EUR payment(s)?</AlertDialogTitle>
-          <AlertDialogDescription>
-            This cancels each linked payment voucher, restores its exact EUR amount to the FX wallet and removes its USD
-            and FX gain/loss from active balances. The deleted payment remains in the audit trail. Conversions must be
-            reversed separately.
-          </AlertDialogDescription>
+          <AlertDialogTitle>{tNode("accounts.deleteEurPaymentS", { count: selectedPayments.length })}</AlertDialogTitle>
+          <AlertDialogDescription>{t("accounts.cancelsEachLinked")}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={deleteMutation.isPending}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={deleteMutation.isPending}>{t("accounts.cancel")}</AlertDialogCancel>
           <AlertDialogAction
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             disabled={deleteMutation.isPending || selectedPayments.length === 0}
@@ -252,7 +246,7 @@ export function FxAgentEurStatementAlertDialogSection({
             }}
             data-testid="fx-agent-eur-confirm-delete"
           >
-            {deleteMutation.isPending ? "Deleting..." : "Delete Payments"}
+            {deleteMutation.isPending ? t("accounts.deleting") : t("accounts.deletePayments")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -9,6 +9,7 @@ import { getEtaTrackingSummary } from "../../services/json-cargo-tracking/jsonCa
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
 import { registerContainerEtaRoutes } from "./registerContainerEtaRoutes";
 import { emptyQuery, idParams, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const updateTrackingInput = {
   params: idParams,
@@ -44,7 +45,7 @@ export function registerContainerTrackingRoutes(app: Express) {
         });
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
         if (isExistingRecordReadOnlyRole(req.session.currentRole ?? req.user?.role)) {
           return res.status(403).json({ message: "This role cannot edit existing containers" });
@@ -183,7 +184,7 @@ export function registerContainerTrackingRoutes(app: Express) {
   // GET /api/containers/eta-tracking-summary — dashboard summary, no secrets/raw data.
   app.get("/api/containers/eta-tracking-summary", requireAuth, requireNonPOS, async (req, res) => {
     if (!req.session.currentCompanyId) {
-      return res.status(400).json({ message: "No company selected" });
+      return sendNoCompanySelected(res);
     }
     try {
       const summary = await getEtaTrackingSummary(req.session.currentCompanyId);

@@ -1,5 +1,5 @@
 import { registerAdvanceDeductionReviewRoutes } from "./registerAdvanceDeductionReviewRoutes";
-import { readPayrollCorrectionEligibility } from "../../services/payroll/closedPayrollCorrection";
+import { readPayrollCorrectionEligibilities } from "../../services/payroll/payrollCorrectionEligibility";
 import { getSessionUserId } from "../../lib/requestContext";
 /**
  * payrollRoutes: PayrollRun endpoints.
@@ -9,8 +9,9 @@ import { getSessionUserId } from "../../lib/requestContext";
  */
 import type { Express, Request, Response } from "express";
 import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
-import { eq, desc } from "drizzle-orm";
+import { asc, desc, eq, inArray } from "drizzle-orm";
 import { db } from "../../db";
+import { groupBy } from "../../lib/groupBy";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
@@ -21,14 +22,38 @@ import { snapshotNativePayrollRows } from "../../services/payroll/nativePayrollR
 import { ZambiaVoucherRateError } from "../../services/accounting/zambia/zambiaVoucherRatePolicy";
 import { payrollItemRows, payrollDeductionOf } from "../../services/payroll/payrollRunItems";
 import { registerPayrollRunUpdateRoutes } from "./registerPayrollRunUpdateRoutes";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { sendBoundedList } from "../../lib/sqlListPage";
 
 type PayrollRunRow = typeof erpPayrollRuns.$inferSelect;
+type PayrollRunItemRow = typeof erpPayrollRunItems.$inferSelect;
+type PayrollRunCorrection = Awaited<ReturnType<typeof readPayrollCorrectionEligibilities>>[number];
+
+/** A page of the company's runs, newest first; items and correction states are read once for the whole list. */
+async function listPayrollRuns(companyId: number, limit: number, offset: number) {
+  const runs = await db
+    .select()
+    .from(erpPayrollRuns)
+    .where(eq(erpPayrollRuns.companyId, companyId))
+    .orderBy(desc(erpPayrollRuns.createdAt), desc(erpPayrollRuns.id))
+    .limit(limit)
+    .offset(offset);
+  if (runs.length === 0) return [];
+  const runIds = runs.map((run) => run.id);
+  const itemRows = await db
+    .select()
+    .from(erpPayrollRunItems)
+    .where(inArray(erpPayrollRunItems.runId, runIds))
+    .orderBy(asc(erpPayrollRunItems.id));
+  const itemsByRun = groupBy(itemRows, (item) => item.runId);
+  const itemsOf = (runId: number) => itemsByRun.get(runId) ?? [];
+  const corrections = await readPayrollCorrectionEligibilities(companyId, runs, itemsOf);
+  return runs.map((run, index) => payrollRunListEntry(run, itemsOf(run.id), corrections[index]));
+}
 
 /** One listed run: its current (corrected) items and totals, the management
  * correction state and, once corrected, the original paid items. */
-async function payrollRunListEntry(companyId: number, run: PayrollRunRow) {
-  const rawItems = await db.select().from(erpPayrollRunItems).where(eq(erpPayrollRunItems.runId, run.id));
-  const correction = await readPayrollCorrectionEligibility(companyId, run.id, run.date, run.status, rawItems);
+function payrollRunListEntry(run: PayrollRunRow, rawItems: PayrollRunItemRow[], correction: PayrollRunCorrection) {
   const items = correction.items.map((i) => ({ ...i, payrollDeduction: moneyString(payrollDeductionOf(i)) }));
   return {
     ...run,
@@ -64,7 +89,7 @@ export function registerPayrollRunRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { date, notes, items } = req.body;
         if (!date || !Array.isArray(items) || items.length === 0)
           return res.status(400).json({ message: "date and items are required" });
@@ -98,7 +123,7 @@ export function registerPayrollRunRoutes(app: Express) {
       const paramCompanyId = req.query.companyId ? parseInt(req.query.companyId as string) : null;
       const sessionCompanyId = req.session.currentCompanyId;
       const companyId = paramCompanyId || sessionCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       // Validate that the requesting user has access to this company
       if (paramCompanyId && paramCompanyId !== sessionCompanyId) {
@@ -108,14 +133,10 @@ export function registerPayrollRunRoutes(app: Express) {
         }
       }
 
-      const runs = await db
-        .select()
-        .from(erpPayrollRuns)
-        .where(eq(erpPayrollRuns.companyId, companyId))
-        .orderBy(desc(erpPayrollRuns.createdAt));
-      // Attach item counts + totals
-      const result = await Promise.all(runs.map((run) => payrollRunListEntry(companyId, run)));
-      res.json(result);
+      await sendBoundedList(req, res, {
+        rows: (limit, offset) => listPayrollRuns(companyId, limit, offset),
+        count: () => db.$count(erpPayrollRuns, eq(erpPayrollRuns.companyId, companyId)),
+      });
     } catch (e: unknown) {
       sendHttpError(res, e);
     }

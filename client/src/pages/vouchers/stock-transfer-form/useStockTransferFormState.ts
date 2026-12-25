@@ -1,11 +1,32 @@
 // Extracted from ./useStockTransferFormModel.ts to keep that module under the source-size cap.
 import { useEffect } from "react";
 import { parseDateLocal } from "@/components/vouchers/PrintTemplate";
+import { rememberHydratedVoucherVersion, sharedEditVersion } from "@/lib/voucherEditVersion";
 import type { StockTransferFormProps } from "../stocktransferform/types";
 import { useFilteredTransferInventory, useTransferRateAutofill } from "./useTransferFormDerived";
 import type { StockTransferLineItem } from "./transferFormTypes";
 import { useStockTransferFormQueries } from "./useStockTransferFormQueries";
 import { useStockTransferFormEntryState } from "./useStockTransferFormEntryState";
+
+type FormQueries = ReturnType<typeof useStockTransferFormQueries>;
+
+function toFormEntry(
+  item: StockTransferLineItem,
+  locations: FormQueries["locations"],
+  stockItems: FormQueries["stockItems"]
+) {
+  const sourceLocation = locations.find((l) => l.id === item.sourceLocationId);
+  const stockItem = stockItems.find((s) => s.id === item.stockItemId);
+  return {
+    sourceLocationId: item.sourceLocationId || 0,
+    sourceLocationName: sourceLocation?.name || "",
+    stockItemId: item.stockItemId || 0,
+    stockItemCode: stockItem?.code || "",
+    stockItemName: stockItem?.name || "",
+    quantity: item.quantity || "0",
+    rate: item.rate || "0",
+  };
+}
 
 export function useStockTransferFormState(props: StockTransferFormProps) {
   const { voucherIdToEdit, isPOS, posUser } = props;
@@ -106,7 +127,8 @@ export function useStockTransferFormState(props: StockTransferFormProps) {
 
   useTransferRateAutofill(transferEntries, stockTransferForm);
   useEffect(() => {
-    const matchesStockTransferEditItems = () => stockTransferToEdit &&
+    const matchesStockTransferEditItems = () =>
+      stockTransferToEdit &&
       stockTransferToEdit.items &&
       voucherToEdit &&
       typeof voucherToEdit.voucherDate === "string" &&
@@ -115,19 +137,9 @@ export function useStockTransferFormState(props: StockTransferFormProps) {
       stockItems.length > 0;
     if (matchesStockTransferEditItems()) {
       if (hydratedVoucherIdRef.current === voucherIdToEdit) return;
-      const formEntries = (stockTransferToEdit.items as StockTransferLineItem[]).map((item) => {
-        const sourceLocation = locations.find((l) => l.id === item.sourceLocationId);
-        const stockItem = stockItems.find((s) => s.id === item.stockItemId);
-        return {
-          sourceLocationId: item.sourceLocationId || 0,
-          sourceLocationName: sourceLocation?.name || "",
-          stockItemId: item.stockItemId || 0,
-          stockItemCode: stockItem?.code || "",
-          stockItemName: stockItem?.name || "",
-          quantity: item.quantity || "0",
-          rate: item.rate || "0",
-        };
-      });
+      const formEntries = (stockTransferToEdit.items as StockTransferLineItem[]).map((item) =>
+        toFormEntry(item, locations, stockItems)
+      );
       stockTransferForm.reset({
         voucherDate: voucherToEdit ? parseDateLocal(voucherToEdit.voucherDate) : new Date(),
         destinationLocationId: stockTransferToEdit.destinationLocationId || 0,
@@ -149,6 +161,10 @@ export function useStockTransferFormState(props: StockTransferFormProps) {
         optional: voucherToEdit?.optional || false,
       });
       hydratedVoucherIdRef.current = voucherIdToEdit;
+      if (voucherIdToEdit) {
+        const editVersion = sharedEditVersion(voucherToEdit, stockTransferToEdit);
+        rememberHydratedVoucherVersion({ id: voucherIdToEdit, editVersion });
+      }
     }
   }, [
     stockTransferToEdit,

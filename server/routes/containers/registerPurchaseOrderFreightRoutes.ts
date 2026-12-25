@@ -33,6 +33,7 @@ import {
 import { parentFreightOptions } from "./accounting/costingParentFreight";
 import { poParentFreight } from "./purchaseOrderParentFreight";
 import { highestPoSequence } from "./purchaseOrderNumberSequence";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerPurchaseOrderFreightRoutes(app: Express) {
   app.get("/api/purchase-orders/next-po-number", requireAuth, requireNonPOS, async (req, res) => {
@@ -125,7 +126,7 @@ export function registerPurchaseOrderFreightRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const id = parseId(req.params.id);
         if (id === null) return res.status(400).json({ message: "Invalid id" });
 

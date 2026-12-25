@@ -11,13 +11,14 @@ import { requireAuth } from "../../../auth";
 import { inventory, stockItems, stockGroups, locations } from "@shared/schema";
 import { eq, and, isNull } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerStockQueryRoutes(app: Express) {
   // Stock Query - Aggregated stock data across all locations
   app.get("/api/stock-query", requireAuth, async (req, res) => {
     try {
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       // Get all stock items for the company (excluding deleted)

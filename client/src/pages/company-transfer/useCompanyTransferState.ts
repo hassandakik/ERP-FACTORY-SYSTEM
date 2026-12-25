@@ -1,3 +1,4 @@
+import { errorToast } from "@/lib/errorToast";
 // Extracted from ./CompanyTransfer.tsx to keep that module under the source-size cap.
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMemo, useState } from "react";
@@ -6,6 +7,7 @@ import { apiRequest, keyStartsWith, queryClient } from "@/lib/queryClient";
 import { companyKeys } from "@/lib/queryKeys";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
+import { companyTransferText as t } from "@/i18n/catalog/company-transfer";
 
 interface LedgerAccount {
   id: number;
@@ -120,11 +122,14 @@ export function useCompanyTransferState() {
       void queryClient.invalidateQueries({ queryKey: transferKey });
       void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/accounts"), refetchType: "active" });
       void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/stats"), refetchType: "active" });
-      toast({ title: "Transfer reversed", description: "Both company balances were restored." });
+      toast({
+        title: t("company-transfer.transferReversed"),
+        description: t("company-transfer.bothCompanyBalancesRestored"),
+      });
       setUndoTarget(null);
     },
     onError: (error: ClientErrorLike) => {
-      toast({ title: "Undo failed", description: error.message, variant: "destructive" });
+      toast(errorToast(t("company-transfer.undoFailed"), error.message));
       setUndoTarget(null);
     },
   });
@@ -136,7 +141,7 @@ export function useCompanyTransferState() {
       void queryClient.invalidateQueries({
         queryKey: companyKeys.autoTransferConfig(fromCompanyId, MODULE_PREFIXES[module]),
       });
-      toast({ title: "Rule added", description: "Auto-transfer rule is now active." });
+      toast({ title: t("company-transfer.ruleAdded"), description: t("company-transfer.autoTransferRuleNow") });
       setAddingModule(null);
       setRuleDestCompanyId("");
       setRuleDestAccountId("");
@@ -144,7 +149,7 @@ export function useCompanyTransferState() {
       setRuleEnabled(true);
     },
     onError: (error: ClientErrorLike) => {
-      toast({ title: "Save failed", description: error.message, variant: "destructive" });
+      toast(errorToast(t("company-transfer.saveFailed"), error.message));
     },
   });
 
@@ -155,11 +160,11 @@ export function useCompanyTransferState() {
       void queryClient.invalidateQueries({
         queryKey: companyKeys.autoTransferConfig(fromCompanyId, MODULE_PREFIXES[module]),
       });
-      toast({ title: "Rule removed", description: "Auto-transfer rule deleted." });
+      toast({ title: t("company-transfer.ruleRemoved"), description: t("company-transfer.autoTransferRule") });
       setDeleteConfirmRuleId(null);
     },
     onError: (error: ClientErrorLike) => {
-      toast({ title: "Delete failed", description: error.message, variant: "destructive" });
+      toast(errorToast(t("company-transfer.deleteFailed"), error.message));
       setDeleteConfirmRuleId(null);
     },
   });
@@ -180,11 +185,7 @@ export function useCompanyTransferState() {
 
   const handleSaveRule = () => {
     if (!addingModule || !ruleDestCompanyId || !ruleDestAccountId) {
-      toast({
-        title: "Missing fields",
-        description: "Select destination company and account.",
-        variant: "destructive",
-      });
+      toast(errorToast(t("company-transfer.missingFields"), t("company-transfer.selectDestination")));
       return;
     }
 

@@ -1,4 +1,5 @@
 // Extracted from ./factoryStockAllocationV3Routes.ts to keep that module under the source-size cap.
+import { loadList } from "../../../services/factory/stockAllocationV3LoadList";
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
 import { sendHttpError } from "../../../lib/httpHandlers";
@@ -8,6 +9,8 @@ import { factoryV3Loads } from "@shared/schema";
 import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { createLoadInput, v3LoadActionInput, getCompanyId, getUserInfo } from "./stockAllocationV3RouteInputs";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { sendBoundedList } from "../../../lib/sqlListPage";
 export { v3LoadActionInput, getCompanyId, getUserInfo } from "./stockAllocationV3RouteInputs";
 
 export function registerStockAllocationV3LoadRoutes(app: Express) {
@@ -18,7 +21,7 @@ export function registerStockAllocationV3LoadRoutes(app: Express) {
   app.get("/api/factory/v3/stock-overview", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const result = await db.execute(sql`
         WITH
@@ -90,42 +93,12 @@ export function registerStockAllocationV3LoadRoutes(app: Express) {
   app.get("/api/factory/v3/loads", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const statusFilter = req.query.status as string | undefined;
 
-      const result = await db.execute(sql`
-        SELECT
-          l.id,
-          l.proforma_id       AS "proformaId",
-          p.name              AS "proformaName",
-          cu.legal_name       AS "customerName",
-          cu.id               AS "customerId",
-          l.load_name         AS "loadName",
-          l.expected_load_date AS "expectedLoadDate",
-          l.notes,
-          l.status,
-          l.created_by_name   AS "createdByName",
-          l.created_at        AS "createdAt",
-          l.started_at        AS "startedAt",
-          l.finalized_at      AS "finalizedAt",
-          l.finalized_by_name AS "finalizedByName",
-          l.cancelled_at      AS "cancelledAt",
-          COUNT(lb.id) FILTER (WHERE lb.removed_at IS NULL)::int AS "totalBales",
-          COUNT(lb.id) FILTER (WHERE lb.removed_at IS NULL AND lb.phase = 'scanned')::int AS "scannedBales",
-          ROUND(COALESCE(SUM(lb.weight_kg) FILTER (WHERE lb.removed_at IS NULL), 0), 3)::text AS "totalWeightKg",
-          ROUND(COALESCE(SUM(lb.weight_kg) FILTER (WHERE lb.removed_at IS NULL AND lb.phase = 'scanned'), 0), 3)::text AS "scannedWeightKg"
-        FROM factory_v3_loads l
-        LEFT JOIN customer_proformas p  ON p.id = l.proforma_id
-        LEFT JOIN customers          cu ON cu.id = p.customer_id
-        LEFT JOIN factory_v3_load_bales lb ON lb.load_id = l.id
-        WHERE l.company_id = ${companyId}
-          ${statusFilter ? sql`AND l.status = ${statusFilter}` : sql``}
-        GROUP BY l.id, p.name, cu.legal_name, cu.id
-        ORDER BY l.created_at DESC
-      `);
-
-      res.json(result.rows);
+      const withStatus = statusFilter ? sql`AND l.status = ${statusFilter}` : sql``;
+      await sendBoundedList(req, res, loadList(companyId, withStatus));
     } catch (e: unknown) {
       sendHttpError(res, e);
     }
@@ -138,7 +111,7 @@ export function registerStockAllocationV3LoadRoutes(app: Express) {
   app.get("/api/factory/v3/loads/:id", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const id = parseId(req.params.id);
       if (id === null) return res.status(400).json({ message: "Invalid id" });
 
@@ -217,7 +190,7 @@ export function registerStockAllocationV3LoadRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { proformaId, loadName, expectedLoadDate, notes } = req.body;
         if (!proformaId || !loadName || !expectedLoadDate)
           return res.status(400).json({ message: "proformaId, loadName, and expectedLoadDate are required" });
@@ -254,7 +227,7 @@ export function registerStockAllocationV3LoadRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const id = parseId(req.params.id);
         if (id === null) return res.status(400).json({ message: "Invalid id" });
 

@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useState } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -73,12 +74,7 @@ export function ProductionBonusWeeklyPreviewPanel({ initialDate }: { initialDate
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/production-target-bonuses/checkout"] });
       void queryClient.invalidateQueries({ queryKey: [endpoint] });
     },
-    onError: (cause: Error) =>
-      toast({
-        title: "Weekly review not saved",
-        description: cause.message,
-        variant: "destructive",
-      }),
+    onError: saveErrorToast(toast, { title: "Weekly review not saved" }),
   });
   const totalEligible =
     data?.workers.filter((worker) => worker.eligible && !reviewsByWorker.has(worker.workerId)).length ?? 0;

@@ -4,6 +4,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import puppeteer from "puppeteer";
 
+import { watchPageLoads } from "./lib/browser-page-hang.mjs";
 import { awaitAuthenticatedShell, watchSignInResponses } from "./lib/browser-smoke-signin.mjs";
 
 const BASE_URL = (process.env.ERP_SMOKE_BASE_URL || "http://127.0.0.1:5000").replace(/\/$/, "");
@@ -173,19 +174,6 @@ async function openRoute(page, route, setStage) {
   return response?.status() ?? null;
 }
 
-/** What the page looked like when a wait timed out, so a CI hang names its cause. */
-async function describeHang(page, pendingRequests) {
-  const snapshot = await page
-    .evaluate(() => ({
-      url: `${location.pathname}${location.search}`,
-      readyState: document.readyState,
-      mainContent: Boolean(document.getElementById("main-content")),
-      bodyText: (document.body?.innerText || "").replace(/\s+/g, " ").slice(0, 240),
-    }))
-    .catch((error) => ({ evaluateError: error instanceof Error ? error.message : String(error) }));
-  return { ...snapshot, pendingRequests: [...pendingRequests].slice(0, 20) };
-}
-
 async function readState(page, route, viewport) {
   return page.evaluate(
     ({ currentRoute, anchorSelector, viewportWidth }) => {
@@ -274,12 +262,8 @@ try {
     const pageErrors = [];
     let stage = "initialize";
     let currentRoute = null;
-    const pendingRequests = new Set();
     page.on("pageerror", (error) => pageErrors.push(error.message));
-    page.on("request", (request) => pendingRequests.add(`${request.method()} ${request.url().replace(BASE_URL, "")}`));
-    const settleRequest = (request) => pendingRequests.delete(`${request.method()} ${request.url().replace(BASE_URL, "")}`);
-    page.on("requestfinished", settleRequest);
-    page.on("requestfailed", settleRequest);
+    const describeHang = watchPageLoads(page, BASE_URL);
 
     try {
       await page.evaluateOnNewDocument(() => localStorage.setItem("erp.application-language", "en"));
@@ -309,7 +293,7 @@ try {
       report.failures.push(
         `${viewport.name}${routeLabel} [${stage}]: ${error instanceof Error ? error.message : String(error)}`
       );
-      const hang = await describeHang(page, pendingRequests);
+      const hang = await describeHang();
       report.hangs = [...(report.hangs ?? []), { viewport: viewport.name, route: currentRoute, stage, ...hang }];
       console.error(`${viewport.name}${routeLabel} hang snapshot: ${JSON.stringify(hang)}`);
       await page

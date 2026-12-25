@@ -1,3 +1,4 @@
+import { errorToast } from "@/lib/errorToast";
 // Extracted from ./useSupplierProformasState.tsx
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import type { ClientErrorLike } from "@/lib/clientError";
@@ -6,6 +7,7 @@ import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useSupplierProformasData, type ProformaLine } from "./useSupplierProformasData";
 import { API } from "@/lib/api/endpoints";
+import { supplierProformasText as t } from "@/i18n/catalog/supplier-proformas";
 
 export function useSupplierProformasImportExport({
   importTarget,
@@ -29,11 +31,14 @@ export function useSupplierProformasImportExport({
       void queryClient.invalidateQueries({
         queryKey: [API.suppliers.list.path, supplierId, "proformas", selectedProformaId],
       });
-      toast({ title: "Import complete", description: `${data.imported} lines imported` });
+      toast({
+        title: t("supplier-proformas.importComplete"),
+        description: t("supplier-proformas.linesImported", { imported: String(data.imported) }),
+      });
     },
     onError: (e: ClientErrorLike) => {
       if (e?._handledGlobally) return;
-      toast({ title: "Import error", description: e.message, variant: "destructive" });
+      toast(errorToast(t("supplier-proformas.importError"), e.message));
     },
   });
 
@@ -67,16 +72,12 @@ export function useSupplierProformasImportExport({
           }))
           .filter((l) => l.barcode);
         if (lines.length === 0) {
-          toast({
-            title: "No data found",
-            description: "Check that your Excel has columns: Barcode, Item Name, Qty, Weight per Bale, Price per Bale",
-            variant: "destructive",
-          });
+          toast(errorToast(t("supplier-proformas.noDataFound"), t("supplier-proformas.checkExcelColumns")));
           return;
         }
         importLinesMutation.mutate({ proformaId: importTarget, lines });
       } catch (err) {
-        toast({ title: "Parse error", description: getErrorDetails(err).message, variant: "destructive" });
+        toast(errorToast(t("supplier-proformas.parseError"), getErrorDetails(err).message));
       }
     };
     reader.readAsArrayBuffer(file);
@@ -100,11 +101,12 @@ export function useSupplierProformasImportExport({
         fileName: exportFileName(`supplier proforma ${selectedProformaId}`, "xlsx"),
       });
     } catch (error) {
-      toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Please try again.",
-        variant: "destructive",
-      });
+      toast(
+        errorToast(
+          t("supplier-proformas.exportFailed"),
+          error instanceof Error ? error.message : t("supplier-proformas.pleaseTryAgain")
+        )
+      );
     }
   };
 

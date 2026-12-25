@@ -14,6 +14,8 @@ import { useContainerVerificationData } from "./useContainerVerificationData";
 import { useContainerVerificationComparison } from "./useContainerVerificationComparison";
 import { voidAsync } from "@/lib/voidAsync";
 import { VerificationProformaOptions, VerificationSupplierOptions } from "./VerificationProformaOptions";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { containerverificationCatalog } from "@/i18n/catalog/containerverification";
 
 function useContainerVerificationState() {
   const {
@@ -116,6 +118,7 @@ function useContainerVerificationState() {
 }
 
 export default function ContainerVerification() {
+  const { t } = useModuleTranslation(containerverificationCatalog);
   const {
     addItemMutation,
     autoPopulateMutation,
@@ -153,13 +156,9 @@ export default function ContainerVerification() {
 
   return (
     <div className="flex flex-col h-full overflow-y-auto sm:p-4 lg:p-6">
-      <HiddenFileInput ref={fileInputRef} aria-label="Import" accept=".xlsx,.csv" onChange={handleFileImport} />
+      <ImportSection fileInputRef={fileInputRef} handleFileImport={handleFileImport} />
 
-      <PageHeader
-        title="Container Verification"
-        meta={<span>{container?.containerNumber || `Container #${containerId}`} - Proforma vs Loaded Items</span>}
-        onBack={() => navigate(`/containers/${containerId}`)}
-      />
+      <ContainerVerificationPageHeader container={container} containerId={containerId} navigate={navigate} />
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-6">
         <LoadedItemsCard
@@ -173,11 +172,11 @@ export default function ContainerVerification() {
         />
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm">Generate Comparison</CardTitle>
+            <CardTitle className="text-sm">{t("containerverification.generateComparison")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <label className="text-xs font-medium mb-1 block">Supplier</label>
+              <label className="text-xs font-medium mb-1 block">{t("containerverification.supplier")}</label>
               <Select
                 value={selectedSupplierId}
                 onValueChange={(v) => {
@@ -186,8 +185,8 @@ export default function ContainerVerification() {
                   setVerificationResult(null);
                 }}
               >
-                <SelectTrigger aria-label="Supplier" data-testid="select-supplier">
-                  <SelectValue placeholder="Select supplier" />
+                <SelectTrigger aria-label={t("containerverification.supplier")} data-testid="select-supplier">
+                  <SelectValue placeholder={t("containerverification.selectSupplier")} />
                 </SelectTrigger>
                 <VerificationSupplierOptions
                   suppliers={suppliers}
@@ -198,11 +197,21 @@ export default function ContainerVerification() {
               </Select>
             </div>
             <div>
-              <label className="text-xs font-medium mb-1 block">Proforma</label>
+              <label className="text-xs font-medium mb-1 block">{t("containerverification.proforma")}</label>
               <div className="flex items-center gap-2">
                 <Select value={selectedProformaId} onValueChange={setSelectedProformaId} disabled={!selectedSupplierId}>
-                  <SelectTrigger aria-label="Proforma" className="flex-1" data-testid="select-proforma">
-                    <SelectValue placeholder={selectedSupplierId ? "Select proforma" : "Select a supplier first"} />
+                  <SelectTrigger
+                    aria-label={t("containerverification.proforma")}
+                    className="flex-1"
+                    data-testid="select-proforma"
+                  >
+                    <SelectValue
+                      placeholder={
+                        selectedSupplierId
+                          ? t("containerverification.selectProforma")
+                          : t("containerverification.selectSupplierFirst")
+                      }
+                    />
                   </SelectTrigger>
                   <VerificationProformaOptions {...{ proformas }} />
                 </Select>
@@ -214,13 +223,11 @@ export default function ContainerVerification() {
                   data-testid="button-view-proforma"
                 >
                   <ExternalLink className="me-1.5 h-4 w-4" />
-                  View Proforma
+                  {t("containerverification.viewProforma")}
                 </Button>
               </div>
               {proformas.length > 0 && !proformas.some((p) => p.isStarred) && (
-                <p className="text-xs text-muted-foreground mt-1">
-                  Tip: star a proforma on the supplier page to auto-select it here
-                </p>
+                <p className="text-xs text-muted-foreground mt-1">{t("containerverification.tipStarProforma")}</p>
               )}
             </div>
             <div className="flex items-center gap-2">
@@ -231,16 +238,12 @@ export default function ContainerVerification() {
                 data-testid="button-generate-comparison"
               >
                 <FileCheck className="me-2 h-4 w-4" />
-                Generate Comparison
+                {t("containerverification.generateComparison")}
               </Button>
               {verificationResult && (
                 <>
                   <ExportButton onClick={() => void exportToExcel()} data-testid="button-export-excel" />
-                  <ExportButton
-                    label="Export Excel (Summary)"
-                    onClick={() => void exportSummaryExcel()}
-                    data-testid="button-export-summary-excel"
-                  />
+                  <ExportExcelSummarySection exportSummaryExcel={exportSummaryExcel} />
                 </>
               )}
             </div>
@@ -251,18 +254,7 @@ export default function ContainerVerification() {
       {verificationResult && (
         <>
           {isDeveloper && <AliasConflictAlert conflicts={verificationResult.aliasConflicts ?? []} />}
-          <div className="flex items-center gap-2 mb-4">
-            <Button
-              variant={viewMode === "summary" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setViewMode(viewMode === "summary" ? "detailed" : "summary")}
-              className="toggle-elevate"
-              data-testid="button-toggle-summary"
-            >
-              <List className="me-1.5 h-3.5 w-3.5" />
-              {viewMode === "summary" ? "Hide Summary" : "Show Summary"}
-            </Button>
-          </div>
+          <HideSummarySection viewMode={viewMode} setViewMode={setViewMode} />
 
           <ComparisonCards
             overloaded={overloaded}
@@ -282,5 +274,88 @@ export default function ContainerVerification() {
         </>
       )}
     </div>
+  );
+}
+
+function ExportExcelSummarySection({
+  exportSummaryExcel,
+}: {
+  exportSummaryExcel: ReturnType<typeof useContainerVerificationState>["exportSummaryExcel"];
+}) {
+  const { t } = useModuleTranslation(containerverificationCatalog);
+  return (
+    <ExportButton
+      label={t("containerverification.exportExcelSummary")}
+      onClick={() => void exportSummaryExcel()}
+      data-testid="button-export-summary-excel"
+    />
+  );
+}
+
+function HideSummarySection({
+  viewMode,
+  setViewMode,
+}: {
+  viewMode: ReturnType<typeof useContainerVerificationState>["viewMode"];
+  setViewMode: ReturnType<typeof useContainerVerificationState>["setViewMode"];
+}) {
+  const { t } = useModuleTranslation(containerverificationCatalog);
+  return (
+    <div className="flex items-center gap-2 mb-4">
+      <Button
+        variant={viewMode === "summary" ? "default" : "outline"}
+        size="sm"
+        onClick={() => setViewMode(viewMode === "summary" ? "detailed" : "summary")}
+        className="toggle-elevate"
+        data-testid="button-toggle-summary"
+      >
+        <List className="me-1.5 h-3.5 w-3.5" />
+        {viewMode === "summary" ? t("containerverification.hideSummary") : t("containerverification.showSummary")}
+      </Button>
+    </div>
+  );
+}
+
+function ImportSection({
+  fileInputRef,
+  handleFileImport,
+}: {
+  fileInputRef: ReturnType<typeof useContainerVerificationState>["fileInputRef"];
+  handleFileImport: ReturnType<typeof useContainerVerificationState>["handleFileImport"];
+}) {
+  const { t } = useModuleTranslation(containerverificationCatalog);
+  return (
+    <HiddenFileInput
+      ref={fileInputRef}
+      aria-label={t("containerverification.import")}
+      accept=".xlsx,.csv"
+      onChange={handleFileImport}
+    />
+  );
+}
+
+function ContainerVerificationPageHeader({
+  container,
+  containerId,
+  navigate,
+}: {
+  container: ReturnType<typeof useContainerVerificationState>["container"];
+  containerId: ReturnType<typeof useContainerVerificationState>["containerId"];
+  navigate: ReturnType<typeof useContainerVerificationState>["navigate"];
+}) {
+  const { t, tNode } = useModuleTranslation(containerverificationCatalog);
+  return (
+    <PageHeader
+      title={t("containerverification.containerVerification")}
+      meta={
+        <span>
+          {tNode("containerverification.proformaVsLoaded", {
+            containerNumber:
+              container?.containerNumber || t("containerverification.container", { containerId: String(containerId) }),
+          })}
+        </span>
+      }
+      onBack={() => navigate(`/containers/${containerId}`)}
+    />
   );
 }

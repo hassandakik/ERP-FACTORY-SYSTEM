@@ -5,6 +5,33 @@ import { buildInvoiceRenderGroups, localizedLineCategory, localizedLineProduct }
 import { buildCanonicalInvoiceFilename } from "./buildCanonicalInvoiceExcel";
 import { createCanonicalInvoicePdfLayout } from "./createCanonicalInvoicePdfLayout";
 
+function invoiceSummaryRows(
+  document: CanonicalInvoiceDocument,
+  labels: {
+    subtotal: "المجموع الفرعي" | "Subtotal" | "Sous-total";
+    freight: "Freight" | "الشحن" | "Fret";
+    otherCharges: "Other Charges" | "رسوم أخرى" | "Autres frais";
+    grandTotal: "Grand Total" | "المجموع الكلي" | "Total général";
+  }
+) {
+  const otherChargeLines = document.charges.filter((charge) => charge.chargeType !== "FREIGHT");
+  const summaryRows: Array<[string, number, boolean]> = [
+    [labels.subtotal, document.subtotalBales, false],
+    ...(document.freightAmount > 0
+      ? ([[labels.freight, document.freightAmount, false]] as Array<[string, number, boolean]>)
+      : []),
+    ...(otherChargeLines.length > 0
+      ? otherChargeLines.map(
+          (charge) => [charge.name || labels.otherCharges, charge.amount, false] as [string, number, boolean]
+        )
+      : document.otherChargesTotal > 0
+        ? ([[labels.otherCharges, document.otherChargesTotal, false]] as Array<[string, number, boolean]>)
+        : []),
+    [labels.grandTotal, document.grandTotal, true],
+  ];
+  return summaryRows;
+}
+
 export async function buildCanonicalInvoicePdf(
   document: CanonicalInvoiceDocument,
   options: InvoiceRenderOptions = {}
@@ -153,21 +180,7 @@ export async function buildCanonicalInvoicePdf(
 
   if (shouldDisplayCharges(hideSelling, noCharges)) {
     const collectOtherCharges = () => {
-      const otherChargeLines = document.charges.filter((charge) => charge.chargeType !== "FREIGHT");
-      const summaryRows: Array<[string, number, boolean]> = [
-        [labels.subtotal, document.subtotalBales, false],
-        ...(document.freightAmount > 0
-          ? ([[labels.freight, document.freightAmount, false]] as Array<[string, number, boolean]>)
-          : []),
-        ...(otherChargeLines.length > 0
-          ? otherChargeLines.map(
-              (charge) => [charge.name || labels.otherCharges, charge.amount, false] as [string, number, boolean]
-            )
-          : document.otherChargesTotal > 0
-            ? ([[labels.otherCharges, document.otherChargesTotal, false]] as Array<[string, number, boolean]>)
-            : []),
-        [labels.grandTotal, document.grandTotal, true],
-      ];
+      const summaryRows = invoiceSummaryRows(document, labels);
 
       const boxWidth = 250;
       const boxX = pageRight - boxWidth;

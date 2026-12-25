@@ -13,6 +13,7 @@ import { logger } from "../../lib/logger";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { applySilentProduction } from "../../services/inventory/silentProductionService";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 /** The handler reads ids with parseInt and amounts with parseMoneyInput. */
 const numberOrString = z.union([z.number(), z.string()]);
@@ -46,7 +47,7 @@ export function registerSilentProductionRoutes(app: Express) {
           return res.status(403).json({ message: "Developer access required" });
         }
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { locationId, type, items } = req.body;
         if (!locationId || !type || !Array.isArray(items) || items.length === 0) {

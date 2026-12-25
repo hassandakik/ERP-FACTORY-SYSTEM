@@ -363,13 +363,20 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
-  backend:
-    name: All backend, database, accounting and factory tests
+  backend-shards:
+    # The whole suite no longer fits one job (it reached 1,170 of 2,790 files in 90
+    # minutes), so it is split exactly like the backend jobs in pr-checks.yml: four
+    # shards plus the two access sweeps, each with its own database.
+    name: Backend suite ${{ matrix.shard == 5 && 'access sweeps' || format('{0}/4', matrix.shard) }}
     if: (github.event.schedule == '15 2 * * *' || (github.event_name == 'workflow_dispatch' && (inputs.only == 'audit' || inputs.only == 'system-regression')))
     runs-on: ubuntu-26.04
     permissions:
       contents: read
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
     services:
       postgres:
         image: postgres:18
@@ -386,8 +393,9 @@ jobs:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/heliumdb
       PGSSLMODE: disable
       NODE_ENV: test
-      ERP_E2E_DISPOSABLE_DB: "1"
-      TRAINING_SANDBOX_VERIFIED: "1"
+      # The suites encrypt two-step sign-in secrets with it; without it they answer 500.
+      SESSION_SECRET: ci-session-secret
+      NODE_OPTIONS: --max-old-space-size=4096
       PORT: "5000"
       ENABLE_SCHEDULERS: "false"
       CSRF_ENFORCE: "0"
@@ -430,12 +438,24 @@ jobs:
             -c "ALTER SYSTEM SET log_min_messages = 'fatal'" \
             -c "ALTER SYSTEM SET log_min_error_statement = 'panic'" \
             -c "SELECT pg_reload_conf()" || echo "::warning::Could not quiet Postgres logging"
-      - name: Run EVERY registered backend suite with actual Postgres and coverage thresholds
+      - name: Run this shard of EVERY registered backend suite with actual Postgres
         shell: bash
+        env:
+          # Emit coverage-final.json; the thresholds are enforced on the merged map below.
+          BACKEND_COVERAGE_SHARD: "1"
+          SHARD: ${{ matrix.shard }}
+          BACKEND_SWEEP_FILES: tests/privileged-route-refusal-sweep.test.ts tests/foreign-record-read-sweep.test.ts
         run: |
           set -o pipefail
           mkdir -p artifacts/nightly-whole-system
-          npm run test:backend:coverage -- --maxWorkers=2 2>&1 | tee artifacts/nightly-whole-system/backend-tests.log
+          read -r -a sweeps <<< "$BACKEND_SWEEP_FILES"
+          if [[ "$SHARD" == "5" ]]; then
+            args=("${sweeps[@]}")
+          else
+            args=("--shard=${SHARD}/4")
+            for file in "${sweeps[@]}"; do args+=("--exclude=${file}"); done
+          fi
+          npm run test:backend:coverage -- "${args[@]}" 2>&1 | tee artifacts/nightly-whole-system/backend-tests.log
       - name: Summarize failing suites and coverage gates
         if: failure()
         shell: bash
@@ -453,6 +473,64 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
+          name: nightly-backend-shard-${{ matrix.shard }}
+          path: |
+            artifacts/nightly-whole-system
+            coverage/backend/coverage-final.json
+          if-no-files-found: warn
+          retention-days: 30
+
+  backend:
+    name: All backend, database, accounting and factory tests
+    needs: backend-shards
+    if: always() && (github.event.schedule == '15 2 * * *' || (github.event_name == 'workflow_dispatch' && (inputs.only == 'audit' || inputs.only == 'system-regression')))
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.22.2"
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Download every shard's evidence
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: nightly-backend-shard-*
+          path: evidence
+      - name: Join the shard logs
+        shell: bash
+        run: |
+          mkdir -p artifacts/nightly-whole-system
+          for shard in 1 2 3 4 5; do
+            log="evidence/nightly-backend-shard-${shard}/artifacts/nightly-whole-system/backend-tests.log"
+            if [[ -s "$log" ]]; then cat "$log"; else echo "ERROR: no log from backend shard ${shard}"; fi
+          done > artifacts/nightly-whole-system/backend-tests.log
+      - name: Require every shard to pass
+        env:
+          SHARDS_RESULT: ${{ needs.backend-shards.result }}
+        run: test "$SHARDS_RESULT" = "success"
+      - name: Merge shard coverage and enforce backend floors
+        shell: bash
+        env:
+          BACKEND_TEST_SHARDS: "5"
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          set -euo pipefail
+          # run-backend-verification.mjs reads coverage/backend-shards/shard-<0-based>/.
+          for shard in $(seq 1 "$BACKEND_TEST_SHARDS"); do
+            source_file="evidence/nightly-backend-shard-${shard}/coverage/backend/coverage-final.json"
+            if [[ ! -s "$source_file" ]]; then echo "::error::Missing coverage for backend shard ${shard}"; exit 1; fi
+            mkdir -p "coverage/backend-shards/shard-$((shard - 1))"
+            cp "$source_file" "coverage/backend-shards/shard-$((shard - 1))/coverage-final.json"
+          done
+          node scripts/run-backend-verification.mjs --merge-only
+      - name: Preserve the joined result and coverage summary
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
           name: nightly-backend-regression
           path: |
             artifacts/nightly-whole-system
@@ -466,7 +544,9 @@ jobs:
     runs-on: ubuntu-26.04
     permissions:
       contents: read
-    timeout-minutes: 50
+    # The frontend suite with coverage takes 40 to 60 minutes on a hosted runner,
+    # so a 50-minute limit cancelled nights with no failing test.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0

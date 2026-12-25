@@ -1,7 +1,7 @@
 import type { CorrectionItemInput } from "./CorrectionItemInput";
 import { and, eq } from "drizzle-orm";
 import { factoryWorkerDeductions } from "@shared/schema";
-import { db, type DbTransaction, type DatabaseOrTransaction } from "../../db";
+import { type DbTransaction, type DatabaseOrTransaction } from "../../db";
 import { toMoney, parseMoneyInput, sumMoney } from "../../lib/money";
 import { type ErpVoucherLine } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 import { payrollDeductionOf } from "./payrollRunItems";
@@ -13,8 +13,8 @@ import {
   recordSourceRevision,
   sourceRefuse,
   type SourceActor,
+  type SourceRevision,
 } from "../accounting/managementSourceRevisions";
-import { companyClosedThroughTx } from "../accounting/voucherCorrection";
 import { runAdvanceDeductionsTx } from "./advanceDeductionSources";
 import {
   applyAdvanceDeductionCorrectionTx,
@@ -39,7 +39,7 @@ import {
   postPayrollCorrectionVoucherTx,
 } from "./postPayrollCorrectionVoucherTx";
 type Money = ReturnType<typeof toMoney>;
-type Payload = {
+export type PayrollCorrectionPayload = {
   items: Item[];
   paymentAccountId: number;
   totalNet: string;
@@ -69,7 +69,12 @@ export async function payrollCorrectionState(
   runId: number,
   items: Item[]
 ) {
-  const revisions = await readSourceRevisions<Payload>(executor, companyId, "payroll", runId);
+  return correctionStateOf(
+    await readSourceRevisions<PayrollCorrectionPayload>(executor, companyId, "payroll", runId),
+    items
+  );
+}
+export function correctionStateOf(revisions: SourceRevision<PayrollCorrectionPayload>[], items: Item[]) {
   return {
     revision: revisions.at(-1)?.revision ?? 0,
     items: revisions.at(-1)?.payload.items ?? items,
@@ -180,7 +185,7 @@ async function recordPayrollCorrectionTx(
 ) {
   const { tx, companyId, runId, date, actor, reason, revision } = ctx;
   const posted = await postPayrollCorrectionVoucherTx(ctx, lines);
-  const payload: Payload = {
+  const payload: PayrollCorrectionPayload = {
     items: p.next,
     paymentAccountId: p.newAccount,
     totalNet: p.newTotal.toFixed(2),
@@ -279,19 +284,4 @@ export async function correctClosedPayrollTx(tx: DbTransaction, p: ClosedPayroll
     { next, newAccount, oldTotal, newTotal, originalVoucherId: originalVoucher.id },
     lines
   );
-}
-export async function readPayrollCorrectionEligibility(
-  companyId: number,
-  runId: number,
-  date: string,
-  status: string,
-  items: Item[]
-) {
-  const through = await companyClosedThroughTx(db, companyId);
-  const state = await payrollCorrectionState(db, companyId, runId, items);
-  return {
-    locked: !!through && date <= through,
-    available: status === "PAID" && !!through && date <= through && !items.some((i) => i.nativeSalaryZmw != null),
-    ...state,
-  };
 }

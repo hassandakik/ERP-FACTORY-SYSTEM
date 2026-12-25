@@ -20,6 +20,7 @@ import {
   applyHeader,
   sendWorkbook,
 } from "./exportHelpers";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // Sent by useSupplierProfitCheckResults.ts and useSupplierProfitCheckSafeModel.tsx.
 // Rows echo the on-screen analysis rows (plus qty and effective prices), so each
@@ -54,7 +55,7 @@ export function registerSupplierProfitInternalExportRoutes(app: Express, require
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { rows, supplierName, fromDate, toDate, proformaRef } = req.body;
         if (!Array.isArray(rows)) return res.status(400).json({ message: "rows required" });
         if (rows.length > 10000) return res.status(400).json({ message: "Too many rows to export" });

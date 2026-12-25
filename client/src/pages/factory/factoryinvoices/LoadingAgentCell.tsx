@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -50,8 +51,7 @@ export function LoadingAgentCell({
         toast({ title: "Agent created but not assigned", description: String(error), variant: "destructive" });
       }
     },
-    onError: (error: Error) =>
-      toast({ title: "Could not create agent", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Could not create agent" }),
   });
 
   return (

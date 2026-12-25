@@ -1,8 +1,8 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useMutation } from "@tanstack/react-query";
 import { AlertTriangle, Trash2 } from "lucide-react";
 import { z } from "zod";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -39,8 +39,7 @@ export function InsuranceClearDialog({ open, companyName, onClose }: InsuranceCl
       });
       onClose();
     },
-    onError: (error: ClientErrorLike) =>
-      toast({ title: "Clear failed", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Clear failed" }),
   });
 
   return (

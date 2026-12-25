@@ -22,6 +22,8 @@ import {
   validateRequest,
   type RequestSchemas,
 } from "../../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 
 // Request shapes for validateRequest. The handlers still parse with
 // insertFactoryWorkerCategorySchema, which applies the defaults and answers
@@ -50,8 +52,8 @@ export function registerWorkerCategoryRoutes(app: Express) {
     requireAuth,
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session.currentCompanyId || req.session.factoryCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
         // Keep categories active-only, including cleaning any legacy stale memberships.
         const cats = await pruneInactiveFactoryWorkerCategoryMembers(db, companyId);
         res.json(cats);
@@ -67,8 +69,8 @@ export function registerWorkerCategoryRoutes(app: Express) {
     validateRequest(createCategoryInput),
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session.currentCompanyId || req.session.factoryCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
         const parsed = insertFactoryWorkerCategorySchema.parse({ ...req.body, companyId });
         const body = {
           ...parsed,
@@ -88,8 +90,8 @@ export function registerWorkerCategoryRoutes(app: Express) {
     validateRequest(updateCategoryInput),
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session.currentCompanyId || req.session.factoryCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
         const id = parseInt(req.params.id);
         const parsed = insertFactoryWorkerCategorySchema.partial().parse(req.body);
         const body =
@@ -118,8 +120,8 @@ export function registerWorkerCategoryRoutes(app: Express) {
     validateRequest(deleteCategoryInput),
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session.currentCompanyId || req.session.factoryCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
         const id = parseInt(req.params.id);
         await db
           .delete(factoryWorkerCategories)

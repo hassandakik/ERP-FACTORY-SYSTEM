@@ -1,5 +1,5 @@
 // Extracted from ./ScheduledContainersTable.tsx
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -61,7 +61,7 @@ export function useScheduledContainersTableState() {
       setEditing(null);
       toast({ title: "Row saved" });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Failed to save", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Failed to save" }),
   });
 
   const deleteMutation = useMutation({
@@ -70,8 +70,7 @@ export function useScheduledContainersTableState() {
       void queryClient.invalidateQueries({ queryKey: [SCHEDULED_KEY] });
       toast({ title: "Row deleted" });
     },
-    onError: (e: ClientErrorLike) =>
-      toast({ title: "Failed to delete", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Failed to delete" }),
   });
 
   function startEdit(row: ScheduledRow) {
@@ -150,6 +149,6 @@ function useAddMutation(
       setAdding(false);
       toast({ title: "Row added" });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Failed to add", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Failed to add" }),
   });
 }

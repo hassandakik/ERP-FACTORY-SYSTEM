@@ -17,6 +17,8 @@ import type { CostCenterCatalog, SourceCostCenterAllocation, VoucherExpenseEntry
 import type { UseMutationResult } from "@tanstack/react-query";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { financialCatalog, FinancialMessage } from "@/i18n/catalog/financial";
 
 export type DraftSplit = { costCenterId: string; amountNative: string };
 
@@ -89,6 +91,7 @@ export function CostCenterEntryEditorDialog({
   source: SourceCostCenterAllocation | undefined;
   valid: boolean;
 }) {
+  const { t, tNode } = useModuleTranslation(financialCatalog);
   return (
     <Dialog
       open
@@ -98,15 +101,11 @@ export function CostCenterEntryEditorDialog({
     >
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" data-testid="cost-center-split-dialog">
         <DialogHeader>
-          <DialogTitle>Cost Center — {entry.accountName}</DialogTitle>
-          <DialogDescription>
-            Analytical allocation for{" "}
-            {entry.costTreatment === "INVENTORY_COST" ? "capitalized inventory cost" : "recognized expense"} #
-            {entry.entryId}. This does not post another expense or alter inventory valuation.
-          </DialogDescription>
+          <DialogTitle>{tNode("financial.costCenterLabel", { accountName: entry.accountName })}</DialogTitle>
+          <AnalyticalAllocationDialog entry={entry} />
         </DialogHeader>
         {loadingSource || loadingCatalog ? (
-          <p className="text-sm text-muted-foreground">Loading allocation data…</p>
+          <p className="text-sm text-muted-foreground">{t("financial.loadingAllocation")}</p>
         ) : sourceError ? (
           <p role="alert" className="text-sm text-destructive">
             {apiError(sourceError)}
@@ -115,31 +114,26 @@ export function CostCenterEntryEditorDialog({
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3 text-sm rounded-md bg-muted/40 p-3">
               <div>
-                <div className="text-muted-foreground">Original expense</div>
+                <div className="text-muted-foreground">{t("financial.originalExpense")}</div>
                 <div className="font-semibold">{money(nativeTotal.toString(), entry.currency)}</div>
               </div>
               <div>
-                <div className="text-muted-foreground">Historical USD amount</div>
+                <div className="text-muted-foreground">{t("financial.historicalUsdAmount")}</div>
                 <div className="font-semibold">{money(baseTotal.toString(), "USD")}</div>
               </div>
             </div>
-            {hasAutoSplits && (
-              <p className="text-xs text-muted-foreground">
-                These splits were assigned automatically. Saving any manual change overrides automation for this entry,
-                including clearing all splits.
-              </p>
-            )}
+            {hasAutoSplits && <p className="text-xs text-muted-foreground">{t("financial.theseSplitsAssigned")}</p>}
             {draft.map((split, index) => (
               <div key={index} className="flex flex-col sm:flex-row gap-2 items-end rounded-md border p-3">
                 <div className="space-y-1.5 flex-1 w-full min-w-0">
-                  <Label htmlFor={"cc-entry-" + index}>Cost Center</Label>
+                  <Label htmlFor={"cc-entry-" + index}>{t("financial.costCenter")}</Label>
                   <Select
                     value={split.costCenterId}
                     onValueChange={(value) => change(index, { costCenterId: value })}
                     disabled={!canEdit}
                   >
                     <SelectTrigger id={"cc-entry-" + index}>
-                      <SelectValue placeholder="Choose cost center" />
+                      <SelectValue placeholder={t("financial.chooseCostCenter")} />
                     </SelectTrigger>
                     <SelectContent>
                       {(catalog?.costCenters || [])
@@ -147,14 +141,16 @@ export function CostCenterEntryEditorDialog({
                         .map((c) => (
                           <SelectItem key={c.id} value={String(c.id)} disabled={!c.active}>
                             {c.code} — {c.name}
-                            {!c.active ? " (archived)" : ""}
+                            {!c.active ? ` ${t("financial.archived")}` : ""}
                           </SelectItem>
                         ))}
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-1.5 w-full sm:w-36">
-                  <Label htmlFor={"cc-amount-" + index}>Amount ({entry.currency})</Label>
+                  <Label htmlFor={"cc-amount-" + index}>
+                    {tNode("financial.amount", { currency: entry.currency })}
+                  </Label>
                   <Input
                     id={"cc-amount-" + index}
                     inputMode="decimal"
@@ -186,7 +182,7 @@ export function CostCenterEntryEditorDialog({
                   <Button
                     size="icon"
                     variant="ghost"
-                    aria-label="Remove allocation"
+                    aria-label={t("financial.removeAllocation")}
                     onClick={() => {
                       setDirty(true);
                       setDraft((s) => s.filter((_, i) => i !== index));
@@ -207,7 +203,7 @@ export function CostCenterEntryEditorDialog({
                     setDraft((s) => [...s, emptySplit()]);
                   }}
                 >
-                  <Plus className="w-4 h-4 me-1" /> Add split
+                  <Plus className="w-4 h-4 me-1" /> {t("financial.addSplitLabel")}
                 </Button>
                 {draft.length === 1 && (
                   <Button
@@ -215,46 +211,51 @@ export function CostCenterEntryEditorDialog({
                     size="sm"
                     onClick={() => change(0, { amountNative: nativeTotal.toFixed(6) })}
                   >
-                    Assign full amount
+                    {t("financial.assignFullAmount")}
                   </Button>
                 )}
               </div>
             )}
             <div className="rounded-md border p-3 text-sm flex flex-wrap gap-4 justify-between">
               <span>
-                Allocated: <strong>{money(usedNative.toString(), entry.currency)}</strong>
+                {tNode("financial.allocated", {
+                  money: <strong>{money(usedNative.toString(), entry.currency)}</strong>,
+                })}
               </span>
               <span>
-                Unallocated:{" "}
-                <strong className={remainder.lt(0) ? "text-destructive" : ""}>
-                  {money(remainder.toString(), entry.currency)}
-                </strong>
+                {tNode("financial.unallocated", {
+                  money: (
+                    <strong className={remainder.lt(0) ? "text-destructive" : ""}>
+                      {money(remainder.toString(), entry.currency)}
+                    </strong>
+                  ),
+                })}
               </span>
             </div>
             {duplicated && (
               <p role="alert" className="text-sm text-destructive">
-                Select each cost center once.
+                {t("financial.selectEachCostCenter")}
               </p>
             )}
             {includesArchived && (
               <p role="alert" className="text-sm text-destructive">
-                Archived centers cannot receive new allocations. Remove or replace them first.
+                {t("financial.archivedCenters")}
               </p>
             )}
             {remainder.lt(0) && (
               <p role="alert" className="text-sm text-destructive">
-                Allocated amount exceeds the source expense.
+                {t("financial.allocatedAmount")}
               </p>
             )}
             {canEdit && (
               <div className="space-y-1.5">
-                <Label htmlFor="cc-reason">Reason for change</Label>
+                <Label htmlFor="cc-reason">{t("financial.reasonChange")}</Label>
                 <Input
                   id="cc-reason"
                   value={reason}
                   maxLength={500}
                   onChange={(e) => setReason(e.target.value)}
-                  placeholder="Accounting allocation reason"
+                  placeholder={t("financial.accountingAllocation")}
                 />
               </div>
             )}
@@ -263,6 +264,21 @@ export function CostCenterEntryEditorDialog({
         {renderEditorActions({ onClose, save, canEdit, source, valid, loadingCatalog })}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function AnalyticalAllocationDialog({ entry }: { entry: VoucherExpenseEntry }) {
+  const { t, tNode } = useModuleTranslation(financialCatalog);
+  return (
+    <DialogDescription>
+      {tNode("financial.analyticalAllocation", {
+        value:
+          entry.costTreatment === "INVENTORY_COST"
+            ? t("financial.capitalizedInventory")
+            : t("financial.recognizedExpense"),
+        entryId: entry.entryId,
+      })}
+    </DialogDescription>
   );
 }
 
@@ -280,11 +296,15 @@ function renderEditorActions({
   return (
     <DialogFooter className="gap-2">
       <Button variant="outline" onClick={onClose} disabled={save.isPending}>
-        Close
+        <FinancialMessage k="financial.close" />
       </Button>
       {canEdit && (
         <Button onClick={() => save.mutate()} disabled={!source || !valid || save.isPending || loadingCatalog}>
-          {save.isPending ? "Saving…" : "Save Allocation"}
+          {save.isPending ? (
+            <FinancialMessage k="financial.saving" />
+          ) : (
+            <FinancialMessage k="financial.saveAllocation" />
+          )}
         </Button>
       )}
     </DialogFooter>

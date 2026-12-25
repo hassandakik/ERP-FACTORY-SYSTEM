@@ -18,6 +18,7 @@ import fs from "fs";
 import { factoryWorkers } from "@shared/schema";
 
 import { getFactoryCompanyId, workerUpload, writeDaybookEntry } from "./_helpers";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerFactoryWorkerPhotoRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
   // POST /api/factory/workers/:id/photo - Upload photo
@@ -29,7 +30,7 @@ export function registerFactoryWorkerPhotoRoutes(app: Express, requireAuth: Requ
     async (req: Request, res: Response) => {
       try {
         const companyId = getFactoryCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         if (!req.file) return res.status(400).json({ message: "No photo uploaded" });
 

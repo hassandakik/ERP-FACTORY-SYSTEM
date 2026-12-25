@@ -14,7 +14,12 @@ import { validateRetailReturnQuantity } from "../retailStockMath";
 import { lineAmount, MoneyDecimal, toMoney } from "../../../lib/money";
 import { toNumber } from "./retailSaleServiceLoadSaleResponse";
 import { lockReturnItems, restoreStock } from "./restoreStock";
-export { ensureRetailVariant, loadSaleResponse, resolveRetailItemImages } from "./retailSaleServiceLoadSaleResponse";
+export {
+  ensureRetailVariant,
+  loadSaleResponse,
+  loadSaleResponses,
+  resolveRetailItemImages,
+} from "./retailSaleServiceLoadSaleResponse";
 export type {
   RetailSaleApprovalSnapshot,
   RetailSaleInput,
@@ -216,14 +221,13 @@ export async function createRetailReturnInTx(
       .where(eq(retailPosSaleItems.id, saleItem.id));
     // Refund basis: the historic tax-inclusive price paid for this line.
     // Exact money (wave 17 C): Decimal, never a float product.
-    const resolveGrossPerUnit = () => toMoney(saleItem.grossUnitPrice).gt(0)
-      ? toMoney(saleItem.grossUnitPrice)
-      : toMoney(saleItem.unitPrice);
+    const resolveGrossPerUnit = () =>
+      toMoney(saleItem.grossUnitPrice).gt(0) ? toMoney(saleItem.grossUnitPrice) : toMoney(saleItem.unitPrice);
     const grossPerUnit = resolveGrossPerUnit();
     const lineRefund = lineAmount(quantity, grossPerUnit).toDecimalPlaces(6);
-    const resolveLineRefundTax = () => sold > 0 ? toMoney(saleItem.taxAmount).times(quantity).div(sold).toDecimalPlaces(6) : new MoneyDecimal(0);
-    const lineRefundTax =
-      resolveLineRefundTax();
+    const resolveLineRefundTax = () =>
+      sold > 0 ? toMoney(saleItem.taxAmount).times(quantity).div(sold).toDecimalPlaces(6) : new MoneyDecimal(0);
+    const lineRefundTax = resolveLineRefundTax();
     refundAmount = refundAmount.plus(lineRefund);
     refundTaxAmount = refundTaxAmount.plus(lineRefundTax);
     if (restock) costValue = costValue.plus(tracked?.costValue ?? lineAmount(quantity, saleItem.unitCost));

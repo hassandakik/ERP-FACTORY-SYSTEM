@@ -24,6 +24,7 @@ import {
 import { eq, and } from "drizzle-orm";
 import { registerBaleWorkerAndWeightRoutes } from "./registerBaleWorkerAndWeightRoutes";
 import { getSessionUserId } from "../../../lib/requestContext";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerBalesMaintenanceRoutes(app: Express) {
   app.patch(
@@ -33,7 +34,7 @@ export function registerBalesMaintenanceRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseId(req.params.id);
 
@@ -95,7 +96,7 @@ export function registerBalesMaintenanceRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseId(req.params.id);
 

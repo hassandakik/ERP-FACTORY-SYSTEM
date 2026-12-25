@@ -4,20 +4,21 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { repriceProformaLines } from "../../../services/factory/customer-proformas/repriceProformaLines";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db, pool } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { factoryBaleProducts, customerProformaLines, customerProformas } from "@shared/schema";
+import { customerProformas } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
-import { toMoney } from "../../../lib/money";
 import { normalizeProformaDestination } from "./destination";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { applyAgreedPricesInput, applyProductionPricesInput } from "./customerProformaRouteSchemas";
 import { registerProformaBulkAndCatalogPricingRoutes } from "./registerProformaBulkAndCatalogPricingRoutes";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryCustomerProformaBulkPricingRoutes(app: Express) {
   registerProformaBulkAndCatalogPricingRoutes(app);
@@ -31,7 +32,7 @@ export function registerFactoryCustomerProformaBulkPricingRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { id } = validatedInput(req, applyAgreedPricesInput).params;
 
@@ -116,7 +117,7 @@ export function registerFactoryCustomerProformaBulkPricingRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { id } = validatedInput(req, applyProductionPricesInput).params;
 
@@ -127,46 +128,7 @@ export function registerFactoryCustomerProformaBulkPricingRoutes(app: Express) {
           .where(and(eq(customerProformas.id, id), eq(customerProformas.companyId, companyId)));
         if (!proforma) return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
 
-        const lines = await db.select().from(customerProformaLines).where(eq(customerProformaLines.proformaId, id));
-        if (!lines.length) return res.json({ updated: 0, skipped: 0 });
-
-        const products = await db
-          .select()
-          .from(factoryBaleProducts)
-          .where(eq(factoryBaleProducts.companyId, companyId));
-        const priceByArticleCode = new Map<string, string>();
-
-        indexProductionPrices();
-
-        let updated = 0;
-        let skipped = 0;
-        let fixed = 0;
-        for (const line of lines) {
-          if (line.priceFixed) {
-            fixed++;
-            continue;
-          }
-          const newPrice = priceByArticleCode.get((line.articleCode || "").toLowerCase());
-          if (newPrice) {
-            await db
-              .update(customerProformaLines)
-              .set({ pricePerBale: newPrice })
-              .where(eq(customerProformaLines.id, line.id));
-            updated++;
-          } else {
-            skipped++;
-          }
-        }
-
-        res.json({ updated, skipped, fixed });
-
-        function indexProductionPrices() {
-          for (const p of products) {
-            if (p.articleCode && p.productionPrice && toMoney(p.productionPrice).toNumber() > 0) {
-              priceByArticleCode.set(p.articleCode.toLowerCase(), String(p.productionPrice));
-            }
-          }
-        }
+        res.json(await repriceProformaLines(companyId, id, "productionPrice"));
       } catch (error: unknown) {
         logger.error("Error applying production prices:", { error: error });
         sendHttpError(res, error);

@@ -313,7 +313,11 @@ describe("listRealizedFxTx", () => {
   it("previews the most recent matches up to the as-of date, filtered by domain and party", async () => {
     const { tx, log } = await fakeTx((text, params) => {
       if (text.includes("SELECT id FROM accounting_open_item_matches")) return [{ id: 7 }, { id: 8 }];
-      return [match({ id: params[1] })];
+      // One read for the whole list, in the database's own order.
+      return params
+        .slice(1)
+        .reverse()
+        .map((id) => match({ id }));
     });
     const out = await listRealizedFxTx(tx, { companyId: 3, domain: "supplier", partyId: 42, asOfDate: "2026-10-30" });
     expect(out).toMatchObject({
@@ -324,6 +328,7 @@ describe("listRealizedFxTx", () => {
       recognitionStatusAsOf: false,
     });
     expect(out.items.map((item) => item.matchId)).toEqual([7, 8]);
+    expect(log).toHaveLength(2);
     expect(log[0].text).toContain("AND domain=");
     expect(log[0].text).toContain("AND party_id=");
     expect(log[0].text).toContain("LIMIT 300");

@@ -11,6 +11,8 @@ import {
   type ExactReplaySnapshot,
   type ReplayWriteScope,
 } from "../../../services/factory/historicalCostReplay";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 const VERIFICATION_PATH = "/api/factory/raw-stock/recalc/historical-replay/verification";
 const EXACT_UNDO_KIND = "HISTORICAL_REPLAY_EXACT_V1" as const;
@@ -149,8 +151,8 @@ export function registerHistoricalReplayPhase8VerificationRoutes(app: Express): 
     requireAuth,
     requireRole(...ADMIN_ROLES),
     async (req: import("express").Request, res: import("express").Response) => {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
       const requestedId = req.query?.undoLogId == null ? null : Number.parseInt(String(req.query.undoLogId), 10);
       if (requestedId != null && (!Number.isInteger(requestedId) || requestedId <= 0)) {
         return res.status(400).json({

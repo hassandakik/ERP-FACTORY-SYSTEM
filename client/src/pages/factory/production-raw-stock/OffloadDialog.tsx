@@ -8,13 +8,26 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { formatNumber } from "@/lib/formatNumber";
 import { Button } from "@/components/ui/button";
 import { Plus, Info, Lock, ChevronsUpDown, Check } from "lucide-react";
-import { buildOffloadPayload, chargeRateMissing } from "./offloadFormCalculations";
+import { factoryCatalog } from "@/i18n/catalog/factory";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { buildOffloadPayload, materialRateMissing, offloadRateMissing } from "./offloadFormCalculations";
 import { useOffloadFormState } from "./useOffloadFormState";
 import { OffloadChargeFields } from "./OffloadChargeFields";
 import type { OffloadDialogProps, OffloadFormFields } from "./offloadDialogTypes";
 
 const CONTAINER_COMBO = { role: "combobox", "aria-label": "Select Container" } as const;
 const OFFLOAD_DATE = { type: "date", "aria-label": "Offload Date" } as const;
+
+/** Says when the goods themselves cannot be converted to USD. */
+function MaterialRateWarning({ fields }: { fields: OffloadFormFields }) {
+  const { t } = useModuleTranslation(factoryCatalog);
+  if (!materialRateMissing(fields)) return null;
+  return (
+    <div className="rounded-md border border-warning-soft-border bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground">
+      {t("factory.offloadDialog.materialRateMissing", { currency: fields.currencyCode })}
+    </div>
+  );
+}
 
 /** Says when the commission's currency has no rate; the server looks it up again on save. */
 function CommissionRateWarning({ fields }: { fields: OffloadFormFields }) {
@@ -30,6 +43,15 @@ function CommissionRateWarning({ fields }: { fields: OffloadFormFields }) {
       Could not fetch the {fields.containerCommissionCcy}/USD exchange rate automatically. The offload will be validated
       by the server — if it fails, check that an exchange rate is configured for {fields.containerCommissionCcy}.
     </div>
+  );
+}
+
+function RateWarnings({ fields, chargesLocked }: { fields: OffloadFormFields; chargesLocked: boolean }) {
+  return (
+    <>
+      {!chargesLocked && <MaterialRateWarning fields={fields} />}
+      <CommissionRateWarning fields={fields} />
+    </>
   );
 }
 
@@ -90,7 +112,7 @@ export function OffloadDialog({
         offloadMutation.isPending ||
         !fields.selectedContainerId ||
         // The charge names its missing rate and has a box to type it in.
-        (!isSubsequentReceipt && chargeRateMissing(fields)) ||
+        (!isSubsequentReceipt && offloadRateMissing(fields)) ||
         // Only block while the commission FX rate is actively fetching.
         // If the fetch completed but returned no rate, the server will
         // validate and return an actionable error — do not silently lock
@@ -278,7 +300,7 @@ export function OffloadDialog({
 
           {/* Warning: commission FX rate couldn't be resolved — user can still submit;
               server will validate and return an error if the rate is truly missing. */}
-          <CommissionRateWarning fields={fields} />
+          <RateWarnings fields={fields} chargesLocked={isSubsequentReceipt} />
 
           {estimatedAvgCostKg !== null && estimatedAvgCostKg > 0 && (
             <div className="rounded-md border border-success-soft-border bg-success-soft px-4 py-3 flex items-center justify-between">

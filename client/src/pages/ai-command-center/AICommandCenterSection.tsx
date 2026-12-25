@@ -18,6 +18,8 @@ import {
 } from "./useAICommandCenterState";
 import { confirmDestructive } from "@/components/ConfirmHost";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { aiCommandCenterCatalog } from "@/i18n/catalog/ai-command-center";
 
 export function AICommandCenterSection({
   activeTask,
@@ -57,6 +59,7 @@ export function AICommandCenterSection({
   | "tab"
   | "tasksQuery"
 >) {
+  const { t, tNode } = useModuleTranslation(aiCommandCenterCatalog);
   const renderTaskHeader = (task: NonNullable<typeof activeTask>) => (
     <CardHeader className="pb-3 flex flex-row items-start justify-between gap-3 flex-wrap">
       <div className="min-w-0 flex-1">
@@ -85,12 +88,12 @@ export function AICommandCenterSection({
             className="gap-1.5"
           >
             {runTask.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
-            Run
+            {t("ai-command-center.run")}
           </Button>
         )}
         {!["completed", "failed", "cancelled"].includes(task.status) && (
           <Button
-            aria-label="Cancel"
+            aria-label={t("ai-command-center.cancel")}
             size="sm"
             variant="outline"
             onClick={voidAsync(async () => {
@@ -110,7 +113,7 @@ export function AICommandCenterSection({
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="mb-4">
           <TabsTrigger value="task" data-testid="tab-task">
-            Active Task
+            {t("ai-command-center.activeTask")}
             {activeTask && (
               <Badge variant="secondary" className="ms-2 text-[11px] px-1.5">
                 {activeTask.status.replace(/_/g, " ")}
@@ -118,7 +121,7 @@ export function AICommandCenterSection({
             )}
           </TabsTrigger>
           <TabsTrigger value="approvals" data-testid="tab-approvals">
-            Approvals
+            {t("ai-command-center.approvals")}
             {approvals.length > 0 && (
               <Badge variant="warning" className="ms-2 text-[11px] px-1.5">
                 {approvals.length}
@@ -127,19 +130,13 @@ export function AICommandCenterSection({
           </TabsTrigger>
           <TabsTrigger value="history" data-testid="tab-history">
             <History className="h-3.5 w-3.5 me-1.5" />
-            History
+            {t("ai-command-center.history")}
           </TabsTrigger>
         </TabsList>
 
         {/* ── Active Task tab ────────────────────────────────────────── */}
         <TabsContent value="task" className="space-y-4 mt-0">
-          {!activeTask && (
-            <div className="text-center py-16 text-muted-foreground">
-              <Bot className="h-10 w-10 mx-auto mb-3 opacity-25" />
-              <p className="text-sm font-medium">No active task</p>
-              <p className="text-xs mt-1">Write an instruction on the left to get started</p>
-            </div>
-          )}
+          {!activeTask && <NoActiveTaskSection />}
           {activeTask && (
             <Card data-testid="card-active-task">
               {renderTaskHeader(activeTask)}
@@ -149,7 +146,7 @@ export function AICommandCenterSection({
                 <div className="px-6 pb-2">
                   <div className="flex items-center justify-between mb-1">
                     <span className="text-xs text-muted-foreground">
-                      {completedSteps} / {steps.length} steps
+                      {tNode("ai-command-center.steps", { completedSteps, count: steps.length })}
                     </span>
                     <span className="text-xs text-muted-foreground">{progress}%</span>
                   </div>
@@ -190,7 +187,9 @@ export function AICommandCenterSection({
             <div className="flex items-center justify-between rounded-md bg-success-soft border border-success-soft-border px-4 py-3">
               <div className="flex items-center gap-2">
                 <CheckCheck className="h-4 w-4 text-success-soft-foreground" />
-                <span className="text-sm font-medium text-success-soft-foreground">Task completed successfully</span>
+                <span className="text-sm font-medium text-success-soft-foreground">
+                  {t("ai-command-center.taskCompleted")}
+                </span>
               </div>
               <Button
                 size="sm"
@@ -200,7 +199,7 @@ export function AICommandCenterSection({
                 className="text-xs gap-1 text-muted-foreground"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                New task
+                {t("ai-command-center.newTask")}
               </Button>
             </div>
           )}
@@ -211,8 +210,8 @@ export function AICommandCenterSection({
           {approvals.length === 0 && (
             <div className="text-center py-16 text-muted-foreground">
               <ShieldCheck className="h-10 w-10 mx-auto mb-3 opacity-25" />
-              <p className="text-sm font-medium">No pending approvals</p>
-              <p className="text-xs mt-1">When the AI prepares a draft action, it will appear here</p>
+              <p className="text-sm font-medium">{t("ai-command-center.noPendingApprovals")}</p>
+              <p className="text-xs mt-1">{t("ai-command-center.whenAiPreparesDraft")}</p>
             </div>
           )}
           {approvals.map((approval) => (
@@ -279,11 +278,22 @@ export function AICommandCenterSection({
       <div className="flex items-start gap-2 text-muted-foreground/60">
         <ShieldCheck className="h-3.5 w-3.5 shrink-0 mt-0.5" />
         <p className="text-xs leading-relaxed">
-          The AI never posts vouchers, stock adjustments, purchase orders, or price changes without your explicit
-          approval. All write actions appear as draft previews in the <strong>Approvals</strong> tab before anything is
-          recorded.
+          {tNode("ai-command-center.aiNeverPostsVouchers", {
+            strong: <strong>{t("ai-command-center.approvals")}</strong>,
+          })}
         </p>
       </div>
+    </div>
+  );
+}
+
+function NoActiveTaskSection() {
+  const { t } = useModuleTranslation(aiCommandCenterCatalog);
+  return (
+    <div className="text-center py-16 text-muted-foreground">
+      <Bot className="h-10 w-10 mx-auto mb-3 opacity-25" />
+      <p className="text-sm font-medium">{t("ai-command-center.noActiveTask")}</p>
+      <p className="text-xs mt-1">{t("ai-command-center.writeInstructionLeft")}</p>
     </div>
   );
 }

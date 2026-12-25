@@ -6,6 +6,8 @@ import { SectionTitle } from "./EditEmployeeSectionTitle";
 import type { EditEmployeeDialogProps } from "./EditEmployeeDialog";
 import { BaleRateRow } from "./BaleRateRow";
 import { BalePercentRatesEditor } from "./BalePercentRatesEditor";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 export function EditEmployeeBaleRatesSection({
   setEditBaleRates,
@@ -26,24 +28,21 @@ export function EditEmployeeBaleRatesSection({
   setEditBalePctRates: EditEmployeeDialogProps["setEditBalePctRates"];
   editBalePctRates: EditEmployeeDialogProps["editBalePctRates"];
 }) {
+  const { t } = useModuleTranslation(payrollCatalog);
   const patchRow = (index: number, change: Partial<(typeof editBaleRates)[number]>) =>
     setEditBaleRates((previous) =>
       previous.map((row, rateIndex) => (rateIndex === index ? { ...row, ...change } : row))
     );
   return (
     <section className="rounded-xl border bg-card p-5 shadow-xs">
-      <SectionTitle
-        icon={MapPin}
-        title="Location bonus rules"
-        description="Set fixed bale rates and percentage rates independently for each location."
-      />
+      <LocationBonusRulesSection />
 
       <div className="mt-5 grid gap-5 xl:grid-cols-2">
         <div className="rounded-lg border bg-muted/15 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <Label className="text-sm font-semibold">Bale Bonus Rates</Label>
-              <p className="mt-0.5 text-xs text-muted-foreground">Fixed amount per bale.</p>
+              <Label className="text-sm font-semibold">{t("payroll.baleBonusRates")}</Label>
+              <p className="mt-0.5 text-xs text-muted-foreground">{t("payroll.fixedAmountPerBale")}</p>
             </div>
             <Button
               type="button"
@@ -54,14 +53,14 @@ export function EditEmployeeBaleRatesSection({
               }
               data-testid="button-add-bale-rate"
             >
-              <Plus className="me-1.5 h-3.5 w-3.5" /> Add Location
+              <Plus className="me-1.5 h-3.5 w-3.5" /> {t("payroll.addLocation")}
             </Button>
           </div>
 
           <div className="mt-3 space-y-2.5">
             {editBaleRates.length === 0 && (
               <div className="rounded-md border border-dashed px-3 py-5 text-center text-xs text-muted-foreground">
-                No fixed bale rates configured.
+                {t("payroll.noFixedBaleRates")}
               </div>
             )}
             {editBaleRates.map((row, index) => (
@@ -70,7 +69,7 @@ export function EditEmployeeBaleRatesSection({
                 scope={{ allCompanyLocations, locations, otherCompanies, selectedCompany }}
                 place={row}
                 amount={row.rate}
-                placeholder="Rate"
+                placeholder={t("payroll.rateLabel")}
                 testName="bale-rate"
                 index={index}
                 removeLabel="Remove bale rate"
@@ -92,5 +91,12 @@ export function EditEmployeeBaleRatesSection({
         />
       </div>
     </section>
+  );
+}
+
+function LocationBonusRulesSection() {
+  const { t } = useModuleTranslation(payrollCatalog);
+  return (
+    <SectionTitle icon={MapPin} title={t("payroll.locationBonusRules")} description={t("payroll.setFixedBaleRates")} />
   );
 }

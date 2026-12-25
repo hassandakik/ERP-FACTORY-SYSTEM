@@ -20,6 +20,8 @@ import { eq, and, desc, sql, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { registerBaleRelabelValidateRoute, relabelRows } from "./registerBaleRelabelValidateRoute";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 const applyRelabelInput = {
   query: emptyQuery,
@@ -61,8 +63,8 @@ export function registerFactoryBaleRelabelRoutes(app: Express) {
     validateRequest(applyRelabelInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
         const userId: string | null = req.session.userId || null;
 
         const { rows, printFormat, designColor, filename } = req.body;
@@ -109,8 +111,8 @@ export function registerFactoryBaleRelabelRoutes(app: Express) {
    */
   app.get("/api/factory/bales/relabel/sessions", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const sessions = await db
         .select()

@@ -14,6 +14,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 export interface BulkPaymentDialogProps {
   open: boolean;
@@ -40,6 +42,7 @@ export function BulkPaymentDialog({
   bankAccounts,
   bankAccountsLoading,
 }: BulkPaymentDialogProps) {
+  const { t, tNode } = useModuleTranslation(payrollCatalog);
   const fx = usePayrollPaymentCurrency(form.watch("date"), open);
   const hasNative = selectedPayments.some((p) => p.nativeSalary != null);
   const missingSalaryRate = hasNative && fx.rate == null;
@@ -62,10 +65,12 @@ export function BulkPaymentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent data-testid="dialog-bulk-payment" className="max-w-4xl w-[95vw]">
         <DialogHeader>
-          <DialogTitle>Process Bulk Payment</DialogTitle>
+          <DialogTitle>{t("payroll.processBulkPayment")}</DialogTitle>
           <DialogDescription>
-            Pay {selectedPayments.length} workers - Total amount:{" "}
-            {formatTransactionAmount(displayTotal, displayCurrency)}
+            {tNode("payroll.payWorkersTotal", {
+              count: selectedPayments.length,
+              displayTotal: formatTransactionAmount(displayTotal, displayCurrency),
+            })}
           </DialogDescription>
         </DialogHeader>
 
@@ -88,11 +93,7 @@ export function BulkPaymentDialog({
             className="space-y-4"
           >
             <PayrollCurrencyControl fx={fx} amount={displayTotal} input={nativeInput ? "native" : "usd"} />
-            {missingSalaryRate && (
-              <p className="text-sm text-destructive">
-                An approved exchange rate is required for the native salaries on this payment date.
-              </p>
-            )}
+            {missingSalaryRate && <p className="text-sm text-destructive">{t("payroll.approvedExchangeRate")}</p>}
             <BulkPaymentAccountFields
               form={form}
               cashAccounts={cashAccounts}
@@ -105,7 +106,7 @@ export function BulkPaymentDialog({
               name="date"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Payment Date</FormLabel>
+                  <FormLabel>{t("payroll.paymentDate")}</FormLabel>
                   <FormControl>
                     <Input type="date" {...field} data-testid="input-bulk-date" />
                   </FormControl>
@@ -119,9 +120,9 @@ export function BulkPaymentDialog({
               name="notes"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Notes (Optional)</FormLabel>
+                  <FormLabel>{t("payroll.notesOptional")}</FormLabel>
                   <FormControl>
-                    <Textarea placeholder="Additional notes..." {...field} data-testid="input-bulk-notes" />
+                    <Textarea placeholder={t("payroll.additionalNotes")} {...field} data-testid="input-bulk-notes" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -129,20 +130,15 @@ export function BulkPaymentDialog({
             />
 
             <div className="flex justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-                data-testid="button-cancel-bulk"
-              >
-                Cancel
-              </Button>
+              <CancelButton onOpenChange={onOpenChange} />
               <Button
                 type="submit"
                 disabled={mutation.isPending || fx.blocked || missingSalaryRate}
                 data-testid="button-submit-bulk"
               >
-                {mutation.isPending ? "Processing..." : `Pay ${selectedPayments.length} Workers`}
+                {mutation.isPending
+                  ? t("payroll.processing")
+                  : t("payroll.payWorkers", { count: String(selectedPayments.length) })}
               </Button>
             </div>
           </form>
@@ -152,12 +148,22 @@ export function BulkPaymentDialog({
   );
 }
 
+function CancelButton({ onOpenChange }: { onOpenChange: BulkPaymentDialogProps["onOpenChange"] }) {
+  const { t } = useModuleTranslation(payrollCatalog);
+  return (
+    <Button type="button" variant="outline" onClick={() => onOpenChange(false)} data-testid="button-cancel-bulk">
+      {t("payroll.cancel")}
+    </Button>
+  );
+}
+
 function BulkPaymentAccountFields({
   form,
   cashAccounts,
   bankAccounts,
   bankAccountsLoading,
 }: Pick<BulkPaymentDialogProps, "form" | "cashAccounts" | "bankAccounts" | "bankAccountsLoading">) {
+  const { t } = useModuleTranslation(payrollCatalog);
   return (
     <>
       <FormField
@@ -165,16 +171,16 @@ function BulkPaymentAccountFields({
         name="paymentAccountType"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Payment From</FormLabel>
+            <FormLabel>{t("payroll.payment")}</FormLabel>
             <Select onValueChange={field.onChange} value={field.value}>
               <FormControl>
                 <SelectTrigger data-testid="select-bulk-account-type">
-                  <SelectValue placeholder="Select account type" />
+                  <SelectValue placeholder={t("payroll.selectAccountType")} />
                 </SelectTrigger>
               </FormControl>
               <SelectContent>
-                <SelectItem value="bank">Bank Account</SelectItem>
-                <SelectItem value="cash">Cash Account</SelectItem>
+                <SelectItem value="bank">{t("payroll.bankAccount")}</SelectItem>
+                <SelectItem value="cash">{t("payroll.cashAccount")}</SelectItem>
               </SelectContent>
             </Select>
             <FormMessage />
@@ -187,7 +193,9 @@ function BulkPaymentAccountFields({
         name="paymentAccountId"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>{form.watch("paymentAccountType") === "cash" ? "Cash Account" : "Bank Account"}</FormLabel>
+            <FormLabel>
+              {form.watch("paymentAccountType") === "cash" ? t("payroll.cashAccount") : t("payroll.bankAccount")}
+            </FormLabel>
             <UnifiedAccountPicker
               options={(form.watch("paymentAccountType") === "cash" ? cashAccounts : (bankAccounts ?? [])).flatMap(
                 (account) => (account.name?.trim() ? [{ value: String(account.id), name: account.name }] : [])
@@ -196,8 +204,8 @@ function BulkPaymentAccountFields({
               onChange={field.onChange}
               placeholder={
                 bankAccountsLoading && form.watch("paymentAccountType") !== "cash"
-                  ? "Loading bank accounts..."
-                  : "Select account"
+                  ? t("payroll.loadingBankAccounts")
+                  : t("payroll.selectAccount")
               }
               disabled={bankAccountsLoading && form.watch("paymentAccountType") !== "cash"}
               testId="select-bulk-account"
@@ -223,10 +231,11 @@ function BulkPaymentSummary({
   displayTotal: number;
   displayCurrency: string;
 }) {
+  const { t } = useModuleTranslation(payrollCatalog);
   const { formatTransactionAmount } = useCurrencyContext();
   return (
     <div className="border rounded-md p-4 mb-4 bg-muted/30 max-h-60 overflow-y-auto">
-      <h4 className="font-semibold mb-3">Payment Summary</h4>
+      <h4 className="font-semibold mb-3">{t("payroll.paymentSummary")}</h4>
       <div className="space-y-2">
         {selectedPayments.map((payment) => {
           const worker = workerStaff.find((w) => w.id === payment.workerId);
@@ -242,7 +251,7 @@ function BulkPaymentSummary({
           );
         })}
         <div className="pt-2 border-t mt-3 flex justify-between font-semibold">
-          <span>Total</span>
+          <span>{t("payroll.totalLabel")}</span>
           <span className="font-mono">{formatTransactionAmount(displayTotal, displayCurrency)}</span>
         </div>
       </div>

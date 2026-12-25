@@ -22,6 +22,7 @@ import {
   validateRequest,
   type RequestSchemas,
 } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const containerParams = z.strictObject({ containerId: positiveIntParam });
 const importValue = z.union([z.string(), z.number()]).nullable().optional();
@@ -64,7 +65,7 @@ export function registerContainerLoadedItemImportRoutes(app: Express, requireAut
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const containerId = parseId(req.params.containerId);
         if (containerId === null) return res.status(400).json({ message: "Invalid id" });
         if (!(await verifyContainerOwnership(containerId, companyId)))
@@ -103,7 +104,7 @@ export function registerContainerLoadedItemImportRoutes(app: Express, requireAut
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const containerId = parseId(req.params.containerId);
         if (containerId === null) return res.status(400).json({ message: "Invalid id" });
         if (!(await verifyContainerOwnership(containerId, companyId)))

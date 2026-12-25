@@ -21,6 +21,8 @@ import { ChatMessageList } from "./chat-widget/ChatMessageList";
 import { ChatWidgetInput } from "./chat-widget/ChatWidgetInput";
 import type { useChatWidgetModel } from "./ChatWidgetModel";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { chatCatalog } from "@/i18n/catalog/chat";
 
 export function ChatWidgetOpenPanel({
   m,
@@ -43,6 +45,7 @@ export function ChatWidgetOpenPanel({
   displaySuggestions: string[];
   formatMsgTime: (iso: string) => string;
 }) {
+  const { t, tNode } = useModuleTranslation(chatCatalog);
   return (
     <Card
       className={cn(
@@ -57,13 +60,7 @@ export function ChatWidgetOpenPanel({
           <div className="h-8 w-8 rounded-full bg-blue-50 dark:bg-blue-900/40 flex items-center justify-center">
             <Sparkles className="h-4 w-4 text-blue-500 dark:text-blue-400" />
           </div>
-          <div>
-            <CardTitle className="text-sm font-medium">ERP Assistant</CardTitle>
-            <div className="flex items-center gap-1.5 mt-0.5">
-              <Circle className="h-1.5 w-1.5 fill-green-500 text-success-soft-foreground" />
-              <p className="text-xs text-muted-foreground">Online</p>
-            </div>
-          </div>
+          <ErpAssistantSection />
         </div>
         <div className="flex items-center gap-1">
           <Button
@@ -71,7 +68,7 @@ export function ChatWidgetOpenPanel({
             size="icon"
             className="h-8 w-8 rounded-full"
             onClick={voidAsync(m.handleClearChat)}
-            title="Clear chat"
+            title={t("chat.clearChat")}
             data-testid="button-clear-chat"
           >
             <Eraser className="h-4 w-4" />
@@ -81,7 +78,7 @@ export function ChatWidgetOpenPanel({
             size="icon"
             className="h-8 w-8 rounded-full"
             onClick={() => m.setIsFullscreen(!m.isFullscreen)}
-            title={m.isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+            title={m.isFullscreen ? t("chat.exitFullscreen") : t("chat.fullscreen")}
             data-testid="button-fullscreen-chat"
           >
             {m.isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
@@ -91,7 +88,7 @@ export function ChatWidgetOpenPanel({
             size="icon"
             className="h-8 w-8 rounded-full"
             onClick={() => m.setIsMinimized(true)}
-            title="Minimize"
+            title={t("chat.minimize")}
             data-testid="button-minimize-chat"
           >
             <MinimizeIcon className="h-4 w-4" />
@@ -101,7 +98,7 @@ export function ChatWidgetOpenPanel({
             size="icon"
             className="h-8 w-8 rounded-full"
             onClick={() => m.setIsOpen(false)}
-            title="Close"
+            title={t("chat.close")}
             data-testid="button-close-chat"
           >
             <X className="h-4 w-4" />
@@ -112,7 +109,7 @@ export function ChatWidgetOpenPanel({
       <div className="px-5 pt-2.5 pb-1 bg-background shrink-0">
         <Badge variant="info" className="border font-medium px-2 py-0.5 flex items-center gap-1.5 w-fit text-[11px]">
           <Package className="h-3 w-3" />
-          Context: {pageContext}
+          {tNode("chat.context", { pageContext })}
         </Badge>
       </div>
 
@@ -201,7 +198,7 @@ export function ChatWidgetOpenPanel({
                 <ChevronRight className="h-3 w-3 rtl:-scale-x-100" />
               )}
               <FileCode className="h-3 w-3" />
-              {m.sessionReadFiles.length} file{m.sessionReadFiles.length !== 1 ? "s" : ""} read this session
+              {tNode("chat.filesReadSession", { count: m.sessionReadFiles.length })}
             </button>
             {m.showSessionFiles && (
               <div className="flex flex-wrap gap-1 pb-1">
@@ -221,7 +218,7 @@ export function ChatWidgetOpenPanel({
                     m.setShowSessionFiles(false);
                   }}
                 >
-                  clear
+                  {t("chat.clear")}
                 </button>
               </div>
             )}
@@ -242,5 +239,18 @@ export function ChatWidgetOpenPanel({
         />
       </CardContent>
     </Card>
+  );
+}
+
+function ErpAssistantSection() {
+  const { t } = useModuleTranslation(chatCatalog);
+  return (
+    <div>
+      <CardTitle className="text-sm font-medium">{t("chat.erpAssistant")}</CardTitle>
+      <div className="flex items-center gap-1.5 mt-0.5">
+        <Circle className="h-1.5 w-1.5 fill-green-500 text-success-soft-foreground" />
+        <p className="text-xs text-muted-foreground">{t("chat.online")}</p>
+      </div>
+    </div>
   );
 }

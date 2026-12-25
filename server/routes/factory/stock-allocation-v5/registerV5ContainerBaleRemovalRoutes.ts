@@ -15,6 +15,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export const containerParams = z.strictObject({ planId: stringParam, containerId: stringParam });
 
@@ -43,7 +44,7 @@ export function registerV5ContainerBaleRemovalRoutes(app: Express) {
         const { params } = validatedInput(req, releaseBalesInput);
         const planId = positiveInt(params.planId);
         const containerId = positiveInt(params.containerId);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!planId || !containerId) return res.status(400).json({ message: "Invalid plan or container id" });
 
         const releaseAll = req.body?.all === true;

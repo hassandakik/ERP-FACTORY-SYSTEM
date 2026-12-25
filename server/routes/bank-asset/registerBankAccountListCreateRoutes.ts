@@ -11,6 +11,7 @@ import { buildAuditChanges } from "../../services/audit";
 import { logAudit } from "../helpers/_helpers";
 import { createBankAccountInput } from "./bankAccountRoutesSchemas";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export const BANK_ACCOUNT_AUDIT_FIELDS = [
   "name",
@@ -32,7 +33,7 @@ export const BANK_ACCOUNT_AUDIT_FIELDS = [
 async function listBankAccounts(req: Request, res: Response) {
   try {
     if (!req.session.currentCompanyId) {
-      return res.status(400).json({ message: "No company selected" });
+      return sendNoCompanySelected(res);
     }
     const accounts = await storage.getAllBankAccounts(req.session.currentCompanyId);
     res.json(accounts);
@@ -48,7 +49,7 @@ export function registerBankAccountListCreateRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       // The account belongs to the active company; a companyId in the body is ignored.

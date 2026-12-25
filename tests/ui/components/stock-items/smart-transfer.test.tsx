@@ -186,6 +186,18 @@ describe("Smart transfer generator", () => {
     expect(page.writes()).toHaveLength(1);
   });
 
+  it("starts over when another destination is chosen", async () => {
+    const { page, onImport } = renderGenerator(() => preview([line()]));
+    await chooseRoute(page);
+    await page.user.click(generate());
+    expect(await screen.findByTestId("smart-transfer-manual")).toBeInTheDocument();
+    await pick(page, "Destination", "Shop");
+    expect(screen.getByTestId("smart-transfer-manual")).toBeInTheDocument();
+    await pick(page, "Destination", "Annex");
+    await waitFor(() => expect(screen.queryByTestId("smart-transfer-manual")).not.toBeInTheDocument());
+    expect(onImport).not.toHaveBeenCalled();
+  });
+
   it("adds items by hand within the stock at the source", async () => {
     const { page, onImport } = renderGenerator(() => preview([line()]));
     await chooseRoute(page);

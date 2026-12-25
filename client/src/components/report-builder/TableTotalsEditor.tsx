@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { ReportSourceColumn } from "@shared/reportBuilder/dataSources";
 import type { TemplateTable } from "@shared/reportBuilder/templateDefinition";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
 
 type TableTotal = TemplateTable["totals"][number];
 type UnitKind = "quantity" | "currency";
@@ -33,6 +35,7 @@ function isNumericOutput(columns: readonly ReportSourceColumn[], field: string):
 }
 
 function TotalList({ draft, update }: { draft: TemplateTable; update: (patch: Partial<TemplateTable>) => void }) {
+  const { t: mt } = useModuleTranslation(reportBuilderCatalog);
   return (
     <>
       {draft.totals.map((t) => (
@@ -47,7 +50,7 @@ function TotalList({ draft, update }: { draft: TemplateTable; update: (patch: Pa
             size="sm"
             onClick={() => update({ totals: draft.totals.filter((v) => v.targetField !== t.targetField) })}
           >
-            Remove
+            {mt("report-builder.remove")}
           </Button>
         </div>
       ))}
@@ -64,30 +67,31 @@ interface UnitProps {
   onCurrencyField: (field: string) => void;
 }
 function TotalUnitFields({ columns, unitKind, onUnitKind, unit, onUnit, currencyField, onCurrencyField }: UnitProps) {
+  const { t: mt } = useModuleTranslation(reportBuilderCatalog);
   return (
     <>
       <select
-        aria-label="Total unit kind"
+        aria-label={mt("report-builder.totalUnitKind")}
         className="w-full rounded border bg-background p-2"
         value={unitKind}
         onChange={(e) => onUnitKind(e.target.value === "quantity" ? "quantity" : "currency")}
       >
-        <option value="currency">Currency</option>
-        <option value="quantity">Quantity</option>
+        <option value="currency">{mt("report-builder.currency")}</option>
+        <option value="quantity">{mt("report-builder.quantity")}</option>
       </select>
       <Input
-        aria-label={unitKind === "currency" ? "Currency code" : "Quantity unit"}
+        aria-label={unitKind === "currency" ? mt("report-builder.currencyCode") : mt("report-builder.quantityUnit")}
         value={unit}
         onChange={(e) => onUnit(e.target.value)}
       />
       {unitKind === "currency" && (
         <select
-          aria-label="Currency field"
+          aria-label={mt("report-builder.currencyField")}
           className="w-full rounded border bg-background p-2"
           value={currencyField}
           onChange={(e) => onCurrencyField(e.target.value)}
         >
-          <option value="">Choose currency field</option>
+          <option value="">{mt("report-builder.chooseCurrencyField")}</option>
           {columns
             .filter((c) => c.type === "text")
             .map((c) => (
@@ -105,6 +109,7 @@ interface Props {
   setError: (message: string) => void;
 }
 export function TableTotalsEditor({ columns, draft, update, setError }: Props) {
+  const { t: mt } = useModuleTranslation(reportBuilderCatalog);
   const [totalField, setTotalField] = useState(""),
     [operation, setOperation] = useState<"count" | "sum">("sum");
   const [unitKind, setUnitKind] = useState<UnitKind>("currency"),
@@ -122,15 +127,15 @@ export function TableTotalsEditor({ columns, draft, update, setError }: Props) {
   }
   return (
     <div className="space-y-2 border-t pt-3">
-      <h3 className="font-medium">Totals and units</h3>
+      <h3 className="font-medium">{mt("report-builder.totalsUnits")}</h3>
       <TotalList draft={draft} update={update} />
       <select
-        aria-label="Total target"
+        aria-label={mt("report-builder.totalTarget")}
         className="w-full rounded border bg-background p-2"
         value={totalField}
         onChange={(e) => setTotalField(e.target.value)}
       >
-        <option value="">Choose numeric output column</option>
+        <option value="">{mt("report-builder.chooseNumericOutput")}</option>
         {draft.columns
           .slice(1)
           .filter((c) => isNumericOutput(columns, c.field))
@@ -141,13 +146,13 @@ export function TableTotalsEditor({ columns, draft, update, setError }: Props) {
           ))}
       </select>
       <select
-        aria-label="Total operation"
+        aria-label={mt("report-builder.totalOperation")}
         className="w-full rounded border bg-background p-2"
         value={operation}
         onChange={(e) => setOperation(e.target.value === "count" ? "count" : "sum")}
       >
-        <option value="sum">Sum</option>
-        <option value="count">Record count</option>
+        <option value="sum">{mt("report-builder.sum")}</option>
+        <option value="count">{mt("report-builder.recordCount")}</option>
       </select>
       {operation === "sum" && (
         <TotalUnitFields
@@ -164,7 +169,7 @@ export function TableTotalsEditor({ columns, draft, update, setError }: Props) {
         />
       )}
       <Button type="button" variant="outline" disabled={!totalField} onClick={addTotal}>
-        Set total
+        {mt("report-builder.setTotal")}
       </Button>
     </div>
   );

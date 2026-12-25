@@ -14,6 +14,7 @@ import {
 import { eq, and, sql, isNull, isNotNull, notInArray, or } from "drizzle-orm";
 import type { Request, Response } from "express";
 import type { createVoucherSidebarCache } from "./createVoucherSidebarCache";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export async function loadVoucherSidebarSources(
   { _vsBCache }: Pick<ReturnType<typeof createVoucherSidebarCache>, "_vsBCache">,
@@ -21,7 +22,7 @@ export async function loadVoucherSidebarSources(
   res: Response
 ) {
   if (!req.session.currentCompanyId) {
-    return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+    return { done: true as const, value: sendNoCompanySelected(res) };
   }
 
   const companyId = req.session.currentCompanyId;

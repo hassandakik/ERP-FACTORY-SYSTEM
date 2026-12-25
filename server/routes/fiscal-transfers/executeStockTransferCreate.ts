@@ -35,6 +35,7 @@ import {
   publicStockTransferCreateHeader,
 } from "../../services/inventory/stock-transfer-charges/chargedTransferCreation";
 import { readAuthorizedStockTransferCharges } from "./stockTransferChargeRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export async function resolvePosTransferRecipientLocationId(req: Request): Promise<number | null> {
   const context = await getActiveCompanyPermissionContext(req);
@@ -49,6 +50,50 @@ async function readRequestCharges(req: Request, companyId: number | undefined) {
   if (companyId) return readAuthorizedStockTransferCharges(req, companyId);
   if (req.body?.charges) throw new HttpError(400, "No company selected");
   return null;
+}
+
+async function transferSourceName(waSourceId: number | null) {
+  let sourceName = "Multiple Sources";
+  if (waSourceId) {
+    const [srcLoc] = await db.select({ name: locations.name }).from(locations).where(eq(locations.id, waSourceId));
+    if (srcLoc?.name) sourceName = srcLoc.name;
+  }
+  return sourceName;
+}
+
+/** Sends the delivery to the WhatsApp group of the POS user's assigned location; a failure is only logged. */
+async function notifyTransferDestination(
+  req: Request,
+  txResult: Awaited<ReturnType<typeof applyChargedTransferPostingTx>>,
+  destinationLocationId: number,
+  destLocationName: string
+) {
+  try {
+    const recipientLocationId = await resolvePosTransferRecipientLocationId(req);
+    if (!recipientLocationId) {
+      logger.warn("[TransferWA] POS user has no active assigned location; skipping notification", {
+        userId: req.session.userId,
+        companyId: req.session.currentCompanyId,
+      });
+      return;
+    }
+    const waSourceId = txResult.transfer.sourceLocationId;
+    const sourceName = await transferSourceName(waSourceId);
+    await sendTransferWhatsApp({
+      destinationLocationId,
+      recipientLocationId,
+      sourceLocationName: sourceName,
+      destLocationName,
+      items: txResult.transferItems.map((i) => ({
+        stockItemId: i.stockItemId,
+        quantity: toMoney(i.quantity).toNumber(),
+      })),
+      voucherNumber: txResult.newVoucher.voucherNumber,
+      voucherDate: txResult.newVoucher.voucherDate,
+    });
+  } catch (e: unknown) {
+    logger.error("[TransferWA] Failed to send:", { error: getErrorMessage(e) });
+  }
 }
 
 export async function executeStockTransferCreate(
@@ -97,7 +142,7 @@ export async function executeStockTransferCreate(
   if (startsNewTransfer(voucherId, sourceLocationId, items)) {
     const checkCompany = async () => {
       if (!companyId) {
-        return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+        return { done: true as const, value: sendNoCompanySelected(res) };
       }
 
       if (!destinationLocationId) {
@@ -198,41 +243,7 @@ export async function executeStockTransferCreate(
       // about one delivery.
       if (hasRolePermission(req.user?.role, "pos.terminal") && !txResult.replayed)
         setImmediate(
-          voidAsync(async () => {
-            try {
-              const recipientLocationId = await resolvePosTransferRecipientLocationId(req);
-              if (!recipientLocationId) {
-                logger.warn("[TransferWA] POS user has no active assigned location; skipping notification", {
-                  userId: req.session.userId,
-                  companyId: req.session.currentCompanyId,
-                });
-                return;
-              }
-              const waSourceId = txResult.transfer.sourceLocationId;
-              let sourceName = "Multiple Sources";
-              if (waSourceId) {
-                const [srcLoc] = await db
-                  .select({ name: locations.name })
-                  .from(locations)
-                  .where(eq(locations.id, waSourceId));
-                if (srcLoc?.name) sourceName = srcLoc.name;
-              }
-              await sendTransferWhatsApp({
-                destinationLocationId,
-                recipientLocationId,
-                sourceLocationName: sourceName,
-                destLocationName: destLocation.name,
-                items: txResult.transferItems.map((i) => ({
-                  stockItemId: i.stockItemId,
-                  quantity: toMoney(i.quantity).toNumber(),
-                })),
-                voucherNumber: txResult.newVoucher.voucherNumber,
-                voucherDate: txResult.newVoucher.voucherDate,
-              });
-            } catch (e: unknown) {
-              logger.error("[TransferWA] Failed to send:", { error: getErrorMessage(e) });
-            }
-          })
+          voidAsync(() => notifyTransferDestination(req, txResult, destinationLocationId, destLocation.name))
         );
       return { done: true as const, value: undefined };
     };

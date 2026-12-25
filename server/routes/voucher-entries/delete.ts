@@ -34,6 +34,7 @@ import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { getSessionUserId } from "../../lib/requestContext";
 import { deleteVoucherTx } from "../../services/voucher-entries/deleteVoucherTx";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 export {
   softDeleteInterCompanyCounterpartTx,
   type DeleteVoucherInput,
@@ -180,7 +181,7 @@ export function registerVoucherDeleteRoutes(app: Express) {
         }
 
         if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         // Get voucher and entries before deleting for balance sync

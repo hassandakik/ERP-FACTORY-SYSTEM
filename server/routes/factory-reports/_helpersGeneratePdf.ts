@@ -1,4 +1,5 @@
 // Extracted from ./_helpers.ts to keep that module under the source-size cap.
+import { contentDisposition } from "../../lib/contentDisposition";
 import PDFDocument from "pdfkit";
 import path from "path";
 import fs from "fs";
@@ -75,7 +76,7 @@ export async function generatePdf(
 ) {
   const doc = new PDFDocument({ margin: 40, size: "A4", layout: "landscape" });
   res.setHeader("Content-Type", "application/pdf");
-  res.setHeader("Content-Disposition", `attachment; filename="supplier_usage_report_${startDate}_${endDate}.pdf"`);
+  res.setHeader("Content-Disposition", contentDisposition(`supplier_usage_report_${startDate}_${endDate}.pdf`));
   doc.pipe(res);
 
   addPdfBranding(doc);

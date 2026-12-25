@@ -21,6 +21,7 @@ import {
   revokeFactoryUserSessions,
   updateFactoryUser,
 } from "./factoryUserWriteTransactions";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryUserWriteRoutes(app: Express) {
   app.post(
@@ -34,7 +35,7 @@ export function registerFactoryUserWriteRoutes(app: Express) {
         const companyId = req.session.currentCompanyId;
         const currentRole = req.session.currentRole;
         const requestRole = req.user?.role;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!canManageFactoryUsers(currentRole, requestRole)) {
           return res.status(403).json({ message: "Only Admin or Owner can manage users" });
         }
@@ -68,7 +69,7 @@ export function registerFactoryUserWriteRoutes(app: Express) {
         const companyId = req.session.currentCompanyId;
         const currentRole = req.session.currentRole;
         const requestRole = req.user?.role;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!canManageFactoryUsers(currentRole, requestRole)) {
           return res.status(403).json({ message: "Only Admin or Owner can manage users" });
         }

@@ -145,8 +145,7 @@ export function usePosPriceListDataModel({ posUser }: { posUser: POSPriceListPro
   const startEdit = (stockItemId: number, locationId: number, currentPrice: string | null | undefined) => {
     if (!canEditPrices) return;
     lastSavedRef.current = null; // prevent onSuccess from clearing a re-opened edit
-    const hasValue = currentPrice && parseFloat(currentPrice) > 0;
-    setEditingItem({ stockItemId, locationId, value: hasValue ? currentPrice : "" });
+    editCell(stockItemId, locationId, currentPrice);
   };
 
   /** Price shown for an item in a given master column (falls back to the base price). */
@@ -154,8 +153,8 @@ export function usePosPriceListDataModel({ posUser }: { posUser: POSPriceListPro
     item.masterPrices?.[locationId] ?? item.baseSellingPrice ?? null;
 
   const editCell = (stockItemId: number, locationId: number, price: string | null | undefined) => {
-    const hasValue = price && parseFloat(price) > 0;
-    setEditingItem({ stockItemId, locationId, value: hasValue ? price : "" });
+    const opened = price && parseFloat(price) > 0 ? price : "";
+    setEditingItem({ stockItemId, locationId, value: opened, opened });
   };
 
   const navigateEdit = (direction: "up" | "down") => {
@@ -175,7 +174,7 @@ export function usePosPriceListDataModel({ posUser }: { posUser: POSPriceListPro
     if (!current) return;
     if (!isAllMode) {
       // Single-location mode: left/right behaves like up/down
-      const resolveDirectionLeftUpDown = () => direction === "left" ? "up" : "down";
+      const resolveDirectionLeftUpDown = () => (direction === "left" ? "up" : "down");
       navigateEdit(resolveDirectionLeftUpDown());
       return;
     }

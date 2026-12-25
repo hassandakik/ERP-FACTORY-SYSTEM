@@ -1,4 +1,5 @@
 // Extracted from ./InlineRoleEditorView.tsx
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -169,9 +170,7 @@ function useSaveRoleMutation(
       toast({ title: isEditing ? "Role updated" : "Role assigned" });
       onSaved();
     },
-    onError: (err: Error) => {
-      toast({ title: "Save failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 }
 

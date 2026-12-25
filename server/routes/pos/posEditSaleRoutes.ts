@@ -12,6 +12,7 @@ import { getActiveCompanyPermissionContext } from "../../services/security/activ
 import { updatePosSale } from "../../services/pos/edit/updateSaleService";
 import { classifyGoldenCoastPosConfigurationError } from "../../services/pos/goldenCoastPosConfigurationError";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 /**
  * Body of a sale edit (PUT and the PATCH alias in vouchers/sales-update/sales.ts),
@@ -93,7 +94,7 @@ export async function handlePosSaleEdit(
     }
 
     if (!req.session.currentCompanyId) {
-      return res.status(400).json({ message: "No company selected" });
+      return sendNoCompanySelected(res);
     }
 
     const result = await updatePosSale({

@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "../../db";
 import { ledgerAccounts } from "@shared/schema";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 function selectedCompanyId(req: Request): number | null {
   const session = req.session;
@@ -36,7 +37,7 @@ export async function requirePostOffloadLedgerOwnership(
 
   const companyId = selectedCompanyId(req);
   if (!companyId) {
-    res.status(400).json({ message: "No company selected" });
+    sendNoCompanySelected(res);
     return;
   }
 

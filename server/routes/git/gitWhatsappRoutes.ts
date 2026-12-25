@@ -31,12 +31,10 @@ const sendContainersWhatsappInput = {
   body: z.strictObject({ imageBase64: z.string().optional(), fileName: z.string().optional() }).optional(),
 } satisfies RequestSchemas;
 
-export function registerGitWhatsappRoutes(app: Express) {
-  registerGitTransferAndDutyWhatsappRoutes(app);
-
+function registerContainersWaSettingsReadRoute(app: Express) {
   // ── Containers WhatsApp Settings ────────────────────────────────────────────
 
-  app.get("/api/git/containers-wa-settings", requireAuth, async (req: Request, res: Response) => {
+  app.get("/api/git/containers-wa-settings", requireAuth, async (_req: Request, res: Response) => {
     try {
       const { getContainersWaSettings, getWaSettings } = await import("../../services/whatsappService");
       const [settings, main] = await Promise.all([getContainersWaSettings(), getWaSettings()]);
@@ -52,6 +50,12 @@ export function registerGitWhatsappRoutes(app: Express) {
       sendHttpError(res, err);
     }
   });
+}
+
+export function registerGitWhatsappRoutes(app: Express) {
+  registerGitTransferAndDutyWhatsappRoutes(app);
+
+  registerContainersWaSettingsReadRoute(app);
 
   app.patch(
     "/api/git/containers-wa-settings",

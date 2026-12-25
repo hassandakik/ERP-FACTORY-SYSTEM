@@ -41,6 +41,7 @@ export function nextCreditNoteRowKey(prefix = "row"): string {
 }
 
 export interface CreditNoteData {
+  editVersion?: string | null;
   voucher: {
     id: number;
     voucherNumber: string;

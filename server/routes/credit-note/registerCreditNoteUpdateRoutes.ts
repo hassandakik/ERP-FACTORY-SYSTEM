@@ -12,8 +12,10 @@ import { capturePcCreditNoteEditTx, pcCreditNoteEditSnapshotTx } from "../../ser
 import { validateRequest } from "../../lib/validateRequest";
 import { updateCreditNoteInput } from "./creditNoteRouteSchemas";
 
+import { expectedVoucherVersion } from "../../services/accounting/voucher/voucherEditVersion";
 import { sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerCreditNoteUpdateRoutes(app: Express) {
   app.patch(
@@ -24,7 +26,7 @@ export function registerCreditNoteUpdateRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const voucherId = parseInt(req.params.id);
         if (isNaN(voucherId)) return res.status(400).json({ message: "Invalid credit note ID" });
@@ -33,7 +35,13 @@ export function registerCreditNoteUpdateRoutes(app: Express) {
         const noteType = await db.transaction(async (tx) => {
           // A PC in entry mode records the edit for the cloud (Phase D4b).
           const beforeSha256 = await pcCreditNoteEditSnapshotTx(tx, companyId, voucherId);
-          const edited = await updateCreditNoteTx(tx, companyId, voucherId, req.body, actor);
+          const edited = await updateCreditNoteTx(tx, companyId, voucherId, req.body, {
+            actor,
+            versionCheck: {
+              expectedVersion: expectedVoucherVersion(req.body),
+              route: "PATCH /api/credit-notes/:id",
+            },
+          });
           await capturePcCreditNoteEditTx(tx, { companyId, voucherId, beforeSha256, input: req.body, actor });
           return edited;
         });

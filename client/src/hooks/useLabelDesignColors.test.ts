@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -48,26 +47,26 @@ describe("useLabelDesignColors", () => {
   });
 
   it("provides static defaults and disables the query without a company", () => {
-    const result = renderHook(() => useLabelDesignColors()).result.current;
+    const { result } = renderHook(() => useLabelDesignColors());
     expect(getQuery().queryKey).toEqual(["/api/factory/label-design-colors", "no-company"]);
     expect(getQuery().enabled).toBe(false);
     expect(getQuery().staleTime).toBe(30_000);
-    expect(result.colors).toEqual([
+    expect(result.current.colors).toEqual([
       expect.objectContaining({ value: "blue", isDefault: true, hasCustom: false, lastModified: null }),
     ]);
-    expect(result.isLoading).toBe(false);
-    expect(result.refetch).toBe(fixture.refetch);
+    expect(result.current.isLoading).toBe(false);
+    expect(result.current.refetch).toBe(fixture.refetch);
   });
 
   it("scopes queries to the active company and exposes query data/loading", () => {
     fixture.company = { selectedCompany: { id: 18 } };
     fixture.data = [{ value: "violet", label: "Violet", color: "#404040" }];
     fixture.loading = true;
-    const result = renderHook(() => useLabelDesignColors()).result.current;
+    const { result } = renderHook(() => useLabelDesignColors());
     expect(getQuery().queryKey).toEqual(["/api/factory/label-design-colors", 18]);
     expect(getQuery().enabled).toBe(true);
-    expect(result.colors).toBe(fixture.data);
-    expect(result.isLoading).toBe(true);
+    expect(result.current.colors).toBe(fixture.data);
+    expect(result.current.isLoading).toBe(true);
   });
 
   it("transforms default and custom rows and publishes only valid custom timestamps", async () => {

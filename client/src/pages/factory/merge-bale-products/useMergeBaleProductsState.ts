@@ -1,5 +1,5 @@
 // Extracted from ./MergeBaleProducts.tsx
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
@@ -62,9 +62,7 @@ export function useMergeBaleProductsState() {
       void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products/merge-stats"] });
     },
-    onError: (e: ClientErrorLike) => {
-      toast({ title: "Merge failed", description: e.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Merge failed" }),
   });
 
   const reset = () => {

@@ -1,4 +1,5 @@
 // Extracted from ./stockSummaryRoutes.ts to keep that module under the source-size cap.
+import { activeOffloadsOf, postedVouchersOf } from "./postedStock";
 import type { Express } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -18,10 +19,12 @@ import {
   stockAdjustmentVouchers,
   vouchers,
 } from "@shared/schema";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, sumMoney, toMoney } from "../../lib/money";
+import { isStockAdjustmentIn } from "../../services/inventory/stockAdjustmentDirection";
 import { buildMonthNames } from "./buildMonthNames";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export const ZERO = new MoneyDecimal(0);
 
@@ -35,7 +38,7 @@ export function registerStockItemMonthlySummaryRoutes(app: Express) {
       const companyId = req.session.currentCompanyId;
 
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       if (!(await requireErpFinancialReportAccess(req, res, "stock", true))) return;
@@ -68,7 +71,7 @@ export function registerStockItemMonthlySummaryRoutes(app: Express) {
         .where(
           and(
             eq(containerOffloadItems.stockItemId, stockItemId),
-            eq(containers.companyId, companyId),
+            activeOffloadsOf(companyId),
             sql`EXTRACT(YEAR FROM ${containerOffloads.offloadedAt}) = ${year}`
           )
         );
@@ -90,7 +93,7 @@ export function registerStockItemMonthlySummaryRoutes(app: Express) {
         .where(
           and(
             eq(poLineItems.stockItemId, stockItemId),
-            eq(containers.companyId, companyId),
+            activeOffloadsOf(companyId),
             sql`EXTRACT(YEAR FROM ${containerOffloads.offloadedAt}) = ${year}`
           )
         );
@@ -109,8 +112,7 @@ export function registerStockItemMonthlySummaryRoutes(app: Express) {
         .where(
           and(
             eq(creditNoteItems.stockItemId, stockItemId),
-            eq(vouchers.companyId, companyId),
-            isNull(vouchers.deletedAt),
+            postedVouchersOf(companyId),
             sql`EXTRACT(YEAR FROM ${vouchers.voucherDate}) = ${year}`
           )
         );
@@ -131,9 +133,7 @@ export function registerStockItemMonthlySummaryRoutes(app: Express) {
         .where(
           and(
             eq(stockAdjustmentItems.stockItemId, stockItemId),
-            eq(vouchers.companyId, companyId),
-            isNull(vouchers.deletedAt),
-            eq(vouchers.optional, false),
+            postedVouchersOf(companyId),
             sql`EXTRACT(YEAR FROM ${vouchers.voucherDate}) = ${year}`
           )
         );
@@ -151,9 +151,7 @@ export function registerStockItemMonthlySummaryRoutes(app: Express) {
         .where(
           and(
             eq(salesItems.stockItemId, stockItemId),
-            eq(vouchers.companyId, companyId),
-            isNull(vouchers.deletedAt),
-            eq(vouchers.optional, false),
+            postedVouchersOf(companyId),
             sql`EXTRACT(YEAR FROM ${vouchers.voucherDate}) = ${year}`
           )
         );
@@ -209,8 +207,8 @@ export function registerStockItemMonthlySummaryRoutes(app: Express) {
           const month = Number(row.month);
           const signedQty = toMoney(row.quantity);
           const qty = signedQty.abs();
-          const val = toMoney(row.totalAmount);
-          if (row.adjustmentType === "Production" || signedQty.gt(0)) addIn(month, qty, val);
+          const val = toMoney(row.totalAmount).abs();
+          if (isStockAdjustmentIn(row.adjustmentType, signedQty)) addIn(month, qty, val);
           else addOut(month, qty, val);
         }
 

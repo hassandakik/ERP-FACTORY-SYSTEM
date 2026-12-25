@@ -21,6 +21,7 @@ import { withFactoryValuationEventTx } from "../../../services/factory/factorySt
 import { MixLifecycleRefusal, requireMixFinalizeDecision } from "../../../services/factory/mixLifecycle";
 import { registerMixBatchDeleteRoute } from "./registerMixBatchDeleteRoute";
 import { getSessionUserId } from "../../../lib/requestContext";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryMixBatchFinalizeDeleteRoutes(app: Express) {
   // ── Finalize a mix batch (mark as fully consumed/completed) ──
@@ -31,7 +32,7 @@ export function registerFactoryMixBatchFinalizeDeleteRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseId(req.params.id);
 

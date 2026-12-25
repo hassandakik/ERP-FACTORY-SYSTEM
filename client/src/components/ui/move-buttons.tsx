@@ -1,6 +1,8 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { panelsCatalog } from "@/i18n/catalog/panels";
 
 /**
  * Move up / Move down buttons: the touch alternative to an HTML5 drag-to-reorder list, which does
@@ -25,6 +27,7 @@ export function MoveButtons({
   always?: boolean;
   className?: string;
 }) {
+  const { t } = useModuleTranslation(panelsCatalog);
   return (
     <span
       data-move-buttons="true"
@@ -42,7 +45,7 @@ export function MoveButtons({
         variant="ghost"
         className="h-11 w-11"
         disabled={disabled || !onMoveUp}
-        aria-label={`Move ${label} up`}
+        aria-label={t("panels.moveUp", { label: String(label) })}
         onClick={onMoveUp}
       >
         <ArrowUp className="h-4 w-4" aria-hidden="true" />
@@ -53,7 +56,7 @@ export function MoveButtons({
         variant="ghost"
         className="h-11 w-11"
         disabled={disabled || !onMoveDown}
-        aria-label={`Move ${label} down`}
+        aria-label={t("panels.moveDown", { label: String(label) })}
         onClick={onMoveDown}
       >
         <ArrowDown className="h-4 w-4" aria-hidden="true" />

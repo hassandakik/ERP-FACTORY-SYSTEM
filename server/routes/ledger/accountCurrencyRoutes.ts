@@ -21,6 +21,7 @@ import {
   normalizedOpeningPayload,
   getHistoricalLedgerBalance,
 } from "./accountCurrencyRoutesHelpers";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // Shape only: postZambiaCashTransfer parses the amount, rate, date and currencies itself.
 const transferAccount = z.strictObject({ kind: z.string(), id: z.number() });
@@ -61,7 +62,7 @@ export const normalizeAccountOpeningBalance: RequestHandler = async (req, res, n
 
     const loadCurrencyContext = async () => {
       const companyId = req.session.currentCompanyId ?? Number(req.body?.companyId);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const baseCurrency = await getBaseCurrency(companyId);
       if (String(req.body?.openingBalanceCurrency || "").toUpperCase() === "ZMW") {
         const [company] = await db
@@ -140,7 +141,7 @@ export function registerAccountCurrencyRoutes(app: Express) {
   app.get("/api/bank-accounts/revaluation", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       return res.json(await getCashBankRevaluation(companyId));
     } catch (error: unknown) {
       return sendHttpError(res, error);
@@ -150,7 +151,7 @@ export function registerAccountCurrencyRoutes(app: Express) {
   app.get("/api/accounts/ledger/:id/balance", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const id = Number.parseInt(req.params.id, 10);
       if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ message: "Invalid account ID" });
       // Optional as-of date (wave 17 A): COALESCE(effective_date, voucher_date) <= asOf;
@@ -210,7 +211,7 @@ export function registerAccountCurrencyRoutes(app: Express) {
   app.get("/api/accounts/ledger/:id/currency-balances", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const id = Number.parseInt(req.params.id, 10);
       if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ message: "Invalid account ID" });
       const summary =

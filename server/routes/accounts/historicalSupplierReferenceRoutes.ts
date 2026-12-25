@@ -255,6 +255,6 @@ function groupSupplierEntries<T extends { voucherId: number }>(entries: T[]) {
   return groups;
 }
 async function loadContainers(purchaseOrders: { containerId: number }[]) {
-  const containers = await Promise.all(purchaseOrders.map((po) => storage.getContainerById(po.containerId)));
-  return new Map(containers.flatMap((container) => (container ? [[container.id, container] as const] : [])));
+  const containers = await storage.getContainersByIds(purchaseOrders.map((po) => po.containerId));
+  return new Map(containers.map((container) => [container.id, container]));
 }

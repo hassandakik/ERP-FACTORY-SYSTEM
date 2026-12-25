@@ -17,7 +17,7 @@ import { ensureSystemAccounts } from "../system-accounts/systemAccounts";
 import { postErpVoucherTx } from "../erp-voucher-posting/erpVoucherPosting";
 import { writeAuditEvent } from "../../audit";
 import { MonetaryFxError, fxCurrency, fxDay } from "../monetary-fx/monetaryFxRates";
-import { loadMatchTx, type Domain, type RealizedFxPreview } from "./realizedFxServiceHelpers";
+import { loadMatchesTx, loadMatchTx, type Domain, type RealizedFxPreview } from "./realizedFxServiceHelpers";
 export type { RealizedFxPreview } from "./realizedFxServiceHelpers";
 const dec = (v: unknown) => new Decimal(String(v ?? "0"));
 const fmt = (n: Decimal) => n.toDecimalPlaces(6, Decimal.ROUND_HALF_UP).toFixed(6);
@@ -27,7 +27,9 @@ export async function previewRealizedFxTx(
   matchId: number
 ): Promise<RealizedFxPreview> {
   validateIdentifiers(companyId, matchId);
-  const row = await loadMatchTx(tx, companyId, matchId);
+  return previewOfMatch(await loadMatchTx(tx, companyId, matchId));
+}
+function previewOfMatch(row: MatchedRow): RealizedFxPreview {
   const native = dec(row.amount),
     domain = row.domain;
   const code = fxCurrency(row.currency);
@@ -46,7 +48,8 @@ export async function previewRealizedFxTx(
     recognitionVoucherId: row.recognition_voucher_id ? Number(row.recognition_voucher_id) : null,
   };
   const blocked = (issue: string): RealizedFxPreview => ({ ...base, status: "blocked", postable: false, issue });
-  const matchesVoidedChargeDeletedSettlement = () => row.voided_at || row.charge_deleted || row.settlement_deleted || row.charge_optional || row.settlement_optional;
+  const matchesVoidedChargeDeletedSettlement = () =>
+    row.voided_at || row.charge_deleted || row.settlement_deleted || row.charge_optional || row.settlement_optional;
   if (matchesVoidedChargeDeletedSettlement())
     return blocked("A source voucher or match is deleted, unposted, or cancelled");
   if (code === "USD") return { ...base, status: "no_difference", postable: false, issue: null };
@@ -122,8 +125,8 @@ export async function listRealizedFxTx(
     ORDER BY applied_on DESC,id DESC LIMIT 300
   `)
   );
-  const items: RealizedFxPreview[] = [];
-  for (const record of matches) items.push(await previewRealizedFxTx(tx, input.companyId, Number(record.id)));
+  const matchIds = matches.map((record) => Number(record.id));
+  const items = (await loadMatchesTx(tx, input.companyId, matchIds)).map(previewOfMatch);
   return {
     companyId: input.companyId,
     asOfDate: date,
@@ -231,7 +234,13 @@ export async function recognizeRealizedFxTx(
 function readRealization(row: MatchedRow, gainRounded: Decimal) {
   const recorded = !!row.realized_record_id;
   const reversed = recorded && (!!row.reversed_by || !!row.recognition_deleted);
-  const status: "reversed" | "recognized" | "no_difference" | "ready" = recorded ? (reversed ? "reversed" : "recognized") : gainRounded.isZero() ? "no_difference" : "ready";
+  const status: "reversed" | "recognized" | "no_difference" | "ready" = recorded
+    ? reversed
+      ? "reversed"
+      : "recognized"
+    : gainRounded.isZero()
+      ? "no_difference"
+      : "ready";
   return { reversed, status };
 }
 

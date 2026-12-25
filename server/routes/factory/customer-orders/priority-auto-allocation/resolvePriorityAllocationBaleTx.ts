@@ -38,6 +38,74 @@ export async function automaticPriorityModeEnabled(tx: PriorityScanTransaction, 
   return ((settings?.extraSettings || {}) as Record<string, unknown>).automaticPriorityPrintingEnabled === true;
 }
 
+/** A bale already on a loading keeps that loading's color, from its scan history or its configured color. */
+async function linkedPriorityAllocationTx(
+  tx: PriorityScanTransaction,
+  {
+    referenceNumber,
+    companyId,
+    baleId,
+    linked,
+  }: { referenceNumber: string; companyId: number; baleId: number; linked: { orderId: number } }
+) {
+  const prior = firstRow(
+    await tx.execute(sql`
+      SELECT priority, color FROM factory_priority_scan_history
+       WHERE company_id = ${companyId} AND bale_id = ${baleId}
+         AND order_id = ${linked.orderId} AND reversed_at IS NULL
+       ORDER BY id ASC LIMIT 1
+    `)
+  ) as { priority: number; color: string } | undefined;
+  if (!prior) {
+    // A bale can already be attached to a configured priority loading
+    // without a scan history record (for example, an older/manual loading).
+    // Use ONLY this exact container's configured color, never a different
+    // currently active priority queue target. Do not create or rewrite history.
+    const configured = firstRow(
+      await tx.execute(sql`
+        SELECT priority, color FROM customer_order_priority_scan_configs
+         WHERE company_id = ${companyId} AND order_id = ${linked.orderId}
+         ORDER BY id DESC LIMIT 1
+      `)
+    ) as { priority: number; color: string } | undefined;
+    if (!configured)
+      return { done: true as const, value: null satisfies Awaited<Promise<AutomaticPriorityAllocation | null>> }; // Ordinary non-priority container.
+    validateAllocationColor(configured.color, linked.orderId);
+    return {
+      done: true as const,
+      value: {
+        baleId,
+        referenceNumber,
+        orderId: Number(linked.orderId),
+        priority: Number(configured.priority),
+        color: configured.color,
+        source: "manual",
+        existing: true,
+      } satisfies Awaited<Promise<AutomaticPriorityAllocation | null>>,
+    };
+
+    function validateAllocationColor(color: string | null | undefined, orderId: number | string) {
+      if (!color || !/^#[0-9a-fA-F]{6}$/.test(color.trim())) {
+        throw new Error(
+          `Bale ${referenceNumber} is on priority loading ${orderId} but its configured color is invalid.`
+        );
+      }
+    }
+  }
+  return {
+    done: true as const,
+    value: {
+      baleId,
+      referenceNumber,
+      orderId: Number(linked.orderId),
+      priority: Number(prior.priority),
+      color: prior.color,
+      source: "manual",
+      existing: true,
+    } satisfies Awaited<Promise<AutomaticPriorityAllocation | null>>,
+  };
+}
+
 export async function resolvePriorityAllocationBaleTx(
   args: {
     companyId: number;
@@ -122,62 +190,7 @@ export async function resolvePriorityAllocationBaleTx(
   `)
   ) as { orderId: number; status: string } | undefined;
   if (linked) {
-    const prior = firstRow(
-      await tx.execute(sql`
-      SELECT priority, color FROM factory_priority_scan_history
-       WHERE company_id = ${companyId} AND bale_id = ${baleId}
-         AND order_id = ${linked.orderId} AND reversed_at IS NULL
-       ORDER BY id ASC LIMIT 1
-    `)
-    ) as { priority: number; color: string } | undefined;
-    if (!prior) {
-      // A bale can already be attached to a configured priority loading
-      // without a scan history record (for example, an older/manual loading).
-      // Use ONLY this exact container's configured color, never a different
-      // currently active priority queue target. Do not create or rewrite history.
-      const configured = firstRow(
-        await tx.execute(sql`
-        SELECT priority, color FROM customer_order_priority_scan_configs
-         WHERE company_id = ${companyId} AND order_id = ${linked.orderId}
-         ORDER BY id DESC LIMIT 1
-      `)
-      ) as { priority: number; color: string } | undefined;
-      if (!configured)
-        return { done: true as const, value: null satisfies Awaited<Promise<AutomaticPriorityAllocation | null>> }; // Ordinary non-priority container.
-      validateAllocationColor(configured.color, linked.orderId);
-      return {
-        done: true as const,
-        value: {
-          baleId,
-          referenceNumber: bale.referenceNumber,
-          orderId: Number(linked.orderId),
-          priority: Number(configured.priority),
-          color: configured.color,
-          source: "manual",
-          existing: true,
-        } satisfies Awaited<Promise<AutomaticPriorityAllocation | null>>,
-      };
-
-      function validateAllocationColor(color: string | null | undefined, orderId: number | string) {
-        if (!color || !/^#[0-9a-fA-F]{6}$/.test(color.trim())) {
-          throw new Error(
-            `Bale ${bale.referenceNumber} is on priority loading ${orderId} but its configured color is invalid.`
-          );
-        }
-      }
-    }
-    return {
-      done: true as const,
-      value: {
-        baleId,
-        referenceNumber: bale.referenceNumber,
-        orderId: Number(linked.orderId),
-        priority: Number(prior.priority),
-        color: prior.color,
-        source: "manual",
-        existing: true,
-      } satisfies Awaited<Promise<AutomaticPriorityAllocation | null>>,
-    };
+    return await linkedPriorityAllocationTx(tx, { referenceNumber: bale.referenceNumber, companyId, baleId, linked });
   }
 
   // Exclusions apply only to future allocation; never strip a color from a

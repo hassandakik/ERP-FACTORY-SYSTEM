@@ -1,3 +1,4 @@
+import { contentDisposition } from "../lib/contentDisposition";
 import { utcToday } from "../lib/dateUtils";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
@@ -20,6 +21,7 @@ import { retailSalesReportContract, retailStockReportContract } from "@shared/re
 import { parseFacetRequest } from "../lib/columnHeaderSql";
 import type { ColumnHeaderFilters } from "@shared/columnHeaderFilters";
 import { validHistoryTimeZone } from "./pos/retailSalesHistoryHeaderQuery";
+import { sendNoCompanySelected } from "../lib/noCompanySelected";
 
 type VariantContract<Field extends string> = {
   parse: (value: unknown) => ColumnHeaderFilters<Field> | null;
@@ -93,7 +95,7 @@ function variantReportFilters(req: Request, companyId: number): RetailVariantRep
 
 function sendCsv(res: Response, name: string, csv: string) {
   res.setHeader("Content-Type", "text/csv; charset=utf-8");
-  res.setHeader("Content-Disposition", `attachment; filename="${name}-${utcToday()}.csv"`);
+  res.setHeader("Content-Disposition", contentDisposition(`${name}-${utcToday()}.csv`));
   res.send(csv);
 }
 
@@ -111,7 +113,7 @@ function parseOptionalPositiveInteger(value: unknown): number | undefined {
 async function requireRetailCompany(req: Request, res: Response): Promise<number | null> {
   const companyId = Number(req.session.currentCompanyId);
   if (!Number.isInteger(companyId) || companyId <= 0) {
-    res.status(400).json({ message: "No company selected" });
+    sendNoCompanySelected(res);
     return null;
   }
 

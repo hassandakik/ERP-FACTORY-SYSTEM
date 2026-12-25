@@ -173,6 +173,8 @@ describe("pretty output", () => {
     expect(out.error[0]).toBe(
       "[ERROR] Exports: job failed. requestId=r1 companyId=4 durationMs=1.50 seconds responseBytes=2.0 KB error=disk full"
     );
+    logger.error("save failed", { error: new Error("Failed query", { cause: new Error("period closed") }) });
+    expect(out.error[1]).toBe("[ERROR] save failed. error=Failed query cause=period closed");
     logger.warn("Careful!", { voucherId: 9 });
     expect(out.warn[0]).toBe("[WARN] Careful! voucherId=9");
     logger.info("   ");

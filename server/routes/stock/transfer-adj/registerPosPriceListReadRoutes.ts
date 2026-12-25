@@ -16,6 +16,7 @@ import {
 import { eq, and, sql, isNull } from "drizzle-orm";
 import { apiError } from "@shared/i18n/serverMessages";
 import { defined } from "@shared/defined";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 type PriceListRow = {
   stockItemId: number;
@@ -44,7 +45,7 @@ export function registerPosPriceListReadRoutes(app: Express) {
   app.get("/api/pos/price-list", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const locationIdParam = req.query.locationId as string;
       const showAll = locationIdParam === "all";

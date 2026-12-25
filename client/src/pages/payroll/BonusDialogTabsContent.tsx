@@ -16,6 +16,8 @@ import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { formatNumber } from "@/lib/formatNumber";
 import { getThisMonthRange } from "./payrollSchemas";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 export interface BonusDialogProps {
   open: boolean;
@@ -96,10 +98,11 @@ export function BonusDialogTabsContent({
   | "setBonusSalesStart"
 > &
   Pick<ReturnType<typeof useCurrencyContext>, "formatAmount">) {
+  const { t } = useModuleTranslation(payrollCatalog);
   const renderSeparator = (activeBonusSalesPreview: NonNullable<typeof bonusSalesPreview>) => (
     <div className="rounded-md border bg-muted/30 p-4 space-y-2 text-sm">
       <div className="flex justify-between">
-        <span className="text-muted-foreground">Period</span>
+        <span className="text-muted-foreground">{t("payroll.period")}</span>
         <span className="font-medium font-mono text-xs">
           {(() => {
             const r =
@@ -109,28 +112,28 @@ export function BonusDialogTabsContent({
         </span>
       </div>
       <div className="flex justify-between">
-        <span className="text-muted-foreground">Location</span>
+        <span className="text-muted-foreground">{t("payroll.location")}</span>
         <span className="font-medium">{activeBonusSalesPreview.locationName}</span>
       </div>
       <div className="flex justify-between">
-        <span className="text-muted-foreground">Bales Sold</span>
+        <span className="text-muted-foreground">{t("payroll.balesSold")}</span>
         <span className="font-medium font-mono">
           {formatNumber(parseFloat(activeBonusSalesPreview.totalQuantity || "0"))}
         </span>
       </div>
       <div className="flex justify-between">
-        <span className="text-muted-foreground">Total Sales</span>
+        <span className="text-muted-foreground">{t("payroll.totalSales")}</span>
         <span className="font-medium font-mono">
           {formatAmount(parseFloat(activeBonusSalesPreview.totalSalesAmount || "0"))}
         </span>
       </div>
       <div className="flex justify-between">
-        <span className="text-muted-foreground">Rate</span>
+        <span className="text-muted-foreground">{t("payroll.rateLabel")}</span>
         <span className="font-medium">{bonusSalesCustomPct}%</span>
       </div>
       <Separator />
       <div className="flex justify-between text-xs text-muted-foreground">
-        <span>Formula</span>
+        <span>{t("payroll.formula")}</span>
         <span className="font-mono">
           {formatAmount(parseFloat(activeBonusSalesPreview.totalSalesAmount || "0"))} × {bonusSalesCustomPct}% ={" "}
           {formatAmount(
@@ -139,7 +142,7 @@ export function BonusDialogTabsContent({
         </span>
       </div>
       <div className="flex justify-between text-base font-semibold">
-        <span>Bonus Amount</span>
+        <span>{t("payroll.bonusAmount")}</span>
         <span className="text-success-soft-foreground font-mono">
           {formatAmount(
             (parseFloat(activeBonusSalesPreview.totalSalesAmount || "0") * parseFloat(bonusSalesCustomPct || "0")) / 100
@@ -153,14 +156,12 @@ export function BonusDialogTabsContent({
       {selectedEmployee?.salesBonusPct == null || parseFloat(selectedEmployee.salesBonusPct) === 0 ? (
         <Alert>
           <AlertCircle className="h-4 w-4" />
-          <AlertDescription>
-            No sales bonus % configured for this employee. Edit the employee to set a percentage.
-          </AlertDescription>
+          <AlertDescription>{t("payroll.noSalesBonus")}</AlertDescription>
         </Alert>
       ) : null}
 
       <div className="space-y-1">
-        <Label>Bonus Rate (%)</Label>
+        <Label>{t("payroll.bonusRate")}</Label>
         <NumericInput
           step="0.0001"
           placeholder="e.g. 0.2"
@@ -169,14 +170,14 @@ export function BonusDialogTabsContent({
             setBonusSalesCustomPct(e.target.value);
             setBonusSalesPreview(null);
           }}
-          aria-label="Bonus Rate (%)"
+          aria-label={t("payroll.bonusRate")}
           data-testid="input-sales-bonus-pct"
         />
-        <p className="text-xs text-muted-foreground">Total sales × this % = bonus</p>
+        <p className="text-xs text-muted-foreground">{t("payroll.totalSalesBonus")}</p>
       </div>
 
       <div className="space-y-1">
-        <Label>Location</Label>
+        <Label>{t("payroll.location")}</Label>
         <Select
           value={bonusSalesLocationId}
           onValueChange={(v) => {
@@ -184,8 +185,8 @@ export function BonusDialogTabsContent({
             setBonusSalesPreview(null);
           }}
         >
-          <SelectTrigger aria-label="Location" data-testid="select-sales-location">
-            <SelectValue placeholder="Select location" />
+          <SelectTrigger aria-label={t("payroll.location")} data-testid="select-sales-location">
+            <SelectValue placeholder={t("payroll.selectLocation")} />
           </SelectTrigger>
           <SelectContent>
             <SellingLocationOptions locations={locations} allCompanyLocations={allCompanyLocations} />
@@ -194,7 +195,7 @@ export function BonusDialogTabsContent({
       </div>
 
       <div className="space-y-1">
-        <Label>Period</Label>
+        <Label>{t("payroll.period")}</Label>
         <div className="flex gap-2">
           <Button
             type="button"
@@ -206,7 +207,7 @@ export function BonusDialogTabsContent({
             }}
             data-testid="button-sales-this-month"
           >
-            This Month
+            {t("payroll.month")}
           </Button>
           <Button
             type="button"
@@ -218,7 +219,7 @@ export function BonusDialogTabsContent({
             }}
             data-testid="button-sales-custom-period"
           >
-            Custom
+            {t("payroll.custom")}
           </Button>
         </div>
         {bonusSalesPeriod === "custom" && (
@@ -230,7 +231,7 @@ export function BonusDialogTabsContent({
                 setBonusSalesStart(e.target.value);
                 setBonusSalesPreview(null);
               }}
-              aria-label="Start date"
+              aria-label={t("payroll.startDate")}
               data-testid="input-sales-start"
             />
             <Input
@@ -240,7 +241,7 @@ export function BonusDialogTabsContent({
                 setBonusSalesEnd(e.target.value);
                 setBonusSalesPreview(null);
               }}
-              aria-label="End date"
+              aria-label={t("payroll.endDate")}
               data-testid="input-sales-end"
             />
           </div>
@@ -256,7 +257,7 @@ export function BonusDialogTabsContent({
         data-testid="button-calculate-sales"
       >
         {bonusSalesLoading ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <RefreshCw className="h-4 w-4 me-2" />}
-        Calculate Bonus
+        {t("payroll.calculateBonus")}
       </Button>
       {bonusSalesPreview && renderSeparator(bonusSalesPreview)}
     </TabsContent>

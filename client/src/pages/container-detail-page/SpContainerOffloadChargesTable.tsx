@@ -4,8 +4,11 @@ import { StockReportColumnControls, useStockReportColumnMenus } from "@/pages/st
 import { CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { SpContainerDetail } from "@/pages/containers/types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { containerDetailPageCatalog } from "@/i18n/catalog/container-detail-page";
 
 export function SpContainerOffloadChargesTable({ spc }: { spc: SpContainerDetail }) {
+  const { t } = useModuleTranslation(containerDetailPageCatalog);
   const fmt2 = useDisplayUsdFormatter();
   const menus = useStockReportColumnMenus(
     spc.offloadCharges ?? [],
@@ -33,7 +36,7 @@ export function SpContainerOffloadChargesTable({ spc }: { spc: SpContainerDetail
             {menus.filteredRows.length === 0 && (
               <TableRow>
                 <TableCell colSpan={3} className="py-6 text-center text-muted-foreground">
-                  No charges match the column filters.
+                  {t("container-detail-page.noChargesMatchColumn")}
                 </TableCell>
               </TableRow>
             )}
@@ -47,7 +50,7 @@ export function SpContainerOffloadChargesTable({ spc }: { spc: SpContainerDetail
           </TableBody>
         </Table>
       ) : (
-        <p className="px-4 pb-4 text-sm text-muted-foreground">No charges recorded.</p>
+        <p className="px-4 pb-4 text-sm text-muted-foreground">{t("container-detail-page.noChargesRecorded")}</p>
       )}
     </CardContent>
   );

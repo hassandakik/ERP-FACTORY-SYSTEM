@@ -1,4 +1,5 @@
 // Extracted from ./registerBaleLedgerDetailsRoute.ts
+import type { SQL } from "drizzle-orm";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { searchAny } from "@shared/searchNormalization";
 import { sendHttpError } from "../../../lib/httpHandlers";
@@ -16,6 +17,8 @@ import {
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { resultRows } from "../../../lib/queryResult";
 import { toMoney } from "../../../lib/money";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { sendBoundedList } from "../../../lib/sqlListPage";
 
 function groupBalesByDispatch(linkedBales: Array<Record<string, unknown>>): Map<number, unknown[]> {
   const balesByDispatch = new Map<number, unknown[]>();
@@ -28,6 +31,46 @@ function groupBalesByDispatch(linkedBales: Array<Record<string, unknown>>): Map<
   return balesByDispatch;
 }
 
+function wasteDispatchList(companyId: number, scope: SQL | undefined) {
+  return {
+    count: () => db.$count(factoryBaleWasteDispatches, scope),
+    rows: async (limit: number, offset: number) => {
+      const dispatches = await db
+        .select()
+        .from(factoryBaleWasteDispatches)
+        .where(scope)
+        .orderBy(desc(factoryBaleWasteDispatches.id))
+        .limit(limit)
+        .offset(offset);
+      if (dispatches.length === 0) return [];
+
+      // Fetch the removed bales linked to the listed dispatches.
+      // Using raw SQL to avoid Drizzle array serialization issues with ANY().
+      const linkedBalesRaw = await db.execute(sql`
+        SELECT
+          id,
+          reference_number       AS "referenceNumber",
+          product_name           AS "productName",
+          COALESCE(weight_kg, 0)::float   AS "weightKg",
+          COALESCE(total_cost, 0)::float  AS "totalCost",
+          waste_dispatch_id      AS "wasteDispatchId"
+        FROM factory_bales
+        WHERE company_id = ${companyId}
+          AND waste_dispatch_id IN (${sql.join(
+            dispatches.map((d) => sql`${d.id}`),
+            sql`, `
+          )})
+        ORDER BY waste_dispatch_id, id
+      `);
+      const linkedBales = Array.isArray(linkedBalesRaw) ? linkedBalesRaw : resultRows(linkedBalesRaw);
+
+      const balesByDispatch = groupBalesByDispatch(linkedBales);
+
+      return dispatches.map((d) => ({ ...d, bales: balesByDispatch.get(d.id) || [] }));
+    },
+  };
+}
+
 export function registerWasteDispatchBaleHistoryRoutes(app: Express) {
   app.get(
     "/api/factory/waste-dispatch/bales",
@@ -35,7 +78,7 @@ export function registerWasteDispatchBaleHistoryRoutes(app: Express) {
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const search = (req.query.search as string) || "";
 
@@ -140,39 +183,10 @@ export function registerWasteDispatchBaleHistoryRoutes(app: Express) {
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
-        const dispatches = await db
-          .select()
-          .from(factoryBaleWasteDispatches)
-          .where(eq(factoryBaleWasteDispatches.companyId, companyId))
-          .orderBy(desc(factoryBaleWasteDispatches.id));
-
-        // Fetch all removed bales for this company that have a waste_dispatch_id set.
-        // Using raw SQL to avoid Drizzle array serialization issues with ANY().
-        const linkedBalesRaw = await db.execute(sql`
-        SELECT
-          id,
-          reference_number       AS "referenceNumber",
-          product_name           AS "productName",
-          COALESCE(weight_kg, 0)::float   AS "weightKg",
-          COALESCE(total_cost, 0)::float  AS "totalCost",
-          waste_dispatch_id      AS "wasteDispatchId"
-        FROM factory_bales
-        WHERE company_id = ${companyId}
-          AND waste_dispatch_id IS NOT NULL
-        ORDER BY waste_dispatch_id, id
-      `);
-        const linkedBales = Array.isArray(linkedBalesRaw) ? linkedBalesRaw : resultRows(linkedBalesRaw);
-
-        const balesByDispatch = groupBalesByDispatch(linkedBales);
-
-        res.json(
-          dispatches.map((d) => ({
-            ...d,
-            bales: balesByDispatch.get(d.id) || [],
-          }))
-        );
+        const scope = eq(factoryBaleWasteDispatches.companyId, companyId);
+        await sendBoundedList(req, res, wasteDispatchList(companyId, scope));
       } catch (error: unknown) {
         logger.error("Error fetching waste dispatch history:", { error: error });
         sendHttpError(res, error);

@@ -1,3 +1,5 @@
+import { writeWorkbookBuffer } from "../../lib/exportWorker/workbookWorker";
+import { sendWorkbookBytes } from "../../excelHelper";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 import type { Express } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
@@ -117,7 +119,7 @@ export function registerNetProfitExcelRoute(app: Express) {
         workbook,
         workbook.worksheets.map((ws) => ({ name: ws.name }))
       );
-      const xlsBuffer = Buffer.from(await workbook.xlsx.writeBuffer());
+      const xlsBuffer = await writeWorkbookBuffer(workbook);
       // Non-fatal audit write: must not corrupt the export response if it fails
       try {
         await logAudit({
@@ -133,10 +135,7 @@ export function registerNetProfitExcelRoute(app: Express) {
       } catch (auditErr) {
         logger.error("[NetProfitExcel] audit write failed:", { error: auditErr });
       }
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.setHeader("Content-Disposition", `attachment; filename="NetProfit_${safeCompanyName}_${safePeriod}.xlsx"`);
-      res.setHeader("Content-Length", xlsBuffer.byteLength);
-      res.end(xlsBuffer);
+      sendWorkbookBytes(res, xlsBuffer, `NetProfit_${safeCompanyName}_${safePeriod}.xlsx`);
     } catch (error: unknown) {
       logger.error("Net profit Excel export error:", { error: error });
       if (!res.headersSent) sendHttpError(res, error);

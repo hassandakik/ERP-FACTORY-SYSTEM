@@ -1,7 +1,7 @@
 // Extracted from ./POSItemReplacement.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -160,13 +160,7 @@ export function usePOSItemReplacementState() {
       void queryClient.invalidateQueries({ queryKey: ["/api/sales-report"] });
       void refetchCandidates();
     },
-    onError: (error: ClientErrorLike) => {
-      toast({
-        title: "Replacement failed",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
+    onError: saveErrorToast(toast, { title: "Replacement failed" }),
   });
 
   const updateQty = (row: ReplacementCandidate, value: string) => {

@@ -20,6 +20,7 @@ import {
   upsertRecurringJournalFromVoucher,
   upsertRecurringJournalFromVoucherNumber,
 } from "../../services/accounting/recurring-journal/recurringJournalService";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 function sendRecurringError(res: Response, error: unknown): void {
   if (error instanceof RecurringJournalError) {
@@ -66,7 +67,7 @@ export function registerRecurringJournalRoutes(app: Express): void {
     requireNonPOS,
     async (req, res) => {
       const companyId = currentCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       try {
         return res.json({ recurringJournals: await listRecurringJournals(companyId) });
@@ -84,7 +85,7 @@ export function registerRecurringJournalRoutes(app: Express): void {
     validateRequest(fromVoucherNumberInput),
     async (req, res) => {
       const companyId = currentCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const { body } = validatedInput(req, fromVoucherNumberInput);
 
       try {
@@ -112,7 +113,7 @@ export function registerRecurringJournalRoutes(app: Express): void {
     async (req, res) => {
       const companyId = currentCompanyId(req);
       const voucherId = parseId(req.params.voucherId);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       if (!voucherId) return res.status(400).json({ message: "Invalid voucher id" });
 
       try {
@@ -131,7 +132,7 @@ export function registerRecurringJournalRoutes(app: Express): void {
     validateRequest(fromVoucherInput),
     async (req, res) => {
       const companyId = currentCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const { params, body } = validatedInput(req, fromVoucherInput);
 
       try {
@@ -159,7 +160,7 @@ export function registerRecurringJournalRoutes(app: Express): void {
     validateRequest(updateInput),
     async (req, res) => {
       const companyId = currentCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const { params, body } = validatedInput(req, updateInput);
 
       try {
@@ -180,7 +181,7 @@ export function registerRecurringJournalRoutes(app: Express): void {
     async (req, res) => {
       const companyId = currentCompanyId(req);
       const recurringId = parseId(req.params.id);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       if (!recurringId) return res.status(400).json({ message: "Invalid recurring journal id" });
 
       try {

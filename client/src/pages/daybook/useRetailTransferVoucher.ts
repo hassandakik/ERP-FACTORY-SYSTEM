@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -6,6 +7,8 @@ import { invalidateCompanyApiFamily } from "@/lib/frontendDataArchitecture";
 import { readJson, type RetailPosItem } from "@/pages/pos/retailPosTypes";
 import { useToast } from "@/hooks/use-toast";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { daybookCatalog } from "@/i18n/catalog/daybook";
 
 export interface TransferItem {
   variantId: number;
@@ -86,6 +89,7 @@ export function useRetailTransferVoucher({
   initiallyEditing,
   canEdit,
 }: RetailTransferVoucherOptions) {
+  const { t } = useModuleTranslation(daybookCatalog);
   const url = "/api/daybook/retail-transfers/" + transferId;
   const { toast } = useToast();
   const [editing, setEditing] = useState(initiallyEditing && canEdit);
@@ -132,11 +136,10 @@ export function useRetailTransferVoucher({
       queryClient.setQueryData([API.daybook.root.path, companyId, "retail-transfer-detail", transferId], updated);
       load(updated);
       setEditing(false);
-      toast({ title: "Stock transfer updated" });
+      toast({ title: t("daybook.stockTransferUpdated") });
       await invalidateAfterTransferEdit(companyId);
     },
-    onError: (err: Error) =>
-      toast({ title: "Transfer update refused", description: err.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: t("daybook.transferUpdate") }),
   });
   const resetEdit = () => {
     if (!data) return;

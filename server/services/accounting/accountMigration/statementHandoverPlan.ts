@@ -17,10 +17,10 @@
  * carry equal and opposite amounts on the same date in the same currency, so a
  * consolidated figure is unchanged on every date.
  */
-import { createHash } from "crypto";
 import type { VoucherEntryInsertFields } from "../account/accountingTypes";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { AccountMigrationConflict } from "./accountMigrationConflict";
+import { sha256Hex } from "../../../lib/sha256";
 
 export type HandoverSourceLine = {
   id: number;
@@ -266,7 +266,5 @@ export function handoverDigest(value: unknown): string {
         : input instanceof Date
           ? input.toISOString()
           : input;
-  return createHash("sha256")
-    .update(JSON.stringify(canonical(value)))
-    .digest("hex");
+  return sha256Hex(JSON.stringify(canonical(value)));
 }

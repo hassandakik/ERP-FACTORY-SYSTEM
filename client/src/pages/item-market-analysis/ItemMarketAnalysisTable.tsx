@@ -3,32 +3,42 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { ItemMarketAnalysisModel } from "./itemMarketAnalysisModel";
 import { MarketGroupRows, MarketItemRows } from "./ItemMarketAnalysisRows";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { itemMarketAnalysisCatalog } from "@/i18n/catalog/item-market-analysis";
 
 function MarketTableHead({ m }: { m: ItemMarketAnalysisModel }) {
+  const { t } = useModuleTranslation(itemMarketAnalysisCatalog);
   return (
     <TableHeader>
       <TableRow>
-        <TableHead>Item</TableHead>
-        {m.multiCompany && <TableHead>Company</TableHead>}
-        <TableHead className="text-end">Imports</TableHead>
-        <TableHead className="text-end">Imported Qty</TableHead>
+        <TableHead>{t("item-market-analysis.item")}</TableHead>
+        {m.multiCompany && <TableHead>{t("item-market-analysis.company")}</TableHead>}
+        <TableHead className="text-end">{t("item-market-analysis.imports")}</TableHead>
+        <TableHead className="text-end">{t("item-market-analysis.importedQty")}</TableHead>
         <TableHead className="text-end">
-          {m.includeOffloadingCost ? "Purchase + Offloading" : "Purchase Value"}
+          {m.includeOffloadingCost
+            ? t("item-market-analysis.purchaseOffloading")
+            : t("item-market-analysis.purchaseValue")}
         </TableHead>
-        <TableHead className="text-end">{m.includeOffloadingCost ? "Avg Cost + Offloading" : "Avg Purchase"}</TableHead>
-        <TableHead className="text-end">Sold Qty</TableHead>
-        <TableHead className="text-end">Avg Sell</TableHead>
-        <TableHead className="text-end">Revenue</TableHead>
-        <TableHead className="text-end">Profit</TableHead>
-        <TableHead className="text-end">Margin</TableHead>
-        {m.multiCompany && <TableHead>Top Profit Company</TableHead>}
-        <TableHead>Status</TableHead>
+        <TableHead className="text-end">
+          {m.includeOffloadingCost
+            ? t("item-market-analysis.avgCostOffloading")
+            : t("item-market-analysis.avgPurchase")}
+        </TableHead>
+        <TableHead className="text-end">{t("item-market-analysis.soldQty")}</TableHead>
+        <TableHead className="text-end">{t("item-market-analysis.avgSell")}</TableHead>
+        <TableHead className="text-end">{t("item-market-analysis.revenue")}</TableHead>
+        <TableHead className="text-end">{t("item-market-analysis.profit")}</TableHead>
+        <TableHead className="text-end">{t("item-market-analysis.margin")}</TableHead>
+        {m.multiCompany && <TableHead>{t("item-market-analysis.topProfitCompany")}</TableHead>}
+        <TableHead>{t("item-market-analysis.status")}</TableHead>
       </TableRow>
     </TableHeader>
   );
 }
 
 export function ItemMarketAnalysisTable({ m }: { m: ItemMarketAnalysisModel }) {
+  const { t } = useModuleTranslation(itemMarketAnalysisCatalog);
   return (
     <div className="overflow-x-auto">
       <ErpListTable
@@ -60,8 +70,8 @@ export function ItemMarketAnalysisTable({ m }: { m: ItemMarketAnalysisModel }) {
             <TableRow>
               <TableCell colSpan={m.multiCompany ? 13 : 11} className="py-10 text-center text-sm text-muted-foreground">
                 {m.columnRules.noMatches
-                  ? "No items match the column filters."
-                  : "No imported or sold items match these filters."}
+                  ? t("item-market-analysis.noItemsMatchColumn")
+                  : t("item-market-analysis.noImportedSoldItems")}
               </TableCell>
             </TableRow>
           )}

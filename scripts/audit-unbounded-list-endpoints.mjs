@@ -48,6 +48,8 @@ const RETURNS_LIST_EXPR =
   /res\.(?:json|send)\(\s*[a-zA-Z_$][\w$]*(?:\.[a-zA-Z_$][\w$]*)*(?:\.map\([\s\S]*?\))?\s*\)/;
 const DATABASE_LIMIT = /\.limit\s*\(|\bLIMIT\s+\$?\{?|\bOFFSET\s+\$?\{?/;
 const BOUNDED_HELPER = /\b(?:sendBoundedList|sendLegacyListPage|sendStructuredListPage)\s*[<(]/;
+// Sends every row on purpose (its screen adds them up), so it is counted.
+const COMPLETE_LIST = /\bsendCompleteList\s*[<(]/;
 const PAGINATION_CONTRACT = /\bpageSize\b|\btotalPages\b|\bhasNextPage\b|X-Total-Count/;
 const SELECTS = /\.select\(\s*\)|\.select\(\s*\{[\s\S]*?\}\s*\)/;
 // A raw list read, e.g. db.execute(sql`SELECT ... FROM ...`). Handlers that
@@ -85,7 +87,7 @@ export function classifyRouteSource(source) {
       !bounded;
     return {
       route,
-      unboundedCandidate: bareIdentifierCandidate || mappedOrRawCandidate,
+      unboundedCandidate: COMPLETE_LIST.test(block) || bareIdentifierCandidate || mappedOrRawCandidate,
       nativePagination: bounded && (PAGINATION_CONTRACT.test(block) || BOUNDED_HELPER.test(block)),
     };
   });

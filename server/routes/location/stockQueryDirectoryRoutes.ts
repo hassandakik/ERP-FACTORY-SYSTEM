@@ -12,6 +12,7 @@ import {
   stockQueryDirectoryPage,
 } from "../../services/inventory/stockQueryDirectoryQuery";
 import { requirePageAccess, requirePermission } from "../../lib/permissionMiddleware";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function parsePage(value: unknown): number {
   return Math.max(1, Number.parseInt(String(value), 10) || 1);
@@ -34,7 +35,7 @@ export function registerStockQueryDirectoryRoutes(app: Express) {
   app.get("/api/stock-query/directory", requireAuth, requireNonPOS, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const page = parsePage(req.query.page);
       const pageSize = Math.min(100, parsePageSize(req.query.pageSize));
       const offset = (page - 1) * pageSize;
@@ -96,7 +97,7 @@ function registerOfflineStockQueryPageRoute(app: Express) {
         if (Object.keys(req.query).some((key) => !allowed.has(key)))
           return res.status(400).json({ message: "Unsupported offline Stock Query scope" });
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const parsed = stockPageParameters(req.query);
         if ("message" in parsed) return res.status(400).json({ message: parsed.message });
         const { page, pageSize, search } = parsed;

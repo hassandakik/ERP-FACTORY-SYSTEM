@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -48,9 +49,7 @@ export function useGITContainersData({
         description: result.errors.length > 0 ? `${result.errors.length} row(s) had issues — see details.` : undefined,
       });
     },
-    onError: (err: Error) => {
-      toast({ title: "Import failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Import failed" }),
   });
 
   const undoImportMutation = useMutation({
@@ -71,9 +70,7 @@ export function useGITContainersData({
       refetch();
       toast({ title: `Undo complete — ${result.reverted} container${result.reverted !== 1 ? "s" : ""} reverted` });
     },
-    onError: (err: Error) => {
-      toast({ title: "Undo failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Undo failed" }),
   });
 
   return {

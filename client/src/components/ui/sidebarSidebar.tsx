@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { SIDEBAR_WIDTH_MOBILE, useSidebar } from "./readInitialSidebarOpen";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog } from "@/i18n/catalog/shell";
 
 export function Sidebar({
   side = "left",
@@ -58,10 +60,7 @@ export function Sidebar({
             if (link && link.getAttribute("target") !== "_blank") setOpenMobile(false);
           }}
         >
-          <SheetHeader className="sr-only">
-            <SheetTitle>Sidebar</SheetTitle>
-            <SheetDescription>Displays the mobile sidebar.</SheetDescription>
-          </SheetHeader>
+          <SidebarSheetHeader />
           <div className="flex h-full w-full flex-col">{children}</div>
         </SheetContent>
       </Sheet>
@@ -119,7 +118,18 @@ export function Sidebar({
   );
 }
 
+function SidebarSheetHeader() {
+  const { t } = useModuleTranslation(shellCatalog);
+  return (
+    <SheetHeader className="sr-only">
+      <SheetTitle>{t("shell.sidebar")}</SheetTitle>
+      <SheetDescription>{t("shell.displaysMobile")}</SheetDescription>
+    </SheetHeader>
+  );
+}
+
 export function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<typeof Button>) {
+  const { t } = useModuleTranslation(shellCatalog);
   const { toggleSidebar } = useSidebar();
 
   return (
@@ -136,12 +146,13 @@ export function SidebarTrigger({ className, onClick, ...props }: React.Component
       {...props}
     >
       <PanelLeftIcon />
-      <span className="sr-only">Toggle Sidebar</span>
+      <span className="sr-only">{t("shell.toggleSidebar")}</span>
     </Button>
   );
 }
 
 export function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
+  const { t } = useModuleTranslation(shellCatalog);
   const { toggleSidebar } = useSidebar();
 
   // Note: Tailwind v3.4 doesn't support "in-" selectors. So the rail won't work perfectly.
@@ -149,10 +160,10 @@ export function SidebarRail({ className, ...props }: React.ComponentProps<"butto
     <button
       data-sidebar="rail"
       data-slot="sidebar-rail"
-      aria-label="Toggle Sidebar"
+      aria-label={t("shell.toggleSidebar")}
       tabIndex={-1}
       onClick={toggleSidebar}
-      title="Toggle Sidebar"
+      title={t("shell.toggleSidebar")}
       className={cn(
         "hover:after:bg-sidebar-border absolute inset-y-0 z-20 hidden w-4 -translate-x-1/2 transition-all ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] sm:flex",
         "in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize",

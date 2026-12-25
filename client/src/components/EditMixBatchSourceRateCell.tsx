@@ -1,6 +1,8 @@
 import { TableCell } from "@/components/ui/table";
 import { ViewUsd } from "@/components/ViewUsd";
 import type { useEditMixBatchDialogState } from "./useEditMixBatchDialogState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { mixbatchesCatalog } from "@/i18n/catalog/mixbatches";
 
 type State = ReturnType<typeof useEditMixBatchDialogState>;
 
@@ -9,6 +11,7 @@ export function EditMixBatchSourceRateCell({
   historicalSourcesLocked,
   originalSupplierRates,
 }: Pick<State, "historicalSourcesLocked" | "originalSupplierRates"> & { sel: State["selectedSources"][number] }) {
+  const { t } = useModuleTranslation(mixbatchesCatalog);
   const recordedRate = originalSupplierRates.get(sel.sourceId);
   return (
     <TableCell className="text-end">
@@ -17,27 +20,20 @@ export function EditMixBatchSourceRateCell({
           <span
             className="font-mono text-xs text-muted-foreground"
             data-testid={`text-cost-per-kg-${sel.type}-${sel.sourceId}`}
-            title={
-              historicalSourcesLocked
-                ? "Recorded weighted-average supplier rate at the time of the mix"
-                : "Current supplier rate, used only for an edit estimate"
-            }
+            title={historicalSourcesLocked ? t("mixbatches.recordedWeighted") : t("mixbatches.currentSupplierRate")}
           >
             <ViewUsd value={sel.costPerKg} precision={4} />
           </span>
           {!historicalSourcesLocked && recordedRate !== undefined && (
-            <div
-              className="text-[11px] text-muted-foreground"
-              title="Saved weighted-average supplier cost in this batch"
-            >
-              Recorded: <ViewUsd value={recordedRate} precision={4} />
+            <div className="text-[11px] text-muted-foreground" title={t("mixbatches.savedWeightedAverage")}>
+              {t("mixbatches.recorded")} <ViewUsd value={recordedRate} precision={4} />
             </div>
           )}
         </div>
       ) : (
         <span
           className="font-mono text-xs text-muted-foreground"
-          title="Recorded cost of the upstream batch. Only its source/weight can be changed."
+          title={t("mixbatches.recordedCostUpstream")}
           data-testid={`text-cost-per-kg-${sel.type}-${sel.sourceId}`}
         >
           <ViewUsd value={sel.costPerKg} precision={4} />

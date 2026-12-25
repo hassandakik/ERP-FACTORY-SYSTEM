@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { StockItemDraft, PriceUpdateDraft } from "./chatWidgetTypes";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
 import { StockConfirmationHeading } from "./StockConfirmationHeading";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { chatCatalog } from "@/i18n/catalog/chat";
 export { StockAdjustmentConfirmCard, VoucherSearchResultsCard } from "./StockAdjustmentConfirmCard";
 
 // ── Stock Item Confirmation Card ────────────────────────────────────
@@ -18,6 +20,7 @@ export function StockItemConfirmCard({
   onDismiss: () => void;
   isSubmitting: boolean;
 }) {
+  const { t } = useModuleTranslation(chatCatalog);
   const [name, setName] = useState(draft.name);
   const [code, setCode] = useState(draft.code);
   const [uom, setUom] = useState(draft.uom);
@@ -44,7 +47,7 @@ export function StockItemConfirmCard({
       <div className="px-3 py-3 space-y-2 text-sm">
         <div className="grid grid-cols-2 gap-2">
           <label className="block space-y-1">
-            <span className="text-xs text-muted-foreground font-medium">Item Name</span>
+            <span className="text-xs text-muted-foreground font-medium">{t("chat.itemName")}</span>
             <input
               className="w-full rounded-md border bg-background px-2 py-1 text-sm"
               value={name}
@@ -53,7 +56,7 @@ export function StockItemConfirmCard({
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-xs text-muted-foreground font-medium">Code</span>
+            <span className="text-xs text-muted-foreground font-medium">{t("chat.code")}</span>
             <input
               className="w-full rounded-md border bg-background px-2 py-1 text-sm uppercase"
               value={code}
@@ -71,7 +74,7 @@ export function StockItemConfirmCard({
             />
           </label>
           <div className="space-y-1">
-            <label className="text-xs text-muted-foreground font-medium">Stock Group</label>
+            <label className="text-xs text-muted-foreground font-medium">{t("chat.stockGroup")}</label>
             {draft.groupCandidates.length > 0 ? (
               <Select
                 value={String(groupId ?? "") || "__none__"}
@@ -80,12 +83,12 @@ export function StockItemConfirmCard({
                 <SelectTrigger
                   className="h-8 w-full text-sm"
                   data-testid="select-stock-item-group"
-                  aria-label="Stock Group"
+                  aria-label={t("chat.stockGroup")}
                 >
-                  <SelectValue placeholder="— Select group —" />
+                  <SelectValue placeholder={t("chat.selectGroup")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__none__">— Select group —</SelectItem>
+                  <SelectItem value="__none__">{t("chat.selectGroup")}</SelectItem>
                   {draft.groupCandidates.map((g) => (
                     <SelectItem key={g.id} value={String(g.id)}>
                       {g.name}
@@ -97,15 +100,13 @@ export function StockItemConfirmCard({
               <input
                 className="w-full rounded-md border bg-background px-2 py-1 text-sm"
                 value={groupName}
-                aria-label="Stock Group"
+                aria-label={t("chat.stockGroup")}
                 readOnly
               />
             )}
           </div>
         </div>
-        {!groupId && (
-          <p className="text-xs text-warning-soft-foreground">A stock group is required to create the item.</p>
-        )}
+        {!groupId && <p className="text-xs text-warning-soft-foreground">{t("chat.stockGroupRequired")}</p>}
       </div>
       <div className="px-3 pb-3 flex items-center gap-2 justify-end">
         <Button
@@ -115,7 +116,7 @@ export function StockItemConfirmCard({
           disabled={isSubmitting}
           data-testid="button-cancel-stock-item"
         >
-          Cancel
+          {t("chat.cancel")}
         </Button>
         <Button
           size="sm"
@@ -124,7 +125,7 @@ export function StockItemConfirmCard({
           data-testid="button-confirm-stock-item"
         >
           {isSubmitting ? <Loader2 className="h-3 w-3 animate-spin me-1" /> : <Check className="h-3 w-3 me-1" />}
-          Create Item
+          {t("chat.createItem")}
         </Button>
       </div>
     </div>
@@ -143,6 +144,7 @@ export function PriceUpdateConfirmCard({
   onDismiss: () => void;
   isSubmitting: boolean;
 }) {
+  const { t, tNode } = useModuleTranslation(chatCatalog);
   const [itemId, setItemId] = useState(draft.stockItemId);
   const [itemName, setItemName] = useState(draft.stockItemName);
   const [itemCode, setItemCode] = useState(draft.stockItemCode);
@@ -176,25 +178,22 @@ export function PriceUpdateConfirmCard({
       <div className="px-3 py-2 bg-violet-500/10 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Search className="h-4 w-4 text-violet-600 dark:text-violet-400 shrink-0" />
-          <span className="text-sm font-semibold text-violet-700 dark:text-violet-400">Update Price List?</span>
+          <span className="text-sm font-semibold text-violet-700 dark:text-violet-400">
+            {t("chat.updatePriceList")}
+          </span>
         </div>
-        <Button
-          aria-label="Dismiss"
-          variant="ghost"
-          size="icon"
-          className="h-5 w-5"
-          onClick={onDismiss}
-          disabled={isSubmitting}
-        >
-          <X className="h-3 w-3" />
-        </Button>
+        <DismissButton onDismiss={onDismiss} isSubmitting={isSubmitting} />
       </div>
       <div className="px-3 py-3 space-y-2 text-sm">
         <div className="space-y-1">
-          <label className="text-xs text-muted-foreground font-medium">Stock Item</label>
+          <label className="text-xs text-muted-foreground font-medium">{t("chat.stockItem")}</label>
           {draft.itemCandidates.length > 1 ? (
             <Select value={String(itemId)} onValueChange={handleItemChange}>
-              <SelectTrigger className="h-8 w-full text-sm" data-testid="select-price-item" aria-label="Stock Item">
+              <SelectTrigger
+                className="h-8 w-full text-sm"
+                data-testid="select-price-item"
+                aria-label={t("chat.stockItem")}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -213,7 +212,7 @@ export function PriceUpdateConfirmCard({
         </div>
         <div className="grid grid-cols-2 gap-2">
           <div className="space-y-1">
-            <label className="text-xs text-muted-foreground font-medium">Price Group / Location</label>
+            <label className="text-xs text-muted-foreground font-medium">{t("chat.priceGroupLocation")}</label>
             {draft.allLocations.length > 0 ? (
               <Select
                 value={String(locationId ?? "") || "__none__"}
@@ -222,12 +221,12 @@ export function PriceUpdateConfirmCard({
                 <SelectTrigger
                   className="h-8 w-full text-sm"
                   data-testid="select-price-location"
-                  aria-label="Price Group / Location"
+                  aria-label={t("chat.priceGroupLocation")}
                 >
-                  <SelectValue placeholder="— Select —" />
+                  <SelectValue placeholder={t("chat.select")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__none__">— Select —</SelectItem>
+                  <SelectItem value="__none__">{t("chat.select")}</SelectItem>
                   {draft.allLocations.map((l) => (
                     <SelectItem key={l.id} value={String(l.id)}>
                       {l.name}
@@ -240,7 +239,7 @@ export function PriceUpdateConfirmCard({
             )}
           </div>
           <label className="block space-y-1">
-            <span className="text-xs text-muted-foreground font-medium">New Price</span>
+            <span className="text-xs text-muted-foreground font-medium">{t("chat.newPrice")}</span>
             <input
               type="number"
               min="0"
@@ -254,8 +253,10 @@ export function PriceUpdateConfirmCard({
         </div>
         {locationId && draft.followerCount > 0 && (
           <p className="text-xs text-violet-600 dark:text-violet-400">
-            This price group has {draft.followerCount} follower location{draft.followerCount !== 1 ? "s" : ""} — price
-            will cascade to all of them automatically.
+            {tNode("chat.priceGroupFollower", {
+              count: Number(draft.followerCount),
+              followerCount: draft.followerCount,
+            })}
           </p>
         )}
       </div>
@@ -267,7 +268,7 @@ export function PriceUpdateConfirmCard({
           disabled={isSubmitting}
           data-testid="button-cancel-price-update"
         >
-          Cancel
+          {t("chat.cancel")}
         </Button>
         <Button
           size="sm"
@@ -286,9 +287,25 @@ export function PriceUpdateConfirmCard({
           data-testid="button-confirm-price-update"
         >
           {isSubmitting ? <Loader2 className="h-3 w-3 animate-spin me-1" /> : <Check className="h-3 w-3 me-1" />}
-          Update Price
+          {t("chat.updatePrice")}
         </Button>
       </div>
     </div>
+  );
+}
+
+function DismissButton({ onDismiss, isSubmitting }: { onDismiss: () => void; isSubmitting: boolean }) {
+  const { t } = useModuleTranslation(chatCatalog);
+  return (
+    <Button
+      aria-label={t("chat.dismiss")}
+      variant="ghost"
+      size="icon"
+      className="h-5 w-5"
+      onClick={onDismiss}
+      disabled={isSubmitting}
+    >
+      <X className="h-3 w-3" />
+    </Button>
   );
 }

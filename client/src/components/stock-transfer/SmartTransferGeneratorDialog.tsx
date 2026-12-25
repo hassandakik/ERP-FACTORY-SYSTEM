@@ -21,8 +21,11 @@ import {
 } from "./useSmartTransferGeneratorDialogState";
 import { SmartTransferGeneratorDialogSection } from "./SmartTransferGeneratorDialogSection";
 import { MultiSelectPopover } from "./MultiSelectPopover";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockTransferCatalog } from "@/i18n/catalog/stock-transfer";
 
 export default function SmartTransferGeneratorDialog(props: SmartTransferGeneratorDialogProps) {
+  const { t, tNode } = useModuleTranslation(stockTransferCatalog);
   const {
     addManualLine,
     categories,
@@ -44,7 +47,7 @@ export default function SmartTransferGeneratorDialog(props: SmartTransferGenerat
     preview,
     previewMutation,
     setCategoryIds,
-    setDestinationLocationId,
+    changeDestination,
     setExpandedLineIds,
     setIncludeOtw,
     setLines,
@@ -71,28 +74,19 @@ export default function SmartTransferGeneratorDialog(props: SmartTransferGenerat
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex h-[92vh] w-[96vw] max-w-7xl flex-col overflow-hidden p-0">
-        <DialogHeader className="border-b px-5 py-4">
-          <DialogTitle className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5" />
-            Smart Multi-Source Transfer Generator
-          </DialogTitle>
-          <DialogDescription>
-            Compares the last two completed transfers, sales since those orders, live source stock and optional OTW
-            stock.
-          </DialogDescription>
-        </DialogHeader>
+        <SmartMultiSourceDialogHeader />
 
         <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[330px_minmax(0,1fr)]">
           <div className="overflow-y-auto border-b p-4 lg:border-b-0 lg:border-e">
             <div className="space-y-5">
               <div className="space-y-2">
-                <Label>Destination</Label>
+                <Label>{t("stock-transfer.destination")}</Label>
                 <Select
                   value={destinationLocationId?.toString() ?? ""}
-                  onValueChange={(value) => setDestinationLocationId(Number(value))}
+                  onValueChange={(value) => changeDestination(Number(value))}
                 >
-                  <SelectTrigger aria-label="Destination" data-testid="smart-transfer-destination">
-                    <SelectValue placeholder="Select destination" />
+                  <SelectTrigger aria-label={t("stock-transfer.destination")} data-testid="smart-transfer-destination">
+                    <SelectValue placeholder={t("stock-transfer.selectDestination")} />
                   </SelectTrigger>
                   <SelectContent>
                     {locations.map((location) => (
@@ -106,8 +100,10 @@ export default function SmartTransferGeneratorDialog(props: SmartTransferGenerat
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label>Source locations</Label>
-                  <span className="text-xs text-muted-foreground">{sourceLocationIds.length} selected</span>
+                  <Label>{t("stock-transfer.sourceLocations")}</Label>
+                  <span className="text-xs text-muted-foreground">
+                    {tNode("stock-transfer.selected", { count: sourceLocationIds.length })}
+                  </span>
                 </div>
                 <ScrollArea className="h-48 rounded-md border">
                   <div className="space-y-1 p-2">
@@ -138,13 +134,14 @@ export default function SmartTransferGeneratorDialog(props: SmartTransferGenerat
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
                   <Label htmlFor="smart-target">
-                    Target bales <span className="text-xs font-normal text-muted-foreground">(blank = auto)</span>
+                    {t("stock-transfer.targetBales")}{" "}
+                    <span className="text-xs font-normal text-muted-foreground">{t("stock-transfer.blankAuto")}</span>
                   </Label>
                   <NumericInput
                     id="smart-target"
                     min="1"
                     step="1"
-                    placeholder="Auto from sales"
+                    placeholder={t("stock-transfer.autoSales")}
                     value={targetQuantity}
                     onChange={(event) => setTargetQuantity(event.target.value)}
                   />
@@ -152,7 +149,7 @@ export default function SmartTransferGeneratorDialog(props: SmartTransferGenerat
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="smart-coverage">Target coverage days</Label>
+                <Label htmlFor="smart-coverage">{t("stock-transfer.targetCoverageDays")}</Label>
                 <NumericInput
                   id="smart-coverage"
                   min="1"
@@ -164,13 +161,13 @@ export default function SmartTransferGeneratorDialog(props: SmartTransferGenerat
               </div>
 
               <MultiSelectPopover
-                label="stock groups"
+                label={t("stock-transfer.stockGroups")}
                 items={stockGroups}
                 selected={stockGroupIds}
                 onChange={setStockGroupIds}
               />
               <MultiSelectPopover
-                label="categories"
+                label={t("stock-transfer.categories")}
                 items={categories}
                 selected={categoryIds}
                 onChange={setCategoryIds}
@@ -178,10 +175,14 @@ export default function SmartTransferGeneratorDialog(props: SmartTransferGenerat
 
               <div className="flex items-center justify-between rounded-md border px-3 py-2">
                 <div>
-                  <p className="text-sm font-medium">Include Stock OTW</p>
-                  <p className="text-xs text-muted-foreground">Reduces suggestions already covered on the way</p>
+                  <p className="text-sm font-medium">{t("stock-transfer.includeStockOtw")}</p>
+                  <p className="text-xs text-muted-foreground">{t("stock-transfer.reducesSuggestions")}</p>
                 </div>
-                <Switch aria-label="Include Stock OTW" checked={includeOtw} onCheckedChange={setIncludeOtw} />
+                <Switch
+                  aria-label={t("stock-transfer.includeStockOtw")}
+                  checked={includeOtw}
+                  onCheckedChange={setIncludeOtw}
+                />
               </div>
 
               <Button
@@ -195,7 +196,7 @@ export default function SmartTransferGeneratorDialog(props: SmartTransferGenerat
                 ) : (
                   <Sparkles className="me-2 h-4 w-4" />
                 )}
-                Generate Preview
+                {t("stock-transfer.generatePreview")}
               </Button>
             </div>
           </div>
@@ -228,7 +229,7 @@ export default function SmartTransferGeneratorDialog(props: SmartTransferGenerat
 
         <DialogFooter className="border-t px-5 py-3">
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("stock-transfer.cancel")}
           </Button>
           {preview && (
             <Button
@@ -238,7 +239,7 @@ export default function SmartTransferGeneratorDialog(props: SmartTransferGenerat
               disabled={previewMutation.isPending}
             >
               <RefreshCw className={cn("me-2 h-4 w-4", previewMutation.isPending && "animate-spin")} />
-              Regenerate
+              {t("stock-transfer.regenerate")}
             </Button>
           )}
           <Button
@@ -248,10 +249,23 @@ export default function SmartTransferGeneratorDialog(props: SmartTransferGenerat
             data-testid="button-import-smart-preview"
           >
             <Check className="me-2 h-4 w-4" />
-            Import to Optional Order
+            {t("stock-transfer.importOptionalOrder")}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function SmartMultiSourceDialogHeader() {
+  const { t } = useModuleTranslation(stockTransferCatalog);
+  return (
+    <DialogHeader className="border-b px-5 py-4">
+      <DialogTitle className="flex items-center gap-2">
+        <Sparkles className="h-5 w-5" />
+        {t("stock-transfer.smartMultiSource")}
+      </DialogTitle>
+      <DialogDescription>{t("stock-transfer.comparesLastTwo")}</DialogDescription>
+    </DialogHeader>
   );
 }

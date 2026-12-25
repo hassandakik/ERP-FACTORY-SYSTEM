@@ -1,6 +1,6 @@
 // Extracted from ./posImportRoutes.ts to keep that module under the source-size cap.
 import type { Express } from "express";
-import { getErrorMessage, HttpError } from "../../lib/httpHandlers";
+import { errorStatus, getErrorMessage, HttpError } from "../../lib/httpHandlers";
 import { PosZmwRateError } from "../../services/pos/posZmwRatePolicy";
 import { logger } from "../../lib/logger";
 import {
@@ -16,9 +16,17 @@ import { requireAuth } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { posSalesImportInput, salesImportParseInput, salesImportValidateInput } from "./salesImportRouteSchemas";
 import { spreadsheetUpload } from "../helpers/_helpers";
-import { createWorkbook, jsonToSheet, readExcel, sheetToJson, writeWorkbook } from "../../excelHelper";
+import {
+  createWorkbook,
+  jsonToSheet,
+  readExcel,
+  sheetToJson,
+  writeWorkbook,
+  sendWorkbookBytes,
+} from "../../excelHelper";
 import { getClientDate } from "../../lib/dateUtils";
 import { inventory } from "@shared/schema";
+import { noteRemainingStockWarning } from "../../services/inventory/remainingStockWarning";
 import { sendBaleMirrorMovementRefusal } from "../../services/accounting/perpetualInventory/cutoverRefusal";
 import { firstNumeric, firstPresent, type PosImportItem, type ValidatedPosImportItem } from "./posImportRoutesTypes";
 import { preparePosImport } from "../../services/pos/posImport/preparePosImport";
@@ -29,6 +37,38 @@ import {
 } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { getSessionCompanyId } from "../../lib/requestContext";
 import { sendPosImportToWhatsApp } from "../../services/import/sendPosImportToWhatsApp";
+
+/** Puts the stock left after the sale on the row, with a warning when it reaches zero or goes negative. */
+function describeStockAfterPosSale({
+  inventoryItem,
+  item,
+  validatedItem,
+  stockItem,
+  warnings,
+}: {
+  inventoryItem: (typeof inventory.$inferSelect)[];
+  item: { quantity: string | number };
+  validatedItem: Record<string, unknown>;
+  stockItem: { uom: string; name: string };
+  warnings: string[];
+}) {
+  if (inventoryItem.length > 0) {
+    const costPrice = toInventoryDecimal(inventoryItem[0].averageRate);
+    const currentQty = toInventoryDecimal(inventoryItem[0].quantity);
+    const saleQty = toInventoryDecimal(item.quantity);
+    const remainingQty = subtractInventoryValues(currentQty, saleQty);
+    validatedItem.costPrice = costPrice.toNumber();
+    validatedItem.currentStock = currentQty.toNumber();
+    validatedItem.remainingStock = remainingQty.toNumber();
+
+    noteRemainingStockWarning({ row: validatedItem, warnings }, stockItem, currentQty, saleQty);
+  } else {
+    validatedItem.currentStock = 0;
+    validatedItem.remainingStock = toInventoryDecimal(item.quantity).negated().toNumber();
+    validatedItem.warning = "No stock at this location, will go negative";
+    warnings.push(`${stockItem.name}: No stock at this location (Selling: ${item.quantity} ${stockItem.uom})`);
+  }
+}
 
 export function registerPosImportRoutes(app: Express) {
   app.post(
@@ -109,31 +149,7 @@ export function registerPosImportRoutes(app: Express) {
             .where(and(eq(inventory.stockItemId, stockItem.id), eq(inventory.locationId, locationId)))
             .limit(1);
 
-          if (inventoryItem.length > 0) {
-            const costPrice = toInventoryDecimal(inventoryItem[0].averageRate);
-            const currentQty = toInventoryDecimal(inventoryItem[0].quantity);
-            const saleQty = toInventoryDecimal(item.quantity);
-            const remainingQty = subtractInventoryValues(currentQty, saleQty);
-            validatedItem.costPrice = costPrice.toNumber();
-            validatedItem.currentStock = currentQty.toNumber();
-            validatedItem.remainingStock = remainingQty.toNumber();
-
-            const warnAboutRemainingStock = () => {
-              if (remainingQty.isNegative()) {
-                validatedItem.warning = `Stock will go negative (${remainingQty.toFixed(2)} ${stockItem.uom})`;
-                warnings.push(`${stockItem.name}: Stock will go negative (Current: ${currentQty.toFixed(2)}, Selling: ${saleQty.toFixed(2)}, Remaining: ${remainingQty.toFixed(2)} ${stockItem.uom})`);
-              } else if (remainingQty.isZero()) {
-                validatedItem.warning = "Stock will reach zero";
-                warnings.push(`${stockItem.name}: Stock will reach zero (Current: ${currentQty.toFixed(2)}, Selling: ${saleQty.toFixed(2)} ${stockItem.uom})`);
-              }
-            };
-            warnAboutRemainingStock();
-          } else {
-            validatedItem.currentStock = 0;
-            validatedItem.remainingStock = toInventoryDecimal(item.quantity).negated().toNumber();
-            validatedItem.warning = "No stock at this location, will go negative";
-            warnings.push(`${stockItem.name}: No stock at this location (Selling: ${item.quantity} ${stockItem.uom})`);
-          }
+          describeStockAfterPosSale({ inventoryItem, item, validatedItem, stockItem, warnings });
         }
         validatedItems.push(validatedItem);
       }
@@ -141,7 +157,7 @@ export function registerPosImportRoutes(app: Express) {
       res.json({ errors, warnings, validatedItems });
     } catch (error: unknown) {
       logger.error("POS Import validation error:", { error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
     }
   });
 
@@ -210,7 +226,7 @@ export function registerPosImportRoutes(app: Express) {
         return res.status(400).json({ message: getErrorMessage(error) });
       }
       logger.error("POS Import error:", { error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
     }
   });
   app.get("/api/pos-import/template", requireAuth, async (_req, res) => {
@@ -223,12 +239,10 @@ export function registerPosImportRoutes(app: Express) {
       const workbook = createWorkbook();
       jsonToSheet(workbook, sampleData, "POS Import");
       const buffer = await writeWorkbook(workbook);
-      res.setHeader("Content-Disposition", "attachment; filename=POS_Import_Template.xlsx");
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.send(buffer);
+      sendWorkbookBytes(res, buffer, "POS_Import_Template.xlsx");
     } catch (error: unknown) {
       logger.error("Template generation error:", { error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
     }
   });
 }

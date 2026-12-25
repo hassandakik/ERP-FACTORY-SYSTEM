@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { writeWorkbookBuffer } from "../../lib/exportWorker/workbookWorker";
 import ExcelJS from "exceljs";
 import { normalizeFactoryArticleCode } from "@shared/factoryBilingualContract";
 import {
@@ -18,6 +18,7 @@ import {
   type TranslationPreview,
   type TranslationPreviewEnvelope,
 } from "./factoryArabicTranslationWorkbookHelpers";
+import { sha256Hex } from "../../lib/sha256";
 export {
   ARABIC_TRANSLATION_TEMPLATE_HEADERS,
   createArabicTranslationTemplate,
@@ -40,7 +41,7 @@ function validateTranslation(value: string, label: string, reasons: string[]): v
 }
 
 export function createWorkbookSha256(buffer: Buffer): string {
-  return createHash("sha256").update(buffer).digest("hex");
+  return sha256Hex(buffer);
 }
 
 export function createArabicTranslationPreviewToken(input: {
@@ -49,9 +50,7 @@ export function createArabicTranslationPreviewToken(input: {
   workbookSha256: string;
   preview: TranslationPreview;
 }): string {
-  return createHash("sha256")
-    .update(JSON.stringify(previewFingerprintPayload(input)))
-    .digest("hex");
+  return sha256Hex(JSON.stringify(previewFingerprintPayload(input)));
 }
 
 export function createArabicTranslationPreviewEnvelope(input: {
@@ -251,7 +250,7 @@ export async function createArabicTranslationErrorWorkbook(preview: TranslationP
       excelRow.getCell(column).alignment = { horizontal: "right", readingOrder: "rtl", wrapText: true };
     }
   }
-  return Buffer.from(await workbook.xlsx.writeBuffer());
+  return await writeWorkbookBuffer(workbook);
 }
 
 function checkCategoryConflict(

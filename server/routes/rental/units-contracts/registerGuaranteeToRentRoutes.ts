@@ -2,7 +2,7 @@
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { buildAllocations, ensureMonthlyLedgerRows, findOrCreateLedgerAccount, getCompanyId } from "../shared";
-import { db } from "../../../db";
+import { db, type DbTransaction } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { and, eq, sql } from "drizzle-orm";
 import { propertyContracts, propertyMonthlyLedger, propertyPayments, propertyUnits } from "@shared/schema";
@@ -16,6 +16,43 @@ import {
   sessionPostingActor as postingActor,
 } from "../../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { registerGuaranteeToStatementRoutes } from "./registerGuaranteeToStatementRoutes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import type { RentalModule } from "../shared/ledger";
+
+/** Creates the monthly row of every allocated month that has none yet. */
+async function ensureLedgerMonthsTx(
+  tx: DbTransaction,
+  {
+    allocations,
+    companyId,
+    module,
+    contract,
+  }: {
+    allocations: Awaited<ReturnType<typeof buildAllocations>>;
+    companyId: number;
+    module: RentalModule;
+    contract: typeof propertyContracts.$inferSelect;
+  }
+) {
+  // Ensure a ledger row exists for every allocated month
+  for (const alloc of allocations) {
+    await tx
+      .insert(propertyMonthlyLedger)
+      .values({
+        companyId,
+        module,
+        contractId: contract.id,
+        unitId: contract.unitId,
+        year: alloc.year,
+        month: alloc.month,
+        expectedAmount: contract.rentalAmount,
+        paidAmount: "0",
+      })
+      .onConflictDoNothing({
+        target: [propertyMonthlyLedger.contractId, propertyMonthlyLedger.year, propertyMonthlyLedger.month],
+      });
+  }
+}
 
 export function registerGuaranteeToRentRoutes(
   {
@@ -38,7 +75,7 @@ export function registerGuaranteeToRentRoutes(
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const {
           params: { id },
           body: { amount, paymentDate, notes },
@@ -76,24 +113,7 @@ export function registerGuaranteeToRentRoutes(
           return res.status(400).json({ message: "No outstanding rent to apply the guarantee to for that period." });
 
         await db.transaction(async (tx) => {
-          // Ensure a ledger row exists for every allocated month
-          for (const alloc of allocations) {
-            await tx
-              .insert(propertyMonthlyLedger)
-              .values({
-                companyId,
-                module,
-                contractId: contract.id,
-                unitId: contract.unitId,
-                year: alloc.year,
-                month: alloc.month,
-                expectedAmount: contract.rentalAmount,
-                paidAmount: "0",
-              })
-              .onConflictDoNothing({
-                target: [propertyMonthlyLedger.contractId, propertyMonthlyLedger.year, propertyMonthlyLedger.month],
-              });
-          }
+          await ensureLedgerMonthsTx(tx, { allocations, companyId, module, contract });
 
           const monthSpan =
             allocations.length > 1

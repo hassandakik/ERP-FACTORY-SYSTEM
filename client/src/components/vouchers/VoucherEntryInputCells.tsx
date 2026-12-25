@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import type { VoucherFormData } from "@/pages/vouchers/voucherTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 interface EntryCellProps {
   form: UseFormReturn<VoucherFormData>;
@@ -24,6 +26,7 @@ export function VoucherAmountInputCell({
   onBlur: (event: FocusEvent<HTMLInputElement>, index: number) => void;
   onFocus: () => void;
 }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   return (
     <FormField
       control={form.control}
@@ -36,7 +39,7 @@ export function VoucherAmountInputCell({
               step="0.01"
               placeholder="0.00"
               className="font-mono tabular-nums text-end h-8"
-              aria-label={`Amount, line ${index + 1}`}
+              aria-label={t("vouchers.amountLine", { value: String(index + 1) })}
               data-testid={`input-amount-${index}`}
               onKeyDown={(event) => onKeyDown(event, index)}
               onBlur={(event) => onBlur(event, index)}
@@ -51,6 +54,7 @@ export function VoucherAmountInputCell({
 }
 
 export function VoucherNarrationInputCell({ form, index }: EntryCellProps) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   return (
     <FormField
       control={form.control}
@@ -60,9 +64,9 @@ export function VoucherNarrationInputCell({ form, index }: EntryCellProps) {
           <FormControl>
             <Input
               {...field}
-              placeholder="Optional note"
+              placeholder={t("vouchers.optionalNote")}
               className="text-sm h-8"
-              aria-label={`Narration, line ${index + 1}`}
+              aria-label={t("vouchers.narrationLine", { value: String(index + 1) })}
               data-testid={`input-narration-${index}`}
             />
           </FormControl>
@@ -87,6 +91,7 @@ export function VoucherRemoveEntryButton({
   className?: string;
   iconClassName: string;
 }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   return (
     <Button
       type="button"
@@ -98,7 +103,7 @@ export function VoucherRemoveEntryButton({
         event.stopPropagation();
         onRemove(index);
       }}
-      aria-label={`Remove line ${index + 1}`}
+      aria-label={t("vouchers.removeLine", { value: String(index + 1) })}
       data-testid={testId}
     >
       <X className={iconClassName} aria-hidden="true" />

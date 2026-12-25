@@ -16,6 +16,8 @@ import {
   INITIAL_CHECK_DRAFT,
   type CheckDraft,
 } from "./OriginalComparisonParts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
 type Adapter = (input: BaselineComparisonCommand, file: File) => Promise<BaselineComparisonResult>;
 function draftUnit({ unitKind, unit }: CheckDraft) {
   if (unitKind === "currency") return { kind: unitKind, code: unit.toUpperCase() };
@@ -50,18 +52,25 @@ function runScope(run: ReportGenerationResult) {
   return { runId: run.runId, reportingDate: run.reportingDate, timezone: run.timezone };
 }
 function ComparisonPairsJsonImport({ onReplace }: { onReplace: (json: string) => void }) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const [json, setJson] = useState("");
   return (
     <details>
-      <summary className="text-sm">Import explicit comparison pairs (JSON)</summary>
-      <Textarea rows={6} value={json} onChange={(e) => setJson(e.target.value)} aria-label="Comparison pair JSON" />
+      <summary className="text-sm">{t("report-builder.importExplicit")}</summary>
+      <Textarea
+        rows={6}
+        value={json}
+        onChange={(e) => setJson(e.target.value)}
+        aria-label={t("report-builder.comparisonPairJson")}
+      />
       <Button type="button" variant="outline" onClick={() => onReplace(json)}>
-        Replace pairs
+        {t("report-builder.replacePairs")}
       </Button>
     </details>
   );
 }
 function ComparisonPairList({ checks, onRemove }: { checks: BaselineCheck[]; onRemove: (key: string) => void }) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   return (
     <>
       {checks.map((c) => (
@@ -70,7 +79,7 @@ function ComparisonPairList({ checks, onRemove }: { checks: BaselineCheck[]; onR
             {c.original.sheet}!{c.original.address} → {c.generated.sheet}!{c.generated.address}
           </span>
           <Button type="button" size="sm" variant="ghost" onClick={() => onRemove(c.key)}>
-            Remove
+            {t("report-builder.remove")}
           </Button>
         </div>
       ))}
@@ -150,39 +159,35 @@ export function OriginalComparisonPanel({
   compare: Adapter;
   disabled: boolean;
 }) {
+  const { t, tNode } = useModuleTranslation(reportBuilderCatalog);
   const c = useOriginalComparison(run, compare, disabled);
   const { busy, error } = c.work;
   return (
     <section className="space-y-3 rounded border p-3">
-      <h3 className="font-medium">Reconcile original Excel values</h3>
-      <p className="text-sm text-muted-foreground">
-        Compare selected numeric cells to the exact generated file. Original formulas are never executed; their stored
-        results may be stale. Hidden cells, missing caches and errors are unavailable, not zero. The original upload and
-        comparison values are not saved.
-      </p>
+      <h3 className="font-medium">{t("report-builder.reconcileOriginal")}</h3>
+      <p className="text-sm text-muted-foreground">{t("report-builder.compareSelected")}</p>
       <fieldset disabled={disabled || busy} className="space-y-2">
         <Input
           type="file"
           accept=".xlsx"
-          aria-label="Original baseline Excel workbook"
+          aria-label={t("report-builder.originalBaseline")}
           onChange={(e) => c.chooseFile(e.target.files?.[0] ?? null)}
         />
         <CheckDraftInputs draft={c.draft} onChange={c.setDraft} />
         <Button type="button" variant="outline" disabled={c.checks.length >= 100} onClick={c.add}>
-          Add comparison pair
+          {t("report-builder.addComparisonPair")}
         </Button>
         <ComparisonPairsJsonImport onReplace={c.replaceFromJson} />
         <ComparisonPairList checks={c.checks} onRemove={c.remove} />
         <label className="block text-sm">
-          <input type="checkbox" checked={c.confirmed} onChange={(e) => c.setConfirmed(e.target.checked)} /> I confirm
-          the original baseline uses the same reporting date ({run.reportingDate}), timezone ({run.timezone}), company
-          scope, sign convention and units for every selected pair.
+          <input type="checkbox" checked={c.confirmed} onChange={(e) => c.setConfirmed(e.target.checked)} />{" "}
+          {tNode("report-builder.iConfirmOriginal", { reportingDate: run.reportingDate, timezone: run.timezone })}
         </label>
         <Button type="button" disabled={!c.file || !c.checks.length || !c.confirmed} onClick={() => void c.submit()}>
-          Compare original to generated XLSX
+          {t("report-builder.compareOriginal")}
         </Button>
       </fieldset>
-      {busy && <p role="status">Comparing…</p>}
+      {busy && <p role="status">{t("report-builder.comparing")}</p>}
       {error && (
         <p role="alert" className="text-destructive">
           {error}

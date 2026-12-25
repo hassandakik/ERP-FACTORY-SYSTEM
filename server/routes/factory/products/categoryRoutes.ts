@@ -21,6 +21,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // The handler adds companyId from the session, so the body never carries it.
 const createCategoryInput = {
@@ -47,7 +48,7 @@ export function registerFactoryCategoryRoutes(app: Express) {
   app.get("/api/factory/categories", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const results = await db
         .select()
@@ -69,7 +70,7 @@ export function registerFactoryCategoryRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const parsed = insertFactoryCategorySchema.parse({ ...req.body, companyId });
         const [category] = await db.insert(factoryCategories).values(parsed).returning();
@@ -88,7 +89,7 @@ export function registerFactoryCategoryRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { id } = validatedInput(req, updateCategoryInput).params;
         const [updated] = await db
@@ -113,7 +114,7 @@ export function registerFactoryCategoryRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { id } = validatedInput(req, deleteCategoryInput).params;
         const [updated] = await db

@@ -25,6 +25,7 @@ import { chatMessageRateLimiter } from "./_helpers";
 import { validateRequest } from "../../lib/validateRequest";
 import { sendMessageInput, deleteSessionInput } from "./messagesHelpers";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 type ChatResult = Awaited<ReturnType<typeof chat>>;
 
@@ -73,7 +74,7 @@ export function registerChatbotMessageRoutes(app: Express) {
         const companyId = req.session.currentCompanyId;
 
         if (!userId || !companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const denied = await requireAIActionPermission(req, "read");
@@ -152,7 +153,7 @@ export function registerChatbotMessageRoutes(app: Express) {
       const userRole = req.session.currentRole;
 
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       // Only Admin/Owner can view all chat history

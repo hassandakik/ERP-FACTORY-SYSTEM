@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { usePropertiesRentalBalanceSummary } from "@/hooks/rental/usePropertiesRentalBalanceSummary";
 import { cn } from "@/lib/utils";
 import { RefreshCw } from "lucide-react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { dashboardCatalog, dashboardText } from "@/i18n/catalog/dashboard";
 
 const amount = (cents: number) => formatMoney(cents / 100, { currency: "USD" });
 
@@ -13,6 +15,7 @@ export function PropertiesRentalCashReconciliation({
   companyId: number;
   go: (path: string) => void;
 }) {
+  const { t, tNode } = useModuleTranslation(dashboardCatalog);
   const summary = usePropertiesRentalBalanceSummary(companyId, true);
   const data = summary.cashReconciliation;
   const row = reconciliationRow(go);
@@ -27,13 +30,13 @@ export function PropertiesRentalCashReconciliation({
           <CashDifference cents={data.differenceCents} />
           <div className="grid gap-4 md:grid-cols-2">
             <div className="rounded-md border p-3">
-              <h3 className="text-sm font-semibold mb-1">Cash to account for</h3>
+              <h3 className="text-sm font-semibold mb-1">{t("dashboard.cashAccount")}</h3>
               {row("Rental income", summary.rentAndCashBalance, false, data.incomeId)}
               {row("Guarantees held", summary.depositBalance, false, data.depositId)}
               {row("Total to account for", data.receivedCents, true)}
             </div>
             <div className="rounded-md border p-3">
-              <h3 className="text-sm font-semibold mb-1">Cash accounted for</h3>
+              <h3 className="text-sm font-semibold mb-1">{t("dashboard.cashAccounted")}</h3>
               {data.accounts.map((account) => (
                 <div key={account.id}>{row(account.name, account.balanceCents, false, account.id)}</div>
               ))}
@@ -44,32 +47,27 @@ export function PropertiesRentalCashReconciliation({
               {row("Total accounted for", data.accountedCents, true)}
             </div>
           </div>
-          <p className="text-xs text-muted-foreground">
-            Difference = total to account for − total accounted for. Internal transfers and posted refunds are not
-            counted twice. Historical guarantee transfers are verified from their original posted receipts and outbound
-            vouchers, not treated as cash in hand. Outstanding rent and tenant prepayments are shown separately in
-            Rentals, not added to this posted-ledger reconciliation.
-          </p>
+          <p className="text-xs text-muted-foreground">{t("dashboard.differenceTotal")}</p>
         </>
       ) : (
         <p className="rounded-md border p-4 text-sm text-muted-foreground" role="status">
-          {summary.isLoading
-            ? "Loading rental cash reconciliation…"
-            : "Reconciliation unavailable — account balances could not be verified. Refresh to retry."}
+          {summary.isLoading ? t("dashboard.loadingRentalCash") : t("dashboard.reconciliation")}
         </p>
       )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex gap-2">
           <Button size="sm" variant="outline" onClick={() => go("/rentals")}>
-            Rentals
+            {t("dashboard.rentals")}
           </Button>
           <Button size="sm" variant="outline" onClick={() => go("/vouchers")}>
-            Vouchers
+            {t("dashboard.vouchers")}
           </Button>
         </div>
         <p className="text-xs text-muted-foreground">
-          {data && summary.dataUpdatedAt > 0 ? "Updated " + formatTime(new Date(summary.dataUpdatedAt)) + " · " : ""}
-          Auto-refreshes every 30 seconds while open
+          {tNode("dashboard.autoRefreshesEvery30", {
+            value:
+              data && summary.dataUpdatedAt > 0 ? "Updated " + formatTime(new Date(summary.dataUpdatedAt)) + " · " : "",
+          })}
         </p>
       </div>
     </section>
@@ -86,7 +84,7 @@ function reconciliationRow(go: (path: string) => void) {
         <button
           type="button"
           className="min-w-0 text-start text-sm break-words text-primary underline underline-offset-4 hover:no-underline focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label={`Open account statement for ${label}`}
+          aria-label={dashboardText("dashboard.openAccountStatement", { label: String(label) })}
           onClick={() => go(`/accounts?accountId=${ledgerId}&accountType=ledger`)}
         >
           {label}
@@ -99,6 +97,7 @@ function reconciliationRow(go: (path: string) => void) {
   );
 }
 function CashDifference({ cents }: { cents: number }) {
+  const { t } = useModuleTranslation(dashboardCatalog);
   const balanced = cents === 0;
   return (
     <div
@@ -110,13 +109,13 @@ function CashDifference({ cents }: { cents: number }) {
       )}
       role="status"
     >
-      <p className="text-sm font-medium">{balanced ? "Balanced" : "Difference — investigation required"}</p>
+      <p className="text-sm font-medium">{balanced ? t("dashboard.balanced") : t("dashboard.difference")}</p>
       <p className="text-3xl font-semibold tabular-nums" data-testid="rental-cash-difference">
         {amount(cents)}
       </p>
       {!balanced && (
         <p className="text-xs mt-1">
-          {cents > 0 ? "Cash not yet accounted for" : "Accounted cash exceeds rental income and guarantees"}
+          {cents > 0 ? t("dashboard.cashNotYetAccounted") : t("dashboard.accountedCashExceeds")}
         </p>
       )}
     </div>
@@ -124,14 +123,15 @@ function CashDifference({ cents }: { cents: number }) {
 }
 
 function ReconciliationHeader({ summary }: { summary: ReturnType<typeof usePropertiesRentalBalanceSummary> }) {
+  const { t } = useModuleTranslation(dashboardCatalog);
   return (
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h2 className="font-semibold text-lg">Rental Cash Reconciliation</h2>
-        <p className="text-xs text-muted-foreground">All-time posted USD ledger balances</p>
+        <h2 className="font-semibold text-lg">{t("dashboard.rentalCash")}</h2>
+        <p className="text-xs text-muted-foreground">{t("dashboard.allTimePostedUsd")}</p>
       </div>
       <Button variant="outline" size="sm" onClick={() => void summary.refetch()} disabled={summary.isFetching}>
-        <RefreshCw className={cn("h-4 w-4 me-2", summary.isFetching && "animate-spin")} /> Refresh
+        <RefreshCw className={cn("h-4 w-4 me-2", summary.isFetching && "animate-spin")} /> {t("dashboard.refresh")}
       </Button>
     </div>
   );

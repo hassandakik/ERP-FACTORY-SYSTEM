@@ -14,13 +14,14 @@ import {
 
 import { getCompanyId } from "./_helpers";
 import { firstRow, resultRows } from "../../../lib/queryResult";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // ── GET /api/factory/dispatch-batches/:id/invoice-preview ─────────────────
 // Preview the final invoice before generation — proforma-aware
 export async function handleGetDispatchBatchInvoicePreview(req: Request, res: Response) {
   try {
     const companyId = getCompanyId(req);
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
     const batchId = parseId(req.params.id);
     if (batchId === null) return res.status(400).json({ message: "Invalid id" });
 

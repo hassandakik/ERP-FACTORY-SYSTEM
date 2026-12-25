@@ -9,6 +9,7 @@ import { requireAuth } from "../../auth";
 import { inventory, locations } from "@shared/schema";
 import { plusMoney, toMoney } from "../../lib/money";
 import { MONTH_NAMES_INV, fetchStockMovements, type StockMovementTx } from "./_helpers";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export const inventoryMovementLimiter = rateLimit({
   windowMs: 60 * 1000,
@@ -118,7 +119,7 @@ export function registerInventoryMovementSummaryRoutes(app: Express) {
   app.get("/api/inventory/movement", requireAuth, inventoryMovementLimiter, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const checkStockItemInput = () => {
         const {

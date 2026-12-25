@@ -2,7 +2,7 @@ import { fixedRenderIntegrationValue } from "../../config/fixedRenderIntegration
 // Extracted from ./trainingMediaRoutes.ts
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Request } from "express";
-import { createHash, createHmac } from "node:crypto";
+import { createHmac } from "node:crypto";
 import { TRAINING_MANIFEST_KEY } from "@shared/trainingMediaManifest";
 import { authorizeFactoryPageAccess } from "../../lib/factoryAccessControl";
 import { getErpUserPageAccess } from "../../storage/auth";
@@ -19,10 +19,11 @@ import {
 import { eq } from "drizzle-orm";
 import { db } from "../../db";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
+import { sha256Hex } from "../../lib/sha256";
 
 export const OBJECT_KEY = /^training\/videos\/[a-z0-9-]+\/[a-f0-9]{40}\.(?:webm|mp4|vtt|png)$/;
 
-const EMPTY_HASH = createHash("sha256").update("").digest("hex");
+const EMPTY_HASH = sha256Hex("");
 
 /** Mirrors the non-sensitive, public guide catalog: server-side permission check. */
 const PAGE_FOR_TOPIC: Readonly<Record<string, { mode: "erp" | "factory"; key?: string }>> = {
@@ -157,7 +158,7 @@ export async function authenticatedVercelTrainingObjectRequest(
 }
 
 function sha256(value: string): string {
-  return createHash("sha256").update(value).digest("hex");
+  return sha256Hex(value);
 }
 
 function hmac(key: Buffer | string, message: string): Buffer {

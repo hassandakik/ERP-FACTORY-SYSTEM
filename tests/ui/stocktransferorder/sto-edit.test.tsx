@@ -6,7 +6,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import type { FakeApi } from "../fakeApi";
 import { respond } from "../pageHarness";
-import { EDIT_VOUCHER_ID, SHIRTS, SHOES, SHOP, TRANSFER_ID, WAREHOUSE, YARD } from "./stoFixtures";
+import { EDIT_VOUCHER_ID, EXISTING_TRANSFER, SHIRTS, SHOES, SHOP, TRANSFER_ID, WAREHOUSE, YARD } from "./stoFixtures";
 import { expandGroup, openOrder, orderRows, processOrder, waitForOrderRows } from "./stoPage";
 
 function editApi(overrides: { optional?: boolean } = {}) {
@@ -66,6 +66,43 @@ describe("Editing a saved Stock Transfer Order", () => {
       },
     ]);
     expect(await screen.findByText("Successfully updated stock transfer voucher")).toBeInTheDocument();
+  });
+
+  it("sends the version it loaded with the header and the returned one with the lines", async () => {
+    const page = openOrder({
+      ...editApi(),
+      api: (api) => {
+        editApi().api(api);
+        api.get("/api/stock-transfers", [{ ...EXISTING_TRANSFER, editVersion: "loaded" }]);
+        api.patch(`/api/vouchers/${EDIT_VOUCHER_ID}`, { ok: true, editVersion: "header-saved" });
+      },
+    });
+    await waitForOrderRows(2);
+    await processOrder(page);
+    await waitFor(() => expect(page.path()).toBe("/daybook"));
+    expect(page.sent("PATCH", `/api/vouchers/${EDIT_VOUCHER_ID}`)[0]).toMatchObject({ expectedVersion: "loaded" });
+    expect(page.sent("PUT", `/api/stock-transfers/${TRANSFER_ID}`)[0]).toMatchObject({
+      expectedVersion: "header-saved",
+    });
+  });
+
+  it("explains an update refused because someone else saved the transfer first", async () => {
+    const stale = { code: "STALE_DOCUMENT", message: "Someone else saved this document after you opened it." };
+    const page = openOrder({
+      ...editApi(),
+      api: (api) => {
+        editApi().api(api);
+        api.patch(`/api/vouchers/${EDIT_VOUCHER_ID}`, respond(409, stale));
+      },
+    });
+    await waitForOrderRows(2);
+    await processOrder(page);
+    expect(
+      await screen.findByText(
+        "Someone else saved this document after you opened it. Reload it to see their changes, then make your edit again."
+      )
+    ).toBeInTheDocument();
+    expect(page.sent("PUT", `/api/stock-transfers/${TRANSFER_ID}`)).toEqual([]);
   });
 
   it("finalises a reference-only voucher when Optional is switched off", async () => {

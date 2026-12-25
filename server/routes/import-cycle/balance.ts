@@ -28,6 +28,7 @@ import { _getCached, _setCached } from "./_helpers";
 import { createImportCycleLedgerSums } from "./balanceLedgerSums";
 import { sumImportCycleConsumption, sumImportCycleProduction } from "./balanceOperationalSums";
 import { buildImportCycleBalanceResult } from "./balanceResult";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export { IMPORT_CYCLE_COMPONENT_BASIS } from "./balanceComponentBasis";
 
@@ -36,7 +37,7 @@ export function registerImportCycleBalanceRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const _cacheKey = `import-cycle-balance:${companyId}`;

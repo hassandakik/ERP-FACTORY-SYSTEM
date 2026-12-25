@@ -282,6 +282,10 @@
       "status": 200,
       "shape": "{actions:[],activeUsers:scalar,companyId:scalar,diagnostics:{alerts:{cooldownMs:scalar,enabled:scalar,minimumSeverity:scalar,timeoutMs:scalar,webhookConfigured:scalar},logger:{format:scalar,level:scalar,redactionEnabled:scalar,renderDetected:scalar},operationalEvents:{byCode:[],counts:{…},recent:[],severityCounts:{…}}},latest:[],modules:[],total:scalar,users:[],windowDays:scalar}"
     },
+    "/api/auth/2fa/status": {
+      "status": 200,
+      "shape": "{enabledAt:scalar,enrolled:scalar,recoveryCodesRemaining:scalar,requiredForAccount:scalar,signInEnforced:scalar}"
+    },
     "/api/auth/me": {
       "status": 200,
       "shape": "{assignedLocationId:scalar,canAccessCustomers:scalar,canDeleteRecords:scalar,canSellNegativeStock:scalar,cashAccountId:scalar,currentCompanyId:scalar,currentLocationId:scalar,currentPOSStation:scalar,currentRole:scalar,daybookEditDays:scalar,id:scalar,posStation:scalar,posViewOnly:scalar,role:scalar,username:scalar}"
@@ -1258,6 +1262,14 @@
       "status": 403,
       "shape": "{code:scalar,message:scalar}"
     },
+    "/api/factory/settings/attendance-devices": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/settings/machine-attendance": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
     "/api/factory/sheets": {
       "status": 403,
       "shape": "{code:scalar,message:scalar}"
@@ -1550,6 +1562,14 @@
       "status": 200,
       "shape": "{asOf:scalar,companyId:scalar,companyName:scalar,containers:[],facets:{agents:[],companies:[],containerNumbers:[],etaDates:[],hasContainersWithNoEta:scalar,locations:[],suppliers:[],transporters:[],trucks:[]},hasMore:scalar,mode:scalar,page:scalar,pageSize:scalar,summary:{arrived:scalar,atPort:scalar,atSea:scalar,delayed:scalar,inTransit:scalar,leftDar:scalar,overdue:scalar,total:scalar,totalCost:scalar,totalDuty:scalar,totalTransport:scalar,totalTransportDuty:scalar},total:scalar,totalPages:scalar}"
     },
+    "/api/global-ledger/companies": {
+      "status": 200,
+      "shape": "{canManage:scalar,companies:[{canManage:scalar,id:scalar,name:scalar}],userId:scalar}"
+    },
+    "/api/global-ledger/pins": {
+      "status": 200,
+      "shape": "{groups:[],pins:[]}"
+    },
     "/api/global/transactions": {
       "status": 200,
       "shape": "{companies:[{id:scalar,name:scalar}],page:scalar,summary:[],total:scalar,totalPages:scalar,vouchers:[]}"
@@ -1746,6 +1766,54 @@
       "status": 200,
       "shape": "{count:scalar}"
     },
+    "/api/offline-reports/account-balances": {
+      "status": 200,
+      "shape": "{allPosted:scalar,asOfDate:scalar,basisVersion:scalar,capturedAt:scalar,companyId:scalar,complete:scalar,rows:[{accountId:scalar,balance:scalar,balanceSide:scalar,code:scalar,name:scalar,type:scalar}]}"
+    },
+    "/api/offline-reports/combined-inventory": {
+      "status": 200,
+      "shape": "{actorId:scalar,basisVersion:scalar,capturedAt:scalar,companyId:scalar,complete:scalar,locationIds:[scalar],rows:[{inHandQty:scalar,otwQty:scalar,stockGroupId:scalar,stockGroupName:scalar,stockItemCode:scalar,stockItemId:scalar,stockItemName:scalar,totalQty:scalar}]}"
+    },
+    "/api/offline-reports/customer-balances": {
+      "status": 200,
+      "shape": "{basisVersion:scalar,capturedAt:scalar,companyId:scalar,complete:scalar,rows:[]}"
+    },
+    "/api/offline-reports/inventory-pages": {
+      "status": 200,
+      "shape": "{basisVersion:scalar,capturedAt:scalar,companyId:scalar,complete:scalar,filters:{locationId:scalar,pageSize:scalar,search:scalar,stockGroupId:scalar},pages:[{data:[…],page:scalar,pageSize:scalar,revision:scalar,total:scalar,totalPages:scalar}],revision:scalar,total:scalar}"
+    },
+    "/api/offline-reports/net-position-summary": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/offline-reports/offload-search": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/offline-reports/opening-stock": {
+      "status": 200,
+      "shape": "{basisVersion:scalar,capturedAt:scalar,companyId:scalar,complete:scalar,grandTotal:{closing:{quantity:scalar},opening:{quantity:scalar}},groups:[{closing:{…},code:scalar,id:scalar,itemCount:scalar,items:[…],name:scalar,opening:{…}}],locationIds:[scalar],revision:scalar,totalGroups:scalar,totalItems:scalar}"
+    },
+    "/api/offline-reports/pos-daybook": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/offline-reports/sales-summary": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/offline-reports/stock-query-page": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/offline-reports/supplier-balances": {
+      "status": 200,
+      "shape": "{basisVersion:scalar,capturedAt:scalar,companyId:scalar,complete:scalar,rows:[]}"
+    },
+    "/api/offline-reports/voucher-history": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
     "/api/offline/pc-sync/changes": {
       "status": 404,
       "shape": "{code:scalar}"
@@ -1773,6 +1841,10 @@
     "/api/orphaned-records": {
       "status": 200,
       "shape": "{orphanedVouchers:[],unbalancedVouchers:[]}"
+    },
+    "/api/payroll/advance-deduction-review": {
+      "status": 200,
+      "shape": "{shortfalls:[],unlinked:[]}"
     },
     "/api/payroll/bonus-locations": {
       "status": 200,
@@ -2026,6 +2098,10 @@
       "status": 400,
       "shape": "{errors:{fieldErrors:{companyId:[…],stockItemId:[…]},formErrors:[]},message:scalar}"
     },
+    "/api/reports/net-profit-statement": {
+      "status": 200,
+      "shape": "{basisVersion:scalar,capturedAt:scalar,companyId:scalar,currency:scalar,endDate:scalar,leftPane:{directExpenses:{accounts:[],count:scalar,total:scalar},grossProfit:scalar,indirectExpenses:{accounts:[],count:scalar,total:scalar},netProfit:scalar,openingStock:{value:scalar},purchaseAccounts:{accounts:[],count:scalar,total:scalar},tradingTotal:scalar},netPosition:scalar,netProfit:scalar,rightPane:{closingStock:{value:scalar},directIncomes:{accounts:[],count:scalar,total:scalar},grossProfitBf:scalar,indirectIncomes:{accounts:[],count:scalar,total:scalar},salesAccounts:{accounts:[],ledgerTotal:scalar,total:scalar},total:scalar,tradingTotal:scalar},startDate:scalar}"
+    },
     "/api/reports/net-profit-statement/direct-expenses": {
       "status": 200,
       "shape": "{accounts:[],total:scalar}"
@@ -2208,15 +2284,15 @@
     },
     "/api/screen-feed/admin/audit-queue-health": {
       "status": 403,
-      "shape": "{message:scalar}"
+      "shape": "{code:scalar,message:scalar}"
     },
     "/api/screen-feed/admin/rollout": {
       "status": 403,
-      "shape": "{message:scalar}"
+      "shape": "{code:scalar,message:scalar}"
     },
     "/api/screen-feed/admin/runtime": {
       "status": 403,
-      "shape": "{message:scalar}"
+      "shape": "{code:scalar,message:scalar}"
     },
     "/api/screen-feed/being-watched": {
       "status": 200,
@@ -2487,8 +2563,8 @@
       "shape": "[{active:scalar,categoryId:scalar,code:scalar,gradeId:scalar,id:scalar,name:scalar,stockGroupId:scalar,uom:scalar}]"
     },
     "/api/stock-items/merge-logs": {
-      "status": 400,
-      "shape": "{message:scalar}"
+      "status": 200,
+      "shape": "[]"
     },
     "/api/stock-items/merge-logs/historical": {
       "status": 200,

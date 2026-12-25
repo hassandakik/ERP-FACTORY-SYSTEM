@@ -1,5 +1,4 @@
 import { moneyString } from "../../../lib/money";
-import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import type { CentralPostingRequest, PostingActor } from "../centralPostingEngine";
@@ -13,6 +12,8 @@ import {
   type GoldenCoastEquitySalesCashInput,
   type GoldenCoastEquitySalesCashPlan,
 } from "./goldenCoastEquitySalesCashSettlementHelpers";
+import { sha256Hex } from "../../../lib/sha256";
+import { limitedTextCheck, positiveIdCheck } from "../../../lib/requiredValue";
 export {
   GOLDEN_COAST_EQUITY_SALES_CASH_CONFIRMATION,
   GoldenCoastEquitySalesCashError,
@@ -56,22 +57,9 @@ export interface GoldenCoastEquitySalesCashAccounts {
   freshStartEquityAccountId: number;
 }
 
-function positiveId(value: unknown, field: string): number {
-  const id = Number(value);
-  if (!Number.isInteger(id) || id <= 0) {
-    throw new GoldenCoastEquitySalesCashError(`${field} must be a positive integer`);
-  }
-  return id;
-}
+const positiveId = positiveIdCheck((message) => new GoldenCoastEquitySalesCashError(message));
 
-function requiredText(value: unknown, field: string, maxLength: number): string {
-  const text = typeof value === "string" ? value.trim() : "";
-  if (!text) throw new GoldenCoastEquitySalesCashError(`${field} is required`);
-  if (text.length > maxLength) {
-    throw new GoldenCoastEquitySalesCashError(`${field} must be at most ${maxLength} characters`);
-  }
-  return text;
-}
+const requiredText = limitedTextCheck((message) => new GoldenCoastEquitySalesCashError(message));
 
 function optionalText(value: unknown, field: string, maxLength: number): string | null {
   if (value == null || value === "") return null;
@@ -178,20 +166,17 @@ export function goldenCoastEquitySalesCashDigest(input: {
   accounts: GoldenCoastEquitySalesCashAccounts;
 }): string {
   const accounts = accountIds(input.accounts);
-  return createHash("sha256")
-    .update(
-      JSON.stringify({
-        companyId: input.settlement.companyId,
-        settlementDate: input.settlement.settlementDate,
-        amountUsd: moneyString(positiveMoney(input.settlement.amountUsd, "amountUsd")),
-        clientRequestId: input.settlement.clientRequestId,
-        reference: input.settlement.reference,
-        reason: input.settlement.reason,
-        ...accounts,
-      })
-    )
-    .digest("hex")
-    .slice(0, 32);
+  return sha256Hex(
+    JSON.stringify({
+      companyId: input.settlement.companyId,
+      settlementDate: input.settlement.settlementDate,
+      amountUsd: moneyString(positiveMoney(input.settlement.amountUsd, "amountUsd")),
+      clientRequestId: input.settlement.clientRequestId,
+      reference: input.settlement.reference,
+      reason: input.settlement.reason,
+      ...accounts,
+    })
+  ).slice(0, 32);
 }
 
 export function goldenCoastEquitySalesCashIdempotencyKey(companyId: number, requestId: string): string {

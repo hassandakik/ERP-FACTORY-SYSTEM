@@ -12,6 +12,7 @@ import { db } from "../../../db";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { inventory, stockItems, stockGroups, locations } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerAdminNegativeInventoryRoutes(app: Express) {
   // Credit/Debit Note - handles customer returns with stock restoration
@@ -19,7 +20,7 @@ export function registerAdminNegativeInventoryRoutes(app: Express) {
   app.get("/api/inventory/negative", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const { search, locationId, stockGroupId } = req.query;
 

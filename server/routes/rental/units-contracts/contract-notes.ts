@@ -14,6 +14,7 @@ import { eq, and } from "drizzle-orm";
 import { propertyContracts } from "@shared/schema";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { contractNoteInput, contractStatementNoteInput } from "../rentalWriteRouteSchemas";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerRentalContractNoteRoutes(app: Express, ctx: RentalRoutesContext) {
   const { module, urlPrefix } = ctx;
@@ -25,7 +26,7 @@ export function registerRentalContractNoteRoutes(app: Express, ctx: RentalRoutes
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const {
           params: { id },
           body: { notes },
@@ -60,7 +61,7 @@ export function registerRentalContractNoteRoutes(app: Express, ctx: RentalRoutes
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const {
           params: { id },
           body: { statementNote },

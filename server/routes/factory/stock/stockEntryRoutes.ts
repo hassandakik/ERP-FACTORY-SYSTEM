@@ -16,12 +16,14 @@ import { requireAuth } from "../../../auth";
 import { adjustInventory } from "../../../inventoryHelper";
 import { writeDaybookEntry } from "../helpers/_helpers";
 import { factoryBaleProducts, factoryBales, stockItems } from "@shared/schema";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { MoneyDecimal, parseMoneyInput, toMoney } from "../../../lib/money";
 import type Decimal from "decimal.js";
 import { registerStockEntryRoute } from "./registerStockEntryRoute";
 import { validateRequest } from "../../../lib/validateRequest";
 import { baleImportInput } from "./stockEntryRoutesSchemas";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { createProductForItemTx } from "../../../services/factory/stockEntryProduct";
 
 export function registerFactoryStockEntryRoutes(app: Express) {
   registerStockEntryRoute(app);
@@ -40,7 +42,7 @@ function registerBaleStockImportRoute(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { erpLocationId, bales } = req.body;
         if (!erpLocationId) return res.status(400).json({ message: "Location is required" });
@@ -121,50 +123,7 @@ function registerBaleStockImportRoute(app: Express) {
             let product = productByName.get(itemName.toLowerCase());
             const resolveProduct = async () => {
               if (!product) {
-                const autoPrefix = "HMD00";
-                const autoPrefixLen = autoPrefix.length;
-                const [autoMaxResult] = await tx
-                  .select({
-                    maxNum: sql<number>`COALESCE(MAX(CAST(SUBSTRING(${factoryBaleProducts.articleCode} FROM ${autoPrefixLen + 1}) AS INTEGER)), 0)`,
-                  })
-                  .from(factoryBaleProducts)
-                  .where(
-                    and(
-                      eq(factoryBaleProducts.companyId, companyId),
-                      sql`${factoryBaleProducts.articleCode} LIKE ${autoPrefix + "%"}`,
-                      sql`SUBSTRING(${factoryBaleProducts.articleCode} FROM ${autoPrefixLen + 1}) ~ '^[0-9]+$'`
-                    )
-                  );
-                let autoNextNum = (autoMaxResult?.maxNum || 0) + 1;
-                let articleCode = `${autoPrefix}${String(autoNextNum).padStart(3, "0")}`;
-                let autoAttempts = 0;
-                while (autoAttempts < 100) {
-                  const [dupCheck] = await tx
-                    .select({ id: factoryBaleProducts.id })
-                    .from(factoryBaleProducts)
-                    .where(
-                      and(
-                        eq(factoryBaleProducts.companyId, companyId),
-                        eq(factoryBaleProducts.articleCode, articleCode)
-                      )
-                    );
-                  if (!dupCheck) break;
-                  autoNextNum++;
-                  articleCode = `${autoPrefix}${String(autoNextNum).padStart(3, "0")}`;
-                  autoAttempts++;
-                }
-                const code = articleCode;
-
-                const [newProduct] = await tx
-                  .insert(factoryBaleProducts)
-                  .values({
-                    companyId,
-                    code,
-                    articleCode,
-                    name: itemName,
-                    active: true,
-                  })
-                  .returning();
+                const newProduct = await createProductForItemTx(tx, companyId, itemName);
                 product = newProduct;
                 productByName.set(itemName.toLowerCase(), product);
               }

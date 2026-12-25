@@ -10,6 +10,8 @@ import {
 import { SearchField } from "@/components/ui/search-field";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { containersCatalog } from "@/i18n/catalog/containers";
 
 export function ContainerSpViewFilters({
   searchTerm,
@@ -28,12 +30,13 @@ export function ContainerSpViewFilters({
   setSupplierFilter: Dispatch<SetStateAction<string>>;
   supplierNames: string[];
 }) {
+  const { t } = useModuleTranslation(containersCatalog);
   return (
     <div className="flex flex-wrap gap-2 items-center">
       <SearchField
         value={searchTerm}
         onValueChange={setSearchTerm}
-        placeholder="Search by container number, invoice, supplier..."
+        placeholder={t("containers.searchContainerNumber")}
         wrapperClassName="flex-1 min-w-[220px]"
         data-testid="input-search-container"
       />
@@ -46,7 +49,7 @@ export function ContainerSpViewFilters({
             onClick={() => setStatusFilter(status)}
             data-testid={"button-status-" + status.toLowerCase()}
           >
-            {status === "ALL" ? "All" : status === "OTW" ? "OTW" : "Offloaded"}
+            {status === "ALL" ? t("containers.all") : status === "OTW" ? "OTW" : t("containers.offloaded")}
           </Button>
         ))}
       </div>
@@ -54,12 +57,12 @@ export function ContainerSpViewFilters({
         <DropdownMenuTrigger asChild>
           <Button variant="outline" size="sm" className="gap-1" data-testid="select-supplier-filter">
             <Filter className="h-4 w-4" />
-            {supplierFilter || "All Suppliers"}
+            {supplierFilter || t("containers.allSuppliers")}
             <ChevronDown className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent>
-          <DropdownMenuItem onClick={() => setSupplierFilter("")}>All Suppliers</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setSupplierFilter("")}>{t("containers.allSuppliers")}</DropdownMenuItem>
           {supplierNames.map((name) => (
             <DropdownMenuItem key={name} onClick={() => setSupplierFilter(name)}>
               {name}
@@ -77,7 +80,7 @@ export function ContainerSpViewFilters({
             setStatusFilter("ALL");
           }}
         >
-          <X className="h-4 w-4 me-1" /> Clear
+          <X className="h-4 w-4 me-1" /> {t("containers.clear")}
         </Button>
       )}
     </div>

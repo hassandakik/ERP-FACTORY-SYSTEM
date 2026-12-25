@@ -1,7 +1,8 @@
+import { errorToast } from "@/lib/errorToast";
 // Extracted from ./useCreditNoteTabState.ts
 import { searchAny } from "@shared/searchNormalization";
 import type { ClientErrorLike } from "@/lib/clientError";
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, type RefObject } from "react";
 import { format } from "date-fns";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -9,6 +10,24 @@ import { invalidateLocationInventoryQueries } from "@/api/inventoryApi";
 import { nextCreditNoteRowKey } from "./CreditNoteTabTypes";
 import type { useCreditNoteFormState } from "./useCreditNoteFormState";
 import { API } from "@/lib/api/endpoints";
+import { vouchersText, vouchersText as t } from "@/i18n/catalog/vouchers";
+import { expectedVersionField } from "@/lib/voucherEditVersion";
+import { useSaveErrorText } from "@/hooks/use-save-error-text";
+
+function useHighlightedItemInView(itemListRef: RefObject<HTMLElement | null>, highlightedIndex: number) {
+  useEffect(() => {
+    const list = itemListRef.current;
+    if (!list) return;
+    const highlighted = list.querySelector(`[data-index="${highlightedIndex}"]`) as HTMLElement | null;
+    if (!highlighted) return;
+    const itemTop = highlighted.offsetTop;
+    const itemBottom = itemTop + highlighted.offsetHeight;
+    const visibleTop = list.scrollTop;
+    const visibleBottom = visibleTop + list.clientHeight;
+    if (itemTop < visibleTop) list.scrollTop = itemTop;
+    else if (itemBottom > visibleBottom) list.scrollTop = itemBottom - list.clientHeight;
+  }, [highlightedIndex, itemListRef]);
+}
 
 export function useCreditNoteCartActions({
   locationInventory,
@@ -89,18 +108,7 @@ export function useCreditNoteCartActions({
     setHighlightedIndex(0);
   }, [searchTerm, selectedLocationId, setHighlightedIndex]);
 
-  useEffect(() => {
-    const list = itemListRef.current;
-    if (!list) return;
-    const highlighted = list.querySelector(`[data-index="${highlightedIndex}"]`) as HTMLElement | null;
-    if (!highlighted) return;
-    const itemTop = highlighted.offsetTop;
-    const itemBottom = itemTop + highlighted.offsetHeight;
-    const visibleTop = list.scrollTop;
-    const visibleBottom = visibleTop + list.clientHeight;
-    if (itemTop < visibleTop) list.scrollTop = itemTop;
-    else if (itemBottom > visibleBottom) list.scrollTop = itemBottom - list.clientHeight;
-  }, [highlightedIndex, itemListRef]);
+  useHighlightedItemInView(itemListRef, highlightedIndex);
 
   const createCreditNoteMutation = useMutation({
     mutationFn: async (data: {
@@ -124,21 +132,18 @@ export function useCreditNoteCartActions({
       return response.json();
     },
     onSuccess: (data) => {
-      toast({ title: "Created", description: data.message || "Credit/Debit note created successfully" });
+      toast({ title: t("vouchers.created"), description: data.message || t("vouchers.creditDebitNote") });
       resetForm();
       void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       invalidateLocationInventoryQueries(selectedLocationId);
     },
     onError: (error: ClientErrorLike) => {
       if (error?._handledGlobally) return;
-      toast({
-        title: "Save failed",
-        description: error.message || "Failed to create credit/debit note",
-        variant: "destructive",
-      });
+      toast(errorToast(t("vouchers.saveFailed"), error.message || t("vouchers.failedCreateCredit")));
     },
   });
 
+  const saveErrorText = useSaveErrorText();
   const updateCreditNoteMutation = useMutation({
     mutationFn: async (data: {
       voucherDate: string;
@@ -153,11 +158,14 @@ export function useCreditNoteCartActions({
         inventoryCost: string;
       }>;
     }) => {
-      const response = await apiRequest("PATCH", `/api/credit-notes/${editingVoucherId}`, data);
+      const response = await apiRequest("PATCH", `/api/credit-notes/${editingVoucherId}`, {
+        ...data,
+        ...expectedVersionField(editingVoucherId),
+      });
       return response.json();
     },
     onSuccess: (data) => {
-      toast({ title: "Updated", description: data.message || "Credit/Debit note updated successfully" });
+      toast({ title: t("vouchers.updated"), description: data.message || t("vouchers.creditDebitNoteUpdated") });
       resetForm();
       window.history.pushState({}, "", "/vouchers?tab=credit-note");
       void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
@@ -166,11 +174,7 @@ export function useCreditNoteCartActions({
     },
     onError: (error: ClientErrorLike) => {
       if (error?._handledGlobally) return;
-      toast({
-        title: "Update failed",
-        description: error.message || "Failed to update credit/debit note",
-        variant: "destructive",
-      });
+      toast(errorToast(t("vouchers.updateFailed"), saveErrorText(error, t("vouchers.failedUpdateCredit"))));
     },
   });
 
@@ -194,14 +198,14 @@ export function useCreditNoteCartActions({
   const addItemToCart = useCallback(
     (item: (typeof itemsWithStock)[0]) => {
       if (!selectedLocationId) {
-        toast({ title: "No location selected", description: "Please select a location first", variant: "destructive" });
+        toast(errorToast(vouchersText("vouchers.noLocationSelected"), vouchersText("vouchers.pleaseSelectLocation")));
         return;
       }
       const qty = parseFloat(itemQuantity);
       const rate =
         parseFloat(refundRate) || (noteCurrency === "ZMW" && noteRate ? item.avgRate * noteRate : item.avgRate);
       if (isNaN(qty) || qty <= 0) {
-        toast({ title: "Invalid quantity", description: "Please enter a valid quantity", variant: "destructive" });
+        toast(errorToast(vouchersText("vouchers.invalidQuantity"), vouchersText("vouchers.pleaseEnterValid")));
         return;
       }
       const location = locations.find((candidate) => candidate.id === selectedLocationId);

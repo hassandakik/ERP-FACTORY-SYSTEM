@@ -4,6 +4,7 @@ import { voucherEntries } from "@shared/schema";
 import { requireAuth, requireRole } from "../../../auth";
 import { db } from "../../../db";
 import { sendHttpError } from "../../../lib/httpHandlers";
+import { knownError, knownErrorReply } from "../../../lib/knownErrorReply";
 import { logger } from "../../../lib/logger";
 import { privilegedMutationRateLimit, privilegedReadRateLimit } from "../../../middleware/privilegedEndpointSecurity";
 import { PostingValidationError, postBalancedVoucherTx } from "../../../services/accounting/centralPostingEngine";
@@ -32,23 +33,11 @@ import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { amountish, numberish, spWriteFields } from "../request-schemas/spRequestSchemas";
 
-function respondKnownError(res: Response, error: unknown): boolean {
-  if (error instanceof GoldenCoastPhase3RouteError) {
-    res.status(error.status).json({ message: error.message, code: error.code });
-    return true;
-  }
-  if (error instanceof GoldenCoastPhase3CutoverError) {
-    res.status(400).json({ message: error.message, code: "GC_PHASE3_CUTOVER_INVALID" });
-    return true;
-  }
-  if (error instanceof PostingValidationError) {
-    res
-      .status(error.code === "POSTING_IDEMPOTENCY_CORRUPT" ? 409 : 400)
-      .json({ message: error.message, code: error.code });
-    return true;
-  }
-  return false;
-}
+const respondKnownError = knownErrorReply([
+  knownError(GoldenCoastPhase3RouteError),
+  knownError(GoldenCoastPhase3CutoverError, { status: 400, code: "GC_PHASE3_CUTOVER_INVALID" }),
+  knownError(PostingValidationError, { conflicts: ["POSTING_IDEMPOTENCY_CORRUPT"] }),
+]);
 
 async function handleStatus(req: Request, res: Response): Promise<void> {
   try {

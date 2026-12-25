@@ -15,6 +15,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import type Decimal from "decimal.js";
 import { toMoney } from "../../lib/money";
 import { ZERO } from "./registerStockItemMonthlySummaryRoutes";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export async function loadStockItemMonthOpening(req: Request, res: Response) {
   const stockItemId = parseInt(req.params.id);
@@ -25,7 +26,7 @@ export async function loadStockItemMonthOpening(req: Request, res: Response) {
   if (!companyId) {
     return {
       done: true as const,
-      value: { done: true as const, value: res.status(400).json({ message: "No company selected" }) },
+      value: { done: true as const, value: sendNoCompanySelected(res) },
     };
   }
 

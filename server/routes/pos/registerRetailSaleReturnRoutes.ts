@@ -11,7 +11,11 @@ import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { retailReturnRefusal } from "./retailCheckoutPolicy";
 import { currentUserId, ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
-import { createRetailReturnInTx, loadSaleResponse } from "../../services/retail/retail-sale/retailSaleService";
+import {
+  createRetailReturnInTx,
+  loadSaleResponse,
+  loadSaleResponses,
+} from "../../services/retail/retail-sale/retailSaleService";
 import {
   postRetailRefundAccountingTx,
   refundRetailPaymentsTx,
@@ -128,8 +132,8 @@ async function recentRetailSales(companyId: number, locationId: number, limit: n
     .where(and(eq(retailPosSales.companyId, companyId), eq(retailPosSales.locationId, locationId)))
     .orderBy(desc(retailPosSales.createdAt))
     .limit(limit);
-  const details = await Promise.all(sales.map((sale) => loadSaleResponse(companyId, sale.id)));
-  return details;
+  const saleIds = sales.map((sale) => sale.id);
+  return loadSaleResponses(companyId, saleIds);
 }
 
 async function listRecentRetailSales(req: Request, res: Response) {
@@ -144,7 +148,7 @@ async function listRecentRetailSales(req: Request, res: Response) {
     if (!scope) return;
     await ensureCompanyLocation(companyId, locationId);
     const details = await recentRetailSales(companyId, locationId, limit);
-    res.json(details.filter(Boolean));
+    res.json(details);
   } catch (error) {
     res.status(400).json({ message: getErrorMessage(error) });
   }

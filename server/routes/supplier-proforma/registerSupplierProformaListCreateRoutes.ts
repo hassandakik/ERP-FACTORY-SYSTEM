@@ -12,6 +12,7 @@ import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { apiError } from "@shared/i18n/serverMessages";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const lineValue = z.union([z.string(), z.number()]).nullable().optional();
 
@@ -90,7 +91,7 @@ export function registerSupplierProformaListCreateRoutes(app: Express, requireAu
   app.get("/api/suppliers/:supplierId/proformas", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const supplierId = parseId(req.params.supplierId);
       if (supplierId === null) return res.status(400).json({ message: "Invalid id" });
       const proformas = await db
@@ -111,7 +112,7 @@ export function registerSupplierProformaListCreateRoutes(app: Express, requireAu
   app.get("/api/suppliers/:supplierId/proformas/:proformaId", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const proformaId = parseId(req.params.proformaId);
       if (proformaId === null) return res.status(400).json({ message: "Invalid id" });
       const [proforma] = await db
@@ -141,7 +142,7 @@ export function registerSupplierProformaListCreateRoutes(app: Express, requireAu
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const supplierId = parseId(req.params.supplierId);
         if (supplierId === null) return res.status(400).json({ message: "Invalid id" });
         const { reference, notes, lines, destinationCompanyId } = req.body;

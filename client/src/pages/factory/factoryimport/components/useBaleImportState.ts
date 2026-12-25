@@ -1,5 +1,5 @@
 // Extracted from ./BaleImport.tsx
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState, useCallback } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import type { FactoryBaleProduct } from "@shared/schema";
@@ -38,10 +38,7 @@ export function useBaleImportState() {
       setResult(data);
       toast({ title: "Import complete", description: `${data.imported} bales imported` });
     },
-    onError: (err: ClientErrorLike) => {
-      if (err?._handledGlobally) return;
-      toast({ title: "Import failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Import failed" }),
   });
 
   const handleFileUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {

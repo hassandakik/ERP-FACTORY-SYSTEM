@@ -1,4 +1,4 @@
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { ActionsTableHead } from "@/pages/factory/shared/ActionsTableHead";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -67,8 +67,7 @@ export function FxRatesCard() {
       setNewCurrency("");
       setNewRate("");
     },
-    onError: (err: ClientErrorLike) =>
-      toast({ title: "Failed to save rate", description: err.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Failed to save rate" }),
   });
 
   // Records today's external market rate (server-fetched, audited). Lookups only
@@ -82,8 +81,7 @@ export function FxRatesCard() {
       toast({ title: data.created ? "Market rate saved" : "A market rate is already saved for today" });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-rates"] });
     },
-    onError: (err: ClientErrorLike) =>
-      toast({ title: "Failed to save market rate", description: err.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Failed to save market rate" }),
   });
 
   const deleteMutation = useMutation({
@@ -100,8 +98,7 @@ export function FxRatesCard() {
       });
       invalidateFxRateDependents();
     },
-    onError: (err: ClientErrorLike) =>
-      toast({ title: "Failed to remove rate", description: err.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Failed to remove rate" }),
   });
 
   const handleAdd = () => {

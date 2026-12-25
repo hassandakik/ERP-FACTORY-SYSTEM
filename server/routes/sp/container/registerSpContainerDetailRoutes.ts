@@ -1,6 +1,6 @@
 // Extracted from ./spContainerRoutes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
@@ -21,9 +21,35 @@ import { sendVoucherCorrectionRefusal } from "../../../services/factory/factoryV
 import { PostingValidationError } from "../../../services/accounting/centralPostingEngine";
 import { registerSpContainerUpdateRoutes } from "./registerSpContainerUpdateRoutes";
 
-export function registerSpContainerDetailRoutes(app: Express) {
-  registerSpContainerUpdateRoutes(app);
+/** The container's latest offload that was not reversed. */
+const standingOffload = (companyId: number, containerId: number) =>
+  db
+    .select()
+    .from(spOffloads)
+    .where(
+      and(
+        eq(spOffloads.containerId, containerId),
+        eq(spOffloads.companyId, companyId),
+        sql`NOT EXISTS (SELECT 1 FROM sp_offload_reversals r WHERE r.company_id = ${spOffloads.companyId} AND r.offload_id = ${spOffloads.id})`
+      )
+    )
+    .orderBy(desc(spOffloads.id))
+    .limit(1);
 
+/** The container's stock movements, without those of a reversed offload. */
+const standingMovements = (companyId: number, containerId: number) =>
+  db
+    .select()
+    .from(spStockMovements)
+    .where(
+      and(
+        eq(spStockMovements.containerId, containerId),
+        eq(spStockMovements.companyId, companyId),
+        sql`${spStockMovements.sourceType} IS DISTINCT FROM 'offload_reversed'`
+      )
+    );
+
+function registerSpContainerReadRoute(app: Express) {
   app.get("/api/sp/containers/:id", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = await requireSpCompany(req, res);
@@ -56,32 +82,32 @@ export function registerSpContainerDetailRoutes(app: Express) {
         .where(and(eq(spPrepaidCharges.containerId, id), eq(spPrepaidCharges.companyId, companyId)))
         .orderBy(asc(spPrepaidCharges.createdAt));
 
-      const [offload] = await db
-        .select()
-        .from(spOffloads)
-        .where(and(eq(spOffloads.containerId, id), eq(spOffloads.companyId, companyId),
-          sql`NOT EXISTS (SELECT 1 FROM sp_offload_reversals r WHERE r.company_id = ${spOffloads.companyId} AND r.offload_id = ${spOffloads.id})`))
-        .orderBy(desc(spOffloads.id)).limit(1);
+      const [offload] = await standingOffload(companyId, id);
 
       let offloadCharges: SpOffloadCharge[] = [];
       if (offload) {
-        offloadCharges = await db.select().from(spOffloadCharges).where(and(eq(spOffloadCharges.companyId, companyId), eq(spOffloadCharges.offloadId, offload.id)));
+        offloadCharges = await db
+          .select()
+          .from(spOffloadCharges)
+          .where(and(eq(spOffloadCharges.companyId, companyId), eq(spOffloadCharges.offloadId, offload.id)));
       }
 
-      const movements = await db
-        .select()
-        .from(spStockMovements)
-        .where(and(eq(spStockMovements.containerId, id), eq(spStockMovements.companyId, companyId),
-          sql`${spStockMovements.sourceType} IS DISTINCT FROM 'offload_reversed'`));
+      const movements = await standingMovements(companyId, id);
 
       res.json({ ...container, lines, prepaid, offload: offload || null, offloadCharges, movements });
     } catch (error: unknown) {
       if (sendVoucherCorrectionRefusal(res, error)) return;
       if (error instanceof PostingValidationError)
         return res.status(400).json({ code: error.code, message: error.message });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
+}
+
+export function registerSpContainerDetailRoutes(app: Express) {
+  registerSpContainerUpdateRoutes(app);
+
+  registerSpContainerReadRoute(app);
 
   // GET /api/sp/containers/:id/line-preview — enriched per-line preview with alias resolution
   app.get("/api/sp/containers/:id/line-preview", requireAuth, async (req: Request, res: Response) => {
@@ -166,7 +192,7 @@ export function registerSpContainerDetailRoutes(app: Express) {
       if (sendVoucherCorrectionRefusal(res, error)) return;
       if (error instanceof PostingValidationError)
         return res.status(400).json({ code: error.code, message: error.message });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

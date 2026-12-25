@@ -55,7 +55,9 @@ describe("Stock by Variant", () => {
     const csv = await admin.get(`${STOCK}?${ZONE}&format=csv&color=Red&size=M`);
     expect(csv.status).toBe(200);
     expect(csv.headers["content-type"]).toContain("text/csv");
-    expect(csv.headers["content-disposition"]).toMatch(/^attachment; filename="retail-stock-\d{4}-\d{2}-\d{2}\.csv"$/);
+    expect(csv.headers["content-disposition"]).toMatch(
+      /^attachment; filename="(retail-stock-\d{4}-\d{2}-\d{2}\.csv)"; filename\*=UTF-8''\1$/
+    );
   });
 
   it("applies header rules before answering", async () => {

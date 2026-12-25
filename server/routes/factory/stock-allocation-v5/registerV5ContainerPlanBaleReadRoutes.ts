@@ -9,6 +9,7 @@ import { logger } from "../../../lib/logger";
 import { buildPlanAssignmentSummary, normalizeBaleToken } from "@shared/containerBaleAssignment";
 import type { PlannerQueryable } from "./container-planner-source";
 import { loadAssignmentState, loadPlanHeader, lookupBales, toAssignableBale } from "./container-plan-bales-data";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerV5ContainerPlanBaleReadRoutes(app: Express) {
   // Loading screen: planned vs physically assigned, container by container.
@@ -16,7 +17,7 @@ export function registerV5ContainerPlanBaleReadRoutes(app: Express) {
     try {
       const companyId = companyIdFor(req);
       const planId = positiveInt(req.params.planId);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       if (!planId) return res.status(400).json({ message: "Invalid plan id" });
 
       const client: PlannerQueryable = pool;
@@ -72,7 +73,7 @@ export function registerV5ContainerPlanBaleReadRoutes(app: Express) {
       try {
         const companyId = companyIdFor(req);
         const planId = positiveInt(req.params.planId);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!planId) return res.status(400).json({ message: "Invalid plan id" });
 
         const articleCode = typeof req.query.articleCode === "string" ? req.query.articleCode.trim() : "";
@@ -129,7 +130,7 @@ export function registerV5ContainerPlanBaleReadRoutes(app: Express) {
       const companyId = companyIdFor(req);
       const planId = positiveInt(req.params.planId);
       const code = normalizeBaleToken(req.query.code);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       if (!planId) return res.status(400).json({ message: "Invalid plan id" });
       if (!code) return res.status(400).json({ message: "Scan a bale code first" });
 

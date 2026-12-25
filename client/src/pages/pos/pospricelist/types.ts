@@ -47,3 +47,11 @@ export interface MasterPriceListResponse {
 export interface POSPriceListProps {
   posUser?: unknown;
 }
+
+/** The price cell being edited: what it holds now and what it showed when it was opened. */
+export interface PriceEdit {
+  stockItemId: number;
+  locationId: number;
+  value: string;
+  opened: string;
+}

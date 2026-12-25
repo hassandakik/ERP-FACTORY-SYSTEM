@@ -15,6 +15,7 @@ import { toMoney } from "../../../lib/money";
 import { registerSalesAnalyticsRoutes } from "./registerSalesAnalyticsRoutes";
 import { registerCustomerOrdersAnalyticsRoute } from "./registerCustomerOrdersAnalyticsRoute";
 import { registerCustomerOrderItemsAnalyticsRoute } from "./registerCustomerOrderItemsAnalyticsRoute";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryAnalyticsRoutes(app: Express) {
   registerSalesAnalyticsRoutes(app);
@@ -28,7 +29,7 @@ function registerStockSummaryAnalyticsRoute(app: Express) {
   app.get("/api/factory/analytics/stock-summary", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       // Opening stock = total raw material received (cost basis)
       const [rawReceived] = await db

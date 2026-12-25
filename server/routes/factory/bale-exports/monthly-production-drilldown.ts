@@ -15,6 +15,7 @@ import {
   parseMonthlyBaleHeaderRequest,
 } from "../../../services/factory/monthlyProductionBaleHeaders";
 import { type Period, productionSource } from "./productionSource";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 type Row = Record<string, unknown>;
 const number = (value: unknown) => Number(value ?? 0);
@@ -57,8 +58,7 @@ function readPage(value: unknown): number {
 export function registerFactoryMonthlyProductionDrilldownRoutes(app: Express): void {
   app.get("/api/factory/monthly-production-matrix/workers", requireAuth, async (req: Request, res: Response) => {
     const companyId = companyFor(req);
-    if (!Number.isSafeInteger(companyId) || companyId <= 0)
-      return res.status(400).json({ message: "No company selected" });
+    if (!Number.isSafeInteger(companyId) || companyId <= 0) return sendNoCompanySelected(res);
     const access = await authorizeFactoryPageAccess(req, "factory/monthly-production-matrix");
     if (!access.allowed) return sendFactoryAccessDenied(res, access);
     const period = parsePeriod(req);
@@ -118,8 +118,7 @@ export function registerFactoryMonthlyProductionDrilldownRoutes(app: Express): v
 
   app.get("/api/factory/monthly-production-matrix/bales", requireAuth, async (req: Request, res: Response) => {
     const companyId = companyFor(req);
-    if (!Number.isSafeInteger(companyId) || companyId <= 0)
-      return res.status(400).json({ message: "No company selected" });
+    if (!Number.isSafeInteger(companyId) || companyId <= 0) return sendNoCompanySelected(res);
     const access = await authorizeFactoryPageAccess(req, "factory/monthly-production-matrix");
     if (!access.allowed) return sendFactoryAccessDenied(res, access);
     const period = parsePeriod(req);

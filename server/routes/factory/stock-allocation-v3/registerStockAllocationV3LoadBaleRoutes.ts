@@ -18,6 +18,8 @@ import {
   type RequestSchemas,
 } from "../../../lib/validateRequest";
 import { getCompanyId, getUserInfo } from "./registerStockAllocationV3LoadRoutes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { findScannedBale } from "../../../services/factory/scannedBaleLookup";
 
 const scanBaleInput = {
   params: stringIdParams,
@@ -31,6 +33,16 @@ const removeLoadBaleInput = {
   body: emptyBody,
 } satisfies RequestSchemas;
 
+export type ScannedBaleRow = {
+  id: number;
+  baleCode: string;
+  referenceNumber: string;
+  articleCode: string;
+  productName: string;
+  weightKg: string;
+  status: string;
+};
+
 export function registerStockAllocationV3LoadBaleRoutes(app: Express) {
   // ──────────────────────────────────────────────────────────────
   // POST /api/factory/v3/loads/:id/bales — scan bale into load
@@ -43,7 +55,7 @@ export function registerStockAllocationV3LoadBaleRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const loadId = parseId(req.params.id);
         if (loadId === null) return res.status(400).json({ message: "Invalid id" });
         const { scanCode, bypass } = req.body;
@@ -62,55 +74,7 @@ export function registerStockAllocationV3LoadBaleRoutes(app: Express) {
           return res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE });
         const scanLower = scanCode.toLowerCase().trim();
 
-        type ScannedBaleRow = {
-          id: number;
-          baleCode: string;
-          referenceNumber: string;
-          articleCode: string;
-          productName: string;
-          weightKg: string;
-          status: string;
-        };
-
-        // Find the bale by referenceNumber, baleCode, articleCode (pick ONE bale — prefer IN_STOCK)
-        const balesFound = await db.execute(sql`
-        SELECT id, bale_code AS "baleCode", reference_number AS "referenceNumber",
-               article_code AS "articleCode", product_name AS "productName",
-               weight_kg AS "weightKg", status
-        FROM factory_bales
-        WHERE company_id = ${companyId}
-          ${locationPolicy.restricted ? sql`AND erp_location_id = ${locationPolicy.allowedLocationId}` : sql``}
-          AND (
-            LOWER(reference_number) = ${scanLower}
-            OR LOWER(bale_code) = ${scanLower}
-          )
-        ORDER BY
-          CASE status WHEN 'IN_STOCK' THEN 0 WHEN 'RESERVED_FOR_ORDER' THEN 1 ELSE 2 END
-        LIMIT 1
-      `);
-
-        const resolveBale = async () => {
-          let bale = balesFound.rows[0] as ScannedBaleRow | undefined;
-
-          // If not found by ref/baleCode, try articleCode (adds one IN_STOCK bale of that article)
-          if (!bale) {
-            const byArticle = await db.execute(sql`
-          SELECT id, bale_code AS "baleCode", reference_number AS "referenceNumber",
-                 article_code AS "articleCode", product_name AS "productName",
-                 weight_kg AS "weightKg", status
-          FROM factory_bales
-          WHERE company_id = ${companyId}
-            ${locationPolicy.restricted ? sql`AND erp_location_id = ${locationPolicy.allowedLocationId}` : sql``}
-            AND LOWER(article_code) = ${scanLower}
-            AND status = 'IN_STOCK'
-          ORDER BY id
-          LIMIT 1
-        `);
-            bale = byArticle.rows[0] as ScannedBaleRow | undefined;
-          }
-          return bale;
-        };
-        const bale = await resolveBale();
+        const bale = await findScannedBale(companyId, locationPolicy, scanLower);
 
         if (!bale) return res.status(404).json({ message: `No bale found for scan code: ${scanCode}` });
 
@@ -217,7 +181,7 @@ export function registerStockAllocationV3LoadBaleRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const loadId = parseId(req.params.id);
         if (loadId === null) return res.status(400).json({ message: "Invalid id" });
         const lbId = parseId(req.params.baleId);

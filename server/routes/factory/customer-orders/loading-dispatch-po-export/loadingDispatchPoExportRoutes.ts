@@ -16,7 +16,7 @@ import { requireFactoryTabAccess } from "../../../../lib/factoryAccessControl";
 import { resultRows } from "../../../../lib/queryResult";
 import { logger } from "../../../../lib/logger";
 import { writeWorkbook } from "../../../../excelHelper";
-import { buildSafeFilename } from "../../../../lib/contentDisposition";
+import { buildSafeFilename, contentDisposition } from "../../../../lib/contentDisposition";
 import {
   buildTripPoExport,
   groupFrozenTripArticles,
@@ -238,12 +238,9 @@ export function registerFactoryLoadingDispatchPoExportRoutes(app: Express): void
         res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         res.setHeader(
           "Content-Disposition",
-          'attachment; filename="' +
-            buildSafeFilename(
-              ["Factory_ERP_PO", initial.exportData.containerNumber, "trip", scope.dispatchId],
-              "xlsx"
-            ).replace(/[\r\n"]/g, "_") +
-            '"'
+          contentDisposition(
+            buildSafeFilename(["Factory_ERP_PO", initial.exportData.containerNumber, "trip", scope.dispatchId], "xlsx")
+          )
         );
         res.setHeader("Cache-Control", "private, no-store");
         res.setHeader("X-Content-Type-Options", "nosniff");

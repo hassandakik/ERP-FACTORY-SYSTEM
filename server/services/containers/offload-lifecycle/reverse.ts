@@ -10,6 +10,7 @@ import { postStockMovementTx } from "../../inventory/stockMovementIntegrityServi
 
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 
+import { offloadMovement } from "./offloadMovement";
 import { buildItemMap } from "./types";
 import { assertNoLinkedSupplierReturnsTx } from "./assertNoLinkedSupplierReturnsTx";
 import { assertPropertiesLocalReceivingTx } from "./assertPropertiesLocalReceivingTx";
@@ -118,10 +119,10 @@ async function reverseStoredItems(
       {
         companyId: container.companyId,
         stockItemId: item.stockItemId,
-        kind: "adjustment",
-        quantity: quantity.toString(),
-        unitCost: quantity.gt(0) ? Decimal.max(totalValue.dividedBy(quantity), 0).toDecimalPlaces(6).toString() : "0",
-        fromLocationId: existingOffload.locationId,
+        ...offloadMovement("taken back", quantity, existingOffload.locationId),
+        unitCost: !quantity.isZero()
+          ? Decimal.max(totalValue.dividedBy(quantity), 0).toDecimalPlaces(6).toString()
+          : "0",
         occurredAt,
         source: {
           sourceType,
@@ -165,12 +166,10 @@ async function reverseLegacyItems(
       {
         companyId: container.companyId,
         stockItemId,
-        kind: "adjustment",
-        quantity: item.totalQuantity.toString(),
-        unitCost: item.totalQuantity.gt(0)
+        ...offloadMovement("taken back", item.totalQuantity, existingOffload.locationId),
+        unitCost: !item.totalQuantity.isZero()
           ? Decimal.max(estimatedValue.dividedBy(item.totalQuantity), 0).toDecimalPlaces(6).toString()
           : "0",
-        fromLocationId: existingOffload.locationId,
         occurredAt,
         source: {
           sourceType: legacySourceType,

@@ -4,10 +4,10 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { sendWorkbook } from "../../../../excelHelper";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
-import { contentDisposition } from "../../../../lib/contentDisposition";
 import { requireAuth } from "../../../../auth";
 
 import { buildExportFilename } from "../shared/orderHelpers";
@@ -89,16 +89,11 @@ export function registerOrderLoadingStatusExportRoutes(app: Express) {
           });
         });
 
-        const xlsBuffer = Buffer.from(await workbook.xlsx.writeBuffer());
-        res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        res.setHeader(
-          "Content-Disposition",
-          contentDisposition(
-            buildExportFilename([order.containerNumber, order.customerName, order.destination], "xlsx")
-          )
+        await sendWorkbook(
+          res,
+          workbook,
+          buildExportFilename([order.containerNumber, order.customerName, order.destination], "xlsx")
         );
-        res.setHeader("Content-Length", xlsBuffer.byteLength);
-        res.end(xlsBuffer);
       } catch (error: unknown) {
         logger.error("Error exporting loading status:", { error: error });
         if (!res.headersSent) sendHttpError(res, error);

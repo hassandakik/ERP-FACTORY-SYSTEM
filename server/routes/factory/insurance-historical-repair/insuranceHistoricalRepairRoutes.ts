@@ -27,7 +27,6 @@
  *   amounts (the old swap left those on the old side of a non-USD line);
  * - one audit row in the transaction holds every line before and after.
  */
-import { createHash } from "node:crypto";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 
@@ -48,6 +47,7 @@ import type {
   InsuranceRepairPlan,
   EntryRow,
 } from "./insuranceHistoricalRepairRoutesTypes";
+import { sha256Hex } from "../../../lib/sha256";
 export type {
   InsuranceRepairSkipReason,
   InsuranceRepairLine,
@@ -168,7 +168,7 @@ async function derivePlan(
     });
   }
 
-  const planHash = createHash("sha256").update(JSON.stringify({ candidates, skipped })).digest("hex");
+  const planHash = sha256Hex(JSON.stringify({ candidates, skipped }));
   return { companyId, candidates, skipped, planHash };
 }
 

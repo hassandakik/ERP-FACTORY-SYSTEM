@@ -11,6 +11,7 @@ import { logger } from "../../lib/logger";
 import { pool, type Database } from "../../db";
 import {} from "@shared/schema";
 import { toMoney } from "../../lib/money";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerFactoryMixBatchesByDateRoutes(app: Express, requireAuth: RequestHandler, _db: Database) {
   // ── Mix batches by date ───────────────────────────────────────────────────
@@ -20,7 +21,7 @@ export function registerFactoryMixBatchesByDateRoutes(app: Express, requireAuth:
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const date = req.query.date as string;
         if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {

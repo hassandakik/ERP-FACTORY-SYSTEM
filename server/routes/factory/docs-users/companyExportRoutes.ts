@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { contentDisposition } from "../../../lib/contentDisposition";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { getClientDate } from "../../../lib/dateUtils";
@@ -62,12 +63,13 @@ import {
 } from "@shared/schema";
 import { eq, inArray } from "drizzle-orm";
 import type { CompanyScopedTable } from "../../../types/companyScopedTable";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryCompanyExportRoutes(app: Express) {
   app.get("/api/factory/export-company-data", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       // CompanyScopedTable constrains the argument to a table that actually
       // carries a companyId column, so a table without one is a compile error
@@ -230,7 +232,7 @@ export function registerFactoryCompanyExportRoutes(app: Express) {
       res.setHeader("Content-Type", "application/json");
       res.setHeader(
         "Content-Disposition",
-        `attachment; filename="company_${companyId}_export_${getClientDate(req)}.json"`
+        contentDisposition(`company_${companyId}_export_${getClientDate(req)}.json`)
       );
       res.send(jsonStr);
     } catch (error: unknown) {

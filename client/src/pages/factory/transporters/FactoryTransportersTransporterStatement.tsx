@@ -1,6 +1,6 @@
 // Extracted from ./FactoryTransporters.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { formatUsdOrZero } from "@/lib/moneyDisplay";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useMemo, useRef, useState } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -52,7 +52,7 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
       void queryClient.invalidateQueries({ queryKey: [API] });
       void queryClient.invalidateQueries({ queryKey: companyQueryKey(API, selectedCompany?.id, transporterId) });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   const handlePrint = useReactToPrint({ contentRef: printRef });

@@ -29,6 +29,7 @@ export const erpEndpoints = {
   otwItems: "/api/containers/otw-items?profile=stock-otw-v2",
   fxRates: "/api/factory/fx-rates",
   fxRateLatest: (code: string) => `/api/factory/fx-rates/latest/${code}`,
+  fxRateOnDate: (code: string, date: string) => `/api/factory/fx-rates/${code}/${date}`,
   fxAgentWallets: "/api/factory/fx-agent-wallets",
   fundEurWallet: (walletId: string | number) => `/api/factory/fx-agent-wallets/${walletId}/fund-eur`,
   poImportSuppliers: "/api/suppliers?allowParentFallback=true",

@@ -1,11 +1,12 @@
 // Extracted from ./locationInventoryRoutes.ts
+import { sendWorkbookBytes } from "../../excelHelper";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request } from "express";
 import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { storage } from "../../storage";
-import { buildSafeFilename, contentDisposition } from "../../lib/contentDisposition";
+import { buildSafeFilename } from "../../lib/contentDisposition";
 import { requireAuth, checkPOSLocation } from "../../auth";
 import { calculateHistoricalLocationInventory } from "../helpers/_helpers";
 import { getClientDate } from "../../lib/dateUtils";
@@ -31,6 +32,30 @@ export async function canViewInventoryCost(req: Request): Promise<boolean> {
     });
     return false;
   }
+}
+
+/** One row per item that has a quantity. The cost columns are there only for users who may see costs. */
+function inventorySheetRows(inventory: Awaited<ReturnType<typeof storage.getLocationInventory>>, canViewCost: boolean) {
+  // Filter out zero-quantity items
+  const filteredInventory = inventory.filter((item) => toMoney(item.quantity).toNumber() !== 0);
+
+  // Build Excel workbook data. Cost columns are only included when the
+  // current user is authorized to view cost.
+  return filteredInventory.map((item) => {
+    const row: Record<string, string | number> = {
+      "Item Code": item.stockItemCode || "",
+      "Item Name": item.stockItemName || "",
+      "Group Code": item.stockGroupCode || "",
+      "Group Name": item.stockGroupName || "Unassigned",
+      UOM: item.stockItemUom || "",
+      Quantity: toMoney(item.quantity).toNumber(),
+    };
+    if (canViewCost) {
+      row["Cost/Unit"] = toMoney(item.averageRate).toNumber();
+      row["Total Value"] = toMoney(item.totalValue).toNumber();
+    }
+    return row;
+  });
 }
 
 export function registerLocationInventoryListRoutes(app: Express) {
@@ -174,26 +199,7 @@ export function registerLocationInventoryListRoutes(app: Express) {
       const canViewCost = await canViewInventoryCost(req);
       const inventory = await storage.getLocationInventory(getSessionCompanyId(req), locationId);
 
-      // Filter out zero-quantity items
-      const filteredInventory = inventory.filter((item) => toMoney(item.quantity).toNumber() !== 0);
-
-      // Build Excel workbook data. Cost columns are only included when the
-      // current user is authorized to view cost.
-      const workbookData = filteredInventory.map((item) => {
-        const row: Record<string, string | number> = {
-          "Item Code": item.stockItemCode || "",
-          "Item Name": item.stockItemName || "",
-          "Group Code": item.stockGroupCode || "",
-          "Group Name": item.stockGroupName || "Unassigned",
-          UOM: item.stockItemUom || "",
-          Quantity: toMoney(item.quantity).toNumber(),
-        };
-        if (canViewCost) {
-          row["Cost/Unit"] = toMoney(item.averageRate).toNumber();
-          row["Total Value"] = toMoney(item.totalValue).toNumber();
-        }
-        return row;
-      });
+      const workbookData = inventorySheetRows(inventory, canViewCost);
 
       // Use XLSX to create workbook (via ExcelJS if available, else JSON export)
       const XLSX = (await import("xlsx-js-style")).default;
@@ -220,12 +226,7 @@ export function registerLocationInventoryListRoutes(app: Express) {
         type: "buffer",
       });
 
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.setHeader(
-        "Content-Disposition",
-        contentDisposition(buildSafeFilename([location.name, "inventory", getClientDate(req)], "xlsx"))
-      );
-      res.send(excelBuffer);
+      sendWorkbookBytes(res, excelBuffer, buildSafeFilename([location.name, "inventory", getClientDate(req)], "xlsx"));
     } catch (error: unknown) {
       sendHttpError(res, error);
     }

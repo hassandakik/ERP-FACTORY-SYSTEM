@@ -1,17 +1,55 @@
 // Extracted from ./stockTransferImportRoutes.ts to keep that module under the source-size cap.
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { spreadsheetUpload } from "../helpers/_helpers";
-import { createWorkbook, jsonToSheet, readExcel, sheetToJson, writeWorkbook } from "../../excelHelper";
+import {
+  createWorkbook,
+  jsonToSheet,
+  readExcel,
+  sheetToJson,
+  writeWorkbook,
+  sendWorkbookBytes,
+} from "../../excelHelper";
 import type { ParsedStockTransferItem, SpreadsheetRow } from "./stockTransferImportTypes";
-import { rowQuantity } from "../stockTransferImportQuantity";
+import { rowQuantity, rowSourceLocation } from "../stockTransferImportQuantity";
 import { registerStockTransferImportCommitRoutes } from "./registerStockTransferImportCommitRoutes";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 
 // Multipart upload of one spreadsheet (useStockTransferFormImportHandlers.ts appends only "file").
 const parseMultiSourceInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
+
+/** The source, barcode and quantity rows of the sheet; rows without a barcode or a positive quantity are skipped. */
+function readMultiSourceItems(rawData: unknown[]) {
+  const rows = rawData as SpreadsheetRow[];
+  const items: ParsedStockTransferItem[] = [];
+
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    const rowNum = i + 2;
+    // Expected columns: Source Location, Barcode, Quantity
+    const sourceLocation = rowSourceLocation(row);
+    const barcode = row.Barcode || row.barcode || row.Code || row.code;
+    const quantity = rowQuantity(row);
+
+    if (!barcode) {
+      continue; // Skip rows without barcode
+    }
+
+    if (quantity <= 0) {
+      continue; // Skip invalid quantities
+    }
+
+    items.push({
+      rowNum,
+      sourceLocation: String(sourceLocation).trim(),
+      barcode: barcode.toString().trim(),
+      quantity,
+    });
+  }
+  return items;
+}
 
 export function registerStockTransferImportTemplateRoutes(app: Express) {
   registerStockTransferImportCommitRoutes(app);
@@ -39,12 +77,10 @@ export function registerStockTransferImportTemplateRoutes(app: Express) {
 
       const buffer = await writeWorkbook(workbook);
 
-      res.setHeader("Content-Disposition", "attachment; filename=Stock_Transfer_Import_Template.xlsx");
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.send(buffer);
+      sendWorkbookBytes(res, buffer, "Stock_Transfer_Import_Template.xlsx");
     } catch (error: unknown) {
       logger.error("Template generation error:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
     }
   });
 
@@ -74,12 +110,10 @@ export function registerStockTransferImportTemplateRoutes(app: Express) {
 
       const buffer = await writeWorkbook(workbook);
 
-      res.setHeader("Content-Disposition", "attachment; filename=Stock_Transfer_Multi_Source_Template.xlsx");
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.send(buffer);
+      sendWorkbookBytes(res, buffer, "Stock_Transfer_Multi_Source_Template.xlsx");
     } catch (error: unknown) {
       logger.error("Template generation error:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
     }
   });
 
@@ -109,33 +143,7 @@ export function registerStockTransferImportTemplateRoutes(app: Express) {
           return res.status(400).json({ message: "Excel file is empty" });
         }
 
-        const rows = rawData as SpreadsheetRow[];
-        const items: ParsedStockTransferItem[] = [];
-
-        for (let i = 0; i < rows.length; i++) {
-          const row = rows[i];
-          const rowNum = i + 2;
-          // Expected columns: Source Location, Barcode, Quantity
-          const resolveSourceLocation = () => row["Source Location"] || row.SourceLocation || row.sourceLocation || row.source || "";
-          const sourceLocation = resolveSourceLocation();
-          const barcode = row.Barcode || row.barcode || row.Code || row.code;
-          const quantity = rowQuantity(row);
-
-          if (!barcode) {
-            continue; // Skip rows without barcode
-          }
-
-          if (quantity <= 0) {
-            continue; // Skip invalid quantities
-          }
-
-          items.push({
-            rowNum,
-            sourceLocation: String(sourceLocation).trim(),
-            barcode: barcode.toString().trim(),
-            quantity,
-          });
-        }
+        const items = readMultiSourceItems(rawData);
 
         if (items.length === 0) {
           return res.status(400).json({
@@ -149,7 +157,7 @@ export function registerStockTransferImportTemplateRoutes(app: Express) {
         });
       } catch (error: unknown) {
         logger.error("Stock Transfer Parse error:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
       }
     }
   );

@@ -47,6 +47,31 @@ export interface RecalcRow {
 export const OPEN_BATCH_STATUSES = ["ACTIVE", "OPEN", "CARRY_FORWARD"];
 export const COMPLETED_BATCH_STATUSES = ["COMPLETED", "CLOSED"];
 
+/** Containers with no active raw stock left whose kilos still sit in a mix. */
+async function loadContainersWithoutStock(rowsWithStock: { containerId: number }[], companyId: number) {
+  // B. Containers without active raw-stock but with linked mix-batch sources
+  const stockedIds = rowsWithStock.length > 0 ? rowsWithStock.map((r) => r.containerId) : [-1];
+
+  return await db
+    .select({
+      container: factoryContainers,
+      supplierName: factorySuppliers.name,
+    })
+    .from(factoryContainers)
+    .leftJoin(factorySuppliers, eq(factorySuppliers.id, factoryContainers.supplierId))
+    .where(
+      and(
+        eq(factoryContainers.companyId, companyId),
+        sql`${factoryContainers.id} NOT IN (${sql.join(
+          stockedIds.map((id) => sql`${id}`),
+          sql`, `
+        )})`,
+        sql`EXISTS (SELECT 1 FROM factory_mix_batch_sources fmbs WHERE fmbs.container_id = ${factoryContainers.id})`,
+        gt(factoryContainers.actualReceivedKg, "0")
+      )
+    );
+}
+
 /** Read-only: build the full diff list.
  *  Covers containers with an active raw-stock row AND historical/fully-consumed
  *  containers that have linked mix-batch sources but no active raw-stock row. */
@@ -68,27 +93,7 @@ export async function getRawStockRecalcPreview(companyId: number): Promise<Recal
     .leftJoin(factorySuppliers, eq(factorySuppliers.id, factoryContainers.supplierId))
     .where(and(eq(factoryRawStock.companyId, companyId), isNull(factoryRawStock.deletedAt)));
 
-  // B. Containers without active raw-stock but with linked mix-batch sources
-  const stockedIds = rowsWithStock.length > 0 ? rowsWithStock.map((r) => r.containerId) : [-1];
-
-  const historicalRows = await db
-    .select({
-      container: factoryContainers,
-      supplierName: factorySuppliers.name,
-    })
-    .from(factoryContainers)
-    .leftJoin(factorySuppliers, eq(factorySuppliers.id, factoryContainers.supplierId))
-    .where(
-      and(
-        eq(factoryContainers.companyId, companyId),
-        sql`${factoryContainers.id} NOT IN (${sql.join(
-          stockedIds.map((id) => sql`${id}`),
-          sql`, `
-        )})`,
-        sql`EXISTS (SELECT 1 FROM factory_mix_batch_sources fmbs WHERE fmbs.container_id = ${factoryContainers.id})`,
-        gt(factoryContainers.actualReceivedKg, "0")
-      )
-    );
+  const historicalRows = await loadContainersWithoutStock(rowsWithStock, companyId);
 
   if (rowsWithStock.length === 0 && historicalRows.length === 0) return [];
 

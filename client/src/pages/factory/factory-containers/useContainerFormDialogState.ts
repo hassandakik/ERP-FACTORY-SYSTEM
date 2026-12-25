@@ -1,4 +1,5 @@
 // Extracted from ./ContainerFormDialog.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
@@ -9,9 +10,30 @@ import {
   stripTrailingZeros,
   type ContainerFormDialogProps,
   type FormData,
+  type OtherChargeLine,
 } from "./ContainerFormDialogEnsureDatedAutoFxRate";
 import { useContainerFormDialogFormState } from "./useContainerFormDialogFormState";
 import { API } from "@/lib/api/endpoints";
+
+/**
+ * The container's single-row other-charge columns, kept in step with its charge lines
+ * so the offload dialog prefills the amount (the sum), account and currency.
+ *
+ * An older container can hold a charge total with no lines behind it: with no line
+ * entered, that total and its currency stay as they are.
+ */
+function otherChargeColumns(lines: OtherChargeLine[], hasStoredLines: boolean, data: FormData) {
+  const charged = lines.filter((line) => parseFloat(line.amount || "0") > 0);
+  const total = charged.reduce((sum, line) => sum + parseFloat(line.amount), 0);
+  const accountId = charged[0]?.ledgerAccountId || data.otherChargesAccountId;
+  const keepsChargeTotal = !hasStoredLines && charged.length === 0 && parseFloat(data.otherCharges || "0") > 0;
+  return {
+    keepsChargeTotal,
+    otherCharges: keepsChargeTotal ? data.otherCharges : String(total),
+    otherChargesAccountId: accountId ? parseInt(accountId) : null,
+    otherChargesCurrencyCode: keepsChargeTotal ? undefined : charged[0]?.currencyCode || null,
+  };
+}
 
 export function useContainerFormDialogState({
   open,
@@ -37,6 +59,7 @@ export function useContainerFormDialogState({
     fxIsSuggestion,
     otherChargeLines,
     otherChargesLoaded,
+    hasStoredChargeLines,
     setOtherChargeLines,
     resetForm,
   } = containerFormDialogFormState;
@@ -47,6 +70,7 @@ export function useContainerFormDialogState({
       const freightPaidBy = data.freightPaidBy || "supplier";
       const resolveSupplierId = () => (data.supplierId ? parseInt(data.supplierId) : null);
       const resolveFxRateToUsd = () => (fxRateSource === "manual" ? fxRate : undefined);
+      const { keepsChargeTotal, ...chargeColumns } = otherChargeColumns(otherChargeLines, hasStoredChargeLines, data);
       const payload = {
         ...data,
         supplierId: resolveSupplierId(),
@@ -65,25 +89,7 @@ export function useContainerFormDialogState({
         freightPaidBy,
         freightOwnAccountId: ownFreightAccountId(freightAmt, freightPaidBy, data),
         freightSupplierId: resolveFreightSupplierId(freightAmt, freightPaidBy, data),
-        // Sync all legacy single-row other-charge columns from the first valid
-        // charge line so the offload dialog pre-fills amount, account, and currency
-        // correctly.  When there are multiple lines the offload dialog still shows
-        // one combined amount (sum) — multi-line per-charge posting happens via the
-        // per-row system at creation/edit time; offload uses the aggregated values.
-        otherCharges: (() => {
-          const total = otherChargeLines
-            .filter((l) => parseFloat(l.amount || "0") > 0)
-            .reduce((sum, l) => sum + parseFloat(l.amount), 0);
-          return total > 0 ? String(total) : data.otherCharges || "0";
-        })(),
-        otherChargesAccountId: (() => {
-          const first = otherChargeLines.find((l) => parseFloat(l.amount || "0") > 0);
-          if (first?.ledgerAccountId) return parseInt(first.ledgerAccountId);
-          return data.otherChargesAccountId ? parseInt(data.otherChargesAccountId) : null;
-        })(),
-        // Keep the legacy single-row currency column in sync so the offload dialog
-        // can read the correct currency when pre-filling the Other Charges field.
-        otherChargesCurrencyCode: otherChargeLines.find((l) => parseFloat(l.amount || "0") > 0)?.currencyCode || null,
+        ...chargeColumns,
       };
       // PATCH only the accounting fields the user actually changed. Submitting
       // the entire goods form can make legacy containers with no import journal
@@ -156,7 +162,9 @@ export function useContainerFormDialogState({
         };
         handleSaveError();
       }
-      await factoryApiRequest("POST", `/api/factory/containers/${id}/other-charges/sync`, { charges: validCharges });
+      if (!keepsChargeTotal) {
+        await factoryApiRequest("POST", `/api/factory/containers/${id}/other-charges/sync`, { charges: validCharges });
+      }
       return container;
     },
     onSuccess: (_, vars) => {
@@ -170,10 +178,7 @@ export function useContainerFormDialogState({
       resetForm();
       onClose();
     },
-    onError: (err: Error) => {
-      if ((err as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Update failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const handleSubmit = () => {

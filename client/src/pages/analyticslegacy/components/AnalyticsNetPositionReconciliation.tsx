@@ -9,6 +9,8 @@ import { calculateErpOperatingBridge, differenceErpReconciliation } from "@share
 import type { NetProfitData } from "../../netprofitdetails/NetProfitDetailsTypes";
 import { formatSignedSmartCurrency } from "../accountMath";
 import { AnalyticsNetPositionReconciliationNotes } from "./AnalyticsNetPositionReconciliationNotes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { analyticsCatalog } from "@/i18n/catalog/analytics";
 
 type ReconciliationRow = { label: string; value: number | null; total?: boolean };
 const money = (value: Decimal.Value) => new Decimal(value).toDecimalPlaces(2).toNumber();
@@ -39,6 +41,7 @@ export function AnalyticsNetPositionReconciliation({
   endDate: string | null;
   analyticsOperatingExpenses: number;
 }) {
+  const { t } = useModuleTranslation(analyticsCatalog);
   const { data, isLoading, isError } = useQuery({
     queryKey: ["/api/stats/net-profit", companyId, "analytics-reconciliation", startDate, endDate],
     queryFn: fetchReport(endDate, startDate),
@@ -57,15 +60,11 @@ export function AnalyticsNetPositionReconciliation({
   if (isError || !data || !source)
     return (
       <Card className="p-4 text-sm text-destructive" role="alert">
-        Net Position reconciliation unavailable. Refresh to retry.
+        {t("analytics.netPositionReconciliation")}
       </Card>
     );
   if (!source.periodicInventory)
-    return (
-      <Card className="p-4 text-sm text-muted-foreground">
-        This company uses a different inventory accounting basis. Use the balance sheet for Net Position.
-      </Card>
-    );
+    return <Card className="p-4 text-sm text-muted-foreground">{t("analytics.companyUsesDifferent")}</Card>;
   const bridge = calculateErpOperatingBridge(source, data);
   const settlement = data.expenses.accounts
     .filter((account) => account.code === "SUPPLIER_SETTLEMENT_VARIANCE")
@@ -81,7 +80,10 @@ export function AnalyticsNetPositionReconciliation({
     ...(expenseBasisDifference !== 0
       ? [{ label: "Expense Report Basis Difference", value: expenseBasisDifference }]
       : []),
-    { label: "Stock Adjustment", value: money(new Decimal(source.stockMixingAdjustment).plus(source.inventoryCostBasisDifference ?? 0)) },
+    {
+      label: "Stock Adjustment",
+      value: money(new Decimal(source.stockMixingAdjustment).plus(source.inventoryCostBasisDifference ?? 0)),
+    },
     { label: "Supplier Settlement Difference (unposted)", value: source.unpostedSupplierOpeningDifference ?? null },
     { label: "Other Income / Returns", value: bridge.otherIncome },
     ...(bridge.containerCostCorrectionEffect !== 0
@@ -106,13 +108,11 @@ export function AnalyticsNetPositionReconciliation({
       <Card className="p-5 space-y-3" data-testid="analytics-net-position-reconciliation">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-base font-semibold">Net Position Reconciliation</h3>
-            <p className="text-xs text-muted-foreground">
-              {startDate ? "Change over selected period" : endDate ? "As of selected end date" : "All time"}
-            </p>
+            <h3 className="text-base font-semibold">{t("analytics.netPosition")}</h3>
+            <ChangeOverSelectedNote startDate={startDate} endDate={endDate} />
           </div>
           <RowsExportMenu
-            title="Net Position Reconciliation"
+            title={t("analytics.netPosition")}
             period={{ from: startDate ?? undefined, to: endDate ?? undefined }}
             rows={rows.filter((row) => !row.total)}
             columns={[
@@ -150,6 +150,19 @@ export function AnalyticsNetPositionReconciliation({
     );
   };
   return staleProfitResult();
+}
+
+function ChangeOverSelectedNote({ startDate, endDate }: { startDate: string | null; endDate: string | null }) {
+  const { t } = useModuleTranslation(analyticsCatalog);
+  return (
+    <p className="text-xs text-muted-foreground">
+      {startDate
+        ? t("analytics.changeOverSelected")
+        : endDate
+          ? t("analytics.selectedEndDate")
+          : t("analytics.allTime")}
+    </p>
+  );
 }
 
 function fetchReport(endDate: string | null, startDate: string | null) {

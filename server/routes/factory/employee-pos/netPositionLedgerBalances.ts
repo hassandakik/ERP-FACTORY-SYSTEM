@@ -27,6 +27,19 @@ import type {
 } from "./netPositionLedgerBalancesLoadNetPositionConfigFx";
 export { loadNetPositionConfigFx } from "./netPositionLedgerBalancesLoadNetPositionConfigFx";
 
+function balancesByAccount(totals: Awaited<ReturnType<typeof loadFactoryLedgerTotals>>) {
+  const projectedAccountBalances = new Map<number, { debit: number; credit: number }>();
+  for (const row of totals) {
+    if (row.ledgerAccountId !== null) {
+      projectedAccountBalances.set(row.ledgerAccountId, {
+        debit: toMoney(row.debit).toNumber(),
+        credit: toMoney(row.credit).toNumber(),
+      });
+    }
+  }
+  return projectedAccountBalances;
+}
+
 export async function loadNetPositionLedgerBalances({
   companyId,
   asOfContext,
@@ -93,15 +106,7 @@ export async function loadNetPositionLedgerBalances({
     asOfContext.isHistorical ? asOfContext : undefined
   );
   const totals = await loadFactoryLedgerTotals(companyId, asOfContext, heldSnapshot.voucherIds, employeeLedgerIds);
-  const projectedAccountBalances = new Map<number, { debit: number; credit: number }>();
-  for (const row of totals) {
-    if (row.ledgerAccountId !== null) {
-      projectedAccountBalances.set(row.ledgerAccountId, {
-        debit: toMoney(row.debit).toNumber(),
-        credit: toMoney(row.credit).toNumber(),
-      });
-    }
-  }
+  const projectedAccountBalances = balancesByAccount(totals);
 
   // Revalue only specifically activated FX-agent ledger accounts for the
   // current/as-of Net Position display. No voucher/book amount is mutated.

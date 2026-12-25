@@ -9,10 +9,13 @@ import { BarcodeAdminDialogs } from "./BarcodeAdminDialogs";
 import { BarcodeArticleResults } from "./BarcodeArticleResults";
 import { BarcodeReferenceResults } from "./BarcodeReferenceResults";
 import type { useBarcodeLookupModel } from "./useBarcodeLookupModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { barcodelookupCatalog } from "@/i18n/catalog/barcodelookup";
 
 type BarcodeLookupModel = ReturnType<typeof useBarcodeLookupModel>;
 
 export function BarcodeLookupView({ model }: { model: BarcodeLookupModel }) {
+  const { t, tNode } = useModuleTranslation(barcodelookupCatalog);
   return (
     <div className="space-y-5 px-3 py-4 sm:px-5 sm:py-5">
       <section
@@ -27,14 +30,14 @@ export function BarcodeLookupView({ model }: { model: BarcodeLookupModel }) {
               className="flex h-12 w-full shrink-0 items-center justify-between gap-2 rounded-xl border border-border bg-white/90 px-4 text-start text-sm font-semibold text-foreground shadow-sm transition-colors hover:border-blue-400 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:border-blue-300/25 dark:bg-slate-950/50 dark:hover:border-blue-400/70 dark:hover:bg-blue-950/50 md:w-36"
               onClick={() => model.setSearchMode(model.searchMode === "reference" ? "article" : "reference")}
               data-testid="button-toggle-search-mode"
-              title="Click to switch between Ref # and Article / Item mode"
+              title={t("barcodelookup.clickSwitchBetween")}
             >
-              <span>{model.searchMode === "reference" ? "Ref #" : "Article / Item"}</span>
+              <span>{model.searchMode === "reference" ? t("barcodelookup.ref") : t("barcodelookup.articleItem")}</span>
               <ChevronDown className="h-4 w-4 text-blue-600 dark:text-blue-300" />
             </button>
             <div className="flex min-w-0 flex-1 items-stretch gap-2">
               <Input
-                placeholder="Scan or type a reference, article code or item name…"
+                placeholder={t("barcodelookup.scanTypeReference")}
                 value={model.searchValue}
                 onChange={(event) => model.setSearchValue(event.target.value)}
                 onKeyDown={model.handleKeyDown}
@@ -56,7 +59,7 @@ export function BarcodeLookupView({ model }: { model: BarcodeLookupModel }) {
               data-testid="button-lookup-search"
             >
               <Search className="h-4 w-4" />
-              {model.isLoading ? "Searching…" : "Search"}
+              {model.isLoading ? t("barcodelookup.searching") : t("barcodelookup.search")}
             </Button>
           </div>
           <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground dark:text-blue-100/65">
@@ -67,8 +70,7 @@ export function BarcodeLookupView({ model }: { model: BarcodeLookupModel }) {
               i
             </span>
             <span>
-              Mode auto-detects: inputs starting with <span className="font-mono font-semibold">REF</span> search by
-              reference number, everything else by article code or item name. Use the selector to override.
+              {tNode("barcodelookup.modeAutoDetects", { span: <span className="font-mono font-semibold">REF</span> })}
             </span>
           </p>
         </div>
@@ -114,6 +116,7 @@ export function BarcodeLookupView({ model }: { model: BarcodeLookupModel }) {
 }
 
 function LookupHeading() {
+  const { t } = useModuleTranslation(barcodelookupCatalog);
   return (
     <>
       <div
@@ -133,15 +136,15 @@ function LookupHeading() {
             id="bale-lookup-heading"
             className="text-lg font-bold tracking-tight text-foreground dark:text-white sm:text-xl"
           >
-            Bale Lookup
+            {t("barcodelookup.baleLookup")}
           </h2>
           <p className="text-xs leading-relaxed text-muted-foreground dark:text-blue-100/70 sm:text-sm">
-            Search by reference number, article code or item name
+            {t("barcodelookup.searchReference")}
           </p>
         </div>
         <div className="ms-auto hidden items-center gap-2 rounded-full border border-blue-300/60 bg-blue-100/70 px-3 py-1.5 text-[11px] font-semibold text-blue-700 dark:border-blue-400/20 dark:bg-blue-400/10 dark:text-blue-200 sm:flex">
           <ScanLine className="h-3.5 w-3.5" aria-hidden="true" />
-          Barcode Explorer
+          {t("barcodelookup.barcodeExplorer")}
         </div>
       </div>
     </>

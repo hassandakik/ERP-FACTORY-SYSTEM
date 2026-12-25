@@ -9,6 +9,7 @@ import { requireAuth } from "../../../auth";
 import { factoryBaleProducts, factoryBales } from "@shared/schema";
 import { eq, and, desc, sql, inArray, isNull, not } from "drizzle-orm";
 import { withCurrentBaleOrderState } from "../../../services/factory/baleCurrentOrderState";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerProductLocationHistoryRoutes(app: Express) {
   app.get(
@@ -17,7 +18,7 @@ export function registerProductLocationHistoryRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const productId = parseId(req.params.productId);
 
@@ -79,7 +80,7 @@ export function registerProductLocationHistoryRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const productId = parseId(req.params.productId);
 

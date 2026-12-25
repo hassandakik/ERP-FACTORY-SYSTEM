@@ -1,3 +1,4 @@
+import { sendWorkbook } from "../../../excelHelper";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 /**
@@ -10,7 +11,7 @@ import type { RentalRoutesContext } from "./_helpers";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import { buildSafeFilename, contentDisposition } from "../../../lib/contentDisposition";
+import { buildSafeFilename } from "../../../lib/contentDisposition";
 import type ExcelJS from "exceljs";
 import { getCompanyId, monthlyLedgerRowsForRead } from "../shared";
 import { db } from "../../../db";
@@ -20,9 +21,79 @@ import { propertyUnits, propertyContracts, propertyPayments } from "@shared/sche
 import { parseId } from "../../../lib/parseId";
 import { loadFormerRentalStatement } from "../../../services/rental/formerTenantReads";
 import { sendFormerRentalWorkbook } from "./formerTenantExport";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import type { Worksheet } from "exceljs";
 
 // This statement's existing monetary columns report USD.
 const moneyFmt = excelNumberFormat("money", { currencyCode: "USD" });
+
+const MONTH_LABELS = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const TITLE_FONT = { bold: true, size: 14 };
+const HEADER_FONT = { bold: true, size: 10 };
+const BODY_FONT = { size: 10 };
+const GRAY_FILL: ExcelJS.Fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEEEEEE" } };
+const BLUE_FILL: ExcelJS.Fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1A56DB" } };
+const TOTAL_FILL: ExcelJS.Fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE5E7EB" } };
+
+const fmtNum = (v: unknown) => Number(v || 0);
+
+/** The title, the lease details and the headings of the monthly table. */
+function addStatementHeader(
+  ws: Worksheet,
+  unit: typeof propertyUnits.$inferSelect,
+  contract: typeof propertyContracts.$inferSelect
+) {
+  // Title row
+  const titleRow = ws.addRow(["RENTAL STATEMENT", "", "", "", ""]);
+  ws.mergeCells(`A${titleRow.number}:E${titleRow.number}`);
+  titleRow.getCell(1).font = { ...TITLE_FONT, color: { argb: "FFFFFFFF" } };
+  titleRow.getCell(1).fill = BLUE_FILL;
+  titleRow.getCell(1).alignment = { horizontal: "center", vertical: "middle" };
+  titleRow.height = 28;
+
+  // Info rows
+  const addInfo = (label: string, value: string) => {
+    const r = ws.addRow([label, value, "", "", ""]);
+    ws.mergeCells(`B${r.number}:E${r.number}`);
+    r.getCell(1).font = { bold: true, size: 10 };
+    r.getCell(2).font = BODY_FONT;
+    r.getCell(1).fill = GRAY_FILL;
+    r.height = 16;
+  };
+  addInfo("Unit", `${unit.locationGroup} / ${unit.unitNumber}`);
+  addInfo("Tenant", contract.tenantName);
+  addInfo(
+    "Start Date",
+    contract.startDate
+      ? new Date(contract.startDate).toLocaleDateString("en-GB", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        })
+      : ""
+  );
+  addInfo(
+    "Monthly Rent",
+    `$${fmtNum(contract.rentalAmount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  );
+  if (contract.guaranteeAmount && Number(contract.guaranteeAmount) > 0) {
+    addInfo(
+      "Guarantee",
+      `$${fmtNum(contract.guaranteeAmount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    );
+  }
+  ws.addRow([]);
+  // Table header
+  const hdr = ws.addRow(["Month", "Expected ($)", "Paid ($)", "Outstanding ($)", "Notes"]);
+  hdr.eachCell((c) => {
+    c.font = { ...HEADER_FONT, color: { argb: "FFFFFFFF" } };
+    c.fill = BLUE_FILL;
+    c.alignment = { horizontal: "center" };
+    c.border = { bottom: { style: "thin", color: { argb: "FFAAAAAA" } } };
+  });
+  hdr.height = 18;
+  return hdr;
+}
 
 export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRoutesContext) {
   const { module, urlPrefix, tag } = ctx;
@@ -30,7 +101,7 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
   app.get(`${urlPrefix}/units/:id/statement/export`, requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const unitId = parseId(req.params.id);
       if (unitId === null) return res.status(400).json({ message: "Invalid id" });
 
@@ -82,9 +153,6 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
           (p.notes ?? "").includes("[Guarantee Received]")
       );
 
-      const monthNames = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-      const fmtNum = (v: unknown) => Number(v || 0);
-
       const ExcelJS = (await import("exceljs")).default;
       const wb = new ExcelJS.Workbook();
       wb.creator = "Rental Management";
@@ -100,13 +168,6 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
         margins: { left: 0.5, right: 0.5, top: 0.75, bottom: 0.75, header: 0.3, footer: 0.3 },
       };
 
-      const titleFont = { bold: true, size: 14 };
-      const headerFont = { bold: true, size: 10 };
-      const bodyFont = { size: 10 };
-      const grayFill: ExcelJS.Fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEEEEEE" } };
-      const blueFill: ExcelJS.Fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1A56DB" } };
-      const totalFill: ExcelJS.Fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE5E7EB" } };
-
       ws.columns = [
         { key: "month", width: 16 },
         { key: "expected", width: 16 },
@@ -115,55 +176,7 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
         { key: "notes", width: 28 },
       ];
 
-      // Title row
-      const titleRow = ws.addRow(["RENTAL STATEMENT", "", "", "", ""]);
-      ws.mergeCells(`A${titleRow.number}:E${titleRow.number}`);
-      titleRow.getCell(1).font = { ...titleFont, color: { argb: "FFFFFFFF" } };
-      titleRow.getCell(1).fill = blueFill;
-      titleRow.getCell(1).alignment = { horizontal: "center", vertical: "middle" };
-      titleRow.height = 28;
-
-      // Info rows
-      const addInfo = (label: string, value: string) => {
-        const r = ws.addRow([label, value, "", "", ""]);
-        ws.mergeCells(`B${r.number}:E${r.number}`);
-        r.getCell(1).font = { bold: true, size: 10 };
-        r.getCell(2).font = bodyFont;
-        r.getCell(1).fill = grayFill;
-        r.height = 16;
-      };
-      addInfo("Unit", `${unit.locationGroup} / ${unit.unitNumber}`);
-      addInfo("Tenant", contract.tenantName);
-      addInfo(
-        "Start Date",
-        contract.startDate
-          ? new Date(contract.startDate).toLocaleDateString("en-GB", {
-              day: "2-digit",
-              month: "short",
-              year: "numeric",
-            })
-          : ""
-      );
-      addInfo(
-        "Monthly Rent",
-        `$${fmtNum(contract.rentalAmount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-      );
-      if (contract.guaranteeAmount && Number(contract.guaranteeAmount) > 0) {
-        addInfo(
-          "Guarantee",
-          `$${fmtNum(contract.guaranteeAmount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-        );
-      }
-      ws.addRow([]);
-      // Table header
-      const hdr = ws.addRow(["Month", "Expected ($)", "Paid ($)", "Outstanding ($)", "Notes"]);
-      hdr.eachCell((c) => {
-        c.font = { ...headerFont, color: { argb: "FFFFFFFF" } };
-        c.fill = blueFill;
-        c.alignment = { horizontal: "center" };
-        c.border = { bottom: { style: "thin", color: { argb: "FFAAAAAA" } } };
-      });
-      hdr.height = 18;
+      const hdr = addStatementHeader(ws, unit, contract);
       // Data rows — only count expected for months up to today so advance payments show as credit
       const nowDate = new Date();
       const nowYear = nowDate.getUTCFullYear();
@@ -180,22 +193,22 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
         totalExpected += exp;
         totalPaid += paid;
         const monthLabel = isFutureRow
-          ? `${monthNames[row.month]} ${row.year} (prepaid)`
-          : `${monthNames[row.month]} ${row.year}`;
+          ? `${MONTH_LABELS[row.month]} ${row.year} (prepaid)`
+          : `${MONTH_LABELS[row.month]} ${row.year}`;
         const resolveMonthLabelFutureExp = () => [monthLabel, isFutureRow ? "" : exp, paid, out, row.notes || ""];
         const r = ws.addRow(resolveMonthLabelFutureExp());
-        r.getCell(1).font = bodyFont;
-        r.getCell(2).font = bodyFont;
+        r.getCell(1).font = BODY_FONT;
+        r.getCell(2).font = BODY_FONT;
         r.getCell(2).numFmt = moneyFmt;
         r.getCell(2).alignment = { horizontal: "right" };
-        r.getCell(3).font = bodyFont;
+        r.getCell(3).font = BODY_FONT;
         r.getCell(3).numFmt = moneyFmt;
         r.getCell(3).alignment = { horizontal: "right" };
         r.getCell(4).numFmt = moneyFmt;
         r.getCell(4).alignment = { horizontal: "right" };
         const resolveArgb = () => (out > 0 ? "FFCC0000" : out < 0 ? "FF006600" : "FF666666");
-        r.getCell(4).font = { ...bodyFont, color: { argb: resolveArgb() } };
-        r.getCell(5).font = { ...bodyFont, color: { argb: "FF666666" } };
+        r.getCell(4).font = { ...BODY_FONT, color: { argb: resolveArgb() } };
+        r.getCell(5).font = { ...BODY_FONT, color: { argb: "FF666666" } };
         r.height = 15;
       }
       // Totals row
@@ -203,7 +216,7 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
       const tot = ws.addRow(["TOTALS", totalExpected, totalPaid, balance, ""]);
       tot.eachCell((c, i) => {
         c.font = { bold: true, size: 10 };
-        c.fill = totalFill;
+        c.fill = TOTAL_FILL;
         if (i >= 2 && i <= 4) {
           c.numFmt = moneyFmt;
           c.alignment = { horizontal: "right" };
@@ -232,13 +245,13 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
         const ph = ws.addRow([title, "", "", "", ""]);
         ws.mergeCells(`A${ph.number}:E${ph.number}`);
         ph.getCell(1).font = { bold: true, size: 10 };
-        ph.getCell(1).fill = grayFill;
+        ph.getCell(1).fill = GRAY_FILL;
         ph.height = 16;
 
         const ph2 = ws.addRow(["Date", "For", "Amount ($)", "Notes", ""]);
         ph2.eachCell((c) => {
-          c.font = headerFont;
-          c.fill = grayFill;
+          c.font = HEADER_FONT;
+          c.fill = GRAY_FILL;
         });
         ph2.height = 15;
 
@@ -249,7 +262,7 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
               month: "short",
               year: "numeric",
             }),
-            `${monthNames[p.forMonth]} ${p.forYear}`,
+            `${MONTH_LABELS[p.forMonth]} ${p.forYear}`,
             Number(p.amount || 0),
             p.notes || "",
             "",
@@ -265,11 +278,7 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
 
       const filename = buildSafeFilename(["Rental", unit.unitNumber, contract.tenantName], "xlsx");
       styleUniversalFinancialWorkbook(wb, [{ name: "Statement", headerRow: hdr.number }]);
-      const xlsBuffer = Buffer.from(await wb.xlsx.writeBuffer());
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.setHeader("Content-Disposition", contentDisposition(filename));
-      res.setHeader("Content-Length", xlsBuffer.byteLength);
-      res.end(xlsBuffer);
+      await sendWorkbook(res, wb, filename);
     } catch (e: unknown) {
       logger.error(`${tag} statement export:`, { error: e });
       if (!res.headersSent) sendHttpError(res, e);

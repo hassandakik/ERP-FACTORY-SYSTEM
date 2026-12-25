@@ -9,6 +9,7 @@ import { ledgerPostingLeafCondition } from "../../services/accounting/postableLe
 import { intercompanyPosConfigs, ledgerAccounts, vouchers } from "@shared/schema";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // Ids are parseInt'ed by the handler; the settings tab sends numbers (null when
 // a select was left empty, which the required-field check then refuses).
@@ -34,7 +35,7 @@ export function registerIntercompanyPosConfigRoutes(app: Express): void {
   app.get("/api/intercompany-pos-config", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const [config] = await db
         .select()
         .from(intercompanyPosConfigs)
@@ -53,7 +54,7 @@ export function registerIntercompanyPosConfigRoutes(app: Express): void {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { destCompanyId, sourceIntercoAccountId, destIntercoAccountId, enabled, skipSourceVoucher } = req.body;
         if (!destCompanyId || !sourceIntercoAccountId || !destIntercoAccountId) {
           return res.status(400).json({
@@ -139,7 +140,7 @@ export function registerIntercompanyPosConfigRoutes(app: Express): void {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { fromDate, toDate } = req.body ?? {};
         const isoDate = /^\d{4}-\d{2}-\d{2}$/;

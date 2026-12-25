@@ -96,7 +96,15 @@ describe("factory supplier statement", () => {
       },
     };
     const res = double as Response;
-    await handler({ session: { factoryCompanyId: 7 }, params: { id: "1" }, query: {} }, res);
+    await handler(
+      {
+        session: { factoryCompanyId: 7 },
+        originalUrl: "/api/factory/suppliers/1/statement",
+        params: { id: "1" },
+        query: {},
+      },
+      res
+    );
 
     expect(body?.statement[0].value).toBe("3005.00");
     expect(body?.ledger[0].amount).toBe("+$3,005.00");

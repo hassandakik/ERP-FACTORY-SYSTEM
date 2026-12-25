@@ -24,6 +24,7 @@ import { getCompanyId } from "./_helpers";
 import { resultRows } from "../../../lib/queryResult";
 import { sqlArray } from "../../../lib/sqlArray";
 import { registerDispatchBatchCreateAndDetailRoutes } from "./registerDispatchBatchCreateAndDetailRoutes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const optionalText = z.string().nullable().optional();
 
@@ -41,7 +42,7 @@ export function registerDispatchBatchCrudRoutes(app: Express) {
   app.get("/api/factory/dispatch-batches", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const { status, customerId } = req.query;
 
@@ -99,7 +100,7 @@ export function registerDispatchBatchCrudRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const batchId = validatedInput(req, updateBatchInput).params.id;
 
         const [batch] = await db
@@ -137,7 +138,7 @@ export function registerDispatchBatchCrudRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const batchId = validatedInput(req, cancelBatchInput).params.id;
 
         await db.transaction(async (tx) => {

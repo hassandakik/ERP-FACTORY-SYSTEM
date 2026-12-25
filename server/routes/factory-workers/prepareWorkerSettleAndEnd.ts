@@ -7,11 +7,12 @@ import { eq, and } from "drizzle-orm";
 import { factoryWorkers } from "@shared/schema";
 import { checkFactoryWorkerContractAccess, getFactoryCompanyId, writeDaybookEntry } from "./_helpers";
 import { removeFactoryWorkerFromCategories } from "../../lib/factoryWorkerCategoryMembership";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export async function prepareWorkerSettleAndEnd(req: Request, res: Response, db: Database) {
   if (!checkFactoryWorkerContractAccess(req, res)) return { done: true as const, value: undefined };
   const companyId = req.body.companyId || getFactoryCompanyId(req);
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   const id = parseId(req.params.id);
 

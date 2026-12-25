@@ -1,5 +1,6 @@
+import type { SQL } from "drizzle-orm";
 import type { Express } from "express";
-import { and, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, sql } from "drizzle-orm";
 
 import { requireAuth, requireNonPOS } from "../../auth";
 import { db } from "../../db";
@@ -18,12 +19,52 @@ import {
   reconcileSalaryAdvancesInput,
   salaryAdvanceDeductionInput,
 } from "./salaryAdvanceRoutesSchemas";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { sendBoundedList } from "../../lib/sqlListPage";
+
+function advanceDeductionList(scope: SQL | undefined) {
+  return {
+    rows: async (limit: number, offset: number) => {
+      const rows = await db
+        .select({
+          id: salaryAdvanceDeductions.id,
+          salaryAdvanceId: salaryAdvanceDeductions.salaryAdvanceId,
+          payrollMonth: salaryAdvanceDeductions.payrollMonth,
+          deductionAmount: salaryAdvanceDeductions.deductionAmount,
+          createdAt: salaryAdvanceDeductions.createdAt,
+          advanceDate: salaryAdvances.advanceDate,
+          advanceAmount: salaryAdvances.amount,
+          advanceRemaining: salaryAdvances.remainingBalance,
+          employeeId: salaryAdvances.employeeId,
+          employeeFirstName: employees.firstName,
+          employeeLastName: employees.lastName,
+        })
+        .from(salaryAdvanceDeductions)
+        .innerJoin(salaryAdvances, eq(salaryAdvanceDeductions.salaryAdvanceId, salaryAdvances.id))
+        .innerJoin(employees, eq(salaryAdvances.employeeId, employees.id))
+        .where(scope)
+        .orderBy(sql`${salaryAdvanceDeductions.createdAt} DESC`, desc(salaryAdvanceDeductions.id))
+        .limit(limit)
+        .offset(offset);
+      return rows.map((row) => ({ ...row, workerName: `${row.employeeFirstName} ${row.employeeLastName}`.trim() }));
+    },
+    count: async () =>
+      (
+        await db
+          .select({ total: count() })
+          .from(salaryAdvanceDeductions)
+          .innerJoin(salaryAdvances, eq(salaryAdvanceDeductions.salaryAdvanceId, salaryAdvances.id))
+          .innerJoin(employees, eq(salaryAdvances.employeeId, employees.id))
+          .where(scope)
+      )[0]?.total ?? 0,
+  };
+}
 
 export function registerSalaryAdvanceRoutes(app: Express): void {
   app.get("/api/salary-advances", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       res.json(await storage.getAllSalaryAdvances(companyId));
     } catch (error: unknown) {
       sendHttpError(res, error);
@@ -33,7 +74,7 @@ export function registerSalaryAdvanceRoutes(app: Express): void {
   app.get("/api/salary-advances/employee/:employeeId", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const employeeId = parseInt(req.params.employeeId);
       if (isNaN(employeeId)) return res.status(400).json({ message: "Invalid employee ID" });
       // Only the active company's advances: any employee id used to return that
@@ -54,7 +95,7 @@ export function registerSalaryAdvanceRoutes(app: Express): void {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { params, body: parsed } = validatedInput(req, salaryAdvanceDeductionInput);
         const advanceId = params.id;
         const result = await db.transaction(async (tx) => {
@@ -104,7 +145,7 @@ export function registerSalaryAdvanceRoutes(app: Express): void {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const advanceId = parseInt(req.params.id);
         if (isNaN(advanceId)) return res.status(400).json({ message: "Invalid salary advance ID" });
         const advance = await storage.getSalaryAdvanceById(advanceId);
@@ -128,7 +169,7 @@ export function registerSalaryAdvanceRoutes(app: Express): void {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const fixed = await reconcileSalaryAdvanceBalances(companyId);
         res.json({ message: `Reconciliation complete. ${fixed} advance(s) corrected.`, fixed });
       } catch (error: unknown) {
@@ -141,27 +182,9 @@ export function registerSalaryAdvanceRoutes(app: Express): void {
   app.get("/api/salary-advance-deductions", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const rows = await db
-        .select({
-          id: salaryAdvanceDeductions.id,
-          salaryAdvanceId: salaryAdvanceDeductions.salaryAdvanceId,
-          payrollMonth: salaryAdvanceDeductions.payrollMonth,
-          deductionAmount: salaryAdvanceDeductions.deductionAmount,
-          createdAt: salaryAdvanceDeductions.createdAt,
-          advanceDate: salaryAdvances.advanceDate,
-          advanceAmount: salaryAdvances.amount,
-          advanceRemaining: salaryAdvances.remainingBalance,
-          employeeId: salaryAdvances.employeeId,
-          employeeFirstName: employees.firstName,
-          employeeLastName: employees.lastName,
-        })
-        .from(salaryAdvanceDeductions)
-        .innerJoin(salaryAdvances, eq(salaryAdvanceDeductions.salaryAdvanceId, salaryAdvances.id))
-        .innerJoin(employees, eq(salaryAdvances.employeeId, employees.id))
-        .where(eq(salaryAdvances.companyId, companyId))
-        .orderBy(sql`${salaryAdvanceDeductions.createdAt} DESC`);
-      res.json(rows.map((row) => ({ ...row, workerName: `${row.employeeFirstName} ${row.employeeLastName}`.trim() })));
+      if (!companyId) return sendNoCompanySelected(res);
+      const scope = eq(salaryAdvances.companyId, companyId);
+      await sendBoundedList(req, res, advanceDeductionList(scope));
     } catch (error: unknown) {
       sendHttpError(res, error);
     }

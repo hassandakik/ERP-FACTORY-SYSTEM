@@ -32,6 +32,7 @@ import type {
   ExactVoucherReversalRequest,
 } from "./voucherReversalTypes";
 import { swapAmounts } from "./swapAmounts";
+import { requiredTextCheck } from "../../lib/requiredValue";
 export type {
   LockedVoucherRow,
   LockedVoucherEntryRow,
@@ -40,13 +41,7 @@ export type {
   ExactVoucherReversalRequest,
 } from "./voucherReversalTypes";
 
-function requiredText(value: unknown, field: string): string {
-  const text = String(value ?? "").trim();
-  if (!text) {
-    throw new PostingValidationError("VOUCHER_REVERSAL_INVALID", `${field} is required`);
-  }
-  return text;
-}
+const requiredText = requiredTextCheck((message) => new PostingValidationError("VOUCHER_REVERSAL_INVALID", message));
 
 /** Correction-owned vouchers (management source/reversal, closed POS) are corrected through their own workflow. */
 function assertNotCorrectionOwnedVoucher(originalVoucher: LockedVoucherForReversal["voucher"]) {

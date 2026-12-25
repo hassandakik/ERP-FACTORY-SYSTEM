@@ -15,6 +15,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // requireAuth has already refused a :companyId that is not a positive integer.
 // The handler keeps its own message for a mapping without a location or cash account.
@@ -96,7 +97,7 @@ export function registerUserLocationPreferenceRoutes(app: Express) {
     try {
       if (!req.user) return res.status(401).json(apiError("AUTH_REQUIRED"));
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const userLocs = await db
         .select({
