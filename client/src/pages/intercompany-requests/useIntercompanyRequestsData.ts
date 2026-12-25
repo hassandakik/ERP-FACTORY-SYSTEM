@@ -1,5 +1,5 @@
 // Extracted from ./IntercompanyRequests.tsx
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -76,8 +76,7 @@ export function useIntercompanyRequestsData() {
       setSelectedAccountId("");
       setApproveDescription("");
     },
-    onError: (err: ClientErrorLike) =>
-      toast({ title: "Approval failed", description: err.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Approval failed" }),
   });
 
   const dismissMutation = useMutation({
@@ -91,8 +90,7 @@ export function useIntercompanyRequestsData() {
       setDismissDialogRequest(null);
       setDismissNote("");
     },
-    onError: (err: ClientErrorLike) =>
-      toast({ title: "Dismiss failed", description: err.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Dismiss failed" }),
   });
 
   function handleApprove() {

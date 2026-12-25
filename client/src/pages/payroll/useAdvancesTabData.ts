@@ -1,4 +1,5 @@
 // Extracted from ./useAdvancesTabState.tsx
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -170,9 +171,7 @@ export function useAdvancesTabData() {
       setAdvanceDialogOpen(false);
       advanceForm.reset();
     },
-    onError: (error: Error) => {
-      toast({ title: t("payroll.saveFailed"), description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("payroll.saveFailed") }),
   });
   const advancePermissions = { recordChanges, canCreateAdvance, canReassignAdvance };
   return {

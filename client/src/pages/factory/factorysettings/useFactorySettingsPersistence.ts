@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useUnsavedEdits } from "@/hooks/use-unsaved-edits";
 // Extracted from ./useFactorySettingsModel.ts to keep that module under the source-size cap.
 import { useEffect, useMemo, useRef } from "react";
@@ -96,10 +97,7 @@ export function useFactorySettingsPersistence({
       void queryClient.invalidateQueries({ queryKey: [API.factory.settings.path] });
       toast({ title: "Settings saved", description: "Factory settings have been updated successfully." });
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Save failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const handleToggle = (key: keyof FactorySettingsData) => {

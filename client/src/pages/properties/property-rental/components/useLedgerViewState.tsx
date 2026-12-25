@@ -1,4 +1,5 @@
 // Extracted from ./LedgerView.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
@@ -99,8 +100,7 @@ export function useLedgerViewState({
       void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
       onNoteUpdated?.();
     },
-    onError: (e: ClientErrorLike) =>
-      toast({ title: "Reversal failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Reversal failed" }),
   });
 
   // FIX #7: use backend-calculated fields when available; fall back to frontend calculation.

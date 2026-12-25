@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryInvoiceCreateState.ts
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
@@ -139,10 +140,7 @@ export function useFactoryInvoiceCreateData() {
       toast({ title: "Draft order created", description: "You can now start scanning bales" });
       setTimeout(() => scannerRef.current?.focus(), 100);
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Save failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const addBaleMutation = useMutation({
@@ -176,10 +174,7 @@ export function useFactoryInvoiceCreateData() {
       void queryClient.invalidateQueries({ queryKey: orderQueryKey });
       toast({ title: "Bale removed" });
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Remove failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Remove failed" }),
   });
 
   const addChargeMutation = useMutation({
@@ -198,10 +193,7 @@ export function useFactoryInvoiceCreateData() {
         toast({ title: "Charge added" });
       }
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Save failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const removeChargeMutation = useMutation({
@@ -212,10 +204,7 @@ export function useFactoryInvoiceCreateData() {
       void queryClient.invalidateQueries({ queryKey: orderQueryKey });
       toast({ title: "Charge removed" });
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Delete failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
   return {
     toast,

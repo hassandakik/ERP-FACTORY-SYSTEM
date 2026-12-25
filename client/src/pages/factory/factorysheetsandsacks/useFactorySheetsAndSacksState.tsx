@@ -1,7 +1,7 @@
 // Extracted from ./FactorySheetsAndSacks.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -131,7 +131,7 @@ export function useFactorySheetsAndSacksState({ embedded = false }: EmbeddablePa
       toast({ title: "Item deleted" });
       setDeleteItem(null);
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   const filtered = useMemo(() => {

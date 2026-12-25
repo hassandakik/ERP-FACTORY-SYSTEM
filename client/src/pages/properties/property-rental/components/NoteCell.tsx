@@ -1,4 +1,4 @@
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 /**
  * NoteCell — extracted sub-component.
  *
@@ -39,7 +39,7 @@ function NoteCell({ contractId, note, testId }: { contractId: number; note: stri
       setEditing(false);
       toast({ title: "Note saved" });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   if (!recordChanges.allowed) {

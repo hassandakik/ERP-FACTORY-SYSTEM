@@ -162,6 +162,15 @@ export const SHARED_HELPER_RULES = [
     use: "StatCard from client/src/components/StatCard.tsx",
   },
   {
+    id: "save-error-toast",
+    roots: ["client/src"],
+    homes: ["client/src/lib/saveErrorToast.ts"],
+    // The failure message of a save that shows the server's reason and nothing else.
+    pattern:
+      /\bonError:\s*\(\s*(\w+)[^()]*\)\s*=>\s*(?:\{\s*(?:if\s*\([^\n;{}]*andledGlobally[^\n;{}]*\)\s*(?:\{\s*)?return;\s*(?:\}\s*)?)?)?toast\(\{\s*(?:variant:\s*"destructive",\s*)?title:[^\n]*?,\s*description:\s*\1\.message\s*,?\s*(?:variant:\s*"destructive"\s*,?\s*)?\}\)/g,
+    use: "onError: saveErrorToast(toast, { title }) from client/src/lib/saveErrorToast.ts",
+  },
+  {
     id: "print-document",
     roots: ["client/src"],
     homes: ["client/src/lib/printDocument.ts"],

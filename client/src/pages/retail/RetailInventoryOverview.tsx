@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { Boxes, Coins, MapPin, Pencil } from "lucide-react";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -69,9 +70,7 @@ export function RetailInventoryOverview(props: {
       toast({ title: removed ? "Location deleted" : "Location renamed" });
       close();
     },
-    onError: (error: Error) => {
-      toast({ title: t("retail.location.error"), description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("retail.location.error") }),
   });
   const metrics = [
     {

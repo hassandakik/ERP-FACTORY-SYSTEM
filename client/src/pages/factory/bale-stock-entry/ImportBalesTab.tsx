@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useState, useRef } from "react";
 import { useFactoryOperationalLocations } from "@/hooks/useFactoryOperationalLocations";
@@ -167,9 +168,7 @@ export function ImportBalesTab() {
       setFileName("");
       if (fileInputRef.current) fileInputRef.current.value = "";
     },
-    onError: (error: Error) => {
-      toast({ title: "Import Error", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Import Error" }),
   });
 
   return (

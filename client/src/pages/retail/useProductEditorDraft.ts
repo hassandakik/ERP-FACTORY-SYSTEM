@@ -1,4 +1,5 @@
 // Extracted from ./useProductEditorState.ts
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -95,12 +96,7 @@ export function useProductEditorDraft(
       setCreatedBrands((current) => [...current.filter((item) => item.id !== brand.id), brand]);
       toast({ title: t("retail.useProductEditorDraft.brandAdded"), description: brand.name });
     },
-    onError: (error: Error) =>
-      toast({
-        title: t("retail.useProductEditorDraft.couldNotAddBrand"),
-        description: error.message,
-        variant: "destructive",
-      }),
+    onError: saveErrorToast(toast, { title: t("retail.useProductEditorDraft.couldNotAddBrand") }),
   });
 
   const uploadImages = async (files?: FileList | null) => {

@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useLocation } from "wouter";
 import { confirmAction } from "@/components/ConfirmHost";
@@ -60,8 +61,7 @@ function useLinkedReceiptSubmit(offload: OffloadDetailData, originalDay: string,
       await invalidateLinkedOffloadQueries();
       toast({ title: linkedOffloadToastTitle(data) });
     },
-    onError: (error: Error) =>
-      toast({ title: "Linked offload not changed", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Linked offload not changed" }),
     onSettled: () => {
       submitting.current = false;
     },

@@ -1,4 +1,4 @@
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -71,7 +71,7 @@ export function RecipientsTab({
       void qc.invalidateQueries({ queryKey: ["/api/export/recipients"] });
       toast({ title: "Recipient added" });
     },
-    onError: (e: ClientErrorLike) => toast({ variant: "destructive", title: "Save failed", description: e.message }),
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const removeEmailRecipient = useMutation({

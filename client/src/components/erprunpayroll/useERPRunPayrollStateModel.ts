@@ -1,4 +1,5 @@
 // Extracted from ./useERPRunPayrollModel.ts: state, queries and mutations for useERPRunPayrollModel.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { currentEmployeeSalaryUsd } from "@shared/nativeEmployeeSalary";
 import { useZmwVoucherRate } from "@/hooks/useZmwVoucherRate";
@@ -181,7 +182,7 @@ export function useERPRunPayrollStateModel() {
       setPreviewItems([]);
       setActiveTab("history");
     },
-    onError: (e: Error) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   return {

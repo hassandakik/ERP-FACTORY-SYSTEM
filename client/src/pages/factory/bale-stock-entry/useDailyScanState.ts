@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { API } from "@/lib/api/endpoints";
 // Extracted from ./DailyScan.tsx to keep that module under the source-size cap.
 import { getErrorDetails } from "@shared/errorUtils";
@@ -165,7 +166,7 @@ export function useDailyScanState() {
       queryClient.setQueryData<DayBale[]>(dailyQueryKey, (current = []) =>
         current.map((row) => (row.scan_id === id ? { ...row, scan_id: null, scanned_at: null } : row))
       ),
-    onError: (error: Error) => toast({ title: "Remove failed", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Remove failed" }),
   });
 
   const removeMutate = removeMutation.mutate;

@@ -1,7 +1,7 @@
 // Extracted from ./useContainerSpViewState.ts
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { searchAny } from "@shared/searchNormalization";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -91,9 +91,7 @@ export function useContainerSpViewControls({
       });
       setSelectedContainer(null);
     },
-    onError: (error: ClientErrorLike) => {
-      toast({ title: t("containers.cancellationFailed"), description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("containers.cancellationFailed") }),
   });
 
   // Normalize sp_containers rows to a common display shape

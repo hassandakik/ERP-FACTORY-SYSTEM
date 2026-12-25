@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -33,7 +34,7 @@ export function useCreateLocationDialog(): { open: () => void; dialogProps: Crea
       setOpen(false);
       setName("");
     },
-    onError: (error: Error) => toast({ title: "Save failed", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
   return {
     open: () => setOpen(true),

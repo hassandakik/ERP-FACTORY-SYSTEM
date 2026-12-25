@@ -1,5 +1,5 @@
 // Extracted from ./useFactoryInvoiceDetailModel.tsx to keep that module under the source-size cap.
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useMutation } from "@tanstack/react-query";
 import { keyStartsWith, queryClient } from "@/lib/queryClient";
@@ -52,10 +52,7 @@ export function useFactoryInvoiceDetailLineActions({
       setExchangeBale(null);
       setNewRefInput("");
     },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Exchange failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Exchange failed" }),
   });
 
   const removeBaleMutation = useMutation({
@@ -69,10 +66,7 @@ export function useFactoryInvoiceDetailLineActions({
       void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       setRemoveBaleState(null);
     },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Remove failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Remove failed" }),
   });
 
   const startEdit = (articleCode: string, currentPrice: number) => {

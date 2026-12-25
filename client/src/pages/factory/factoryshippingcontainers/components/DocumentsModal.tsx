@@ -1,4 +1,4 @@
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 /**
  * DocumentsModal — extracted sub-component.
  *
@@ -79,7 +79,7 @@ export function DocumentsModal({
       if (fileInputRef.current) fileInputRef.current.value = "";
       toast({ title: "Document uploaded", description: doc.displayName });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Upload failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Upload failed" }),
   });
 
   const deleteMutation = useMutation({
@@ -96,7 +96,7 @@ export function DocumentsModal({
       void queryClient.invalidateQueries({ queryKey: [LIST_KEY] });
       toast({ title: "Document removed" });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {

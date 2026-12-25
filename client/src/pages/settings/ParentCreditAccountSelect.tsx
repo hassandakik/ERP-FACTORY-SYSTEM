@@ -1,4 +1,4 @@
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -67,10 +67,7 @@ export function ParentCreditAccountSelect({ company }: { company: Pick<Company, 
       void queryClient.invalidateQueries({ queryKey: [API.companies.list.path] });
       toast({ title: "Saved", description: "Parent credit account updated" });
     },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Save failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const createAccountMutation = useMutation({
@@ -89,10 +86,7 @@ export function ParentCreditAccountSelect({ company }: { company: Pick<Company, 
       setIsCreating(false);
       setNewAccountName("");
     },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Error creating account", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Error creating account" }),
   });
 
   const currentAccountId = companySettings?.parentCreditAccountId;

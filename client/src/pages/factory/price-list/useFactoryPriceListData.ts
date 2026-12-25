@@ -1,6 +1,6 @@
 // Extracted from ./useFactoryPriceListState.ts
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
@@ -103,10 +103,7 @@ export function useFactoryPriceListData() {
       });
       toast({ title: "Price Updated", description: "Price has been saved and will take effect everywhere." });
     },
-    onError: (err: ClientErrorLike) => {
-      if (err?._handledGlobally) return;
-      toast({ title: "Update failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const handleStartEdit = (product: FactoryBaleProduct, field: "sellingPrice") => {

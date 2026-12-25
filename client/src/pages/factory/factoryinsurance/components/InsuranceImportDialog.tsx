@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRef, useState } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useMutation } from "@tanstack/react-query";
@@ -10,7 +11,6 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
-import type { ClientErrorLike } from "@/lib/clientError";
 import type { InsuranceImportPreview } from "../types";
 
 interface InsuranceImportDialogProps {
@@ -54,8 +54,7 @@ export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogPr
       return body as InsuranceImportPreview;
     },
     onSuccess: setPreview,
-    onError: (error: ClientErrorLike) =>
-      toast({ title: "Workbook preview failed", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Workbook preview failed" }),
   });
 
   const applyMutation = useMutation({
@@ -76,8 +75,7 @@ export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogPr
       reset();
       onClose();
     },
-    onError: (error: ClientErrorLike) =>
-      toast({ title: "Import failed", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Import failed" }),
   });
 
   return (

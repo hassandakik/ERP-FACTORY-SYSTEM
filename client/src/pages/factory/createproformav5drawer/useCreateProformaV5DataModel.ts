@@ -1,5 +1,5 @@
 // Extracted from ./useCreateProformaV5Model.ts: draft, customer and catalogue state for the V5 proforma drawer.
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useCallback, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -120,9 +120,7 @@ export function useCreateProformaV5DataModel({
       onClose();
       onSuccess();
     },
-    onError: (e: ClientErrorLike) => {
-      toast({ title: "Failed to create proforma", description: e.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Failed to create proforma" }),
   });
 
   const triggerAutosave = useCallback(

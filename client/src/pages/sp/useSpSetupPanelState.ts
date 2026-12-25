@@ -1,5 +1,5 @@
 // Extracted from ./SpSetupPanel.tsx
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { releaseDebtEnglish } from "@/i18n/finalCloseoutTranslations";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -46,7 +46,7 @@ export function useSpSetupPanelState() {
         description: messages.join(" ") || "Accounts, warehouse, and supplier ledger links are already configured.",
       });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const goldenCoastMutation = useMutation({
@@ -80,7 +80,7 @@ export function useSpSetupPanelState() {
         description: messages.join(" ") || "Golden Coast and HADI accounting accounts were already configured.",
       });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
   return {
     isSpStatusLoading: spStatus.isLoading,

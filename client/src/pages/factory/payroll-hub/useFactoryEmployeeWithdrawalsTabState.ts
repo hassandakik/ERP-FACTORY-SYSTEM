@@ -1,6 +1,6 @@
 // Extracted from ./FactoryEmployeeWithdrawalsTab.tsx
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { formatFixed } from "@/lib/format";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useState, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -105,7 +105,7 @@ export function useFactoryEmployeeWithdrawalsTabState() {
         queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id),
       });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const bulkMutation = useMutation({
@@ -134,7 +134,7 @@ export function useFactoryEmployeeWithdrawalsTabState() {
         queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id),
       });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const bulkTotal = useMemo(

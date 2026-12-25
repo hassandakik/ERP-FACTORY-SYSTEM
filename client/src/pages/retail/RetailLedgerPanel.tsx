@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Save } from "lucide-react";
@@ -131,11 +132,6 @@ function useCashReasonSave(
       await queryClient.invalidateQueries({ queryKey: ["retail-cash-reasons"] });
       toast({ title: t("retail.retailLedgerPanel.cashMovementAccountsSaved") });
     },
-    onError: (error: Error) =>
-      toast({
-        title: t("retail.retailLedgerPanel.couldNotSaveCashMovementAccounts"),
-        description: error.message,
-        variant: "destructive",
-      }),
+    onError: saveErrorToast(toast, { title: t("retail.retailLedgerPanel.couldNotSaveCashMovementAccounts") }),
   });
 }

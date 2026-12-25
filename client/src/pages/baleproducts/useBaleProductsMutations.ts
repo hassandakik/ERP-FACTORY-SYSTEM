@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { productImportNotice, sourceImportNotice, detectedColumnLabels } from "./baleImportNotices";
 
 // Extracted from ./useBaleProductsModel.tsx to keep that module under the source-size cap.
@@ -92,10 +93,7 @@ export function useBaleProductsMutations({
       setImportPreview([]);
       setImportFile(null);
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Import Error", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Import Error" }),
   });
 
   const editProductMutation = useMutation({
@@ -142,10 +140,7 @@ export function useBaleProductsMutations({
         description: `${result.balesUpdated} bale(s) also updated`,
       });
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Update failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const colorUpdateMutation = useMutation({
@@ -164,10 +159,7 @@ export function useBaleProductsMutations({
       void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       toast({ title: "Label color updated" });
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Update failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const deleteProductMutation = useMutation({
@@ -182,10 +174,7 @@ export function useBaleProductsMutations({
       setEditingProduct(null);
       toast({ title: "Product deleted", description: "The product has been removed." });
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Delete failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   const bulkToggleActiveMutation = useMutation({
@@ -203,10 +192,7 @@ export function useBaleProductsMutations({
         description: `${variables.ids.length} product(s) updated.`,
       });
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Update failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const handleExportExcel = async (priceType: "selling" | "production") => {

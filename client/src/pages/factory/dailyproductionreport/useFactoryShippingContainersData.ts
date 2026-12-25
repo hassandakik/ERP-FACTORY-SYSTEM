@@ -1,4 +1,5 @@
 // Extracted from ./FactoryShippingContainersModel.ts
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useEffect, useMemo } from "react";
@@ -108,14 +109,14 @@ export function useFactoryShippingContainersData({
   const patchRowMutation = useRecordChangeMutation({
     mutationFn: ({ id, patch }: { id: number; patch: object }) => apiRequest("PATCH", `${LIST_KEY}/${id}`, patch),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: [LIST_KEY] }),
-    onError: (e: ClientErrorLike) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const syncOrderMutation = useRecordChangeMutation({
     mutationFn: ({ id, patch }: { id: number; patch: object }) =>
       apiRequest("PATCH", `${LIST_KEY}/${id}/sync-order`, patch),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: [LIST_KEY] }),
-    onError: (e: ClientErrorLike) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const doneMutation = useRecordChangeMutation({
@@ -125,7 +126,7 @@ export function useFactoryShippingContainersData({
       void queryClient.invalidateQueries({ queryKey: [LIST_KEY] });
       toast({ title: "Marked as done" });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Failed" }),
   });
 
   const restoreMutation = useRecordChangeMutation({
@@ -134,7 +135,7 @@ export function useFactoryShippingContainersData({
       void queryClient.invalidateQueries({ queryKey: [LIST_KEY] });
       toast({ title: "Restored to active" });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Failed" }),
   });
 
   const deleteRowMutation = useRecordChangeMutation({
@@ -143,7 +144,7 @@ export function useFactoryShippingContainersData({
       void queryClient.invalidateQueries({ queryKey: [LIST_KEY] });
       toast({ title: "Container record deleted" });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   const uploadShippingInvoiceMutation = useRecordChangeMutation({

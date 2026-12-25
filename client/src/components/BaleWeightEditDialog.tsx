@@ -1,4 +1,4 @@
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation } from "@tanstack/react-query";
 import { z } from "zod";
 
@@ -56,9 +56,7 @@ function WeightEditForm({ bale, onClose, onSuccess }: WeightEditProps) {
       onClose();
       onSuccess();
     },
-    onError: (e: ClientErrorLike) => {
-      toast({ title: t("baleproducts.failed"), description: e.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("baleproducts.failed") }),
   });
 
   return (

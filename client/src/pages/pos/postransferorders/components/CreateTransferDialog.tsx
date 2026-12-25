@@ -1,5 +1,5 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { searchAny } from "@shared/searchNormalization";
-import type { ClientErrorLike } from "@/lib/clientError";
 /**
  * CreateTransferDialog — extracted sub-component.
  *
@@ -131,9 +131,7 @@ export function CreateTransferDialog({
       void queryClient.invalidateQueries({ queryKey: ["/api/stock-transfers/list"] });
       handleClose();
     },
-    onError: (err: ClientErrorLike) => {
-      toast({ title: t("pos.createTransferDialog.saveFailed"), description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("pos.createTransferDialog.saveFailed") }),
   });
 
   const canSubmit =

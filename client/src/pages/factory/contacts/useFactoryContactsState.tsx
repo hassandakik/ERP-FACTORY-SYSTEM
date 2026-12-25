@@ -1,4 +1,5 @@
 // Extracted from ./FactoryContacts.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { searchAny } from "@shared/searchNormalization";
 import { useId, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -161,9 +162,7 @@ export function useFactoryContactsState() {
       toast({ title: editingContact ? "Contact updated" : "Contact added" });
       setDialogOpen(false);
     },
-    onError: (e: Error) => {
-      toast({ title: "Save failed", description: e.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const deleteMutation = useMutation({
