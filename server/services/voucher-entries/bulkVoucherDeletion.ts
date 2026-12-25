@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { vouchers } from "@shared/schema";
 import { db } from "../../db";
 import { reversePaidPayrollRunForVoucherTx } from "../../routes/voucher-entries/bulkDeletePayrollReversal";
@@ -53,7 +53,10 @@ export async function deleteVoucherOfBulk(input: BulkVoucherDeletion): Promise<v
     await reverseIntercompanyLinksTx(tx, { voucher, actor });
 
     // Soft delete: Set deletedAt instead of hard delete
-    await tx.update(vouchers).set({ deletedAt: new Date() }).where(eq(vouchers.id, id));
+    await tx
+      .update(vouchers)
+      .set({ deletedAt: new Date() })
+      .where(and(eq(vouchers.id, id), eq(vouchers.companyId, companyId)));
     // Perpetual inventory (wave 8.2): a deleted PO voucher is no longer in transit.
     await syncPurchaseOrderGitForVoucherTx(tx, companyId, id);
     // Perpetual inventory (wave 8.4): an order whose charge this voucher carries re-syncs its invoice journal.
@@ -61,7 +64,8 @@ export async function deleteVoucherOfBulk(input: BulkVoucherDeletion): Promise<v
 
     // Cascade: remove factory daybook entries linked to this voucher
     await tx.execute(
-      sql`DELETE FROM factory_daybook_entries WHERE reference_table = 'vouchers' AND reference_id = ${id}`
+      sql`DELETE FROM factory_daybook_entries WHERE reference_table = 'vouchers' AND reference_id = ${id}
+        AND EXISTS (SELECT 1 FROM vouchers v WHERE v.id = ${id} AND v.company_id = ${companyId})`
     );
 
     // If this is a SAL- payroll voucher, also reverse the payroll run
