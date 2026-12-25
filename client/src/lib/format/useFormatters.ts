@@ -35,6 +35,8 @@ export function useFormatters() {
       formatMoney: (value: NumericInput, options: MoneyFormatOptions) =>
         formatMoney(value, { ...settings, ...options }),
       formatDate: (value: DateInput, options: DateFormatOptions = {}) => formatDate(value, { ...settings, ...options }),
+      /** The user's date format, with a dash for a blank or unreadable date. */
+      formatDateOrDash: (value: Exclude<DateInput, number>) => formatDate(value, { ...settings, placeholder: "—" }),
       formatShortDate: (value: DateInput, options: DateFormatOptions = {}) =>
         formatShortDate(value, { ...settings, ...options }),
       formatTime: (value: DateInput, options: DateFormatOptions = {}) => formatTime(value, { ...settings, ...options }),

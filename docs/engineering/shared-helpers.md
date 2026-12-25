@@ -27,7 +27,7 @@ git fetch origin main && npm run audit:shared-helpers
 | `list-pagination` | Read page and limit | `parseListPagination` in `server/lib/listPagination.ts` | A local `parsePagination()` |
 | `escape-html` | Put text into generated HTML | `escapeHtml` in `shared/escapeHtml.ts` | A local `escapeHtml()` |
 | `is-record` | Check an unknown value is an object | `isRecord` in `shared/typeGuards.ts` | A local `isRecord()` |
-| `display-format` | Show a number, amount or date | `client/src/lib/format`: `formatNumber`, `formatFixed`, `formatQuantity`, `formatKg`, `formatMoney`, `formatDate`; US dollars: `formatUsd` or `formatUsdOrZero` in `client/src/lib/moneyDisplay.ts` | A local `fmt()`, `formatQty()` or `fmtDate()` |
+| `display-format` | Show a number, amount or date | `client/src/lib/format`: `formatNumber`, `formatFixed`, `formatQuantity`, `formatKg`, `formatStockBalance`, `formatMoney`, `formatDate`, `formatTrackingDay`; US dollars: `formatUsd` or `formatUsdOrZero` in `client/src/lib/moneyDisplay.ts` | A local `fmt()`, `formatQty()` or `fmtDate()` |
 | `stat-card` | A summary or KPI card | `StatCard` in `client/src/components/StatCard.tsx` | A new `SummaryCard` or `KpiCard` |
 | `print-document` | Print generated HTML | `printDocument(html)` in `client/src/lib/printDocument.ts` | `window.open("")` plus `.print()`. A button that prints the current page with `window.print()` is fine |
 | `old-alias` | Debounce, confirm or KPI card | `useDebounce`, `ConfirmDialog`, `StatCard` | `useDebouncedValue`, `ConfirmationDialog`, `KPICard` |

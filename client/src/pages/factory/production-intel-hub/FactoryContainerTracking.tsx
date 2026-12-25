@@ -1,3 +1,4 @@
+import { formatTrackingDay } from "@/lib/format/dates";
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 import { searchAny } from "@shared/searchNormalization";
 import { useQuery } from "@tanstack/react-query";
@@ -30,14 +31,6 @@ interface InvoiceContainerRow {
 }
 
 const LIST_KEY = "/api/factory/invoice-container-tracking";
-
-function fmtDate(d: string | null | undefined): string {
-  if (!d) return "—";
-  const plain = d.slice(0, 10);
-  const [y, m, day] = plain.split("-");
-  if (!y || !m || !day) return "—";
-  return `${day}/${m}/${y.slice(2)}`;
-}
 
 const INVOICE_STATUS_LABELS: Record<string, string> = {
   VERIFIED: "Verified",
@@ -110,7 +103,7 @@ const TRACKING_COLUMNS: DataTableColumn<InvoiceContainerRow>[] = [
     cellProps: (row) => ({ "data-testid": `text-eta-${row.id}` }),
     cell: (row) =>
       row.eta ? (
-        <span className="text-foreground">{fmtDate(row.eta)}</span>
+        <span className="text-foreground">{formatTrackingDay(row.eta)}</span>
       ) : (
         <span className="text-muted-foreground">—</span>
       ),
@@ -165,7 +158,7 @@ function exportColumns(
       type: "money",
       numberFormatOptions: { currencyCode: projection.currencyCode },
     },
-    { header: "ETA", value: (row) => (row.eta ? fmtDate(row.eta) : null) },
+    { header: "ETA", value: (row) => (row.eta ? formatTrackingDay(row.eta) : null) },
     { header: "Invoice Status", value: (row) => INVOICE_STATUS_LABELS[row.status] ?? row.status },
     { header: "Manual Tracking Link", value: (row) => row.trackingLink },
   ];

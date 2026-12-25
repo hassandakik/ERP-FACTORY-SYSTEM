@@ -1,22 +1,26 @@
+import { formatTrackingDay } from "@/lib/format/dates";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { projectUsdMoneyColumns } from "@/lib/usdReportProjection";
 import { RowsExportMenu, type RowsExportColumn } from "@/components/export/RowsExportMenu";
 
 import type { DisplayRow, ShippingColId } from "../types";
-import { fmtDate, statusLabel } from "../utils";
+import { statusLabel } from "../utils";
 
 const COLUMNS: { id: ShippingColId; column: RowsExportColumn<DisplayRow> }[] = [
-  { id: "orderDate", column: { header: "Order Date", value: (r) => fmtDate(r.orderDate) } },
+  { id: "orderDate", column: { header: "Order Date", value: (r) => formatTrackingDay(r.orderDate) } },
   { id: "invoiceNumber", column: { header: "Invoice #", value: (r) => r.invoiceNumber } },
   { id: "clientName", column: { header: "Client", value: (r) => r.clientName } },
   { id: "status", column: { header: "Status", value: (r) => statusLabel(r.status) } },
   { id: "containerNumber", column: { header: "Container #", value: (r) => r.containerNumber } },
   { id: "destination", column: { header: "Destination", value: (r) => r.destination } },
-  { id: "eta", column: { header: "ETA", value: (r) => fmtDate(r._trackedEta ?? r.eta) } },
-  { id: "arrived", column: { header: "Arrived", value: (r) => fmtDate(r.containerArrivedDate) } },
+  { id: "eta", column: { header: "ETA", value: (r) => formatTrackingDay(r._trackedEta ?? r.eta) } },
+  { id: "arrived", column: { header: "Arrived", value: (r) => formatTrackingDay(r.containerArrivedDate) } },
   {
     id: "finalized",
-    column: { header: "Finalized", value: (r) => (r.finalizedDate ? fmtDate(r.finalizedDate) : "Not finalized") },
+    column: {
+      header: "Finalized",
+      value: (r) => (r.finalizedDate ? formatTrackingDay(r.finalizedDate) : "Not finalized"),
+    },
   },
   { id: "shippingCo", column: { header: "Shipping Co.", value: (r) => r.shippingCompany } },
   { id: "documents", column: { header: "Documents", value: (r) => r.documentCount, type: "count" } },

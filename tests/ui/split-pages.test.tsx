@@ -121,6 +121,7 @@ vi.mock("@/contexts/CurrencyContext", () => ({
 }));
 
 vi.mock("@/contexts/DateFormatContext", () => ({
+  useOptionalDateFormat: () => ({ dateFormat: "MM/DD/YYYY" }),
   useDateFormat: () => ({
     dateFormat: "MM/DD/YYYY",
     setDateFormat: vi.fn(),

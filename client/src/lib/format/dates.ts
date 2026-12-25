@@ -81,6 +81,15 @@ export function formatDateTime(value: DateInput, options: DateFormatOptions = {}
 }
 
 /**
+ * A stored day as 09/12/26 (day/month/year) whatever the user's date format, for
+ * narrow tracking tables. A timestamp shows the day it was stored with.
+ */
+export function formatTrackingDay(value: string | null | undefined, placeholder = "—"): string {
+  const day = /^\d{4}-\d{2}-\d{2}/.exec(value ?? "")?.[0];
+  return formatDatePattern(day, "dd/MM/yy", { placeholder });
+}
+
+/**
  * The local calendar day as YYYY-MM-DD, for API parameters and file names (not
  * for display). Same text as `date.toLocaleDateString("en-CA")`, including
  * "Invalid Date" for an invalid date.
