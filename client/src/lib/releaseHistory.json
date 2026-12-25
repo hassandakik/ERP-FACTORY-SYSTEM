@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.45.10",
+    "date": "2026-12-25",
+    "changes": [
+      "Added tests that check how vouchers, payments, payroll, stock and container costs are posted, refused and undone. Nothing changes on screen."
+    ]
+  },
+  {
     "version": "3.45.9",
     "date": "2026-12-25",
     "changes": [
