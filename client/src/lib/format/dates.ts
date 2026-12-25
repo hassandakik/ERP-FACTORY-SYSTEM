@@ -85,7 +85,8 @@ export function formatDateTime(value: DateInput, options: DateFormatOptions = {}
  * narrow tracking tables. A timestamp shows the day it was stored with.
  */
 export function formatTrackingDay(value: string | null | undefined, placeholder = "—"): string {
-  return formatDatePattern(value?.slice(0, 10), "dd/MM/yy", { placeholder });
+  const day = /^\d{4}-\d{2}-\d{2}/.exec(value ?? "")?.[0];
+  return formatDatePattern(day, "dd/MM/yy", { placeholder });
 }
 
 /**
