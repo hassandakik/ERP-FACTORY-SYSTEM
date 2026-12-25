@@ -11,10 +11,7 @@ import {
   COMPLETE_HISTORY_ROW_LIMIT,
 } from "../../../lib/completeHistorySnapshot";
 import { withHistoryReadSnapshot } from "../../../lib/withHistoryReadSnapshot";
-import {
-  getActiveCompanyPermissionContext,
-  ActiveCompanyPermissionContextError,
-} from "../../../services/security/activeCompanyPermissionContext";
+import { getActiveCompanyPermissionContext } from "../../../services/security/activeCompanyPermissionContext";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { eq, and, desc, count } from "drizzle-orm";
 import { employees, factoryWorkers, factoryWorkerDeductions } from "@shared/schema";
@@ -32,6 +29,7 @@ import {
   type RequestSchemas,
 } from "../../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { replyToPermissionContextError } from "../../../lib/permissionContextReply";
 
 // The handlers parse the amount with parseMoneyInput and answer their own 400s
 // for a missing amount or date.
@@ -166,8 +164,7 @@ function registerFactoryDeductions(app: Express) {
       });
     } catch (error: unknown) {
       if (sendHistoryCapacityError(res, error)) return;
-      if (error instanceof ActiveCompanyPermissionContextError)
-        return res.status(error.status).json({ message: error.message, code: error.code });
+      if (replyToPermissionContextError(res, error)) return;
       sendHttpError(res, error);
     }
   });

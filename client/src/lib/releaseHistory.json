@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.45.13",
+    "date": "2026-12-25",
+    "changes": [
+      "Maintenance: the refusal shown when you have no active company, or no role in it, now comes from one shared place. What you see does not change."
+    ]
+  },
+  {
     "version": "3.45.12",
     "date": "2026-12-25",
     "changes": [
