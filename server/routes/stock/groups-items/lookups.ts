@@ -1,3 +1,4 @@
+import { contentDisposition } from "../../../lib/contentDisposition";
 import { stockTemplatePrice } from "../../../services/security/customFinancialProjection";
 /**
  * stockGroupsItemsRoutes: StockItemLookup endpoints.
@@ -246,7 +247,7 @@ function registerStockItemGradeCategoryTemplateRoute(app: Express) {
 
       const buffer = await writeWorkbook(wb);
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.setHeader("Content-Disposition", 'attachment; filename="grade-category-template.xlsx"');
+      res.setHeader("Content-Disposition", contentDisposition("grade-category-template.xlsx"));
       res.send(buffer);
     } catch (error: unknown) {
       sendHttpError(res, error);

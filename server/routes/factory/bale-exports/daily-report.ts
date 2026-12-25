@@ -1,3 +1,4 @@
+import { contentDisposition } from "../../../lib/contentDisposition";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { buildUniversalExcelWorkbook, type UniversalExcelColumn } from "@shared/universal-excel/engine";
 /**
@@ -148,7 +149,7 @@ export function registerFactoryDailyReportRoutes(app: Express) {
         });
         const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
         res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        res.setHeader("Content-Disposition", `attachment; filename="raw-production-report-${filenameDate}.xlsx"`);
+        res.setHeader("Content-Disposition", contentDisposition(`raw-production-report-${filenameDate}.xlsx`));
         res.setHeader("Content-Length", buffer.byteLength);
         return res.end(buffer);
       }
@@ -156,7 +157,7 @@ export function registerFactoryDailyReportRoutes(app: Express) {
         const PDFDocument = (await import("pdfkit")).default;
         const doc = new PDFDocument({ margin: 40, size: "A4", layout: "landscape" });
         res.setHeader("Content-Type", "application/pdf");
-        res.setHeader("Content-Disposition", `attachment; filename="raw-production-report-${filenameDate}.pdf"`);
+        res.setHeader("Content-Disposition", contentDisposition(`raw-production-report-${filenameDate}.pdf`));
         doc.pipe(res);
 
         addCompanyLogo(doc, allTime, dateParam);

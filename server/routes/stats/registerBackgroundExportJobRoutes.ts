@@ -2,6 +2,7 @@
  * Status and download for background export jobs (server/lib/exportWorker/exportJobs.ts).
  * A job is visible only to the user who started it.
  */
+import { contentDisposition } from "../../lib/contentDisposition";
 import type { Express, Request, Response } from "express";
 
 import { requireAuth } from "../../auth";
@@ -27,9 +28,8 @@ export function registerBackgroundExportJobRoutes(app: Express) {
     if (job.status !== "done" || !job.bytes) {
       return res.status(409).json({ message: "Export is not ready", ...describeExportJob(job) });
     }
-    const safeName = job.fileName.replace(/[\r\n"]/g, "_");
     res.setHeader("Content-Type", job.contentType);
-    res.setHeader("Content-Disposition", `attachment; filename="${safeName}"`);
+    res.setHeader("Content-Disposition", contentDisposition(job.fileName));
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("Content-Length", String(job.bytes.length));
     res.end(job.bytes);

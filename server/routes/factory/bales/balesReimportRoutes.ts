@@ -1,3 +1,4 @@
+import { contentDisposition } from "../../../lib/contentDisposition";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { logAudit } from "../../helpers/auditHelpers";
@@ -30,7 +31,7 @@ function registerBaleNameBulkEditRoutes(app: Express) {
       // still answers with a JSON 500.
       const firstBatch = await readBaleNameBatch(companyId, 0);
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.setHeader("Content-Disposition", `attachment; filename="bale_names_${companyId}.xlsx"`);
+      res.setHeader("Content-Disposition", contentDisposition(`bale_names_${companyId}.xlsx`));
       await streamBaleNamesWorkbook(res, companyId, firstBatch);
     } catch (error: unknown) {
       logger.error("Error exporting bale names:", { error: error });

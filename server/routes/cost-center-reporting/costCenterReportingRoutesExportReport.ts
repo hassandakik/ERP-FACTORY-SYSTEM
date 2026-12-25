@@ -1,4 +1,5 @@
 // Extracted from ./costCenterReportingRoutes.ts
+import { contentDisposition } from "../../lib/contentDisposition";
 import { buildUniversalExcelWorkbook } from "@shared/universal-excel/engine";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 import type { Response } from "express";
@@ -118,19 +119,19 @@ export async function exportReport(res: Response, scope: Scope, filters: Filters
     const escape = (v: string) => '"' + safe(v).replace(/"/g, '""') + '"';
     const contents = "\uFEFF" + [cols, ...rowData].map((c) => c.map(escape).join(",")).join("\r\n");
     res.setHeader("Content-Type", "text/csv; charset=utf-8");
-    res.setHeader("Content-Disposition", 'attachment; filename="' + name + '.csv"');
+    res.setHeader("Content-Disposition", contentDisposition(`${name}.csv`));
     return res.send(contents);
   }
   if (format === "xlsx") {
     const buffer = await costCenterWorkbook(rowData, cols, view, filters);
     res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-    res.setHeader("Content-Disposition", 'attachment; filename="' + name + '.xlsx"');
+    res.setHeader("Content-Disposition", contentDisposition(`${name}.xlsx`));
     return res.end(Buffer.from(buffer));
   }
   if (format === "pdf") {
     const pdf = new PDFDocument({ margin: 34, size: "A4", layout: "landscape" });
     res.setHeader("Content-Type", "application/pdf");
-    res.setHeader("Content-Disposition", 'attachment; filename="' + name + '.pdf"');
+    res.setHeader("Content-Disposition", contentDisposition(`${name}.pdf`));
     pdf.pipe(res);
     const viewTitle: Record<string, string> = {
       summary: "Budget & Expense Report",

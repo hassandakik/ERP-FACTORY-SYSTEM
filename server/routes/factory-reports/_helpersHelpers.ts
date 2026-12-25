@@ -1,4 +1,5 @@
 // Extracted from ./_helpers.ts
+import { contentDisposition } from "../../lib/contentDisposition";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 import { toArrayBuffer } from "../../lib/bufferCompatibility";
 import PDFDocument from "pdfkit";
@@ -9,7 +10,7 @@ import { addPdfBranding, hmdLogo, type ReportDownloadResponse } from "./_helpers
 export function generateEmptyPdf(res: ReportDownloadResponse, companyName: string, startDate: string, endDate: string) {
   const doc = new PDFDocument({ margin: 40, size: "A4" });
   res.setHeader("Content-Type", "application/pdf");
-  res.setHeader("Content-Disposition", `attachment; filename="supplier_usage_report_${startDate}_${endDate}.pdf"`);
+  res.setHeader("Content-Disposition", contentDisposition(`supplier_usage_report_${startDate}_${endDate}.pdf`));
   doc.pipe(res);
 
   addPdfBranding(doc);
@@ -55,7 +56,7 @@ export async function generateEmptyExcel(
   styleUniversalFinancialWorkbook(workbook, [{ name: "Summary" }]);
   const xlsBuffer = Buffer.from(await workbook.xlsx.writeBuffer());
   res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-  res.setHeader("Content-Disposition", `attachment; filename="supplier_usage_report_${startDate}_${endDate}.xlsx"`);
+  res.setHeader("Content-Disposition", contentDisposition(`supplier_usage_report_${startDate}_${endDate}.xlsx`));
   res.setHeader("Content-Length", xlsBuffer.byteLength);
   res.end(xlsBuffer);
 }

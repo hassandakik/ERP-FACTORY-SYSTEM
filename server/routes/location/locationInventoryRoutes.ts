@@ -1,3 +1,4 @@
+import { contentDisposition } from "../../lib/contentDisposition";
 import type { Express } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
@@ -113,7 +114,7 @@ export function registerLocationInventoryRoutes(app: Express) {
       const fileName = `${safeName}_Godown_${safeDate}_${suffix}.pdf`;
 
       res.setHeader("Content-Type", "application/pdf");
-      res.setHeader("Content-Disposition", `attachment; filename="${fileName}"`);
+      res.setHeader("Content-Disposition", contentDisposition(fileName));
       res.send(buffer);
     } catch (error: unknown) {
       sendHttpError(res, error);
@@ -186,7 +187,7 @@ export function registerLocationInventoryRoutes(app: Express) {
         const fileName = `${safeName}_${groupNameForFile}_${safeDate}_${suffix}.pdf`;
 
         res.setHeader("Content-Type", "application/pdf");
-        res.setHeader("Content-Disposition", `attachment; filename="${fileName}"`);
+        res.setHeader("Content-Disposition", contentDisposition(fileName));
         res.send(buffer);
       } catch (error: unknown) {
         sendHttpError(res, error);

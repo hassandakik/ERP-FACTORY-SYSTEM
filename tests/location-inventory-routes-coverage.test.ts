@@ -122,10 +122,10 @@ describe("location inventory routes", () => {
       const pdf = await w.agent.get(`${base}/pdf`);
       expect([pdf.status, pdf.headers["content-disposition"]]).toEqual([
         200,
-        expect.stringMatching(/_with_cost\.pdf"$/),
+        expect.stringMatching(/_with_cost\.pdf"; filename\*=UTF-8''.*_with_cost\.pdf$/),
       ]);
       const noCost = await w.agent.get(`${base}/pdf?includeCost=0`);
-      expect(noCost.headers["content-disposition"]).toMatch(/_no_cost\.pdf"$/);
+      expect(noCost.headers["content-disposition"]).toMatch(/_no_cost\.pdf"; filename\*=UTF-8''.*_no_cost\.pdf$/);
       const group = await w.agent.get(`${base}/pdf/stock-group/${s.groupId}?includeCost=false`);
       expect(group.headers["content-disposition"]).toMatch(/_Rags___Co_/);
       const unassigned = await w.agent.get(`${base}/pdf/stock-group/none`);

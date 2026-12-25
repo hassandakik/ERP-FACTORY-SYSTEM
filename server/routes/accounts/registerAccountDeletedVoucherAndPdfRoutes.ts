@@ -1,4 +1,5 @@
 // Extracted from ./accountStatementRoutes.ts to keep that module under the source-size cap.
+import { contentDisposition } from "../../lib/contentDisposition";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -114,7 +115,7 @@ export function registerAccountStatementPdfRoutes(app: Express) {
       const resolvedName = await resolveStatementName(accountType, accountId);
       const safeAccName = resolvedName.replace(/[^\w\s.()-]/g, "_").replace(/\s+/g, "_");
       res.setHeader("Content-Type", "application/pdf");
-      res.setHeader("Content-Disposition", `attachment; filename=statement_${safeAccName}.pdf`);
+      res.setHeader("Content-Disposition", contentDisposition(`statement_${safeAccName}.pdf`));
       res.setHeader("Content-Length", String(pdfBuf.length));
       res.setHeader("Cache-Control", "no-store");
       res.end(pdfBuf);

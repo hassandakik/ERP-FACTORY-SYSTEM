@@ -56,8 +56,17 @@ describe("contentDisposition", () => {
     expect(header).toBe("attachment; filename=\"My_Report.xlsx\"; filename*=UTF-8''My%20Report.xlsx");
   });
 
+  it.each([null, undefined, ""])("calls a file without a name (%j) download", (name) => {
+    expect(contentDisposition(name)).toBe("attachment; filename=\"download\"; filename*=UTF-8''download");
+  });
+
   it("honours an inline disposition", () => {
     expect(contentDisposition("f.pdf", "inline")).toMatch(/^inline; filename=/);
+  });
+
+  it("never lets a quote, separator or line break out of the plain name", () => {
+    const header = contentDisposition('bill";\r\n x.pdf');
+    expect(header).toBe("attachment; filename=\"bill___x.pdf\"; filename*=UTF-8''bill%22%3B%0D%0A%20x.pdf");
   });
 
   it("keeps the whole header ASCII-safe even for Unicode names", () => {

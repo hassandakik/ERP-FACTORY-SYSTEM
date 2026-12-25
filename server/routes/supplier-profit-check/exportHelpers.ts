@@ -1,4 +1,5 @@
 // Extracted from ./export.ts
+import { contentDisposition } from "../../lib/contentDisposition";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 import type { Response } from "express";
 import ExcelJS from "exceljs";
@@ -42,7 +43,7 @@ export function sendWorkbook(res: Response, workbook: ExcelJS.Workbook, filename
   );
   return workbook.xlsx.writeBuffer().then((raw) => {
     res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    res.setHeader("Content-Disposition", contentDisposition(filename));
     res.send(Buffer.from(raw));
   });
 }

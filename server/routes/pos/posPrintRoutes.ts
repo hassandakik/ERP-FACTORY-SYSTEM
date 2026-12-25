@@ -1,3 +1,4 @@
+import { contentDisposition } from "../../lib/contentDisposition";
 import type { Express } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -24,7 +25,7 @@ export function registerPosPrintRoutes(app: Express): void {
     const ct = entry.contentType ?? "application/pdf";
     const fn = entry.filename ?? "stock_report.pdf";
     res.setHeader("Content-Type", ct);
-    res.setHeader("Content-Disposition", `inline; filename="${fn}"`);
+    res.setHeader("Content-Disposition", contentDisposition(fn, "inline"));
     res.send(entry.buffer);
   });
 
@@ -74,7 +75,7 @@ export function registerPosPrintRoutes(app: Express): void {
       const safeName = rawName.replace(/[^\w\s.()-]/g, "_").trim();
 
       res.setHeader("Content-Type", "application/pdf");
-      res.setHeader("Content-Disposition", `inline; filename="${safeName}.pdf"`);
+      res.setHeader("Content-Disposition", contentDisposition(`${safeName}.pdf`, "inline"));
       res.setHeader("Content-Length", pdfBuffer.length);
       res.send(pdfBuffer);
     } catch (error: unknown) {
