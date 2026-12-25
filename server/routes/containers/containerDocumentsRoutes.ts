@@ -1,4 +1,3 @@
-import { contentDisposition } from "../../lib/contentDisposition";
 import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWorkbookStyle";
 import { loadCompanyExcelAppearance } from "../../services/excelAppearanceSettings";
 import { parseId } from "../../lib/parseId";
@@ -22,7 +21,7 @@ import { exportOffloadDetails, exportPurchaseOrders } from "./containerExportPay
 import { hasIntercompanyTradesTable } from "../../lib/intercompanyTradeAvailability";
 import { containerDetailVisibilityCondition } from "../../lib/containerDetailVisibilityCondition";
 import { sumMoney, toMoney } from "../../lib/money";
-import { createWorkbook, aoaToSheet, writeWorkbook } from "../../excelHelper";
+import { createWorkbook, aoaToSheet, writeWorkbook, sendWorkbookBytes } from "../../excelHelper";
 import { canExportErpCosts } from "../../helpers/exportVisibility";
 import { loadContainersExportDetails } from "../../storage/containers-store/loadContainersExportDetails";
 import { appendOffloadWorksheetRows } from "./appendOffloadWorksheetRows";
@@ -281,9 +280,7 @@ export function registerContainerDocumentsRoutes(app: Express) {
       });
       const buffer = await writeWorkbook(workbook);
 
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.setHeader("Content-Disposition", contentDisposition(`containers_export_${getClientDate(req)}.xlsx`));
-      res.send(buffer);
+      sendWorkbookBytes(res, buffer, `containers_export_${getClientDate(req)}.xlsx`);
     } catch (error: unknown) {
       logger.error("Container export-all error:", { error: error });
       sendHttpError(res, error);

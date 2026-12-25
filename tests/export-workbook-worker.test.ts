@@ -35,6 +35,7 @@ function sampleWorkbook() {
   sheet.getRow(1).font = { bold: true };
   sheet.mergeCells("D1:F1");
   sheet.getCell("D1").value = "Merged title";
+  sheet.getCell("D1").border = { right: { style: "thin" }, bottom: { style: "thin" } };
   const pixel = Buffer.from(PIXEL_PNG, "base64");
   if (!isExcelImageBuffer(pixel)) throw new Error("expected a Node buffer");
   const image = workbook.addImage({
@@ -55,6 +56,7 @@ async function readBack(bytes: Buffer) {
     format: sheet.getCell("B201").numFmt,
     bold: sheet.getCell("A1").font?.bold,
     merges: sheet.model.merges,
+    mergedEdge: sheet.getCell("F1").border,
     frozen: sheet.views[0]?.state,
     images: sheet.getImages().length,
   };
@@ -82,6 +84,7 @@ describe("workbook worker", () => {
       format: "#,##0.00",
       bold: true,
       merges: ["D1:F1"],
+      mergedEdge: { right: { style: "thin" }, bottom: { style: "thin" } },
       frozen: "frozen",
       images: 1,
     });

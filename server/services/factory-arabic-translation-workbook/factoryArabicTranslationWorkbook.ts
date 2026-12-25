@@ -1,3 +1,4 @@
+import { writeWorkbookBuffer } from "../../lib/exportWorker/workbookWorker";
 import ExcelJS from "exceljs";
 import { normalizeFactoryArticleCode } from "@shared/factoryBilingualContract";
 import {
@@ -249,7 +250,7 @@ export async function createArabicTranslationErrorWorkbook(preview: TranslationP
       excelRow.getCell(column).alignment = { horizontal: "right", readingOrder: "rtl", wrapText: true };
     }
   }
-  return Buffer.from(await workbook.xlsx.writeBuffer());
+  return await writeWorkbookBuffer(workbook);
 }
 
 function checkCategoryConflict(

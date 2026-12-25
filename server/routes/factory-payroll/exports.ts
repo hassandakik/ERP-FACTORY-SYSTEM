@@ -1,4 +1,5 @@
-import { contentDisposition } from "../../lib/contentDisposition";
+import { writeWorkbookBuffer } from "../../lib/exportWorker/workbookWorker";
+import { sendWorkbookBytes } from "../../excelHelper";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 import type { Database } from "../../db";
@@ -238,12 +239,9 @@ export function registerFactoryPayrollExportRoutes(app: Express, requireAuth: Re
           { name: "Payroll Summary", headerRow: headerRow.number },
           { name: "Worker Details", headerRow: detailsHeaderRow.number },
         ]);
-        const xlsBuffer = Buffer.from(await workbook.xlsx.writeBuffer());
+        const xlsBuffer = await writeWorkbookBuffer(workbook);
         await auditExport(req, companyId, "Excel", startDate, endDate);
-        res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        res.setHeader("Content-Disposition", contentDisposition(`payroll_${startDate}_${endDate}.xlsx`));
-        res.setHeader("Content-Length", xlsBuffer.byteLength);
-        res.end(xlsBuffer);
+        sendWorkbookBytes(res, xlsBuffer, `payroll_${startDate}_${endDate}.xlsx`);
       } catch (error: unknown) {
         logger.error("Error exporting payroll Excel", { error });
         if (!res.headersSent) sendHttpError(res, error);

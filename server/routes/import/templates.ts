@@ -4,11 +4,10 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
-import { contentDisposition } from "../../lib/contentDisposition";
 import type { Express } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import { createWorkbook, jsonToSheet, writeWorkbook } from "../../excelHelper";
+import { createWorkbook, jsonToSheet, writeWorkbook, sendWorkbookBytes } from "../../excelHelper";
 import { registerCreditSalesImportRoutes } from "./creditSalesImportRoutes";
 import { registerPosImportRoutes } from "./posImportRoutes";
 import { registerStockTransferImportRoutes } from "./stockTransferImportRoutes";
@@ -102,10 +101,7 @@ export function registerImportTemplateRoutes(app: Express) {
       jsonToSheet(workbook, sampleData, "PO Import");
       const buffer = await writeWorkbook(workbook);
 
-      // Set headers for download
-      res.setHeader("Content-Disposition", contentDisposition("PO_Import_Template.xlsx"));
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.send(buffer);
+      sendWorkbookBytes(res, buffer, "PO_Import_Template.xlsx");
     } catch (error: unknown) {
       logger.error("Template generation error:", { error: error });
       sendHttpError(res, error);

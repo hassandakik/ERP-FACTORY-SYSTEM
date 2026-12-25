@@ -1,4 +1,4 @@
-import { contentDisposition } from "../../../lib/contentDisposition";
+import { sendWorkbookBytes } from "../../../excelHelper";
 import { parseFactorySheetRows } from "./parseFactorySheetRows";
 // Extracted from ./registerFactorySheetsRoutes.ts
 import { parseId } from "../../../lib/parseId";
@@ -158,9 +158,7 @@ export function registerFactorySheetImportRoutes(app: Express) {
       xlsxUtils.book_append_sheet(wb, ws2, "Inventory");
 
       const buf: Buffer = writeExcel(wb, { type: "buffer", bookType: "xlsx" });
-      res.setHeader("Content-Disposition", contentDisposition("factory-sheets-template.xlsx"));
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.send(buf);
+      sendWorkbookBytes(res, buf, "factory-sheets-template.xlsx");
     } catch (err: unknown) {
       sendHttpError(res, err);
     }

@@ -1,4 +1,3 @@
-import { contentDisposition } from "../../../lib/contentDisposition";
 import { stockTemplatePrice } from "../../../services/security/customFinancialProjection";
 /**
  * stockGroupsItemsRoutes: StockItemLookup endpoints.
@@ -13,7 +12,7 @@ import { storage } from "../../../storage";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { stockItems, stockGroups, stockGrades, stockCategories } from "@shared/schema";
 import { eq, and, asc, sql, isNull } from "drizzle-orm";
-import { createWorkbook, jsonToSheet, writeWorkbook } from "../../../excelHelper";
+import { createWorkbook, jsonToSheet, writeWorkbook, sendWorkbookBytes } from "../../../excelHelper";
 import { requirePageAccess, requirePermission } from "../../../lib/permissionMiddleware";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
@@ -246,9 +245,7 @@ function registerStockItemGradeCategoryTemplateRoute(app: Express) {
       });
 
       const buffer = await writeWorkbook(wb);
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.setHeader("Content-Disposition", contentDisposition("grade-category-template.xlsx"));
-      res.send(buffer);
+      sendWorkbookBytes(res, buffer, "grade-category-template.xlsx");
     } catch (error: unknown) {
       sendHttpError(res, error);
     }

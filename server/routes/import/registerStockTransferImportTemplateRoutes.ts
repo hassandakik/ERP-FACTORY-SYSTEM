@@ -1,11 +1,17 @@
 // Extracted from ./stockTransferImportRoutes.ts to keep that module under the source-size cap.
-import { contentDisposition } from "../../lib/contentDisposition";
 import type { Express } from "express";
 import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { spreadsheetUpload } from "../helpers/_helpers";
-import { createWorkbook, jsonToSheet, readExcel, sheetToJson, writeWorkbook } from "../../excelHelper";
+import {
+  createWorkbook,
+  jsonToSheet,
+  readExcel,
+  sheetToJson,
+  writeWorkbook,
+  sendWorkbookBytes,
+} from "../../excelHelper";
 import type { ParsedStockTransferItem, SpreadsheetRow } from "./stockTransferImportTypes";
 import { rowQuantity, rowSourceLocation } from "../stockTransferImportQuantity";
 import { registerStockTransferImportCommitRoutes } from "./registerStockTransferImportCommitRoutes";
@@ -71,9 +77,7 @@ export function registerStockTransferImportTemplateRoutes(app: Express) {
 
       const buffer = await writeWorkbook(workbook);
 
-      res.setHeader("Content-Disposition", contentDisposition("Stock_Transfer_Import_Template.xlsx"));
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.send(buffer);
+      sendWorkbookBytes(res, buffer, "Stock_Transfer_Import_Template.xlsx");
     } catch (error: unknown) {
       logger.error("Template generation error:", { error: error });
       res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
@@ -106,9 +110,7 @@ export function registerStockTransferImportTemplateRoutes(app: Express) {
 
       const buffer = await writeWorkbook(workbook);
 
-      res.setHeader("Content-Disposition", contentDisposition("Stock_Transfer_Multi_Source_Template.xlsx"));
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.send(buffer);
+      sendWorkbookBytes(res, buffer, "Stock_Transfer_Multi_Source_Template.xlsx");
     } catch (error: unknown) {
       logger.error("Template generation error:", { error: error });
       res.status(errorStatus(error)).json({ message: getErrorMessage(error) });

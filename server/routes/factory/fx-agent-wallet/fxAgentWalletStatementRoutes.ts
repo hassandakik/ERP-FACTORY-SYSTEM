@@ -10,7 +10,7 @@ import { requireAuth } from "../../../auth";
 import { getClientDate } from "../../../lib/dateUtils";
 import { toMoney } from "../../../lib/money";
 import { getErrorMessage } from "../../../lib/httpHandlers";
-import { writeWorkbook } from "../../../excelHelper";
+import { writeWorkbook, sendWorkbookBytes } from "../../../excelHelper";
 import { fxAgentTablesExist } from "../../../services/factory/fxAgentWalletDb";
 import { isoDate, money, pdf, type EurRow, type EurStatement } from "./fxAgentWalletStatementRoutesHelpers";
 
@@ -262,10 +262,7 @@ export function registerFactoryFxAgentStatementRoutes(app: Express) {
     try {
       const statement = await build(req);
       const buffer = await xlsx(statement);
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.setHeader("Content-Disposition", contentDisposition(filename(statement, "xlsx")));
-      res.setHeader("Cache-Control", "no-store");
-      res.end(buffer);
+      sendWorkbookBytes(res, buffer, filename(statement, "xlsx"));
     } catch (error) {
       if (!res.headersSent) res.status(400).json({ message: getErrorMessage(error) });
     }

@@ -1,4 +1,4 @@
-import { contentDisposition } from "../../lib/contentDisposition";
+import { sendWorkbook } from "../../excelHelper";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./accountStatementRoutes.ts
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
@@ -192,10 +192,5 @@ export async function sendAccountStatementExcel(
     { name: "Statement", headerRow: hdr.number },
     { name: "Currency Detail", headerRow: 7 },
   ]);
-  const buf = Buffer.from(await workbook.xlsx.writeBuffer());
-  res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-  res.setHeader("Content-Disposition", contentDisposition(`${safeAccName}_Statement.xlsx`));
-  res.setHeader("Content-Length", String(buf.length));
-  res.setHeader("Cache-Control", "no-store");
-  res.end(buf);
+  await sendWorkbook(res, workbook, `${safeAccName}_Statement.xlsx`);
 }

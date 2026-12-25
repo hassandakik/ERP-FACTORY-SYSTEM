@@ -1,3 +1,4 @@
+import { sendWorkbook } from "../../../excelHelper";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 /**
  * factoryCustomersRoutes: FactoryCustomerStatementExcel endpoints.
@@ -8,7 +9,7 @@ import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financi
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import { buildSafeFilename, contentDisposition } from "../../../lib/contentDisposition";
+import { buildSafeFilename } from "../../../lib/contentDisposition";
 import { getClientDate } from "../../../lib/dateUtils";
 import { requireAuth } from "../../../auth";
 import { loadCustomerStatementExcelRows } from "./loadCustomerStatementExcelRows";
@@ -84,16 +85,11 @@ export function registerFactoryCustomerStatementExcelRoutes(app: Express) {
 
       // Build buffer BEFORE setting headers so ExcelJS errors can still return a clean JSON 500.
       styleUniversalFinancialWorkbook(workbook, [{ name: "Statement", headerRow: hdrRow.number }]);
-      const xlsBuffer = Buffer.from(await workbook.xlsx.writeBuffer());
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.setHeader(
-        "Content-Disposition",
-        contentDisposition(
-          buildSafeFilename([customer.legalName || customer.code || String(customerId), getClientDate(req)], "xlsx")
-        )
+      await sendWorkbook(
+        res,
+        workbook,
+        buildSafeFilename([customer.legalName || customer.code || String(customerId), getClientDate(req)], "xlsx")
       );
-      res.setHeader("Content-Length", xlsBuffer.byteLength);
-      res.end(xlsBuffer);
     } catch (error: unknown) {
       logger.error("Error exporting customer statement Excel:", { error: error });
       if (!res.headersSent) sendHttpError(res, error);

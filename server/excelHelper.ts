@@ -137,3 +137,27 @@ export async function writeWorkbookToResponse(
     throw error;
   }
 }
+
+/** The part of a response a finished file needs. */
+interface FileResponse {
+  setHeader(name: string, value: number | string): unknown;
+  end(bytes: Buffer): unknown;
+}
+
+/** Sends a finished .xlsx file. */
+export function sendWorkbookBytes(res: FileResponse, bytes: Buffer, fileName: string): void {
+  res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  res.setHeader("Content-Disposition", contentDisposition(fileName));
+  res.setHeader("Content-Length", bytes.byteLength);
+  res.setHeader("Cache-Control", "private, no-store");
+  res.end(bytes);
+}
+
+/**
+ * Writes a report on the worker thread and sends it. No header is set until the
+ * file is ready, so the route can still answer a write error with JSON. Exports
+ * of whole companies use `writeWorkbookToResponse`, which waits for the export slot.
+ */
+export async function sendWorkbook(res: FileResponse, workbook: ExcelJS.Workbook, fileName: string): Promise<void> {
+  sendWorkbookBytes(res, await writeWorkbookBuffer(workbook), fileName);
+}

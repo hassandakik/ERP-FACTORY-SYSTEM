@@ -1,11 +1,12 @@
 // Extracted from ./locationInventoryRoutes.ts
+import { sendWorkbookBytes } from "../../excelHelper";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request } from "express";
 import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { storage } from "../../storage";
-import { buildSafeFilename, contentDisposition } from "../../lib/contentDisposition";
+import { buildSafeFilename } from "../../lib/contentDisposition";
 import { requireAuth, checkPOSLocation } from "../../auth";
 import { calculateHistoricalLocationInventory } from "../helpers/_helpers";
 import { getClientDate } from "../../lib/dateUtils";
@@ -225,12 +226,7 @@ export function registerLocationInventoryListRoutes(app: Express) {
         type: "buffer",
       });
 
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.setHeader(
-        "Content-Disposition",
-        contentDisposition(buildSafeFilename([location.name, "inventory", getClientDate(req)], "xlsx"))
-      );
-      res.send(excelBuffer);
+      sendWorkbookBytes(res, excelBuffer, buildSafeFilename([location.name, "inventory", getClientDate(req)], "xlsx"));
     } catch (error: unknown) {
       sendHttpError(res, error);
     }
