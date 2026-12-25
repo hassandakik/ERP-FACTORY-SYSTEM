@@ -37,10 +37,15 @@ const locationMonthlyVoucherRateLimit = rateLimit({
     }),
 });
 
+const ONLINE_VOUCHERS_PATH = "/api/locations/:locationId/stock-items/:stockItemId/vouchers/:year/:month";
+const OFFLINE_VOUCHERS_PATH =
+  "/api/offline-reports/location-stock-movements/:locationId/stock-items/:stockItemId/vouchers/:year/:month";
+
 export function registerLocationMonthlyVoucherRoutes(app: Express) {
+  // Mounted ahead of the routes, so it also counts requests that sign-in refuses.
+  app.use([ONLINE_VOUCHERS_PATH, OFFLINE_VOUCHERS_PATH], locationMonthlyVoucherRateLimit);
   app.get(
     "/api/offline-reports/location-stock-movements/:locationId/stock-items/:stockItemId/vouchers/:year/:month",
-    locationMonthlyVoucherRateLimit,
     requireAuth,
     requireNonPOS,
     requirePermission("mod_inventory"),
@@ -96,7 +101,6 @@ export function registerLocationMonthlyVoucherRoutes(app: Express) {
   // Location Stock Item Monthly Vouchers - Get detailed transactions for a specific month at a location
   app.get(
     "/api/locations/:locationId/stock-items/:stockItemId/vouchers/:year/:month",
-    locationMonthlyVoucherRateLimit,
     requireAuth,
     async (req, res) => {
       try {
