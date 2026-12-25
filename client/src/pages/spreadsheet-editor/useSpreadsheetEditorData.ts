@@ -8,6 +8,7 @@ import type { SpreadsheetListItem } from "./spreadsheetEditorModel";
 import { isExcelMode, type SpreadsheetData } from "@/lib/excelSync";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { spreadsheetEditorText as t } from "@/i18n/catalog/spreadsheet-editor";
 
 type UpdateFields = { id: number; fields: { name?: string; data?: unknown } };
 
@@ -133,7 +134,7 @@ export function useSpreadsheetEditorData() {
     },
     onError: (e: ClientErrorLike) => {
       if (e?._handledGlobally) return;
-      toast({ title: "Error creating spreadsheet", variant: "destructive" });
+      toast({ title: t("spreadsheet-editor.errorCreating"), variant: "destructive" });
     },
   });
 
@@ -151,7 +152,7 @@ export function useSpreadsheetEditorData() {
       if (e?._handledGlobally) return;
       setSaveStatus("unsaved");
       // The status line is hidden on phones and gone once the sheet is left.
-      toast({ title: "Could not save.", variant: "destructive" });
+      toast({ title: t("spreadsheet-editor.couldNotSave"), variant: "destructive" });
     },
   });
 
@@ -166,7 +167,7 @@ export function useSpreadsheetEditorData() {
     },
     onError: (e: ClientErrorLike) => {
       if (e?._handledGlobally) return;
-      toast({ title: "Error deleting spreadsheet", variant: "destructive" });
+      toast({ title: t("spreadsheet-editor.errorDeleting"), variant: "destructive" });
     },
   });
 

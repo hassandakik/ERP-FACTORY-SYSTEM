@@ -7,6 +7,8 @@ import { formatUsdBase, useCompanyTransferState } from "./useCompanyTransferStat
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { CompanyTransferSectionCardContent } from "./CompanyTransferSectionCardContent";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { companyTransferCatalog } from "@/i18n/catalog/company-transfer";
 
 export function CompanyTransferSection({
   transfersError,
@@ -60,18 +62,16 @@ export function CompanyTransferSection({
   | "refetchTransfers"
   | "transfersError"
 >) {
+  const { t: mt } = useModuleTranslation(companyTransferCatalog);
   return (
     <div className="space-y-6 p-6">
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <Zap className="h-4 w-4 text-warning-soft-foreground" />
-            Automatic Transfer Rules
+            {mt("company-transfer.automaticTransfer")}
           </CardTitle>
-          <p className="text-sm text-muted-foreground">
-            When a rental payment is recorded, all matching rules fire automatically. Add multiple rules per module to
-            route different cash accounts to different destinations.
-          </p>
+          <p className="text-sm text-muted-foreground">{mt("company-transfer.whenRentalPayment")}</p>
         </CardHeader>
         <CompanyTransferSectionCardContent
           accountOptions={accountOptions}
@@ -98,9 +98,9 @@ export function CompanyTransferSection({
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
-          <CardTitle className="text-base">Transfer History</CardTitle>
+          <CardTitle className="text-base">{mt("company-transfer.transferHistory")}</CardTitle>
           <RowsExportMenu
-            title="Company Transfer History"
+            title={mt("company-transfer.companyTransferHistory")}
             sheetName="Transfer History"
             rows={transfers}
             columns={[
@@ -121,7 +121,7 @@ export function CompanyTransferSection({
           ) : transfersError && transfers.length === 0 ? (
             <ErrorState onAction={() => void refetchTransfers()} actionLabel="Try again" className="m-4" />
           ) : transfers.length === 0 ? (
-            <EmptyState title="No transfers yet." className="m-4" />
+            <EmptyState title={mt("company-transfer.noTransfersYet")} className="m-4" />
           ) : (
             <DataTable
               wrapperClassName="rounded-none border-0"
@@ -164,7 +164,7 @@ export function CompanyTransferSection({
                   align: "end",
                   cell: (t) => (
                     <Button
-                      aria-label="Undo"
+                      aria-label={mt("company-transfer.undo")}
                       size="icon"
                       variant="ghost"
                       onClick={() => setUndoTarget(t)}

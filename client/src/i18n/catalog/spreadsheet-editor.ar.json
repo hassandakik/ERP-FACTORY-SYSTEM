@@ -1,0 +1,7 @@
+{
+  "spreadsheet-editor.couldNotReadFile": "تعذّر قراءة الملف",
+  "spreadsheet-editor.couldNotSave": "تعذر الحفظ.",
+  "spreadsheet-editor.errorCreating": "خطأ في إنشاء جدول البيانات",
+  "spreadsheet-editor.errorDeleting": "خطأ في حذف جدول البيانات",
+  "spreadsheet-editor.makeSureValidXlsx": "تأكد من أنه ملف ‎.xlsx صالح."
+}

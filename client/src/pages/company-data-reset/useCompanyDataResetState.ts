@@ -8,6 +8,7 @@ import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import type { Company, LedgerAccount } from "@shared/schema";
 import { API } from "@/lib/api/endpoints";
+import { companyDataResetText as t } from "@/i18n/catalog/company-data-reset";
 
 export function useCompanyDataResetState() {
   const { toast } = useToast();
@@ -40,7 +41,7 @@ export function useCompanyDataResetState() {
       });
     },
     onSuccess: () => {
-      toast({ title: "Reset Complete", description: "Selected data has been cleared successfully" });
+      toast({ title: t("company-data-reset.resetComplete"), description: t("company-data-reset.selectedDataCleared") });
       setSelectedAccountIds([]);
       setClearStockOpeningBalances(false);
       void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
@@ -49,7 +50,7 @@ export function useCompanyDataResetState() {
     },
     onError: (error: ClientErrorLike) => {
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Reset Failed", description: error.message, variant: "destructive" });
+      toast({ title: t("company-data-reset.resetFailed"), description: error.message, variant: "destructive" });
     },
   });
 
@@ -62,8 +63,8 @@ export function useCompanyDataResetState() {
     onSuccess: async (res) => {
       const data = (await res.json()) as { vouchersRestored?: number };
       toast({
-        title: "Undo Complete",
-        description: `Restored ${data.vouchersRestored || 0} vouchers successfully`,
+        title: t("company-data-reset.undoComplete"),
+        description: t("company-data-reset.restoredVouchers", { vouchersRestored: String(data.vouchersRestored || 0) }),
       });
       void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
       void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
@@ -71,7 +72,7 @@ export function useCompanyDataResetState() {
     },
     onError: (error: ClientErrorLike) => {
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Undo Failed", description: error.message, variant: "destructive" });
+      toast({ title: t("company-data-reset.undoFailed"), description: error.message, variant: "destructive" });
     },
   });
 
