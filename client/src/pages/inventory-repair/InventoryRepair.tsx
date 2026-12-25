@@ -31,7 +31,7 @@ import { localizeApiErrorMessage, type ApiErrorBody } from "@shared/i18n/serverM
 function repairOutcome(title: string, description: string, failure?: ApiErrorBody) {
   if (!failure) return { title, description };
   const unrepaired = localizeApiErrorMessage(failure, getInterfaceLanguage());
-  return { title, description: `${description} ${unrepaired}`, variant: "destructive" as const };
+  return { title, description: [description, unrepaired].join(" "), variant: "destructive" as const };
 }
 
 export default function InventoryRepair() {
