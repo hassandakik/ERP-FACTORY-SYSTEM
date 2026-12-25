@@ -53,7 +53,7 @@ export function selectChecks(changedFiles, base) {
   }
   checks.push(
     {
-      name: "ERP version entry",
+      name: "Release note",
       args: ["--test", "tests/ci-release-version.node.test.mjs"],
       env: { RELEASE_BASE_SHA: base },
     },
@@ -126,18 +126,14 @@ async function main() {
     console.warn("preflight: could not fetch origin/main, so comparing with the last known copy.");
   }
   const head = git("rev-parse", "HEAD");
-  const base = git("rev-parse", "origin/main");
+  // Compare with where this branch left main, so other people's changes are not blamed on it.
+  const base = git("merge-base", "origin/main", "HEAD");
   if (head === base) {
     console.log("preflight: no commits to check.");
     return;
   }
-  const behind = Number(git("rev-list", "--count", `${head}..${base}`));
-  if (behind > 0) {
-    stop(
-      `this branch is ${behind} commit(s) behind main. Run "git merge origin/main", keep main's release entries, ` +
-        "use the next free version for yours, then try again."
-    );
-  }
+  const behind = Number(git("rev-list", "--count", `${head}..origin/main`));
+  if (behind > 0) console.log(`preflight: note that this branch is ${behind} commit(s) behind main.`);
 
   const passedFile = path.resolve(projectRoot, git("rev-parse", "--git-path", "preflight-passed"));
   const passKey = `${head} ${base}`;

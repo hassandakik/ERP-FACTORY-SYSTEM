@@ -1,33 +1,40 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
-const manifest = "client/src/lib/releaseHistory.json";
-const history = JSON.parse(readFileSync(new URL(`../${manifest}`, import.meta.url), "utf8"));
+import {
+  HISTORY_FILE,
+  NOTES_DIR,
+  nextVersion,
+  numberNotes,
+  parseNote,
+  readReleaseHistory,
+} from "../scripts/lib/releaseNotes.mjs";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const semver = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
-
-function parts(version) {
-  assert.match(version, semver, "Expected MAJOR.MINOR.PATCH");
-  const numbers = version.split(".").map(Number);
-  assert.ok(numbers.every(Number.isSafeInteger), "Version parts must be safe integers");
-  return numbers;
-}
+const HOW = 'Add one with: npm run release:note -- patch "What changed." See release-notes/README.md.';
 
 function compare(a, b) {
-  const left = parts(a);
-  const right = parts(b);
+  const [left, right] = [a, b].map((version) => version.split(".").map(Number));
   return left[0] - right[0] || left[1] - right[1] || left[2] - right[2];
 }
 
 function validate(entries) {
   assert.ok(Array.isArray(entries) && entries.length > 0, "Release history must not be empty");
   entries.forEach((entry, index) => {
-    parts(entry.version);
+    assert.match(entry.version, semver, "Expected MAJOR.MINOR.PATCH");
     assert.match(entry.date, /^\d{4}-\d{2}-\d{2}$/);
     assert.equal(new Date(entry.date).toISOString().slice(0, 10), entry.date, "Invalid release date");
     assert.ok(Array.isArray(entry.changes) && entry.changes.length > 0, "Release notes are required");
-    assert.ok(entry.changes.every((note) => typeof note === "string" && note.trim()), "Empty release note");
+    assert.ok(
+      entry.changes.every((note) => typeof note === "string" && note.trim()),
+      "Empty release note"
+    );
     assert.equal(new Set(entry.changes).size, entry.changes.length, "Duplicate release note");
     if (index > 0) {
       assert.ok(compare(entries[index - 1].version, entry.version) > 0, "Versions must strictly decrease");
@@ -35,44 +42,124 @@ function validate(entries) {
   });
 }
 
-function validateBump(previous, next) {
-  validate(next);
-  if (!previous) {
-    assert.equal(next.length, 1);
-    assert.equal(next[0].version, "3.0.0", "Initial version must be 3.0.0");
+/**
+ * What a pull request may do: add exactly one note, or fold the merged notes
+ * into the history. `removed` holds the parsed notes the pull request deletes.
+ */
+function validateChange({ before, after, added, edited, removed }) {
+  assert.deepEqual(edited, [], "Do not edit a release note that is already on main");
+  if (removed.length > 0) {
+    assert.deepEqual(added, [], "Fold release notes in a pull request of their own");
+    assert.equal(after.length, before.length + removed.length, "Folding must keep every release note");
+    assert.deepEqual(after.slice(removed.length), before, "Existing release history is immutable");
+    const texts = (items) => items.map(({ changes }) => JSON.stringify(changes)).sort();
+    assert.deepEqual(texts(after.slice(0, removed.length)), texts(removed), "Folding must not change a note");
     return;
   }
-  validate(previous);
-  assert.equal(next.length, previous.length + 1, "Prepend exactly one release entry per PR");
-  assert.deepEqual(next.slice(1), previous, "Existing release history is immutable");
-  const [major, minor, patch] = parts(previous[0].version);
-  const allowed = [`${major}.${minor}.${patch + 1}`, `${major}.${minor + 1}.0`, `${major + 1}.0.0`];
-  assert.ok(allowed.includes(next[0].version), `Bump the current main version: ${allowed.join(", ")}`);
+  assert.deepEqual(after, before, `Do not edit ${HISTORY_FILE}; the build adds the number. ${HOW}`);
+  assert.equal(added.length, 1, `A pull request needs exactly one new file in ${NOTES_DIR}/. ${HOW}`);
 }
 
-test("release history is valid, ordered and contains change notes", () => validate(history));
+test("release history and notes are valid and ordered", () => validate(readReleaseHistory(root)));
 
-test("version guard accepts one bump and rejects stale or rewritten history", () => {
-  const baseline = [{ version: "3.0.0", date: "2026-12-14", changes: ["Initial release"] }];
-  const entry = { version: "3.0.1", date: "2026-12-14", changes: ["Fix a bug"] };
-  validateBump(null, baseline);
-  validateBump(baseline, [entry, ...baseline]);
-  validateBump(baseline, [{ ...entry, version: "3.1.0" }, ...baseline]);
-  validateBump(baseline, [{ ...entry, version: "4.0.0" }, ...baseline]);
-  assert.throws(() => validateBump(baseline, baseline));
-  assert.throws(() => validateBump(baseline, [{ ...entry, version: "3.0.9" }, ...baseline]));
-  assert.throws(() => validateBump(baseline, [entry, { ...baseline[0], changes: ["Rewritten"] }]));
-  assert.throws(() => validateBump(baseline, [{ ...entry, changes: [] }, ...baseline]));
+test("notes get the next number in order", () => {
+  const history = [{ version: "3.4.5", date: "2026-12-01", changes: ["Old"] }];
+  const note = (bump, text) => ({ bump, created: "2026-12-02T00:00:00.000Z", changes: [text] });
+  const releases = numberNotes(history, [note("patch", "A"), note("minor", "B"), note("patch", "C")]);
+  assert.deepEqual(
+    releases.map(({ version }) => version),
+    ["3.5.1", "3.5.0", "3.4.6", "3.4.5"]
+  );
+  assert.equal(nextVersion("3.5.1", "major"), "4.0.0");
+  validate(releases);
+});
+
+test("a broken note says what is wrong", () => {
+  const good = { bump: "patch", created: "2026-12-02T00:00:00.000Z", changes: ["A"] };
+  const parse = (change) => () => parseNote("release-notes/x.json", JSON.stringify({ ...good, ...change }));
+  assert.doesNotThrow(parse({}));
+  assert.throws(parse({ bump: "fix" }), /x\.json: "bump"/);
+  assert.throws(parse({ created: "yesterday" }), /"created"/);
+  assert.throws(parse({ changes: [] }), /at least one/);
+  assert.throws(parse({ changes: [" "] }), /empty/);
+  assert.throws(parse({ changes: ["A", "A"] }), /repeats/);
+  assert.throws(() => parseNote("release-notes/x.json", "{"), /not valid JSON/);
+});
+
+test("merge order decides the number, and builds without Git still work", () => {
+  const directory = mkdtempSync(path.join(os.tmpdir(), "release-notes-"));
+  try {
+    const git = (...args) =>
+      execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", ...args], {
+        cwd: directory,
+        stdio: "pipe",
+      });
+    const put = (file, value) => {
+      mkdirSync(path.dirname(path.join(directory, file)), { recursive: true });
+      writeFileSync(path.join(directory, file), JSON.stringify(value));
+    };
+    const merge = (name, bump, created) => {
+      git("checkout", "-q", "-b", name, "start");
+      put(`${NOTES_DIR}/${name}.json`, { bump, created, changes: [name] });
+      git("add", ".");
+      git("commit", "-qm", name);
+      git("checkout", "-q", "main");
+    };
+    const releases = () => readReleaseHistory(directory).map(({ version, changes }) => `${version} ${changes[0]}`);
+
+    git("init", "-q", "-b", "main");
+    put(HISTORY_FILE, [{ version: "1.0.0", date: "2026-12-01", changes: ["First"] }]);
+    git("add", ".");
+    git("commit", "-qm", "start");
+    git("tag", "start");
+    // Two branches from the same main. The one written first is merged last.
+    merge("early", "patch", "2026-12-02T00:00:00.000Z");
+    merge("late", "minor", "2026-12-03T00:00:00.000Z");
+    git("merge", "-q", "--no-ff", "--no-edit", "late");
+    assert.deepEqual(releases(), ["1.1.0 late", "1.0.0 First"]);
+    git("merge", "-q", "--no-ff", "--no-edit", "early");
+    assert.deepEqual(releases(), ["1.1.1 early", "1.1.0 late", "1.0.0 First"]);
+
+    rmSync(path.join(directory, ".git"), { recursive: true, force: true });
+    assert.deepEqual(releases(), ["1.1.0 late", "1.0.1 early", "1.0.0 First"]);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("the guard accepts one note or a clean fold, and nothing else", () => {
+  const before = [{ version: "3.0.0", date: "2026-12-14", changes: ["Initial release"] }];
+  const numbered = { version: "3.0.1", date: "2026-12-14", changes: ["Fix a bug"] };
+  const one = { before, after: before, added: ["release-notes/a.json"], edited: [], removed: [] };
+  validateChange(one);
+  assert.throws(() => validateChange({ ...one, added: [] }), /exactly one new file/);
+  assert.throws(() => validateChange({ ...one, added: ["a", "b"] }), /exactly one new file/);
+  assert.throws(() => validateChange({ ...one, after: [numbered, ...before] }), /Do not edit/);
+  assert.throws(() => validateChange({ ...one, edited: ["release-notes/b.json"] }), /already on main/);
+
+  const fold = { ...one, after: [numbered, ...before], added: [], removed: [{ changes: ["Fix a bug"] }] };
+  validateChange(fold);
+  assert.throws(() => validateChange({ ...fold, after: before }), /keep every/);
+  assert.throws(() => validateChange({ ...fold, removed: [{ changes: ["Other"] }] }), /must not change/);
+  assert.throws(() => validateChange({ ...fold, added: ["a"] }), /of their own/);
 });
 
 const base = process.env.RELEASE_BASE_SHA || process.env.BASE;
 if (base) {
-  test("PR increments the version exactly once from its main base", () => {
+  test("this pull request adds exactly one release note", () => {
     assert.match(base, /^[0-9a-f]{40}$/, "Expected the exact main commit SHA");
-    const git = (args) => execFileSync("git", args, { encoding: "utf8" }).trim();
-    git(["rev-parse", "--verify", `${base}^{commit}`]);
-    const exists = git(["ls-tree", base, "--", manifest]);
-    const previous = exists ? JSON.parse(git(["show", `${base}:${manifest}`])) : null;
-    validateBump(previous, history);
+    const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" });
+    const changed = git("diff", "--name-status", "--no-renames", base, "--", `${NOTES_DIR}/*.json`)
+      .split("\n")
+      .filter(Boolean)
+      .map((line) => line.split("\t"));
+    const files = (status) => changed.filter(([found]) => found === status).map(([, file]) => file);
+    validateChange({
+      before: JSON.parse(git("show", `${base}:${HISTORY_FILE}`)),
+      after: JSON.parse(readFileSync(path.join(root, HISTORY_FILE), "utf8")),
+      added: files("A"),
+      edited: files("M"),
+      removed: files("D").map((file) => parseNote(file, git("show", `${base}:${file}`))),
+    });
   });
 }

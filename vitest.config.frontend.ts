@@ -3,12 +3,12 @@ import react from "@vitejs/plugin-react";
 import { readFileSync } from "fs";
 import path from "path";
 import { clientLogicTests } from "./scripts/lib/clientLogicTests.mjs";
-import releaseHistory from "./client/src/lib/releaseHistory.json";
+import { readReleaseHistory } from "./scripts/lib/releaseNotes.mjs";
 
 const { frontend } = JSON.parse(readFileSync(path.resolve(__dirname, "config/coverage-thresholds.json"), "utf8"));
 
 export default defineConfig({
-  define: { __DAKZO_RELEASE_VERSION__: JSON.stringify(releaseHistory[0].version) },
+  define: { __DAKZO_RELEASE_VERSION__: JSON.stringify(readReleaseHistory(import.meta.dirname)[0].version) },
   plugins: [react()],
   test: {
     globals: true,

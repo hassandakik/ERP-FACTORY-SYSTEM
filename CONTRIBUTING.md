@@ -12,7 +12,7 @@ This applies to everyone: people, Claude, Codex, ChatGPT, Copilot. A pull reques
 
 | Rule | Check that fails if you skip it |
 | --- | --- |
-| Add **one** new entry at the top of `client/src/lib/releaseHistory.json`, one version above `main`. Never edit older entries. | Enforce ERP version and immutable release history |
+| Add **one** release note: `npm run release:note -- patch "What changed."` (`minor` for a new feature). Do not pick a version number or edit `releaseHistory.json`; the build does that. | Enforce ERP version and immutable release history |
 | Use the shared helper instead of writing a new one ([list](docs/engineering/shared-helpers.md)). | Shared helper rules |
 | Update the tests when you change what a screen or route does. Run the tests for the area you touched. | Frontend Tests, Backend / Database Tests |
 | No `any`, no `@ts-ignore`, no lint warnings. Tests are type-checked too. | Type-check, Lint / Format, Repository Audits |
