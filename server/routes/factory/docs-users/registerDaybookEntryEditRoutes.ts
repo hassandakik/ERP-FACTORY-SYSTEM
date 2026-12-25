@@ -3,7 +3,7 @@ import type { Express, Request, Response } from "express";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import { db } from "../../../db";
+import { db, type DbTransaction } from "../../../db";
 import { voucherMutationBlockReason } from "../../../lib/migratedVoucherGuard";
 import { requireAuth } from "../../../auth";
 import { z } from "zod";
@@ -100,6 +100,16 @@ function editValues({
   if (txDate !== undefined) updates.txDate = txDate;
   return updates;
 }
+type SavedEntry = typeof factoryDaybookEntries.$inferSelect;
+type DraftEntry = Omit<typeof factoryDaybookEntries.$inferInsert, "id">;
+
+/** The entry being edited; a voucher without one gets its entry here, in the edit's own transaction. */
+async function savedEntryTx(tx: DbTransaction, target: SavedEntry | DraftEntry): Promise<SavedEntry> {
+  if ("id" in target) return target;
+  const [inserted] = await tx.insert(factoryDaybookEntries).values(target).returning();
+  return inserted;
+}
+
 export function registerDaybookEntryEditRoutes(app: Express) {
   // ─────── DAYBOOK ENTRY EDIT ───────
 
@@ -113,8 +123,7 @@ export function registerDaybookEntryEditRoutes(app: Express) {
         if (!access) return;
         const { rawEntryId, session, companyId, userId, reason, currentRole } = access;
         const { description, txDate } = req.body;
-        let existing: typeof factoryDaybookEntries.$inferSelect;
-        let realEntryId: number;
+        let target: SavedEntry | DraftEntry;
 
         if (rawEntryId < 0) {
           // ── Synthetic row: backed by a voucher not yet in factory_daybook_entries ──
@@ -140,29 +149,24 @@ export function registerDaybookEntryEditRoutes(app: Express) {
           const convertAmount = () => (currency === "USD" ? amtCurrency : amtCurrency.times(fxRate));
           const amtUsd = convertAmount();
 
-          // Insert a real daybook entry from this voucher so it can be edited going forward
+          // The real daybook entry this voucher gets, saved together with the edit below
           const resolveDescription = () =>
             description !== undefined
               ? description
               : sourceVoucher.description || `${sourceVoucher.voucherType} voucher #${sourceVoucher.voucherNumber}`;
-          const [inserted] = await db
-            .insert(factoryDaybookEntries)
-            .values({
-              companyId,
-              txDate: sourceVoucher.voucherDate,
-              txType: txTypeVal,
-              referenceId: realVoucherId,
-              referenceTable: "vouchers",
-              description: resolveDescription(),
-              currencyCode: currency,
-              amountCurrency: amtCurrency.toFixed(2),
-              fxRateToUsd: fxRate.toFixed(),
-              amountUsd: amtUsd.toFixed(2),
-              createdBy: userId,
-            })
-            .returning();
-          existing = inserted;
-          realEntryId = inserted.id;
+          target = {
+            companyId,
+            txDate: sourceVoucher.voucherDate,
+            txType: txTypeVal,
+            referenceId: realVoucherId,
+            referenceTable: "vouchers",
+            description: resolveDescription(),
+            currencyCode: currency,
+            amountCurrency: amtCurrency.toFixed(2),
+            fxRateToUsd: fxRate.toFixed(),
+            amountUsd: amtUsd.toFixed(2),
+            createdBy: userId,
+          };
         } else {
           // ── Real daybook entry ────────────────────────────────────────────────
           const [found] = await db
@@ -183,13 +187,11 @@ export function registerDaybookEntryEditRoutes(app: Express) {
           };
           const checkEntryResult = await checkEntry();
           if (checkEntryResult) return checkEntryResult.value;
-          existing = found;
-          realEntryId = rawEntryId;
+          target = found;
         }
 
-        const refused = editRefusal(existing, currentRole, session, res);
+        const refused = editRefusal(target, currentRole, session, res);
         if (refused) return refused;
-        const beforeJson = JSON.stringify(existing);
         const updates = editValues(req.body);
 
         // Phase 22 (C): the daybook edit, its edit record and the source voucher's
@@ -198,6 +200,8 @@ export function registerDaybookEntryEditRoutes(app: Express) {
         // audited before/after otherwise). A description-only sync stays a plain
         // header change (the correction policy allows it).
         const updated = await db.transaction(async (tx) => {
+          const existing = await savedEntryTx(tx, target);
+          const realEntryId = existing.id;
           const [row] = await tx
             .update(factoryDaybookEntries)
             .set(updates)
@@ -206,7 +210,7 @@ export function registerDaybookEntryEditRoutes(app: Express) {
           await tx.insert(factoryDaybookEntryEdits).values({
             daybookEntryId: realEntryId,
             editedBy: userId,
-            beforeJson,
+            beforeJson: JSON.stringify(existing),
             afterJson: JSON.stringify(row),
             reason: reason.trim(),
           });

@@ -4,7 +4,7 @@
  * Extracted verbatim from the former single-file payrollCoreRoutes.ts.
  */
 import { findLedgerAccountByRoleName } from "../../../services/accounting/ledgerRoleIdentity";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { isUniqueViolation } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { eq, and, sql, inArray } from "drizzle-orm";
 import multer from "multer";
@@ -95,7 +95,7 @@ export async function findOrCreateLedger(
       throw err;
 
       function isDuplicateLedger() {
-        return (err as { code?: string }).code === "23505" || getErrorMessage(err)?.includes("unique");
+        return isUniqueViolation(err);
       }
     }
   }

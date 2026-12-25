@@ -2563,8 +2563,8 @@
       "shape": "[{active:scalar,categoryId:scalar,code:scalar,gradeId:scalar,id:scalar,name:scalar,stockGroupId:scalar,uom:scalar}]"
     },
     "/api/stock-items/merge-logs": {
-      "status": 400,
-      "shape": "{message:scalar}"
+      "status": 200,
+      "shape": "[]"
     },
     "/api/stock-items/merge-logs/historical": {
       "status": 200,

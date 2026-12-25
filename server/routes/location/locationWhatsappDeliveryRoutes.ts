@@ -1,7 +1,7 @@
 import { getErrorDetails } from "@shared/errorUtils";
 import type { Express, NextFunction, Request, Response } from "express";
 import { requireAuth, requireNonPOS } from "../../auth";
-import { sendHttpError } from "../../lib/httpHandlers";
+import { sendHttpError, isUniqueViolation } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireExportAccess, requireSensitiveAccess } from "../../lib/permissionMiddleware";
 import {
@@ -190,7 +190,7 @@ export function registerLocationWhatsappDeliveryRoutes(app: Express) {
 
         res.json({ message: "Stock report retry sent successfully", ...result });
       } catch (error: unknown) {
-        if ((error as { code: "23505" })?.code === "23505") {
+        if (isUniqueViolation(error)) {
           return res
             .status(409)
             .json({ message: "A retry for this delivery is already in progress or has already succeeded" });
