@@ -198,12 +198,19 @@ describe("Currency", () => {
   });
 });
 
+/** The sheet ignores the pointer until its second render, after it has blocked the page behind it. */
+async function openedSheet() {
+  const sheet = await screen.findByRole("dialog");
+  await waitFor(() => expect(sheet.style.pointerEvents).toBe("auto"));
+  return within(sheet);
+}
+
 describe("Phone entry sheet", () => {
   it("adds a line, finds the account, and stores the amount and note on Done", async () => {
     const onCommit = vi.fn();
     const { page, lines } = renderLines({ lines: [rent], onCommit });
     await page.user.click(screen.getByTestId("mobile-add-entry-card"));
-    const sheet = within(await screen.findByRole("dialog"));
+    const sheet = await openedSheet();
     await page.user.type(sheet.getByTestId("input-mobile-account-search"), "zzz");
     expect(sheet.getByText("No accounts match your search")).toBeInTheDocument();
     await page.user.clear(sheet.getByTestId("input-mobile-account-search"));
@@ -223,7 +230,7 @@ describe("Phone entry sheet", () => {
   it("opens with the line's own values, and clearing the amount leaves it blank", async () => {
     const { page, lines } = renderLines({ lines: [rent] });
     await page.user.click(screen.getByTestId("mobile-entry-card-0"));
-    const field = await screen.findByTestId("input-mobile-entry-amount");
+    const field = (await openedSheet()).getByTestId("input-mobile-entry-amount");
     await waitFor(() => expect(field).toHaveValue("40.00"));
     await page.user.clear(field);
     await page.user.click(screen.getByTestId("button-mobile-entry-done"));
@@ -233,7 +240,7 @@ describe("Phone entry sheet", () => {
   it("changes nothing when the sheet is closed without Done", async () => {
     const { page, lines } = renderLines({ lines: [rent] });
     await page.user.click(screen.getByTestId("mobile-entry-card-0"));
-    await page.user.type(await screen.findByTestId("input-mobile-entry-amount"), "9");
+    await page.user.type((await openedSheet()).getByTestId("input-mobile-entry-amount"), "9");
     await page.user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(lines()[0].amount).toBe("40.00");
