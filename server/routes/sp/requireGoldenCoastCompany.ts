@@ -16,6 +16,6 @@ export async function requireGoldenCoastCompany(
   const companyId = await requireSpCompany(req, res);
   if (!companyId) return null;
   if (await isGoldenCoastCompany(conn, companyId)) return companyId;
-  res.status(409).json({ code, message: "Golden Coast account setup is not configured." });
+  res.status(409).json({ code, message: "Golden Coast account setup is not configured for this company" });
   return null;
 }

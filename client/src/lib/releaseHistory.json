@@ -3,7 +3,7 @@
     "version": "3.45.11",
     "date": "2026-12-24",
     "changes": [
-      "Maintenance: Golden Coast pages now get their refusal messages from one shared table. Nothing changes for you except a missing full stop on one message."
+      "Maintenance: Golden Coast pages now get their refusal messages from one shared table. The message that Golden Coast is not set up for a company now also shows in Arabic and French."
     ]
   },
   {
