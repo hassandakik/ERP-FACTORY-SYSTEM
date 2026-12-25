@@ -24,6 +24,7 @@ import { registerPoSupplierReconciliationApplyRoutes } from "./registerPoSupplie
 import { validateRequest } from "../../lib/validateRequest";
 import { poSupplierReconciliationInput } from "./poSupplierReconciliationSchemas";
 import { loadPoReconciliationRollbackScope } from "./loadPoReconciliationRollbackScope";
+import type { PoolClient } from "pg";
 
 /**
  * PO supplier-payable reconciliation and its rollback. Registered directly by
@@ -35,6 +36,33 @@ import { loadPoReconciliationRollbackScope } from "./loadPoReconciliationRollbac
 export function registerPoSupplierReconciliationRoutes(app: Express) {
   registerPoSupplierReconciliationApplyRoutes(app);
   registerPoSupplierReconciliationRollbackRoutes(app);
+}
+
+/** Lines an earlier reconciliation may have rerouted in place; their original account is unknown, so they are only reported. */
+async function findReroutedCandidates(client: PoolClient, companyIds: number[], generatedVoucherIds: number[]) {
+  // A prior reconciliation version could also reroute a legacy
+  // "intercompany credit" entry in place. We cannot restore the
+  // original ledger_account_id with certainty, so report these
+  // separately instead of guessing.
+  return await client.query<{
+    id: number;
+    voucher_id: number;
+    supplier_id: number | null;
+    credit_amount: string;
+    narration: string | null;
+  }>(
+    `SELECT ve.id, ve.voucher_id, ve.supplier_id, ve.credit_amount, ve.narration
+                     FROM voucher_entries ve
+                     JOIN vouchers v ON v.id = ve.voucher_id
+                    WHERE v.company_id = ANY($1::int[])
+                      AND v.deleted_at IS NULL
+                      AND ve.supplier_id IS NOT NULL
+                      AND ve.credit_amount::numeric > 0
+                      AND ve.narration ILIKE '%intercompany credit%'
+                      AND NOT (ve.voucher_id = ANY($2::int[]))
+                    ORDER BY ve.id`,
+    [companyIds, generatedVoucherIds.length ? generatedVoucherIds : [-1]]
+  );
 }
 
 function registerPoSupplierReconciliationRollbackRoutes(app: Express) {
@@ -92,29 +120,7 @@ function registerPoSupplierReconciliationRollbackRoutes(app: Express) {
                   )
                 : { rows: [{ count: "0" }] };
 
-              // A prior reconciliation version could also reroute a legacy
-              // "intercompany credit" entry in place. We cannot restore the
-              // original ledger_account_id with certainty, so report these
-              // separately instead of guessing.
-              const reroutedCandidates = await client.query<{
-                id: number;
-                voucher_id: number;
-                supplier_id: number | null;
-                credit_amount: string;
-                narration: string | null;
-              }>(
-                `SELECT ve.id, ve.voucher_id, ve.supplier_id, ve.credit_amount, ve.narration
-                     FROM voucher_entries ve
-                     JOIN vouchers v ON v.id = ve.voucher_id
-                    WHERE v.company_id = ANY($1::int[])
-                      AND v.deleted_at IS NULL
-                      AND ve.supplier_id IS NOT NULL
-                      AND ve.credit_amount::numeric > 0
-                      AND ve.narration ILIKE '%intercompany credit%'
-                      AND NOT (ve.voucher_id = ANY($2::int[]))
-                    ORDER BY ve.id`,
-                [companyIds, generatedVoucherIds.length ? generatedVoucherIds : [-1]]
-              );
+              const reroutedCandidates = await findReroutedCandidates(client, companyIds, generatedVoucherIds);
 
               let resetPoLinks = 0;
               let removedInsertedEntries = 0;

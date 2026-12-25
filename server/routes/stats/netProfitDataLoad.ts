@@ -40,6 +40,51 @@ export interface NetProfitData {
   profitAndLossBalances: Map<number, { debit: number; credit: number }>;
 }
 
+/** The full balance per account, and the balance for profit and loss without year-end closing and future entries. */
+function balancesByAccount(groupedLedgerRows: {
+  rows:
+    | {
+        ledger_account_id: string;
+        total_debit: string;
+        total_credit: string;
+        close_debit: string;
+        close_credit: string;
+        future_pnl_debit: string;
+        future_pnl_credit: string;
+      }[]
+    | {
+        ledger_account_id: string;
+        total_debit: string;
+        total_credit: string;
+        close_debit: string;
+        close_credit: string;
+        future_pnl_debit: string;
+        future_pnl_credit: string;
+      }[];
+}) {
+  // Build accountBalances from grouped SQL result.
+  // Account-company scoped: migrated accounts carry their full balance to the
+  // destination company regardless of which company their vouchers belong to.
+  const accountBalances = new Map<number, { debit: number; credit: number }>();
+  const profitAndLossBalances = new Map<number, { debit: number; credit: number }>();
+  for (const row of groupedLedgerRows.rows) {
+    if (row.ledger_account_id) {
+      accountBalances.set(Number(row.ledger_account_id), {
+        debit: toMoney(row.total_debit).toNumber(),
+        credit: toMoney(row.total_credit).toNumber(),
+      });
+      profitAndLossBalances.set(Number(row.ledger_account_id), {
+        debit: toMoney(row.total_debit).minus(toMoney(row.close_debit)).minus(toMoney(row.future_pnl_debit)).toNumber(),
+        credit: toMoney(row.total_credit)
+          .minus(toMoney(row.close_credit))
+          .minus(toMoney(row.future_pnl_credit))
+          .toNumber(),
+      });
+    }
+  }
+  return { accountBalances, profitAndLossBalances };
+}
+
 /**
  * Load everything /api/stats/net-profit computes from: the company row, its
  * ledger accounts, and the grouped ledger-account balances.
@@ -225,30 +270,13 @@ export async function loadNetProfitData(
   const roleNames = await readLedgerClassificationNames(db, companyId);
   const companyBaseCurrency = companyRecord?.baseCurrency || "USD";
 
-  // Build accountBalances from grouped SQL result.
-  // Account-company scoped: migrated accounts carry their full balance to the
-  // destination company regardless of which company their vouchers belong to.
-  const accountBalances = new Map<number, { debit: number; credit: number }>();
-  const profitAndLossBalances = new Map<number, { debit: number; credit: number }>();
-  for (const row of groupedLedgerRows.rows) {
-    if (row.ledger_account_id) {
-      accountBalances.set(Number(row.ledger_account_id), {
-        debit: toMoney(row.total_debit).toNumber(),
-        credit: toMoney(row.total_credit).toNumber(),
-      });
-      profitAndLossBalances.set(Number(row.ledger_account_id), {
-        debit: toMoney(row.total_debit).minus(toMoney(row.close_debit)).minus(toMoney(row.future_pnl_debit)).toNumber(),
-        credit: toMoney(row.total_credit)
-          .minus(toMoney(row.close_credit))
-          .minus(toMoney(row.future_pnl_credit))
-          .toNumber(),
-      });
-    }
-  }
+  const { accountBalances, profitAndLossBalances } = balancesByAccount(groupedLedgerRows);
 
   return {
     companyRecord,
-    companyAccounts: companyAccounts.map((account) => roleNames.has(account.id) ? { ...account, classificationName: roleNames.get(account.id) } : account),
+    companyAccounts: companyAccounts.map((account) =>
+      roleNames.has(account.id) ? { ...account, classificationName: roleNames.get(account.id) } : account
+    ),
     companyBaseCurrency,
     accountBalances,
     profitAndLossBalances,

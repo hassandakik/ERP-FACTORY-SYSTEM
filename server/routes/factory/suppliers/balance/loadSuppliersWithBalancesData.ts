@@ -19,7 +19,11 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { isSupplierPaidFreight } from "./_helpers";
 import { supplierUsdEquivalent } from "./supplierUsdEquivalent";
 import { loadSupplierSettlementBalances, type SupplierSettlementBalance } from "./settlementPools";
-import { emptyFactorySupplierLedgerView, loadFactorySupplierLedgerViews } from "./factorySupplierLedger";
+import {
+  emptyFactorySupplierLedgerView,
+  loadFactorySupplierLedgerViews,
+  type FactorySupplierLedgerView,
+} from "./factorySupplierLedger";
 import {
   entryNativeAmounts,
   entryStoredUsdAmounts,
@@ -51,6 +55,27 @@ export const receivedValue = (c: ContainerAmounts & Record<string, unknown>) =>
   toMoney(c.actualReceivedKg || c.totalKg)
     .times(toMoney(c.ratePerKg))
     .plus(isSupplierPaidFreight(c) ? toMoney(c.freight) : ZERO);
+
+/** What the suppliers are still owed per currency, with the rate of the booked USD amounts; USD comes last. */
+function outstandingByCurrency(supplierIds: number[], ledgerViews: Map<number, FactorySupplierLedgerView>) {
+  const native: MoneyBucket = {};
+  const usd: MoneyBucket = {};
+  for (const id of supplierIds) {
+    for (const bucket of ledgerViews.get(id)?.nativeBalances ?? []) {
+      if (!toMoney(bucket.balance).gt(0)) continue;
+      addTo(native, bucket.currencyCode, toMoney(bucket.balance));
+      addTo(usd, bucket.currencyCode, toMoney(bucket.usdBalance));
+    }
+  }
+  return Object.entries(native)
+    .filter(([, balance]) => balance.gt(0.001))
+    .map(([currencyCode, balance]) => ({
+      currencyCode,
+      balance: balance.toNumber(),
+      fxRateToUsd: currencyCode === "USD" ? 1 : (usd[currencyCode] ?? ZERO).dividedBy(balance).toNumber(),
+    }))
+    .sort((a, _b) => (a.currencyCode === "USD" ? 1 : -1));
+}
 
 export async function loadSuppliersWithBalancesData(req: Request, res: Response) {
   const companyId = resolveActiveCompanyId(req);
@@ -211,23 +236,7 @@ export async function loadSuppliersWithBalancesData(req: Request, res: Response)
   };
 
   const ledgerExposure = (supplierIds: number[]) => {
-    const native: MoneyBucket = {};
-    const usd: MoneyBucket = {};
-    for (const id of supplierIds) {
-      for (const bucket of ledgerViews.get(id)?.nativeBalances ?? []) {
-        if (!toMoney(bucket.balance).gt(0)) continue;
-        addTo(native, bucket.currencyCode, toMoney(bucket.balance));
-        addTo(usd, bucket.currencyCode, toMoney(bucket.usdBalance));
-      }
-    }
-    return Object.entries(native)
-      .filter(([, balance]) => balance.gt(0.001))
-      .map(([currencyCode, balance]) => ({
-        currencyCode,
-        balance: balance.toNumber(),
-        fxRateToUsd: currencyCode === "USD" ? 1 : (usd[currencyCode] ?? ZERO).dividedBy(balance).toNumber(),
-      }))
-      .sort((a, _b) => (a.currencyCode === "USD" ? 1 : -1));
+    return outstandingByCurrency(supplierIds, ledgerViews);
   };
   return {
     done: false as const,

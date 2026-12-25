@@ -16,10 +16,10 @@ import * as schemas from "./shippingContainerRouteSchemas";
 import { apiError } from "@shared/i18n/serverMessages";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
-export function registerScheduledContainerRoutes(app: Express) {
-  // Company-scoped scheduled container CRUD
-  const SCHEDULED_KEY = "/api/factory/scheduled-containers";
+// Company-scoped scheduled container CRUD
+const SCHEDULED_KEY = "/api/factory/scheduled-containers";
 
+function registerScheduledContainerListRoute(app: Express) {
   app.get(SCHEDULED_KEY, requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
@@ -34,6 +34,10 @@ export function registerScheduledContainerRoutes(app: Express) {
       sendHttpError(res, e);
     }
   });
+}
+
+export function registerScheduledContainerRoutes(app: Express) {
+  registerScheduledContainerListRoute(app);
 
   app.post(
     SCHEDULED_KEY,

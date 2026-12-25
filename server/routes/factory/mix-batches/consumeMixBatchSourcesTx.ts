@@ -16,6 +16,36 @@ import type { insertMixBatchTx } from "./insertMixBatchTx";
 import { storedRate } from "./insertMixBatchTx";
 import { plannerMixNameMatchesWeight } from "../../../services/factory/proveUnconsumedPlannerMix";
 
+type MixSourceRecord = Parameters<typeof consumeMixBatchSourcesTx>[0]["sourceRecords"][number];
+
+/** Where the kilos of one mix source came from. */
+function mixSourceType(sr: MixSourceRecord) {
+  if (sr.supplierAdvance) return "SUPPLIER_ADVANCE";
+  if (sr.adjustmentBacked) return "SUPPLIER_ADJUSTMENT_BACKED";
+  if (sr.sourceBatchId) return "BATCH";
+  if (sr.supplierId) return sr.containerId ? "SUPPLIER_FIFO" : "SUPPLIER";
+  return "CONTAINER_DIRECT";
+}
+
+function mixSourceValues(mixBatchId: number, sr: MixSourceRecord) {
+  return {
+    mixBatchId,
+    containerId: sr.containerId || null,
+    supplierId: sr.supplierId || null,
+    sourceBatchId: sr.sourceBatchId || null,
+    sourceType: mixSourceType(sr),
+    sourceId: sr.supplierId || sr.containerId || sr.sourceBatchId || null,
+    weightKg: sr.weightKg,
+    quantityKg: sr.weightKg,
+    costPerKg: sr.costPerKg,
+    totalCost: sr.totalCost,
+    notes: sr.adjustmentBacked
+      ? "Receipt-row overdraw covered by an existing supplier ADD adjustment; see supplier adjustment ledger."
+      : null,
+    inventorySupplierId: sr.sourceBatchId != null ? null : (sr.supplierId ?? null),
+  };
+}
+
 export async function consumeMixBatchSourcesTx(
   {
     sources,
@@ -151,35 +181,7 @@ export async function consumeMixBatchSourcesTx(
     });
   const [mixBatch] = await resolveInsertFactoryMixBatches().returning();
   for (const sr of sourceRecords) {
-    const resolveInventorySupplierId = () => (sr.sourceBatchId != null ? null : (sr.supplierId ?? null));
-    const getSourceId = () => sr.supplierId || sr.containerId || sr.sourceBatchId || null;
-    const isAdjustmentBacked = () =>
-      sr.adjustmentBacked
-        ? "SUPPLIER_ADJUSTMENT_BACKED"
-        : sr.sourceBatchId
-          ? "BATCH"
-          : sr.supplierId
-            ? sr.containerId
-              ? "SUPPLIER_FIFO"
-              : "SUPPLIER"
-            : "CONTAINER_DIRECT";
-    const buildValuesInput = () => ({
-      mixBatchId: mixBatch.id,
-      containerId: sr.containerId || null,
-      supplierId: sr.supplierId || null,
-      sourceBatchId: sr.sourceBatchId || null,
-      sourceType: sr.supplierAdvance ? "SUPPLIER_ADVANCE" : isAdjustmentBacked(),
-      sourceId: getSourceId(),
-      weightKg: sr.weightKg,
-      quantityKg: sr.weightKg,
-      costPerKg: sr.costPerKg,
-      totalCost: sr.totalCost,
-      notes: sr.adjustmentBacked
-        ? "Receipt-row overdraw covered by an existing supplier ADD adjustment; see supplier adjustment ledger."
-        : null,
-      inventorySupplierId: resolveInventorySupplierId(),
-    });
-    await tx.insert(factoryMixBatchSources).values(buildValuesInput());
+    await tx.insert(factoryMixBatchSources).values(mixSourceValues(mixBatch.id, sr));
   }
 
   // Perpetual inventory: the mix took raw material at the supplier's rate,

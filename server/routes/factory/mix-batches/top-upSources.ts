@@ -24,6 +24,34 @@ import { requireMixLifecycleAvailable } from "../../../services/factory/mixLifec
 import type { TopUpInput, TopUpSourceRecord } from "./top-upSteps";
 
 /** Supplier sources: locked rate, FIFO draw-down across the supplier's raw-stock rows. */
+/** Oldest containers first, never more than each one still holds; the shortfall is what they could not cover. */
+async function takeFromContainersTx(
+  tx: DbTransaction,
+  supplierRawStocks: Awaited<ReturnType<typeof getStableSupplierCost>>["rows"],
+  weight: Decimal
+) {
+  const taken: Array<{
+    containerId: number;
+    kg: Decimal;
+    adjustmentBacked?: boolean;
+    supplierAdvance?: boolean;
+  }> = [];
+  let shortfall = weight;
+  for (const rs of supplierRawStocks) {
+    if (shortfall.lessThanOrEqualTo(0.001)) break;
+    const avail = MoneyDecimal.max(0, toMoney(rs.receivedKg).minus(toMoney(rs.usedKg)));
+    if (avail.lessThanOrEqualTo(0)) continue;
+    const take = MoneyDecimal.min(shortfall, avail);
+    await tx
+      .update(factoryRawStock)
+      .set({ usedKg: sql`${factoryRawStock.usedKg} + ${take.toFixed()}` })
+      .where(eq(factoryRawStock.id, rs.id));
+    taken.push({ containerId: rs.containerId, kg: take });
+    shortfall = shortfall.minus(take);
+  }
+  return { taken, shortfall };
+}
+
 export async function topUpSupplierSourcesTx(
   tx: DbTransaction,
   req: Request,
@@ -87,27 +115,9 @@ export async function topUpSupplierSourcesTx(
       // FIFO deduction identifies the exact original inventory
       // containers. Unallocated weight must fail the whole transaction:
       // never push excess onto the last container.
-      let toDeduct = weight;
       const allocateSources = async () => {
-        const taken: Array<{
-          containerId: number;
-          kg: Decimal;
-          adjustmentBacked?: boolean;
-          supplierAdvance?: boolean;
-        }> = [];
-        for (const rs of supplierRawStocks) {
-          if (toDeduct.lessThanOrEqualTo(0.001)) break;
-          const avail = MoneyDecimal.max(0, toMoney(rs.receivedKg).minus(toMoney(rs.usedKg)));
-          if (avail.lessThanOrEqualTo(0)) continue;
-          const take = MoneyDecimal.min(toDeduct, avail);
-          await tx
-            .update(factoryRawStock)
-            .set({ usedKg: sql`${factoryRawStock.usedKg} + ${take.toFixed()}` })
-            .where(eq(factoryRawStock.id, rs.id));
-          taken.push({ containerId: rs.containerId, kg: take });
-          toDeduct = toDeduct.minus(take);
-        }
-        if (toDeduct.gt(0)) {
+        const { taken, shortfall } = await takeFromContainersTx(tx, supplierRawStocks, weight);
+        if (shortfall.gt(0)) {
           const addAllowance = await availableSupplierAddAllowance(
             tx,
             companyId,
@@ -115,7 +125,7 @@ export async function topUpSupplierSourcesTx(
             supplierRawStocks,
             txDate || getClientDate(req)
           );
-          const { adjustmentKg, advanceKg } = splitSupplierShortfall(toDeduct.toFixed(3), addAllowance.toFixed(3));
+          const { adjustmentKg, advanceKg } = splitSupplierShortfall(shortfall.toFixed(3), addAllowance.toFixed(3));
           if (advanceKg.gt(0) && (lockedRate === null || lockedRate.lte(0))) {
             throw new MixRawStockShortageError(
               `Supplier #${supplierId} needs a known positive locked USD rate before using stock from a future offload.`
@@ -124,7 +134,7 @@ export async function topUpSupplierSourcesTx(
           const last = supplierRawStocks[supplierRawStocks.length - 1];
           await tx
             .update(factoryRawStock)
-            .set({ usedKg: sql`${factoryRawStock.usedKg} + ${toDeduct.toFixed(3)}` })
+            .set({ usedKg: sql`${factoryRawStock.usedKg} + ${shortfall.toFixed(3)}` })
             .where(and(eq(factoryRawStock.id, last.id), eq(factoryRawStock.companyId, companyId)));
           if (adjustmentKg.gt(0)) {
             taken.push({ containerId: last.containerId, kg: adjustmentKg, adjustmentBacked: true });

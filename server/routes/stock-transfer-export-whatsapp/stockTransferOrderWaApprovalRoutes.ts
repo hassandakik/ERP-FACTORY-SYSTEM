@@ -89,6 +89,29 @@ export function registerStockTransferOrderWaApprovalRoutes(app: Express) {
   registerStockTransferOrderWaRequestRoutes(app);
 }
 
+async function cancelUnsentDraft(req: Parameters<typeof actor>[0], draftId: number) {
+  try {
+    const a = await actor(req);
+    await setBatchStatus(a.companyId, draftId, "cancelled");
+  } catch (cleanupError) {
+    logger.error("[STO WA] Draft cleanup failed", { cleanupError, draftId });
+  }
+}
+
+function logApprovalFailure(stage: string, sqlFailure: ReturnType<typeof stockTransferApprovalSqlFailure>, draftId: number|null, accepted: boolean) {
+logger.error(
+          "[STO WA] Approval request failed before completion: " +
+          "stage=" + stage + " step=" + (sqlFailure.step || "unknown") +
+          " sqlState=" + (sqlFailure.sqlState || "unknown") +
+          " dataType=" + (sqlFailure.dataType || "unknown") +
+          " column=" + (sqlFailure.column || "unknown") +
+          " table=" + (sqlFailure.table || "unknown") +
+          " routine=" + (sqlFailure.routine || "unknown") +
+          " position=" + (sqlFailure.position ?? "unknown") +
+          " draftCreated=" + (draftId!==null) + " whatsappAccepted=" + accepted
+        );
+}
+
 function registerStockTransferOrderWaRequestRoutes(app: Express) {
   app.post("/api/stock-transfer-order/wa-approval/requests",requireAuth,senders,validateRequest(approvalRequestInput),async(req,res)=>{
     let draftId:number|null=null,accepted=false,sendUncertain=false;
@@ -205,25 +228,9 @@ function registerStockTransferOrderWaRequestRoutes(app: Express) {
       return await loadMainState();
     } catch(e) {
       const sqlFailure=stockTransferApprovalSqlFailure(e);
-      const logFailure = () => {
-        logger.error(
-          "[STO WA] Approval request failed before completion: " +
-          "stage=" + stage + " step=" + (sqlFailure.step || "unknown") +
-          " sqlState=" + (sqlFailure.sqlState || "unknown") +
-          " dataType=" + (sqlFailure.dataType || "unknown") +
-          " column=" + (sqlFailure.column || "unknown") +
-          " table=" + (sqlFailure.table || "unknown") +
-          " routine=" + (sqlFailure.routine || "unknown") +
-          " position=" + (sqlFailure.position ?? "unknown") +
-          " draftCreated=" + (draftId!==null) + " whatsappAccepted=" + accepted
-        );
-      };
-      logFailure();
+      logApprovalFailure(stage, sqlFailure, draftId, accepted);
       const checkDraftAccess = async () => {
-        if(draftId!==null&&!accepted&&!sendUncertain) {
-          try {const a=await actor(req);await setBatchStatus(a.companyId,draftId,"cancelled");}
-          catch(cleanupError){logger.error("[STO WA] Draft cleanup failed",{cleanupError,draftId});}
-        }
+        if(draftId!==null&&!accepted&&!sendUncertain) await cancelUnsentDraft(req,draftId);
         if(sendUncertain) {
           logger.error("[STO WA] Uncertain request could not be fully recorded", { error: e, draftId });
           return {value: res.status(202).json({ ok: false, uncertain: true, batchId: draftId,

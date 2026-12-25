@@ -15,7 +15,8 @@ import { hasAnyPhysicalDispatchTx } from "../../../../services/factory/dispatchT
 import { parseFinalizeLoadingRequest } from "./parseFinalizeLoadingRequest";
 import type { DbTransaction } from "../../../../db";
 
-export async function prepareLoadingFinalizationTx(
+/** Locks the order for finalization, after its proforma's capacity lock. */
+async function lockLoadingOrderTx(
   tx: DbTransaction,
   orderId: Pick<
     Extract<Awaited<ReturnType<typeof parseFinalizeLoadingRequest>>, { done: false }>,
@@ -27,26 +28,7 @@ export async function prepareLoadingFinalizationTx(
     | "overrideLoadingDate"
     | "txDate"
   >["orderId"],
-  companyId: Pick<
-    Extract<Awaited<ReturnType<typeof parseFinalizeLoadingRequest>>, { done: false }>,
-    | "companyId"
-    | "createCarryoverProforma"
-    | "createNextLoading"
-    | "effectiveFinalizedAt"
-    | "orderId"
-    | "overrideLoadingDate"
-    | "txDate"
-  >["companyId"],
-  createNextLoading: Pick<
-    Extract<Awaited<ReturnType<typeof parseFinalizeLoadingRequest>>, { done: false }>,
-    | "companyId"
-    | "createCarryoverProforma"
-    | "createNextLoading"
-    | "effectiveFinalizedAt"
-    | "orderId"
-    | "overrideLoadingDate"
-    | "txDate"
-  >["createNextLoading"]
+  companyId: number
 ) {
   // Finalization consumes the proforma and may split a carried-over one,
   // so it serializes against scanners and imports on the same proforma.
@@ -86,6 +68,43 @@ export async function prepareLoadingFinalizationTx(
       proformaId: order.proformaIdUsed,
     });
   }
+  return order;
+}
+
+export async function prepareLoadingFinalizationTx(
+  tx: DbTransaction,
+  orderId: Pick<
+    Extract<Awaited<ReturnType<typeof parseFinalizeLoadingRequest>>, { done: false }>,
+    | "companyId"
+    | "createCarryoverProforma"
+    | "createNextLoading"
+    | "effectiveFinalizedAt"
+    | "orderId"
+    | "overrideLoadingDate"
+    | "txDate"
+  >["orderId"],
+  companyId: Pick<
+    Extract<Awaited<ReturnType<typeof parseFinalizeLoadingRequest>>, { done: false }>,
+    | "companyId"
+    | "createCarryoverProforma"
+    | "createNextLoading"
+    | "effectiveFinalizedAt"
+    | "orderId"
+    | "overrideLoadingDate"
+    | "txDate"
+  >["companyId"],
+  createNextLoading: Pick<
+    Extract<Awaited<ReturnType<typeof parseFinalizeLoadingRequest>>, { done: false }>,
+    | "companyId"
+    | "createCarryoverProforma"
+    | "createNextLoading"
+    | "effectiveFinalizedAt"
+    | "orderId"
+    | "overrideLoadingDate"
+    | "txDate"
+  >["createNextLoading"]
+) {
+  const order = await lockLoadingOrderTx(tx, orderId, companyId);
 
   const bales = await tx.select().from(customerOrderBales).where(eq(customerOrderBales.orderId, orderId));
   if (bales.length === 0) throw new Error("Order has no bales scanned");

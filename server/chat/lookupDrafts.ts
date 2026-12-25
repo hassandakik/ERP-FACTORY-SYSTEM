@@ -5,6 +5,55 @@ import { callAIWithFallback, type AIProvider } from "./aiProviders";
 import { RE_ACCOUNT_QUERY } from "./intent";
 import { parseMoneyInput, plusMoney, toMoney } from "../lib/money";
 import { buildVoucherStockAndPriceDrafts } from "./buildVoucherStockAndPriceDrafts";
+/** Asks the model which account the message is about and what the user wants to know; null when it is not an account question. */
+async function extractAccountQuery(
+  userMessage: string,
+  accounts: {
+    id: number;
+    name: string;
+    code: string;
+    accountType: string;
+    openingBalance: string | null;
+    openingBalanceSide: string | null;
+  }[],
+  selectedProvider: AIProvider
+) {
+  const acctPrompt = `You are an accounts query extraction assistant.
+User message: "${userMessage}"
+Ledger accounts (id:name:code:type): ${accounts.map((a) => `${a.id}:${a.name}:${a.code}:${a.accountType}`).join(" | ")}
+
+Determine the query type and extract fields:
+- queryType: "balance" | "transactions" | "balance_history"
+  - "balance": user wants current balance of an account
+  - "transactions": user wants to find payments/transactions by description or amount for an account
+  - "balance_history": user wants to know when an account had a specific balance amount
+- accountId: best matching account id (fuzzy match on name or code)
+- accountName: matching account name
+- searchTerm: description keyword to search (for transactions queryType, if any)
+- searchAmount: specific amount to find (number, for transactions or balance_history queryType, if any)
+- targetBalance: the balance amount they are asking about (for balance_history queryType)
+
+RULES:
+1. Fuzzy match account names — partial names and abbreviations work.
+2. searchTerm, searchAmount, targetBalance are optional — only include if clearly in the message.
+3. For "balance" queries: just accountId and accountName are needed.
+4. For "transactions": accountId + at least one of searchTerm or searchAmount.
+5. For "balance_history": accountId + targetBalance.
+
+Respond with ONLY valid JSON (no markdown):
+{"queryType":"balance"|"transactions"|"balance_history","accountId":NUMBER,"accountName":"...","searchTerm":"...","searchAmount":NUMBER_OR_NULL,"targetBalance":NUMBER_OR_NULL}
+
+If intent is not about an account query, respond with exactly: null`;
+
+  const acctResult = await callAIWithFallback(selectedProvider, acctPrompt, [], "Extract account query");
+  const rawAcct = acctResult.response
+    .trim()
+    .replace(/```json\n?|```/g, "")
+    .trim();
+
+  return rawAcct !== "null" && rawAcct.startsWith("{") ? JSON.parse(rawAcct) : null;
+}
+
 export async function buildLookupDrafts(params: {
   userMessage: string;
   companyId: number;
@@ -39,40 +88,7 @@ export async function buildLookupDrafts(params: {
         .orderBy(schema.ledgerAccounts.name)
         .limit(150);
 
-      const acctPrompt = `You are an accounts query extraction assistant.
-User message: "${userMessage}"
-Ledger accounts (id:name:code:type): ${accounts.map((a) => `${a.id}:${a.name}:${a.code}:${a.accountType}`).join(" | ")}
-
-Determine the query type and extract fields:
-- queryType: "balance" | "transactions" | "balance_history"
-  - "balance": user wants current balance of an account
-  - "transactions": user wants to find payments/transactions by description or amount for an account
-  - "balance_history": user wants to know when an account had a specific balance amount
-- accountId: best matching account id (fuzzy match on name or code)
-- accountName: matching account name
-- searchTerm: description keyword to search (for transactions queryType, if any)
-- searchAmount: specific amount to find (number, for transactions or balance_history queryType, if any)
-- targetBalance: the balance amount they are asking about (for balance_history queryType)
-
-RULES:
-1. Fuzzy match account names — partial names and abbreviations work.
-2. searchTerm, searchAmount, targetBalance are optional — only include if clearly in the message.
-3. For "balance" queries: just accountId and accountName are needed.
-4. For "transactions": accountId + at least one of searchTerm or searchAmount.
-5. For "balance_history": accountId + targetBalance.
-
-Respond with ONLY valid JSON (no markdown):
-{"queryType":"balance"|"transactions"|"balance_history","accountId":NUMBER,"accountName":"...","searchTerm":"...","searchAmount":NUMBER_OR_NULL,"targetBalance":NUMBER_OR_NULL}
-
-If intent is not about an account query, respond with exactly: null`;
-
-      const acctResult = await callAIWithFallback(selectedProvider, acctPrompt, [], "Extract account query");
-      const rawAcct = acctResult.response
-        .trim()
-        .replace(/```json\n?|```/g, "")
-        .trim();
-
-      const parsed = rawAcct !== "null" && rawAcct.startsWith("{") ? JSON.parse(rawAcct) : null;
+      const parsed = await extractAccountQuery(userMessage, accounts, selectedProvider);
       if (parsed && parsed.accountId && parsed.queryType) {
         const requireAccount = () => {
           const account = accounts.find((a) => a.id === parsed.accountId);

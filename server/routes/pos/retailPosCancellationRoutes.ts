@@ -1,3 +1,4 @@
+import { refundThroughShiftTx } from "../../services/retail/retail-financial/refundThroughShiftTx";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { requireRetailLocationScope } from "./retailLocationAccess";
 import { hasCompanyFeaturePermissions } from "../../lib/permissionMiddleware";
@@ -28,11 +29,7 @@ import { lockSackPosCompanyTx } from "../../services/retail/retailSackPosStockTx
 import { returnSackPosStockTx, restoreLegacyReturnAlongsideSacksTx } from "../../services/retail/retailSackPosReturnTx";
 
 import { loadSaleResponse } from "../../services/retail/retail-sale/retailSaleService";
-import {
-  postRetailRefundAccountingTx,
-  refundRetailPaymentsTx,
-  validateRetailShiftTx,
-} from "../../services/retail/retail-financial/retailFinancialService";
+import { postRetailRefundAccountingTx } from "../../services/retail/retail-financial/retailFinancialService";
 import { loadCanceledSaleItems } from "../../services/pos/loadCanceledSaleItems";
 
 const idempotencyKeySchema = z.string().trim().min(8).max(191);
@@ -140,17 +137,11 @@ export function registerRetailPosCancellationRoute(app: Express): void {
           .update(retailPosSales)
           .set({ status: "canceled", canceledAt: new Date(), updatedAt: new Date() })
           .where(eq(retailPosSales.id, saleId));
-        const shift = await validateRetailShiftTx(tx, {
-          companyId,
-          locationId: body.locationId,
-          userId,
-          shiftId: body.shiftId ?? null,
-        });
-        const refunds = await refundRetailPaymentsTx(tx, {
+        const refunds = await refundThroughShiftTx(tx, {
           companyId,
           saleId,
           locationId: body.locationId,
-          shiftId: shift?.id ?? null,
+          shiftId: body.shiftId ?? null,
           refundAmount,
           idempotencyKey: body.idempotencyKey,
           userId,

@@ -34,6 +34,24 @@ export interface MixSourceRecord {
   totalCost: string;
 }
 
+/** Uses up and closes the opening batch, and returns the kilos it still had with their cost. */
+async function drainOpeningBatchTx(tx: DbTransaction, srcBatch: typeof factoryMixBatches.$inferSelect) {
+  const remaining = requireMixLifecycleAvailable(srcBatch);
+  if (remaining.lte(0)) throw new Error(`Opening batch has no remaining stock`);
+
+  const cost = toMoney(srcBatch.costPerKg);
+
+  await tx
+    .update(factoryMixBatches)
+    .set({
+      usedKg: srcBatch.totalWeightKg,
+      status: "CLOSED",
+      updatedAt: new Date(),
+    })
+    .where(eq(factoryMixBatches.id, srcBatch.id));
+  return { remaining, cost };
+}
+
 export async function insertMixBatchTx(
   {
     companyId,
@@ -72,19 +90,7 @@ export async function insertMixBatchTx(
 
     if (!srcBatch) throw new Error(`Opening batch not found`);
 
-    const remaining = requireMixLifecycleAvailable(srcBatch);
-    if (remaining.lte(0)) throw new Error(`Opening batch has no remaining stock`);
-
-    const cost = toMoney(srcBatch.costPerKg);
-
-    await tx
-      .update(factoryMixBatches)
-      .set({
-        usedKg: srcBatch.totalWeightKg,
-        status: "CLOSED",
-        updatedAt: new Date(),
-      })
-      .where(eq(factoryMixBatches.id, srcBatch.id));
+    const { remaining, cost } = await drainOpeningBatchTx(tx, srcBatch);
 
     const dR = remaining;
     const dC = cost;

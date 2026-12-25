@@ -3,7 +3,7 @@ import type { Express, Request, Response } from "express";
 
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { db } from "../../../../db";
+import { db, type DbTransaction } from "../../../../db";
 import { logger } from "../../../../lib/logger";
 import { sendHttpError } from "../../../../lib/httpHandlers";
 import { closedPeriodErrorResponse } from "../../../../lib/closedPeriodError";
@@ -32,6 +32,27 @@ import { applyInput, ReturnBlocked, fail } from "./finalized-returns-helpers";
 import { applyFinalizedReferenceCorrection } from "./finalized-reference-correction";
 import { FactoryInvoiceRateRefusalError } from "../../../../services/accounting/perpetualInventory/factoryInvoice";
 import { defined } from "@shared/defined";
+
+/** A finalized sale is not repriced when its proforma's per-kg rate or mode changed after invoicing. */
+async function assertPerKgRatesUnchangedTx(tx: DbTransaction, proformaId: number, oid: number) {
+  const drift = await tx.execute(sql`
+            SELECT EXISTS (
+              SELECT 1 FROM customer_order_lines l
+              LEFT JOIN customer_proforma_lines p
+                ON p.proforma_id = ${proformaId}
+               AND LOWER(p.article_code) = LOWER(l.article_code)
+              WHERE l.order_id = ${oid}
+                AND (l.pricing_mode = 'per_kg' OR COALESCE(p.pricing_mode,'per_bale') = 'per_kg')
+                AND (
+                  p.id IS NULL OR COALESCE(p.pricing_mode,'per_bale') <> l.pricing_mode
+                  OR ABS(COALESCE(p.price_per_kg,0) - COALESCE(l.price_per_kg,0)) > 0.0000005
+                )
+            ) AS changed
+          `);
+  if (drift.rows[0]?.changed === true) {
+    fail("The finalized per-kg rate changed after invoicing. Restore the original rate or use a credit note");
+  }
+}
 
 export function registerFinalizedLoadingReturnRoutes(app: Express): void {
   registerFinalizedReturnReadRoutes(app);
@@ -106,23 +127,7 @@ export function registerFinalizedLoadingReturnRoutes(app: Express): void {
           // proforma for per-kg pricing. Do not retroactively reprice an already
           // finalized sale if the proforma's rate or mode changed since invoicing.
           if (order.proformaIdUsed) {
-            const drift = await tx.execute(sql`
-            SELECT EXISTS (
-              SELECT 1 FROM customer_order_lines l
-              LEFT JOIN customer_proforma_lines p
-                ON p.proforma_id = ${order.proformaIdUsed}
-               AND LOWER(p.article_code) = LOWER(l.article_code)
-              WHERE l.order_id = ${oid}
-                AND (l.pricing_mode = 'per_kg' OR COALESCE(p.pricing_mode,'per_bale') = 'per_kg')
-                AND (
-                  p.id IS NULL OR COALESCE(p.pricing_mode,'per_bale') <> l.pricing_mode
-                  OR ABS(COALESCE(p.price_per_kg,0) - COALESCE(l.price_per_kg,0)) > 0.0000005
-                )
-            ) AS changed
-          `);
-            if (drift.rows[0]?.changed === true) {
-              fail("The finalized per-kg rate changed after invoicing. Restore the original rate or use a credit note");
-            }
+            await assertPerKgRatesUnchangedTx(tx, order.proformaIdUsed, oid);
           }
 
           const assignments = await tx
