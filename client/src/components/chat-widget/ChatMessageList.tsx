@@ -13,6 +13,7 @@ import { ChatEmptyState } from "./ChatEmptyState";
 import { ChatMessageBubble } from "./ChatMessageBubble";
 import { ChatFilePatchDrafts } from "./ChatFilePatchDrafts";
 import type { ChatMessageListProps } from "./ChatMessageListTypes";
+import { ChatMessage } from "@/i18n/catalog/chat";
 
 export function ChatMessageList({
   history,
@@ -229,7 +230,9 @@ function renderPendingMessage(isPending: boolean) {
         <div className="bg-muted rounded-2xl rounded-ss-sm px-4 py-2.5">
           <div className="flex items-center gap-2">
             <Loader2 className="h-4 w-4 animate-spin" />
-            <span className="text-sm text-muted-foreground">Thinking...</span>
+            <span className="text-sm text-muted-foreground">
+              <ChatMessage k="chat.thinking" />
+            </span>
           </div>
         </div>
       </div>

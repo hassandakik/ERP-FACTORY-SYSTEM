@@ -11,6 +11,7 @@ import {
   formatSignedSmartCurrency,
   groupAccountsByParent,
 } from "./accountMath";
+import { AnalyticsMessage } from "@/i18n/catalog/analytics";
 
 /**
  * State, queries and derived values for the legacy Analytics page.
@@ -67,7 +68,7 @@ export function useAccountRenderers(deps: {
       return (
         <TableRow>
           <TableCell colSpan={2} className="text-center text-muted-foreground py-8">
-            No transactions in this period
+            <AnalyticsMessage k="analytics.noTransactionsPeriod" />
           </TableCell>
         </TableRow>
       );

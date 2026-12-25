@@ -5,6 +5,8 @@ import { Check, Loader2, Package, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StockAdjustmentDraft } from "./chatWidgetTypes";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { chatCatalog } from "@/i18n/catalog/chat";
 export { VoucherSearchResultsCard } from "./VoucherSearchResultsCard";
 
 // ── Stock Adjustment Confirmation Card ───────────────────────────────
@@ -19,6 +21,7 @@ export function StockAdjustmentConfirmCard({
   onDismiss: () => void;
   isSubmitting: boolean;
 }) {
+  const { t, tNode } = useModuleTranslation(chatCatalog);
   const [selectedItems, setSelectedItems] = useState<{ id: number; name: string }[]>(() =>
     draft.items.map((i) => ({ id: i.stockItemId, name: i.stockItemName }))
   );
@@ -54,17 +57,19 @@ export function StockAdjustmentConfirmCard({
     >
       <div className="px-3 py-2 bg-warning-soft flex items-center gap-2">
         <Package className="h-4 w-4 text-warning-soft-foreground shrink-0" />
-        <span className="text-sm font-semibold text-warning-soft-foreground">Create {adjType} Voucher?</span>
+        <span className="text-sm font-semibold text-warning-soft-foreground">
+          {tNode("chat.createVoucherLabel", { adjType })}
+        </span>
       </div>
       <div className="px-3 py-2 space-y-2 text-xs">
         <div className="flex justify-between gap-2 text-muted-foreground items-center">
-          <span className="shrink-0">Date</span>
+          <span className="shrink-0">{t("chat.date")}</span>
           <span className="font-medium text-foreground">{draft.date}</span>
         </div>
 
         {/* Location — dropdown if multiple candidates */}
         <div className="flex justify-between gap-2 text-muted-foreground items-center">
-          <span className="shrink-0">Location</span>
+          <span className="shrink-0">{t("chat.location")}</span>
           {hasLocChoice ? (
             <Select
               value={String(selectedLocationId)}
@@ -79,7 +84,7 @@ export function StockAdjustmentConfirmCard({
             >
               <SelectTrigger
                 className="h-7 max-w-[180px] px-1.5 text-xs font-medium text-foreground"
-                aria-label="Location"
+                aria-label={t("chat.location")}
               >
                 <SelectValue />
               </SelectTrigger>
@@ -98,14 +103,14 @@ export function StockAdjustmentConfirmCard({
 
         {draft.notes && (
           <div className="flex justify-between gap-2 text-muted-foreground">
-            <span>Notes</span>
+            <span>{t("chat.notes")}</span>
             <span className="font-medium text-foreground truncate max-w-[180px]">{draft.notes}</span>
           </div>
         )}
         {draft.optional && (
           <div className="flex justify-between gap-2 text-muted-foreground">
-            <span>Status</span>
-            <span className="font-medium text-warning-soft-foreground">Optional</span>
+            <span>{t("chat.status")}</span>
+            <span className="font-medium text-warning-soft-foreground">{t("chat.optional")}</span>
           </div>
         )}
 
@@ -119,11 +124,11 @@ export function StockAdjustmentConfirmCard({
                 <div
                   className={`grid ${cols} gap-1 text-[11px] font-semibold text-muted-foreground uppercase tracking-wide`}
                 >
-                  <span>Item</span>
-                  <span className="text-center">Type</span>
-                  <span className="text-end">Qty</span>
-                  <span className="text-end">Rate</span>
-                  {hasStockPreview && <span className="text-end">Stock</span>}
+                  <span>{t("chat.item")}</span>
+                  <span className="text-center">{t("chat.type")}</span>
+                  <span className="text-end">{t("chat.qty")}</span>
+                  <span className="text-end">{t("chat.rate")}</span>
+                  {hasStockPreview && <span className="text-end">{t("chat.stock")}</span>}
                 </div>
                 <div className="max-h-64 overflow-y-auto space-y-1.5 pe-1">
                   {draft.items.map((item, i) => {
@@ -147,7 +152,7 @@ export function StockAdjustmentConfirmCard({
                           >
                             <SelectTrigger
                               className="h-7 w-full px-1.5 text-xs font-medium text-foreground"
-                              aria-label="Item"
+                              aria-label={t("chat.item")}
                             >
                               <SelectValue />
                             </SelectTrigger>
@@ -166,7 +171,7 @@ export function StockAdjustmentConfirmCard({
                         <span
                           className={`text-center text-[11px] font-semibold ${item.type === "PRODUCE" ? "text-success-soft-foreground" : "text-destructive"}`}
                         >
-                          {item.type === "PRODUCE" ? "Produce" : "Consume"}
+                          {item.type === "PRODUCE" ? t("chat.produce") : t("chat.consume")}
                         </span>
                         <span className="text-end text-foreground">{item.quantity.toLocaleString()}</span>
                         <span className="text-end text-muted-foreground">
@@ -197,30 +202,35 @@ export function StockAdjustmentConfirmCard({
           })()}
         </div>
         {draft.items.some((i) => i.projectedStock !== undefined && i.projectedStock < 0) && (
-          <p className="text-[11px] text-destructive border-t pt-1">
-            Warning: stock would go negative for one or more items.
-          </p>
+          <p className="text-[11px] text-destructive border-t pt-1">{t("chat.warningStockWouldGo")}</p>
         )}
       </div>
       <div className="px-3 py-2 border-t flex gap-2 justify-end">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onDismiss}
-          disabled={isSubmitting}
-          data-testid="button-dismiss-stock-adj"
-        >
-          <XCircle className="h-3.5 w-3.5 me-1" /> Dismiss
-        </Button>
+        <DismissButton onDismiss={onDismiss} isSubmitting={isSubmitting} />
         <Button size="sm" onClick={handleConfirm} disabled={isSubmitting} data-testid="button-confirm-stock-adj">
           {isSubmitting ? (
             <Loader2 className="h-3.5 w-3.5 me-1 animate-spin" />
           ) : (
             <Check className="h-3.5 w-3.5 me-1" />
           )}
-          Confirm & Create
+          {t("chat.confirmCreate")}
         </Button>
       </div>
     </div>
+  );
+}
+
+function DismissButton({ onDismiss, isSubmitting }: { onDismiss: () => void; isSubmitting: boolean }) {
+  const { t } = useModuleTranslation(chatCatalog);
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={onDismiss}
+      disabled={isSubmitting}
+      data-testid="button-dismiss-stock-adj"
+    >
+      <XCircle className="h-3.5 w-3.5 me-1" /> {t("chat.dismiss")}
+    </Button>
   );
 }

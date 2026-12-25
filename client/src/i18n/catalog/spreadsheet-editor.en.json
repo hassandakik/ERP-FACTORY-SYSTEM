@@ -1,0 +1,7 @@
+{
+  "spreadsheet-editor.couldNotReadFile": "Could not read file",
+  "spreadsheet-editor.couldNotSave": "Could not save.",
+  "spreadsheet-editor.errorCreating": "Error creating spreadsheet",
+  "spreadsheet-editor.errorDeleting": "Error deleting spreadsheet",
+  "spreadsheet-editor.makeSureValidXlsx": "Make sure it is a valid .xlsx file."
+}

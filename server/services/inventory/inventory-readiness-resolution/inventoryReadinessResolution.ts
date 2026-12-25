@@ -122,6 +122,28 @@ function validateActions(plan: ReadinessResolutionPlan, actions: readonly Readin
   }
 }
 
+/** The locations to restore and to write off, and the anomalies to write off with them; refuses an empty choice. */
+function selectedResolution(
+  plan: ReadinessResolutionPlan,
+  params: { actions: readonly ReadinessAction[]; writeOffAnomalies: boolean }
+) {
+  const restoreIds = new Set(params.actions.filter((a) => a.action === "restore").map((a) => a.locationId));
+  const writeOffIds = new Set(params.actions.filter((a) => a.action === "writeOff").map((a) => a.locationId));
+  // Anomalies written off: those on existing locations, and those on the locations restored now.
+  const anomalyRows = params.writeOffAnomalies
+    ? [
+        ...plan.anomalies,
+        ...plan.orphanedLocations
+          .filter((entry) => restoreIds.has(entry.locationId))
+          .flatMap((entry) => entry.rows.filter((row) => row.anomaly !== null)),
+      ]
+    : [];
+  if (params.actions.length === 0 && anomalyRows.length === 0) {
+    throw new ReadinessResolutionRefusal("NOTHING_TO_APPLY", READINESS_NOTHING_MESSAGE);
+  }
+  return { restoreIds, writeOffIds, anomalyRows };
+}
+
 /**
  * Applies the reviewed plan (see the module comment). Throws
  * ReadinessResolutionRefusal when the plan changed, the actions do not match
@@ -148,20 +170,7 @@ export async function applyReadinessResolution(
       throw new ReadinessResolutionRefusal("PLAN_CHANGED", READINESS_PLAN_CHANGED_MESSAGE);
     }
     validateActions(plan, params.actions);
-    const restoreIds = new Set(params.actions.filter((a) => a.action === "restore").map((a) => a.locationId));
-    const writeOffIds = new Set(params.actions.filter((a) => a.action === "writeOff").map((a) => a.locationId));
-    // Anomalies written off: those on existing locations, and those on the locations restored now.
-    const anomalyRows = params.writeOffAnomalies
-      ? [
-          ...plan.anomalies,
-          ...plan.orphanedLocations
-            .filter((entry) => restoreIds.has(entry.locationId))
-            .flatMap((entry) => entry.rows.filter((row) => row.anomaly !== null)),
-        ]
-      : [];
-    if (params.actions.length === 0 && anomalyRows.length === 0) {
-      throw new ReadinessResolutionRefusal("NOTHING_TO_APPLY", READINESS_NOTHING_MESSAGE);
-    }
+    const { restoreIds, writeOffIds, anomalyRows } = selectedResolution(plan, params);
 
     const runRef = `${Date.now().toString(36)}${crypto.randomBytes(3).toString("hex")}`;
     const recreated: Array<{ locationId: number; code: string; action: string }> = [];

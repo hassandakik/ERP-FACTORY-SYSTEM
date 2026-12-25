@@ -21,6 +21,7 @@ import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
 
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { voidAsync } from "@/lib/voidAsync";
+import { gitContainersText as t } from "@/i18n/catalog/git-containers";
 export function useGITContainersState({ embedded = false }: { embedded?: boolean } = {}) {
   const formatDisplayUsd = useDisplayUsdFormatter();
   const { data: user, isLoading: userLoading } = useQuery(authenticatedUserQueryOptions());
@@ -118,7 +119,7 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
       setDrawerContainer((current) => (current?.id === c.id ? detail : current));
     } catch (detailError) {
       toast({
-        title: "Failed to load container details",
+        title: t("git-containers.failedLoadContainer"),
         description: getErrorDetails(detailError).message,
         variant: "destructive",
       });

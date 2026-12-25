@@ -37,6 +37,8 @@ import {
   type NavItem,
   type NavSection,
 } from "@/components/sidebar/sidebarPrimitives";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog } from "@/i18n/catalog/shell";
 
 /**
  * Same layout as the ERP sidebar (pinned links, then collapsed groups, then
@@ -106,6 +108,7 @@ export const PROPERTIES_PINNED_DEFAULTS: NavItem[] = [
 ];
 
 export function PropertiesSidebar({ user, onLogout }: { user?: ShellUser; onLogout: () => void | Promise<void> }) {
+  const { t } = useModuleTranslation(shellCatalog);
   const { selectedCompany } = useCompany();
   const isAdmin = canUsePropertiesCapability("admin", user, selectedCompany);
   const isDeveloper = canUsePropertiesCapability("developer", user, selectedCompany);
@@ -137,12 +140,7 @@ export function PropertiesSidebar({ user, onLogout }: { user?: ShellUser; onLogo
 
   return (
     <Sidebar className="flex! premium-shell-sidebar">
-      <ModuleHeader
-        icon={Building2}
-        label="Business OS"
-        tagline="Properties / Rentals"
-        accent={MODULE_ACCENT.properties}
-      />
+      <BusinessOsModuleHeader />
 
       <SidebarContent className="premium-nav-scroll px-3 py-2 overflow-y-auto">
         <PinnedNavList
@@ -169,7 +167,7 @@ export function PropertiesSidebar({ user, onLogout }: { user?: ShellUser; onLogo
         {recentItems.length > 0 && (
           <div className="mt-3">
             <p className="mb-1 px-2.5 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
-              Recent
+              {t("shell.recent")}
             </p>
             <div className="space-y-0.5">
               {recentItems.map((item) => (
@@ -188,7 +186,7 @@ export function PropertiesSidebar({ user, onLogout }: { user?: ShellUser; onLogo
         {visibleUtilityItems.length > 0 && (
           <div className="mt-4">
             <p className="mb-1 px-2.5 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
-              Tools
+              {t("shell.tools")}
             </p>
             <div className="space-y-0.5">
               {visibleUtilityItems.map((item) => (
@@ -208,14 +206,14 @@ export function PropertiesSidebar({ user, onLogout }: { user?: ShellUser; onLogo
           <SidebarFlatLink
             href="/properties/help-training"
             icon={LifeBuoy}
-            label="Help & Training"
+            label={t("shell.helpTraining")}
             testId="link-properties-help-training"
           />
           {canOpenPersonalSettings && (
             <SidebarFlatLink
               href="/properties/my-settings"
               icon={KeyRound}
-              label="My Settings"
+              label={t("shell.mySettings")}
               testId="link-properties-my-settings"
             />
           )}
@@ -223,7 +221,7 @@ export function PropertiesSidebar({ user, onLogout }: { user?: ShellUser; onLogo
             <SidebarFlatLink
               href="/properties/settings"
               icon={Settings}
-              label="Settings"
+              label={t("shell.settings")}
               testId="link-properties-settings"
             />
           )}
@@ -232,5 +230,17 @@ export function PropertiesSidebar({ user, onLogout }: { user?: ShellUser; onLogo
 
       <ModuleFooter user={user} accent={MODULE_ACCENT.properties} onLogout={onLogout} />
     </Sidebar>
+  );
+}
+
+function BusinessOsModuleHeader() {
+  const { t } = useModuleTranslation(shellCatalog);
+  return (
+    <ModuleHeader
+      icon={Building2}
+      label={t("shell.businessOs")}
+      tagline="Properties / Rentals"
+      accent={MODULE_ACCENT.properties}
+    />
   );
 }

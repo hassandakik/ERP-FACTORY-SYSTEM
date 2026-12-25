@@ -21,6 +21,8 @@ import {
   ShareLegacySelections,
   type LedgerSection,
 } from "./GlobalLedgerListParts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { agentsCatalog } from "@/i18n/catalog/agents";
 
 interface Props {
   agentAccounts: Account[];
@@ -170,6 +172,7 @@ export function GlobalLedgerListPanel({
   onImport,
   phone = false,
 }: Props) {
+  const { t } = useModuleTranslation(agentsCatalog);
   const view = useSectionVisibility(search, onSearchChange, onGroupFilterChange);
   const zeroCount = agentAccounts.filter((account) => isGlobalLedgerZeroBalance(account.balance)).length;
   const visibleAccounts = filterGlobalLedgerZeroBalances(agentAccounts, view.showZero);
@@ -185,11 +188,11 @@ export function GlobalLedgerListPanel({
       data-testid="agent-list-panel"
     >
       <div className="space-y-3 border-b p-3 sm:p-4">
-        <PageHeader title="Global Ledger" showBackButton={false} showCursorNavButtons={false}>
+        <PageHeader title={t("agents.globalLedgerLabel")} showBackButton={false} showCursorNavButtons={false}>
           {canAdd && (
             <Button size="sm" disabled={busy} onClick={onOpenAddDialog} data-testid="button-add-agent">
               <Plus className="h-4 w-4" />
-              Add Account
+              {t("agents.addAccountLabel")}
             </Button>
           )}
         </PageHeader>
@@ -197,12 +200,7 @@ export function GlobalLedgerListPanel({
           {...{ canManage, busy, groups, groupFilter, onManageGroups }}
           onChange={view.changeGroupFilter}
         />
-        <SearchField
-          value={search}
-          onValueChange={view.changeSearch}
-          placeholder="Search name, group, amount, company…"
-          data-testid="input-agent-search"
-        />
+        <SearchNameGroupSection search={search} view={view} />
         <Button
           type="button"
           size="sm"
@@ -212,7 +210,7 @@ export function GlobalLedgerListPanel({
           data-testid="global-ledger-show-zero"
           onClick={view.toggleZero}
         >
-          {view.showZero ? "Hide 0" : "Show 0"} ({zeroCount})
+          {view.showZero ? t("agents.hide0") : t("agents.show0")} ({zeroCount})
         </Button>
         <ExpandAllButtons sections={sections} isExpanded={view.isExpanded} setAll={view.setAll} />
         {canManage && legacyCount > 0 && <ShareLegacySelections count={legacyCount} busy={busy} onImport={onImport} />}
@@ -220,7 +218,7 @@ export function GlobalLedgerListPanel({
       <div className={phone ? "space-y-2 px-2 py-3" : "min-h-0 flex-1 space-y-2 overflow-y-auto px-2 py-3"}>
         {loadError}
         {loading ? (
-          <LoadingState title="Loading accounts…" />
+          <LoadingState title={t("agents.loadingAccounts")} />
         ) : !visibleAccounts.length ? (
           !loadError && <EmptyAccounts zeroHidden={!view.showZero && zeroCount > 0} hasAnyAgents={hasAnyAgents} />
         ) : (
@@ -250,5 +248,23 @@ export function GlobalLedgerListPanel({
         )}
       </div>
     </div>
+  );
+}
+
+function SearchNameGroupSection({
+  search,
+  view,
+}: {
+  search: Props["search"];
+  view: ReturnType<typeof useSectionVisibility>;
+}) {
+  const { t } = useModuleTranslation(agentsCatalog);
+  return (
+    <SearchField
+      value={search}
+      onValueChange={view.changeSearch}
+      placeholder={t("agents.searchNameGroup")}
+      data-testid="input-agent-search"
+    />
   );
 }

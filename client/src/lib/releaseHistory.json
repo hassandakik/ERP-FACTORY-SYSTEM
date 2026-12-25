@@ -1,11 +1,22 @@
 [
   {
-    "version": "3.45.16",
+    "version": "3.46.1",
     "date": "2026-12-25",
     "changes": [
       "Fixed dates on the employee page, worker page and advances and deductions lists that could show one day early for people west of Greenwich.",
       "Opening and closing stock quantities now use the number style of your language, like the rest of the app.",
       "Stock, container tracking and profit pages now use the shared number and date code."
+    ]
+  },
+  {
+    "version": "3.46.0",
+    "date": "2026-12-25",
+    "changes": [
+      "Many more screens now appear in Arabic and French, including accounts, daybook, containers, purchasing, stock, payroll and the dashboard.",
+      "We corrected many wrong or confusing Arabic and French words, especially in accounting, stock and payroll.",
+      "Remove and Delete now use different words in Arabic and French, so it is clear when something is deleted for good.",
+      "Some factory and settings screens are still partly in English and will follow.",
+      "Payroll, voucher, container, import, point-of-sale and reporting code on the server is organised into smaller, named parts. Figures, permissions and messages stay the same."
     ]
   },
   {

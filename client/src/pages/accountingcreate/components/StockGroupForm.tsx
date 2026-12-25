@@ -11,6 +11,8 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FormButtons } from "./FormButtons";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountingcreateCatalog } from "@/i18n/catalog/accountingcreate";
 
 export // Stock Group Form Component
 function StockGroupForm({
@@ -24,11 +26,12 @@ function StockGroupForm({
   onCancel: () => void;
   isPending: boolean;
 }) {
+  const { t } = useModuleTranslation(accountingcreateCatalog);
   return (
     <CreateFormShell
       icon={FolderTree}
-      title="New stock group"
-      description="Organize stock items into an easy-to-find group."
+      title={t("accountingcreate.newStockGroup")}
+      description={t("accountingcreate.organizeStockItems")}
     >
       <Form {...form}>
         <form
@@ -42,9 +45,14 @@ function StockGroupForm({
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Name *</FormLabel>
+                  <FormLabel>{t("accountingcreate.name")}</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="e.g. Cotton Bales" maxLength={50} data-testid="input-name" />
+                    <Input
+                      {...field}
+                      placeholder={t("accountingcreate.eGCottonBales")}
+                      maxLength={50}
+                      data-testid="input-name"
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -59,15 +67,13 @@ function StockGroupForm({
                   <FormControl>
                     <Checkbox checked={field.value} onCheckedChange={field.onChange} data-testid="checkbox-active" />
                   </FormControl>
-                  <FormLabel className="mt-0!">Active</FormLabel>
+                  <FormLabel className="mt-0!">{t("accountingcreate.active")}</FormLabel>
                 </FormItem>
               )}
             />
           </div>
 
-          <p className="text-xs text-muted-foreground">
-            The stock group code will match the name automatically (up to 50 characters).
-          </p>
+          <p className="text-xs text-muted-foreground">{t("accountingcreate.stockGroupCodeMatch")}</p>
           <FormButtons onCancel={onCancel} isPending={isPending} submitLabel="Create group" />
         </form>
       </Form>

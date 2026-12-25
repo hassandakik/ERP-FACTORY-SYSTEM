@@ -1,6 +1,8 @@
 import { ArrowDownUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { panelsCatalog } from "@/i18n/catalog/panels";
 
 const SORT_LABELS = {
   number: ["Smallest first", "Largest first"],
@@ -20,10 +22,11 @@ export function SortControls({
   sort?: "asc" | "desc";
   onSort: (direction?: "asc" | "desc") => void;
 }) {
+  const { t } = useModuleTranslation(panelsCatalog);
   const [ascending, descending] = SORT_LABELS[kind === "number" || kind === "date" ? kind : "text"];
   return (
     <>
-      <ToggleGroup aria-label={`Sort ${label}`}>
+      <ToggleGroup aria-label={t("panels.sort", { label: String(label) })}>
         <ToggleGroupItem pressed={sort === "asc"} onClick={() => onSort("asc")}>
           <ArrowDownUp size={14} aria-hidden="true" /> {ascending}
         </ToggleGroupItem>
@@ -33,7 +36,7 @@ export function SortControls({
       </ToggleGroup>
       {sort && (
         <Button type="button" size="sm" variant="ghost" onClick={() => onSort()}>
-          Clear sort
+          {t("panels.clearSort")}
         </Button>
       )}
     </>

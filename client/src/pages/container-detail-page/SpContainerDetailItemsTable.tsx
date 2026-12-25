@@ -7,6 +7,8 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { NoMatches } from "@/pages/stock-ledger/columnFilterParts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { containerDetailPageCatalog } from "@/i18n/catalog/container-detail-page";
 
 type SpLine = SpContainerDetail["lines"][number];
 
@@ -37,6 +39,7 @@ export function SpContainerDetailItemsTable({
   baseCostAfterDiscount: number;
   discountFactor: number;
 }) {
+  const { t } = useModuleTranslation(containerDetailPageCatalog);
   const { selectedCompany } = useCompany();
   const rules = useToolbarColumnRules(
     spc.lines ?? [],
@@ -51,19 +54,15 @@ export function SpContainerDetailItemsTable({
       <div className="rounded-lg border bg-card overflow-hidden">
         <div className="flex justify-between bg-muted/40 px-4 py-3 text-sm font-semibold">
           <span>
-            {spc.invoiceNumber} <span className="text-muted-foreground font-normal ms-2">Invoice currency: USD</span>
+            {spc.invoiceNumber}{" "}
+            <span className="text-muted-foreground font-normal ms-2">
+              {t("container-detail-page.invoiceCurrencyUsd")}
+            </span>
           </span>
           <ViewUsdText className="tabular-nums" value={baseCostAfterDiscount} />
         </div>
         <Table mobileLayout="cards">
-          <TableHeader>
-            <TableRow>
-              <TableHead>Item Name</TableHead>
-              <TableHead className="text-end">Qty</TableHead>
-              <TableHead className="text-end">Rate</TableHead>
-              <TableHead className="text-end">Total</TableHead>
-            </TableRow>
-          </TableHeader>
+          <ItemNameTableHeader />
           <TableBody>
             {rules.filteredRows.map((line) => {
               const qty = parseFloat(line.qty ?? "0");
@@ -95,7 +94,7 @@ export function SpContainerDetailItemsTable({
             {spc.lines.length === 0 && (
               <TableRow>
                 <TableCell colSpan={4} className="text-center py-6 text-muted-foreground">
-                  No line items
+                  {t("container-detail-page.noLineItems")}
                 </TableCell>
               </TableRow>
             )}
@@ -103,5 +102,19 @@ export function SpContainerDetailItemsTable({
         </Table>
       </div>
     </div>
+  );
+}
+
+function ItemNameTableHeader() {
+  const { t } = useModuleTranslation(containerDetailPageCatalog);
+  return (
+    <TableHeader>
+      <TableRow>
+        <TableHead>{t("container-detail-page.itemName")}</TableHead>
+        <TableHead className="text-end">{t("container-detail-page.qty")}</TableHead>
+        <TableHead className="text-end">{t("container-detail-page.rate")}</TableHead>
+        <TableHead className="text-end">{t("container-detail-page.total")}</TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

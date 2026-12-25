@@ -10,6 +10,8 @@ import type { SetStateAction } from "react";
 import type { useBaleProductsModel } from "./useBaleProductsModel";
 import type { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { baleproductsCatalog } from "@/i18n/catalog/baleproducts";
 
 /** A stored price as a number; shown only when it is above zero. */
 function priceValue(price: string | null | undefined): number {
@@ -64,12 +66,13 @@ export function BaleProductsCategoryManager({
   hideAvgRate: boolean;
   hideSellingPriceBP: boolean;
 }) {
+  const { t } = useModuleTranslation(baleproductsCatalog);
   const stopEditing = () => setEditingCategory(null);
   return (
     <div className="rounded-xl border overflow-hidden">
       <div className="flex items-center gap-2 px-4 py-3 border-b bg-muted/20">
         <Tags className="h-4 w-4 text-muted-foreground" />
-        <span className="font-semibold text-sm">Product Categories</span>
+        <span className="font-semibold text-sm">{t("baleproducts.productCategories")}</span>
       </div>
       <div className="px-4 py-4 space-y-4">
         {canCreateCategory && (
@@ -77,7 +80,7 @@ export function BaleProductsCategoryManager({
             <Input
               value={newCategoryName}
               onChange={(e) => setNewCategoryName(e.target.value)}
-              placeholder="New category name..."
+              placeholder={t("baleproducts.newCategoryName")}
               data-testid="input-new-category"
               onKeyDown={(e) => {
                 if (e.key === "Enter" && newCategoryName.trim()) {
@@ -93,7 +96,7 @@ export function BaleProductsCategoryManager({
               data-testid="button-add-category"
             >
               <Plus className="h-4 w-4 me-2" />
-              Add
+              {t("baleproducts.add")}
             </Button>
           </div>
         )}
@@ -114,7 +117,7 @@ export function BaleProductsCategoryManager({
                         <Input
                           value={editingCategory.name}
                           onChange={(e) => setEditingCategory({ ...editingCategory, name: e.target.value })}
-                          aria-label="Category"
+                          aria-label={t("baleproducts.category")}
                           data-testid={`input-edit-category-${cat.id}`}
                           onKeyDown={(e) => {
                             if (e.key === "Enter" && editingCategory.name.trim()) {
@@ -131,9 +134,9 @@ export function BaleProductsCategoryManager({
                           disabled={!editingCategory.name.trim()}
                           data-testid={`button-save-category-${cat.id}`}
                         >
-                          Save
+                          {t("baleproducts.save")}
                         </Button>
-                        <Button aria-label="Cancel" size="icon" variant="ghost" onClick={stopEditing}>
+                        <Button aria-label={t("baleproducts.cancel")} size="icon" variant="ghost" onClick={stopEditing}>
                           <X className="h-4 w-4" />
                         </Button>
                       </div>
@@ -159,13 +162,13 @@ export function BaleProductsCategoryManager({
                           <span className="font-medium" data-testid={`text-category-${cat.id}`}>
                             {cat.name}
                           </span>
-                          {!cat.isActive && <Badge variant="outline">Inactive</Badge>}
+                          {!cat.isActive && <Badge variant="outline">{t("baleproducts.inactive")}</Badge>}
                           <span className="text-xs text-muted-foreground ms-1">({catProducts.length})</span>
                         </button>
                         {canChangeExistingRecords && (
                           <div className="flex items-center gap-1 shrink-0">
                             <Button
-                              aria-label="Edit"
+                              aria-label={t("baleproducts.edit")}
                               size="icon"
                               variant="ghost"
                               onClick={() => setEditingCategory({ id: cat.id, name: cat.name })}
@@ -174,7 +177,7 @@ export function BaleProductsCategoryManager({
                               <Pencil className="h-4 w-4" />
                             </Button>
                             <Button
-                              aria-label="Delete"
+                              aria-label={t("baleproducts.delete")}
                               size="icon"
                               variant="ghost"
                               onClick={() => setPendingDelete(() => () => deleteCategoryMutation.mutate(cat.id))}
@@ -193,28 +196,12 @@ export function BaleProductsCategoryManager({
                   {isExpanded && (
                     <div className="border-t">
                       {catProducts.length === 0 ? (
-                        <p className="text-xs text-muted-foreground px-4 py-2">No products in this category.</p>
+                        <p className="text-xs text-muted-foreground px-4 py-2">
+                          {t("baleproducts.noProductsCategory")}
+                        </p>
                       ) : (
                         <MobileCardsTable className="w-full text-sm">
-                          <thead className="sticky top-0 z-30 bg-muted">
-                            <tr className="border-b bg-muted/10">
-                              <th className="text-start px-4 py-1.5 text-xs font-medium text-muted-foreground">Code</th>
-                              <th className="text-start px-4 py-1.5 text-xs font-medium text-muted-foreground">Name</th>
-                              {!hideAvgRate && (
-                                <th className="text-end px-4 py-1.5 text-xs font-medium text-muted-foreground">
-                                  Prod. Price
-                                </th>
-                              )}
-                              {!hideSellingPriceBP && (
-                                <th className="text-end px-4 py-1.5 text-xs font-medium text-muted-foreground">
-                                  Sell Price
-                                </th>
-                              )}
-                              <th className="text-end px-4 py-1.5 text-xs font-medium text-muted-foreground">
-                                Wt/Bale
-                              </th>
-                            </tr>
-                          </thead>
+                          <CodeSection hideAvgRate={hideAvgRate} hideSellingPriceBP={hideSellingPriceBP} />
                           <tbody>
                             {catProducts.map((p) => (
                               <tr
@@ -227,7 +214,7 @@ export function BaleProductsCategoryManager({
                                   {mhd.nameFor(p.articleCode, p.name)}
                                   {p.active === false && (
                                     <Badge variant="outline" className="ms-2 text-xs">
-                                      Hidden
+                                      {t("baleproducts.hidden")}
                                     </Badge>
                                   )}
                                 </td>
@@ -250,7 +237,9 @@ export function BaleProductsCategoryManager({
                                   </td>
                                 )}
                                 <td className="px-4 py-1.5 text-end tabular-nums text-xs text-muted-foreground">
-                                  {p.weightPerBaleKg ? `${p.weightPerBaleKg} kg` : "—"}
+                                  {p.weightPerBaleKg
+                                    ? t("baleproducts.kg", { weightPerBaleKg: String(p.weightPerBaleKg) })
+                                    : "—"}
                                 </td>
                               </tr>
                             ))}
@@ -264,9 +253,32 @@ export function BaleProductsCategoryManager({
             })}
           </div>
         ) : (
-          <EmptyState title="No categories yet. Create one above." />
+          <EmptyState title={t("baleproducts.noCategoriesYet")} />
         )}
       </div>
     </div>
+  );
+}
+
+function CodeSection({ hideAvgRate, hideSellingPriceBP }: { hideAvgRate: boolean; hideSellingPriceBP: boolean }) {
+  const { t } = useModuleTranslation(baleproductsCatalog);
+  return (
+    <thead className="sticky top-0 z-30 bg-muted">
+      <tr className="border-b bg-muted/10">
+        <th className="text-start px-4 py-1.5 text-xs font-medium text-muted-foreground">{t("baleproducts.code")}</th>
+        <th className="text-start px-4 py-1.5 text-xs font-medium text-muted-foreground">{t("baleproducts.name")}</th>
+        {!hideAvgRate && (
+          <th className="text-end px-4 py-1.5 text-xs font-medium text-muted-foreground">
+            {t("baleproducts.prodPrice")}
+          </th>
+        )}
+        {!hideSellingPriceBP && (
+          <th className="text-end px-4 py-1.5 text-xs font-medium text-muted-foreground">
+            {t("baleproducts.sellPrice")}
+          </th>
+        )}
+        <th className="text-end px-4 py-1.5 text-xs font-medium text-muted-foreground">Wt/Bale</th>
+      </tr>
+    </thead>
   );
 }

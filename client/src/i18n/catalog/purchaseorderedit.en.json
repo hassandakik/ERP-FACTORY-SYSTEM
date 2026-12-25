@@ -1,0 +1,16 @@
+{
+  "purchaseorderedit.discount": "Discount",
+  "purchaseorderedit.documentCharges": "Document Charges",
+  "purchaseorderedit.freight": "Freight",
+  "purchaseorderedit.freightOtherCharges": "Freight & Other Charges",
+  "purchaseorderedit.fumigation": "Fumigation",
+  "purchaseorderedit.grandTotal": "Grand Total:",
+  "purchaseorderedit.itemsCharges": "Items ({priceSymbol}{itemsTotal}) + Charges ({priceSymbol}{chargesTotal})",
+  "purchaseorderedit.linkedFreightPayer": "Linked freight payer is protected.",
+  "purchaseorderedit.otherCharges": "Other Charges",
+  "purchaseorderedit.ownAccount": "Own Account",
+  "purchaseorderedit.parentCo": "Parent Co.",
+  "purchaseorderedit.supplier": "By Supplier",
+  "purchaseorderedit.supplierEffective": "By supplier — effective creditor.",
+  "purchaseorderedit.surcharge": "Surcharge"
+}

@@ -2,6 +2,8 @@ import { queryClient } from "@/lib/queryClient";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { daybookCatalog } from "@/i18n/catalog/daybook";
 
 export type Preview = {
   status: "ready" | "blocked";
@@ -81,6 +83,7 @@ function AdjustmentLines({
   disabled: boolean;
   onAmountChange: (key: string, value: string) => void;
 }) {
+  const { t } = useModuleTranslation(daybookCatalog);
   return (
     <div className="max-h-64 space-y-2 overflow-y-auto">
       {preview.lines.map((line) => {
@@ -92,7 +95,7 @@ function AdjustmentLines({
                 {line.accountName} ({line.currency})
               </Label>
               <p className="text-xs text-muted-foreground">
-                {preview.targetDate === preview.originalDate ? "Posted USD:" : "Calculated USD:"}{" "}
+                {preview.targetDate === preview.originalDate ? t("daybook.postedUsd") : t("daybook.calculatedUsd")}{" "}
                 {line.automaticAdjustmentUsd}
               </p>
             </div>
@@ -128,20 +131,18 @@ export function FxCorrectionPreviewPanel({
   amountsChanged: boolean;
   onAmountChange: (key: string, value: string) => void;
 }) {
+  const { t } = useModuleTranslation(daybookCatalog);
   const hasManualAmounts = preview.lines.some((line) => line.manuallyOverridden);
   return (
     <div className="space-y-3 rounded-lg border p-3 text-sm">
       <div className="flex flex-wrap gap-4">
-        <UsdTotal label="Original:" amount={preview.originalUsdTotal} />
-        <UsdTotal label="Recalculated:" amount={preview.correctedUsdTotal} />
-        <UsdTotal label="FX gain/loss:" amount={preview.netGainUsd} />
+        <UsdTotal label={t("daybook.original")} amount={preview.originalUsdTotal} />
+        <UsdTotal label={t("daybook.recalculated")} amount={preview.correctedUsdTotal} />
+        <UsdTotal label={t("daybook.fxGainLoss")} amount={preview.netGainUsd} />
       </div>
       <div className="space-y-1">
-        <p className="font-medium">Edit USD adjustments per account</p>
-        <p className="text-muted-foreground">
-          Positive = debit. Negative = credit. These adjust USD book values only, not the actual foreign-currency
-          amount.
-        </p>
+        <p className="font-medium">{t("daybook.editUsdAdjustments")}</p>
+        <p className="text-muted-foreground">{t("daybook.positiveDebit")}</p>
       </div>
       <AdjustmentLines
         preview={preview}
@@ -149,20 +150,15 @@ export function FxCorrectionPreviewPanel({
         disabled={disabled}
         onAmountChange={onAmountChange}
       />
-      {hasManualAmounts && (
-        <p className="text-muted-foreground">
-          Manual USD adjustments require a documented accounting reason. The FX gain/loss entry will be recalculated to
-          balance the journal.
-        </p>
-      )}
+      {hasManualAmounts && <p className="text-muted-foreground">{t("daybook.manualUsdAdjustments")}</p>}
       {hasManualAmounts && needsManualExplanation(reason) && (
         <p className="text-warning-soft-foreground" role="alert">
-          Update Audit reason to explain why your manually entered USD amounts are correct.
+          {t("daybook.updateAuditReason")}
         </p>
       )}
       {amountsChanged && (
         <p role="status" className="text-warning-soft-foreground">
-          Amounts changed. Click Recalculate edited amounts before confirming.
+          {t("daybook.amountsChangedClick")}
         </p>
       )}
       {preview.blockers.length > 0 && (
@@ -172,12 +168,7 @@ export function FxCorrectionPreviewPanel({
           ))}
         </div>
       )}
-      {preview.status === "ready" && (
-        <p className="text-muted-foreground">
-          {"No foreign-currency cash will be withdrawn or deposited."}{" "}
-          {"The original and reversal stay in the audit trail."}
-        </p>
-      )}
+      {preview.status === "ready" && <p className="text-muted-foreground">{t("daybook.noForeignCurrency")}</p>}
     </div>
   );
 }

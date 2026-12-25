@@ -8,6 +8,8 @@ import { getVoucherTypeBadge } from "@/lib/voucherTypeBadge";
 import { DaybookRow, Voucher } from "./types";
 import type { DaybookTableProps } from "./daybookTableProps";
 import { Fragment } from "react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { daybookCatalog } from "@/i18n/catalog/daybook";
 
 export interface CondensedTypeGroup {
   total: number;
@@ -69,6 +71,7 @@ export interface CondensedRowContext {
 }
 
 function CondensedViewButton({ onView }: { onView: () => void }) {
+  const { t: mt } = useModuleTranslation(daybookCatalog);
   return (
     <Button
       variant="ghost"
@@ -78,7 +81,7 @@ function CondensedViewButton({ onView }: { onView: () => void }) {
         e.stopPropagation();
         onView();
       }}
-      title="View"
+      title={mt("daybook.view")}
     >
       <Eye className="w-3 h-3" />
     </Button>
@@ -122,6 +125,7 @@ function CondensedOffloadRow({
 }
 
 function CondensedVoucherRow({ voucher, ctx }: { voucher: Voucher; ctx: CondensedRowContext }) {
+  const { t: mt } = useModuleTranslation(daybookCatalog);
   const vDesc =
     voucher.description ||
     (["Payment", "Receipt", "Journal"].includes(voucher.voucherType) && ctx.accountNameCache[voucher.id]
@@ -140,7 +144,7 @@ function CondensedVoucherRow({ voucher, ctx }: { voucher: Voucher; ctx: Condense
               className="text-xs text-muted-foreground shrink-0"
               data-testid={`badge-optional-condensed-${voucher.id}`}
             >
-              Optional
+              {mt("daybook.optional")}
             </Badge>
           )}
         </div>
@@ -219,6 +223,7 @@ export function CondensedDateRows({
   dg: CondensedDateGroup;
   ctx: CondensedRowContext;
 }) {
+  const { t: mt } = useModuleTranslation(daybookCatalog);
   const dateKey = `date-${date}`;
   const isDateExpanded = ctx.expandedCondensedGroups.has(dateKey);
   const totalCount = Object.values(dg.types).reduce((s, t) => s + t.rows.length, 0);
@@ -238,7 +243,7 @@ export function CondensedDateRows({
               <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0 rtl:-scale-x-100" />
             )}
             <span className="text-sm font-semibold">
-              {ctx.offloadAlphabetical ? "All dates · A–Z" : ctx.formatDisplayDate(parseISO(date))}
+              {ctx.offloadAlphabetical ? mt("daybook.allDatesZ") : ctx.formatDisplayDate(parseISO(date))}
             </span>
           </div>
         </TableCell>

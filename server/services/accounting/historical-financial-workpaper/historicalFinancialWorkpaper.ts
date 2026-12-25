@@ -14,7 +14,7 @@ import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../../db";
 import { resultRows } from "../../../lib/queryResult";
 import { assertTransactionCompanyScope } from "../../security/transactionCompanyScope";
-import { buildTrialBalance } from "../integrity/trialBalance";
+import { buildTrialBalance, type TrialBalanceReport } from "../integrity/trialBalance";
 import { loadBalanceRows } from "../balances/ledgerBalanceEngine";
 import { financialStatementCategory } from "../unifiedAccountingFoundation";
 import { companyBusinessDate } from "../companyBusinessDate";
@@ -83,6 +83,39 @@ async function matchingEvidenceTx(tx: DbTransaction, companyId: number, asOfDate
   }
   return { items, isPostingLedger: false as const };
 }
+/** What keeps this workpaper from being a true reconstruction of the books as they stood on that day. */
+function reconstructionBlockers(
+  trial: TrialBalanceReport,
+  postings: {
+    totals: {
+      documents: number;
+      currentlyLive: number;
+      lateCreated: number;
+      retiredAfterDate: number;
+      retiredBeforeDate: number;
+      lateCreatedDebitsUsd: string;
+      lateCreatedCreditsUsd: string;
+      currentlyLiveDebitsUsd: string;
+      currentlyLiveCreditsUsd: string;
+    };
+  }
+) {
+  const blockers = [
+    "No immutable historical versions of edited vouchers, voucher entries and master opening amounts for a system-time reconstruction",
+    "No complete historical versioning of Factory production costs, rental contract terms or group intercompany ownership links",
+  ];
+  if (!trial.balanced) blockers.push(`The posted trial balance is out by USD ${trial.unexplainedDifference}`);
+  if (postings.totals.lateCreated)
+    blockers.push(
+      `${postings.totals.lateCreated} document(s) entered after the as-of calendar day with earlier/equal effective dates`
+    );
+  if (postings.totals.retiredAfterDate)
+    blockers.push(
+      `${postings.totals.retiredAfterDate} older document(s) were retired after that date; original posting is excluded from the current live ledger`
+    );
+  return blockers;
+}
+
 export async function historicalFinancialWorkpaperTx(
   tx: DbTransaction,
   input: {
@@ -135,19 +168,7 @@ export async function historicalFinancialWorkpaperTx(
     "Inventory source replay may be incomplete for historic cost corrections; Factory raw/WIP/bale costs and rental contract terms are mutable and cannot be reconstructed by changing the report date.",
     "Recognition/matching/import timestamps are operational metadata and do not create financial postings.",
   ];
-  const blockers = [
-    "No immutable historical versions of edited vouchers, voucher entries and master opening amounts for a system-time reconstruction",
-    "No complete historical versioning of Factory production costs, rental contract terms or group intercompany ownership links",
-  ];
-  if (!trial.balanced) blockers.push(`The posted trial balance is out by USD ${trial.unexplainedDifference}`);
-  if (postings.totals.lateCreated)
-    blockers.push(
-      `${postings.totals.lateCreated} document(s) entered after the as-of calendar day with earlier/equal effective dates`
-    );
-  if (postings.totals.retiredAfterDate)
-    blockers.push(
-      `${postings.totals.retiredAfterDate} older document(s) were retired after that date; original posting is excluded from the current live ledger`
-    );
+  const blockers = reconstructionBlockers(trial, postings);
   if (postings.totals.retiredBeforeDate)
     warnings.push(
       "Some prior-dated vouchers were already retired by the selected date and remain excluded from live balances."

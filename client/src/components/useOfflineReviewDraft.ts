@@ -13,6 +13,8 @@ import {
 } from "@/lib/offline/browserReviewDrafts";
 import type { ReviewDraftControls } from "./OfflineReviewDraftControls";
 import { offlineError } from "@/lib/offline/offlineError";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { panelsCatalog } from "@/i18n/catalog/panels";
 
 type Toast = (value: { title: string; description?: string; variant?: "destructive" | "default" }) => void;
 
@@ -34,6 +36,7 @@ type DraftControls = ReviewDraftControls & {
 
 /** Form-specific adapter. Only explicit user actions save or restore. */
 export function useOfflineReviewDraft<T>(options: DraftOptions<T>): DraftControls {
+  const { t } = useModuleTranslation(panelsCatalog);
   const { kind, target, canSave, snapshot, parse, restore, toast } = options;
   const { busy, key, last, available, run, currentDraft, clearAfterPosting } = useDraftScope(options);
   return {
@@ -57,10 +60,7 @@ export function useOfflineReviewDraft<T>(options: DraftOptions<T>): DraftControl
         const ref = await saveBrowserReviewDraft(kind, target, parse(snapshot()));
         guard();
         last.current = { key, ref };
-        toast({
-          title: "Draft saved on device",
-          description: "Not posted. Restore and submit online after reviewing.",
-        });
+        toast({ title: t("panels.draftSavedDevice"), description: t("panels.notPostedRestore") });
       }),
     restore: () =>
       run(async (guard) => {
@@ -69,7 +69,7 @@ export function useOfflineReviewDraft<T>(options: DraftOptions<T>): DraftControl
         const draft = await openBrowserReviewDraft(kind, target);
         guard();
         if (!draft) {
-          toast({ title: "No saved draft for this form" });
+          toast({ title: t("panels.noSavedDraftForm") });
           return;
         }
         const value = parse(draft.value);
@@ -77,7 +77,7 @@ export function useOfflineReviewDraft<T>(options: DraftOptions<T>): DraftControl
         guard();
         restore(value);
         last.current = { key, ref: draft.ref };
-        toast({ title: "Draft restored", description: "Not posted. Review and validate the current data online." });
+        toast({ title: t("panels.draftRestored"), description: t("panels.notPostedReview") });
       }),
     discard: () =>
       run(async (guard) => {
@@ -85,7 +85,7 @@ export function useOfflineReviewDraft<T>(options: DraftOptions<T>): DraftControl
         const draft = await openBrowserReviewDraft(kind, target);
         guard();
         if (!draft) {
-          toast({ title: "No saved draft for this form" });
+          toast({ title: t("panels.noSavedDraftForm") });
           return;
         }
         if (
@@ -99,13 +99,14 @@ export function useOfflineReviewDraft<T>(options: DraftOptions<T>): DraftControl
         const removed = await discardBrowserReviewDraft(kind, target, draft.ref);
         guard();
         last.current = null;
-        toast({ title: removed ? "Draft discarded" : "Draft changed in another tab; restore it again" });
+        toast({ title: removed ? t("panels.draftDiscarded") : t("panels.draftChangedAnother") });
       }),
     clearAfterPosting,
   };
 }
 
 function useDraftScope<T>({ kind, target, enabled, toast }: DraftOptions<T>) {
+  const { t } = useModuleTranslation(panelsCatalog);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const key = JSON.stringify([
@@ -139,8 +140,8 @@ function useDraftScope<T>({ kind, target, enabled, toast }: DraftOptions<T>) {
       .catch((error: unknown) => {
         if (identity.current === key)
           toast({
-            title: "Draft not changed",
-            description: error instanceof Error ? error.message : "Unable to access the saved draft.",
+            title: t("panels.draftNotChanged"),
+            description: error instanceof Error ? error.message : t("panels.unableAccessSaved"),
             variant: "destructive",
           });
       })

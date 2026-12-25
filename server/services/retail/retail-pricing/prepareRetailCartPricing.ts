@@ -87,6 +87,47 @@ function promotionPerUnit(base: number, promotion: RetailPromotionMatch | null):
   return Math.min(Math.max(raw, 0), base);
 }
 
+interface WorkingLine {
+  input: RetailLinePricingInput;
+  quantity: number;
+  promotion: RetailPromotionMatch | null;
+  discount: { type: RetailLineDiscountInputType; value: number };
+  priceOverride: number | null;
+  /** Exact (unrounded) list value when the line needs no adjustments. */
+  untouched: boolean;
+  listNetCents: number;
+  netCents: number;
+  taxCents: number;
+  grossCents: number;
+  listLineTotal: number;
+  manualDiscountPercent: number;
+  /** Net (pre-tax) value of the automatic promotion applied to this line. */
+  promotionAmountCents: number;
+  promotionGrossCents: number;
+}
+
+/** Takes the discount off the lines in cents by largest remainder. */
+function allocateOrderDiscount(working: WorkingLine[], netTotalCents: number, orderDiscountCents: number) {
+  const weights = working.map((line) => line.netCents);
+  const exactShares = weights.map((weight) => (netTotalCents > 0 ? (orderDiscountCents * weight) / netTotalCents : 0));
+  const shares = exactShares.map((share) => Math.floor(share));
+  let allocated = shares.reduce((sum, share) => sum + share, 0);
+  const order = exactShares
+    .map((share, index) => ({ index, remainder: share - Math.floor(share), weight: weights[index] }))
+    .sort((a, b) => b.remainder - a.remainder || b.weight - a.weight || a.index - b.index);
+  let cursor = 0;
+  while (allocated < orderDiscountCents && order.length) {
+    const target = order[cursor % order.length];
+    shares[target.index] += 1;
+    allocated += 1;
+    cursor += 1;
+    if (cursor > order.length * (orderDiscountCents + 1)) break;
+  }
+  working.forEach((line, index) => {
+    line.netCents = Math.max(0, line.netCents - shares[index]);
+  });
+}
+
 export function prepareRetailCartPricing(
   inputLines: RetailLinePricingInput[],
   orderDiscount: RetailOrderDiscountInput | null | undefined,
@@ -103,25 +144,6 @@ export function prepareRetailCartPricing(
   if (orderType === "percent" && orderValue > 100) throw new Error("Sale discount percent cannot exceed 100");
   // A whole-sale discount touches every line, so it disables the exact no-rounding path.
   const orderRequested = orderType !== "none" && orderValue > 0;
-
-  interface WorkingLine {
-    input: RetailLinePricingInput;
-    quantity: number;
-    promotion: RetailPromotionMatch | null;
-    discount: { type: RetailLineDiscountInputType; value: number };
-    priceOverride: number | null;
-    /** Exact (unrounded) list value when the line needs no adjustments. */
-    untouched: boolean;
-    listNetCents: number;
-    netCents: number;
-    taxCents: number;
-    grossCents: number;
-    listLineTotal: number;
-    manualDiscountPercent: number;
-    /** Net (pre-tax) value of the automatic promotion applied to this line. */
-    promotionAmountCents: number;
-    promotionGrossCents: number;
-  }
 
   const working: WorkingLine[] = inputLines.map((line) => {
     const quantity = normalizeQuantity(Number(line.quantity));
@@ -212,26 +234,7 @@ export function prepareRetailCartPricing(
     orderDiscountCents = Math.min(Math.max(orderDiscountCents, 0), netTotalCents);
 
     if (orderDiscountCents > 0) {
-      const weights = working.map((line) => line.netCents);
-      const exactShares = weights.map((weight) =>
-        netTotalCents > 0 ? (orderDiscountCents * weight) / netTotalCents : 0
-      );
-      const shares = exactShares.map((share) => Math.floor(share));
-      let allocated = shares.reduce((sum, share) => sum + share, 0);
-      const order = exactShares
-        .map((share, index) => ({ index, remainder: share - Math.floor(share), weight: weights[index] }))
-        .sort((a, b) => b.remainder - a.remainder || b.weight - a.weight || a.index - b.index);
-      let cursor = 0;
-      while (allocated < orderDiscountCents && order.length) {
-        const target = order[cursor % order.length];
-        shares[target.index] += 1;
-        allocated += 1;
-        cursor += 1;
-        if (cursor > order.length * (orderDiscountCents + 1)) break;
-      }
-      working.forEach((line, index) => {
-        line.netCents = Math.max(0, line.netCents - shares[index]);
-      });
+      allocateOrderDiscount(working, netTotalCents, orderDiscountCents);
     }
     return orderDiscountCents;
   };

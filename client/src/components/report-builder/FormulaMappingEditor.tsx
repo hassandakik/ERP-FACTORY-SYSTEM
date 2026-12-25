@@ -9,6 +9,8 @@ import {
 import { FINANCIAL_METRICS } from "@shared/reportBuilder/financialAnalysis";
 import { tableTotalUnit, equalUnit } from "@shared/reportBuilder/formulaUnits";
 import type { TemplateDefinition } from "@shared/reportBuilder/templateDefinition";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
 type Reference = { label: string; node: FormulaInstruction; unit: FormulaUnit };
 type Sheet = TemplateDefinition["worksheets"][number];
 type Section = Sheet["sections"][number];
@@ -91,6 +93,7 @@ function ReferenceSelect({
   value: string;
   onChange: (value: string) => void;
 }) {
+  const { t: mt } = useModuleTranslation(reportBuilderCatalog);
   return (
     <select
       aria-label={label}
@@ -98,7 +101,7 @@ function ReferenceSelect({
       value={value}
       onChange={(e) => onChange(e.target.value)}
     >
-      <option value="">Choose result</option>
+      <option value="">{mt("report-builder.chooseResult")}</option>
       {choices.map((c, i) => (
         <option value={i} key={i}>
           {c.label}
@@ -108,9 +111,10 @@ function ReferenceSelect({
   );
 }
 function OperationSelect({ value, onChange }: { value: FormulaOperation; onChange: (op: FormulaOperation) => void }) {
+  const { t: mt } = useModuleTranslation(reportBuilderCatalog);
   return (
     <select
-      aria-label="Formula operation"
+      aria-label={mt("report-builder.formulaOperation")}
       className="w-full rounded border bg-background p-2"
       value={value}
       onChange={(e) => {
@@ -118,10 +122,10 @@ function OperationSelect({ value, onChange }: { value: FormulaOperation; onChang
         if (isFormulaOperation(v)) onChange(v);
       }}
     >
-      <option value="reference">Reference</option>
-      <option value="add">Add</option>
-      <option value="subtract">Subtract</option>
-      <option value="divide">Ratio</option>
+      <option value="reference">{mt("report-builder.reference")}</option>
+      <option value="add">{mt("report-builder.add")}</option>
+      <option value="subtract">{mt("report-builder.subtract")}</option>
+      <option value="divide">{mt("report-builder.ratio")}</option>
     </select>
   );
 }
@@ -134,6 +138,7 @@ export function FormulaMappingEditor({
   disabled: boolean;
   onApply: (formula: ReportFormula) => boolean;
 }) {
+  const { t: mt } = useModuleTranslation(reportBuilderCatalog);
   const choices = formulaChoices(definition);
   const [a, setA] = useState(""),
     [b, setB] = useState(""),
@@ -150,15 +155,12 @@ export function FormulaMappingEditor({
   };
   return (
     <fieldset disabled={disabled} className="space-y-2 rounded border p-3">
-      <legend className="px-1 font-medium">Insert calculated result</legend>
-      <p className="text-xs text-muted-foreground">
-        Build a typed reference, addition, subtraction or ratio. Advanced graphs remain available in section
-        configuration.
-      </p>
-      <ReferenceSelect label="First formula reference" choices={choices} value={a} onChange={setA} />
+      <legend className="px-1 font-medium">{mt("report-builder.insertCalculated")}</legend>
+      <p className="text-xs text-muted-foreground">{mt("report-builder.buildTypedReference")}</p>
+      <ReferenceSelect label={mt("report-builder.firstFormula")} choices={choices} value={a} onChange={setA} />
       <OperationSelect value={op} onChange={setOp} />
       {op !== "reference" && (
-        <ReferenceSelect label="Second formula reference" choices={choices} value={b} onChange={setB} />
+        <ReferenceSelect label={mt("report-builder.secondFormula")} choices={choices} value={b} onChange={setB} />
       )}
       {error && (
         <p role="alert" className="text-destructive">
@@ -166,7 +168,7 @@ export function FormulaMappingEditor({
         </p>
       )}
       <Button type="button" disabled={!a || (op !== "reference" && !b)} onClick={insert}>
-        Insert formula at selected cell
+        {mt("report-builder.insertFormula")}
       </Button>
     </fieldset>
   );

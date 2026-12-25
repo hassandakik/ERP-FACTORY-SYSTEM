@@ -7,9 +7,12 @@ import { Bot, Loader2, Upload, Zap, Lightbulb } from "lucide-react";
 import { useAICommandCenterState } from "./useAICommandCenterState";
 import { AICommandCenterSection } from "./AICommandCenterSection";
 import { activationProps } from "@/lib/keyboardActivation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { aiCommandCenterCatalog } from "@/i18n/catalog/ai-command-center";
 
 // ── Main Page ─────────────────────────────────────────────────────────────────
 export default function AICommandCenter() {
+  const { t } = useModuleTranslation(aiCommandCenterCatalog);
   const {
     activeTask,
     activeTaskId,
@@ -43,7 +46,7 @@ export default function AICommandCenter() {
       {/* Header */}
       <div className="shrink-0 bg-background sm:px-6 sm:pt-4">
         <PageHeader
-          title="AI Command Center"
+          title={t("ai-command-center.aiCommandCenter")}
           subtitle="Plan tasks, review drafts, and approve actions"
           icon={<Bot className="h-5 w-5 text-primary" />}
         />
@@ -59,12 +62,18 @@ export default function AICommandCenter() {
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm flex items-center gap-2">
                   <Zap className="h-4 w-4 text-primary" />
-                  New Instruction
+                  {t("ai-command-center.newInstruction")}
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
                 <Textarea
-                  placeholder={`Describe what you want the AI to do…\ne.g. Find all items with low stock and prepare a list\ne.g. Check if supplier ACME has unpaid balances\n\n${typeof navigator !== "undefined" && /Mac|iPod|iPhone|iPad/.test(navigator.platform) ? "⌘+Return" : "Ctrl+Enter"} to submit`}
+                  placeholder={t("ai-command-center.describeWhatWantAi", {
+                    value: String(
+                      typeof navigator !== "undefined" && /Mac|iPod|iPhone|iPad/.test(navigator.platform)
+                        ? t("ai-command-center.return")
+                        : t("ai-command-center.ctrlEnter")
+                    ),
+                  })}
                   value={instruction}
                   onChange={(e) => setInstruction(e.target.value)}
                   onKeyDown={handleKeyDown}
@@ -83,13 +92,13 @@ export default function AICommandCenter() {
                   {uploadedFile ? (
                     <p className="text-xs text-foreground font-medium truncate">{uploadedFile.name}</p>
                   ) : (
-                    <p className="text-xs text-muted-foreground">Attach an Excel file (optional)</p>
+                    <p className="text-xs text-muted-foreground">{t("ai-command-center.attachExcelFile")}</p>
                   )}
                   <HiddenFileInput
                     ref={fileRef}
                     accept=".xlsx,.xls,.csv"
                     onChange={(e) => setUploadedFile(e.target.files?.[0] ?? null)}
-                    aria-label="Attach an Excel file (optional)"
+                    aria-label={t("ai-command-center.attachExcelFile")}
                     data-testid="input-file-upload"
                   />
                 </div>
@@ -102,11 +111,11 @@ export default function AICommandCenter() {
                 >
                   {createTask.isPending ? (
                     <>
-                      <Loader2 className="h-4 w-4 animate-spin" /> Generating plan…
+                      <Loader2 className="h-4 w-4 animate-spin" /> {t("ai-command-center.generatingPlan")}
                     </>
                   ) : (
                     <>
-                      <Bot className="h-4 w-4" /> Generate Plan
+                      <Bot className="h-4 w-4" /> {t("ai-command-center.generatePlan")}
                     </>
                   )}
                 </Button>
@@ -114,35 +123,7 @@ export default function AICommandCenter() {
             </Card>
 
             {/* Quick examples */}
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm flex items-center gap-2">
-                  <Lightbulb className="h-4 w-4 text-warning-soft-foreground" />
-                  Example Instructions
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-1.5">
-                  {[
-                    "Show me all items with stock below reorder level",
-                    "Find supplier ACME and check their balance",
-                    "Validate item codes: ITM001, ITM002, ITM999",
-                    "Get today's sales summary and top items",
-                    "Prepare a payment voucher draft for $5,000",
-                    "Check pricing health — any items selling below cost?",
-                  ].map((ex) => (
-                    <button
-                      key={ex}
-                      className="w-full text-start text-xs text-muted-foreground py-1.5 px-2.5 rounded-md hover-elevate transition-colors leading-tight"
-                      onClick={() => setInstruction(ex)}
-                      data-testid={`button-example-${ex.slice(0, 20).replace(/\s/g, "-").toLowerCase()}`}
-                    >
-                      {ex}
-                    </button>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
+            <ExampleInstructionsCard setInstruction={setInstruction} />
           </div>
 
           {/* ── Right panel — task detail + history ── */}
@@ -168,5 +149,44 @@ export default function AICommandCenter() {
         </div>
       </div>
     </div>
+  );
+}
+
+function ExampleInstructionsCard({
+  setInstruction,
+}: {
+  setInstruction: ReturnType<typeof useAICommandCenterState>["setInstruction"];
+}) {
+  const { t } = useModuleTranslation(aiCommandCenterCatalog);
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <CardTitle className="text-sm flex items-center gap-2">
+          <Lightbulb className="h-4 w-4 text-warning-soft-foreground" />
+          {t("ai-command-center.exampleInstructions")}
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-1.5">
+          {[
+            "Show me all items with stock below reorder level",
+            "Find supplier ACME and check their balance",
+            "Validate item codes: ITM001, ITM002, ITM999",
+            "Get today's sales summary and top items",
+            "Prepare a payment voucher draft for $5,000",
+            "Check pricing health — any items selling below cost?",
+          ].map((ex) => (
+            <button
+              key={ex}
+              className="w-full text-start text-xs text-muted-foreground py-1.5 px-2.5 rounded-md hover-elevate transition-colors leading-tight"
+              onClick={() => setInstruction(ex)}
+              data-testid={`button-example-${ex.slice(0, 20).replace(/\s/g, "-").toLowerCase()}`}
+            >
+              {ex}
+            </button>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
   );
 }

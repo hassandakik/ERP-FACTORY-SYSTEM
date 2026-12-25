@@ -3,6 +3,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ShieldAlert } from "lucide-react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { panelsCatalog } from "@/i18n/catalog/panels";
 
 interface AdminAuthDialogProps {
   open: boolean;
@@ -22,6 +24,7 @@ export function AdminAuthDialog({
   onAuthorized,
   action = "create this item",
 }: AdminAuthDialogProps) {
+  const { t } = useModuleTranslation(panelsCatalog);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
 
@@ -38,8 +41,8 @@ export function AdminAuthDialog({
     <ConfirmDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Admin Authorization Required"
-      description={`You need an admin to authorize in order to ${action}. Enter their credentials below.`}
+      title={t("panels.adminAuthorization")}
+      description={t("panels.needAdminAuthorize", { action: String(action) })}
       icon={ShieldAlert}
       tone="warning"
       confirmText="Authorize"
@@ -51,24 +54,24 @@ export function AdminAuthDialog({
     >
       <div className="space-y-3">
         <div className="space-y-2">
-          <Label htmlFor="admin-auth-username">Admin Username</Label>
+          <Label htmlFor="admin-auth-username">{t("panels.adminUsername")}</Label>
           <Input
             id="admin-auth-username"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            placeholder="Enter admin username"
+            placeholder={t("panels.enterAdminUsername")}
             autoComplete="off"
             data-testid="input-admin-auth-username"
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="admin-auth-password">Admin Password</Label>
+          <Label htmlFor="admin-auth-password">{t("panels.adminPassword")}</Label>
           <Input
             id="admin-auth-password"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Enter admin password"
+            placeholder={t("panels.enterAdminPassword")}
             autoComplete="new-password"
             data-testid="input-admin-auth-password"
           />

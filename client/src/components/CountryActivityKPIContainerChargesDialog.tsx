@@ -5,6 +5,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { API } from "@/lib/api/endpoints";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { dashboardCatalog } from "@/i18n/catalog/dashboard";
 
 export interface ContainerEntry {
   id: number;
@@ -125,6 +127,7 @@ export function ContainerChargesDialog({
   open: boolean;
   onClose: () => void;
 }) {
+  const { t } = useModuleTranslation(dashboardCatalog);
   const formatUsd = useDisplayUsdFormatter();
   const { data, isLoading, isError } = useQuery<OffloadChargesData>({
     queryKey: [API.containers.list.path, containerId, "offload-charges"],
@@ -162,9 +165,9 @@ export function ContainerChargesDialog({
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
           </div>
         ) : isError ? (
-          <p className="text-sm text-destructive text-center py-4">Could not load offload charges.</p>
+          <p className="text-sm text-destructive text-center py-4">{t("dashboard.couldNotLoadOffload")}</p>
         ) : !data || data.charges.length === 0 ? (
-          <p className="text-sm text-muted-foreground text-center py-4">No charges recorded for this offload.</p>
+          <p className="text-sm text-muted-foreground text-center py-4">{t("dashboard.noChargesRecorded")}</p>
         ) : (
           <div className="space-y-1">
             {data.charges.map((c) => (
@@ -177,7 +180,9 @@ export function ContainerChargesDialog({
               </div>
             ))}
             <div className="flex items-center justify-between pt-2 px-3 border-t mt-1">
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Total</span>
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                {t("dashboard.total")}
+              </span>
               <span className="text-sm font-bold tabular-nums">{formatUsd(data.totalCharges, 0)}</span>
             </div>
           </div>

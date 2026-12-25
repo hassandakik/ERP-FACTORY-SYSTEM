@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Plus, Loader2 } from "lucide-react";
 import { useAccountSidebarState, type AccountSidebarProps } from "./useAccountSidebarState";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 export type { Account, VoucherEntry } from "./useAccountSidebarState";
 
 export default function AccountSidebar({
@@ -27,6 +29,7 @@ export default function AccountSidebar({
   isAutoCreating = false,
   activeTargetLabel,
 }: AccountSidebarProps) {
+  const { t, tNode } = useModuleTranslation(accountsCatalog);
   const {
     searchInputRef,
     listRef,
@@ -57,14 +60,7 @@ export default function AccountSidebar({
     <Card className="voucher-account-panel flex flex-col h-full">
       <div className="p-4 border-b">
         <div className="flex items-center justify-between mb-3">
-          <div className="min-w-0">
-            <span className="text-sm font-medium">Select Account</span>
-            {activeTargetLabel && (
-              <p className="text-xs text-muted-foreground mt-0.5 truncate" data-testid="text-active-target">
-                Selecting for: <span className="font-medium text-foreground">{activeTargetLabel}</span>
-              </p>
-            )}
-          </div>
+          <SelectAccountSection activeTargetLabel={activeTargetLabel} />
           {onCreateAccount && (
             <Button
               type="button"
@@ -74,14 +70,14 @@ export default function AccountSidebar({
               data-testid="button-create-new-account"
             >
               <Plus className="h-4 w-4 me-1" />
-              New
+              {t("accounts.new")}
             </Button>
           )}
         </div>
 
         <SearchField
           ref={searchInputRef}
-          placeholder={isFactoryCompany ? "Type expense name & Enter..." : "Search accounts..."}
+          placeholder={isFactoryCompany ? t("accounts.typeExpenseNameEnter") : t("accounts.searchAccounts")}
           value={searchValue}
           onValueChange={onSearchChange}
           onKeyDown={voidAsync(handleKeyDown)}
@@ -92,12 +88,14 @@ export default function AccountSidebar({
         <div className="flex items-center justify-between gap-2 mt-2">
           <p className="text-[11px] text-muted-foreground font-mono tabular-nums" data-testid="text-account-count">
             {searchValue.trim()
-              ? `Showing ${filteredAccounts.length} of ${_accounts.length}`
-              : `${_accounts.length} accounts`}
+              ? t("accounts.showing", { count: String(filteredAccounts.length), count2: String(_accounts.length) })
+              : t("accounts.accounts", { count: String(_accounts.length) })}
           </p>
           <p className="text-[11px] text-muted-foreground hidden sm:block pointer-coarse:hidden">
-            <kbd className="px-1 py-0.5 bg-muted rounded-sm text-[11px]">↑↓</kbd> move{" "}
-            <kbd className="px-1 py-0.5 bg-muted rounded-sm text-[11px] ms-1">↵</kbd> select
+            <kbd className="px-1 py-0.5 bg-muted rounded-sm text-[11px]">↑↓</kbd>{" "}
+            {tNode("accounts.moveSelect", {
+              kbd: <kbd className="px-1 py-0.5 bg-muted rounded-sm text-[11px] ms-1">↵</kbd>,
+            })}
           </p>
         </div>
       </div>
@@ -108,7 +106,7 @@ export default function AccountSidebar({
             <div className="text-center py-6 text-sm text-muted-foreground">
               {isFactoryCompany && searchValue.trim() && onAutoCreateAccount ? (
                 <div className="space-y-3">
-                  <p>No match for "{searchValue.trim()}"</p>
+                  <p>{tNode("accounts.noMatch", { searchValue: searchValue.trim() })}</p>
                   <Button
                     type="button"
                     variant="outline"
@@ -123,10 +121,10 @@ export default function AccountSidebar({
                     ) : (
                       <Plus className="h-3.5 w-3.5" />
                     )}
-                    Create "{searchValue.trim()}"
+                    {tNode("accounts.create", { searchValue: searchValue.trim() })}
                   </Button>
                   <p className="text-xs pointer-coarse:hidden">
-                    or press <kbd className="px-1.5 py-0.5 bg-muted rounded-sm">Enter</kbd>
+                    {t("accounts.press")} <kbd className="px-1.5 py-0.5 bg-muted rounded-sm">Enter</kbd>
                   </p>
                 </div>
               ) : (
@@ -170,7 +168,9 @@ export default function AccountSidebar({
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex-1 min-w-0">
-                        <div className="text-sm font-medium truncate">{account.name || "Unnamed account"}</div>
+                        <div className="text-sm font-medium truncate">
+                          {account.name || t("accounts.unnamedAccount")}
+                        </div>
                       </div>
                       <div className="flex flex-col items-end gap-0.5">
                         {hasProjection && (
@@ -193,5 +193,21 @@ export default function AccountSidebar({
         </div>
       </div>
     </Card>
+  );
+}
+
+function SelectAccountSection({ activeTargetLabel }: { activeTargetLabel: AccountSidebarProps["activeTargetLabel"] }) {
+  const { t, tNode } = useModuleTranslation(accountsCatalog);
+  return (
+    <div className="min-w-0">
+      <span className="text-sm font-medium">{t("accounts.selectAccount")}</span>
+      {activeTargetLabel && (
+        <p className="text-xs text-muted-foreground mt-0.5 truncate" data-testid="text-active-target">
+          {tNode("accounts.selecting", {
+            activeTargetLabel: <span className="font-medium text-foreground">{activeTargetLabel}</span>,
+          })}
+        </p>
+      )}
+    </div>
   );
 }

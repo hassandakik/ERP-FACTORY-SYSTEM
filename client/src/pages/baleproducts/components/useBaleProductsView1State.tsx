@@ -8,6 +8,8 @@ import { AutomaticBaleLabelDesign } from "./AutomaticBaleLabelDesign";
 import { X } from "lucide-react";
 import type { useBaleProductsModel } from "../useBaleProductsModel";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { baleproductsCatalog } from "@/i18n/catalog/baleproducts";
 
 export type Model = ReturnType<typeof useBaleProductsModel>;
 
@@ -26,6 +28,7 @@ export function ProductColorPills({
   canEdit: boolean;
   companyName?: string | null;
 }) {
+  const { t } = useModuleTranslation(baleproductsCatalog);
   const automaticColor = germanGoodsBaleBannerForCompany(product.articleCode, companyName);
   if (automaticColor) {
     return (
@@ -44,13 +47,13 @@ export function ProductColorPills({
     return (
       <span
         className="inline-flex items-center gap-1 text-xs text-muted-foreground"
-        title={selectedColor?.label ?? product.labelDesignColor ?? "No Design"}
+        title={selectedColor?.label ?? product.labelDesignColor ?? t("baleproducts.noDesign")}
       >
         <span
           className="h-4 w-4 rounded-full border border-foreground/30"
           style={selectedColor ? { backgroundColor: selectedColor.color } : undefined}
         />
-        {!selectedColor && !product.labelDesignColor ? "No Design" : null}
+        {!selectedColor && !product.labelDesignColor ? t("baleproducts.noDesign") : null}
       </span>
     );
   }
@@ -59,23 +62,10 @@ export function ProductColorPills({
     <div
       className="inline-flex flex-wrap items-center gap-1.5"
       role="group"
-      aria-label={`Label design color for ${product.name}`}
+      aria-label={t("baleproducts.labelDesignColorFor", { name: String(product.name) })}
       data-testid={`product-color-pills-${product.id}`}
     >
-      <button
-        type="button"
-        className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-foreground/30 bg-background text-muted-foreground hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${!product.labelDesignColor ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}
-        title="No Design"
-        aria-label={`No Design for ${product.name}`}
-        aria-pressed={!product.labelDesignColor}
-        disabled={colorUpdateMutation.isPending}
-        onClick={() => {
-          if (product.labelDesignColor) colorUpdateMutation.mutate({ id: product.id, labelDesignColor: null });
-        }}
-        data-testid={`quick-label-color-none-${product.id}`}
-      >
-        <X className="h-3 w-3" />
-      </button>
+      <NoDesignSection product={product} colorUpdateMutation={colorUpdateMutation} />
       {designColors.map((color) => (
         <button
           key={color.value}
@@ -83,7 +73,7 @@ export function ProductColorPills({
           className={`h-5 w-5 shrink-0 rounded-full border border-foreground/30 hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${product.labelDesignColor === color.value ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}
           style={{ backgroundColor: color.color }}
           title={color.label}
-          aria-label={`Set ${product.name} label design to ${color.label}`}
+          aria-label={t("baleproducts.setLabelDesign", { name: String(product.name), label: String(color.label) })}
           aria-pressed={product.labelDesignColor === color.value}
           disabled={colorUpdateMutation.isPending}
           onClick={() => {
@@ -94,13 +84,39 @@ export function ProductColorPills({
           data-testid={`quick-label-color-${product.id}-${color.value}`}
         />
       ))}
-      {isUpdating && <span className="text-xs text-muted-foreground">Saving...</span>}
+      {isUpdating && <span className="text-xs text-muted-foreground">{t("baleproducts.savingLabel")}</span>}
       {product.labelDesignColor && !selectedColor && (
-        <span className="text-xs text-muted-foreground" title="Saved design is not in the current color palette">
+        <span className="text-xs text-muted-foreground" title={t("baleproducts.savedDesignNot")}>
           {product.labelDesignColor}
         </span>
       )}
     </div>
+  );
+}
+
+function NoDesignSection({
+  product,
+  colorUpdateMutation,
+}: {
+  product: BaleProduct;
+  colorUpdateMutation: Model["colorUpdateMutation"];
+}) {
+  const { t } = useModuleTranslation(baleproductsCatalog);
+  return (
+    <button
+      type="button"
+      className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-foreground/30 bg-background text-muted-foreground hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${!product.labelDesignColor ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}
+      title={t("baleproducts.noDesign")}
+      aria-label={t("baleproducts.noDesignFor", { name: String(product.name) })}
+      aria-pressed={!product.labelDesignColor}
+      disabled={colorUpdateMutation.isPending}
+      onClick={() => {
+        if (product.labelDesignColor) colorUpdateMutation.mutate({ id: product.id, labelDesignColor: null });
+      }}
+      data-testid={`quick-label-color-none-${product.id}`}
+    >
+      <X className="h-3 w-3" />
+    </button>
   );
 }
 

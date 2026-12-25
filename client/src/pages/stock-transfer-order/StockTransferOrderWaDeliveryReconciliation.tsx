@@ -16,6 +16,8 @@ import {
   type Delivery,
   type Kind,
 } from "./StockTransferOrderWaDeliveryReview";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockTransferOrderCatalog } from "@/i18n/catalog/stock-transfer-order";
 
 type Audit = {
   id: number;
@@ -66,6 +68,7 @@ function DeliveryReviewRow({
   other?: Delivery;
   onCompleted: () => void;
 }) {
+  const { t, tNode } = useModuleTranslation(stockTransferOrderCatalog);
   const form = useDeliveryReviewForm();
   const [editing, setEditing] = useState(false);
   const sameChat = other?.recipientChatId === delivery.recipientChatId;
@@ -81,9 +84,7 @@ function DeliveryReviewRow({
     <div className="rounded-lg border p-3 space-y-2" data-testid={"sto-wa-delivery-" + delivery.recipientKind}>
       <div className="flex justify-between gap-2 items-start">
         <div className="min-w-0">
-          <p className="font-medium text-sm">
-            {delivery.recipientKind === "approval_group" ? "Approval group" : "Receiving destination"}
-          </p>
+          <ApprovalGroupNote delivery={delivery} />
           <p className="font-mono text-xs text-muted-foreground break-all">{delivery.recipientChatId}</p>
           <p className="text-xs font-medium mt-1">
             {delivery.status === "uncertain" && (
@@ -102,19 +103,20 @@ function DeliveryReviewRow({
             onClick={() => setEditing((v) => !v)}
             data-testid={"sto-wa-reconcile-" + delivery.recipientKind}
           >
-            {editing ? "Close review" : "Review"}
+            {editing ? t("stock-transfer-order.closeReview") : t("stock-transfer-order.review")}
           </Button>
         )}
       </div>
       <p className="text-xs text-muted-foreground">
-        Automatic attempts: {delivery.attemptCount} · Manual retries: {delivery.manualRetryCount}/3
-        {delivery.providerMessageId ? " · Provider ID: " + delivery.providerMessageId : ""}
+        {tNode("stock-transfer-order.automaticAttempts", {
+          attemptCount: delivery.attemptCount,
+          manualRetryCount: delivery.manualRetryCount,
+          value: delivery.providerMessageId ? " · Provider ID: " + delivery.providerMessageId : "",
+        })}
       </p>
       {delivery.lastError && <p className="text-xs text-warning-soft-foreground">{delivery.lastError}</p>}
       {sameChat && delivery.recipientKind === "destination" && (
-        <p className="text-xs text-muted-foreground">
-          Shares the approval-group chat. Reconcile the approval group to avoid uploading twice.
-        </p>
+        <p className="text-xs text-muted-foreground">{t("stock-transfer-order.sharesApprovalGroup")}</p>
       )}
       {editing && canReconcile && (
         <DeliveryReviewForm
@@ -129,10 +131,22 @@ function DeliveryReviewRow({
   );
 }
 
+function ApprovalGroupNote({ delivery }: { delivery: Delivery }) {
+  const { t } = useModuleTranslation(stockTransferOrderCatalog);
+  return (
+    <p className="font-medium text-sm">
+      {delivery.recipientKind === "approval_group"
+        ? t("stock-transfer-order.approvalGroup")
+        : t("stock-transfer-order.receivingDestination")}
+    </p>
+  );
+}
+
 function DeliveryEvidenceHistory({ events }: { events: Audit[] }) {
+  const { t } = useModuleTranslation(stockTransferOrderCatalog);
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium">Delivery evidence history</p>
+      <p className="text-sm font-medium">{t("stock-transfer-order.deliveryEvidence")}</p>
       <div className="max-h-36 overflow-y-auto space-y-1">
         {events.slice(0, 12).map((event) => (
           <p key={event.id} className="text-xs text-muted-foreground">
@@ -148,6 +162,7 @@ function DeliveryEvidenceHistory({ events }: { events: Audit[] }) {
 }
 
 export function StockTransferOrderWaDeliveryReconciliation({ batchId }: { batchId: number }) {
+  const { t, tNode } = useModuleTranslation(stockTransferOrderCatalog);
   const { selectedCompany } = useCompany();
   const details = useQuery<Reconciliation>({
     queryKey: [base + "/requests/" + batchId + "/deliveries", selectedCompany?.id],
@@ -155,9 +170,10 @@ export function StockTransferOrderWaDeliveryReconciliation({ batchId }: { batchI
     enabled: !!selectedCompany?.id && Number.isSafeInteger(batchId) && batchId > 0,
     refetchInterval: 5_000,
   });
-  if (details.isLoading) return <p className="text-xs text-muted-foreground">Loading delivery review…</p>;
+  if (details.isLoading)
+    return <p className="text-xs text-muted-foreground">{t("stock-transfer-order.loadingDelivery")}</p>;
   if (details.isError)
-    return <p className="text-xs text-destructive">Could not load the delivery audit for this batch.</p>;
+    return <p className="text-xs text-destructive">{t("stock-transfer-order.couldNotLoadDelivery")}</p>;
   const result = details.data;
   if (!result) return null;
   const other = (kind: Kind) => result.deliveries.find((d) => d.recipientKind !== kind);
@@ -165,7 +181,7 @@ export function StockTransferOrderWaDeliveryReconciliation({ batchId }: { batchI
     <div className="rounded-lg border p-3 space-y-3" data-testid="sto-wa-delivery-reconciliation">
       <div className="flex items-center justify-between">
         <p className="text-sm font-medium flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4" /> Approved Excel — delivery reconciliation
+          <ShieldCheck className="h-4 w-4" /> {t("stock-transfer-order.approvedExcel")}
         </p>
         <Button
           size="icon"
@@ -173,26 +189,29 @@ export function StockTransferOrderWaDeliveryReconciliation({ batchId }: { batchI
           onClick={() => {
             void details.refetch();
           }}
-          title="Refresh delivery status"
+          title={t("stock-transfer-order.refreshDelivery")}
         >
           <RefreshCw className="h-4 w-4" />
         </Button>
       </div>
       <p className="text-xs text-muted-foreground break-all">
-        {result.batch.destinationName} · Batch {result.batch.batchKey}
+        {tNode("stock-transfer-order.batchLabel", {
+          destinationName: result.batch.destinationName,
+          batchKey: result.batch.batchKey,
+        })}
       </p>
       <p className="text-xs text-muted-foreground">
-        File: {result.workbook?.filename || "Waiting for workbook generation"}
-        {result.workbook?.workbookSha256 ? " · SHA-256: " + result.workbook.workbookSha256.slice(0, 16) + "…" : ""}
+        {tNode("stock-transfer-order.file", {
+          filename: result.workbook?.filename || t("stock-transfer-order.waitingWorkbook"),
+          value: result.workbook?.workbookSha256
+            ? " · SHA-256: " + result.workbook.workbookSha256.slice(0, 16) + "…"
+            : "",
+        })}
       </p>
       {!result.deliveryEnabled && (
-        <p className="text-xs text-warning-soft-foreground">
-          Excel delivery worker is paused. Authorizing a retry queues it until processing resumes.
-        </p>
+        <p className="text-xs text-warning-soft-foreground">{t("stock-transfer-order.excelDeliveryWorker")}</p>
       )}
-      {result.batch.status !== "approved" && (
-        <p className="text-xs">This batch is not approved; no final Excel should be sent.</p>
-      )}
+      {result.batch.status !== "approved" && <p className="text-xs">{t("stock-transfer-order.batchNotApprovedNo")}</p>}
       <div className="space-y-2">
         {result.deliveries.map((delivery) => (
           <DeliveryReviewRow
@@ -207,10 +226,7 @@ export function StockTransferOrderWaDeliveryReconciliation({ batchId }: { batchI
         ))}
       </div>
       {result.events.length > 0 && <DeliveryEvidenceHistory events={result.events} />}
-      <p className="text-xs text-muted-foreground">
-        GREEN API acceptance is not a read receipt. Manual verification records administrator evidence separately,
-        without fabricating a provider message ID.
-      </p>
+      <p className="text-xs text-muted-foreground">{t("stock-transfer-order.greenApiAcceptance")}</p>
     </div>
   );
 }

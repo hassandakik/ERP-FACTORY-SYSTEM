@@ -19,6 +19,8 @@ import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { cn } from "@/lib/utils";
 
 import type { AliasConflict, ComparisonItem } from "./types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { containerverificationCatalog } from "@/i18n/catalog/containerverification";
 
 const OVER = "text-destructive-soft-foreground";
 const UNDER = "text-warning-soft-foreground";
@@ -82,6 +84,7 @@ function BreakdownCard({
   items: ComparisonItem[];
   columns: Column[];
 }) {
+  const { t } = useModuleTranslation(containerverificationCatalog);
   const count = items.length;
   return (
     <Card>
@@ -96,7 +99,7 @@ function BreakdownCard({
       </CardHeader>
       <CardContent>
         {count === 0 ? (
-          <p className="text-sm text-muted-foreground text-center py-4">None</p>
+          <p className="text-sm text-muted-foreground text-center py-4">{t("containerverification.none")}</p>
         ) : (
           <DataTable maxHeight="400px" columns={columns} rows={items} rowKey={(item) => item.barcode} />
         )}
@@ -106,6 +109,7 @@ function BreakdownCard({
 }
 
 export function AliasConflictAlert({ conflicts }: { conflicts: AliasConflict[] }) {
+  const { t, tNode } = useModuleTranslation(containerverificationCatalog);
   if (conflicts.length === 0) return null;
 
   return (
@@ -120,16 +124,17 @@ export function AliasConflictAlert({ conflicts }: { conflicts: AliasConflict[] }
           these and may be incomplete
         </span>
       </div>
-      <p className="text-xs text-muted-foreground mb-2">
-        A barcode is registered as an alias for one item, but that exact barcode is also the item's own primary code for
-        a different stock item. This can cause proforma and loaded quantities to be matched to the wrong item. Fix the
-        alias in Stock Item Aliases before trusting this report.
-      </p>
+      <p className="text-xs text-muted-foreground mb-2">{t("containerverification.barcodeRegistered")}</p>
       <ul className="text-xs font-mono space-y-1">
         {conflicts.map((c, i) => (
           <li key={i}>
-            "{c.aliasCode}" is aliased to {c.aliasedToName} ({c.aliasedToCode}), but is also the primary code of{" "}
-            {c.ownerName} ({c.ownerCode})
+            {tNode("containerverification.aliasedButAlso", {
+              aliasCode: c.aliasCode,
+              aliasedToName: c.aliasedToName,
+              aliasedToCode: c.aliasedToCode,
+              ownerName: c.ownerName,
+              ownerCode: c.ownerCode,
+            })}
           </li>
         ))}
       </ul>
@@ -138,10 +143,11 @@ export function AliasConflictAlert({ conflicts }: { conflicts: AliasConflict[] }
 }
 
 function OverloadedCard({ items }: { items: ComparisonItem[] }) {
+  const { t } = useModuleTranslation(containerverificationCatalog);
   return (
     <BreakdownCard
       icon={<ArrowUpRight className="h-4 w-4 text-destructive-soft-foreground" />}
-      title="Overloaded"
+      title={t("containerverification.overloaded")}
       items={items}
       columns={[
         itemColumn(items.length),
@@ -173,10 +179,11 @@ function OverloadedCard({ items }: { items: ComparisonItem[] }) {
 }
 
 function LessLoadedCard({ items }: { items: ComparisonItem[] }) {
+  const { t } = useModuleTranslation(containerverificationCatalog);
   return (
     <BreakdownCard
       icon={<ArrowDownRight className="h-4 w-4 text-warning-soft-foreground" />}
-      title="Less Loaded / Missing"
+      title={t("containerverification.lessLoadedMissing")}
       items={items}
       columns={[
         itemColumn(items.length),
@@ -208,10 +215,11 @@ function LessLoadedCard({ items }: { items: ComparisonItem[] }) {
 }
 
 function NotRequestedCard({ items }: { items: ComparisonItem[] }) {
+  const { t } = useModuleTranslation(containerverificationCatalog);
   return (
     <BreakdownCard
       icon={<AlertTriangle className="h-4 w-4 text-warning-soft-foreground" />}
-      title="Not Requested"
+      title={t("containerverification.notRequested")}
       items={items}
       columns={[
         itemColumn(items.length),
@@ -241,12 +249,13 @@ function NotRequestedCard({ items }: { items: ComparisonItem[] }) {
 }
 
 function PriceDiffCard({ items }: { items: ComparisonItem[] }) {
+  const { t } = useModuleTranslation(containerverificationCatalog);
   const totalDiff = sum(items, (c) => c.totalPriceDiff);
 
   return (
     <BreakdownCard
       icon={<DollarSign className="h-4 w-4 text-blue-500" />}
-      title="Price Differences"
+      title={t("containerverification.priceDifferences")}
       items={items}
       columns={[
         itemColumn(items.length),

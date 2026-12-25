@@ -9,7 +9,7 @@ import { importedBaleIdentity } from "./importedBaleIdentity";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
-import { db } from "../../../../db";
+import { db, type DbTransaction } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { recalculateOrderTotals } from "../../helpers/_helpers";
 import { normalizeLoadingArticleCode } from "./proformaScanPolicy";
@@ -28,6 +28,24 @@ import { balesNotOnOrderTx } from "./orderBaleMembershipTx";
 import { loadBlockedRows } from "../../../../services/factory/customer-orders/bale-scanning/loadBlockedRows";
 import { orderAnswer } from "../bookingInfo";
 import { readOrder } from "../../../../services/factory/customer-orders/readOrder";
+
+/** The proforma line for the bale's article, when the order was built from a proforma. */
+async function findProformaPriceTx(tx: DbTransaction, proformaId: number | null, effectiveArticleCode: string) {
+  let proformaPrice: ScannedBaleProformaPrice | null = null;
+  if (proformaId) {
+    const [pl] = await tx
+      .select()
+      .from(customerProformaLines)
+      .where(
+        and(
+          eq(customerProformaLines.proformaId, proformaId),
+          sql`LOWER(TRIM(${customerProformaLines.articleCode})) = ${normalizeLoadingArticleCode(effectiveArticleCode)}`
+        )
+      );
+    proformaPrice = pl ?? null;
+  }
+  return proformaPrice;
+}
 
 export function registerOrderBaleBulkImportRoutes(app: Express) {
   app.post(
@@ -188,25 +206,7 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
                   if (!decision.allowed) continue;
                   pendingByArticle.set(normalized, proposedForThisArticle);
                 }
-
-                // Determine price
-                const resolveProformaPrice = async () => {
-                  let proformaPrice: ScannedBaleProformaPrice | null = null;
-                  if (order.proformaIdUsed) {
-                    const [pl] = await tx
-                      .select()
-                      .from(customerProformaLines)
-                      .where(
-                        and(
-                          eq(customerProformaLines.proformaId, order.proformaIdUsed),
-                          sql`LOWER(TRIM(${customerProformaLines.articleCode})) = ${normalizeLoadingArticleCode(effectiveArticleCode)}`
-                        )
-                      );
-                    proformaPrice = pl ?? null;
-                  }
-                  return proformaPrice;
-                };
-                const proformaPrice = await resolveProformaPrice();
+                const proformaPrice = await findProformaPriceTx(tx, order.proformaIdUsed, effectiveArticleCode);
                 let containerPrice: string | undefined;
                 const applyProforma = async () => {
                   if (order.proformaIdUsed && effectiveArticleCode) {

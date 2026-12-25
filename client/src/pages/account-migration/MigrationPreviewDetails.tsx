@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { fmtSigned } from "./AccountMultiSelect";
 import { AccountPreviewRow } from "./AccountPreviewRow";
 import { useAccountMigrationState } from "./useAccountMigrationState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountMigrationCatalog } from "@/i18n/catalog/account-migration";
 
 export function MigrationPreviewDetails({
   preview,
@@ -12,36 +14,46 @@ export function MigrationPreviewDetails({
   ReturnType<typeof useAccountMigrationState>,
   "setConfirmOpen"
 >) {
+  const { t, tNode } = useModuleTranslation(accountMigrationCatalog);
   return (
     <CardContent className="space-y-4">
       <div className="grid gap-3 md:grid-cols-3">
         <div className="rounded-md border p-3">
-          <p className="text-xs text-muted-foreground">Accounts</p>
+          <p className="text-xs text-muted-foreground">{t("account-migration.accounts")}</p>
           <p className="text-xl font-semibold">{preview.accounts.length}</p>
         </div>
         <div className="rounded-md border p-3">
-          <p className="text-xs text-muted-foreground">Posted entries</p>
+          <p className="text-xs text-muted-foreground">{t("account-migration.postedEntries")}</p>
           <p className="text-xl font-semibold">{preview.grandTotalEntries}</p>
           {preview.grandHistoryEntries !== preview.grandTotalEntries && (
-            <p className="text-xs text-muted-foreground">{preview.grandHistoryEntries} historical entries in total</p>
+            <p className="text-xs text-muted-foreground">
+              {tNode("account-migration.historicalEntries", { grandHistoryEntries: preview.grandHistoryEntries })}
+            </p>
           )}
         </div>
         <div className="rounded-md border p-3">
-          <p className="text-xs text-muted-foreground">Closing balance to transfer</p>
+          <p className="text-xs text-muted-foreground">{t("account-migration.closingBalance")}</p>
           <p className="text-xl font-semibold font-mono">{fmtSigned(preview.grandClosing)}</p>
         </div>
       </div>
       {preview.freightHandover && (
         <div className="rounded-md border p-3 text-sm space-y-1">
-          <p className="font-semibold">Verified freight balance handover</p>
+          <p className="font-semibold">{t("account-migration.verifiedFreight")}</p>
           <p>
-            {preview.freightHandover.tradeIds.length} linked POs · original gross freight{" "}
-            {fmtSigned(Number(preview.freightHandover.originalFreightTotal))}
+            {tNode("account-migration.linkedPosOriginal", {
+              count: preview.freightHandover.tradeIds.length,
+              fmtSigned: fmtSigned(Number(preview.freightHandover.originalFreightTotal)),
+            })}
           </p>
-          <p>Actual balance to transfer: {fmtSigned(Number(preview.freightHandover.signedBalance))}</p>
           <p>
-            {preview.freightHandover.historyEntryCount} original statement entries remain in the original company. A new
-            Properties creditor carries the outstanding balance; no old vouchers are moved or duplicated.
+            {tNode("account-migration.actualBalance", {
+              fmtSigned: fmtSigned(Number(preview.freightHandover.signedBalance)),
+            })}
+          </p>
+          <p>
+            {tNode("account-migration.originalStatement", {
+              historyEntryCount: preview.freightHandover.historyEntryCount,
+            })}
           </p>
         </div>
       )}
@@ -51,7 +63,9 @@ export function MigrationPreviewDetails({
         ))}
       </div>
       <Button className="w-full" variant="destructive" onClick={() => setConfirmOpen(true)}>
-        {preview.freightHandover ? "Transfer verified freight balance" : "Execute migration"}
+        {preview.freightHandover
+          ? t("account-migration.transferVerifiedFreight")
+          : t("account-migration.executeMigration")}
       </Button>
     </CardContent>
   );

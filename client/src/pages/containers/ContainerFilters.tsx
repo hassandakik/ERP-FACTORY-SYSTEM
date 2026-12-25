@@ -11,6 +11,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { Supplier } from "@shared/schema";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import type { MessageParams } from "@shared/i18n/messageFormat";
+import { containersCatalog, type ContainersMessageKey } from "@/i18n/catalog/containers";
 
 interface ContainerFiltersProps {
   searchTerm: string;
@@ -41,13 +44,14 @@ export function ContainerFilters({
   onDestinationFilterChange,
   destinationNames = [],
 }: ContainerFiltersProps) {
+  const { t } = useModuleTranslation(containersCatalog);
   return (
     /* Inline filter row */
     <div className="flex flex-wrap gap-2 items-center">
       <SearchField
         value={searchTerm}
         onValueChange={onSearchChange}
-        placeholder="Search by container number..."
+        placeholder={t("containers.searchContainer")}
         wrapperClassName="w-full min-w-0 sm:flex-1 sm:min-w-[200px]"
         data-testid="input-search-container"
       />
@@ -61,7 +65,7 @@ export function ContainerFilters({
             className="shrink-0"
             data-testid={`button-status-${s.toLowerCase()}`}
           >
-            {s === "ALL" ? "All" : s === "OTW" ? "OTW" : "Offloaded"}
+            {s === "ALL" ? t("containers.all") : s === "OTW" ? "OTW" : t("containers.offloaded")}
           </Button>
         ))}
       </div>
@@ -77,10 +81,10 @@ export function ContainerFilters({
               <Filter className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">
                 {supplierFilter.length === 0
-                  ? "All Suppliers"
+                  ? t("containers.allSuppliers")
                   : supplierFilter.length === 1
                     ? getSupplierName(Number(supplierFilter[0]))
-                    : `${supplierFilter.length} Suppliers`}
+                    : t("containers.suppliers", { count: String(supplierFilter.length) })}
               </span>
               <ChevronDown className="h-3.5 w-3.5 shrink-0" />
             </Button>
@@ -129,13 +133,7 @@ export function ContainerFilters({
               data-testid="select-destination-filter"
             >
               <MapPin className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">
-                {destinationFilter.length === 0
-                  ? "All Destinations"
-                  : destinationFilter.length === 1
-                    ? destinationFilter[0]
-                    : `${destinationFilter.length} Destinations`}
-              </span>
+              <span className="truncate">{destinationFilterLabel(destinationFilter, t)}</span>
               <ChevronDown className="h-3.5 w-3.5 shrink-0" />
             </Button>
           </DropdownMenuTrigger>
@@ -188,9 +186,14 @@ export function ContainerFilters({
           data-testid="button-clear-filters"
         >
           <X className="h-4 w-4 me-1" />
-          Clear
+          {t("containers.clear")}
         </Button>
       )}
     </div>
   );
+}
+
+function destinationFilterLabel(names: string[], t: (key: ContainersMessageKey, params?: MessageParams) => string) {
+  if (names.length === 0) return t("containers.allDestinations");
+  return names.length === 1 ? names[0] : t("containers.destinations", { count: String(names.length) });
 }

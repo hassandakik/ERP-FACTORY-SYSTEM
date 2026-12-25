@@ -3,8 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Package, FileText, Users, Clock, X, ChevronUp, ChevronDown } from "lucide-react";
 import { AlertDigest } from "./chatWidgetTypes";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { chatCatalog } from "@/i18n/catalog/chat";
 
 export function AlertsDigest({ onClose, onPrefill }: { onClose: () => void; onPrefill: (text: string) => void }) {
+  const { t, tNode } = useModuleTranslation(chatCatalog);
   const [expanded, setExpanded] = useState(false);
 
   const { data: alerts, isLoading } = useQuery<AlertDigest>({
@@ -29,11 +32,18 @@ export function AlertsDigest({ onClose, onPrefill }: { onClose: () => void; onPr
       >
         <span className="flex items-center gap-2">
           <AlertTriangle className="h-4 w-4 shrink-0" />
-          {isLoading ? "Loading alerts…" : `${totalAlerts} item${totalAlerts !== 1 ? "s" : ""} need attention`}
+          {isLoading
+            ? t("chat.loadingAlerts")
+            : t("chat.itemsNeedAttention", { count: Number(totalAlerts), totalAlerts: String(totalAlerts) })}
         </span>
         {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
       </button>
-      <button className="ps-1 pe-3 py-2" onClick={onClose} data-testid="button-dismiss-alerts" title="Dismiss">
+      <button
+        className="ps-1 pe-3 py-2"
+        onClick={onClose}
+        data-testid="button-dismiss-alerts"
+        title={t("chat.dismiss")}
+      >
         <X className="h-3.5 w-3.5" />
       </button>
     </div>
@@ -42,25 +52,9 @@ export function AlertsDigest({ onClose, onPrefill }: { onClose: () => void; onPr
     digest.openPOs.length > 0 && (
       <div>
         <p className="flex items-center gap-1 text-xs font-semibold text-warning-soft-foreground mb-1">
-          <FileText className="h-3 w-3" /> Open POs ({digest.openPOs.length})
+          <FileText className="h-3 w-3" /> {tNode("chat.openPos", { count: digest.openPOs.length })}
         </p>
-        <ul className="space-y-0.5">
-          {digest.openPOs.slice(0, 3).map((po) => (
-            <li key={po.id} className="text-xs text-muted-foreground flex items-center justify-between gap-2">
-              <span>{po.poNumber}</span>
-              <button
-                className="text-xs text-primary underline shrink-0"
-                onClick={() => onPrefill(`Show details for purchase order ${po.poNumber}`)}
-                data-testid={`alert-action-po-${po.id}`}
-              >
-                Details
-              </button>
-            </li>
-          ))}
-          {digest.openPOs.length > 3 && (
-            <li className="text-xs text-muted-foreground italic">+{digest.openPOs.length - 3} more</li>
-          )}
-        </ul>
+        <DetailsSection digest={digest} onPrefill={onPrefill} />
       </div>
     );
   return (
@@ -75,7 +69,7 @@ export function AlertsDigest({ onClose, onPrefill }: { onClose: () => void; onPr
           {alerts.lowStock.length > 0 && (
             <div>
               <p className="flex items-center gap-1 text-xs font-semibold text-warning-soft-foreground mt-2 mb-1">
-                <Package className="h-3 w-3" /> Low Stock ({alerts.lowStock.length})
+                <Package className="h-3 w-3" /> {tNode("chat.lowStock", { count: alerts.lowStock.length })}
               </p>
               <ul className="space-y-0.5">
                 {alerts.lowStock.slice(0, 4).map((item) => (
@@ -89,15 +83,17 @@ export function AlertsDigest({ onClose, onPrefill }: { onClose: () => void; onPr
                         className="text-xs text-primary underline shrink-0"
                         onClick={() => onPrefill(`Record stock adjustment for "${item.name}" (code: ${item.code})`)}
                         data-testid={`alert-action-stock-adj-${item.id}`}
-                        title="Record adjustment"
+                        title={t("chat.recordAdjustment")}
                       >
-                        Adjust
+                        {t("chat.adjust")}
                       </button>
                     </span>
                   </li>
                 ))}
                 {alerts.lowStock.length > 4 && (
-                  <li className="text-xs text-muted-foreground italic">+{alerts.lowStock.length - 4} more</li>
+                  <li className="text-xs text-muted-foreground italic">
+                    {tNode("chat.more", { value: alerts.lowStock.length - 4 })}
+                  </li>
                 )}
               </ul>
             </div>
@@ -107,7 +103,8 @@ export function AlertsDigest({ onClose, onPrefill }: { onClose: () => void; onPr
           {alerts.overdueCustomers.length > 0 && (
             <div>
               <p className="flex items-center gap-1 text-xs font-semibold text-warning-soft-foreground mb-1">
-                <Users className="h-3 w-3" /> Customer Receivables ({alerts.overdueCustomers.length})
+                <Users className="h-3 w-3" />{" "}
+                {tNode("chat.customerReceivables", { count: alerts.overdueCustomers.length })}
               </p>
               <ul className="space-y-0.5">
                 {alerts.overdueCustomers.slice(0, 3).map((c) => (
@@ -125,13 +122,15 @@ export function AlertsDigest({ onClose, onPrefill }: { onClose: () => void; onPr
                         onClick={() => onPrefill(`Record a payment receipt from customer "${c.name}"`)}
                         data-testid={`alert-action-customer-${c.customerId}`}
                       >
-                        Receipt
+                        {t("chat.receipt")}
                       </button>
                     </span>
                   </li>
                 ))}
                 {alerts.overdueCustomers.length > 3 && (
-                  <li className="text-xs text-muted-foreground italic">+{alerts.overdueCustomers.length - 3} more</li>
+                  <li className="text-xs text-muted-foreground italic">
+                    {tNode("chat.more", { value: alerts.overdueCustomers.length - 3 })}
+                  </li>
                 )}
               </ul>
             </div>
@@ -140,7 +139,7 @@ export function AlertsDigest({ onClose, onPrefill }: { onClose: () => void; onPr
           {alerts.pendingPayrolls.length > 0 && (
             <div>
               <p className="flex items-center gap-1 text-xs font-semibold text-warning-soft-foreground mb-1">
-                <Clock className="h-3 w-3" /> Pending Payrolls ({alerts.pendingPayrolls.length})
+                <Clock className="h-3 w-3" /> {tNode("chat.pendingPayrolls", { count: alerts.pendingPayrolls.length })}
               </p>
               <ul className="space-y-0.5">
                 {alerts.pendingPayrolls.map((p) => (
@@ -153,7 +152,7 @@ export function AlertsDigest({ onClose, onPrefill }: { onClose: () => void; onPr
                       onClick={() => onPrefill(`Show payroll summary for ${p.periodStart} to ${p.periodEnd}`)}
                       data-testid={`alert-action-payroll-${p.id}`}
                     >
-                      Details
+                      {t("chat.details")}
                     </button>
                   </li>
                 ))}
@@ -163,5 +162,30 @@ export function AlertsDigest({ onClose, onPrefill }: { onClose: () => void; onPr
         </div>
       )}
     </div>
+  );
+}
+
+function DetailsSection({ digest, onPrefill }: { digest: AlertDigest; onPrefill: (text: string) => void }) {
+  const { t, tNode } = useModuleTranslation(chatCatalog);
+  return (
+    <ul className="space-y-0.5">
+      {digest.openPOs.slice(0, 3).map((po) => (
+        <li key={po.id} className="text-xs text-muted-foreground flex items-center justify-between gap-2">
+          <span>{po.poNumber}</span>
+          <button
+            className="text-xs text-primary underline shrink-0"
+            onClick={() => onPrefill(`Show details for purchase order ${po.poNumber}`)}
+            data-testid={`alert-action-po-${po.id}`}
+          >
+            {t("chat.details")}
+          </button>
+        </li>
+      ))}
+      {digest.openPOs.length > 3 && (
+        <li className="text-xs text-muted-foreground italic">
+          {tNode("chat.more", { value: digest.openPOs.length - 3 })}
+        </li>
+      )}
+    </ul>
   );
 }

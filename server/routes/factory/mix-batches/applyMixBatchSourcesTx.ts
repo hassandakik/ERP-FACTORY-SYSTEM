@@ -2,7 +2,7 @@
 import type { MixSourceRecord } from "./insertMixBatchTx";
 import { factoryMixBatches } from "@shared/schema";
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { getStableSupplierCost } from "../../../services/factory/rawStockStableCost";
+import { getStableSupplierCost, type StableSupplierRawStockRow } from "../../../services/factory/rawStockStableCost";
 import {
   containerUsdRate,
   MixCostAccumulator,
@@ -15,6 +15,36 @@ import { prepareMixBatchUpdate } from "./prepareMixBatchUpdate";
 import type { DbTransaction } from "../../../db";
 import { changeFactoryRawStockUsedKgTx } from "../../../services/factory/factoryStockState";
 import { defined } from "@shared/defined";
+
+/** Takes the kilos from the oldest containers first. This decides which rows are debited, never the cost rate. */
+async function deductFromContainersTx(
+  tx: DbTransaction,
+  weight: Decimal,
+  supplierRawStocks: StableSupplierRawStockRow[],
+  companyId: number
+) {
+  // FIFO allocation of usedKg only — this determines WHICH container rows get
+  // debited, never the cost rate itself (that's fixed above).
+  const perRsDeductions: Array<{ containerId: number; deduct: Decimal }> = [];
+  let remaining = weight;
+  for (const rs of supplierRawStocks) {
+    if (remaining.lessThanOrEqualTo(0.001)) break;
+    const avail = toMoney(rs.receivedKg).minus(toMoney(rs.usedKg));
+    if (avail.lessThanOrEqualTo(0)) continue;
+    const deduct = MoneyDecimal.min(remaining, avail);
+    await changeFactoryRawStockUsedKgTx(tx, { companyId, rawStockId: rs.id, deltaKg: deduct.toFixed() });
+    perRsDeductions.push({ containerId: rs.containerId, deduct });
+    remaining = remaining.minus(deduct);
+  }
+  if (remaining.greaterThan(0.001) && supplierRawStocks.length > 0) {
+    throw new MixEditRequestError(
+      "Not enough raw stock to apply this edit without negative inventory.",
+      "MIX_EDIT_INSUFFICIENT_RAW_STOCK",
+      409
+    );
+  }
+  return perRsDeductions;
+}
 
 export async function applyMixBatchSourcesTx(
   sourceInputs: Pick<
@@ -57,26 +87,7 @@ export async function applyMixBatchSourcesTx(
         getStableSupplierCost(tx, companyId, supplierId, { forUpdate: true }),
       ]);
 
-      // FIFO allocation of usedKg only — this determines WHICH container rows get
-      // debited, never the cost rate itself (that's fixed above).
-      const perRsDeductions: Array<{ containerId: number; deduct: Decimal }> = [];
-      let remaining = weight;
-      for (const rs of supplierRawStocks) {
-        if (remaining.lessThanOrEqualTo(0.001)) break;
-        const avail = toMoney(rs.receivedKg).minus(toMoney(rs.usedKg));
-        if (avail.lessThanOrEqualTo(0)) continue;
-        const deduct = MoneyDecimal.min(remaining, avail);
-        await changeFactoryRawStockUsedKgTx(tx, { companyId, rawStockId: rs.id, deltaKg: deduct.toFixed() });
-        perRsDeductions.push({ containerId: rs.containerId, deduct });
-        remaining = remaining.minus(deduct);
-      }
-      if (remaining.greaterThan(0.001) && supplierRawStocks.length > 0) {
-        throw new MixEditRequestError(
-          "Not enough raw stock to apply this edit without negative inventory.",
-          "MIX_EDIT_INSUFFICIENT_RAW_STOCK",
-          409
-        );
-      }
+      const perRsDeductions = await deductFromContainersTx(tx, weight, supplierRawStocks, companyId);
 
       if (supplierRawStocks.length === 0) {
         if (lockedRate === null) {

@@ -40,29 +40,18 @@ function readContinuationCursor(scope: string, token: string | null | undefined)
   return decoded;
 }
 
-export async function runCustomerBalanceStatement(options: {
-  customerId: number;
-  companyId: number;
-  pagination: Pagination;
-  dates: DateContext;
-  continuous?: ContinuousWindow;
-}): Promise<StatementPage> {
-  const { customerId, companyId, pagination, dates, continuous } = options;
-  // Paginated and continuous statements must use the same display projection
-  // as Factory Parties and the non-paginated customer ledger: legacy debits
-  // posted for unfinalized orders stay in the audit GL, but not in customer
-  // receivables or their statement rows, counts, totals and running balances.
-  const held = await loadHeldChargeSnapshot(companyId, [customerId], dates.effectiveEndDate);
+/** The customer's own posted lines in the period, without the charges held for unfinalized orders. */
+function customerLinesCte(heldVoucherIds: Set<number>, customerId: number, companyId: number, dates: DateContext) {
   const values: unknown[] = [customerId, companyId];
   const bindBase = (value: unknown): string => {
     values.push(value);
     return `$${values.length}`;
   };
   const conditions = [customerOwnedLinePredicate("ve", "$2", "$1"), liveVoucherPredicate("v", "$2")];
-  if (held.voucherIds.size) {
+  if (heldVoucherIds.size) {
     // Exclude before applying LIMIT/OFFSET or computing aggregates. Filtering
     // after pagination would leave phantom totals and page gaps.
-    conditions.push(`ve.voucher_id <> ALL(${bindBase([...held.voucherIds])}::int[])`);
+    conditions.push(`ve.voucher_id <> ALL(${bindBase([...heldVoucherIds])}::int[])`);
   }
   if (dates.rawStart) {
     conditions.push(`COALESCE(v.effective_date::date, v.voucher_date::date) >= ${bindBase(dates.rawStart)}::date`);
@@ -98,6 +87,23 @@ export async function runCustomerBalanceStatement(options: {
     JOIN vouchers v ON v.id = ve.voucher_id
     WHERE ${conditions.join(" AND ")}
   )`;
+  return { values, cte };
+}
+
+export async function runCustomerBalanceStatement(options: {
+  customerId: number;
+  companyId: number;
+  pagination: Pagination;
+  dates: DateContext;
+  continuous?: ContinuousWindow;
+}): Promise<StatementPage> {
+  const { customerId, companyId, pagination, dates, continuous } = options;
+  // Paginated and continuous statements must use the same display projection
+  // as Factory Parties and the non-paginated customer ledger: legacy debits
+  // posted for unfinalized orders stay in the audit GL, but not in customer
+  // receivables or their statement rows, counts, totals and running balances.
+  const held = await loadHeldChargeSnapshot(companyId, [customerId], dates.effectiveEndDate);
+  const { values, cte } = customerLinesCte(held.voucherIds, customerId, companyId, dates);
   const baseCount = values.length;
   const summaryQuery = `WITH ${cte}
     SELECT

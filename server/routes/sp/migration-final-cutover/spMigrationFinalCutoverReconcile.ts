@@ -1,3 +1,4 @@
+import type { DbTransaction } from "../../../db";
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
 import {
@@ -11,6 +12,31 @@ import {
 import { resultRows, firstRow } from "../../../lib/queryResult";
 import { numericEqual, buildSalesAccountMap, existingSourceLinks } from "./spMigrationFinalCutoverReconcileHelpers";
 export { reconcileMigrationOwnedContainers } from "./spMigrationFinalCutoverReconcileHelpers";
+
+/** Copies amounts and narration onto the target entries already linked to a source entry; returns how many. */
+async function updateLinkedEntriesTx(
+  tx: DbTransaction,
+  sourceEntries: ReturnType<typeof resultRows>,
+  entryLinks: Map<number, number>,
+  targetVoucherId: number
+) {
+  let entriesUpdated = 0;
+  for (const sourceEntry of sourceEntries) {
+    const linkedTargetEntryId = entryLinks.get(pn(sourceEntry.id));
+    if (!linkedTargetEntryId) continue;
+
+    await tx.execute(sql`
+        UPDATE voucher_entries
+        SET debit_amount = ${sourceEntry.debit_amount ?? "0"},
+            credit_amount = ${sourceEntry.credit_amount ?? "0"},
+            narration = ${sourceEntry.narration ?? null}
+        WHERE id = ${linkedTargetEntryId} AND voucher_id = ${targetVoucherId}
+      `);
+
+    entriesUpdated++;
+  }
+  return entriesUpdated;
+}
 
 export async function reconcileHistoricalSalesCopy(params: { runId: string; sourceId: number; targetId: number }) {
   const { runId, sourceId, targetId } = params;
@@ -157,20 +183,7 @@ export async function reconcileHistoricalSalesCopy(params: { runId: string; sour
     `);
       const sourceEntries = resultRows(sourceEntriesResult);
       const targetEntries = resultRows(targetEntriesResult);
-      for (const sourceEntry of sourceEntries) {
-        const linkedTargetEntryId = entryLinks.get(pn(sourceEntry.id));
-        if (!linkedTargetEntryId) continue;
-        const migrateVoucherEntries = () =>
-          tx.execute(sql`
-        UPDATE voucher_entries
-        SET debit_amount = ${sourceEntry.debit_amount ?? "0"},
-            credit_amount = ${sourceEntry.credit_amount ?? "0"},
-            narration = ${sourceEntry.narration ?? null}
-        WHERE id = ${linkedTargetEntryId} AND voucher_id = ${targetVoucherId}
-      `);
-        await migrateVoucherEntries();
-        entriesUpdated++;
-      }
+      entriesUpdated += await updateLinkedEntriesTx(tx, sourceEntries, entryLinks, targetVoucherId);
       const unlinkedSources = sourceEntries.filter((entry) => !entryLinks.has(pn(entry.id)));
       const linkedTargetEntryIds = new Set(Array.from(entryLinks.values()));
       const unlinkedTargets = targetEntries.filter((entry) => !linkedTargetEntryIds.has(pn(entry.id)));

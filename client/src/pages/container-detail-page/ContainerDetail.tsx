@@ -9,8 +9,11 @@ import type { Supplier } from "@shared/schema";
 import { useContainerDetailModel } from "../containerdetail/useContainerDetailModel";
 import { ContainerDetailErpView } from "../containerdetail/components/ContainerDetailErpView";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { containerDetailPageCatalog } from "@/i18n/catalog/container-detail-page";
 
 export default function ContainerDetail({ id: idProp, forceErp }: { id?: string; forceErp?: boolean }) {
+  const { t } = useModuleTranslation(containerDetailPageCatalog);
   const model = useContainerDetailModel({ id: idProp, forceErp });
   const { selectedCompany } = useCompany();
   const { data: containerSuppliers = [] } = useQuery<Supplier[]>({
@@ -39,22 +42,24 @@ export default function ContainerDetail({ id: idProp, forceErp }: { id?: string;
       <div className="flex flex-col items-center justify-center min-h-[400px]">
         <Package className="w-16 h-16 text-muted-foreground mb-4" />
         <h2 className="text-xl font-semibold mb-2">
-          {containerError ? "Unable to load container" : "Container not found"}
+          {containerError
+            ? t("container-detail-page.unableLoadContainer")
+            : t("container-detail-page.containerNotFound")}
         </h2>
         {containerError && (
           <>
             <p className="text-sm text-muted-foreground mb-4 text-center">
-              The container details request failed. Please retry.
+              {t("container-detail-page.containerDetails")}
             </p>
             <Button variant="outline" className="mb-3" onClick={() => void retryContainer()}>
-              Retry
+              {t("container-detail-page.retry")}
             </Button>
           </>
         )}
         <Link href={backUrl}>
           <Button variant="outline">
             <ArrowLeft className="w-4 h-4 me-2 rtl:-scale-x-100" />
-            Back to Containers
+            {t("container-detail-page.backContainers")}
           </Button>
         </Link>
       </div>

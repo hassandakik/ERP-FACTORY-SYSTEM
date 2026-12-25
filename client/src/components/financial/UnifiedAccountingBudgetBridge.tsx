@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { formatNumber } from "@/lib/format/numbers";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { financialCatalog, FinancialMessage } from "@/i18n/catalog/financial";
 
 type CostCenterMode = "erp" | "factory" | "properties";
 type Center = BudgetSummary["centers"][number];
@@ -73,6 +75,7 @@ export function UnifiedAccountingBudgetBridge({
   mode: CostCenterMode;
   onOpenCostCenters: () => void;
 }) {
+  const { t, tNode } = useModuleTranslation(financialCatalog);
   const supported = mode !== "properties";
   const baseUrl = mode === "factory" ? "/api/factory/cost-centers" : "/api/cost-centers";
   const query = new URLSearchParams({
@@ -98,39 +101,31 @@ export function UnifiedAccountingBudgetBridge({
   return (
     <Card data-testid="unified-accounting-phase12-budget">
       <CardHeader>
-        <CardTitle>Cost center budgets & analytical spending — Phase 12</CardTitle>
+        <CardTitle>{t("financial.costCenterBudgets")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <p className="text-sm text-muted-foreground">
-          This is the existing Cost Centers analytical report, not an extra accounting ledger. Expense allocations and
-          whole-month USD budgets are compared separately from posted Profit & Loss. Inventory-capitalized allocations
-          are not operating expenses.
-        </p>
+        <p className="text-sm text-muted-foreground">{t("financial.existingCostCenters")}</p>
         {!supported ? (
-          <p className="text-sm text-muted-foreground">
-            Properties/Rentals does not have a native cost-center workspace. No ERP or Factory budgets are shown for
-            this shell or copied into rental accounts.
-          </p>
+          <p className="text-sm text-muted-foreground">{t("financial.propertiesRentals")}</p>
         ) : (
           <>
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={onOpenCostCenters}>
-                Open Cost Centers & budgets
+                {t("financial.openCostCenters")}
               </Button>
               <Button variant="outline" onClick={voidAsync(() => refetch())} disabled={isLoading}>
-                Refresh analytical report
+                {t("financial.refreshAnalytical")}
               </Button>
             </div>
-            {isLoading && <p className="text-sm text-muted-foreground">Loading company cost-center budget…</p>}
+            {isLoading && <p className="text-sm text-muted-foreground">{t("financial.loadingCompanyCost")}</p>}
             {isError && (
               <p role="alert" className="text-sm text-destructive">
-                Cost-center reporting is unavailable: {(error as Error).message}. No budget values were estimated.
+                {tNode("financial.costCenterReporting", { message: (error as Error).message })}
               </p>
             )}
             {data && !validScope && (
               <p role="alert" className="text-sm text-destructive">
-                Returned company, currency or accounting dates do not match this dashboard. Analytical totals are
-                withheld.
+                {t("financial.returnedCompany")}
               </p>
             )}
             {renderBudgetPeriodSummary({ data, validScope, centers })}
@@ -163,15 +158,18 @@ function renderBudgetPeriodSummary({
     validScope && (
       <>
         <p className="text-xs text-muted-foreground">
-          Posted eligible source dates: {data.period.from} – {data.period.to}. Budgets include each full calendar month
-          touched by this range, without prorating partial months. Variance = recognized analytical expense (including
-          unallocated) minus budget.
+          <FinancialMessage
+            k="financial.postedEligibleSource"
+            params={{ from: data.period.from, to: data.period.to }}
+          />
         </p>
         <BudgetMetrics data={data} />
         <CostCenterAllocationTable centers={centers} />
         {data.months.length > 0 && (
           <div className="overflow-x-auto">
-            <p className="font-medium text-sm mb-2">Monthly analytical spend against budgets</p>
+            <p className="font-medium text-sm mb-2">
+              <FinancialMessage k="financial.monthlyAnalytical" />
+            </p>
             <DataTable
               columns={[
                 {
@@ -192,9 +190,7 @@ function renderBudgetPeriodSummary({
           </div>
         )}
         <p className="text-xs text-muted-foreground">
-          This tab is read-only. Budgets never post vouchers, create inventory assets, revalue stock or change the
-          booked net position. Unallocated source expense may not be comparable to financial-statement operating
-          expenses without a separate independent mapping of journal types and fiscal exclusions.
+          <FinancialMessage k="financial.tabReadOnlyBudgets" />
         </p>
       </>
     )
@@ -202,24 +198,24 @@ function renderBudgetPeriodSummary({
 }
 
 function BudgetMetrics({ data }: { data: BudgetSummary }) {
+  const { t } = useModuleTranslation(financialCatalog);
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-      <Metric label="Allocated recognized expense" value={data.totals.expense} />
-      <Metric label="Unallocated recognized expense" value={data.totals.unallocated} />
-      <Metric label="Total recognized analytical expense" value={data.totals.recognizedExpense} />
-      <Metric label="Whole-month budget" value={data.totals.budget} />
-      <Metric label="Expense minus budget (positive = over)" value={data.totals.variance} />
-      <Metric label="Capitalized inventory (separate)" value={data.totals.inventoryCost} />
+      <Metric label={t("financial.allocatedRecognized")} value={data.totals.expense} />
+      <Metric label={t("financial.unallocatedRecognized")} value={data.totals.unallocated} />
+      <Metric label={t("financial.totalRecognized")} value={data.totals.recognizedExpense} />
+      <Metric label={t("financial.wholeMonthBudget")} value={data.totals.budget} />
+      <Metric label={t("financial.expenseMinusBudget")} value={data.totals.variance} />
+      <Metric label={t("financial.capitalizedInventorySeparate")} value={data.totals.inventoryCost} />
     </div>
   );
 }
 
 function CostCenterAllocationTable({ centers }: { centers: Center[] }) {
+  const { t, tNode } = useModuleTranslation(financialCatalog);
   return (
     <div className="overflow-x-auto">
-      <p className="text-start text-xs text-muted-foreground pb-2">
-        Cost-center allocation, not a reconciliation of all company GL expenses
-      </p>
+      <p className="text-start text-xs text-muted-foreground pb-2">{t("financial.costCenterAllocation")}</p>
       <DataTable
         caption="Cost-center allocation, not a reconciliation of all company GL expenses"
         emptyMessage="No cost centers have been configured for this company."
@@ -246,7 +242,7 @@ function CostCenterAllocationTable({ centers }: { centers: Center[] }) {
       />
       {centers.length > 12 && (
         <p className="text-xs text-muted-foreground">
-          Showing 12 of {centers.length} cost centers. Open Cost Centers for the complete report.
+          {tNode("financial.showing12CostCenters", { count: centers.length })}
         </p>
       )}
     </div>

@@ -8,6 +8,7 @@ import type { useBarcodeLookupApi } from "./useBarcodeLookupApi";
 import { readError } from "./useBarcodeLookupScanActions";
 import { invalidateBaleCorrectionQueries } from "./invalidateBaleCorrectionQueries";
 import { API } from "@/lib/api/endpoints";
+import { barcodelookupText as t } from "@/i18n/catalog/barcodelookup";
 
 interface RestoreRequest {
   baleId: number;
@@ -61,12 +62,12 @@ export function useBarcodeLookupBaleCorrections(
       setSelectedNewProductId(null);
       setChangeProductSearch("");
       referenceLookup.mutate(refNum);
-      toast({ title: "Updated", description: "Bale product changed successfully." });
+      toast({ title: t("barcodelookup.updated"), description: t("barcodelookup.baleProductChanged") });
     },
     onError: (error: Error) => {
       toast({
-        title: "Update failed",
-        description: error instanceof Error ? error.message : "Request failed",
+        title: t("barcodelookup.updateFailed"),
+        description: error instanceof Error ? error.message : t("barcodelookup.requestFailed"),
         variant: "destructive",
       });
     },
@@ -91,18 +92,18 @@ export function useBarcodeLookupBaleCorrections(
       const referenceNumber = lookupReferenceNumber(referenceResult);
       if (referenceNumber) referenceLookup.mutate(referenceNumber);
       toast({
-        title: result.recovered ? "Deleted Record Recovered" : "Restored to Stock",
+        title: result.recovered ? t("barcodelookup.deletedRecordRecovered") : t("barcodelookup.restoredStock"),
         description: result.recovered
-          ? "Deleted bale record recovered. No stock or accounting quantities were changed. Review before restoring to stock."
+          ? t("barcodelookup.deletedBaleRecord")
           : result.legacy
-            ? "Legacy deleted bale restored. ERP stock quantity was already present and was not added twice."
-            : "Bale and original ERP stock quantity restored. The original removal remains in the audit history.",
+            ? t("barcodelookup.legacyDeletedBaleRestored")
+            : t("barcodelookup.baleOriginalErpStock"),
       });
     },
     onError: (error: Error) => {
       toast({
-        title: "Restore failed",
-        description: error instanceof Error ? error.message : "Request failed",
+        title: t("barcodelookup.restoreFailed"),
+        description: error instanceof Error ? error.message : t("barcodelookup.requestFailed"),
         variant: "destructive",
       });
     },

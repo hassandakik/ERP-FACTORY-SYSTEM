@@ -2,6 +2,8 @@ import type { DragEvent } from "react";
 import { ArrowDown, ArrowUp, GripVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StopRowActivation } from "@/components/StopRowActivation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 export interface InlineOrderActions {
   canArrange: boolean;
@@ -22,6 +24,7 @@ export function InlineOrderButtons({
   siblingKeys: string[];
   actions?: InlineOrderActions;
 }) {
+  const { t } = useModuleTranslation(accountsCatalog);
   if (!nodeKey || !actions?.arranging || !actions.canArrange) return null;
   const index = siblingKeys.indexOf(nodeKey);
   if (index < 0) return null;
@@ -34,7 +37,7 @@ export function InlineOrderButtons({
         variant="ghost"
         className="h-7 w-7"
         disabled={actions.isSaving || index === 0}
-        aria-label={`Move ${label} up`}
+        aria-label={t("accounts.moveUpLabel", { label: String(label) })}
         onClick={() => actions.swap(nodeKey, siblingKeys[index - 1])}
       >
         <ArrowUp className="h-3.5 w-3.5" />
@@ -45,7 +48,7 @@ export function InlineOrderButtons({
         variant="ghost"
         className="h-7 w-7"
         disabled={actions.isSaving || index === siblingKeys.length - 1}
-        aria-label={`Move ${label} down`}
+        aria-label={t("accounts.moveDownLabel", { label: String(label) })}
         onClick={() => actions.swap(nodeKey, siblingKeys[index + 1])}
       >
         <ArrowDown className="h-3.5 w-3.5" />

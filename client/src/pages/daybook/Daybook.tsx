@@ -24,8 +24,11 @@ import { DaybookColumnFilter } from "./DaybookColumnFilter";
 import { daybookColumnFields } from "@shared/daybookColumnHeaders";
 import { API } from "@/lib/api/endpoints";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { daybookCatalog } from "@/i18n/catalog/daybook";
 
 export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
+  const { t, tNode } = useModuleTranslation(daybookCatalog);
   const m = useDaybookModel({ user });
   const columnHeader = (field: (typeof daybookColumnFields)[number], surface: "desktop" | "mobile") => (
     <DaybookColumnFilter
@@ -50,7 +53,7 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
   return (
     <DaybookPage className="p-3 md:p-6">
       <DaybookHeader
-        title="Daybook"
+        title={t("daybook.daybook")}
         subtitle={
           m.routineAccountingViewFiltered
             ? "Operational activity view"
@@ -75,7 +78,7 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
         {m.recordChanges.canCreate("POST", API.vouchers.root.path) && (
           <Button onClick={() => m.navigate(m.vouchersBase)} className="daybook-new-voucher gap-2">
             <Plus className="w-4 h-4" />
-            Add Voucher
+            {t("daybook.addVoucher")}
           </Button>
         )}
       </DaybookHeader>
@@ -94,7 +97,7 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
         />
 
         <DaybookResults
-          description="All accounting vouchers and transactions"
+          description={t("daybook.allAccounting")}
           tools={
             <>
               <DaybookShowHiddenButton
@@ -110,23 +113,11 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
               </div>
               {m.headerFilterQuery && (
                 <Button variant="ghost" size="sm" onClick={() => m.setHeaderFilterQuery("")}>
-                  Clear column filters
+                  {t("daybook.clearColumnFilters")}
                 </Button>
               )}
-              <ToggleGroup aria-label="Transaction layout">
-                <ToggleGroupItem
-                  pressed={m.viewMode === "detailed"}
-                  onClick={() => {
-                    m.setViewMode("detailed");
-                    saveDaybookState({ viewMode: "detailed" });
-                  }}
-                  data-testid="button-view-detailed"
-                  data-remote-control-safe="true"
-                  data-remote-control-action="toggle-view"
-                >
-                  <LayoutList className="w-4 h-4" />
-                  Detailed
-                </ToggleGroupItem>
+              <ToggleGroup aria-label={t("daybook.transactionLayout")}>
+                <DetailedSection m={m} />
                 <ToggleGroupItem
                   pressed={m.viewMode === "condensed"}
                   onClick={() => {
@@ -138,7 +129,7 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
                   data-remote-control-action="toggle-view"
                 >
                   <Layers className="w-4 h-4" />
-                  Condensed
+                  {t("daybook.condensed")}
                 </ToggleGroupItem>
               </ToggleGroup>
             </>
@@ -157,7 +148,9 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
                 noun="transactions"
               />
             ) : (
-              <span className="text-xs text-muted-foreground">{m.visibleRows.length} matching transactions</span>
+              <span className="text-xs text-muted-foreground">
+                {tNode("daybook.matchingTransactions", { count: m.visibleRows.length })}
+              </span>
             )
           }
         >
@@ -264,7 +257,7 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
         returnFocusOnCancel
         open={m.deleteDialogOpen}
         onOpenChange={m.setDeleteDialogOpen}
-        title={m.voucherToDelete?.retailTransferId ? "Delete stock transfer?" : "Delete voucher?"}
+        title={m.voucherToDelete?.retailTransferId ? t("daybook.deleteStockTransfer") : t("daybook.deleteVoucher")}
         description={resolveDescription()}
         tone="destructive"
         confirmText="Delete"
@@ -275,5 +268,24 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
         }}
       />
     </DaybookPage>
+  );
+}
+
+function DetailedSection({ m }: { m: ReturnType<typeof useDaybookModel> }) {
+  const { t } = useModuleTranslation(daybookCatalog);
+  return (
+    <ToggleGroupItem
+      pressed={m.viewMode === "detailed"}
+      onClick={() => {
+        m.setViewMode("detailed");
+        saveDaybookState({ viewMode: "detailed" });
+      }}
+      data-testid="button-view-detailed"
+      data-remote-control-safe="true"
+      data-remote-control-action="toggle-view"
+    >
+      <LayoutList className="w-4 h-4" />
+      {t("daybook.detailed")}
+    </ToggleGroupItem>
   );
 }

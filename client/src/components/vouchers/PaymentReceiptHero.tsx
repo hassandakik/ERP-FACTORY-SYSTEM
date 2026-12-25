@@ -13,6 +13,8 @@ import { type VoucherEntry } from "@/components/vouchers/VoucherEntriesTable";
 import type { VoucherFormData } from "@/pages/vouchers/voucherTypes";
 import { type FxWalletSummary } from "@/components/vouchers/FxWalletPayment";
 import type { usePaymentReceiptTabModel } from "./PaymentReceiptTabModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 export interface PaymentReceiptTabProps {
   form: UseFormReturn<VoucherFormData>;
@@ -82,6 +84,7 @@ export function PaymentReceiptHero({
   onEffectiveDateChange: ((v: string) => void) | undefined;
   effectiveDate: string | null | undefined;
 }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   return (
     <div
       className="voucher-hero relative flex items-center gap-2 px-4 py-3 border-b border-border/50 overflow-hidden flex-wrap rounded-t-lg"
@@ -107,8 +110,7 @@ export function PaymentReceiptHero({
       </div>
       {m.fxOptionalDraft && (
         <p className="text-xs text-muted-foreground px-1" data-testid="text-fx-optional-draft">
-          Optional EUR draft: no wallet or supplier balance changes now. Finalizing later settles both balances
-          atomically after validating the live EUR payable.
+          {t("vouchers.optionalEurDraftNo")}
         </p>
       )}
       {/* Title + badges */}
@@ -118,7 +120,7 @@ export function PaymentReceiptHero({
           <span className="voucher-hero-title text-sm font-semibold">{m.title}</span>
           {isEditMode && (
             <Badge variant="secondary" className="text-xs" data-testid="badge-editing">
-              Editing
+              {t("vouchers.editing")}
             </Badge>
           )}
           {voucherNumber && (
@@ -128,7 +130,7 @@ export function PaymentReceiptHero({
           )}
         </div>
         <span className="voucher-hero-subtitle">
-          {m.isPayment ? "Create a new payment entry" : "Record incoming funds"}
+          {m.isPayment ? t("vouchers.createNewPayment") : t("vouchers.recordIncomingFunds")}
         </span>
       </div>
       {/* Entry Date input */}
@@ -150,7 +152,7 @@ export function PaymentReceiptHero({
                 }
                 onChange={(e) => field.onChange(e.target.value ? new Date(e.target.value + "T00:00:00") : new Date())}
                 data-testid="input-date-picker"
-                aria-label="Entry date"
+                aria-label={t("vouchers.entryDate")}
               />
             </FormControl>
           </FormItem>
@@ -160,14 +162,14 @@ export function PaymentReceiptHero({
       {onEffectiveDateChange &&
         (m.showEffectiveDate ? (
           <div className="shrink-0 flex items-center gap-1.5">
-            <span className="text-xs text-muted-foreground whitespace-nowrap">Eff.</span>
+            <span className="text-xs text-muted-foreground whitespace-nowrap">{t("vouchers.eff")}</span>
             <Input
               type="date"
               className="w-38 h-8 text-xs"
               value={effectiveDate || ""}
               onChange={(e) => onEffectiveDateChange(e.target.value)}
               data-testid="input-effective-date"
-              title="Effective Date (optional — used for ledger/accounts)"
+              title={t("vouchers.effectiveDateOptional")}
             />
           </div>
         ) : (
@@ -179,7 +181,7 @@ export function PaymentReceiptHero({
             onClick={() => m.setShowEffectiveDate(true)}
             data-testid="button-show-effective-date"
           >
-            + Effective date
+            {t("vouchers.effectiveDate")}
           </Button>
         ))}
       {/* Mobile accounts drawer trigger — hidden on sm+ */}
@@ -192,7 +194,7 @@ export function PaymentReceiptHero({
         data-testid="button-open-accounts-drawer"
       >
         <BookOpen className="h-4 w-4 me-1.5" />
-        Accounts
+        {t("vouchers.accounts")}
         {m.activeTargetLabel && (
           <span className="ms-1.5 text-xs text-muted-foreground font-normal">— {m.activeTargetLabel}</span>
         )}

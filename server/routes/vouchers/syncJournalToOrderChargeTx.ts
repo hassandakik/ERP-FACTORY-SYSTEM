@@ -10,6 +10,66 @@ import { toMoney } from "../../lib/money";
 
 export const postingDependencies = createDatabasePostingDependencies();
 
+/** The order charge this voucher already carries, else the customer's only unlinked charge on the ledger. */
+async function findOrderChargesForLedgerTx(
+  tx: DbTransaction,
+  {
+    companyId,
+    voucherId,
+    ledgerAccountId,
+    customerId,
+  }: { companyId: number; voucherId: number; ledgerAccountId: number; customerId: number }
+) {
+  let matchingCharges: Array<{
+    id: number;
+    orderId: number;
+    amount: string;
+    chargeType: string;
+    voucherId: number | null;
+  }> = await tx
+    .select({
+      id: customerOrderCharges.id,
+      orderId: customerOrderCharges.orderId,
+      amount: customerOrderCharges.amount,
+      chargeType: customerOrderCharges.chargeType,
+      voucherId: customerOrderCharges.voucherId,
+    })
+    .from(customerOrderCharges)
+    .innerJoin(
+      customerOrders,
+      and(eq(customerOrderCharges.orderId, customerOrders.id), eq(customerOrders.companyId, companyId))
+    )
+    .where(
+      and(eq(customerOrderCharges.voucherId, voucherId), eq(customerOrderCharges.ledgerAccountId, ledgerAccountId))
+    );
+
+  if (matchingCharges.length === 0) {
+    const byLedger = await tx
+      .select({
+        id: customerOrderCharges.id,
+        orderId: customerOrderCharges.orderId,
+        amount: customerOrderCharges.amount,
+        chargeType: customerOrderCharges.chargeType,
+        voucherId: customerOrderCharges.voucherId,
+      })
+      .from(customerOrderCharges)
+      .innerJoin(
+        customerOrders,
+        and(
+          eq(customerOrderCharges.orderId, customerOrders.id),
+          eq(customerOrders.customerId, customerId),
+          eq(customerOrders.companyId, companyId)
+        )
+      )
+      .where(
+        and(eq(customerOrderCharges.ledgerAccountId, ledgerAccountId), sql`${customerOrderCharges.voucherId} IS NULL`)
+      );
+
+    if (byLedger.length === 1) matchingCharges = byLedger;
+  }
+  return matchingCharges;
+}
+
 /**
  * Wave 18 (B): the order charge a journal line pays and the order's invoice
  * balance follow the edit inside the edit's transaction (a failure rolls the
@@ -35,61 +95,12 @@ export async function syncJournalToOrderChargeTx(
     const newAmount = toMoney(ledgerEntry.creditAmount).toDecimalPlaces(2);
     const ledgerAccountId = ledgerEntry.ledgerAccountId;
     if (!newAmount.gt(0)) continue;
-
-    const findMatchingCharges = async () => {
-      let matchingCharges: Array<{
-        id: number;
-        orderId: number;
-        amount: string;
-        chargeType: string;
-        voucherId: number | null;
-      }> = await tx
-        .select({
-          id: customerOrderCharges.id,
-          orderId: customerOrderCharges.orderId,
-          amount: customerOrderCharges.amount,
-          chargeType: customerOrderCharges.chargeType,
-          voucherId: customerOrderCharges.voucherId,
-        })
-        .from(customerOrderCharges)
-        .innerJoin(
-          customerOrders,
-          and(eq(customerOrderCharges.orderId, customerOrders.id), eq(customerOrders.companyId, companyId))
-        )
-        .where(
-          and(eq(customerOrderCharges.voucherId, voucherId), eq(customerOrderCharges.ledgerAccountId, ledgerAccountId))
-        );
-
-      if (matchingCharges.length === 0) {
-        const byLedger = await tx
-          .select({
-            id: customerOrderCharges.id,
-            orderId: customerOrderCharges.orderId,
-            amount: customerOrderCharges.amount,
-            chargeType: customerOrderCharges.chargeType,
-            voucherId: customerOrderCharges.voucherId,
-          })
-          .from(customerOrderCharges)
-          .innerJoin(
-            customerOrders,
-            and(
-              eq(customerOrderCharges.orderId, customerOrders.id),
-              eq(customerOrders.customerId, customerId),
-              eq(customerOrders.companyId, companyId)
-            )
-          )
-          .where(
-            and(
-              eq(customerOrderCharges.ledgerAccountId, ledgerAccountId),
-              sql`${customerOrderCharges.voucherId} IS NULL`
-            )
-          );
-
-        if (byLedger.length === 1) matchingCharges = byLedger;
-      }
-      return matchingCharges;
-    };
-    const matchingCharges = await findMatchingCharges();
+    const matchingCharges = await findOrderChargesForLedgerTx(tx, {
+      companyId,
+      voucherId,
+      ledgerAccountId,
+      customerId,
+    });
 
     if (matchingCharges.length === 0) continue;
     const charge = matchingCharges[0];

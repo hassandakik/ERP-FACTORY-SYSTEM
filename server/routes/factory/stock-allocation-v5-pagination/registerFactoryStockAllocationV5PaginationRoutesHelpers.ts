@@ -48,6 +48,21 @@ export function stockAllocationV5RequestStep1(req: Request, res: Response) {
   };
 }
 
+function addOrderToProforma(detail: Record<string, unknown>, proforma: ProformaDetail) {
+  const expectedQty = Number(detail.expectedQty || 0);
+  const loadedQty = Number(detail.loadedQty || 0);
+  proforma.containers.push({
+    orderId: Number(detail.orderId),
+    containerName: String(detail.containerNumber || `Order #${detail.orderId}`),
+    status: String(detail.status),
+    expectedQty,
+    loadedQty,
+    remainingQty: Math.max(expectedQty - loadedQty, 0),
+  });
+  proforma.totalExpected += expectedQty;
+  proforma.containerCount += 1;
+}
+
 /** Adds each page article's proforma and container details (one query for the whole page). */
 async function attachProformaDetails(
   pageRows: PageRow[],
@@ -155,18 +170,7 @@ async function attachProformaDetails(
         }
 
         if (detail.orderId != null) {
-          const expectedQty = Number(detail.expectedQty || 0);
-          const loadedQty = Number(detail.loadedQty || 0);
-          proforma.containers.push({
-            orderId: Number(detail.orderId),
-            containerName: String(detail.containerNumber || `Order #${detail.orderId}`),
-            status: String(detail.status),
-            expectedQty,
-            loadedQty,
-            remainingQty: Math.max(expectedQty - loadedQty, 0),
-          });
-          proforma.totalExpected += expectedQty;
-          proforma.containerCount += 1;
+          addOrderToProforma(detail, proforma);
         }
       }
     }

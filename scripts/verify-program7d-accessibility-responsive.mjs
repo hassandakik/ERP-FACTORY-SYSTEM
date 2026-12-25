@@ -63,7 +63,7 @@ for (const token of [
   "overscroll-contain",
   "motion-reduce:animate-none",
   "motion-reduce:transition-none",
-  'aria-label="Close dialog"',
+  'aria-label={t("shell.closeDialog")}',
   "VisuallyHidden",
   "*:w-full",
   'data-slot="dialog-content"',

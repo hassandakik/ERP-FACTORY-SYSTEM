@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { isChunkLoadError } from "@/lib/chunkLoadError";
 import { reportClientError } from "@/lib/clientObservability";
+import { ShellMessage } from "@/i18n/catalog/shell";
 
 interface Props {
   children: ReactNode;
@@ -35,16 +36,18 @@ export class ObservabilityErrorBoundary extends Component<Props, State> {
     return (
       <main className="flex min-h-screen items-center justify-center bg-background p-6 text-foreground">
         <section className="w-full max-w-md rounded-lg border bg-card p-6 text-center shadow-xs" role="alert">
-          <h1 className="text-xl font-semibold">Something went wrong</h1>
+          <h1 className="text-xl font-semibold">
+            <ShellMessage k="shell.somethingWentWrongLabel" />
+          </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            The error was recorded. Refresh the application to continue.
+            <ShellMessage k="shell.errorRecordedRefresh" />
           </p>
           <button
             type="button"
             className="mt-5 min-h-11 rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground"
             onClick={() => window.location.reload()}
           >
-            Refresh application
+            <ShellMessage k="shell.refreshApplication" />
           </button>
         </section>
       </main>

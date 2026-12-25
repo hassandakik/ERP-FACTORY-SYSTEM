@@ -191,7 +191,7 @@ export const erpColumnFilterTranslations: readonly Entry[] = [
   },
   {
     en: "No proformas match the column filters",
-    ar: "لا توجد فواتير مبدئية تطابق عوامل تصفية الأعمدة",
+    ar: "لا توجد بروفرما تطابق عوامل تصفية الأعمدة",
     fr: "Aucune facture proforma ne correspond aux filtres de colonnes",
   },
   {

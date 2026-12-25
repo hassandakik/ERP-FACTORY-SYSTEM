@@ -11,6 +11,8 @@ import type { SetStateAction } from "react";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { UseMutationResult } from "@tanstack/react-query";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 export function AdvanceTableRow({
   advance,
@@ -35,6 +37,7 @@ export function AdvanceTableRow({
   setDeductionDialogOpen: Dispatch<SetStateAction<boolean>>;
   deleteAdvanceMutation: UseMutationResult<Response, Error, number, unknown>;
 }) {
+  const { t } = useModuleTranslation(payrollCatalog);
   return (
     <TableRow>
       <TableCell>
@@ -47,35 +50,22 @@ export function AdvanceTableRow({
       </TableCell>
       <TableCell>
         <Badge variant="outline" className="text-[11px]">
-          {advance.isOpeningBalance ? "Opening Balance" : "Advance"}
+          {advance.isOpeningBalance ? t("payroll.openingBalance") : t("payroll.advanceLabel")}
         </Badge>
       </TableCell>
       <TableCell>
         {advance.fullyPaid ? (
-          <Badge variant="success">Fully Paid</Badge>
+          <Badge variant="success">{t("payroll.fullyPaid")}</Badge>
         ) : (
           <Badge variant="outline" className="border-warning text-warning-soft-foreground">
-            Outstanding
+            {t("payroll.outstanding")}
           </Badge>
         )}
       </TableCell>
       <TableCell className="text-sm text-muted-foreground max-w-[180px] truncate">{advance.notes || "—"}</TableCell>
       <TableCell className="text-end">
         <div className="flex justify-end gap-1">
-          {canReassignAdvance && (
-            <Button
-              size="icon"
-              variant="ghost"
-              onClick={() => {
-                setReassignTarget(advance);
-              }}
-              title="Change worker for this advance"
-              aria-label={`Change worker for advance #${advance.id}`}
-              data-testid={`button-reassign-advance-${advance.id}`}
-            >
-              <Pencil className="h-4 w-4 text-blue-500" />
-            </Button>
-          )}
+          {canReassignAdvance && <ChangeWorkerForThisButton setReassignTarget={setReassignTarget} advance={advance} />}
           {recordChanges.allowed && !advance.fullyPaid && (
             <Button
               size="icon"
@@ -85,7 +75,7 @@ export function AdvanceTableRow({
                 deductionForm.setValue("deductionAmount", advance.remainingBalance);
                 setDeductionDialogOpen(true);
               }}
-              title="Record Repayment"
+              title={t("payroll.recordRepayment")}
               data-testid={`button-repay-advance-${advance.id}`}
             >
               <ArrowDownCircle className="h-4 w-4 text-success-soft-foreground" />
@@ -93,7 +83,7 @@ export function AdvanceTableRow({
           )}
           {recordChanges.allowed && (
             <Button
-              aria-label="Delete"
+              aria-label={t("payroll.delete")}
               size="icon"
               variant="ghost"
               className="text-destructive"
@@ -113,5 +103,29 @@ export function AdvanceTableRow({
         </div>
       </TableCell>
     </TableRow>
+  );
+}
+
+function ChangeWorkerForThisButton({
+  setReassignTarget,
+  advance,
+}: {
+  setReassignTarget: Dispatch<SetStateAction<SalaryAdvance | null>>;
+  advance: SalaryAdvance;
+}) {
+  const { t } = useModuleTranslation(payrollCatalog);
+  return (
+    <Button
+      size="icon"
+      variant="ghost"
+      onClick={() => {
+        setReassignTarget(advance);
+      }}
+      title={t("payroll.changeWorkerForThis")}
+      aria-label={t("payroll.changeWorkerAdvance", { id: String(advance.id) })}
+      data-testid={`button-reassign-advance-${advance.id}`}
+    >
+      <Pencil className="h-4 w-4 text-blue-500" />
+    </Button>
   );
 }

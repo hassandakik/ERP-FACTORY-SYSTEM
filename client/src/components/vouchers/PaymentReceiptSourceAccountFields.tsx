@@ -10,12 +10,15 @@ import type { PaymentReceiptTabModel } from "./PaymentReceiptTabModel";
 import type { FxWalletSummary } from "@/components/vouchers/FxWalletPayment";
 import type { CombinedAccount } from "@/components/AccountAutocomplete";
 import { activationProps } from "@/lib/keyboardActivation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 function PaymentReceiptRunningTotal({ m, total }: { m: PaymentReceiptTabModel; total: number }) {
+  const { t, tNode } = useModuleTranslation(vouchersCatalog);
   return (
     <div className="voucher-total-card rounded-lg border bg-muted/20 px-4 py-3 flex flex-col justify-center">
       <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-        {m.title.replace(" Voucher", "")} Total
+        {tNode("vouchers.totalLabel", { title: m.title.replace(" Voucher", "") })}
       </span>
       <span
         className={cn(
@@ -28,7 +31,7 @@ function PaymentReceiptRunningTotal({ m, total }: { m: PaymentReceiptTabModel; t
         {total > 0 ? m.money.format(total) : "—"}
       </span>
       <span className="text-xs text-muted-foreground mt-0.5 tabular-nums">
-        {m.validEntryCount} {m.validEntryCount === 1 ? "line" : "lines"}
+        {m.validEntryCount} {m.validEntryCount === 1 ? t("vouchers.line") : t("vouchers.linesLabel")}
       </span>
     </div>
   );

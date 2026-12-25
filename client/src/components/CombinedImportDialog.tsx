@@ -8,10 +8,13 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { StockNameUpdateImport } from "@/components/StockNameUpdateImport";
 import { useCombinedImportDialogState, type CombinedImportDialogProps } from "./useCombinedImportDialogState";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { combinedImportCatalog } from "@/i18n/catalog/combined-import";
 
 const SPREADSHEET_FILE = { type: "file", accept: ".xlsx,.xls,.csv", "aria-label": "File" } as const;
 
 export function CombinedImportDialog({ open, onOpenChange }: CombinedImportDialogProps) {
+  const { t } = useModuleTranslation(combinedImportCatalog);
   const {
     pricesFile,
     openingFile,
@@ -33,35 +36,32 @@ export function CombinedImportDialog({ open, onOpenChange }: CombinedImportDialo
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl" data-testid="dialog-combined-import">
         <DialogHeader>
-          <DialogTitle>Import Data</DialogTitle>
-          <DialogDescription>Choose what you'd like to import</DialogDescription>
+          <DialogTitle>{t("combined-import.importData")}</DialogTitle>
+          <DialogDescription>{t("combined-import.chooseWhatYoudLike")}</DialogDescription>
         </DialogHeader>
 
         <Tabs defaultValue="opening" className="w-full">
-          <TabsList aria-label="Dialog sections">
-            <TabsTrigger value="opening">Opening Stock</TabsTrigger>
-            <TabsTrigger value="prices">Prices</TabsTrigger>
-            <TabsTrigger value="items">Items / Names</TabsTrigger>
+          <TabsList aria-label={t("combined-import.dialogSections")}>
+            <TabsTrigger value="opening">{t("combined-import.openingStock")}</TabsTrigger>
+            <TabsTrigger value="prices">{t("combined-import.prices")}</TabsTrigger>
+            <TabsTrigger value="items">{t("combined-import.itemsNames")}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="opening" className="space-y-4">
             <div className="space-y-4 mt-4">
               <Alert className="bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800">
                 <Package className="h-4 w-4" />
-                <AlertDescription>
-                  Import opening stock balances for P&L reports. This updates the frozen opening values in stock items -
-                  it does NOT affect current inventory.
-                </AlertDescription>
+                <AlertDescription>{t("combined-import.importOpeningStock")}</AlertDescription>
               </Alert>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium">File</label>
+                <label className="text-sm font-medium">{t("combined-import.file")}</label>
                 <Input
                   {...SPREADSHEET_FILE}
                   onChange={handleOpeningFileChange}
                   data-testid="input-import-opening-file"
                 />
-                <p className="text-xs text-muted-foreground">Excel columns: "Barcode", "Qty", "Rate", "Total Value"</p>
+                <p className="text-xs text-muted-foreground">{t("combined-import.excelColumnsBarcodeQty")}</p>
               </div>
 
               <Button
@@ -71,7 +71,7 @@ export function CombinedImportDialog({ open, onOpenChange }: CombinedImportDialo
                 data-testid="button-download-opening-template"
               >
                 <Download className="h-4 w-4" />
-                Download Template
+                {t("combined-import.downloadTemplate")}
               </Button>
 
               <div className="flex justify-end gap-2">
@@ -80,14 +80,14 @@ export function CombinedImportDialog({ open, onOpenChange }: CombinedImportDialo
                   onClick={() => onOpenChange(false)}
                   data-testid="button-cancel-opening-import"
                 >
-                  Cancel
+                  {t("combined-import.cancel")}
                 </Button>
                 <Button
                   onClick={voidAsync(handleImportOpening)}
                   disabled={!openingFile || isProcessingOpening}
                   data-testid="button-confirm-opening-import"
                 >
-                  {isProcessingOpening ? "Importing..." : "Import Opening Balances"}
+                  {isProcessingOpening ? t("combined-import.importing") : t("combined-import.importOpening")}
                 </Button>
               </div>
             </div>
@@ -96,10 +96,10 @@ export function CombinedImportDialog({ open, onOpenChange }: CombinedImportDialo
           <TabsContent value="prices" className="space-y-4">
             <div className="space-y-4 mt-4">
               <div className="space-y-2">
-                <label className="text-sm font-medium">Location</label>
+                <label className="text-sm font-medium">{t("combined-import.location")}</label>
                 <Select value={selectedLocation} onValueChange={setSelectedLocation}>
-                  <SelectTrigger aria-label="Location" data-testid="select-location-import">
-                    <SelectValue placeholder="Select a location" />
+                  <SelectTrigger aria-label={t("combined-import.location")} data-testid="select-location-import">
+                    <SelectValue placeholder={t("combined-import.selectLocation")} />
                   </SelectTrigger>
                   <SelectContent>
                     {locations.map((location) => (
@@ -109,16 +109,13 @@ export function CombinedImportDialog({ open, onOpenChange }: CombinedImportDialo
                     ))}
                   </SelectContent>
                 </Select>
-                <p className="text-xs text-muted-foreground">Prices will be applied to this location</p>
+                <p className="text-xs text-muted-foreground">{t("combined-import.pricesApplied")}</p>
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium">File</label>
+                <label className="text-sm font-medium">{t("combined-import.file")}</label>
                 <Input {...SPREADSHEET_FILE} onChange={handlePricesFileChange} data-testid="input-import-prices-file" />
-                <p className="text-xs text-muted-foreground">
-                  Excel columns: "Barcode (Item Code)" and "Selling Price". Use the item's code (e.g. ITEM-001) as the
-                  barcode.
-                </p>
+                <p className="text-xs text-muted-foreground">{t("combined-import.excelColumnsBarcode")}</p>
               </div>
 
               <Button
@@ -128,19 +125,19 @@ export function CombinedImportDialog({ open, onOpenChange }: CombinedImportDialo
                 data-testid="button-download-prices-template"
               >
                 <Download className="h-4 w-4" />
-                Download Template
+                {t("combined-import.downloadTemplate")}
               </Button>
 
               <div className="flex justify-end gap-2">
                 <Button variant="outline" onClick={() => onOpenChange(false)} data-testid="button-cancel-prices-import">
-                  Cancel
+                  {t("combined-import.cancel")}
                 </Button>
                 <Button
                   onClick={voidAsync(handleImportPrices)}
                   disabled={!pricesFile || isProcessing}
                   data-testid="button-confirm-prices-import"
                 >
-                  {isProcessing ? "Importing..." : "Import"}
+                  {isProcessing ? t("combined-import.importing") : t("combined-import.import")}
                 </Button>
               </div>
             </div>
@@ -149,13 +146,11 @@ export function CombinedImportDialog({ open, onOpenChange }: CombinedImportDialo
           <TabsContent value="items" className="space-y-4">
             <StockNameUpdateImport />
             <div className="p-4 bg-muted/50 rounded-md space-y-3">
-              <p className="text-sm font-medium">Need to create brand-new stock items?</p>
-              <p className="text-sm text-muted-foreground">
-                Use the dedicated import page for new items with stock-group validation and preview.
-              </p>
+              <p className="text-sm font-medium">{t("combined-import.needCreateBrandNew")}</p>
+              <p className="text-sm text-muted-foreground">{t("combined-import.useDedicatedImport")}</p>
               <a href={newItemsImportHref}>
                 <Button variant="outline" className="w-full" data-testid="button-go-to-import-items">
-                  Go to New Items Import Page
+                  {t("combined-import.goNewItemsImport")}
                 </Button>
               </a>
             </div>

@@ -1,6 +1,7 @@
 // Extracted from ./GITContainers.tsx: sends the server-generated container report to WhatsApp.
 import { apiRequest } from "@/lib/queryClient";
 import type { useGITContainersState } from "./useGITContainersState";
+import { gitContainersText } from "@/i18n/catalog/git-containers";
 
 export async function sendGitContainersToWhatsApp({
   setWaSending,
@@ -14,11 +15,14 @@ export async function sendGitContainersToWhatsApp({
     // Send no image payload — the server generates the PDF report itself,
     // avoiding the 2 MB Express JSON body limit that a base64 screenshot would exceed.
     await apiRequest("POST", "/api/git/send-containers-whatsapp", {});
-    toast({ title: "Sent", description: "Container report sent to WhatsApp group." });
+    toast({
+      title: gitContainersText("git-containers.sent"),
+      description: gitContainersText("git-containers.containerReportSent"),
+    });
   } catch (error: unknown) {
     toast({
-      title: "Failed to send",
-      description: error instanceof Error ? error.message : "Unable to send the container report.",
+      title: gitContainersText("git-containers.failedSend"),
+      description: error instanceof Error ? error.message : gitContainersText("git-containers.unableSendContainer"),
       variant: "destructive",
     });
   } finally {

@@ -41,6 +41,23 @@ export interface GoldenCoastPhase8FreshStartGuards {
   validateStockItems(conn: DbLike, companyId: number, ids: readonly number[]): Promise<void>;
 }
 
+function assertContainerIsNew(fundingReplayed: boolean, sameNumberCount: number) {
+  if (fundingReplayed) {
+    throw new GoldenCoastPhase8RouteError(
+      "Fresh Start funding replay exists without its container source document",
+      "GC_PHASE8_IDEMPOTENCY_CORRUPT",
+      409
+    );
+  }
+  if (sameNumberCount > 0) {
+    throw new GoldenCoastPhase8RouteError(
+      "Container already imported into this company",
+      "GC_PHASE8_DUPLICATE_CONTAINER",
+      409
+    );
+  }
+}
+
 /**
  * The ERP-style Excel preview posts Fresh Start stock through Golden Coast's
  * supported Phase 8 central-posting path, not retired POST /api/sp/containers.
@@ -182,20 +199,7 @@ export async function handleFreshStartExcelImport(
           );
         return { container: existingSource, lines: existingLines, posting: posted, replayed: true };
       }
-      if (posted.replayed) {
-        throw new GoldenCoastPhase8RouteError(
-          "Fresh Start funding replay exists without its container source document",
-          "GC_PHASE8_IDEMPOTENCY_CORRUPT",
-          409
-        );
-      }
-      if (existingByNumber.length > 0) {
-        throw new GoldenCoastPhase8RouteError(
-          "Container already imported into this company",
-          "GC_PHASE8_DUPLICATE_CONTAINER",
-          409
-        );
-      }
+      assertContainerIsNew(posted.replayed, existingByNumber.length);
       const [container] = await tx
         .insert(spContainers)
         .values({

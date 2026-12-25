@@ -9,6 +9,7 @@ import { Voucher } from "./types";
 import type { useBoundedTableRows } from "@/hooks/useBoundedTableRows";
 import type { DaybookTableProps } from "./daybookTableProps";
 import type { OffloadListItem } from "@/pages/daybook/types";
+import { daybookText, DaybookMessage } from "@/i18n/catalog/daybook";
 
 export function appendDaybookOffloadRow(
   row: { _type: "offload"; data: OffloadListItem },
@@ -210,7 +211,7 @@ export function appendDaybookOffloadRow(
       <TableCell className="text-end">
         <div className="flex items-center justify-end gap-1 opacity-70 hover:opacity-100 group-hover:opacity-100 focus-within:opacity-100 touch:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity duration-150">
           <Button
-            aria-label="View"
+            aria-label={daybookText("daybook.view")}
             variant="ghost"
             size="icon"
             onClick={() => navigate(`/offloads/${o.id}`)}
@@ -219,7 +220,7 @@ export function appendDaybookOffloadRow(
             <Eye className="w-4 h-4" />
           </Button>
           <Button
-            aria-label="Open"
+            aria-label={daybookText("daybook.open")}
             variant="ghost"
             size="icon"
             onClick={() => navigate(`/containers/${o.containerId}`)}
@@ -238,11 +239,11 @@ function renderTableCell(o: OffloadListItem) {
     <TableCell>
       <Badge className="bg-warning-soft text-warning-soft-foreground border-warning-soft-border">
         <Package className="w-3 h-3 me-1" />
-        Offload
+        <DaybookMessage k="daybook.offload" />
       </Badge>
       {o.suspended && (
         <Badge variant="outline" data-testid={`badge-offload-suspended-${o.id}`} className="text-xs ms-1">
-          Suspended
+          <DaybookMessage k="daybook.suspended" />
         </Badge>
       )}
     </TableCell>

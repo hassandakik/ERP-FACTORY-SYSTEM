@@ -25,8 +25,11 @@ import { useAccountsState } from "./useAccountsState";
 import { AccountsTabs } from "./AccountsTabs";
 import { FactoryHubAccessState } from "../factory/FactoryHubAccessState";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 export default function Accounts() {
+  const { t } = useModuleTranslation(accountsCatalog);
   const {
     model,
     unresolvedFactoryAccess,
@@ -55,7 +58,7 @@ export default function Accounts() {
   return (
     <div className="relative space-y-6 pb-6" data-testid="accounts-overview">
       <PageHeader
-        title="Accounts Overview"
+        title={t("accounts.accountsOverview")}
         subtitle="View all accounts, balances, and transaction history"
         icon={
           <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-blue-200 bg-blue-50 text-blue-700 shadow-sm shadow-blue-500/10 dark:border-blue-400/25 dark:bg-blue-600/30 dark:text-blue-200">
@@ -67,7 +70,7 @@ export default function Accounts() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" data-testid="button-unified-accounting-menu">
-                Unified Accounting
+                {t("accounts.unifiedAccounting")}
                 <ChevronDown className="ms-1 h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
@@ -85,14 +88,7 @@ export default function Accounts() {
           </DropdownMenu>
         )}
         {showAccountActions && hasRolePermission(model.currentUser?.role, "system.admin") && (
-          <Button
-            variant="outline"
-            data-testid="button-account-groups"
-            className="h-10 rounded-xl border-border bg-white/80 px-4 font-semibold shadow-sm transition-all hover:border-blue-300 hover:bg-blue-50 dark:bg-slate-900/70 dark:hover:border-blue-500/60 dark:hover:bg-blue-950/50"
-            onClick={() => model.navigate(`${model.modePrefix}/account-groups`)}
-          >
-            <Layers className="w-4 h-4 me-2" /> Account Groups
-          </Button>
+          <AccountGroupsButton model={model} />
         )}
         {showAccountActions && (
           <Button
@@ -101,7 +97,7 @@ export default function Accounts() {
             disabled={!model.selectedCompany}
             onClick={() => model.navigate(`${model.modePrefix}/create`)}
           >
-            <Plus className="w-4 h-4 me-2" /> Create
+            <Plus className="w-4 h-4 me-2" /> {t("accounts.createLabel")}
           </Button>
         )}
       </PageHeader>
@@ -164,6 +160,20 @@ export default function Accounts() {
   );
 }
 
+function AccountGroupsButton({ model }: { model: ReturnType<typeof useAccountsState>["model"] }) {
+  const { t } = useModuleTranslation(accountsCatalog);
+  return (
+    <Button
+      variant="outline"
+      data-testid="button-account-groups"
+      className="h-10 rounded-xl border-border bg-white/80 px-4 font-semibold shadow-sm transition-all hover:border-blue-300 hover:bg-blue-50 dark:bg-slate-900/70 dark:hover:border-blue-500/60 dark:hover:bg-blue-950/50"
+      onClick={() => model.navigate(`${model.modePrefix}/account-groups`)}
+    >
+      <Layers className="w-4 h-4 me-2" /> {t("accounts.accountGroups")}
+    </Button>
+  );
+}
+
 function canDisplayCounts(model: ReturnType<typeof useAccountsState>["model"]) {
   return !model.accountsLoading && !model.accountsError && Boolean(model.selectedCompany);
 }
@@ -179,10 +189,11 @@ function AccountFigures({
   accountsWithBalance: number;
   hideBalances: boolean;
 }) {
+  const { t } = useModuleTranslation(accountsCatalog);
   return (
     <section
       className="grid gap-3 sm:grid-cols-2"
-      aria-label="Accounts overview figures"
+      aria-label={t("accounts.accountsOverviewFigures")}
       data-testid="accounts-summary"
     >
       <div className="flex items-center gap-4 rounded-2xl border border-emerald-200/70 bg-white p-4 shadow-sm dark:border-emerald-500/20 dark:bg-card ">
@@ -190,7 +201,7 @@ function AccountFigures({
           <Layers className="h-6 w-6" aria-hidden="true" />
         </span>
         <div>
-          <p className="text-sm text-muted-foreground">Total Accounts</p>
+          <p className="text-sm text-muted-foreground">{t("accounts.totalAccounts")}</p>
           <p className="text-2xl font-bold tabular-nums" data-testid="accounts-total-count">
             {countsAvailable ? totalAccounts.toLocaleString() : "—"}
           </p>
@@ -202,7 +213,7 @@ function AccountFigures({
             <Wallet className="h-6 w-6" aria-hidden="true" />
           </span>
           <div>
-            <p className="text-sm text-muted-foreground">Accounts with Balance</p>
+            <p className="text-sm text-muted-foreground">{t("accounts.accountsBalance")}</p>
             <p className="text-2xl font-bold tabular-nums" data-testid="accounts-with-balance-count">
               {countsAvailable ? accountsWithBalance.toLocaleString() : "—"}
             </p>

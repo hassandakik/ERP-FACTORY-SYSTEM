@@ -8,6 +8,8 @@ import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRule
 import type { ContainerDetailErpViewModel, ContainerErpView } from "./ContainerDetailErpViewModel";
 import { containerPoItemColumns } from "./containerPoItemColumnHeaders";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { containersCatalog } from "@/i18n/catalog/containers";
 
 type ErpPurchaseOrder = ContainerErpView["alphabetizedPos"][number];
 
@@ -20,6 +22,7 @@ function PurchaseOrderActions({
   v: ContainerErpView;
   po: ErpPurchaseOrder;
 }) {
+  const { t } = useModuleTranslation(containersCatalog);
   if ((m.isPropertiesContainer && !m.linkedTrade) || !m.canChangeExistingRecords) return null;
   if (m.linkedTrade && v.container.status !== "OTW") return null;
   return (
@@ -30,7 +33,7 @@ function PurchaseOrderActions({
         onClick={() =>
           m.setLocation(`${m.backUrl.startsWith("/properties") ? "/properties" : ""}/purchase-orders/${po.id}/edit`)
         }
-        aria-label="Edit"
+        aria-label={t("containers.edit")}
         data-testid={`button-edit-po-${po.id}`}
       >
         <Edit className="h-4 w-4" />
@@ -41,7 +44,7 @@ function PurchaseOrderActions({
           size="icon"
           onClick={voidAsync(() => m.handleDeletePO(po.id, po.poNumber))}
           disabled={m.deletePOMutation.isPending}
-          aria-label="Delete"
+          aria-label={t("containers.delete")}
           data-testid={`button-delete-po-${po.id}`}
         >
           <Trash2 className="h-4 w-4" />
@@ -52,6 +55,7 @@ function PurchaseOrderActions({
 }
 
 export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpViewModel; v: ContainerErpView }) {
+  const { t } = useModuleTranslation(containersCatalog);
   const { selectedCompany } = useCompany();
   const lines = useMemo(
     () => v.alphabetizedPos.flatMap((po) => po.items.map((item) => ({ po, item }))),
@@ -76,12 +80,12 @@ export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpView
       {rules.controls}
       {rules.noMatches && (
         <div className="rounded-lg border bg-card p-6 text-center text-sm text-muted-foreground">
-          No items match the column filters
+          {t("containers.noItemsMatchColumn")}
         </div>
       )}
       {v.pos.length === 0 ? (
         <div className="rounded-lg border bg-card p-8 text-center text-sm text-muted-foreground">
-          No purchase orders found
+          {t("containers.noPurchaseOrders")}
         </div>
       ) : (
         <div className="space-y-4">
@@ -104,22 +108,7 @@ export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpView
               {/* Items table — desktop */}
               <div className="hidden md:block">
                 <Table mobileLayout="cards">
-                  <TableHeader>
-                    <TableRow className="hover:bg-transparent">
-                      <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                        Item Name
-                      </TableHead>
-                      <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                        Qty
-                      </TableHead>
-                      <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                        Rate
-                      </TableHead>
-                      <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                        Total
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
+                  <ItemNameTableHeader />
                   <TableBody>
                     {po.items.map((item) => (
                       <TableRow key={item.id} data-testid={`row-item-${item.id}`} className="text-sm">
@@ -146,15 +135,15 @@ export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpView
                     <p className="font-medium mb-1.5">{item.itemName}</p>
                     <div className="grid grid-cols-2 gap-2 text-muted-foreground text-xs min-[400px]:grid-cols-3">
                       <div>
-                        <span className="block">Qty</span>
+                        <span className="block">{t("containers.qty")}</span>
                         <span className="font-mono font-medium text-foreground">{v.fmtQty(item.quantity)}</span>
                       </div>
                       <div>
-                        <span className="block">Rate</span>
+                        <span className="block">{t("containers.rate")}</span>
                         <span className="font-mono font-medium text-foreground">{m.formatAmount(item.rate)}</span>
                       </div>
                       <div>
-                        <span className="block">Total</span>
+                        <span className="block">{t("containers.total")}</span>
                         <span className="font-mono font-semibold text-foreground">
                           {m.formatAmount(item.lineTotal)}
                         </span>
@@ -168,5 +157,27 @@ export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpView
         </div>
       )}
     </>
+  );
+}
+
+function ItemNameTableHeader() {
+  const { t } = useModuleTranslation(containersCatalog);
+  return (
+    <TableHeader>
+      <TableRow className="hover:bg-transparent">
+        <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+          {t("containers.itemName")}
+        </TableHead>
+        <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+          {t("containers.qty")}
+        </TableHead>
+        <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+          {t("containers.rate")}
+        </TableHead>
+        <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+          {t("containers.total")}
+        </TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

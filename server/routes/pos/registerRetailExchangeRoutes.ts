@@ -1,3 +1,4 @@
+import { refundThroughShiftTx } from "../../services/retail/retail-financial/refundThroughShiftTx";
 import type { z } from "zod";
 // Extracted from ./retailStockOpsRoutes.ts
 import type Decimal from "decimal.js";
@@ -19,11 +20,7 @@ import {
   loadSaleResponse,
 } from "../../services/retail/retail-sale/retailSaleService";
 import { aggregateRetailCartItems } from "../../services/retail/retailStockMath";
-import {
-  postRetailRefundAccountingTx,
-  refundRetailPaymentsTx,
-  validateRetailShiftTx,
-} from "../../services/retail/retail-financial/retailFinancialService";
+import { postRetailRefundAccountingTx } from "../../services/retail/retail-financial/retailFinancialService";
 import { toNumber } from "./registerRetailStockReceiptRoutes";
 
 export function registerRetailExchangeRoutes(app: Express) {
@@ -86,17 +83,11 @@ export function registerRetailExchangeRoutes(app: Express) {
         let receivableReversed = new MoneyDecimal(0);
         let tenderRefund = new MoneyDecimal(0);
         if (!returned.replayed) {
-          const shift = await validateRetailShiftTx(tx, {
-            companyId,
-            locationId: body.locationId,
-            userId,
-            shiftId: body.shiftId ?? null,
-          });
-          const refunds = await refundRetailPaymentsTx(tx, {
+          const refunds = await refundThroughShiftTx(tx, {
             companyId,
             saleId: body.saleId,
             locationId: body.locationId,
-            shiftId: shift?.id ?? null,
+            shiftId: body.shiftId ?? null,
             refundAmount: returned.refundValue,
             idempotencyKey: `${body.idempotencyKey}:return`.slice(0, 191),
             destination: body.refundDestination,

@@ -3,6 +3,8 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { fiscalPeriodCatalog } from "@/i18n/catalog/fiscal-period";
 
 export type ManagementLockState = {
   revision: number;
@@ -21,6 +23,7 @@ export type ManagementLockStatus = { supported: boolean; current: ManagementLock
 
 /** State, status query and preview/lock/reopen mutation behind the management period lock card. */
 export function useManagementPeriodLock(companyId: number) {
+  const { t } = useModuleTranslation(fiscalPeriodCatalog);
   const { toast } = useToast();
   const [date, setDate] = useState("");
   const [reason, setReason] = useState("");
@@ -60,12 +63,12 @@ export function useManagementPeriodLock(companyId: number) {
       void queryClient.invalidateQueries({ queryKey: key });
       void queryClient.invalidateQueries({ queryKey: [API.stats.netProfit.path] });
       toast({
-        title: action === "lock" ? "Management posting lock saved" : "Management lock reopened",
-        description: "No fiscal closing journal was posted.",
+        title: action === "lock" ? t("fiscal-period.managementPosting") : t("fiscal-period.managementLockReopened"),
+        description: t("fiscal-period.noFiscalClosing"),
       });
     },
     onError: (error: Error) =>
-      toast({ title: "Management lock failed", description: error.message, variant: "destructive" }),
+      toast({ title: t("fiscal-period.managementLockFailed"), description: error.message, variant: "destructive" }),
   });
   const changeDate = (value: string) => {
     setDate(value);

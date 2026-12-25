@@ -13,6 +13,7 @@ import type { EmployeeDeleteConflict } from "./payrollTypes";
 import { employeeForceDeleteUrl } from "./payrollUtils";
 import type { PayrollDirectory } from "./usePayrollData";
 import { useEditEmployeeLoader } from "./useEditEmployeeLoader";
+import { payrollText, payrollText as t } from "@/i18n/catalog/payroll";
 
 /** Create-employee dialog and the force-delete confirmation. */
 export interface EmployeeCreateController {
@@ -142,7 +143,7 @@ export async function confirmAndDeleteEmployee(
   if (!(await confirmAction({ title: text.question, tone: "destructive" }))) return;
   try {
     await env.apiRequest("DELETE", `/api/employees/${employee.id}`, undefined);
-    env.toast({ title: "Deleted", description: text.done });
+    env.toast({ title: payrollText("payroll.deleted"), description: text.done });
     onDeleted();
   } catch (error) {
     const conflict = deleteConflictOf(employee, error);
@@ -162,7 +163,7 @@ export function forceDeleteEmployee(
   env
     .apiRequest("DELETE", employeeForceDeleteUrl(conflict.employee.id), undefined)
     .then(() => {
-      env.toast({ title: "Deleted", description: done });
+      env.toast({ title: payrollText("payroll.deleted"), description: done });
       onDeleted();
     })
     .catch(env.showError("Delete failed"));
@@ -190,7 +191,7 @@ function useCreateEmployee(
     mutationFn: (data: EmployeeFormData) => createEmployee(env, data, exchangeRate),
     onSuccess: (refused) => {
       if (refused) env.showError("Update failed")(refused.groupError);
-      else env.toast({ title: "Employee created" });
+      else env.toast({ title: t("payroll.employeeCreated") });
       onCreated();
       setCreateEmployeeDialogOpen(false);
       createEmployeeForm.reset();
@@ -248,7 +249,7 @@ export function useEmployeeRecords(
       );
     },
     onSuccess: () => {
-      env.toast({ title: "Employee updated", description: "All employee details were saved successfully." });
+      env.toast({ title: t("payroll.employeeUpdated"), description: t("payroll.allEmployeeDetails") });
       void invalidateEmployees();
       setEditEmployeeDialogOpen(false);
       setEditingEmployee(null);

@@ -7,6 +7,8 @@ import { ContainerBulkActions } from "./ContainerBulkActions";
 import { GITContainersPopoverSection } from "./GITContainersSection";
 import type { useGITContainersState } from "./useGITContainersState";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { gitContainersCatalog } from "@/i18n/catalog/git-containers";
 
 type GITContainersState = ReturnType<typeof useGITContainersState>;
 
@@ -34,6 +36,7 @@ export function GITContainersToolbar({
   gitFilterCount: number;
   sendToWhatsApp: () => Promise<void>;
 }) {
+  const { t } = useModuleTranslation(gitContainersCatalog);
   const {
     colVis,
     fileInputRef,
@@ -54,7 +57,7 @@ export function GITContainersToolbar({
       <SearchField
         value={search}
         onValueChange={setSearch}
-        placeholder="Search container #, company, truck, transporter, agent…"
+        placeholder={t("git-containers.searchContainer")}
         wrapperClassName="flex-1 min-w-48 max-sm:col-span-2 max-sm:min-w-0"
         className="h-10 rounded-xl border-border/80 bg-card shadow-sm dark:border-white/10 sm:h-11"
         data-testid="input-otw-search"
@@ -74,15 +77,8 @@ export function GITContainersToolbar({
         data-testid="button-otw-filters"
       >
         <Filter className="h-4 w-4 me-1" />
-        Filters
-        {gitFilterCount > 0 && (
-          <span
-            className="ms-1 rounded-full bg-primary px-1.5 py-0.5 text-xs leading-none text-primary-foreground"
-            data-testid="otw-filters-active-count"
-          >
-            {gitFilterCount}
-          </span>
-        )}
+        {t("git-containers.filters")}
+        {gitFilterCount > 0 && <FiltersActiveCountSection gitFilterCount={gitFilterCount} />}
         {!isPhoneLayout && (
           <ChevronDown className={cn("h-3.5 w-3.5 ms-1 transition-transform", showFilters && "rotate-180")} />
         )}
@@ -99,5 +95,16 @@ export function GITContainersToolbar({
         onPrint={() => window.print()}
       />
     </div>
+  );
+}
+
+function FiltersActiveCountSection({ gitFilterCount }: { gitFilterCount: number }) {
+  return (
+    <span
+      className="ms-1 rounded-full bg-primary px-1.5 py-0.5 text-xs leading-none text-primary-foreground"
+      data-testid="otw-filters-active-count"
+    >
+      {gitFilterCount}
+    </span>
   );
 }

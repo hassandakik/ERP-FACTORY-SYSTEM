@@ -7,6 +7,33 @@ import {
 } from "./closureFinalHelpers";
 export { buildSelectedSupplierBatchClosure, type SelectedSupplierCorrectionPlan } from "./closureFinalHelpers";
 
+/** Sources whose stored cost differs from the corrected one by more than rounding. */
+function addSourceCorrections(
+  sources: SourceInfo[],
+  correctedSourceCosts: Map<number, number>,
+  sourceCorrections: Map<number, SourceCorrection>
+) {
+  for (const source of sources) {
+    const expectedSourceCost = correctedSourceCosts.get(source.sourceId);
+    if (expectedSourceCost == null) continue;
+    const expectedSourceTotal = new Decimal(source.weightKg).times(expectedSourceCost).toDecimalPlaces(6).toNumber();
+    if (
+      Math.abs(expectedSourceCost - source.storedCostPerKg) <= 0.000001 &&
+      Math.abs(expectedSourceTotal - source.storedTotalCost) <= 0.01
+    ) {
+      continue;
+    }
+    sourceCorrections.set(source.sourceId, {
+      sourceId: source.sourceId,
+      batchId: source.batchId,
+      pricingBasis: source.pricingBasis,
+      weightKg: source.weightKg,
+      expectedCostPerKg: expectedSourceCost,
+      expectedTotalCost: expectedSourceTotal,
+    });
+  }
+}
+
 /**
  * Compute exact correction math for the selected-supplier downstream closure.
  * Selected supplier sources use historical replay rates, direct-container inputs
@@ -189,32 +216,7 @@ export function buildSelectedSupplierCorrectionPlan(params: {
         correctedSourceCosts,
       };
       allBatchPlans.push(correction);
-
-      const processSources = () => {
-        for (const source of sources) {
-          const expectedSourceCost = correctedSourceCosts.get(source.sourceId);
-          if (expectedSourceCost == null) continue;
-          const expectedSourceTotal = new Decimal(source.weightKg)
-            .times(expectedSourceCost)
-            .toDecimalPlaces(6)
-            .toNumber();
-          if (
-            Math.abs(expectedSourceCost - source.storedCostPerKg) <= 0.000001 &&
-            Math.abs(expectedSourceTotal - source.storedTotalCost) <= 0.01
-          ) {
-            continue;
-          }
-          sourceCorrections.set(source.sourceId, {
-            sourceId: source.sourceId,
-            batchId: source.batchId,
-            pricingBasis: source.pricingBasis,
-            weightKg: source.weightKg,
-            expectedCostPerKg: expectedSourceCost,
-            expectedTotalCost: expectedSourceTotal,
-          });
-        }
-      };
-      processSources();
+      addSourceCorrections(sources, correctedSourceCosts, sourceCorrections);
     }
     return sourceCorrections;
   };

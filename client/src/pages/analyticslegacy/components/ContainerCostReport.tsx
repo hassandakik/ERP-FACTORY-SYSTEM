@@ -7,6 +7,8 @@ import type { ReportContainer } from "../types";
 import type { AnalyticsLegacyState } from "../useAnalyticsLegacy";
 import { ContainerReportCostSummary } from "./ContainerReportCostSummary";
 import { useContainerCostReportRows } from "./useContainerCostReportRows";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { analyticsCatalog } from "@/i18n/catalog/analytics";
 
 export function ContainerCostReport({
   containers,
@@ -23,6 +25,7 @@ export function ContainerCostReport({
   scope: string;
   formatAmount: AnalyticsLegacyState["formatAmount"];
 }) {
+  const { t } = useModuleTranslation(analyticsCatalog);
   const report = useContainerCostReportRows({ containers, supplierIds, status, allCompanies, scope });
   const getDate = (c: ReportContainer) => (report.dateCol === "Offload Date" ? c.offloadDate : c.importDate) || "-";
   return (
@@ -30,7 +33,7 @@ export function ContainerCostReport({
       {report.controls}
       {report.noMatches ? (
         <p className="py-8 text-center text-sm text-muted-foreground" data-testid="container-cost-report-no-matches">
-          No containers match the column filters.
+          {t("analytics.noContainersMatch")}
         </p>
       ) : (
         <ContainerReportCostSummary

@@ -4,7 +4,7 @@ import type { Express, Request, Response } from "express";
 import { bonusServerText } from "../../../i18n/productionBonusCheckoutMessages";
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
-import { db } from "../../../db";
+import { db, type DbTransaction } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { logger } from "../../../lib/logger";
 import { errorStatus, translateDatabaseError } from "../../../lib/httpHandlers";
@@ -40,6 +40,28 @@ const checkoutPayInput = {
       .optional(),
   }),
 } satisfies RequestSchemas;
+
+/** The worker's approved and still unpaid review of the day, locked until the payment commits. */
+async function lockApprovedReviewTx(tx: DbTransaction, workerId: number, companyId: number, date: string) {
+  return rows(
+    await tx.execute(sql`
+                SELECT rv.id,rv.bonus_amount::text AS amount,
+                  rv.extra_bales::text AS "extraBales",
+                  rv.rate_per_bale::text AS rate,
+                  details.breakdown AS breakdown
+                FROM factory_target_bonus_reviews rv
+                LEFT JOIN factory_target_bonus_checkout_details details
+                  ON details.company_id=rv.company_id AND details.review_id=rv.id
+                WHERE rv.company_id=${companyId} AND rv.production_date=${date}::date
+                  AND rv.worker_id=${workerId} AND rv.status='approved'
+                  AND NOT EXISTS (
+                    SELECT 1 FROM factory_target_bonus_payments p
+                    WHERE p.company_id=rv.company_id AND p.review_id=rv.id
+                  )
+                FOR UPDATE OF rv
+              `)
+  )[0];
+}
 
 export function registerProductionBonusCheckoutPayRoute(app: Express) {
   app.post(
@@ -122,24 +144,7 @@ export function registerProductionBonusCheckoutPayRoute(app: Express) {
                 // atomic approval/payment transaction; save the old reviewed
                 // amount to an append-only audit table before changing it.
                 const loadOriginal = async () => {
-                  const original = rows(
-                    await tx.execute(sql`
-                SELECT rv.id,rv.bonus_amount::text AS amount,
-                  rv.extra_bales::text AS "extraBales",
-                  rv.rate_per_bale::text AS rate,
-                  details.breakdown AS breakdown
-                FROM factory_target_bonus_reviews rv
-                LEFT JOIN factory_target_bonus_checkout_details details
-                  ON details.company_id=rv.company_id AND details.review_id=rv.id
-                WHERE rv.company_id=${id} AND rv.production_date=${date}::date
-                  AND rv.worker_id=${quote.workerId} AND rv.status='approved'
-                  AND NOT EXISTS (
-                    SELECT 1 FROM factory_target_bonus_payments p
-                    WHERE p.company_id=rv.company_id AND p.review_id=rv.id
-                  )
-                FOR UPDATE OF rv
-              `)
-                  )[0];
+                  const original = await lockApprovedReviewTx(tx, quote.workerId, id, date);
                   const { oldAmount, newLines, oldLinesJson } = prepareBonusComparison(original, quote);
                   const repricedRate =
                     quote.extra > 0

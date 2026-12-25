@@ -6,6 +6,8 @@ import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { FormTextareaField, FormTextField } from "@/components/form-dialog/FormDialogFields";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { MoneyInput } from "@/components/ui/decimal-input";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 export interface DepositDialogProps {
   open: boolean;
@@ -16,15 +18,19 @@ export interface DepositDialogProps {
 }
 
 export function DepositDialog({ open, onOpenChange, selectedEmployee, form, mutation }: DepositDialogProps) {
+  const { t, tNode } = useModuleTranslation(payrollCatalog);
   return (
     <FormDialog
       open={open}
       onOpenChange={onOpenChange}
       form={form}
-      title="Deposit Salary"
+      title={t("payroll.depositSalary")}
       description={
         <>
-          Add salary to {selectedEmployee?.firstName} {selectedEmployee?.lastName}'s balance account
+          {tNode("payroll.addSalarySBalance", {
+            firstName: selectedEmployee?.firstName,
+            lastName: selectedEmployee?.lastName,
+          })}
         </>
       }
       // The page fills the form (the monthly salary) before it opens the dialog.
@@ -43,7 +49,7 @@ export function DepositDialog({ open, onOpenChange, selectedEmployee, form, muta
         name="amount"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Amount</FormLabel>
+            <FormLabel>{t("payroll.amount")}</FormLabel>
             <FormControl>
               <MoneyInput step="0.01" placeholder="0.00" {...field} data-testid="input-deposit-amount" />
             </FormControl>
@@ -54,14 +60,14 @@ export function DepositDialog({ open, onOpenChange, selectedEmployee, form, muta
       <FormTextField
         control={form.control}
         name="date"
-        label="Date"
+        label={t("payroll.date")}
         testId="input-deposit-date"
         inputProps={{ type: "date" }}
       />
       <FormTextareaField
         control={form.control}
         name="notes"
-        label="Notes (Optional)"
+        label={t("payroll.notesOptional")}
         testId="input-deposit-notes"
         textareaProps={{ placeholder: "Additional notes..." }}
       />

@@ -8,17 +8,15 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { ContainerDetailErpViewModel, ContainerErpView } from "./ContainerDetailErpViewModel";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { containersCatalog } from "@/i18n/catalog/containers";
 
 export function ContainerErpSellDialog({ m, v }: { m: ContainerDetailErpViewModel; v: ContainerErpView }) {
+  const { t } = useModuleTranslation(containersCatalog);
   return (
     <Dialog open={m.showSellDialog} onOpenChange={m.setShowSellDialog}>
       <DialogContent data-testid="dialog-sell-container">
-        <DialogHeader>
-          <DialogTitle>Sell Container</DialogTitle>
-          <DialogDescription>
-            Record the sale of container {v.container.containerNumber} to a customer.
-          </DialogDescription>
-        </DialogHeader>
+        <SellContainerDialogHeader v={v} />
         <Form {...m.form}>
           <form noValidate onSubmit={voidAsync(m.form.handleSubmit(m.handleSellSubmit))} className="space-y-4">
             <FormField
@@ -26,11 +24,11 @@ export function ContainerErpSellDialog({ m, v }: { m: ContainerDetailErpViewMode
               name="customerId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Customer</FormLabel>
+                  <FormLabel>{t("containers.customer")}</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger data-testid="select-customer">
-                        <SelectValue placeholder="Select a customer" />
+                        <SelectValue placeholder={t("containers.selectCustomer")} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -51,7 +49,7 @@ export function ContainerErpSellDialog({ m, v }: { m: ContainerDetailErpViewMode
               name="saleDate"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Sale Date</FormLabel>
+                  <FormLabel>{t("containers.saleDate")}</FormLabel>
                   <FormControl>
                     <Input type="date" {...field} data-testid="input-sale-date" />
                   </FormControl>
@@ -67,7 +65,7 @@ export function ContainerErpSellDialog({ m, v }: { m: ContainerDetailErpViewMode
               name="commission"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Commission</FormLabel>
+                  <FormLabel>{t("containers.commission")}</FormLabel>
                   <FormControl>
                     <NumericInput step="0.01" placeholder="0.00" {...field} data-testid="input-commission" />
                   </FormControl>
@@ -85,10 +83,10 @@ export function ContainerErpSellDialog({ m, v }: { m: ContainerDetailErpViewMode
                 onClick={() => m.setShowSellDialog(false)}
                 data-testid="button-cancel-sale"
               >
-                Cancel
+                {t("containers.cancel")}
               </Button>
               <Button type="submit" disabled={m.sellContainerMutation.isPending} data-testid="button-submit-sale">
-                {m.sellContainerMutation.isPending ? "Processing..." : "Record Sale"}
+                {m.sellContainerMutation.isPending ? t("containers.processing") : t("containers.recordSale")}
               </Button>
             </div>
           </form>
@@ -98,11 +96,24 @@ export function ContainerErpSellDialog({ m, v }: { m: ContainerDetailErpViewMode
   );
 }
 
+function SellContainerDialogHeader({ v }: { v: ContainerErpView }) {
+  const { t, tNode } = useModuleTranslation(containersCatalog);
+  return (
+    <DialogHeader>
+      <DialogTitle>{t("containers.sellContainer")}</DialogTitle>
+      <DialogDescription>
+        {tNode("containers.recordSaleContainer", { containerNumber: v.container.containerNumber })}
+      </DialogDescription>
+    </DialogHeader>
+  );
+}
+
 function ContainerSaleCostSummary({ m, v }: { m: ContainerDetailErpViewModel; v: ContainerErpView }) {
+  const { t } = useModuleTranslation(containersCatalog);
   return (
     <div className="rounded-md border p-4 bg-muted/50">
       <div className="flex justify-between items-center mb-2">
-        <span className="text-sm font-medium">Container Cost</span>
+        <span className="text-sm font-medium">{t("containers.containerCost")}</span>
         <span className="text-lg font-bold">
           {m.formatAmount(
             m.linkedTrade?.received
@@ -112,19 +123,20 @@ function ContainerSaleCostSummary({ m, v }: { m: ContainerDetailErpViewModel; v:
           )}
         </span>
       </div>
-      <p className="text-xs text-muted-foreground">Full balance will be charged to customer</p>
+      <p className="text-xs text-muted-foreground">{t("containers.fullBalanceCharged")}</p>
     </div>
   );
 }
 
 function CommissionAccountField({ m }: { m: ContainerDetailErpViewModel }) {
+  const { t } = useModuleTranslation(containersCatalog);
   return (
     <FormField
       control={m.form.control}
       name="commissionAccountId"
       render={({ field }) => (
         <FormItem>
-          <FormLabel>Commission Account (Optional)</FormLabel>
+          <FormLabel>{t("containers.commissionAccount")}</FormLabel>
           <UnifiedAccountPicker
             value={field.value ?? ""}
             onChange={field.onChange}
@@ -132,13 +144,11 @@ function CommissionAccountField({ m }: { m: ContainerDetailErpViewModel }) {
               value: String(account.id),
               name: account.name,
             }))}
-            placeholder="Default commission account"
+            placeholder={t("containers.defaultCommission")}
             testId="select-commission-account"
             allowClear
           />
-          <p className="text-xs text-muted-foreground">
-            Leave empty to use the existing default commission revenue account
-          </p>
+          <p className="text-xs text-muted-foreground">{t("containers.leaveEmptyUse")}</p>
           <FormMessage />
         </FormItem>
       )}

@@ -4,6 +4,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { worksheetFormattingSchema } from "@shared/reportBuilder/worksheetFormatting";
 import type { TemplateWorksheet } from "@shared/reportBuilder/templateDefinition";
 import type { EditorCommand } from "./editorModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
 
 interface ColorOverrideProps {
   label: string;
@@ -49,6 +51,7 @@ interface FormattingJsonProps {
 }
 /** Raw typed worksheet formatting configuration (style samples, dimensions and automatic rules). */
 export function FormattingJsonEditor({ sheet, apply }: FormattingJsonProps) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const [json, setJson] = useState(JSON.stringify(sheet.formatting ?? worksheetFormattingSchema.parse({}), null, 2));
   const [error, setError] = useState("");
   const submit = () => {
@@ -61,9 +64,9 @@ export function FormattingJsonEditor({ sheet, apply }: FormattingJsonProps) {
   };
   return (
     <details className="space-y-2">
-      <summary className="cursor-pointer text-sm font-medium">Style samples, dimensions and automatic rules</summary>
+      <summary className="cursor-pointer text-sm font-medium">{t("report-builder.styleSamples")}</summary>
       <Textarea
-        aria-label="Worksheet formatting configuration"
+        aria-label={t("report-builder.worksheetFormatting")}
         className="font-mono text-xs"
         rows={10}
         value={json}
@@ -75,7 +78,7 @@ export function FormattingJsonEditor({ sheet, apply }: FormattingJsonProps) {
         </p>
       )}
       <Button type="button" variant="outline" onClick={submit}>
-        Apply formatting
+        {t("report-builder.applyFormatting")}
       </Button>
     </details>
   );

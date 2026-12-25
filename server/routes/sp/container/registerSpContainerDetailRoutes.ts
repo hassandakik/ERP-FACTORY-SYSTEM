@@ -21,9 +21,7 @@ import { sendVoucherCorrectionRefusal } from "../../../services/factory/factoryV
 import { PostingValidationError } from "../../../services/accounting/centralPostingEngine";
 import { registerSpContainerUpdateRoutes } from "./registerSpContainerUpdateRoutes";
 
-export function registerSpContainerDetailRoutes(app: Express) {
-  registerSpContainerUpdateRoutes(app);
-
+function registerSpContainerReadRoute(app: Express) {
   app.get("/api/sp/containers/:id", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = await requireSpCompany(req, res);
@@ -59,20 +57,34 @@ export function registerSpContainerDetailRoutes(app: Express) {
       const [offload] = await db
         .select()
         .from(spOffloads)
-        .where(and(eq(spOffloads.containerId, id), eq(spOffloads.companyId, companyId),
-          sql`NOT EXISTS (SELECT 1 FROM sp_offload_reversals r WHERE r.company_id = ${spOffloads.companyId} AND r.offload_id = ${spOffloads.id})`))
-        .orderBy(desc(spOffloads.id)).limit(1);
+        .where(
+          and(
+            eq(spOffloads.containerId, id),
+            eq(spOffloads.companyId, companyId),
+            sql`NOT EXISTS (SELECT 1 FROM sp_offload_reversals r WHERE r.company_id = ${spOffloads.companyId} AND r.offload_id = ${spOffloads.id})`
+          )
+        )
+        .orderBy(desc(spOffloads.id))
+        .limit(1);
 
       let offloadCharges: SpOffloadCharge[] = [];
       if (offload) {
-        offloadCharges = await db.select().from(spOffloadCharges).where(and(eq(spOffloadCharges.companyId, companyId), eq(spOffloadCharges.offloadId, offload.id)));
+        offloadCharges = await db
+          .select()
+          .from(spOffloadCharges)
+          .where(and(eq(spOffloadCharges.companyId, companyId), eq(spOffloadCharges.offloadId, offload.id)));
       }
 
       const movements = await db
         .select()
         .from(spStockMovements)
-        .where(and(eq(spStockMovements.containerId, id), eq(spStockMovements.companyId, companyId),
-          sql`${spStockMovements.sourceType} IS DISTINCT FROM 'offload_reversed'`));
+        .where(
+          and(
+            eq(spStockMovements.containerId, id),
+            eq(spStockMovements.companyId, companyId),
+            sql`${spStockMovements.sourceType} IS DISTINCT FROM 'offload_reversed'`
+          )
+        );
 
       res.json({ ...container, lines, prepaid, offload: offload || null, offloadCharges, movements });
     } catch (error: unknown) {
@@ -82,6 +94,12 @@ export function registerSpContainerDetailRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+export function registerSpContainerDetailRoutes(app: Express) {
+  registerSpContainerUpdateRoutes(app);
+
+  registerSpContainerReadRoute(app);
 
   // GET /api/sp/containers/:id/line-preview — enriched per-line preview with alias resolution
   app.get("/api/sp/containers/:id/line-preview", requireAuth, async (req: Request, res: Response) => {

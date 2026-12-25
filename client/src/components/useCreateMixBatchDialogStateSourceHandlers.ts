@@ -1,3 +1,4 @@
+import { errorToast } from "@/lib/errorToast";
 // Extracted from ./useCreateMixBatchDialogState.tsx
 import type { Dispatch, SetStateAction } from "react";
 import type { useToast } from "@/hooks/use-toast";
@@ -9,6 +10,7 @@ import {
   type SourceType,
   type SupplierRawStock,
 } from "./CreateMixBatchDialogTypes";
+import { mixbatchesText } from "@/i18n/catalog/mixbatches";
 
 function supplierSourceSelection(stock: SupplierRawStock, supplierId: number, weight: number): SourceSelection {
   const available = parseFloat(stock.remainingKg);
@@ -69,21 +71,15 @@ export function buildCreateMixBatchDialogSourceHandlers({
 
   const handleAddSource = () => {
     if (!selectedSourceId || !weightInput) {
-      toast({
-        title: "Missing information",
-        description: "Please select a source and enter weight",
-        variant: "destructive",
-      });
+      toast(
+        errorToast(mixbatchesText("mixbatches.missingInformation"), mixbatchesText("mixbatches.pleaseSelectSource"))
+      );
       return;
     }
 
     const weight = parseFloat(weightInput);
     if (isNaN(weight) || weight <= 0) {
-      toast({
-        title: "Invalid weight",
-        description: "Please enter a valid weight greater than 0",
-        variant: "destructive",
-      });
+      toast(errorToast(mixbatchesText("mixbatches.invalidWeight"), mixbatchesText("mixbatches.pleaseEnterValid")));
       return;
     }
 
@@ -98,11 +94,14 @@ export function buildCreateMixBatchDialogSourceHandlers({
 
       const available = parseFloat(batch.totalWeightKg) - parseFloat(batch.usedKg);
       if (weight > available + 0.001) {
-        toast({
-          title: "Exceeds available",
-          description: `Only ${formatNumber(available)} kg available in this batch`,
-          variant: "destructive",
-        });
+        toast(
+          errorToast(
+            mixbatchesText("mixbatches.exceedsAvailable"),
+            mixbatchesText("mixbatches.onlyKgAvailableBatch", {
+              available: String(formatNumber(available)),
+            })
+          )
+        );
         return;
       }
 

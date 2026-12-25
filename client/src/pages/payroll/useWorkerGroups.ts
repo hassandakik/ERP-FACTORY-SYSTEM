@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import type { PayrollActionEnv, PayrollMutation } from "./payrollContracts";
 import type { WorkerGroup } from "./payrollTypes";
+import { payrollText as t } from "@/i18n/catalog/payroll";
 
 type WorkerMembershipChange = { groupId: number; workerId: number };
 
@@ -53,7 +54,7 @@ export function useWorkerGroups(env: PayrollActionEnv): {
       setWorkerGroupName("");
       setWorkerGroupDescription("");
       setCreateWorkerGroupDialogOpen(false);
-      env.toast({ title: "Group created" });
+      env.toast({ title: t("payroll.groupCreated") });
     },
     onError: env.showError("Save failed"),
   });
@@ -64,7 +65,7 @@ export function useWorkerGroups(env: PayrollActionEnv): {
       return env.apiRequest("DELETE", `/api/worker-groups/${groupId}`, undefined);
     },
     onSuccess: () => {
-      env.toast({ title: "Group deleted" });
+      env.toast({ title: t("payroll.groupDeleted") });
       void invalidateGroups();
     },
     onError: env.showError("Delete failed"),

@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from "react";
 /**
  * Christmas 2.0 extras: small, non-blocking ornaments over authenticated shells.
  * Every effect is gated by Developer settings and the caller's personal opt-in.
@@ -10,6 +11,8 @@ import { useSeasonalMotionRestricted } from "@/hooks/useSeasonalMotionRestricted
 import "@/styles/palette/christmas.css";
 import "@/styles/christmas-visual-extras.css";
 import "@/styles/christmas-ambient-scene.css";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { panelsCatalog } from "@/i18n/catalog/panels";
 
 /** Local-calendar countdown; UTC day numbers avoid daylight-saving errors. */
 export function daysUntilChristmas(now: Date): number {
@@ -48,6 +51,7 @@ function ChristmasCountdown() {
 
 /** Occasional low-stakes greeting: never changes the ERP or any user records. */
 function ChristmasSurpriseGift({ intensity }: { intensity: ChristmasIntensity }) {
+  const { t } = useModuleTranslation(panelsCatalog);
   const motionRestricted = useSeasonalMotionRestricted();
   const [visible, setVisible] = useState(false);
   const [greeting, setGreeting] = useState(false);
@@ -104,44 +108,56 @@ function ChristmasSurpriseGift({ intensity }: { intensity: ChristmasIntensity })
 
   return (
     <>
-      {visible && (
-        <button
-          type="button"
-          className="christmas-gift-surprise"
-          aria-label="Open a Christmas surprise"
-          data-testid="christmas-surprise-gift"
-          onClick={() => {
-            setVisible(false);
-            setGreeting(true);
-          }}
-        >
-          <Gift aria-hidden="true" />
-          <Sparkles className="christmas-gift-sparkle" aria-hidden="true" />
-        </button>
-      )}
+      {visible && <OpenChristmasSection setVisible={setVisible} setGreeting={setGreeting} />}
       {greeting && (
         <div className="christmas-gift-message" role="status" data-testid="christmas-gift-greeting">
           <Star aria-hidden="true" />
-          <span>Wishing you a wonderful Christmas season!</span>
+          <span>{t("panels.wishingWonderful")}</span>
         </div>
       )}
     </>
   );
 }
 
+function OpenChristmasSection({
+  setVisible,
+  setGreeting,
+}: {
+  setVisible: Dispatch<SetStateAction<boolean>>;
+  setGreeting: Dispatch<SetStateAction<boolean>>;
+}) {
+  const { t } = useModuleTranslation(panelsCatalog);
+  return (
+    <button
+      type="button"
+      className="christmas-gift-surprise"
+      aria-label={t("panels.openChristmas")}
+      data-testid="christmas-surprise-gift"
+      onClick={() => {
+        setVisible(false);
+        setGreeting(true);
+      }}
+    >
+      <Gift aria-hidden="true" />
+      <Sparkles className="christmas-gift-sparkle" aria-hidden="true" />
+    </button>
+  );
+}
+
 function ChristmasAmbientCorner() {
+  const { t } = useModuleTranslation(panelsCatalog);
   const [minimized, setMinimized] = useState(false);
   return (
     <aside
       className={`christmas-ambient-corner${minimized ? " christmas-ambient-minimized" : ""}`}
-      aria-label="Christmas ambient corner"
+      aria-label={t("panels.christmasAmbient")}
       data-testid="christmas-ambient-corner"
     >
       <button
         type="button"
         className="christmas-ambient-control"
-        aria-label={minimized ? "Show Christmas corner" : "Minimize Christmas corner"}
-        title={minimized ? "Show Christmas corner" : "Minimize Christmas corner"}
+        aria-label={minimized ? t("panels.showChristmasCorner") : t("panels.minimizeChristmas")}
+        title={minimized ? t("panels.showChristmasCorner") : t("panels.minimizeChristmas")}
         onClick={() => setMinimized((previous) => !previous)}
       >
         {minimized ? <TreePine aria-hidden="true" /> : <Minus aria-hidden="true" />}

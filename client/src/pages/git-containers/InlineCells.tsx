@@ -5,9 +5,12 @@ import { useState } from "react";
 import { parseNum, TRANSPORTER_OPTIONS, EnrichedContainerRow, trackingFieldLabel } from "./gitContainerTypes";
 import { useCancelOnEscape, useInlinePatch } from "./InlineCellsParts";
 import { StatCard } from "@/components/StatCard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { gitContainersCatalog } from "@/i18n/catalog/git-containers";
 export { useInlinePatch, InlineTextCell, InlineBoolCell } from "./InlineCellsParts";
 
 export function EtaCell({ container }: { container: EnrichedContainerRow }) {
+  const { t: mt } = useModuleTranslation(gitContainersCatalog);
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(container.eta ?? "");
 
@@ -44,20 +47,21 @@ export function EtaCell({ container }: { container: EnrichedContainerRow }) {
         setValue(container.eta ?? "");
         setEditing(true);
       }}
-      title="Click to set or edit ETA"
+      title={mt("git-containers.clickSetEditEta")}
       data-testid={`text-eta-${container.id}`}
       className="cursor-text underline decoration-dashed underline-offset-2 decoration-muted-foreground/40 text-start"
     >
       {container.eta ? (
         formatTrackingDay(container.eta)
       ) : (
-        <span className="text-muted-foreground/50 text-xs no-underline">set ETA</span>
+        <span className="text-muted-foreground/50 text-xs no-underline">{mt("git-containers.setEta")}</span>
       )}
     </button>
   );
 }
 
 export function InlineDateCell({ id, field, value }: { id: number; field: string; value: string | null | undefined }) {
+  const { t: mt } = useModuleTranslation(gitContainersCatalog);
   const [editing, setEditing] = useState(false);
   const [val, setVal] = useState(value ?? "");
   const mutation = useInlinePatch(id);
@@ -88,7 +92,7 @@ export function InlineDateCell({ id, field, value }: { id: number; field: string
         setVal(value ?? "");
         setEditing(true);
       }}
-      title="Click to edit"
+      title={mt("git-containers.clickEdit")}
       className="cursor-text underline decoration-dashed underline-offset-2 decoration-muted-foreground/40 text-start"
     >
       {value ? formatTrackingDay(value) : <span className="text-muted-foreground/50 text-xs">—</span>}
@@ -109,6 +113,7 @@ export function InlineNumberCell({
   prefix?: string;
   width?: string;
 }) {
+  const { t: mt } = useModuleTranslation(gitContainersCatalog);
   const displayAmount = useDisplayUsdFormatter();
   const [editing, setEditing] = useState(false);
   const [val, setVal] = useState(value ?? "");
@@ -142,7 +147,7 @@ export function InlineNumberCell({
         setVal(value ?? "");
         setEditing(true);
       }}
-      title={prefix === "$" ? "Click to edit booked USD amount" : "Click to edit"}
+      title={prefix === "$" ? mt("git-containers.clickEditBookedUsd") : mt("git-containers.clickEdit")}
       className="cursor-text underline decoration-dashed underline-offset-2 decoration-muted-foreground/40 text-start"
     >
       {num > 0 ? (
@@ -159,6 +164,7 @@ export function InlineNumberCell({
 }
 
 export function InlineTransporterCell({ id, value }: { id: number; value: string | null | undefined }) {
+  const { t: mt } = useModuleTranslation(gitContainersCatalog);
   const [editing, setEditing] = useState(false);
   const mutation = useInlinePatch(id);
   function save(v: string) {
@@ -168,7 +174,7 @@ export function InlineTransporterCell({ id, value }: { id: number; value: string
   if (editing)
     return (
       <select
-        aria-label="Transporter"
+        aria-label={mt("git-containers.transporter")}
         autoFocus
         value={value ?? ""}
         onChange={(e) => save(e.target.value)}
@@ -191,7 +197,7 @@ export function InlineTransporterCell({ id, value }: { id: number; value: string
         e.stopPropagation();
         setEditing(true);
       }}
-      title="Click to change transporter"
+      title={mt("git-containers.clickChange")}
       className="cursor-pointer underline decoration-dashed underline-offset-2 decoration-muted-foreground/40 text-start"
     >
       {value || <span className="text-muted-foreground/50 text-xs">—</span>}

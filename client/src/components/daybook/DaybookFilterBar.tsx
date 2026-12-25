@@ -13,6 +13,8 @@ import { ErpMobileFilters } from "@/components/ui/erp-mobile-filters";
 import type { PeriodFilterValue } from "@/components/ui/period-filter";
 import { NavigablePeriodFilter } from "@/components/ui/navigable-period-filter";
 import { SearchField } from "@/components/ui/search-field";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { daybookCatalog } from "@/i18n/catalog/daybook";
 
 export interface DaybookFilterChip {
   id: string;
@@ -59,6 +61,7 @@ export function DaybookFilterBar({
   children,
   "data-testid": testId = "daybook-filters",
 }: DaybookFilterBarProps) {
+  const { t } = useModuleTranslation(daybookCatalog);
   const periodControl = (
     <NavigablePeriodFilter scopeKey={scopeKey} value={period} onChange={onPeriodChange} data-testid={periodTestId} />
   );
@@ -79,7 +82,7 @@ export function DaybookFilterBar({
     <div className="daybook-filter-panel">
       <div className="flex min-w-0 flex-col gap-2">
         <ErpMobileFilters
-          label="Daybook filters"
+          label={t("daybook.daybookFilters")}
           primary={periodControl}
           quick={searchControl}
           activeCount={activeCount}
@@ -92,7 +95,7 @@ export function DaybookFilterBar({
               className={
                 layout === "sheet" ? "gap-3 border-0 bg-transparent p-0" : "daybook-filter-grid gap-2 p-2 sm:p-3"
               }
-              label="Daybook filters"
+              label={t("daybook.daybookFilters")}
             >
               {layout === "inline" && periodControl}
               {children}
@@ -104,9 +107,9 @@ export function DaybookFilterBar({
         {hasActiveFilters && (
           <div
             className="flex max-w-full items-center gap-1.5 overflow-x-auto overscroll-x-contain pb-1"
-            aria-label="Active Daybook filters"
+            aria-label={t("daybook.activeDaybookFilters")}
           >
-            <span className="shrink-0 text-xs text-muted-foreground">Active:</span>
+            <span className="shrink-0 text-xs text-muted-foreground">{t("daybook.active")}</span>
             {chips.map((chip) => (
               <Button
                 key={chip.id}
@@ -114,7 +117,11 @@ export function DaybookFilterBar({
                 variant="secondary"
                 size="sm"
                 className="h-7 shrink-0 gap-1 rounded-full px-2 text-xs"
-                aria-label={`Remove ${typeof chip.label === "string" ? chip.label : `${chip.id} filter`}`}
+                aria-label={t("daybook.remove", {
+                  value: String(
+                    typeof chip.label === "string" ? chip.label : t("daybook.filter", { id: String(chip.id) })
+                  ),
+                })}
                 onClick={chip.onRemove}
                 data-testid={chip.testId}
               >
@@ -122,22 +129,27 @@ export function DaybookFilterBar({
                 <X className="h-3 w-3" aria-hidden="true" />
               </Button>
             ))}
-            {onClearFilters && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-6 shrink-0 gap-1 px-2 text-xs"
-                onClick={onClearFilters}
-                data-testid="button-reset-filters"
-              >
-                <X className="h-3 w-3" />
-                Reset Filters
-              </Button>
-            )}
+            {onClearFilters && <ResetFiltersButton onClearFilters={onClearFilters} />}
           </div>
         )}
       </div>
     </div>
+  );
+}
+
+function ResetFiltersButton({ onClearFilters }: { onClearFilters: DaybookFilterBarProps["onClearFilters"] }) {
+  const { t } = useModuleTranslation(daybookCatalog);
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      className="h-6 shrink-0 gap-1 px-2 text-xs"
+      onClick={onClearFilters}
+      data-testid="button-reset-filters"
+    >
+      <X className="h-3 w-3" />
+      {t("daybook.resetFilters")}
+    </Button>
   );
 }

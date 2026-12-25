@@ -123,6 +123,31 @@ function createDeferredCalculation(): {
   return { promise, resolve, reject };
 }
 
+/** Waits for a calculation another request already started; null means this request must calculate itself. */
+async function sendRunningCalculation(
+  res: Response,
+  existingCalculation: Promise<FinancialPayload> | undefined,
+  cacheKey: string
+) {
+  if (existingCalculation) {
+    try {
+      const payload = await existingCalculation;
+      const cached = getCached(cacheKey, STALE_TTL_MS) ?? { payload, storedAt: Date.now() };
+      sendCachedPayload(res, cached, "cached");
+      return { value: undefined };
+    } catch {
+      const stale = getCached(cacheKey, STALE_TTL_MS);
+      if (stale) {
+        sendCachedPayload(res, stale, "stale");
+        return { value: undefined };
+      }
+      // The leading request failed without a last-known-good result. Continue
+      // into the real handler once more rather than returning fabricated zeros.
+    }
+  }
+  return null;
+}
+
 const netProfitResilienceMiddleware: RequestHandler = async (req, res, next) => {
   const cacheKey = buildCacheKey(req);
   if (!cacheKey) {
@@ -161,26 +186,7 @@ const netProfitResilienceMiddleware: RequestHandler = async (req, res, next) => 
   }
 
   const existingCalculation = inFlightCalculations.get(cacheKey);
-  const handleCachedCalculation = async () => {
-    if (existingCalculation) {
-      try {
-        const payload = await existingCalculation;
-        const cached = getCached(cacheKey, STALE_TTL_MS) ?? { payload, storedAt: Date.now() };
-        sendCachedPayload(res, cached, "cached");
-        return { value: undefined };
-      } catch {
-        const stale = getCached(cacheKey, STALE_TTL_MS);
-        if (stale) {
-          sendCachedPayload(res, stale, "stale");
-          return { value: undefined };
-        }
-        // The leading request failed without a last-known-good result. Continue
-        // into the real handler once more rather than returning fabricated zeros.
-      }
-    }
-    return null;
-  };
-  const handleCachedCalculationResult = await handleCachedCalculation();
+  const handleCachedCalculationResult = await sendRunningCalculation(res, existingCalculation, cacheKey);
   if (handleCachedCalculationResult) return handleCachedCalculationResult.value;
 
   const releaseSlot = await acquireCalculationSlot();

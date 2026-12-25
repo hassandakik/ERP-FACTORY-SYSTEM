@@ -7,12 +7,11 @@ import { ERP_NAV_SECTIONS, ERP_PINNED_ITEMS, ERP_UTILITY_ITEMS } from "@/app/erp
 
 import { Sidebar, SidebarContent } from "@/components/ui/sidebar";
 import { useQuery } from "@tanstack/react-query";
-import { useRef, useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useRecentNav } from "@/hooks/use-recent-nav";
 import { Clock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { useToast } from "@/hooks/use-toast";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { erpPageAccessQueryOptions } from "@/app/erpAccessQuery";
 import {
@@ -37,6 +36,9 @@ import {
   type NavItem,
   type NavSection,
 } from "@/components/sidebar/sidebarPrimitives";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { useNewMessageToast } from "@/components/sidebar/useNewMessageToast";
+import { shellCatalog } from "@/i18n/catalog/shell";
 export { ERP_NAV_SECTIONS, ERP_PINNED_ITEMS, ERP_UTILITY_ITEMS } from "@/app/erpPageRegistry";
 const defaultPinnedItems = ERP_PINNED_ITEMS;
 const utilityItems = ERP_UTILITY_ITEMS;
@@ -108,11 +110,10 @@ export function useErpVisibleSections(user?: SidebarUser): {
 }
 
 export function AppSidebar({ user, onLogout }: { user?: SidebarUser; onLogout: () => void | Promise<void> }) {
-  const { toast } = useToast();
+  const { t } = useModuleTranslation(shellCatalog);
   const { conflictCount } = useConnectivity();
   const { selectedCompany } = useCompany();
   const currentRole = user?.currentRole ?? user?.role ?? "";
-  const prevUnreadRef = useRef<number>(-1);
 
   const { items: pinnedItems, reorder: reorderPinned } = usePinnedOrder("erp-pinned-order", defaultPinnedItems);
 
@@ -122,16 +123,7 @@ export function AppSidebar({ user, onLogout }: { user?: SidebarUser; onLogout: (
     enabled: !!user && !!selectedCompany?.id,
   });
 
-  useEffect(() => {
-    const count = chatUnread?.count || 0;
-    if (prevUnreadRef.current === -1) {
-      prevUnreadRef.current = count;
-      return;
-    }
-    if (count > prevUnreadRef.current)
-      toast({ title: "New message", description: `You have ${count} unread message${count > 1 ? "s" : ""}.` });
-    prevUnreadRef.current = count;
-  }, [chatUnread?.count, toast]);
+  useNewMessageToast(chatUnread?.count);
 
   const { sections: visibleSections, isItemVisible } = useErpVisibleSections(user);
   const supplierPartnerSections = selectedCompany?.companyType === "supplier_partner" ? SUPPLIER_PARTNER_SECTIONS : [];
@@ -162,7 +154,7 @@ export function AppSidebar({ user, onLogout }: { user?: SidebarUser; onLogout: (
 
   return (
     <Sidebar className="flex! premium-shell-sidebar">
-      <ModuleHeader icon={Package} label="Business OS" tagline="ERP / Warehouse" accent={MODULE_ACCENT.erp} />
+      <ModuleHeader icon={Package} label={t("shell.businessOs")} tagline="ERP / Warehouse" accent={MODULE_ACCENT.erp} />
 
       <SidebarContent className="premium-nav-scroll px-3 py-2 overflow-y-auto">
         <PinnedNavList
@@ -188,51 +180,22 @@ export function AppSidebar({ user, onLogout }: { user?: SidebarUser; onLogout: (
           ))}
         </div>
 
-        {recentItems.length > 0 && (
-          <div className="mt-3">
-            <p className="mb-1 px-2.5 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
-              Recent
-            </p>
-            <div className="space-y-0.5">
-              {recentItems.map((item) => (
-                <SidebarFlatLink
-                  key={item.url}
-                  href={item.url}
-                  icon={Clock}
-                  label={item.title}
-                  testId={`link-recent-${item.url.replace(/\//g, "-")}`}
-                />
-              ))}
-            </div>
-          </div>
-        )}
+        {recentItems.length > 0 && <RecentSection recentItems={recentItems} />}
 
-        {utilityItems.filter(isItemVisible).length > 0 && (
-          <div className="mt-4">
-            <p className="mb-1 px-2.5 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
-              Tools
-            </p>
-            <div className="space-y-0.5">
-              {utilityItems.filter(isItemVisible).map((item) => (
-                <SidebarFlatLink
-                  key={item.url}
-                  href={item.url}
-                  icon={item.icon}
-                  label={item.title}
-                  testId={`link-${item.url}`}
-                />
-              ))}
-            </div>
-          </div>
-        )}
+        {utilityItems.filter(isItemVisible).length > 0 && <ToolsSection isItemVisible={isItemVisible} />}
 
         <div className="mt-4 pt-3 border-t border-sidebar-border/60 space-y-0.5">
-          <SidebarFlatLink href="/help-training" icon={Book} label="Help & Training" testId="link-help-training" />
+          <SidebarFlatLink
+            href="/help-training"
+            icon={Book}
+            label={t("shell.helpTraining")}
+            testId="link-help-training"
+          />
           {isItemVisible({ title: "Chat", url: "/chat", icon: MessageCircle }) && (
             <SidebarFlatLink
               href="/chat"
               icon={MessageCircle}
-              label="Chat"
+              label={t("shell.chat")}
               color={NAV_COLOR.pinned}
               badge={chatUnread?.count}
               testId="link-chat"
@@ -246,26 +209,36 @@ export function AppSidebar({ user, onLogout }: { user?: SidebarUser; onLogout: (
               style={{ borderLeft: "2px solid transparent", paddingLeft: "8px", paddingRight: "10px" }}
             >
               <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warning-soft-foreground" />
-              <span className="flex-1 leading-tight">Conflicts</span>
+              <span className="flex-1 leading-tight">{t("shell.conflicts")}</span>
               <Badge variant="warning" className="text-xs min-w-5 justify-center" data-testid="badge-conflict-count">
                 {conflictCount}
               </Badge>
             </a>
           )}
           {!SETTINGS_HIDDEN_ROLES.has(currentRole) && (
-            <SidebarFlatLink href="/my-settings" icon={KeyRound} label="My Settings" testId="link-my-settings" />
+            <SidebarFlatLink
+              href="/my-settings"
+              icon={KeyRound}
+              label={t("shell.mySettings")}
+              testId="link-my-settings"
+            />
           )}
           <SidebarFlatLink
             href="/intercompany-requests"
             icon={ArrowRight}
-            label="IC Requests"
+            label={t("shell.icRequests")}
             testId="link-ic-requests"
           />
           {isItemVisible({ title: "Settings", url: "/settings", icon: Settings }) && (
-            <SidebarFlatLink href="/settings" icon={Settings} label="Settings" testId="link-settings" />
+            <SidebarFlatLink href="/settings" icon={Settings} label={t("shell.settings")} testId="link-settings" />
           )}
           {isItemVisible({ title: "IC Links", url: "/intercompany-links", icon: Settings }) && (
-            <SidebarFlatLink href="/intercompany-links" icon={ArrowRight} label="IC Links" testId="link-ic-links" />
+            <SidebarFlatLink
+              href="/intercompany-links"
+              icon={ArrowRight}
+              label={t("shell.icLinks")}
+              testId="link-ic-links"
+            />
           )}
         </div>
       </SidebarContent>
@@ -276,5 +249,49 @@ export function AppSidebar({ user, onLogout }: { user?: SidebarUser; onLogout: (
         onLogout={onLogout}
       />
     </Sidebar>
+  );
+}
+
+function RecentSection({ recentItems }: { recentItems: ReturnType<typeof useRecentNav> }) {
+  const { t } = useModuleTranslation(shellCatalog);
+  return (
+    <div className="mt-3">
+      <p className="mb-1 px-2.5 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+        {t("shell.recent")}
+      </p>
+      <div className="space-y-0.5">
+        {recentItems.map((item) => (
+          <SidebarFlatLink
+            key={item.url}
+            href={item.url}
+            icon={Clock}
+            label={item.title}
+            testId={`link-recent-${item.url.replace(/\//g, "-")}`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ToolsSection({ isItemVisible }: { isItemVisible: ReturnType<typeof useErpVisibleSections>["isItemVisible"] }) {
+  const { t } = useModuleTranslation(shellCatalog);
+  return (
+    <div className="mt-4">
+      <p className="mb-1 px-2.5 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+        {t("shell.tools")}
+      </p>
+      <div className="space-y-0.5">
+        {utilityItems.filter(isItemVisible).map((item) => (
+          <SidebarFlatLink
+            key={item.url}
+            href={item.url}
+            icon={item.icon}
+            label={item.title}
+            testId={`link-${item.url}`}
+          />
+        ))}
+      </div>
+    </div>
   );
 }

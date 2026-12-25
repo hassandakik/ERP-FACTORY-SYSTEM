@@ -14,6 +14,8 @@ import { format } from "date-fns";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAdvancesTabState } from "./useAdvancesTabState";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 export { AdvancesTabTabsContentSection } from "./AdvancesTabTabsContentSection";
 
 export function AdvancesTabTabsContentSection2({
@@ -25,6 +27,7 @@ export function AdvancesTabTabsContentSection2({
   ReturnType<typeof useAdvancesTabState>,
   "formatAmount" | "formatDisplayDate" | "repayments" | "repaymentsLoading"
 >) {
+  const { t } = useModuleTranslation(payrollCatalog);
   return (
     <TabsContent value="repayments" className="pt-4">
       {repaymentsLoading ? (
@@ -36,25 +39,27 @@ export function AdvancesTabTabsContentSection2({
           <Table mobileLayout="cards">
             <TableHeader>
               <TableRow>
-                <TableHead>Worker</TableHead>
-                <TableHead>Payroll Month</TableHead>
-                <TableHead className="text-end">Repayment Amount</TableHead>
-                <TableHead className="text-end">Advance Remaining After</TableHead>
-                <TableHead>Date Recorded</TableHead>
+                <TableHead>{t("payroll.worker")}</TableHead>
+                <TableHead>{t("payroll.payrollMonth")}</TableHead>
+                <TableHead className="text-end">{t("payroll.repaymentAmount")}</TableHead>
+                <TableHead className="text-end">{t("payroll.advanceRemaining")}</TableHead>
+                <TableHead>{t("payroll.dateRecorded")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {repayments.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                    No repayments recorded yet
+                    {t("payroll.noRepaymentsRecorded")}
                   </TableCell>
                 </TableRow>
               ) : (
                 repayments.map((r) => (
                   <TableRow key={r.id}>
                     <TableCell>
-                      <span className="font-medium">{r.workerName || `Employee #${r.employeeId}`}</span>
+                      <span className="font-medium">
+                        {r.workerName || t("payroll.employee", { employeeId: String(r.employeeId) })}
+                      </span>
                     </TableCell>
                     <TableCell>{r.payrollMonth}</TableCell>
                     <TableCell className="text-end font-mono text-success-soft-foreground font-bold">
@@ -88,12 +93,13 @@ export function AdvancesTabDialogSection({
   ReturnType<typeof useAdvancesTabState>,
   "advanceDialogOpen" | "advanceForm" | "advanceMutation" | "cashAccounts" | "setAdvanceDialogOpen" | "workerStaff"
 >) {
+  const { t } = useModuleTranslation(payrollCatalog);
   return (
     <Dialog open={advanceDialogOpen} onOpenChange={setAdvanceDialogOpen}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>New Salary Advance</DialogTitle>
-          <DialogDescription>Record a cash advance given to a worker.</DialogDescription>
+          <DialogTitle>{t("payroll.newSalaryAdvance")}</DialogTitle>
+          <DialogDescription>{t("payroll.recordCashAdvance")}</DialogDescription>
         </DialogHeader>
         <Form {...advanceForm}>
           <form
@@ -105,11 +111,11 @@ export function AdvancesTabDialogSection({
               name="employeeId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Worker</FormLabel>
+                  <FormLabel>{t("payroll.worker")}</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
                       <SelectTrigger data-testid="select-advance-worker">
-                        <SelectValue placeholder="Select worker" />
+                        <SelectValue placeholder={t("payroll.selectWorker")} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -134,10 +140,8 @@ export function AdvancesTabDialogSection({
                     <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                   </FormControl>
                   <div className="space-y-1 leading-none">
-                    <FormLabel>Opening Balance</FormLabel>
-                    <p className="text-xs text-muted-foreground">
-                      Tick if this is an existing balance from before system startup.
-                    </p>
+                    <FormLabel>{t("payroll.openingBalance")}</FormLabel>
+                    <p className="text-xs text-muted-foreground">{t("payroll.tickIfExisting")}</p>
                   </div>
                 </FormItem>
               )}
@@ -148,14 +152,14 @@ export function AdvancesTabDialogSection({
                 name="cashAccountId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Cash Account</FormLabel>
+                    <FormLabel>{t("payroll.cashAccount")}</FormLabel>
                     <UnifiedAccountPicker
                       options={cashAccounts.flatMap((account) =>
                         account.name?.trim() ? [{ value: String(account.id), name: account.name }] : []
                       )}
                       value={field.value ?? ""}
                       onChange={field.onChange}
-                      placeholder="Select account"
+                      placeholder={t("payroll.selectAccount")}
                       testId="select-advance-cash"
                       ariaLabel="Cash account"
                     />
@@ -169,7 +173,7 @@ export function AdvancesTabDialogSection({
               name="notes"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Notes (Optional)</FormLabel>
+                  <FormLabel>{t("payroll.notesOptional")}</FormLabel>
                   <FormControl>
                     <Textarea {...field} data-testid="textarea-advance-notes" />
                   </FormControl>
@@ -184,7 +188,7 @@ export function AdvancesTabDialogSection({
               data-testid="button-save-advance"
             >
               {advanceMutation.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
-              Save Advance
+              {t("payroll.saveAdvance")}
             </Button>
           </form>
         </Form>
@@ -198,6 +202,7 @@ function AdvanceAmountDateFields({
 }: {
   advanceForm: ReturnType<typeof useAdvancesTabState>["advanceForm"];
 }) {
+  const { t } = useModuleTranslation(payrollCatalog);
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <FormField
@@ -205,7 +210,7 @@ function AdvanceAmountDateFields({
         name="amount"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Amount</FormLabel>
+            <FormLabel>{t("payroll.amount")}</FormLabel>
             <FormControl>
               <NumericInput step="0.01" placeholder="0.00" {...field} data-testid="input-advance-amount" />
             </FormControl>
@@ -218,7 +223,7 @@ function AdvanceAmountDateFields({
         name="advanceDate"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Date</FormLabel>
+            <FormLabel>{t("payroll.date")}</FormLabel>
             <FormControl>
               <Input
                 type="date"

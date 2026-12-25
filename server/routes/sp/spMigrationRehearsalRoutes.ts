@@ -14,6 +14,46 @@ import {
   rollbackMigrationRunInput,
 } from "./request-schemas/spMigrationRequestSchemas";
 
+/** Children before the rows they point at. */
+const ROLLBACK_TABLE_ORDER = [
+  "sales_items",
+  "sp_offload_charges",
+  "sp_offloads",
+  "sp_prepaid_charges",
+  "voucher_entries",
+  "vouchers",
+  "sp_container_lines",
+  "sp_containers",
+  "ledger_accounts",
+  "inventory",
+  "sp_stock_movements",
+  "stock_item_code_aliases",
+  "stock_items",
+  "stock_groups",
+  "stock_grades",
+  "stock_categories",
+  "locations",
+];
+
+/** Tables whose rows carry their company themselves. */
+const DIRECT_COMPANY_TABLES = new Set([
+  "sp_offload_charges",
+  "sp_offloads",
+  "sp_prepaid_charges",
+  "vouchers",
+  "sp_container_lines",
+  "sp_containers",
+  "ledger_accounts",
+  "inventory",
+  "sp_stock_movements",
+  "stock_item_code_aliases",
+  "stock_items",
+  "stock_groups",
+  "stock_grades",
+  "stock_categories",
+  "locations",
+]);
+
 async function rollbackMigrationRun(req: Request, res: Response): Promise<unknown> {
   const runId = String(req.body?.runId ?? "");
   if (!runId) return res.status(400).json({ message: "runId is required" });
@@ -47,46 +87,8 @@ async function rollbackMigrationRun(req: Request, res: Response): Promise<unknow
   const grouped = new Map<string, number[]>();
   collectRehearsalTables();
 
-  const tableOrder = [
-    "sales_items",
-    "sp_offload_charges",
-    "sp_offloads",
-    "sp_prepaid_charges",
-    "voucher_entries",
-    "vouchers",
-    "sp_container_lines",
-    "sp_containers",
-    "ledger_accounts",
-    "inventory",
-    "sp_stock_movements",
-    "stock_item_code_aliases",
-    "stock_items",
-    "stock_groups",
-    "stock_grades",
-    "stock_categories",
-    "locations",
-  ];
-
   async function belongsToTarget(table: string, id: number): Promise<boolean> {
-    const directCompanyTables = new Set([
-      "sp_offload_charges",
-      "sp_offloads",
-      "sp_prepaid_charges",
-      "vouchers",
-      "sp_container_lines",
-      "sp_containers",
-      "ledger_accounts",
-      "inventory",
-      "sp_stock_movements",
-      "stock_item_code_aliases",
-      "stock_items",
-      "stock_groups",
-      "stock_grades",
-      "stock_categories",
-      "locations",
-    ]);
-
-    if (directCompanyTables.has(table)) {
+    if (DIRECT_COMPANY_TABLES.has(table)) {
       const result = await db.execute(sql`SELECT company_id FROM ${sql.identifier(table)} WHERE id = ${id} LIMIT 1`);
       return pn(firstRow(result)?.company_id) === targetId;
     }
@@ -114,7 +116,7 @@ async function rollbackMigrationRun(req: Request, res: Response): Promise<unknow
   }
 
   let deleted = 0;
-  for (const table of tableOrder) {
+  for (const table of ROLLBACK_TABLE_ORDER) {
     for (const id of grouped.get(table) ?? []) {
       if (!(await belongsToTarget(table, id))) {
         logger.warn("[SP Phase 2 Rollback] Row skipped because target ownership could not be verified", {

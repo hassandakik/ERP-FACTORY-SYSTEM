@@ -23,8 +23,11 @@ import {
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { formatNumber } from "@/lib/format/numbers";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { fiscalPeriodCatalog } from "@/i18n/catalog/fiscal-period";
 
 export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
+  const { t, tNode } = useModuleTranslation(fiscalPeriodCatalog);
   const {
     refetchClosures,
     isClosuresError,
@@ -52,9 +55,7 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
   } = useFiscalPeriodTabState(props);
 
   if (!currentCompanyId) {
-    return (
-      <div className="p-6 text-center text-muted-foreground">Please select a company to manage fiscal periods.</div>
-    );
+    return <div className="p-6 text-center text-muted-foreground">{t("fiscal-period.pleaseSelectCompany")}</div>;
   }
 
   return (
@@ -62,7 +63,7 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
       {/* Header */}
       <div className="flex items-center gap-2">
         <CalendarRange className="h-5 w-5" />
-        <SectionHeading>Fiscal Period Closing</SectionHeading>
+        <SectionHeading>{t("fiscal-period.fiscalPeriodClosing")}</SectionHeading>
       </div>
 
       {/* Authorization Warning */}
@@ -79,13 +80,13 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
 
       {/* Closure History */}
       <Card className="p-6">
-        <h3 className="text-lg font-semibold mb-4">Fiscal Period Closure History</h3>
+        <h3 className="text-lg font-semibold mb-4">{t("fiscal-period.fiscalPeriodClosure")}</h3>
         {isLoadingClosures ? (
-          <LoadingState title="Loading closures..." className="py-8" />
+          <LoadingState title={t("fiscal-period.loadingClosures")} className="py-8" />
         ) : isClosuresError && closures.length === 0 ? (
           <ErrorState onAction={() => void refetchClosures()} actionLabel="Try again" className="py-8" />
         ) : closures.length === 0 ? (
-          <EmptyState title="No fiscal periods have been closed yet." className="py-8" />
+          <EmptyState title={t("fiscal-period.noFiscalPeriods")} className="py-8" />
         ) : (
           <DataTable
             rows={closures}
@@ -172,7 +173,7 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
                       onClick={() => setReopenTarget(closure)}
                       data-testid={`button-reopen-${closure.id}`}
                     >
-                      Reopen
+                      {t("fiscal-period.reopen")}
                     </Button>
                   ) : null,
               },
@@ -192,20 +193,19 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Reopen fiscal period</AlertDialogTitle>
+            <AlertDialogTitle>{t("fiscal-period.reopenFiscalPeriod")}</AlertDialogTitle>
             <AlertDialogDescription className="text-start">
-              Reopening removes the closing journal, restores the income and expense opening balances, and unlocks the
-              books for this period. Enter a reason; it is recorded in the audit log.
+              {t("fiscal-period.reopeningRemoves")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <Textarea
             value={reopenReason}
             onChange={(event) => setReopenReason(event.target.value)}
-            placeholder="Reason"
+            placeholder={t("fiscal-period.reason")}
             data-testid="input-reopen-reason"
           />
           <AlertDialogFooter>
-            <AlertDialogCancel data-testid="button-cancel-reopen">Cancel</AlertDialogCancel>
+            <AlertDialogCancel data-testid="button-cancel-reopen">{t("fiscal-period.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={(event) => {
                 event.preventDefault();
@@ -214,7 +214,7 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
               disabled={!reopenReason.trim() || reopenPeriodMutation.isPending}
               data-testid="button-confirm-reopen"
             >
-              {reopenPeriodMutation.isPending ? "Reopening..." : "Reopen period"}
+              {reopenPeriodMutation.isPending ? t("fiscal-period.reopening") : t("fiscal-period.reopenPeriod")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -226,40 +226,37 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
               <AlertTriangle className="h-5 w-5 text-warning-soft-foreground" />
-              Confirm Fiscal Period Closing
+              {t("fiscal-period.confirmFiscalPeriod")}
             </AlertDialogTitle>
             <AlertDialogDescription className="space-y-3 text-start">
-              <p>
-                This action will close the fiscal period and create closing vouchers that transfer all Income and
-                Expense account balances to Retained Earnings. This operation cannot be undone.
-              </p>
-              <p>
-                After closing, the books are locked through the period end date: no voucher dated on or before it can be
-                created, edited or deleted. Corrections must be posted in a later, open period.
-              </p>
+              <p>{t("fiscal-period.actionCloseFiscal")}</p>
+              <p>{t("fiscal-period.afterClosingBooks")}</p>
               {pendingFormData && (
                 <div className="bg-muted p-4 rounded-lg space-y-2 text-sm">
                   <div>
-                    <span className="font-medium">Period:</span> {formatDisplayDate(pendingFormData.periodStartDate)} to{" "}
-                    {formatDisplayDate(pendingFormData.periodEndDate)}
+                    <span className="font-medium">{t("fiscal-period.period")}</span>{" "}
+                    {tNode("fiscal-period.to", {
+                      periodStartDate: formatDisplayDate(pendingFormData.periodStartDate),
+                      periodEndDate: formatDisplayDate(pendingFormData.periodEndDate),
+                    })}
                   </div>
                   <div>
-                    <span className="font-medium">Retained Earnings Account:</span> {selectedAccount?.name} (
+                    <span className="font-medium">{t("fiscal-period.retainedEarnings")}</span> {selectedAccount?.name} (
                     {selectedAccount?.code})
                   </div>
                   {pendingFormData.notes && (
                     <div>
-                      <span className="font-medium">Notes:</span> {pendingFormData.notes}
+                      <span className="font-medium">{t("fiscal-period.notes")}</span> {pendingFormData.notes}
                     </div>
                   )}
                 </div>
               )}
-              <p className="text-destructive font-medium">Are you sure you want to proceed?</p>
+              <p className="text-destructive font-medium">{t("fiscal-period.sureWantProceed")}</p>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={closePeriodMutation.isPending} data-testid="button-cancel-close">
-              Cancel
+              {t("fiscal-period.cancel")}
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmClose}
@@ -267,7 +264,7 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
               className="bg-destructive hover:bg-destructive/90"
               data-testid="button-confirm-close"
             >
-              {closePeriodMutation.isPending ? "Closing..." : "Yes, Close Period"}
+              {closePeriodMutation.isPending ? t("fiscal-period.closing") : t("fiscal-period.yesClosePeriod")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

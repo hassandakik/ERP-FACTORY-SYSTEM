@@ -10,6 +10,8 @@ import {
   SavedGroupControls,
   SelectedAccountList,
 } from "./AccountPickerSections";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
 interface Props {
   catalog: MappingCatalog;
   adapter?: MappingAdapter;
@@ -18,6 +20,7 @@ interface Props {
   disabled: boolean;
 }
 export function AccountMappingPicker({ catalog, adapter, members, onChange, disabled }: Props) {
+  const { t, tNode } = useModuleTranslation(reportBuilderCatalog);
   const requests = useGuardedRequests(disabled);
   const { filters, rows, next, search } = useAccountSearch(catalog, adapter, requests);
   const saved = useSavedAccountGroups({ catalog, adapter, members, onChange, requests });
@@ -31,15 +34,17 @@ export function AccountMappingPicker({ catalog, adapter, members, onChange, disa
   };
   return (
     <fieldset disabled={disabled || requests.busy} className="space-y-3 rounded border p-3">
-      <legend className="px-1 font-medium">Account selection · {members.length}</legend>
-      {!adapter && <p className="text-sm text-muted-foreground">Authorized account search is not connected.</p>}
+      <legend className="px-1 font-medium">
+        {tNode("report-builder.accountSelection", { count: members.length })}
+      </legend>
+      {!adapter && <p className="text-sm text-muted-foreground">{t("report-builder.authorizedAccount")}</p>}
       <AccountSearchFilters catalog={catalog} filters={filters} />
       <Button type="button" disabled={!adapter || !filters.company} onClick={() => search(null)}>
-        Search accounts
+        {t("report-builder.searchAccounts")}
       </Button>
       {next !== null && (
         <Button type="button" variant="outline" onClick={() => search(next)}>
-          Next results
+          {t("report-builder.nextResults")}
         </Button>
       )}
       <AccountResultList rows={rows} members={members} onToggle={toggle} />

@@ -12,6 +12,8 @@ import {
 } from "@/components/ui/dialog";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import type { BarcodeLookupModel } from "./ChangeLinkedProductDialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { barcodelookupCatalog } from "@/i18n/catalog/barcodelookup";
 
 type OrderInfo = NonNullable<BarcodeLookupModel["returnToStockOrderInfo"]>;
 
@@ -25,28 +27,29 @@ function OrderRow({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function ReturnToStockOrderSummary({ info }: { info: OrderInfo }) {
+  const { t } = useModuleTranslation(barcodelookupCatalog);
   const formatUsd = useDisplayUsdFormatter();
   return (
     <div className="rounded-md border p-3 space-y-1.5 text-sm">
-      <OrderRow label="Order status">
+      <OrderRow label={t("barcodelookup.orderStatus")}>
         <Badge variant="secondary" className="text-xs">
           {info.status}
         </Badge>
       </OrderRow>
       {info.invoiceNumber && (
-        <OrderRow label="Invoice">
+        <OrderRow label={t("barcodelookup.invoice")}>
           <span className="font-mono font-semibold">{info.invoiceNumber}</span>
         </OrderRow>
       )}
       {info.customerName && (
-        <OrderRow label="Customer">
+        <OrderRow label={t("barcodelookup.customer")}>
           <span>{info.customerName}</span>
         </OrderRow>
       )}
-      <OrderRow label="Current total">
+      <OrderRow label={t("barcodelookup.currentTotal")}>
         <span className="font-mono">{formatUsd(parseFloat(info.grandTotal || "0"))}</span>
       </OrderRow>
-      <OrderRow label="Bales in order">
+      <OrderRow label={t("barcodelookup.balesOrder")}>
         <span>{info.totalBalesInOrder}</span>
       </OrderRow>
     </div>
@@ -54,35 +57,34 @@ function ReturnToStockOrderSummary({ info }: { info: OrderInfo }) {
 }
 
 function ReturnToStockOrderNotices({ info, releasingOpenLoading }: { info: OrderInfo; releasingOpenLoading: boolean }) {
+  const { t, tNode } = useModuleTranslation(barcodelookupCatalog);
   const multipleBales = info.totalBalesInOrder > 1;
   return (
     <>
       {!multipleBales && !releasingOpenLoading && (
         <div className="flex items-start gap-2 p-3 rounded-md bg-destructive/10 text-destructive text-sm">
           <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
-          <p>This is the last bale in the order. You must cancel the entire order instead.</p>
+          <p>{t("barcodelookup.lastBaleOrderMust")}</p>
         </div>
       )}
       {releasingOpenLoading && (
         <p className="text-sm text-muted-foreground" data-testid="return-open-loading-info">
-          This bale will be removed from the current container loading and returned to available stock. The loading's
-          bale count, weight and totals will update. You can scan the same reference on another loading immediately,
-          even when this was the last bale in the current loading.
+          {t("barcodelookup.baleRemovedCurrent")}
         </p>
       )}
       {info.status === "FINALIZED" && multipleBales && (
         <div className="flex items-start gap-2 p-3 rounded-md bg-warning-soft text-warning-soft-foreground text-sm">
           <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
           <p>
-            This order is <strong>finalized</strong>. Removing this bale will reduce invoice{" "}
-            <strong>{info.invoiceNumber}</strong> and update the customer's balance. Admin authorisation required.
+            {tNode("barcodelookup.orderRemovingBale", {
+              strong: <strong>{t("barcodelookup.finalized")}</strong>,
+              invoiceNumber: <strong>{info.invoiceNumber}</strong>,
+            })}
           </p>
         </div>
       )}
       {info.status !== "FINALIZED" && !releasingOpenLoading && multipleBales && (
-        <p className="text-sm text-muted-foreground">
-          The bale will be removed from this order and returned to stock. Order totals will be recalculated.
-        </p>
+        <p className="text-sm text-muted-foreground">{t("barcodelookup.baleRemovedOrder")}</p>
       )}
     </>
   );
@@ -95,6 +97,7 @@ function ReturnToStockFooter({
   model: BarcodeLookupModel;
   releasingOpenLoading: boolean;
 }) {
+  const { t } = useModuleTranslation(barcodelookupCatalog);
   const onConfirm = () => {
     const baleId = model.referenceResult?.baleInfo?.id;
     if (!baleId) return;
@@ -110,7 +113,7 @@ function ReturnToStockFooter({
         onClick={() => model.setShowReturnToStockDialog(false)}
         data-testid="button-cancel-return-to-stock"
       >
-        Cancel
+        {t("barcodelookup.cancel")}
       </Button>
       <Button
         disabled={
@@ -123,7 +126,7 @@ function ReturnToStockFooter({
         onClick={onConfirm}
         data-testid="button-confirm-return-to-stock"
       >
-        {model.returnToStockMutation.isPending ? "Processing..." : "Return to Stock"}
+        {model.returnToStockMutation.isPending ? t("barcodelookup.processing") : t("barcodelookup.returnStock")}
       </Button>
     </DialogFooter>
   );
@@ -136,6 +139,7 @@ export function ReturnToStockDialog({
   model: BarcodeLookupModel;
   referenceNumber: string | undefined;
 }) {
+  const { t, tNode } = useModuleTranslation(barcodelookupCatalog);
   const releasingOpenLoading = ["DRAFT", "LOADING"].includes(model.returnToStockOrderInfo?.status ?? "");
   const bale = model.referenceResult?.baleInfo;
   const info = model.returnToStockOrderInfo;
@@ -150,17 +154,19 @@ export function ReturnToStockDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Undo2 className="h-5 w-5 text-blue-500" />
-            Return Bale to Stock
+            {t("barcodelookup.returnBaleStock")}
           </DialogTitle>
           <DialogDescription>
-            Bale <span className="font-mono font-semibold">{referenceNumber}</span>
-            {bale?.productName ? ` — ${bale.productName}` : ""}
-            {bale?.weightKg ? ` (${bale.weightKg} kg)` : ""}
+            {tNode("barcodelookup.bale", {
+              referenceNumber: <span className="font-mono font-semibold">{referenceNumber}</span>,
+              value: bale?.productName ? ` — ${bale.productName}` : "",
+              value2: bale?.weightKg ? ` ${t("barcodelookup.kg", { weightKg: String(bale.weightKg) })}` : "",
+            })}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3 py-1">
           {model.orderInfoLoading ? (
-            <div className="text-sm text-muted-foreground py-2">Loading order details...</div>
+            <div className="text-sm text-muted-foreground py-2">{t("barcodelookup.loadingOrderDetails")}</div>
           ) : info ? (
             <>
               <ReturnToStockOrderSummary info={info} />
@@ -168,9 +174,7 @@ export function ReturnToStockDialog({
             </>
           ) : (
             <p className="text-sm text-muted-foreground">
-              {info === null
-                ? "No order linked to this bale — it will simply be returned to stock."
-                : "Failed to load order details"}
+              {info === null ? t("barcodelookup.noOrderLinkedBale") : t("barcodelookup.failedLoadOrder")}
             </p>
           )}
         </div>

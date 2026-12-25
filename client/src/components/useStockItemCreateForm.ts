@@ -10,6 +10,8 @@ import { insertStockItemSchema, type InsertStockItem } from "@shared/schema";
 import { useCompany } from "@/contexts/CompanyContext";
 import { z } from "zod";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
 
 export interface StockItemCreateDialogProps {
   open: boolean;
@@ -47,6 +49,7 @@ export function useStockItemCreateForm(
   open: StockItemCreateDialogProps["open"],
   onOpenChange: StockItemCreateDialogProps["onOpenChange"]
 ) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
 
@@ -95,10 +98,7 @@ export function useStockItemCreateForm(
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
       void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
-      toast({
-        title: "Stock Item Created",
-        description: "The stock item has been created successfully.",
-      });
+      toast({ title: t("stock-items.stockItemCreated"), description: t("stock-items.stockItemCreatedSuccessfully") });
       form.reset();
       onOpenChange(false);
     },
@@ -110,8 +110,8 @@ export function useStockItemCreateForm(
       }
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
       toast({
-        title: "Creation Failed",
-        description: error.message || "Failed to create stock item",
+        title: t("stock-items.creationFailed"),
+        description: error.message || t("stock-items.failedCreateStock"),
         variant: "destructive",
       });
     },
@@ -120,8 +120,8 @@ export function useStockItemCreateForm(
   const onSubmit = (data: FormValues) => {
     if (!selectedCompany) {
       toast({
-        title: "No Company Selected",
-        description: "Please select a company first",
+        title: t("stock-items.noCompanySelected"),
+        description: t("stock-items.pleaseSelectCompany"),
         variant: "destructive",
       });
       return;
@@ -139,11 +139,7 @@ export function useStockItemCreateForm(
       .filter((message): message is string => Boolean(message));
 
     if (errorMessages.length > 0) {
-      toast({
-        title: "Validation Error",
-        description: errorMessages.join(", "),
-        variant: "destructive",
-      });
+      toast({ title: t("stock-items.validationError"), description: errorMessages.join(", "), variant: "destructive" });
     }
   };
   return { stockGroups, stockGrades, stockCategories, form, createMutation, onSubmit, onInvalid };

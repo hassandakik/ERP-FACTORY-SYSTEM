@@ -14,6 +14,8 @@ import { SearchField } from "@/components/ui/search-field";
 import { voucherTypeToTab } from "./utils";
 import type { AccountsLegacyModel } from "./useAccountsLegacyModel";
 import { EmptyState } from "@/components/ui/page-state";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 function useVoucherSearch(model: AccountsLegacyModel) {
   const debouncedFindQuery = model.debouncedFindQuery.trim();
@@ -34,12 +36,13 @@ function useVoucherSearch(model: AccountsLegacyModel) {
 }
 
 export function FindVoucherTab({ model }: { model: AccountsLegacyModel }) {
+  const { t } = useModuleTranslation(accountsCatalog);
   const { debouncedFindQuery, voucherSearchLoading, voucherSearchResults } = useVoucherSearch(model);
 
   return (
     <div className="space-y-5">
       <SearchField
-        placeholder="Search by voucher number, description, or amount (e.g. REC-001, duties, 3967)"
+        placeholder={t("accounts.searchVoucherNumber")}
         value={model.findQuery}
         onValueChange={model.setFindQuery}
         data-testid="input-find-voucher"
@@ -54,27 +57,22 @@ export function FindVoucherTab({ model }: { model: AccountsLegacyModel }) {
           <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300">
             <FileText className="h-6 w-6" aria-hidden="true" />
           </span>
-          <p className="text-sm font-semibold text-foreground">Find any voucher</p>
-          <p className="mt-1 text-xs">Type a voucher number, description, or amount above</p>
+          <p className="text-sm font-semibold text-foreground">{t("accounts.findAnyVoucher")}</p>
+          <p className="mt-1 text-xs">{t("accounts.typeVoucherNumber")}</p>
         </div>
       ) : voucherSearchLoading ? (
-        <div
-          className="flex items-center justify-center rounded-2xl border border-border bg-slate-50/70 py-16 text-sm text-muted-foreground dark:bg-card/70"
-          role="status"
-        >
-          Searching…
-        </div>
+        <SearchingSection />
       ) : voucherSearchResults.length === 0 ? (
         <EmptyState
           icon={FileText}
-          title="No vouchers found"
-          description="Try a different number, description, or amount"
+          title={t("accounts.noVouchersFound")}
+          description={t("accounts.tryDifferentNumber")}
           className="rounded-2xl py-20"
         />
       ) : (
         <div
           className="overflow-hidden rounded-2xl border border-border bg-white/90 shadow-sm divide-y divide-border dark:bg-card/95"
-          aria-label="Voucher search results"
+          aria-label={t("accounts.voucherSearchResults")}
         >
           {voucherSearchResults.map((v) => (
             <button
@@ -117,6 +115,18 @@ export function FindVoucherTab({ model }: { model: AccountsLegacyModel }) {
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+function SearchingSection() {
+  const { t } = useModuleTranslation(accountsCatalog);
+  return (
+    <div
+      className="flex items-center justify-center rounded-2xl border border-border bg-slate-50/70 py-16 text-sm text-muted-foreground dark:bg-card/70"
+      role="status"
+    >
+      {t("accounts.searching")}
     </div>
   );
 }

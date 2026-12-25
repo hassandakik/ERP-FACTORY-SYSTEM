@@ -8,6 +8,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatNumber } from "@/lib/formatNumber";
 import { useMixBatchesState } from "./useMixBatchesState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { mixbatchesCatalog } from "@/i18n/catalog/mixbatches";
 
 export function MixBatchesDialogSection({
   activeBatchesWithStock,
@@ -39,6 +41,7 @@ export function MixBatchesDialogSection({
   | "sourceBatchId"
   | "unlinkedBales"
 >) {
+  const { t, tNode } = useModuleTranslation(mixbatchesCatalog);
   return (
     <Dialog
       open={assignDialogOpen}
@@ -52,19 +55,15 @@ export function MixBatchesDialogSection({
     >
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Assign Raw Stock to Bales</DialogTitle>
-          <DialogDescription>
-            Choose which batch is the raw stock source, then select the bales to assign it to.
-          </DialogDescription>
+          <DialogTitle>{t("mixbatches.assignRawStockBales")}</DialogTitle>
+          <DialogDescription>{t("mixbatches.chooseWhichBatchRaw")}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
           <div className="space-y-1">
-            <p className="text-sm font-medium">Step 1 — Select raw stock (batch)</p>
+            <p className="text-sm font-medium">{t("mixbatches.step1SelectRaw")}</p>
             {activeBatchesWithStock.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No batches with remaining stock found. Create a batch first.
-              </p>
+              <p className="text-sm text-muted-foreground">{t("mixbatches.noBatchesRemaining")}</p>
             ) : (
               <Select
                 value={sourceBatchId}
@@ -73,15 +72,15 @@ export function MixBatchesDialogSection({
                   setSelectedBaleIds(new Set());
                 }}
               >
-                <SelectTrigger aria-label="Pick a batch…" data-testid="select-source-batch">
-                  <SelectValue placeholder="Pick a batch…" />
+                <SelectTrigger aria-label={t("mixbatches.pickABatch")} data-testid="select-source-batch">
+                  <SelectValue placeholder={t("mixbatches.pickABatch")} />
                 </SelectTrigger>
                 <SelectContent>
                   {activeBatchesWithStock.map((b) => {
                     const rem = parseFloat(b.totalWeightKg || "0") - parseFloat(b.usedKg || "0");
                     return (
                       <SelectItem key={b.id} value={String(b.id)}>
-                        {b.name || b.batchCode} — {formatNumber(rem)} kg left
+                        {tNode("mixbatches.kgLeft", { name: b.name || b.batchCode, rem: formatNumber(rem) })}
                       </SelectItem>
                     );
                   })}
@@ -90,11 +89,18 @@ export function MixBatchesDialogSection({
             )}
             {sourceBatch && (
               <p className="text-xs text-muted-foreground">
-                Available: <span className="font-mono font-medium text-foreground">{formatNumber(availableKg)} kg</span>
-                {" · "}Cost/kg:{" "}
-                <span className="font-mono font-medium text-foreground">
-                  ${parseFloat(sourceBatch.costPerKg || "0").toFixed(4)}
-                </span>
+                {tNode("mixbatches.availableCostKg", {
+                  span: (
+                    <span className="font-mono font-medium text-foreground">
+                      {tNode("mixbatches.kgTitle", { availableKg: formatNumber(availableKg) })}
+                    </span>
+                  ),
+                  costPerKg: (
+                    <span className="font-mono font-medium text-foreground">
+                      ${parseFloat(sourceBatch.costPerKg || "0").toFixed(4)}
+                    </span>
+                  ),
+                })}
               </p>
             )}
           </div>
@@ -102,7 +108,7 @@ export function MixBatchesDialogSection({
           {sourceBatchId && (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <p className="text-sm font-medium">Step 2 — Select bales to assign</p>
+                <p className="text-sm font-medium">{t("mixbatches.step2SelectBales")}</p>
                 {unlinkedBales && unlinkedBales.length > 0 && (
                   <span className="text-xs text-muted-foreground flex items-center gap-2">
                     <Button
@@ -111,7 +117,7 @@ export function MixBatchesDialogSection({
                       className="h-6 px-1 text-xs"
                       onClick={() => setSelectedBaleIds(new Set(unlinkedBales.map((b) => b.id)))}
                     >
-                      All
+                      {t("mixbatches.all")}
                     </Button>
                     /
                     <Button
@@ -120,7 +126,7 @@ export function MixBatchesDialogSection({
                       className="h-6 px-1 text-xs"
                       onClick={() => setSelectedBaleIds(new Set())}
                     >
-                      None
+                      {t("mixbatches.none")}
                     </Button>
                   </span>
                 )}
@@ -128,8 +134,11 @@ export function MixBatchesDialogSection({
 
               {selectedBaleIds.size > 0 && (
                 <p className={`text-xs ${overLimit ? "text-destructive font-medium" : "text-muted-foreground"}`}>
-                  {selectedBaleIds.size} bales · {formatNumber(selectedKg)} kg selected (
-                  {formatNumber(availableKg - selectedKg)} kg remaining after)
+                  {tNode("mixbatches.balesKgSelectedKg", {
+                    size: selectedBaleIds.size,
+                    selectedKg: formatNumber(selectedKg),
+                    value: formatNumber(availableKg - selectedKg),
+                  })}
                 </p>
               )}
 
@@ -141,21 +150,11 @@ export function MixBatchesDialogSection({
                   </div>
                 ) : unlinkedBales.length === 0 ? (
                   <div className="p-8 text-center text-muted-foreground text-sm">
-                    No unlinked bales found — all pressed bales already have a raw stock source.
+                    {t("mixbatches.noUnlinkedBalesFound")}
                   </div>
                 ) : (
                   <Table mobileLayout="cards">
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="w-10">
-                          <span className="sr-only">Select</span>
-                        </TableHead>
-                        <TableHead>Bale Code</TableHead>
-                        <TableHead>Product</TableHead>
-                        <TableHead className="text-end">Weight (kg)</TableHead>
-                        <TableHead>Status</TableHead>
-                      </TableRow>
-                    </TableHeader>
+                    <SelectTableHeader />
                     <TableBody>
                       {unlinkedBales.map((bale) => (
                         <TableRow
@@ -193,20 +192,40 @@ export function MixBatchesDialogSection({
               {overLimit && (
                 <div className="flex items-center gap-2 text-destructive text-sm">
                   <AlertTriangle className="h-4 w-4 shrink-0" />
-                  Selected bales ({formatNumber(selectedKg)} kg) exceed available stock ({formatNumber(availableKg)} kg)
+                  {tNode("mixbatches.selectedBalesKg", {
+                    selectedKg: formatNumber(selectedKg),
+                    availableKg: formatNumber(availableKg),
+                  })}
                 </div>
               )}
             </div>
           )}
           <div className="flex justify-end gap-2 pt-1">
             <Button variant="outline" onClick={() => setAssignDialogOpen(false)} data-testid="button-cancel-assign">
-              Cancel
+              {t("mixbatches.cancel")}
             </Button>
             <AssignButton {...{ assignMutation, overLimit, selectedBaleIds, sourceBatchId }} />
           </div>
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function SelectTableHeader() {
+  const { t } = useModuleTranslation(mixbatchesCatalog);
+  return (
+    <TableHeader>
+      <TableRow>
+        <TableHead className="w-10">
+          <span className="sr-only">{t("mixbatches.select")}</span>
+        </TableHead>
+        <TableHead>{t("mixbatches.baleCode")}</TableHead>
+        <TableHead>{t("mixbatches.product")}</TableHead>
+        <TableHead className="text-end">{t("mixbatches.weightKg")}</TableHead>
+        <TableHead>{t("mixbatches.status")}</TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }
 
@@ -222,6 +241,7 @@ function AssignButton({
   selectedBaleIds,
   sourceBatchId,
 }: Pick<ReturnType<typeof useMixBatchesState>, "assignMutation" | "overLimit" | "selectedBaleIds" | "sourceBatchId">) {
+  const { t } = useModuleTranslation(mixbatchesCatalog);
   return (
     <Button
       disabled={!sourceBatchId || selectedBaleIds.size === 0 || overLimit || assignMutation.isPending}
@@ -229,8 +249,11 @@ function AssignButton({
       onClick={() => assignMutation.mutate()}
     >
       {assignMutation.isPending
-        ? "Assigning…"
-        : `Assign ${selectedBaleIds.size > 0 ? selectedBaleIds.size : ""} Bale${selectedBaleIds.size !== 1 ? "s" : ""}`}
+        ? t("mixbatches.assigning")
+        : t("mixbatches.assignBales", {
+            count: selectedBaleIds.size,
+            value: String(selectedBaleIds.size > 0 ? selectedBaleIds.size : ""),
+          })}
     </Button>
   );
 }

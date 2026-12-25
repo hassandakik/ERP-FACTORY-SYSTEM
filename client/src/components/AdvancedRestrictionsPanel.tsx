@@ -21,8 +21,11 @@ import { PERMISSION_TYPE_LABELS, UNCONFIGURED_PERMISSIONS } from "@shared/permis
 import { TYPE_ORDER, type AdvancedRestrictionsPanelProps } from "./AdvancedRestrictionsPanelHelpers";
 import { useAdvancedRestrictionsPanelState } from "./useAdvancedRestrictionsPanelState";
 import { StopRowActivation } from "@/components/StopRowActivation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsCatalog } from "@/i18n/catalog/settings";
 
 export function AdvancedRestrictionsPanel({ role, companyId, companyName }: AdvancedRestrictionsPanelProps) {
+  const { t, tNode } = useModuleTranslation(settingsCatalog);
   const {
     search,
     setSearch,
@@ -47,9 +50,7 @@ export function AdvancedRestrictionsPanel({ role, companyId, companyName }: Adva
     return (
       <div className="flex items-start gap-2 rounded-md border bg-muted/20 px-3 py-2.5 text-sm text-muted-foreground">
         <Shield className="h-4 w-4 mt-0.5 shrink-0" />
-        <span>
-          <strong>{role}</strong> accounts always have full access. Advanced restrictions do not apply.
-        </span>
+        <span>{tNode("settings.accountsAlwaysFull", { role: <strong>{role}</strong> })}</span>
       </div>
     );
   }
@@ -58,7 +59,7 @@ export function AdvancedRestrictionsPanel({ role, companyId, companyName }: Adva
     return (
       <div className="flex items-center gap-2 py-4 text-muted-foreground text-sm">
         <Loader2 className="h-4 w-4 animate-spin" />
-        Loading restrictions…
+        {t("settings.loadingRestrictions")}
       </div>
     );
   }
@@ -69,18 +70,19 @@ export function AdvancedRestrictionsPanel({ role, companyId, companyName }: Adva
       <div className="space-y-1">
         {isNormal ? (
           <p className="text-sm text-warning-soft-foreground bg-warning-soft border border-warning-soft-border rounded-md px-3 py-2">
-            <strong>Normal User</strong> has no access by default. Select what this user is allowed to access. Checked
-            items are visible/accessible.
+            <strong>{t("settings.normalUser")}</strong> {t("settings.noAccessDefault")}
           </p>
         ) : (
           <p className="text-sm text-muted-foreground">
-            Checked items are hidden or restricted from users with the <strong>{role}</strong> role
-            {companyName ? ` at ${companyName}` : ""}.
+            {tNode("settings.checkedItemsHidden", {
+              role: <strong>{role}</strong>,
+              value: companyName ? ` ${t("settings.at", { companyName: String(companyName) })}` : "",
+            })}
           </p>
         )}
         {activeCount > 0 && (
           <Badge variant="secondary" className="text-xs">
-            {activeCount} {isNormal ? "granted" : "restricted"}
+            {activeCount} {isNormal ? t("settings.granted") : t("settings.restricted")}
           </Badge>
         )}
       </div>
@@ -89,9 +91,9 @@ export function AdvancedRestrictionsPanel({ role, companyId, companyName }: Adva
       <SearchField
         value={search}
         onValueChange={setSearch}
-        placeholder="Search permissions…"
+        placeholder={t("settings.searchPermissions")}
         className="text-sm"
-        aria-label="Search permissions"
+        aria-label={t("settings.searchPermissionsLabel")}
         data-testid="input-permission-search"
       />
 
@@ -118,7 +120,7 @@ export function AdvancedRestrictionsPanel({ role, companyId, companyName }: Adva
                   <span className="min-w-0 break-words text-sm font-semibold">{typeLabel}</span>
                   {someChecked && (
                     <Badge variant="secondary" className="text-xs">
-                      {isNormal ? "granted" : "restricted"}
+                      {isNormal ? t("settings.granted") : t("settings.restricted")}
                     </Badge>
                   )}
                 </button>
@@ -132,7 +134,7 @@ export function AdvancedRestrictionsPanel({ role, companyId, companyName }: Adva
                   disabled={updateMutation.isPending}
                   data-testid={`button-check-all-${type}`}
                 >
-                  {isNormal ? "Allow all" : "Restrict all"}
+                  {isNormal ? t("settings.allowAll") : t("settings.restrictAll")}
                 </Button>
                 <Button
                   variant="ghost"
@@ -142,7 +144,7 @@ export function AdvancedRestrictionsPanel({ role, companyId, companyName }: Adva
                   disabled={updateMutation.isPending}
                   data-testid={`button-uncheck-all-${type}`}
                 >
-                  {isNormal ? "Deny all" : "Allow all"}
+                  {isNormal ? t("settings.denyAll") : t("settings.allowAll")}
                 </Button>
               </StopRowActivation>
             </div>
@@ -169,7 +171,7 @@ export function AdvancedRestrictionsPanel({ role, companyId, companyName }: Adva
                           <span className="text-sm font-semibold text-muted-foreground">{groupName}</span>
                           {someGroupChecked && !allChecked && (
                             <Badge variant="secondary" className="text-xs">
-                              partial
+                              {t("settings.partial")}
                             </Badge>
                           )}
                         </div>
@@ -216,11 +218,9 @@ export function AdvancedRestrictionsPanel({ role, companyId, companyName }: Adva
         <div className="rounded-md border border-dashed px-3 py-2.5 space-y-1">
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <Info className="h-3.5 w-3.5" />
-            <span className="font-semibold uppercase tracking-wide">Auto-detected / Unconfigured</span>
+            <span className="font-semibold uppercase tracking-wide">{t("settings.autoDetected")}</span>
           </div>
-          <p className="text-xs text-muted-foreground ms-5">
-            These pages/routes exist in the app but haven't been formally catalogued yet.
-          </p>
+          <p className="text-xs text-muted-foreground ms-5">{t("settings.thesePagesRoutes")}</p>
           <div className="ms-5 space-y-1 mt-2">
             {UNCONFIGURED_PERMISSIONS.map((entry) => {
               const checked = getChecked(entry.key);
@@ -235,7 +235,7 @@ export function AdvancedRestrictionsPanel({ role, companyId, companyName }: Adva
                   />
                   <span className="text-sm text-muted-foreground">{entry.label}</span>
                   <Badge variant="outline" className="text-xs">
-                    unconfigured
+                    {t("settings.unconfigured")}
                   </Badge>
                 </div>
               );
@@ -245,13 +245,13 @@ export function AdvancedRestrictionsPanel({ role, companyId, companyName }: Adva
       )}
 
       {filteredCatalog.length === 0 && (
-        <p className="text-sm text-muted-foreground text-center py-3">No permissions match your search.</p>
+        <p className="text-sm text-muted-foreground text-center py-3">{t("settings.noPermissionsMatch")}</p>
       )}
 
       {updateMutation.isPending && (
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <Loader2 className="h-3 w-3 animate-spin" />
-          Saving…
+          {t("settings.saving")}
         </div>
       )}
     </div>

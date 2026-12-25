@@ -26,6 +26,63 @@ import { sumMoney } from "../../lib/money";
 import { registerFactoryWorkerLifecycleRoutes } from "./registerFactoryWorkerLifecycleRoutes";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
+/** Gives a worker saved without a code the next HMD number of the company. */
+async function assignNextEmployeeCode(db: Database, worker: typeof factoryWorkers.$inferSelect, companyId: number) {
+  if (!worker.employeeCode) {
+    const prefix = "HMD";
+    const existing = await db
+      .select({ employeeCode: factoryWorkers.employeeCode })
+      .from(factoryWorkers)
+      .where(eq(factoryWorkers.companyId, companyId));
+    const maxNum = existing.reduce((max: number, w: { employeeCode: string | null }) => {
+      if (!w.employeeCode) return max;
+      const m = w.employeeCode.match(new RegExp(`^${prefix}(\\d+)$`));
+      if (!m) return max;
+      return Math.max(max, parseInt(m[1], 10));
+    }, 0);
+    const code = `${prefix}${String(maxNum + 1).padStart(3, "0")}`;
+    const [updated] = await db
+      .update(factoryWorkers)
+      .set({ employeeCode: code })
+      .where(eq(factoryWorkers.id, worker.id))
+      .returning();
+    Object.assign(worker, updated);
+  }
+}
+
+/** Days of the current year before the joining date count as absent. */
+async function markAbsentBeforeJoining(db: Database, worker: typeof factoryWorkers.$inferSelect, companyId: number) {
+  const now = new Date();
+  const yearStart = new Date(now.getFullYear(), 0, 1);
+  const joinDate = worker.dateJoined ? new Date(worker.dateJoined) : now;
+  const absentEnd = new Date(joinDate);
+  absentEnd.setDate(absentEnd.getDate() - 1);
+
+  if (absentEnd >= yearStart) {
+    const absentRecords = [];
+    const cursor = new Date(yearStart);
+    while (cursor <= absentEnd) {
+      absentRecords.push({
+        companyId,
+        workerId: worker.id,
+        attendanceDate: cursor.toISOString().split("T")[0],
+        status: "Absent",
+        notes: "Auto-absent (pre-join)",
+      });
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    if (absentRecords.length > 0) {
+      const BATCH = 500;
+      for (let i = 0; i < absentRecords.length; i += BATCH) {
+        await db
+          .insert(factoryAttendance)
+          .values(absentRecords.slice(i, i + BATCH))
+          .onConflictDoNothing();
+      }
+    }
+  }
+}
+
 export function registerFactoryWorkerCrudRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
   // GET /api/factory/workers/:id - Get single worker with computed stats
   app.get("/api/factory/workers/:id", requireAuth, async (req: Request, res: Response) => {
@@ -91,26 +148,7 @@ export function registerFactoryWorkerCrudRoutes(app: Express, requireAuth: Reque
         const parsed = insertFactoryWorkerSchema.parse(rawData);
         const [worker] = await db.insert(factoryWorkers).values(parsed).returning();
 
-        if (!worker.employeeCode) {
-          const prefix = "HMD";
-          const existing = await db
-            .select({ employeeCode: factoryWorkers.employeeCode })
-            .from(factoryWorkers)
-            .where(eq(factoryWorkers.companyId, companyId));
-          const maxNum = existing.reduce((max: number, w: { employeeCode: string | null }) => {
-            if (!w.employeeCode) return max;
-            const m = w.employeeCode.match(new RegExp(`^${prefix}(\\d+)$`));
-            if (!m) return max;
-            return Math.max(max, parseInt(m[1], 10));
-          }, 0);
-          const code = `${prefix}${String(maxNum + 1).padStart(3, "0")}`;
-          const [updated] = await db
-            .update(factoryWorkers)
-            .set({ employeeCode: code })
-            .where(eq(factoryWorkers.id, worker.id))
-            .returning();
-          Object.assign(worker, updated);
-        }
+        await assignNextEmployeeCode(db, worker, companyId);
 
         const today = getClientDate(req);
         await writeDaybookEntry(db, {
@@ -123,35 +161,7 @@ export function registerFactoryWorkerCrudRoutes(app: Express, requireAuth: Reque
           createdBy: req.session.userId ?? undefined,
         });
 
-        const now = new Date();
-        const yearStart = new Date(now.getFullYear(), 0, 1);
-        const joinDate = worker.dateJoined ? new Date(worker.dateJoined) : now;
-        const absentEnd = new Date(joinDate);
-        absentEnd.setDate(absentEnd.getDate() - 1);
-
-        if (absentEnd >= yearStart) {
-          const absentRecords = [];
-          const cursor = new Date(yearStart);
-          while (cursor <= absentEnd) {
-            absentRecords.push({
-              companyId,
-              workerId: worker.id,
-              attendanceDate: cursor.toISOString().split("T")[0],
-              status: "Absent",
-              notes: "Auto-absent (pre-join)",
-            });
-            cursor.setDate(cursor.getDate() + 1);
-          }
-          if (absentRecords.length > 0) {
-            const BATCH = 500;
-            for (let i = 0; i < absentRecords.length; i += BATCH) {
-              await db
-                .insert(factoryAttendance)
-                .values(absentRecords.slice(i, i + BATCH))
-                .onConflictDoNothing();
-            }
-          }
-        }
+        await markAbsentBeforeJoining(db, worker, companyId);
 
         res.json(worker);
 

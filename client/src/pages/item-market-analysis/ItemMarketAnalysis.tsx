@@ -15,16 +15,19 @@ import { useItemMarketAnalysisModel } from "./itemMarketAnalysisModel";
 import { ItemMarketAnalysisTable } from "./ItemMarketAnalysisTable";
 import { voidAsync } from "@/lib/voidAsync";
 import { MarketStockGroupPicker } from "./MarketStockGroupPicker";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { itemMarketAnalysisCatalog, itemMarketAnalysisText } from "@/i18n/catalog/item-market-analysis";
 
 export default function ItemMarketAnalysis() {
+  const { t, tNode } = useModuleTranslation(itemMarketAnalysisCatalog);
   const m = useItemMarketAnalysisModel();
 
   if (m.selectedCompany && m.selectedCompany.companyType !== "erp") {
     return (
       <div className="w-full min-w-0 max-w-full p-4 sm:p-6">
-        <PageHeader title="Market Price Analysis" />
+        <PageHeader title={t("item-market-analysis.marketPriceAnalysis")} />
         <div className="mt-6 rounded-xl border p-6 text-sm text-muted-foreground">
-          Item Market Analysis is available for ERP companies only.
+          {t("item-market-analysis.itemMarketAnalysis")}
         </div>
       </div>
     );
@@ -36,15 +39,16 @@ export default function ItemMarketAnalysis() {
   return (
     <div className="w-full min-w-0 max-w-full space-y-5 p-0 sm:p-6">
       <PageHeader
-        title="Market Price Analysis"
+        title={t("item-market-analysis.marketPriceAnalysis")}
         meta={
           <span>
-            Imports, sales and modeled profit at the selected purchase cost
-            {m.multiCompany
-              ? ` · ${m.selectedCompanyIds.length} companies selected`
-              : m.selectedCompanyNames[0]?.name
-                ? ` · ${m.selectedCompanyNames[0].name}`
-                : ""}
+            {tNode("item-market-analysis.importsSalesModeled", {
+              value: m.multiCompany
+                ? ` ${t("item-market-analysis.companiesSelected", { count: String(m.selectedCompanyIds.length) })}`
+                : m.selectedCompanyNames[0]?.name
+                  ? ` · ${m.selectedCompanyNames[0].name}`
+                  : "",
+            })}
           </span>
         }
       >
@@ -58,11 +62,11 @@ export default function ItemMarketAnalysis() {
           data-testid="button-item-market-export-excel"
         >
           {!m.isExporting && <Download className="me-2 h-4 w-4" />}
-          Export Excel
+          {t("item-market-analysis.exportExcel")}
         </ErpPendingButton>
         <Button variant="outline" size="sm" onClick={voidAsync(() => m.refetch())} disabled={m.isFetching}>
           <RefreshCw className={`me-2 h-4 w-4 ${m.isFetching ? "animate-spin" : ""}`} />
-          Refresh
+          {t("item-market-analysis.refresh")}
         </Button>
       </PageHeader>
 
@@ -73,7 +77,7 @@ export default function ItemMarketAnalysis() {
         <SearchField
           value={m.search}
           onValueChange={m.setSearch}
-          placeholder="Search item code or name"
+          placeholder={t("item-market-analysis.searchItemCodeName")}
           wrapperClassName="min-w-[220px] flex-1 sm:max-w-sm"
           data-testid="input-item-market-search"
         />
@@ -91,9 +95,9 @@ export default function ItemMarketAnalysis() {
               <ChevronDown className="h-4 w-4" />
             </Button>
           </PopoverTrigger>
-          <PopoverContent className="w-72 p-2" align="start" aria-label="Compare ERP companies">
+          <PopoverContent className="w-72 p-2" align="start" aria-label={t("item-market-analysis.compareErpCompanies")}>
             <div className="px-2 pb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Compare ERP companies
+              {t("item-market-analysis.compareErpCompanies")}
             </div>
             <div className="max-h-72 space-y-1 overflow-y-auto">
               {m.erpCompanies.map((company) => (
@@ -125,10 +129,10 @@ export default function ItemMarketAnalysis() {
         >
           {renderProfitDirection()}
           <SelectContent>
-            <SelectItem value="all">All Profit</SelectItem>
-            <SelectItem value="gaining">Gaining</SelectItem>
-            <SelectItem value="losing">Losing</SelectItem>
-            <SelectItem value="none">None</SelectItem>
+            <SelectItem value="all">{t("item-market-analysis.allProfit")}</SelectItem>
+            <SelectItem value="gaining">{t("item-market-analysis.gaining")}</SelectItem>
+            <SelectItem value="losing">{t("item-market-analysis.losing")}</SelectItem>
+            <SelectItem value="none">{t("item-market-analysis.none")}</SelectItem>
           </SelectContent>
         </Select>
         <Button
@@ -137,19 +141,16 @@ export default function ItemMarketAnalysis() {
           onClick={() => m.setIncludeOffloadingCost((current) => !current)}
           data-testid="button-item-market-offloading-cost"
         >
-          {m.includeOffloadingCost ? "Cost + Offloading" : "Cost Only"}
+          {m.includeOffloadingCost ? t("item-market-analysis.costOffloading") : t("item-market-analysis.costOnly")}
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">
-        Profit, margin, company totals and profit filters use the selected purchase cost. Where USD purchase rates are
-        unavailable, posted historical profit is retained. No accounting entries are changed.
-      </p>
+      <p className="text-xs text-muted-foreground">{t("item-market-analysis.profitMarginCompany")}</p>
 
       <CompanySummaries model={m} />
 
       {m.isError && (
         <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-          {m.error?.message || "Failed to load item market analysis."}
+          {m.error?.message || t("item-market-analysis.failedLoadItemMarket")}
         </div>
       )}
       <div className="overflow-hidden rounded-xl border bg-card">
@@ -158,12 +159,9 @@ export default function ItemMarketAnalysis() {
         <ItemMarketAnalysisTable m={m} />
         {!m.isLoading && m.visibleRowCount < m.totalVisibleSourceRows && (
           <div className="flex items-center justify-between border-t px-4 py-3">
-            <div className="text-xs text-muted-foreground">
-              Showing {formatNumber(Math.min(m.visibleRowCount, m.totalVisibleSourceRows))} of{" "}
-              {formatNumber(m.totalVisibleSourceRows)} items
-            </div>
+            <ShowingItemsSection m={m} />
             <Button variant="outline" size="sm" onClick={() => m.setVisibleRowCount((count) => count + 250)}>
-              Load 250 more
+              {t("item-market-analysis.load250More")}
             </Button>
           </div>
         )}
@@ -172,14 +170,26 @@ export default function ItemMarketAnalysis() {
   );
 }
 
+function ShowingItemsSection({ m }: { m: ReturnType<typeof useItemMarketAnalysisModel> }) {
+  const { tNode } = useModuleTranslation(itemMarketAnalysisCatalog);
+  return (
+    <div className="text-xs text-muted-foreground">
+      {tNode("item-market-analysis.showingItems", {
+        min: formatNumber(Math.min(m.visibleRowCount, m.totalVisibleSourceRows)),
+        totalVisibleSourceRows: formatNumber(m.totalVisibleSourceRows),
+      })}
+    </div>
+  );
+}
+
 function renderProfitDirection() {
   return (
     <SelectTrigger
       className="w-[150px]"
-      aria-label="Profit direction"
+      aria-label={itemMarketAnalysisText("item-market-analysis.profitDirection")}
       data-testid="select-item-market-profit-direction"
     >
-      <SelectValue placeholder="All Profit" />
+      <SelectValue placeholder={itemMarketAnalysisText("item-market-analysis.allProfit")} />
     </SelectTrigger>
   );
 }
@@ -195,14 +205,13 @@ function ItemPerformanceHeading({
   m: ReturnType<typeof useItemMarketAnalysisModel>;
   exportUnavailable: boolean;
 }) {
+  const { t } = useModuleTranslation(itemMarketAnalysisCatalog);
   return (
     <div className="flex items-center gap-2 border-b px-4 py-3">
       <BarChart3 className="h-4 w-4 text-muted-foreground" />
-      <div className="font-medium">Item performance</div>
+      <div className="font-medium">{t("item-market-analysis.itemPerformance")}</div>
       <div className="ms-auto hidden text-xs text-muted-foreground lg:block">
-        {m.multiCompany
-          ? "Items are matched by code · expand Companies to compare each company"
-          : "Historical item performance for this company"}
+        {m.multiCompany ? t("item-market-analysis.itemsMatchedCode") : t("item-market-analysis.historicalItem")}
       </div>
       <ErpPendingButton
         variant="outline"
@@ -215,7 +224,7 @@ function ItemPerformanceHeading({
         data-testid="button-item-market-export-excel-table"
       >
         {!m.isExporting && <Download className="me-2 h-4 w-4" />}
-        Export Excel
+        {t("item-market-analysis.exportExcel")}
       </ErpPendingButton>
     </div>
   );

@@ -10,21 +10,24 @@ import { FxWalletPaymentSection } from "@/components/vouchers/FxWalletPayment";
 import type { PaymentReceiptTabProps } from "./PaymentReceiptTab";
 import type { PaymentReceiptTabModel } from "./PaymentReceiptTabModel";
 import { PaymentReceiptSourceAccountFields } from "./PaymentReceiptSourceAccountFields";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 function PaymentReceiptValidationMessages({ m }: { m: PaymentReceiptTabModel }) {
+  const { t, tNode } = useModuleTranslation(vouchersCatalog);
   if (!m.showValidation || !(m.missingAccount || m.missingEntries)) return null;
   return (
     <div className="flex flex-col gap-1" data-testid="voucher-validation">
       {m.missingAccount && (
         <div className="flex items-center gap-1.5 text-xs text-warning-soft-foreground">
           <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-          <span>{m.accountLabel} account is required</span>
+          <span>{tNode("vouchers.accountRequired", { accountLabel: m.accountLabel })}</span>
         </div>
       )}
       {!m.missingAccount && m.missingEntries && (
         <div className="flex items-center gap-1.5 text-xs text-warning-soft-foreground">
           <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-          <span>Add at least one entry with an amount</span>
+          <span>{t("vouchers.addLeastOneEntry")}</span>
         </div>
       )}
     </div>
@@ -104,6 +107,7 @@ export function PaymentReceiptTabFields({
   onAutoCreateAccount: PaymentReceiptTabProps["onAutoCreateAccount"];
   isAutoCreating: Exclude<PaymentReceiptTabProps["isAutoCreating"], undefined>;
 }) {
+  const { t, tNode } = useModuleTranslation(vouchersCatalog);
   return (
     <div className="voucher-fields p-4 sm:p-5 space-y-6">
       {/* ── Source account + running total ── */}
@@ -128,9 +132,9 @@ export function PaymentReceiptTabFields({
         name="paymentAccountNarration"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>{m.accountLabel} narration</FormLabel>
+            <FormLabel>{tNode("vouchers.narration", { accountLabel: m.accountLabel })}</FormLabel>
             <FormControl>
-              <Input {...field} value={field.value ?? ""} placeholder="Optional narration for this account" />
+              <Input {...field} value={field.value ?? ""} placeholder={t("vouchers.optionalNarration")} />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -156,7 +160,7 @@ export function PaymentReceiptTabFields({
         />
       )}
       {m.isPayment && fxWalletsLoading && (
-        <p className="text-xs text-muted-foreground">Loading FX wallet status before payment…</p>
+        <p className="text-xs text-muted-foreground">{t("vouchers.loadingFxWallet")}</p>
       )}
       {/* ── Entries table ── */}
       <VoucherEntriesTable
@@ -203,28 +207,35 @@ export function PaymentReceiptTabFields({
               data-testid="button-toggle-notes"
             >
               {m.notesOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-              <span className="text-xs font-medium">Notes</span>
+              <span className="text-xs font-medium">{t("vouchers.notes")}</span>
             </Button>
           </CollapsibleTrigger>
           {!m.notesOpen && form.watch("notes") && (
             <span className="text-xs text-muted-foreground truncate max-w-xs italic">{form.watch("notes")}</span>
           )}
         </div>
-        <CollapsibleContent>
-          <FormField
-            control={form.control}
-            name="notes"
-            render={({ field }) => (
-              <FormItem className="mt-2">
-                <FormControl>
-                  <Textarea {...field} placeholder="Additional notes..." rows={3} data-testid="input-notes" />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </CollapsibleContent>
+        <AdditionalNotesSection form={form} />
       </Collapsible>
     </div>
+  );
+}
+
+function AdditionalNotesSection({ form }: { form: PaymentReceiptTabProps["form"] }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
+  return (
+    <CollapsibleContent>
+      <FormField
+        control={form.control}
+        name="notes"
+        render={({ field }) => (
+          <FormItem className="mt-2">
+            <FormControl>
+              <Textarea {...field} placeholder={t("vouchers.additionalNotes")} rows={3} data-testid="input-notes" />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+    </CollapsibleContent>
   );
 }

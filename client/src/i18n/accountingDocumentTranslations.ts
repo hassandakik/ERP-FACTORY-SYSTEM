@@ -108,7 +108,7 @@ const entries: Entry[] = [
 
   // Historical documents and exports
   { en: "Invoice", ar: "فاتورة", fr: "Facture" },
-  { en: "Proforma Invoice", ar: "فاتورة أولية", fr: "Facture proforma" },
+  { en: "Proforma Invoice", ar: "فاتورة بروفرما", fr: "Facture proforma" },
   { en: "Loading List", ar: "قائمة التحميل", fr: "Liste de chargement" },
   { en: "Packing List", ar: "قائمة التعبئة", fr: "Liste de colisage" },
   { en: "Delivery Note", ar: "إشعار تسليم", fr: "Bon de livraison" },

@@ -9,6 +9,60 @@ export function statementPdfParticulars(text: string): string {
   return text.replace(/\r\n?/g, "\n").replace(/\t+/g, " ");
 }
 
+/** Reorders each wrapped line, keeping each Arabic word in logical order for PDFKit's fontkit shaper. */
+function createArabicLayout(doc: PDFKit.PDFDocument, isRTL: boolean) {
+  const bidi = bidiFactory();
+  const containsArabic = (text: string) => /\p{Script=Arabic}/u.test(text);
+
+  // Reorder each wrapped line, keeping each Arabic word in logical order
+  // for PDFKit's fontkit shaper. Pre-shaping it would reverse it twice.
+  function arabicLayout(value: string, width: number, align: string, at?: { x: number; y: number }) {
+    doc.font("Arabic");
+    const lineHeight = doc.currentLineHeight(true);
+    let height = 0;
+    function line(raw: string, draw: boolean) {
+      const isolated = raw.replace(/[$€£]\s*[\d,.]+/g, "\u200e$&\u200e");
+      const levels = bidi.getEmbeddingLevels(isolated, isRTL ? "rtl" : "ltr");
+      const visual = bidi.getReorderedString(isolated, levels).replace(/\u200e/g, "");
+      const runs = visual
+        .split(/([\p{Script=Arabic}\p{M}\u200c\u200d]+)/u)
+        .filter(Boolean)
+        .map((part) => (/\p{Letter}/u.test(part) && containsArabic(part) ? Array.from(part).reverse().join("") : part));
+      const size = runs.reduce((sum, part) => sum + doc.widthOfString(part), 0);
+      if (draw && at) {
+        let x = at.x + (align === "right" ? width - size : 0);
+        for (const part of runs) {
+          doc.text(part, x, at.y + height, { lineBreak: false });
+          x += doc.widthOfString(part);
+        }
+      }
+      if (draw) height += lineHeight;
+      return size;
+    }
+    for (const paragraph of value.split("\n")) {
+      let pending = "";
+      for (const word of paragraph.match(/\S+\s*/gu) ?? []) {
+        if (pending && line((pending + word).trimEnd(), false) > width) {
+          line(pending.trimEnd(), true);
+          pending = "";
+        }
+        if (line(word.trimEnd(), false) > width) {
+          for (const char of word) {
+            if (pending && line(pending + char, false) > width) {
+              line(pending, true);
+              pending = "";
+            }
+            pending += char;
+          }
+        } else pending += word;
+      }
+      line(pending.trimEnd(), true);
+    }
+    return height;
+  }
+  return { containsArabic, arabicLayout };
+}
+
 export async function renderAccountStatementPdf({
   startDate,
   endDate,
@@ -53,53 +107,7 @@ export async function renderAccountStatementPdf({
   const boldFont = getBoldFont(isRTL, hasArabicFont);
   const normalFont = getNormalFont(isRTL, hasArabicFont);
 
-  const bidi = bidiFactory();
-  const containsArabic = (text: string) => /\p{Script=Arabic}/u.test(text);
-
-  // Reorder each wrapped line, keeping each Arabic word in logical order
-  // for PDFKit's fontkit shaper. Pre-shaping it would reverse it twice.
-  function arabicLayout(value: string, width: number, align: string, at?: { x: number; y: number }) {
-    doc.font("Arabic");
-    const lineHeight = doc.currentLineHeight(true);
-    let height = 0;
-    function line(raw: string, draw: boolean) {
-      const isolated = raw.replace(/[$€£]\s*[\d,.]+/g, "\u200e$&\u200e");
-      const levels = bidi.getEmbeddingLevels(isolated, isRTL ? "rtl" : "ltr");
-      const visual = bidi.getReorderedString(isolated, levels).replace(/\u200e/g, "");
-      const runs = visual.split(/([\p{Script=Arabic}\p{M}\u200c\u200d]+)/u).filter(Boolean)
-        .map(part => /\p{Letter}/u.test(part) && containsArabic(part) ? Array.from(part).reverse().join("") : part);
-      const size = runs.reduce((sum, part) => sum + doc.widthOfString(part), 0);
-      if (draw && at) {
-        let x = at.x + (align === "right" ? width - size : 0);
-        for (const part of runs) {
-          doc.text(part, x, at.y + height, { lineBreak: false });
-          x += doc.widthOfString(part);
-        }
-      }
-      if (draw) height += lineHeight;
-      return size;
-    }
-    for (const paragraph of value.split("\n")) {
-      let pending = "";
-      for (const word of paragraph.match(/\S+\s*/gu) ?? []) {
-        if (pending && line((pending + word).trimEnd(), false) > width) {
-          line(pending.trimEnd(), true);
-          pending = "";
-        }
-        if (line(word.trimEnd(), false) > width) {
-          for (const char of word) {
-            if (pending && line(pending + char, false) > width) {
-              line(pending, true);
-              pending = "";
-            }
-            pending += char;
-          }
-        } else pending += word;
-      }
-      line(pending.trimEnd(), true);
-    }
-    return height;
-  }
+  const { containsArabic, arabicLayout } = createArabicLayout(doc, isRTL);
 
   function drawText(value: string, x: number, y: number, width: number, align: "left" | "right", font: string) {
     if (hasArabicFont && containsArabic(value)) {

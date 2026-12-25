@@ -7136,7 +7136,7 @@
       "orderingDependency": "pg_advisory_xact_lock(hashtextextended(identity)) must be taken in the recipient's own transaction before the stable-key duplicate check; batching would widen the lock to unrelated recipients."
     },
     {
-      "id": "P6D-c6b04e6a3e9e",
+      "id": "P6D-efcc79d73308",
       "reviewedAt": "2026-11-27",
       "status": "intentional-full-read",
       "rationale": "Admin-only inventory rebuild replays every offloaded container PO's line items to recompute expected stock; it is an explicit full-company repair.",
@@ -7144,7 +7144,23 @@
       "boundingEvidence": "Route is requireRole(\"Admin\") repair tooling run on demand; reads are scoped to one company's offloaded containers and their purchase orders, never cross-company, and the job is not on a request hot path."
     },
     {
-      "id": "P6D-55aca13936ea",
+      "id": "P6D-58e3abcc44fb",
+      "reviewedAt": "2026-12-25",
+      "status": "intentional-full-read",
+      "rationale": "Admin-only inventory rebuild reads each offloaded container's purchase orders to recompute expected stock; the read is unchanged since it lived in the rebuild route.",
+      "maximumRows": 200000,
+      "boundingEvidence": "The only caller is the requireRole(\"Admin\") inventory rebuild repair run on demand; reads are scoped to one company and the job is not on a request hot path."
+    },
+    {
+      "id": "P6D-e73da4e45401",
+      "reviewedAt": "2026-12-25",
+      "status": "intentional-full-read",
+      "rationale": "Admin-only inventory rebuild reads each stock transfer's items to recompute expected stock per location; the read is unchanged since it lived in the rebuild route.",
+      "maximumRows": 200000,
+      "boundingEvidence": "The only caller is the requireRole(\"Admin\") inventory rebuild repair run on demand; reads are scoped to one company and the job is not on a request hot path."
+    },
+    {
+      "id": "P6D-8e195b250bf8",
       "reviewedAt": "2026-11-27",
       "status": "intentional-full-read",
       "rationale": "Admin-only inventory rebuild reads each active sales voucher's items to recompute expected stock per location.",
@@ -7152,7 +7168,7 @@
       "boundingEvidence": "requireRole(\"Admin\") repair route; activeSalesVouchers is filtered by company, non-deleted, non-optional vouchers with a location; one-off repair, not a user-facing path."
     },
     {
-      "id": "P6D-a91e65a92662",
+      "id": "P6D-131667543d96",
       "reviewedAt": "2026-11-27",
       "status": "intentional-full-read",
       "rationale": "Admin-only inventory rebuild reads each active credit/debit note's items to recompute expected stock.",

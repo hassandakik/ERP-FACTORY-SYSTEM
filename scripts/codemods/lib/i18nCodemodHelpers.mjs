@@ -4,7 +4,6 @@
  * functions are React components or hooks (where the translation hook can be
  * injected).
  */
-import path from "node:path";
 import { traverse } from "./i18nLiteralScan.mjs";
 
 export const camel = (value) => value.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
@@ -73,7 +72,7 @@ function baseName(node) {
       const callee = baseName(node.callee);
       const isMethod = ["MemberExpression", "OptionalMemberExpression"].includes(node.callee.type);
       if (isMethod && GENERIC_METHODS.has(callee)) return baseName(node.callee.object);
-      if (/^(format|to)/i.test(callee) && node.arguments[0]) return baseName(node.arguments[0]);
+      if (/^(format|to|parse(Int|Float)|Number|String|Math$)/i.test(callee) && node.arguments[0]) return baseName(node.arguments[0]);
       return callee;
     }
     case "TSNonNullExpression":
@@ -105,20 +104,15 @@ export function slugFor(text) {
     .trim()
     .split(/\s+/)
     .filter(Boolean)
-    .slice(0, 6);
+    .slice(0, 4);
   if (words.length === 0) return "text";
   const slug = words
     .map((word, index) =>
       index === 0 ? word.toLowerCase() : word[0].toUpperCase() + word.slice(1).toLowerCase()
     )
     .join("")
-    .slice(0, 48);
+    .slice(0, 30);
   return /^[a-z]/.test(slug) ? slug : `t${slug}`;
-}
-
-export function fileSlug(file) {
-  const base = path.basename(file).replace(/\.(tsx|ts)$/, "").replace(/[^A-Za-z0-9]+/g, "");
-  return base[0].toLowerCase() + base.slice(1);
 }
 
 export class KeyAllocator {
@@ -127,16 +121,24 @@ export class KeyAllocator {
     this.english = english;
     this.added = 0;
   }
-  allocate(file, text) {
-    const prefix = `${this.module}.${fileSlug(file)}.${slugFor(text)}`;
+  /**
+   * One short key per text and module: long keys wrap lines and grow the function that calls them.
+   * With a singular form it is the base of `_one`/`_other` plural keys.
+   */
+  allocate(text, one = null) {
+    const prefix = `${this.module}.${slugFor(text)}`;
     for (let i = 1; ; i++) {
       const key = i === 1 ? prefix : `${prefix}${i}`;
-      if (this.english[key] === undefined) {
-        this.english[key] = text;
-        this.added += 1;
+      const entries = one === null ? { [key]: text } : { [`${key}_one`]: one, [`${key}_other`]: text };
+      const clashes = one === null ? [`${key}_one`, `${key}_other`] : [key];
+      if (clashes.some((clash) => this.english[clash] !== undefined)) continue;
+      const known = Object.entries(entries).map(([name, value]) => [this.english[name], value]);
+      if (known.every(([existing, value]) => existing === value)) return key;
+      if (known.every(([existing]) => existing === undefined)) {
+        Object.assign(this.english, entries);
+        this.added += Object.keys(entries).length;
         return key;
       }
-      if (this.english[key] === text) return key;
     }
   }
 }

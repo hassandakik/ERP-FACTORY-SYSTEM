@@ -36,6 +36,100 @@ function resultRows(result: unknown): Record<string, unknown>[] {
   throw new Error("Linked correction query did not return rows");
 }
 
+/** Moving across another movement could recost a prior sale or interfere with
+the stock sequence even when today's balance happens to be unchanged. */
+async function rejectMoveAcrossActivityTx(
+  tx: CompanyScopedTransaction,
+  companyId: number,
+  stockProof: Awaited<ReturnType<typeof loadLinkedReceiptCorrectionStockTx>>,
+  target: string
+) {
+  // Moving across another movement could recost a prior sale or interfere with
+  // the stock sequence even when today's balance happens to be unchanged.
+  const ids = sql.join(
+    stockProof.items.map((row) => sql`${row.stockItemId}`),
+    sql`, `
+  );
+  const other = await tx.execute(sql`
+      SELECT id FROM public.canonical_stock_movements
+      WHERE company_id=${companyId} AND stock_item_id IN (${ids})
+        AND (occurred_at AT TIME ZONE 'UTC')::date BETWEEN
+          least(${stockProof.postingDate}::date,${target}::date)
+          AND greatest(${stockProof.postingDate}::date,${target}::date)
+        AND NOT (source_type='intercompany-destination-receipt' AND source_id=${String(stockProof.tradeId)})
+      LIMIT 1
+    `);
+  rejectConflictingOffload(other);
+}
+
+/** Receives the same stock again on the new date, and refuses anything that differs from the original receipt. */
+async function repostReceiptStockTx(
+  tx: CompanyScopedTransaction,
+  {
+    version,
+    target,
+    reversed,
+    dependencies,
+    input,
+  }: {
+    version: number;
+    target: string | undefined;
+    reversed: Awaited<ReturnType<typeof compensateLinkedReceiptStockTx>>;
+    dependencies: { receive: ReceiptWriter; stock: StockMovementAdapter<CompanyScopedTransaction> };
+    input: Input;
+  }
+) {
+  const replacementMovementIds: number[] = [];
+  if (target) {
+    for (const item of reversed.items) {
+      const result = await dependencies.receive({
+        companyId: input.companyId,
+        locationId: reversed.locationId,
+        stockItemId: item.stockItemId,
+        quantity: item.quantity,
+        value: item.value,
+      });
+      const actual = result.exactReceiptImage?.after;
+      if (
+        !actual ||
+        actual.quantity !== item.after.quantity ||
+        actual.totalValue !== item.after.totalValue ||
+        actual.costMemory !== item.after.costMemory
+      )
+        throw new Error("Reposted inventory differs from the original receipt");
+      const newMovement = await postStockMovementTx(
+        tx,
+        {
+          companyId: input.companyId,
+          stockItemId: item.stockItemId,
+          kind: "receipt",
+          quantity: item.quantity,
+          unitCost: item.unitCost,
+          toLocationId: reversed.locationId,
+          occurredAt: target + "T12:00:00Z",
+          source: {
+            sourceId: String(input.receiptId),
+            sourceType: "intercompany-linked-receipt-repost",
+            idempotencyKey: `ic-receipt-repost:${input.receiptId}:${version}:${item.stockItemId}`,
+          },
+          actor: input.actor,
+          allowNegativeStock: false,
+        },
+        dependencies.stock
+      );
+      if (
+        newMovement.idempotent ||
+        newMovement.movements.length !== 1 ||
+        !new MoneyDecimal(newMovement.value).toDecimalPlaces(2).eq(item.value)
+      ) {
+        throw new Error("Reposted canonical movement differs from the original");
+      }
+      replacementMovementIds.push(newMovement.movements[0].id);
+    }
+  }
+  return replacementMovementIds;
+}
+
 /**
  * Draft initial-action transaction: writes inventory, journals and auditable
  * transition evidence together. It is not yet reachable from any app route.
@@ -76,22 +170,7 @@ export async function applyInitialLinkedReceiptCorrectionTx(
   rejectDuplicateCorrection(prior);
 
   if (target) {
-    // Moving across another movement could recost a prior sale or interfere with
-    // the stock sequence even when today's balance happens to be unchanged.
-    const ids = sql.join(
-      stockProof.items.map((row) => sql`${row.stockItemId}`),
-      sql`, `
-    );
-    const other = await tx.execute(sql`
-      SELECT id FROM public.canonical_stock_movements
-      WHERE company_id=${input.companyId} AND stock_item_id IN (${ids})
-        AND (occurred_at AT TIME ZONE 'UTC')::date BETWEEN
-          least(${stockProof.postingDate}::date,${target}::date)
-          AND greatest(${stockProof.postingDate}::date,${target}::date)
-        AND NOT (source_type='intercompany-destination-receipt' AND source_id=${String(stockProof.tradeId)})
-      LIMIT 1
-    `);
-    rejectConflictingOffload(other);
+    await rejectMoveAcrossActivityTx(tx, input.companyId, stockProof, target);
   }
   const journals = await postLinkedReceiptCorrectionJournalsTx(
     tx,
@@ -112,58 +191,13 @@ export async function applyInitialLinkedReceiptCorrectionTx(
     },
     dependencies.stock
   );
-  const collectReplacementMovements = async () => {
-    const replacementMovementIds: number[] = [];
-    if (target) {
-      for (const item of reversed.items) {
-        const result = await dependencies.receive({
-          companyId: input.companyId,
-          locationId: reversed.locationId,
-          stockItemId: item.stockItemId,
-          quantity: item.quantity,
-          value: item.value,
-        });
-        const actual = result.exactReceiptImage?.after;
-        if (
-          !actual ||
-          actual.quantity !== item.after.quantity ||
-          actual.totalValue !== item.after.totalValue ||
-          actual.costMemory !== item.after.costMemory
-        )
-          throw new Error("Reposted inventory differs from the original receipt");
-        const newMovement = await postStockMovementTx(
-          tx,
-          {
-            companyId: input.companyId,
-            stockItemId: item.stockItemId,
-            kind: "receipt",
-            quantity: item.quantity,
-            unitCost: item.unitCost,
-            toLocationId: reversed.locationId,
-            occurredAt: target + "T12:00:00Z",
-            source: {
-              sourceId: String(input.receiptId),
-              sourceType: "intercompany-linked-receipt-repost",
-              idempotencyKey: `ic-receipt-repost:${input.receiptId}:${planned.version}:${item.stockItemId}`,
-            },
-            actor: input.actor,
-            allowNegativeStock: false,
-          },
-          dependencies.stock
-        );
-        if (
-          newMovement.idempotent ||
-          newMovement.movements.length !== 1 ||
-          !new MoneyDecimal(newMovement.value).toDecimalPlaces(2).eq(item.value)
-        ) {
-          throw new Error("Reposted canonical movement differs from the original");
-        }
-        replacementMovementIds.push(newMovement.movements[0].id);
-      }
-    }
-    return replacementMovementIds;
-  };
-  const replacementMovementIds = await collectReplacementMovements();
+  const replacementMovementIds = await repostReceiptStockTx(tx, {
+    version: planned.version,
+    target,
+    reversed,
+    dependencies,
+    input,
+  });
   const transition = {
     state: planned.state,
     version: planned.version,

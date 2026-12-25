@@ -1,3 +1,4 @@
+import { errorToast } from "@/lib/errorToast";
 // Extracted from ./CostCenterReports.tsx to keep that module under the source-size cap.
 import { formatFixed } from "@/lib/format";
 import { DataTable } from "@/components/ui/data-table";
@@ -17,6 +18,8 @@ import {
   type ExpenseAccount,
   type BudgetRow,
 } from "./useCostCenterReportsStateHelpers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { financialCatalog, financialText as t } from "@/i18n/catalog/financial";
 export { strictMoney } from "./useCostCenterReportsStateHelpers";
 
 function dateEnd(): string {
@@ -132,9 +135,9 @@ export function useCostCenterReportsState({ baseUrl, centers }: { baseUrl: strin
       }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: [baseUrl, companyId, "phase6"] });
-      toast({ title: "Budget saved", description: "Analytical budget only; no accounting voucher was posted." });
+      toast({ title: t("financial.budgetSaved"), description: t("financial.analyticalBudgetOnly") });
     },
-    onError: (e) => toast({ title: "Could not save budget", description: message(e), variant: "destructive" }),
+    onError: (e) => toast(errorToast(t("financial.couldNotSaveBudget"), message(e))),
   });
   function changeFilter(set: (v: string) => void, v: string) {
     set(v);
@@ -155,7 +158,7 @@ export function useCostCenterReportsState({ baseUrl, centers }: { baseUrl: strin
         { fileName: exportFileName("cost centers " + (detail ? "activity" : view), format, { from, to }) }
       );
     } catch (e) {
-      toast({ title: "Export failed", description: message(e), variant: "destructive" });
+      toast(errorToast(t("financial.exportFailed"), message(e)));
     } finally {
       setExporting(null);
     }
@@ -226,6 +229,7 @@ export function CostCenterReportsSection({
   ReturnType<typeof useCostCenterReportsState>,
   "activity" | "activityError" | "activityLoading" | "navigateTo"
 >) {
+  const { tNode } = useModuleTranslation(financialCatalog);
   return (
     <DataTable
       minimumWidth="780px"
@@ -245,7 +249,7 @@ export function CostCenterReportsSection({
                   {x.voucherNumber || "Daybook #" + x.factoryDaybookEntryId}
                 </button>
               ) : (
-                <span className="text-xs">Allocation #{x.id}</span>
+                <span className="text-xs">{tNode("financial.allocation", { id: x.id })}</span>
               )}
             </>
           ),
