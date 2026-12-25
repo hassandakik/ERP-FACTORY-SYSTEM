@@ -4,6 +4,8 @@ Describe what changed and why.
 
 ## Validation
 
+- [ ] I read [CONTRIBUTING.md](https://github.com/hassandakik/ERP-FACTORY-SYSTEM/blob/main/CONTRIBUTING.md) and added one new version entry.
+- [ ] `npm run preflight` passes on the latest commit.
 - [ ] Relevant automated tests pass.
 - [ ] Build, lint, type-check, and required CI checks pass.
 - [ ] I reviewed the diff for accidental generated/debug files.

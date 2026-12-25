@@ -1,5 +1,11 @@
 # Dakzo Systems repository instructions
 
+## Read first, before changing any file
+
+1. Read [CONTRIBUTING.md](CONTRIBUTING.md). It lists what every pull request must meet and which check fails if you skip it.
+2. Commit, then run `npm run preflight` before every push. Allow it 10 minutes. The push gate refuses a commit that has not passed.
+3. Do not bypass the push gate. If you cannot run it, for example because you edit through the GitHub website or API, say so in the pull request and do not call the work finished until its checks are green.
+
 Read and follow [.github/copilot-instructions.md](.github/copilot-instructions.md) and [.github/RELEASE_GOVERNANCE.md](.github/RELEASE_GOVERNANCE.md) before making changes.
 
 ## Mandatory release versioning for every PR to main

@@ -1,5 +1,7 @@
 # Repository instructions for AI coding agents
 
+Before changing any file, read [CONTRIBUTING.md](../CONTRIBUTING.md). Before every push, run `npm run preflight` and fix what fails.
+
 This is a production ERP repository. Changes can affect accounting, inventory, vouchers, authentication, company isolation, migrations, exports, and operational workflows.
 
 For bug-fix work, prefer evidence-driven, minimal repairs. Reproduce the failure when possible, identify root cause, add a focused regression test, and keep unrelated cleanup out of the patch.
