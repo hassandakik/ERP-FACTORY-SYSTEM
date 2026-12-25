@@ -7,8 +7,11 @@ import type { AnalyticsLegacyState } from "../useAnalyticsLegacy";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { ContainerReportFilters } from "./ContainerReportFilters";
 import { ContainerCostReport } from "./ContainerCostReport";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { analyticsCatalog } from "@/i18n/catalog/analytics";
 
 export function ContainersSectionPanel({ analytics }: { analytics: AnalyticsLegacyState }) {
+  const { t } = useModuleTranslation(analyticsCatalog);
   const {
     activeSection,
     appMode,
@@ -38,7 +41,7 @@ export function ContainersSectionPanel({ analytics }: { analytics: AnalyticsLega
               <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary/10 text-primary">
                 <ContainerIcon className="h-4 w-4" />
               </div>
-              <h3 className="font-semibold text-base">Container Report</h3>
+              <h3 className="font-semibold text-base">{t("analytics.containerReportLabel")}</h3>
             </div>
           </div>
 

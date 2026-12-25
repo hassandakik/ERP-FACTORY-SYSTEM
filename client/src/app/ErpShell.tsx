@@ -29,6 +29,8 @@ import "@/styles/palette/shell.css";
 import "@/styles/erp-unified-theme.css";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
 import { WorkspacePermissionRouteGate } from "@/components/CustomRouteGate";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog } from "@/i18n/catalog/shell";
 
 interface ErpShellProps {
   user: ShellUser;
@@ -50,6 +52,7 @@ const ErpMobileNavSheet = lazy(() =>
 );
 
 export function ErpShell({ user, hasErpAccess, handleLogout, leaveConfirmDialog }: ErpShellProps) {
+  const { t: mt } = useModuleTranslation(shellCatalog);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   // Stays mounted after the first open so the menu keeps its close animation.
@@ -90,8 +93,8 @@ export function ErpShell({ user, hasErpAccess, handleLogout, leaveConfirmDialog 
                     data-testid="erp-view-only-banner"
                     className="border-b bg-muted/50 px-4 py-2 text-xs text-muted-foreground sm:text-sm"
                   >
-                    <strong className="font-semibold text-foreground">ERP · View Only.</strong> You can browse company
-                    information, but creating, editing, importing, posting and deleting are disabled.
+                    <strong className="font-semibold text-foreground">{mt("shell.erpViewOnly")}</strong>{" "}
+                    {mt("shell.browseCompanyInformation")}
                   </div>
                 )}
                 {hasRolePermission(user.role, "restricted.create_only") && (
@@ -100,9 +103,8 @@ export function ErpShell({ user, hasErpAccess, handleLogout, leaveConfirmDialog 
                     data-testid="erp-create-only-banner"
                     className="border-b bg-muted/50 px-4 py-2 text-xs text-muted-foreground sm:text-sm"
                   >
-                    <strong className="font-semibold text-foreground">ERP · Create Only.</strong> You can browse company
-                    information and add approved new records, but changing, deleting, approving and importing are
-                    disabled.
+                    <strong className="font-semibold text-foreground">{mt("shell.erpCreateOnly")}</strong>{" "}
+                    {mt("shell.browseCompany")}
                   </div>
                 )}
                 <AppTopBar

@@ -12,13 +12,49 @@ import { calcPoAmounts } from "../containerHelpers";
 import { sumMoney, toMoney } from "../../../lib/money";
 import { syncPurchaseOrderGitTx } from "../../../services/accounting/perpetualInventory/stockReceipts";
 import { editPostedFactoryVoucherTx } from "../../../services/factory/factoryVoucherCorrection";
-import {
-  isStandaloneErpCompany,
-  normalizedUsdFields,
-  type StandaloneRepairSummary,
-} from "./standalone-po-repair-helpers";
+import { isStandaloneErpCompany, type StandaloneRepairSummary } from "./standalone-po-repair-helpers";
 import { isPrivilegedRole } from "../../../lib/privilegedRoles";
 import { defined } from "@shared/defined";
+import { rewriteStandalonePoEntriesTx } from "../../../services/containers/standalonePoVoucherEntries";
+
+/** Whether the PO voucher is anything but one debit and one supplier credit of the PO total. */
+function standaloneVoucherDiffers({
+  debitEntries,
+  creditEntries,
+  po,
+  voucher,
+  grossTotal,
+}: {
+  debitEntries: (typeof voucherEntries.$inferSelect)[];
+  creditEntries: (typeof voucherEntries.$inferSelect)[];
+  po: { supplierId: number | null; freightPaidBy: string | null; freightParentAccountId: number | null };
+  voucher: { totalAmount: string };
+  grossTotal: number;
+}) {
+  const debitSum = sumMoney(debitEntries.map((entry) => entry.debitAmount));
+  const creditSum = sumMoney(creditEntries.map((entry) => entry.creditAmount));
+  const supplierCreditSum = sumMoney(
+    creditEntries.filter((entry) => entry.supplierId === po.supplierId).map((entry) => entry.creditAmount)
+  );
+  const hasForeignCreditTarget = creditEntries.some(
+    (entry) => entry.supplierId !== po.supplierId || entry.ledgerAccountId !== null
+  );
+  const hasInvalidParentFreight = () => po.freightPaidBy === "parent" || po.freightParentAccountId !== null;
+  const invalidParentFreight = hasInvalidParentFreight();
+  const voucherTotal = toMoney(voucher.totalAmount);
+  const differs = (value: ReturnType<typeof toMoney>) => value.minus(grossTotal).abs().greaterThan(0.001);
+  const requiresRepair = () =>
+    invalidParentFreight ||
+    differs(voucherTotal) ||
+    differs(debitSum) ||
+    differs(creditSum) ||
+    differs(supplierCreditSum) ||
+    hasForeignCreditTarget ||
+    debitEntries.length !== 1 ||
+    creditEntries.length !== 1;
+  const needsRepair = requiresRepair();
+  return { needsRepair, invalidParentFreight };
+}
 
 /**
  * Repairs historical PO vouchers created while an unrelated global parent
@@ -114,28 +150,13 @@ export async function repairStandalonePurchaseOrderAccounting(companyId: number)
       const creditEntries = entries.filter(
         (entry) => toMoney(entry.creditAmount).greaterThan(0) && toMoney(entry.debitAmount).isZero()
       );
-      const debitSum = sumMoney(debitEntries.map((entry) => entry.debitAmount));
-      const creditSum = sumMoney(creditEntries.map((entry) => entry.creditAmount));
-      const supplierCreditSum = sumMoney(
-        creditEntries.filter((entry) => entry.supplierId === po.supplierId).map((entry) => entry.creditAmount)
-      );
-      const hasForeignCreditTarget = creditEntries.some(
-        (entry) => entry.supplierId !== po.supplierId || entry.ledgerAccountId !== null
-      );
-      const hasInvalidParentFreight = () => po.freightPaidBy === "parent" || po.freightParentAccountId !== null;
-      const invalidParentFreight = hasInvalidParentFreight();
-      const voucherTotal = toMoney(voucher.totalAmount);
-      const differs = (value: ReturnType<typeof toMoney>) => value.minus(grossTotal).abs().greaterThan(0.001);
-      const requiresRepair = () =>
-        invalidParentFreight ||
-        differs(voucherTotal) ||
-        differs(debitSum) ||
-        differs(creditSum) ||
-        differs(supplierCreditSum) ||
-        hasForeignCreditTarget ||
-        debitEntries.length !== 1 ||
-        creditEntries.length !== 1;
-      const needsRepair = requiresRepair();
+      const { needsRepair, invalidParentFreight } = standaloneVoucherDiffers({
+        debitEntries,
+        creditEntries,
+        po,
+        voucher,
+        grossTotal,
+      });
 
       if (!needsRepair) return;
 
@@ -150,59 +171,14 @@ export async function repairStandalonePurchaseOrderAccounting(companyId: number)
           tx,
           { companyId: po.companyId, voucherIds: [voucherId], reason: "standalone-po-voucher-repair" },
           async () => {
-            const debitEntry = debitEntries[0];
-            const creditEntry = creditEntries[0];
-            const retainedIds = new Set<number>();
-
-            if (debitEntry) {
-              retainedIds.add(debitEntry.id);
-              await tx
-                .update(voucherEntries)
-                .set({
-                  ledgerAccountId: purchasesLedgerAccount.id,
-                  supplierId: null,
-                  ...normalizedUsdFields(grossTotal, 0),
-                  narration: `PO ${po.poNumber} - Purchases (standalone repair)`,
-                })
-                .where(eq(voucherEntries.id, debitEntry.id));
-            } else {
-              const [createdDebit] = await tx
-                .insert(voucherEntries)
-                .values({
-                  voucherId,
-                  ledgerAccountId: purchasesLedgerAccount.id,
-                  supplierId: null,
-                  ...normalizedUsdFields(grossTotal, 0),
-                  narration: `PO ${po.poNumber} - Purchases (standalone repair)`,
-                })
-                .returning({ id: voucherEntries.id });
-              retainedIds.add(createdDebit.id);
-            }
-
-            if (creditEntry) {
-              retainedIds.add(creditEntry.id);
-              await tx
-                .update(voucherEntries)
-                .set({
-                  ledgerAccountId: null,
-                  supplierId: po.supplierId,
-                  ...normalizedUsdFields(0, grossTotal),
-                  narration: `PO ${po.poNumber} - Supplier (standalone repair)`,
-                })
-                .where(eq(voucherEntries.id, creditEntry.id));
-            } else {
-              const [createdCredit] = await tx
-                .insert(voucherEntries)
-                .values({
-                  voucherId,
-                  ledgerAccountId: null,
-                  supplierId: po.supplierId,
-                  ...normalizedUsdFields(0, grossTotal),
-                  narration: `PO ${po.poNumber} - Supplier (standalone repair)`,
-                })
-                .returning({ id: voucherEntries.id });
-              retainedIds.add(createdCredit.id);
-            }
+            const retainedIds = await rewriteStandalonePoEntriesTx(tx, {
+              purchasesAccountId: purchasesLedgerAccount.id,
+              po,
+              debitEntries,
+              creditEntries,
+              grossTotal,
+              voucherId,
+            });
 
             const extraEntryIds = entries.filter((entry) => !retainedIds.has(entry.id)).map((entry) => entry.id);
             if (extraEntryIds.length > 0) {

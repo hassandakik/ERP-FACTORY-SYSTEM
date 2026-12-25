@@ -11,8 +11,11 @@ import {
 } from "@/components/ui/alert-dialog";
 import { formatUsdBase, useCompanyTransferState } from "./useCompanyTransferState";
 import { CompanyTransferSection } from "./CompanyTransferSection";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { companyTransferCatalog } from "@/i18n/catalog/company-transfer";
 
 export default function CompanyTransfer() {
+  const { t, tNode } = useModuleTranslation(companyTransferCatalog);
   const {
     transfersError,
     refetchTransfers,
@@ -46,12 +49,7 @@ export default function CompanyTransfer() {
 
   return (
     <div className="flex h-full flex-col overflow-auto">
-      <div className="shrink-0 border-b px-6 py-4">
-        <PageHeader
-          title="Company Transfer"
-          subtitle="Move a balance from one company to another. The amount is removed from the source and added to the destination."
-        />
-      </div>
+      <CompanyTransferCompanyTransferSection />
 
       <CompanyTransferSection
         transfersError={transfersError}
@@ -83,29 +81,31 @@ export default function CompanyTransfer() {
       <AlertDialog open={!!undoTarget} onOpenChange={(open) => !open && setUndoTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Reverse this transfer?</AlertDialogTitle>
+            <AlertDialogTitle>{t("company-transfer.reverseTransfer")}</AlertDialogTitle>
             <AlertDialogDescription>
               {undoTarget && (
                 <>
-                  This will reverse the <strong>{formatUsdBase(undoTarget.amount)}</strong> transfer from{" "}
-                  <strong>{undoTarget.fromCompanyName}</strong> to <strong>{undoTarget.toCompanyName}</strong> on{" "}
-                  <strong>{undoTarget.transferDate}</strong>.
+                  {tNode("company-transfer.thisWillReverseThe", {
+                    amount: <strong>{formatUsdBase(undoTarget.amount)}</strong>,
+                    fromCompanyName: <strong>{undoTarget.fromCompanyName}</strong>,
+                    toCompanyName: <strong>{undoTarget.toCompanyName}</strong>,
+                    transferDate: <strong>{undoTarget.transferDate}</strong>,
+                  })}
                   <br />
                   <br />
-                  Both company balances will return to their prior values and the transfer history entry will be
-                  removed.
+                  {t("company-transfer.bothCompanyBalances")}
                 </>
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("company-transfer.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground"
               onClick={() => undoTarget && undoMutation.mutate(undoTarget.id)}
               data-testid="button-confirm-undo"
             >
-              {undoMutation.isPending ? "Reversing…" : "Yes, Reverse It"}
+              {undoMutation.isPending ? t("company-transfer.reversing") : t("company-transfer.yesReverse")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -114,23 +114,33 @@ export default function CompanyTransfer() {
       <AlertDialog open={!!deleteConfirmRuleId} onOpenChange={(open) => !open && setDeleteConfirmRuleId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove this auto-transfer rule?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This rule will be deleted. Payments already processed are not affected.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{t("company-transfer.removeAutoTransfer")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("company-transfer.ruleDeletedPayments")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("company-transfer.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground"
               onClick={() => deleteConfirmRuleId && deleteRuleMutation.mutate(deleteConfirmRuleId)}
               data-testid="button-confirm-delete-rule"
             >
-              {deleteRuleMutation.isPending ? "Removing…" : "Remove Rule"}
+              {deleteRuleMutation.isPending ? t("company-transfer.removing") : t("company-transfer.removeRule")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    </div>
+  );
+}
+
+function CompanyTransferCompanyTransferSection() {
+  const { t } = useModuleTranslation(companyTransferCatalog);
+  return (
+    <div className="shrink-0 border-b px-6 py-4">
+      <PageHeader
+        title={t("company-transfer.companyTransfer")}
+        subtitle="Move a balance from one company to another. The amount is removed from the source and added to the destination."
+      />
     </div>
   );
 }

@@ -4,6 +4,8 @@ import { RowsExportMenu, type RowsExportSheet } from "@/components/export/RowsEx
 import { type BookEntry } from "./CashBankReconciliationTypes";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { Detail } from "@/pages/cash-bank-reconciliation/CashBankReconciliationTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { cashBankReconciliationCatalog } from "@/i18n/catalog/cash-bank-reconciliation";
 
 export function CashBankReconciliationHeader({
   createPath,
@@ -14,17 +16,18 @@ export function CashBankReconciliationHeader({
   detail: UseQueryResult<Detail, Error>;
   bookEntriesShown: BookEntry[];
 }) {
+  const { t } = useModuleTranslation(cashBankReconciliationCatalog);
   return (
     <PageHeader
-      title="Cash & Bank Reconciliation"
+      title={t("cash-bank-reconciliation.cashBankReconciliation")}
       subtitle="ERP · Factory · Rentals — one accounting ledger, imported statement evidence and audited matches."
     >
       <a className="rounded-md border px-3 py-2 text-sm" href={createPath}>
-        Create voucher for an unrecorded bank fee or transfer
+        {t("cash-bank-reconciliation.createVoucher")}
       </a>
       {detail.data && (
         <RowsExportMenu
-          title="Cash and Bank Reconciliation"
+          title={t("cash-bank-reconciliation.cashBank")}
           filters={[
             { label: "Account", value: detail.data.account.name },
             { label: "Statement", value: `#${detail.data.statement.id} · ${detail.data.statement.currency}` },

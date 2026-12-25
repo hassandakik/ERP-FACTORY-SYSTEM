@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ShieldCheck, RefreshCw, AlertTriangle } from "lucide-react";
 import { readCostCenterApi } from "@/api/costCentersApi";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { financialCatalog } from "@/i18n/catalog/financial";
 
 type Readiness = {
   structuralReady: boolean;
@@ -15,6 +17,7 @@ type Readiness = {
   warning: string;
 };
 export function CostCenterReleaseReadiness({ baseUrl }: { baseUrl: string }) {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(financialCatalog);
   const { selectedCompany } = useCompany();
   const role = selectedCompany?.role || "";
   const canInspect = ["Admin", "Owner", "Developer"].includes(role);
@@ -32,23 +35,23 @@ export function CostCenterReleaseReadiness({ baseUrl }: { baseUrl: string }) {
       <CardContent className="p-3 sm:p-4 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold text-sm flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4" /> Cost Center Database Readiness
+            <ShieldCheck className="h-4 w-4" /> {mt("financial.costCenterDatabase")}
           </h3>
           <div className="flex flex-wrap items-center gap-2">
             {data && (
               <Badge variant={data.structuralReady ? "secondary" : "destructive"}>
-                {data.structuralReady ? "Structure present" : "Migration prerequisites missing"}
+                {data.structuralReady ? mt("financial.structurePresent") : mt("financial.migration")}
               </Badge>
             )}
             <Button size="sm" variant="ghost" onClick={() => void refetch()}>
-              <RefreshCw className="h-3 w-3 me-1" /> Recheck
+              <RefreshCw className="h-3 w-3 me-1" /> {mt("financial.recheck")}
             </Button>
           </div>
         </div>
-        {isLoading && <p className="text-xs text-muted-foreground">Inspecting required database structure…</p>}
+        {isLoading && <p className="text-xs text-muted-foreground">{mt("financial.inspectingRequired")}</p>}
         {error && (
           <p role="alert" className="text-xs text-destructive">
-            Readiness could not be determined; do not assume the migrations are applied.
+            {mt("financial.readinessCouldNot")}
           </p>
         )}
         {data && (
@@ -62,15 +65,24 @@ export function CostCenterReleaseReadiness({ baseUrl }: { baseUrl: string }) {
                     Tables/RLS: {missingTables.map((t) => t.name).join(", ")}
                   </p>
                 )}
-                {data.missingTriggers.length > 0 && <p>Triggers: {data.missingTriggers.join(", ")}</p>}
-                {data.missingFunctions.length > 0 && <p>Functions: {data.missingFunctions.join(", ")}</p>}
+                {data.missingTriggers.length > 0 && (
+                  <p>
+                    {mtNode("financial.triggers", {
+                      missingTriggers: data.missingTriggers.join(", "),
+                    })}
+                  </p>
+                )}
+                {data.missingFunctions.length > 0 && (
+                  <p>
+                    {mtNode("financial.functions", {
+                      missingFunctions: data.missingFunctions.join(", "),
+                    })}
+                  </p>
+                )}
               </div>
             )}
             {data.structuralReady && (
-              <p className="text-xs text-muted-foreground">
-                Structure alone is not a test result. Claude must still validate migrations, permissions, historical FX,
-                source reconciliation and accounting invariants before enabling production workflows.
-              </p>
+              <p className="text-xs text-muted-foreground">{mt("financial.structureAloneNot")}</p>
             )}
           </>
         )}

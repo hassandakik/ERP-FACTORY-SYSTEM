@@ -13,6 +13,8 @@ import {
 import { Banknote, CheckCheck, ChevronDown, Plus, UserRoundPlus, Users } from "lucide-react";
 import type { Employee } from "@shared/schema";
 import type { WorkerGroup } from "./payrollTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 type WorkerStatusFilter = "all" | "active" | "inactive";
 
@@ -53,18 +55,12 @@ export function WorkersTabToolbar({
   onPaySelected,
   selectedPayments,
 }: WorkersTabToolbarProps) {
+  const { t, tNode } = useModuleTranslation(payrollCatalog);
   return (
     <Card className="border-border/70 bg-card/60 p-3 shadow-xs">
       <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center">
-          <SearchField
-            value={search}
-            onValueChange={setSearch}
-            placeholder="Search workers by name, code, or department..."
-            className="h-10"
-            wrapperClassName="flex-1 sm:max-w-md"
-            data-testid="input-search-workers"
-          />
+          <SearchWorkersNameSection search={search} setSearch={setSearch} />
           <div className="flex items-center gap-1 rounded-lg border bg-muted/30 p-1">
             {(["all", "active", "inactive"] as const).map((status) => (
               <Button
@@ -90,14 +86,14 @@ export function WorkersTabToolbar({
             data-testid="button-select-all-workers"
           >
             <CheckCheck className="me-2 h-4 w-4" />
-            {allSelected ? "Deselect All" : "Select All"}
+            {allSelected ? t("payroll.deselectAllLabel") : t("payroll.selectAllLabel")}
           </Button>
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" data-testid="button-worker-groups">
                 <Users className="me-2 h-4 w-4" />
-                Groups
+                {t("payroll.groups")}
                 <ChevronDown className="ms-1.5 h-3.5 w-3.5" />
               </Button>
             </DropdownMenuTrigger>
@@ -105,7 +101,7 @@ export function WorkersTabToolbar({
               {canCreateWorkerGroup && (
                 <DropdownMenuItem onClick={onCreateWorkerGroup} data-testid="button-create-worker-group">
                   <Plus className="me-2 h-4 w-4" />
-                  Create Group
+                  {t("payroll.createGroup")}
                 </DropdownMenuItem>
               )}
               {canCreateWorkerGroup && workerGroupsOnly.length > 0 && <DropdownMenuSeparator />}
@@ -125,17 +121,37 @@ export function WorkersTabToolbar({
           {canCreateWorker && (
             <Button variant="outline" onClick={onNewWorker} data-testid="button-create-worker">
               <UserRoundPlus className="me-2 h-4 w-4" />
-              New Worker
+              {t("payroll.newWorker")}
             </Button>
           )}
           {canChangeExistingRecords && (
             <Button onClick={onPaySelected} disabled={selectedPayments.length === 0} data-testid="button-bulk-payment">
               <Banknote className="me-2 h-4 w-4" />
-              Pay Selected ({selectedPayments.length})
+              {tNode("payroll.paySelected", { count: selectedPayments.length })}
             </Button>
           )}
         </div>
       </div>
     </Card>
+  );
+}
+
+function SearchWorkersNameSection({
+  search,
+  setSearch,
+}: {
+  search: WorkersTabToolbarProps["search"];
+  setSearch: WorkersTabToolbarProps["setSearch"];
+}) {
+  const { t } = useModuleTranslation(payrollCatalog);
+  return (
+    <SearchField
+      value={search}
+      onValueChange={setSearch}
+      placeholder={t("payroll.searchWorkersName")}
+      className="h-10"
+      wrapperClassName="flex-1 sm:max-w-md"
+      data-testid="input-search-workers"
+    />
   );
 }

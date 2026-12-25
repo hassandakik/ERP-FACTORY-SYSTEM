@@ -1,0 +1,21 @@
+{
+  "edit-supplier.acmeCorporation": "Acme Corporation",
+  "edit-supplier.active": "نشط",
+  "edit-supplier.cancel": "إلغاء",
+  "edit-supplier.code": "الرمز *",
+  "edit-supplier.editSupplier": "تعديل المورد",
+  "edit-supplier.failedUpdateSupplier": "تعذر تحديث المورد",
+  "edit-supplier.legalName": "الاسم القانوني *",
+  "edit-supplier.linkedStockGroup": "مجموعة المخزون المرتبطة",
+  "edit-supplier.noStockGroupLinked": "لا توجد مجموعة مخزون مرتبطة",
+  "edit-supplier.openingBalance": "الرصيد الافتتاحي",
+  "edit-supplier.save": "حفظ",
+  "edit-supplier.saving": "جارٍ الحفظ...",
+  "edit-supplier.sup001": "SUP-001",
+  "edit-supplier.supplierDetails": "تفاصيل المورد",
+  "edit-supplier.supplierNotFound": "لم يتم العثور على المورد",
+  "edit-supplier.supplierUpdated": "تم تحديث المورد \"{legalName}\" بنجاح",
+  "edit-supplier.updateFailed": "فشل التحديث",
+  "edit-supplier.updateSupplier": "حدّث معلومات المورد أدناه",
+  "edit-supplier.updated": "تم التحديث"
+}

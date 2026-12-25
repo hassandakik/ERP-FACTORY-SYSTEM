@@ -13,6 +13,7 @@ import { insertSupplierSchema } from "@shared/schema";
 import { useCompany } from "@/contexts/CompanyContext";
 import type { ApiListRow } from "@shared/apiTypes";
 import { API } from "@/lib/api/endpoints";
+import { editSupplierText as t } from "@/i18n/catalog/edit-supplier";
 
 type SupplierFormValues = {
   code: string;
@@ -90,8 +91,8 @@ export function useEditSupplierState() {
     },
     onSuccess: (data) => {
       toast({
-        title: "Updated",
-        description: `Supplier "${data.legalName}" updated successfully`,
+        title: t("edit-supplier.updated"),
+        description: t("edit-supplier.supplierUpdated", { legalName: String(data.legalName) }),
       });
       void queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path] });
       void queryClient.invalidateQueries({ queryKey: ["/api/suppliers/stats"] });
@@ -103,8 +104,8 @@ export function useEditSupplierState() {
     onError: (error: ClientErrorLike) => {
       if (error?._handledGlobally) return;
       toast({
-        title: "Update failed",
-        description: error.message || "Failed to update supplier",
+        title: t("edit-supplier.updateFailed"),
+        description: error.message || t("edit-supplier.failedUpdateSupplier"),
         variant: "destructive",
       });
     },

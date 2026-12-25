@@ -11,6 +11,8 @@ import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRule
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { formatSalesDetailsAmount, formatSalesDetailsTotal } from "../salesDetailsAmounts";
 import type { POSTransaction } from "../types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { analyticsCatalog } from "@/i18n/catalog/analytics";
 
 const paymentAccount = (t: POSTransaction) => t.paymentAccountName || t.cashAccountName || null;
 
@@ -73,18 +75,19 @@ function transactionColumns({ currency, formatDisplayDate, onOpenDay }: Transact
 
 /** Count, quantity and amount totals of the visible transactions. */
 function TransactionTotals({ visible, currency }: { visible: POSTransaction[]; currency: SalesCurrency }) {
+  const { t: mt } = useModuleTranslation(analyticsCatalog);
   return (
     <div className="border-t pt-4 shrink-0" data-testid="location-sales-transaction-totals">
       <div className="flex justify-between text-sm">
-        <span className="text-muted-foreground">Total Transactions:</span>
+        <span className="text-muted-foreground">{mt("analytics.totalTransactions")}</span>
         <span className="font-medium">{visible.length}</span>
       </div>
       <div className="flex justify-between text-sm mt-2">
-        <span className="text-muted-foreground">Total Quantity:</span>
+        <span className="text-muted-foreground">{mt("analytics.totalQuantity")}</span>
         <span className="font-medium">{visible.reduce((sum, t) => sum + t.totalQuantity, 0)}</span>
       </div>
       <div className="flex justify-between text-sm mt-2">
-        <span className="text-muted-foreground">Total Amount:</span>
+        <span className="text-muted-foreground">{mt("analytics.totalAmount")}</span>
         <span className="font-mono font-medium">{formatSalesDetailsTotal(visible, currency)}</span>
       </div>
     </div>
@@ -100,6 +103,7 @@ export function LocationSalesTransactions({
   transactions: POSTransaction[];
   scope: string;
 }) {
+  const { t: mt } = useModuleTranslation(analyticsCatalog);
   const rules = useToolbarColumnRules(
     transactions,
     locationSalesTransactionColumns,
@@ -120,7 +124,7 @@ export function LocationSalesTransactions({
           rowKey={(t) => t.id}
           rowProps={(t) => ({ "data-testid": `location-sales-transaction-${t.id}` })}
           emptyMessage="No transactions match the column filters."
-          aria-label="Sales transactions"
+          aria-label={mt("analytics.salesTransactions")}
         />
       </div>
 

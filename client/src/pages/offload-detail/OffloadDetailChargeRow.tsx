@@ -5,6 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { format } from "date-fns";
 import { formatNumber as formatNumberInLanguage } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { offloadDetailCatalog } from "@/i18n/catalog/offload-detail";
 
 export function formatNumber(value: number) {
   if (isNaN(value)) return "—";
@@ -108,6 +110,7 @@ export interface OffloadDetailData {
 }
 
 function LiveBadge({ original, live }: { original: number; live: number }) {
+  const { t, tNode } = useModuleTranslation(offloadDetailCatalog);
   const formatAmount = useCompactDisplayUsdFormatter();
   const changed = Math.abs(live - original) >= 0.01;
   if (!changed) return null;
@@ -116,12 +119,12 @@ function LiveBadge({ original, live }: { original: number; live: number }) {
       <TooltipTrigger asChild>
         <Badge variant="warning" className="gap-1 ms-2 text-[11px] px-1 py-0">
           <Zap className="w-2.5 h-2.5" />
-          updated
+          {t("offload-detail.updated")}
         </Badge>
       </TooltipTrigger>
       <TooltipContent>
-        <p>Original at offload: {formatAmount(original)}</p>
-        <p>Current from voucher: {formatAmount(live)}</p>
+        <p>{tNode("offload-detail.originalAtOffload", { original: formatAmount(original) })}</p>
+        <p>{tNode("offload-detail.currentVoucher", { live: formatAmount(live) })}</p>
       </TooltipContent>
     </Tooltip>
   );

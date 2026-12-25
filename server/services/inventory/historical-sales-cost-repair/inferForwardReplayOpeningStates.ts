@@ -8,19 +8,19 @@ import {
   historicalInventoryKey,
   repairMoney,
   repairQuantity,
-  repairRate,
   type HistoricalForwardReplayState,
   type HistoricalInventoryState,
   type HistoricalSalesRepairMovement,
   type HistoricalSalesRepairProposal,
 } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
 import { historicalSaleProposalFromState } from "./historicalSalesCostRepairEngineReplay";
-import { MONEY_TOLERANCE } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
 import { movementKey } from "./historicalSalesCostRepairEvidence";
-import { historicalInventoryStatesEqual, stateForZeroOpening } from "./historicalSalesCostRepairRecovery";
+import { stateForZeroOpening } from "./historicalSalesCostRepairRecovery";
 import { deriveForwardReplayFallbackOpening } from "./deriveForwardReplayFallbackOpening";
 import type { historicalSalesCostRepairForwardReplayStep } from "./historicalSalesCostRepairForwardReplayStep";
 import type { ForwardReplayProofArgs } from "./forwardReplayProofArgs";
+import { compareReplayToCheckpoint } from "./compareReplayToCheckpoint";
+import { posFingerprint } from "./historicalSalesCostRepairHelpers";
 
 export function inferForwardReplayOpeningStates({
   hfr1,
@@ -86,54 +86,14 @@ export function inferForwardReplayOpeningStates({
           }
           replayStates.set(movement.locationId, next);
         }
-
-        const compareFallbackCheckpoint = () => {
-          let exact = true;
-          let detail: string | null = null;
-          for (const locationId of fallbackLocationIds) {
-            const key = historicalInventoryKey(companyId, locationId, stockItemId);
-            const actual = replayStates.get(locationId)?.inventory ?? stateForZeroOpening(openingRate);
-            const expected = checkpointStates.get(key);
-            if (expected) {
-              if (!historicalInventoryStatesEqual(actual, expected)) {
-                exact = false;
-                detail =
-                  "location " +
-                  locationId +
-                  " expected " +
-                  repairQuantity(expected.quantity).toFixed(3) +
-                  "|" +
-                  repairRate(expected.averageRate).toFixed(2) +
-                  "|" +
-                  repairMoney(expected.totalValue).toFixed(2) +
-                  " actual " +
-                  repairQuantity(actual.quantity).toFixed(3) +
-                  "|" +
-                  repairRate(actual.averageRate).toFixed(2) +
-                  "|" +
-                  repairMoney(actual.totalValue).toFixed(2);
-                break;
-              }
-            } else if (
-              !repairQuantity(actual.quantity).isZero() ||
-              repairMoney(actual.totalValue).abs().gt(MONEY_TOLERANCE)
-            ) {
-              exact = false;
-              detail =
-                "location " +
-                locationId +
-                " has no checkpoint row but replay ends " +
-                repairQuantity(actual.quantity).toFixed(3) +
-                "|" +
-                repairRate(actual.averageRate).toFixed(2) +
-                "|" +
-                repairMoney(actual.totalValue).toFixed(2);
-              break;
-            }
-          }
-          return { exact, detail };
-        };
-        const { exact, detail } = compareFallbackCheckpoint();
+        const { exact, detail } = compareReplayToCheckpoint({
+          fallbackLocationIds,
+          companyId,
+          stockItemId,
+          replayStates,
+          openingRate,
+          checkpointStates,
+        });
         return { exact, detail, replayProposals, peakNegativeLayerQuantity };
       };
 
@@ -141,14 +101,11 @@ export function inferForwardReplayOpeningStates({
         const fallbackRawReplay = replayFallbackToCheckpoint(fallbackRawMovements);
         let fallbackAcceptedReplay = fallbackRawReplay;
         let fallbackUsedNormalizedPos = false;
-        const fallbackRawPosFingerprint = fallbackRawMovements
-          .filter((movement) => movement.sourceType === "pos-sale")
-          .map((movement) => `${movement.movementId}:${movement.quantityDelta}:${movement.unitCost ?? ""}`)
-          .join("|");
-        const fallbackNormalizedPosFingerprint = fallbackNormalizedMovements
-          .filter((movement) => movement.sourceType === "pos-sale" || movement.sourceType === "pos-sale-normalized")
-          .map((movement) => `${movement.movementId}:${movement.quantityDelta}:${movement.unitCost ?? ""}`)
-          .join("|");
+        const fallbackRawPosFingerprint = posFingerprint(fallbackRawMovements, ["pos-sale"]);
+        const fallbackNormalizedPosFingerprint = posFingerprint(fallbackNormalizedMovements, [
+          "pos-sale",
+          "pos-sale-normalized",
+        ]);
 
         if (
           !fallbackAcceptedReplay.exact &&
@@ -193,14 +150,8 @@ export function inferForwardReplayOpeningStates({
       movementDeltaByLocation.get(locationId) ?? new Decimal(0)
     )
   );
-  const rawPosFingerprint = itemMovements
-    .filter((movement) => movement.sourceType === "pos-sale")
-    .map((movement) => `${movement.movementId}:${movement.quantityDelta}:${movement.unitCost ?? ""}`)
-    .join("|");
-  const normalizedPosFingerprint = normalizedItemMovements
-    .filter((movement) => movement.sourceType === "pos-sale" || movement.sourceType === "pos-sale-normalized")
-    .map((movement) => `${movement.movementId}:${movement.quantityDelta}:${movement.unitCost ?? ""}`)
-    .join("|");
+  const rawPosFingerprint = posFingerprint(itemMovements, ["pos-sale"]);
+  const normalizedPosFingerprint = posFingerprint(normalizedItemMovements, ["pos-sale", "pos-sale-normalized"]);
   const normalizedLifecycleChanged = rawPosFingerprint !== normalizedPosFingerprint;
 
   const measureOpeningQuantities = () => {

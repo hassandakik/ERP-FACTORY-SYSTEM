@@ -33,6 +33,46 @@ type CachedResultProjector = (
   meta: { companyId: number; asOf: string }
 ) => Record<string, unknown>;
 
+type PositionAccount = Awaited<ReturnType<typeof classifyErpNetPosition>>["classified"]["onUsAccounts"][number];
+
+function isAccruedRent(a: PositionAccount) {
+  const code = (a.code || "").toUpperCase();
+  return (
+    (a.classificationName ?? a.name ?? "").toLowerCase().includes("accrued rent") ||
+    /^(?:ACCR-RENT-PAY|ACC-RENT-PAY|ACCRUED_RENT_PAYABLE)(?:-|$)/.test(code)
+  );
+}
+
+function isPrepaidRent(a: PositionAccount) {
+  return (
+    (a.classificationName ?? a.name ?? "").toLowerCase().includes("prepaid rent") ||
+    /^(?:PREPAID-RENT|PREP-RENT)(?:-|$)/i.test(a.code || "")
+  );
+}
+
+/** Takes the accounts the rule applies to out of the list and its category totals, and returns the remaining total. */
+function excludeAccounts(
+  accounts: PositionAccount[],
+  total: number,
+  categoryTotals: Record<string, number>,
+  round2: typeof roundCents,
+  rule: { applies: (a: PositionAccount) => boolean; categoryKey: (a: PositionAccount) => string }
+) {
+  let remaining = total;
+  for (let i = accounts.length - 1; i >= 0; i--) {
+    const a = accounts[i];
+    if (!rule.applies(a)) continue;
+    remaining = round2(minusMoney(remaining, a.value));
+    const catKey = rule.categoryKey(a);
+    if (categoryTotals[catKey] !== undefined) {
+      categoryTotals[catKey] = round2(minusMoney(categoryTotals[catKey], a.value));
+      if (Math.abs(categoryTotals[catKey]) < 0.01) delete categoryTotals[catKey];
+    }
+    accounts.splice(i, 1);
+  }
+  return remaining;
+}
+
 export async function statsNetProfitRoutesStep({
   req,
   res,
@@ -133,13 +173,19 @@ export async function statsNetProfitRoutesStep({
   // (expected − paid up to asOf) is always more accurate than the accrual-
   // scheduler-dependent ledger account. Strip it here before any totals are used.
 
-  removeExcludedLiabilities();
+  onUsTotal = excludeAccounts(onUsAccounts, onUsTotal, categoryTotals, round2, {
+    applies: isAccruedRent,
+    categoryKey: (a) => `liability_${a.category || a.name}`,
+  });
 
   // Exclude ledger-based "Prepaid Rent" accounts — the rental-shops calculation
   // below (propertyContracts: paid − expected) is always the authoritative source
   // for prepaid rent. Keeping both would double-count it.
 
-  removeExcludedAssets();
+  forUsTotal = excludeAccounts(forUsAccounts, forUsTotal, categoryTotals, round2, {
+    applies: isPrepaidRent,
+    categoryKey: (a) => `asset_${a.category}`, // whichever bucket it landed in, typically "asset_Asset"
+  });
 
   // CFA revaluation: Cash accounts hold physical CFA units whose USD worth changes with the rate.
   // Expenses, loans, receivables are locked at their historical CFA values — do NOT revalue them.
@@ -195,43 +241,6 @@ export async function statsNetProfitRoutesStep({
     expensesAccounts,
     incomeAccounts,
   };
-
-  function removeExcludedAssets() {
-    for (let i = forUsAccounts.length - 1; i >= 0; i--) {
-      const a = forUsAccounts[i];
-      const nameLower = (a.classificationName ?? a.name ?? "").toLowerCase();
-      if (nameLower.includes("prepaid rent") || /^(?:PREPAID-RENT|PREP-RENT)(?:-|$)/i.test(a.code || "")) {
-        forUsTotal = round2(minusMoney(forUsTotal, a.value));
-        // Subtract from whichever category bucket it landed in (typically "asset_Asset")
-        const catKey = `asset_${a.category}`;
-        if (categoryTotals[catKey] !== undefined) {
-          categoryTotals[catKey] = round2(minusMoney(categoryTotals[catKey], a.value));
-          if (Math.abs(categoryTotals[catKey]) < 0.01) delete categoryTotals[catKey];
-        }
-        forUsAccounts.splice(i, 1);
-      }
-    }
-  }
-
-  function removeExcludedLiabilities() {
-    for (let i = onUsAccounts.length - 1; i >= 0; i--) {
-      const a = onUsAccounts[i];
-      const nameLower = (a.classificationName ?? a.name ?? "").toLowerCase();
-      const code = (a.code || "").toUpperCase();
-      if (
-        nameLower.includes("accrued rent") ||
-        /^(?:ACCR-RENT-PAY|ACC-RENT-PAY|ACCRUED_RENT_PAYABLE)(?:-|$)/.test(code)
-      ) {
-        onUsTotal = round2(minusMoney(onUsTotal, a.value));
-        const catKey = `liability_${a.category || a.name}`;
-        if (categoryTotals[catKey] !== undefined) {
-          categoryTotals[catKey] = round2(minusMoney(categoryTotals[catKey], a.value));
-          if (Math.abs(categoryTotals[catKey]) < 0.01) delete categoryTotals[catKey];
-        }
-        onUsAccounts.splice(i, 1);
-      }
-    }
-  }
 }
 
 function buildLocalDateParts() {

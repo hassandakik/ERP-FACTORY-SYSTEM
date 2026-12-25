@@ -6,6 +6,8 @@ import { bindingPeriod, buildSourceBinding, datedSources } from "./sourceBinding
 import { useSourceMappingDraft } from "./useSourceMappingDraft";
 import { BindingList, SourceScopeFields, SourceSelect } from "./SourceMappingSections";
 import { FxClosingFields, SourcePeriodFields } from "./SourcePeriodFields";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
 interface Props {
   templateId: string;
   definition: TemplateDefinition;
@@ -15,6 +17,7 @@ interface Props {
   apply: (c: EditorCommand) => boolean;
 }
 export function SourceMappingEditor({ templateId, definition, catalog, adapter, disabled, apply }: Props) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const draft = useSourceMappingDraft();
   const { source, error } = draft;
   const descriptor = catalog.sources.find((s) => s.id === source);
@@ -41,7 +44,7 @@ export function SourceMappingEditor({ templateId, definition, catalog, adapter, 
   }
   return (
     <fieldset disabled={disabled} className="space-y-3 rounded border p-3">
-      <legend className="px-1 font-medium">Data source mapping</legend>
+      <legend className="px-1 font-medium">{t("report-builder.dataSourceMapping")}</legend>
       <BindingList definition={definition} apply={apply} />
       <SourceSelect catalog={catalog} draft={draft} />
       {descriptor && (
@@ -53,7 +56,7 @@ export function SourceMappingEditor({ templateId, definition, catalog, adapter, 
       {source && datedSources.has(source) && <SourcePeriodFields draft={draft} />}
       {source === "account-fx-closing" && <FxClosingFields draft={draft} />}
       <Button type="button" disabled={!source} onClick={add}>
-        Add source binding
+        {t("report-builder.addSourceBinding")}
       </Button>
       {error && (
         <p role="alert" className="text-sm text-destructive">

@@ -12,6 +12,8 @@ import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { POImportSuccessSummary } from "./POImportSuccessSummary";
 import { POImportDraftFields } from "./POImportDraftFields";
 import { PoPreviewHeading } from "./PoPreviewHeading";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { chatCatalog } from "@/i18n/catalog/chat";
 
 export function POImportDraftCard({
   draft,
@@ -28,6 +30,7 @@ export function POImportDraftCard({
   result: POImportResult | null;
   importError: string | null;
 }) {
+  const { t, tNode } = useModuleTranslation(chatCatalog);
   const [, setLocation] = useLocation();
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
@@ -40,8 +43,8 @@ export function POImportDraftCard({
       );
     } catch (error) {
       toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Please try again.",
+        title: t("chat.exportFailed"),
+        description: error instanceof Error ? error.message : t("chat.pleaseTryAgain"),
         variant: "destructive",
       });
     }
@@ -105,29 +108,27 @@ export function POImportDraftCard({
   const renderLoader2 = () => (
     <div className="border-t px-3 py-2">
       <div className="flex items-center justify-between text-xs text-muted-foreground mb-0.5">
-        <span>Items Total</span>
+        <span>{t("chat.itemsTotal")}</span>
         <span>{formatFixed(itemsTotal)}</span>
       </div>
       {chargesTotal !== 0 && (
         <div className="flex items-center justify-between text-xs text-muted-foreground mb-0.5">
-          <span>Charges</span>
+          <span>{t("chat.charges")}</span>
           <span>{formatFixed(chargesTotal)}</span>
         </div>
       )}
       <div className="flex items-center justify-between text-sm font-semibold mt-1 mb-2">
-        <span>Grand Total</span>
+        <span>{t("chat.grandTotal")}</span>
         <span>
           {currency} {formatFixed(grandTotal)}
         </span>
       </div>
       {unresolvedCount > 0 && (
         <p className="text-[11px] text-warning-soft-foreground mb-2">
-          {unresolvedCount} item(s) still need to be mapped before importing.
+          {tNode("chat.itemSStillNeed", { unresolvedCount })}
         </p>
       )}
-      {!supplierId && (
-        <p className="text-[11px] text-warning-soft-foreground mb-2">Please select a supplier before importing.</p>
-      )}
+      {!supplierId && <p className="text-[11px] text-warning-soft-foreground mb-2">{t("chat.pleaseSelectSupplier")}</p>}
       {importError && (
         <p className="text-[11px] text-destructive-soft-foreground mb-2 bg-destructive-soft rounded-sm px-2 py-1.5">
           {importError}
@@ -142,11 +143,11 @@ export function POImportDraftCard({
       >
         {isSubmitting ? (
           <>
-            <Loader2 className="h-3 w-3 me-1 animate-spin" /> Importing...
+            <Loader2 className="h-3 w-3 me-1 animate-spin" /> {t("chat.importing")}
           </>
         ) : (
           <>
-            <Upload className="h-3 w-3 me-1" /> Import PO
+            <Upload className="h-3 w-3 me-1" /> {t("chat.importPo")}
           </>
         )}
       </Button>
@@ -188,12 +189,7 @@ export function POImportDraftCard({
 
           {/* Line items */}
           <div className="border-t mt-1">
-            <div className="grid grid-cols-[1fr_48px_56px_60px] gap-x-1 px-3 py-1 bg-muted/40 text-[11px] text-muted-foreground font-medium">
-              <span>Item</span>
-              <span className="text-end">Qty</span>
-              <span className="text-end">Rate</span>
-              <span className="text-end">Total</span>
-            </div>
+            <ItemSection />
             <div className="divide-y max-h-52 overflow-y-auto">
               {lines.map((line, i) => (
                 <div key={i} className="px-3 py-1.5">
@@ -215,8 +211,12 @@ export function POImportDraftCard({
                         <span className="text-xs text-end shrink-0">{formatFixed(line.lineTotal)}</span>
                       </div>
                       <Select value="" onValueChange={(v) => resolveItem(i, Number(v))}>
-                        <SelectTrigger className="h-6 text-[11px]" aria-label="Item" data-testid={`select-item-${i}`}>
-                          <SelectValue placeholder="Map to stock item..." />
+                        <SelectTrigger
+                          className="h-6 text-[11px]"
+                          aria-label={t("chat.item")}
+                          data-testid={`select-item-${i}`}
+                        >
+                          <SelectValue placeholder={t("chat.mapStockItem")} />
                         </SelectTrigger>
                         <SelectContent>
                           {draft.allStockItems.map((s) => (
@@ -239,7 +239,7 @@ export function POImportDraftCard({
               className="w-full flex items-center justify-between px-3 py-1.5 text-[11px] text-muted-foreground hover:bg-muted/30"
               onClick={() => setShowCharges((s) => !s)}
             >
-              <span>Charges &amp; Deductions</span>
+              <span>{t("chat.chargesDeductions")}</span>
               <div className="flex items-center gap-1">
                 <span className="text-foreground font-medium">{formatFixed(chargesTotal)}</span>
                 {showCharges ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
@@ -252,9 +252,9 @@ export function POImportDraftCard({
                     <label className="block" key={key}>
                       <span className="block text-[11px] text-muted-foreground capitalize mb-0.5">
                         {key === "documentCharges"
-                          ? "Doc Charges"
+                          ? t("chat.docCharges")
                           : key === "otherCharges"
-                            ? "Other"
+                            ? t("chat.other")
                             : key.charAt(0).toUpperCase() + key.slice(1)}
                       </span>
                       <NumericInput
@@ -274,6 +274,18 @@ export function POImportDraftCard({
           {renderLoader2()}
         </div>
       )}
+    </div>
+  );
+}
+
+function ItemSection() {
+  const { t } = useModuleTranslation(chatCatalog);
+  return (
+    <div className="grid grid-cols-[1fr_48px_56px_60px] gap-x-1 px-3 py-1 bg-muted/40 text-[11px] text-muted-foreground font-medium">
+      <span>{t("chat.item")}</span>
+      <span className="text-end">{t("chat.qty")}</span>
+      <span className="text-end">{t("chat.rate")}</span>
+      <span className="text-end">{t("chat.total")}</span>
     </div>
   );
 }

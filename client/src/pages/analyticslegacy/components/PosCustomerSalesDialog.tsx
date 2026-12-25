@@ -6,6 +6,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { ChevronRight } from "lucide-react";
 import { formatNumber } from "@/lib/formatNumber";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { analyticsCatalog } from "@/i18n/catalog/analytics";
 
 interface PosAnalyticsSale {
   id: number;
@@ -59,6 +61,7 @@ export function PosCustomerSalesDialog({
   formatAmount: (value: number) => string;
   formatDisplayDate: (value: string) => string;
 }) {
+  const { t } = useModuleTranslation(analyticsCatalog);
   const [expandedPosSaleId, setExpandedPosSaleId] = useState<number | null>(null);
 
   const {
@@ -118,9 +121,7 @@ export function PosCustomerSalesDialog({
       }}
     >
       <DialogContent className="w-[95vw] max-w-5xl max-h-[85vh] overflow-hidden flex flex-col">
-        <DialogHeader>
-          <DialogTitle>{customer?.customerName || "POS Customer"} — Sales Details</DialogTitle>
-        </DialogHeader>
+        <SalesDetailsDialogHeader customer={customer} />
 
         <div className="min-h-0 flex-1 overflow-y-auto">
           {loadingPosSales ? (
@@ -132,7 +133,7 @@ export function PosCustomerSalesDialog({
           ) : posSalesError && !posSalesData ? (
             <ErrorState onAction={() => void refetchPosSales()} actionLabel="Try again" />
           ) : selectedPosSales.length === 0 ? (
-            <EmptyState title="No POS sales found for this customer in the selected date range." />
+            <EmptyState title={t("analytics.noPosSalesFound")} />
           ) : (
             <DataTable
               rows={selectedPosSales}
@@ -150,7 +151,7 @@ export function PosCustomerSalesDialog({
                         <Skeleton className="h-10 w-full" />
                       </div>
                     ) : expandedPosSale?.id !== sale.id ? (
-                      <p className="text-sm text-muted-foreground">Loading sale details…</p>
+                      <p className="text-sm text-muted-foreground">{t("analytics.loadingSaleDetails")}</p>
                     ) : expandedPosSale.items?.length ? (
                       <DataTable
                         emptyMessage=""
@@ -194,12 +195,12 @@ export function PosCustomerSalesDialog({
                         ]}
                       />
                     ) : (
-                      <p className="text-sm text-muted-foreground">No sale items found.</p>
+                      <p className="text-sm text-muted-foreground">{t("analytics.noSaleItemsFound")}</p>
                     )}
 
                     {expandedPosSale?.id === sale.id && expandedPosSale.notes && (
                       <div className="mt-3 text-sm">
-                        <span className="text-muted-foreground">Notes: </span>
+                        <span className="text-muted-foreground">{t("analytics.notes")} </span>
                         {expandedPosSale.notes}
                       </div>
                     )}
@@ -235,5 +236,16 @@ export function PosCustomerSalesDialog({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function SalesDetailsDialogHeader({ customer }: { customer: PosAnalyticsCustomer | null }) {
+  const { t, tNode } = useModuleTranslation(analyticsCatalog);
+  return (
+    <DialogHeader>
+      <DialogTitle>
+        {tNode("analytics.salesDetails", { customerName: customer?.customerName || t("analytics.posCustomer") })}
+      </DialogTitle>
+    </DialogHeader>
   );
 }

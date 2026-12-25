@@ -1,3 +1,4 @@
+import { errorToast } from "@/lib/errorToast";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -9,6 +10,8 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { LoadingState } from "@/components/ui/page-state";
 import { NotebookPen, Save, Check } from "lucide-react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { panelsCatalog, panelsText as t } from "@/i18n/catalog/panels";
 
 const NOTES_KEY = "/api/user/notes";
 const DEBOUNCE_MS = 1200;
@@ -51,7 +54,7 @@ function useSaveNotes(loaded: NotesData | undefined) {
       if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
       savedTimerRef.current = setTimeout(() => setSavedRecently(false), 2000);
     },
-    onError: (error: Error) => toast({ title: "Save failed", description: error.message, variant: "destructive" }),
+    onError: (error: Error) => toast(errorToast(t("panels.saveFailed"), error.message)),
   });
   const needsSaving = (content: string) => saveMutation.isError || content !== (loaded?.content ?? "");
   return { saveMutation, savedRecently, needsSaving };
@@ -61,6 +64,7 @@ function useSaveNotes(loaded: NotesData | undefined) {
 export const USER_NOTES_OPEN_EVENT = "user-notes:open";
 
 export function UserNotesPanel() {
+  const { t } = useModuleTranslation(panelsCatalog);
   const [open, setOpen] = useState(false);
 
   // While mounted (the user has notes enabled), advertise the panel and accept open requests.
@@ -232,33 +236,30 @@ export function UserNotesPanel() {
             onMouseDown={onMouseDown}
             onClick={handleClick}
             data-testid="button-open-user-notes"
-            aria-label="My notes"
+            aria-label={t("panels.myNotes")}
             style={{ left: pos.x, top: pos.y }}
             className={`${anchored ? "" : "invisible "}group fixed z-50 flex items-center gap-2 rounded-full bg-primary text-primary-foreground shadow-md px-3 py-2 opacity-30 hover:opacity-100 transition-all duration-300 ease-in-out overflow-hidden max-w-9 hover:max-w-[120px] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring select-none cursor-grab active:cursor-grabbing`}
           >
             <NotebookPen className="h-4 w-4 shrink-0" />
             <span className="text-sm font-medium whitespace-nowrap opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity duration-200 delay-100">
-              My Notes
+              {t("panels.myNotesLabel")}
             </span>
           </button>
         </TooltipTrigger>
-        <TooltipContent side="right">My notes — drag to move</TooltipContent>
+        <TooltipContent side="right">{t("panels.myNotesDragMove")}</TooltipContent>
       </Tooltip>
 
       <Sheet open={open} onOpenChange={handleOpenChange}>
         <SheetContent side="right" className="flex flex-col w-full sm:max-w-md p-0" data-testid="panel-user-notes">
           <SheetHeader className="px-5 pt-5 pb-3 border-b shrink-0">
             <div className="flex items-center justify-between gap-2">
-              <SheetTitle className="flex items-center gap-2 text-base">
-                <NotebookPen className="h-4 w-4 text-muted-foreground" />
-                My Notes
-              </SheetTitle>
+              <MyNotesLabelSection />
               <div className="flex items-center gap-2">
-                {saveMutation.isPending && <span className="text-xs text-muted-foreground">Saving…</span>}
+                {saveMutation.isPending && <span className="text-xs text-muted-foreground">{t("panels.saving")}</span>}
                 {savedRecently && !saveMutation.isPending && (
                   <span className="flex items-center gap-1 text-xs text-success-soft-foreground">
                     <Check className="h-3.5 w-3.5" />
-                    Saved
+                    {t("panels.savedLabel")}
                   </span>
                 )}
                 <Button
@@ -272,7 +273,7 @@ export function UserNotesPanel() {
                   data-testid="button-save-notes"
                 >
                   <Save className="h-3.5 w-3.5 me-1.5" />
-                  Save
+                  {t("panels.save")}
                 </Button>
               </div>
             </div>
@@ -288,7 +289,7 @@ export function UserNotesPanel() {
               <Textarea
                 value={displayContent}
                 onChange={handleChange}
-                placeholder="Type anything here — just for you. Auto-saves as you type."
+                placeholder={t("panels.typeAnythingHereJust")}
                 className="h-full resize-none text-sm leading-relaxed border-0 focus-visible:ring-0 p-0"
                 data-testid="textarea-user-notes"
                 autoFocus={open}
@@ -297,10 +298,20 @@ export function UserNotesPanel() {
           </div>
 
           <div className="px-5 pb-4 pt-2 border-t shrink-0">
-            <p className="text-xs text-muted-foreground">Only you can see these notes.</p>
+            <p className="text-xs text-muted-foreground">{t("panels.onlySeeTheseNotes")}</p>
           </div>
         </SheetContent>
       </Sheet>
     </>
+  );
+}
+
+function MyNotesLabelSection() {
+  const { t } = useModuleTranslation(panelsCatalog);
+  return (
+    <SheetTitle className="flex items-center gap-2 text-base">
+      <NotebookPen className="h-4 w-4 text-muted-foreground" />
+      {t("panels.myNotesLabel")}
+    </SheetTitle>
   );
 }

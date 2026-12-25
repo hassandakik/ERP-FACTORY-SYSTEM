@@ -18,17 +18,24 @@ import { StatCard } from "@/components/StatCard";
 import { fmt } from "./utils";
 import type { useSupplierProfitCheckModel } from "./useSupplierProfitCheckModel";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { supplierprofitcheckCatalog } from "@/i18n/catalog/supplierprofitcheck";
 
 export type ProfitModel = ReturnType<typeof useSupplierProfitCheckModel>;
 
 export function OtwContainerPicker({ model }: { model: ProfitModel }) {
+  const { t, tNode } = useModuleTranslation(supplierprofitcheckCatalog);
   return (
     <div className="rounded-lg border bg-muted/30 p-3 space-y-2">
       <div className="flex items-center gap-2">
         <Container className="w-3.5 h-3.5 text-blue-500" />
-        <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">OTW Containers</span>
+        <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+          {t("supplierprofitcheck.otwContainers")}
+        </span>
         {model.otwContainerIds.length > 0 && (
-          <Badge className="text-[11px] px-1.5 py-0 h-4">{model.otwContainerIds.length} selected</Badge>
+          <Badge className="text-[11px] px-1.5 py-0 h-4">
+            {tNode("supplierprofitcheck.selected", { count: model.otwContainerIds.length })}
+          </Badge>
         )}
         {model.otwContainerIds.length > 0 && (
           <Button
@@ -37,19 +44,16 @@ export function OtwContainerPicker({ model }: { model: ProfitModel }) {
             className="h-6 text-xs px-2 ms-auto"
             onClick={() => model.setOtwContainerIds([])}
           >
-            Clear
+            {t("supplierprofitcheck.clear")}
           </Button>
         )}
       </div>
       {!model.supplierId ? (
-        <p className="text-xs text-muted-foreground italic">Select a supplier first to see OTW containers.</p>
+        <p className="text-xs text-muted-foreground italic">{t("supplierprofitcheck.selectSupplierFirst")}</p>
       ) : model.isLoadingOtw ? (
-        <div className="flex items-center gap-2 py-2">
-          <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />
-          <span className="text-xs text-muted-foreground">Loading containers…</span>
-        </div>
+        <LoadingContainersSection />
       ) : model.otwContainers.length === 0 ? (
-        <p className="text-xs text-muted-foreground italic">No OTW containers found for this supplier.</p>
+        <p className="text-xs text-muted-foreground italic">{t("supplierprofitcheck.noOtwContainersFound")}</p>
       ) : (
         <div className="flex flex-wrap gap-2">
           {model.otwContainers.map((container) => {
@@ -72,8 +76,10 @@ export function OtwContainerPicker({ model }: { model: ProfitModel }) {
                 <div>
                   <div className="font-mono font-semibold">{container.container_number}</div>
                   <div className="text-muted-foreground text-[11px]">
-                    {itemCount > 0 ? `${itemCount} items` : "No items loaded"}
-                    {container.eta ? ` · ETA ${container.eta}` : ""}
+                    {itemCount > 0
+                      ? t("supplierprofitcheck.items", { itemCount: String(itemCount) })
+                      : t("supplierprofitcheck.noItemsLoaded")}
+                    {container.eta ? ` ${t("supplierprofitcheck.eta", { eta: String(container.eta) })}` : ""}
                   </div>
                 </div>
               </label>
@@ -84,14 +90,25 @@ export function OtwContainerPicker({ model }: { model: ProfitModel }) {
       {model.otwContainerIds.length === 0 && model.otwContainers.length > 0 && (
         <p className="text-xs text-warning-soft-foreground">
           <AlertTriangle className="w-3 h-3 inline me-1" />
-          Select at least one container to load items.
+          {t("supplierprofitcheck.selectLeastOne")}
         </p>
       )}
     </div>
   );
 }
 
+function LoadingContainersSection() {
+  const { t } = useModuleTranslation(supplierprofitcheckCatalog);
+  return (
+    <div className="flex items-center gap-2 py-2">
+      <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />
+      <span className="text-xs text-muted-foreground">{t("supplierprofitcheck.loadingContainers")}</span>
+    </div>
+  );
+}
+
 export function LandingCharges({ model }: { model: ProfitModel }) {
+  const { t } = useModuleTranslation(supplierprofitcheckCatalog);
   const formatDisplayUsd = useDisplayUsdFormatter();
   const inputs = [
     { label: "Freight", value: model.freight, set: model.setFreight, id: "input-freight" },
@@ -102,12 +119,7 @@ export function LandingCharges({ model }: { model: ProfitModel }) {
   return (
     <div className="rounded-xl border bg-muted/40 p-4">
       <div className="flex flex-wrap items-center gap-5">
-        <div className="flex items-center gap-2 shrink-0">
-          <div className="p-1.5 rounded-lg bg-warning-soft">
-            <Truck className="w-3.5 h-3.5 text-warning-soft-foreground" />
-          </div>
-          <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Landing Charges</span>
-        </div>
+        <LandingChargesSection />
         <div className="flex flex-wrap gap-3 flex-1">
           {inputs.map((input) => (
             <div key={input.id} className="space-y-1 w-32">
@@ -158,7 +170,7 @@ export function LandingCharges({ model }: { model: ProfitModel }) {
           ))}
           {model.totalBales === 0 && (
             <Badge className="bg-warning-soft text-warning-soft-foreground border border-warning-soft-border gap-1">
-              <AlertTriangle className="w-3 h-3" /> Enter qty to see Extra/Bale
+              <AlertTriangle className="w-3 h-3" /> {t("supplierprofitcheck.enterQtySeeExtra")}
             </Badge>
           )}
         </div>
@@ -167,7 +179,22 @@ export function LandingCharges({ model }: { model: ProfitModel }) {
   );
 }
 
+function LandingChargesSection() {
+  const { t } = useModuleTranslation(supplierprofitcheckCatalog);
+  return (
+    <div className="flex items-center gap-2 shrink-0">
+      <div className="p-1.5 rounded-lg bg-warning-soft">
+        <Truck className="w-3.5 h-3.5 text-warning-soft-foreground" />
+      </div>
+      <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest">
+        {t("supplierprofitcheck.landingCharges")}
+      </span>
+    </div>
+  );
+}
+
 export function ProfitSummary({ model }: { model: ProfitModel }) {
+  const { t } = useModuleTranslation(supplierprofitcheckCatalog);
   const formatDisplayUsd = useDisplayUsdFormatter();
   const summary = model.summary;
   return (
@@ -176,7 +203,7 @@ export function ProfitSummary({ model }: { model: ProfitModel }) {
         compact
         icon={Hash}
         tone="info"
-        title="Items"
+        title={t("supplierprofitcheck.itemsLabel")}
         value={String(summary.selectedCount)}
         hint={`of ${summary.totalItems}`}
       />
@@ -184,35 +211,41 @@ export function ProfitSummary({ model }: { model: ProfitModel }) {
         compact
         icon={ShoppingCart}
         tone="primary"
-        title="Total Qty"
+        title={t("supplierprofitcheck.totalQty")}
         value={summary.totalQty.toLocaleString()}
       />
       <StatCard
         compact
         icon={CircleDollarSign}
         tone="warning"
-        title="Total Landing Cost"
+        title={t("supplierprofitcheck.totalLandingCost")}
         value={formatDisplayUsd(summary.totalLandingCost, 2)}
       />
       <StatCard
         compact
         icon={TrendingUp}
         tone={summary.totalCostProfit >= 0 ? "success" : "destructive"}
-        title="Cost Profit"
+        title={t("supplierprofitcheck.costProfit")}
         value={`${summary.totalCostProfit < 0 ? "-" : ""}${formatDisplayUsd(Math.abs(summary.totalCostProfit), 2)}`}
         hint={summary.costProfitPct != null ? `${fmt(Math.abs(summary.costProfitPct), 1)}%` : undefined}
         valueTone={summary.totalCostProfit >= 0 ? "success" : "destructive"}
       />
       <div className="rounded-xl border bg-card px-4 py-3">
-        <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide mb-1.5">Issues</div>
+        <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide mb-1.5">
+          {t("supplierprofitcheck.issues")}
+        </div>
         <div className="space-y-1">
-          {summary.losingCount > 0 && <Issue dot="bg-destructive" count={summary.losingCount} label="cost losing" />}
-          {summary.noDataCount > 0 && <Issue dot="bg-amber-500" count={summary.noDataCount} label="no data" />}
+          {summary.losingCount > 0 && (
+            <Issue dot="bg-destructive" count={summary.losingCount} label={t("supplierprofitcheck.costLosing")} />
+          )}
+          {summary.noDataCount > 0 && (
+            <Issue dot="bg-amber-500" count={summary.noDataCount} label={t("supplierprofitcheck.noData")} />
+          )}
           {summary.missingPoCount > 0 && (
-            <Issue dot="bg-orange-500" count={summary.missingPoCount} label="no PO price" />
+            <Issue dot="bg-orange-500" count={summary.missingPoCount} label={t("supplierprofitcheck.noPoPrice")} />
           )}
           {summary.noGroupPriceCount > 0 && (
-            <Issue dot="bg-amber-400" count={summary.noGroupPriceCount} label="no group price" />
+            <Issue dot="bg-amber-400" count={summary.noGroupPriceCount} label={t("supplierprofitcheck.noGroupPrice")} />
           )}
           {summary.losingCount === 0 &&
             summary.noDataCount === 0 &&
@@ -220,7 +253,9 @@ export function ProfitSummary({ model }: { model: ProfitModel }) {
             summary.noGroupPriceCount === 0 && (
               <div className="flex items-center gap-1.5">
                 <CheckCircle className="w-3.5 h-3.5 text-success-soft-foreground" />
-                <span className="text-xs text-success-soft-foreground font-medium">All good</span>
+                <span className="text-xs text-success-soft-foreground font-medium">
+                  {t("supplierprofitcheck.allGood")}
+                </span>
               </div>
             )}
         </div>

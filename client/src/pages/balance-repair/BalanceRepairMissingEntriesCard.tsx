@@ -6,26 +6,26 @@ import { DataTable } from "@/components/ui/data-table";
 import { FileX } from "lucide-react";
 import { IssueBadge, ModuleBadge } from "./useBalanceRepairState";
 import type { useBalanceRepairState } from "./useBalanceRepairState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { balanceRepairCatalog } from "@/i18n/catalog/balance-repair";
 
 export function BalanceRepairMissingEntriesCard({
   scan,
 }: {
   scan: NonNullable<ReturnType<typeof useBalanceRepairState>["scan"]>;
 }) {
+  const { t } = useModuleTranslation(balanceRepairCatalog);
   return (
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <FileX className="h-5 w-5" />
-          Missing Debit / Credit Entries
+          {t("balance-repair.missingDebitCreditEntries")}
           <Badge variant="destructive" className="ms-1">
             {scan.voucherEntryMissing.length}
           </Badge>
         </CardTitle>
-        <CardDescription>
-          These rent payments have a voucher linked, but the voucher has no debit/credit entries (or the voucher was
-          deleted). Fix will re-post the correct entries and restore the voucher if needed.
-        </CardDescription>
+        <CardDescription>{t("balance-repair.theseRentPayments")}</CardDescription>
       </CardHeader>
       <CardContent>
         <DataTable

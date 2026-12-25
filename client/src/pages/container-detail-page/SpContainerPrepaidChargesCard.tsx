@@ -4,8 +4,11 @@ import { StockReportColumnControls, useStockReportColumnMenus } from "@/pages/st
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { SpContainerDetail } from "@/pages/containers/types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { containerDetailPageCatalog } from "@/i18n/catalog/container-detail-page";
 
 export function SpContainerPrepaidChargesCard({ spc }: { spc: SpContainerDetail }) {
+  const { t } = useModuleTranslation(containerDetailPageCatalog);
   const fmt2 = useDisplayUsdFormatter();
   const menus = useStockReportColumnMenus(
     spc.prepaid ?? [],
@@ -21,17 +24,17 @@ export function SpContainerPrepaidChargesCard({ spc }: { spc: SpContainerDetail 
   return (
     <Card>
       <CardHeader className="px-4 pt-4 pb-2">
-        <CardTitle className="text-sm">Prepaid Charges</CardTitle>
+        <CardTitle className="text-sm">{t("container-detail-page.prepaidCharges")}</CardTitle>
       </CardHeader>
       <CardContent className="p-0">
         <StockReportColumnControls menus={menus} allSurfaces />
         <Table mobileLayout="cards">
           <TableHeader>
             <TableRow>
-              <TableHead>Type</TableHead>
-              <TableHead>Description</TableHead>
-              <TableHead className="text-end">Amount</TableHead>
-              <TableHead>Date</TableHead>
+              <TableHead>{t("container-detail-page.type")}</TableHead>
+              <TableHead>{t("container-detail-page.description")}</TableHead>
+              <TableHead className="text-end">{t("container-detail-page.amount")}</TableHead>
+              <TableHead>{t("container-detail-page.date")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -50,7 +53,7 @@ export function SpContainerPrepaidChargesCard({ spc }: { spc: SpContainerDetail 
             {menus.filteredRows.length === 0 && (
               <TableRow>
                 <TableCell colSpan={4} className="text-center text-muted-foreground">
-                  No matching prepaid charges
+                  {t("container-detail-page.noMatchingPrepaid")}
                 </TableCell>
               </TableRow>
             )}

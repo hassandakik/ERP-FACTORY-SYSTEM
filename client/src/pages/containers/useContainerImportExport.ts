@@ -2,6 +2,8 @@ import { getErrorDetails } from "@shared/errorUtils";
 import { useToast } from "@/hooks/use-toast";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import type { Container } from "@shared/schema";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { containersCatalog } from "@/i18n/catalog/containers";
 
 interface ImportExportParams {
   containers: Container[];
@@ -18,6 +20,7 @@ export function useContainerImportExport({
   canExportCosts,
   canExportFiltered = true,
 }: ImportExportParams) {
+  const { t } = useModuleTranslation(containersCatalog);
   const { toast } = useToast();
 
   const exportToExcel = async () => {
@@ -52,22 +55,34 @@ export function useContainerImportExport({
         ],
       });
     } catch (error) {
-      toast({ title: "Export failed", description: getErrorDetails(error).message, variant: "destructive" });
+      toast({
+        title: t("containers.exportFailed"),
+        description: getErrorDetails(error).message,
+        variant: "destructive",
+      });
     }
   };
 
   const exportAllContainersFull = async () => {
     if (!navigator.onLine) {
-      toast({ title: "Not available offline", description: "Exports require a connection", variant: "destructive" });
+      toast({
+        title: t("containers.notAvailableOffline"),
+        description: t("containers.exportsRequire"),
+        variant: "destructive",
+      });
       return;
     }
     try {
       await downloadFromUrl("/api/containers/export-all", {
         fileName: exportFileName("containers full export", "xlsx"),
       });
-      toast({ title: "Export successful", description: "All containers exported with full details" });
+      toast({ title: t("containers.exportSuccessful"), description: t("containers.allContainers") });
     } catch (error) {
-      toast({ title: "Export failed", description: getErrorDetails(error).message, variant: "destructive" });
+      toast({
+        title: t("containers.exportFailed"),
+        description: getErrorDetails(error).message,
+        variant: "destructive",
+      });
     }
   };
 

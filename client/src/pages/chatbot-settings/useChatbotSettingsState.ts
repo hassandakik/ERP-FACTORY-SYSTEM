@@ -1,9 +1,11 @@
+import { errorToast } from "@/lib/errorToast";
 // Extracted from ./ChatbotSettings.tsx to keep that module under the source-size cap.
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { chatbotSettingsText as t } from "@/i18n/catalog/chatbot-settings";
 
 interface UserChatbotStatus {
   id: string;
@@ -81,15 +83,14 @@ export function useChatbotSettingsState() {
       void queryClient.invalidateQueries({ queryKey: ["/api/chatbot/github-settings"] });
       setGithubRepoUrl("");
       setGithubToken("");
-      toast({ title: "GitHub settings saved", description: "Repository settings have been updated." });
+      toast({
+        title: t("chatbot-settings.githubSettingsSaved"),
+        description: t("chatbot-settings.repositorySettings"),
+      });
     },
     onError: (error: ClientErrorLike) => {
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({
-        title: "Save failed",
-        description: error.message || "Failed to save GitHub settings",
-        variant: "destructive",
-      });
+      toast(errorToast(t("chatbot-settings.saveFailed"), error.message || t("chatbot-settings.failedSaveGithub")));
     },
   });
   const {
@@ -132,11 +133,14 @@ export function useChatbotSettingsState() {
     },
     onSuccess: (data) => {
       void refetchPatchHistory();
-      toast({ title: "Reverted", description: `${data.filePath} has been restored to its previous content.` });
+      toast({
+        title: t("chatbot-settings.reverted"),
+        description: t("chatbot-settings.restoredPrevious", { filePath: String(data.filePath) }),
+      });
     },
     onError: (error: ClientErrorLike) => {
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Revert failed", description: error.message || "Could not revert patch", variant: "destructive" });
+      toast(errorToast(t("chatbot-settings.revertFailed"), error.message || t("chatbot-settings.couldNotRevertPatch")));
     },
   });
 
@@ -148,17 +152,15 @@ export function useChatbotSettingsState() {
     onSuccess: (_, variables) => {
       void queryClient.invalidateQueries({ queryKey: ["/api/users/chatbot-status"] });
       toast({
-        title: variables.enabled ? "Chatbot enabled" : "Chatbot disabled",
-        description: `User chatbot access has been ${variables.enabled ? "enabled" : "disabled"}.`,
+        title: variables.enabled ? t("chatbot-settings.chatbotEnabled") : t("chatbot-settings.chatbotDisabled"),
+        description: t("chatbot-settings.userChatbotAccessHas", {
+          value: String(variables.enabled ? t("chatbot-settings.enabled") : t("chatbot-settings.disabled")),
+        }),
       });
     },
     onError: (error: ClientErrorLike) => {
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({
-        title: "Update failed",
-        description: error.message || "Failed to update chatbot access",
-        variant: "destructive",
-      });
+      toast(errorToast(t("chatbot-settings.updateFailed"), error.message || t("chatbot-settings.failedUpdateChatbot")));
     },
   });
 
@@ -170,17 +172,21 @@ export function useChatbotSettingsState() {
     onSuccess: (_, provider) => {
       void queryClient.invalidateQueries({ queryKey: ["/api/chatbot/status"] });
       toast({
-        title: "AI Provider Updated",
-        description: `Switched to ${provider === "chatgpt" ? "ChatGPT (OpenAI)" : provider === "grok" ? "Grok (xAI)" : "Gemini (Google)"}.`,
+        title: t("chatbot-settings.aiProviderUpdated"),
+        description: t("chatbot-settings.switched", {
+          value: String(
+            provider === "chatgpt"
+              ? t("chatbot-settings.chatgptOpenai")
+              : provider === "grok"
+                ? t("chatbot-settings.grokXai")
+                : t("chatbot-settings.geminiGoogle")
+          ),
+        }),
       });
     },
     onError: (error: ClientErrorLike) => {
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({
-        title: "Update failed",
-        description: error.message || "Failed to update AI provider",
-        variant: "destructive",
-      });
+      toast(errorToast(t("chatbot-settings.updateFailed"), error.message || t("chatbot-settings.failedUpdateAi")));
     },
   });
 
@@ -228,15 +234,11 @@ export function useChatbotSettingsState() {
       void queryClient.invalidateQueries({ queryKey: ["/api/chatbot/my-sessions"] });
       void queryClient.invalidateQueries({ queryKey: ["/api/chatbot/all-history"] });
       if (selectedSession === sessionId) setSelectedSession(null);
-      toast({ title: "Deleted", description: "The conversation has been deleted." });
+      toast({ title: t("chatbot-settings.deleted"), description: t("chatbot-settings.conversationDeleted") });
     },
     onError: (error: ClientErrorLike) => {
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({
-        title: "Delete failed",
-        description: error.message || "Failed to delete conversation",
-        variant: "destructive",
-      });
+      toast(errorToast(t("chatbot-settings.deleteFailed"), error.message || t("chatbot-settings.failedDelete")));
     },
   });
   return {

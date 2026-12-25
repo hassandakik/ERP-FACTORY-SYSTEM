@@ -7,7 +7,7 @@ import {
 } from "./recoveryDecisions";
 
 import { and, eq, inArray, or, sql } from "drizzle-orm";
-import { db } from "../../../../db";
+import { db, type DbTransaction } from "../../../../db";
 import { customerOrderBales, customerOrders, customerProformaLines, factoryBales } from "@shared/schema";
 import { recalculateOrderTotals } from "../../helpers/_helpers";
 import { firstRow } from "../../../../lib/queryResult";
@@ -25,6 +25,18 @@ async function loadOrderBeforeLock(companyId: number, orderId: number) {
     .limit(1);
   if (!order) throw new RecoverBalesError("Order not found", 404);
   return order;
+}
+
+/** The order's proforma prices by article. */
+async function proformaPricesTx(tx: DbTransaction, proformaId: number | null) {
+  const proformaLines = proformaId
+    ? await tx.select().from(customerProformaLines).where(eq(customerProformaLines.proformaId, proformaId))
+    : [];
+  const priceByArticle = new Map<string, string>();
+  for (const line of proformaLines) {
+    priceByArticle.set(normalizeLoadingArticleCode(line.articleCode), line.pricePerBale);
+  }
+  return priceByArticle;
 }
 
 export async function recoverBalesByReferencesAtomically(input: {
@@ -57,13 +69,7 @@ export async function recoverBalesByReferencesAtomically(input: {
     );
     rejectExistingBales(existingCount);
 
-    const proformaLines = order.proformaIdUsed
-      ? await tx.select().from(customerProformaLines).where(eq(customerProformaLines.proformaId, order.proformaIdUsed))
-      : [];
-    const priceByArticle = new Map<string, string>();
-    for (const line of proformaLines) {
-      priceByArticle.set(normalizeLoadingArticleCode(line.articleCode), line.pricePerBale);
-    }
+    const priceByArticle = await proformaPricesTx(tx, order.proformaIdUsed);
 
     const capacity = order.proformaIdUsed
       ? await getProformaCapacitySnapshot(tx, {

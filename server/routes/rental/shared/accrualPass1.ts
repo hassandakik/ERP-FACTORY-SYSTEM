@@ -1,7 +1,7 @@
 // Extracted from ./accrual.ts: a stage of postRentAccrualForCompany.
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import { db } from "../../../db";
+import { db, type DbTransaction } from "../../../db";
 import { propertyMonthlyLedger } from "@shared/schema";
 import { eq, and, sql, inArray, isNull, isNotNull } from "drizzle-orm";
 import { findOrCreateLedgerAccount } from "./ledger";
@@ -13,6 +13,28 @@ import type { RentAccrualPostingOptions } from "./accrual-posting";
 import type { loadRentAccrualContext } from "./accrualContext";
 
 type LoadRentAccrualContextResult = Awaited<ReturnType<typeof loadRentAccrualContext>>;
+
+/** Locks all pending rows at once; rows another run already holds are skipped. */
+async function lockPendingRowsTx(tx: DbTransaction, pendingRows: (typeof propertyMonthlyLedger.$inferSelect)[]) {
+  // Lock ALL pending rows in one shot — SKIP LOCKED guards against races.
+  // Bind each ID through Drizzle SQL fragments rather than interpolating
+  // a comma-separated string; preserve row locks and skip-locked behavior.
+  const pendingIds = pendingRows.map((r) => r.id);
+  const idListSql = sql.join(
+    pendingIds.map((id) => sql`${id}`),
+    sql`, `
+  );
+  return await tx.execute(
+    sql`
+              SELECT id, company_id, module, contract_id, expected_amount, paid_amount, unit_id, month, year
+         FROM property_monthly_ledger
+         WHERE id IN (${idListSql})
+           AND accrual_voucher_id IS NULL
+           AND expected_amount::numeric > 0
+           AND used_advance_account = false
+         FOR UPDATE SKIP LOCKED`
+  );
+}
 
 export async function rentAccrualPass1({
   acx,
@@ -131,24 +153,7 @@ export async function rentAccrualPass1({
     if (pendingRows.length > 0) {
       try {
         await db.transaction(async (tx) => {
-          // Lock ALL pending rows in one shot — SKIP LOCKED guards against races.
-          // Bind each ID through Drizzle SQL fragments rather than interpolating
-          // a comma-separated string; preserve row locks and skip-locked behavior.
-          const pendingIds = pendingRows.map((r) => r.id);
-          const idListSql = sql.join(
-            pendingIds.map((id) => sql`${id}`),
-            sql`, `
-          );
-          const lockResult = await tx.execute(
-            sql`
-              SELECT id, company_id, module, contract_id, expected_amount, paid_amount, unit_id, month, year
-         FROM property_monthly_ledger
-         WHERE id IN (${idListSql})
-           AND accrual_voucher_id IS NULL
-           AND expected_amount::numeric > 0
-           AND used_advance_account = false
-         FOR UPDATE SKIP LOCKED`
-          );
+          const lockResult = await lockPendingRowsTx(tx, pendingRows);
 
           if (!lockResult.rows || lockResult.rows.length === 0) return;
 

@@ -9,6 +9,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from "@/components/ui/button";
 import type { Voucher } from "./types";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { daybookCatalog } from "@/i18n/catalog/daybook";
 
 export function retailPurchaseIdFromVoucher(voucher: Pick<Voucher, "voucherType" | "voucherNumber">): number | null {
   if (voucher.voucherType !== "Journal") return null;
@@ -26,6 +28,7 @@ export function RetailSupplierReceiptDetails({
   receiptId: number;
   voucherId?: number;
 }) {
+  const { t } = useModuleTranslation(daybookCatalog);
   const url = "/api/retail/supplier-import/history/" + receiptId;
   const query = useQuery<RetailSupplierPurchaseDetail>({
     queryKey: companyDataKey(url, companyId, "daybook-retail-purchase", voucherId ?? 0),
@@ -47,20 +50,20 @@ export function RetailSupplierReceiptDetails({
     staleTime: 0,
     refetchOnMount: "always",
   });
-  if (query.isLoading) return <p role="status">Loading stock receipt…</p>;
+  if (query.isLoading) return <p role="status">{t("daybook.loadingStockReceipt")}</p>;
   if (query.isError || !query.data)
     return (
       <div role="alert" className="space-y-2">
-        <p>Could not load the linked receipt. Refresh Daybook or try again.</p>
+        <p>{t("daybook.couldNotLoadLinked")}</p>
         <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
-          Try again
+          {t("daybook.tryAgain")}
         </Button>
       </div>
     );
   const receipt = query.data;
   return (
     <section className="space-y-3" data-testid="retail-supplier-receipt-details">
-      <h3 className="text-lg font-semibold">Items received</h3>
+      <h3 className="text-lg font-semibold">{t("daybook.itemsReceived")}</h3>
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <strong>{receipt.invoiceReference}</strong>
         <span>{receipt.invoiceDate}</span>
@@ -71,18 +74,12 @@ export function RetailSupplierReceiptDetails({
       </div>
       {!receipt.movementsMatch && (
         <p role="alert" className="text-sm text-destructive">
-          Receipt movement history does not reconcile; review in Inventory.
+          {t("daybook.receiptMovement")}
         </p>
       )}
       <ReceiptLineTable receipt={receipt} />
-      <p className="text-xs text-muted-foreground">
-        Photos are from the current product catalogue. Quantities and costs are from the original receipt.
-      </p>
-      {voucherId === undefined && (
-        <p className="text-sm text-muted-foreground">
-          Zero-value stock receipt. No financial posting or supplier balance change.
-        </p>
-      )}
+      <p className="text-xs text-muted-foreground">{t("daybook.photosCurrentProduct")}</p>
+      {voucherId === undefined && <p className="text-sm text-muted-foreground">{t("daybook.zeroValueStock")}</p>}
     </section>
   );
 }
@@ -96,6 +93,7 @@ export function RetailSupplierReceiptDialog({
   receiptId: number;
   onClose: () => void;
 }) {
+  const { t, tNode } = useModuleTranslation(daybookCatalog);
   return (
     <Dialog
       open
@@ -105,13 +103,13 @@ export function RetailSupplierReceiptDialog({
     >
       <DialogContent className="w-full max-w-[95vw] md:max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Stock Receipt</DialogTitle>
-          <DialogDescription>RETAIL-SUP-{receiptId}</DialogDescription>
+          <DialogTitle>{t("daybook.stockReceipt")}</DialogTitle>
+          <DialogDescription>{tNode("daybook.retailSup", { receiptId })}</DialogDescription>
         </DialogHeader>
         <RetailSupplierReceiptDetails companyId={companyId} receiptId={receiptId} />
         <div className="flex justify-end">
           <Button variant="outline" onClick={onClose}>
-            Close
+            {t("daybook.close")}
           </Button>
         </div>
       </DialogContent>
@@ -120,6 +118,7 @@ export function RetailSupplierReceiptDialog({
 }
 
 function ReceiptLineTable({ receipt }: { receipt: RetailSupplierPurchaseDetail }) {
+  const { t, tNode } = useModuleTranslation(daybookCatalog);
   const projection = useUsdReportProjection();
   const equivalent = receiptDisplayEquivalent(receipt, projection);
   const money = (value: string | number) => formatMoneyDisplay(value, { currency: receipt.currency });
@@ -150,9 +149,11 @@ function ReceiptLineTable({ receipt }: { receipt: RetailSupplierPurchaseDetail }
                 </div>
               </td>
               <td className="p-2 tabular-nums">{item.quantity}</td>
-              <td className="p-2 tabular-nums">{item.unitCost == null ? "Not recorded" : money(item.unitCost)}</td>
               <td className="p-2 tabular-nums">
-                {item.unitCost == null ? "Not recorded" : money(Number(item.unitCost) * item.quantity)}
+                {item.unitCost == null ? t("daybook.notRecorded") : money(item.unitCost)}
+              </td>
+              <td className="p-2 tabular-nums">
+                {item.unitCost == null ? t("daybook.notRecorded") : money(Number(item.unitCost) * item.quantity)}
               </td>
             </tr>
           ))}
@@ -160,13 +161,17 @@ function ReceiptLineTable({ receipt }: { receipt: RetailSupplierPurchaseDetail }
         <tfoot className="border-t bg-muted font-semibold">
           <tr>
             <td colSpan={2} className="p-2">
-              Total
+              {t("daybook.total")}
             </td>
             <td className="p-2">{receipt.totalUnits}</td>
             <td />
             <td className="p-2">
               {money(receipt.purchaseTotal)}
-              {equivalent && <div className="text-xs text-muted-foreground">Display equivalent: {equivalent}</div>}
+              {equivalent && (
+                <div className="text-xs text-muted-foreground">
+                  {tNode("daybook.displayEquivalent", { equivalent })}
+                </div>
+              )}
             </td>
           </tr>
         </tfoot>

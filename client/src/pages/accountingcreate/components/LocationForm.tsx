@@ -10,6 +10,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { FormButtons } from "./FormButtons";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountingcreateCatalog } from "@/i18n/catalog/accountingcreate";
 
 export // Location Form Component
 function LocationForm({
@@ -23,11 +25,12 @@ function LocationForm({
   onCancel: () => void;
   isPending: boolean;
 }) {
+  const { t } = useModuleTranslation(accountingcreateCatalog);
   return (
     <CreateFormShell
       icon={MapPin}
-      title="New location"
-      description="Add a warehouse, shop, or storage location to your current company."
+      title={t("accountingcreate.newLocation")}
+      description={t("accountingcreate.addWarehouseShop")}
     >
       <Form {...form}>
         <form noValidate onSubmit={voidAsync(form.handleSubmit((data) => onSubmit(data)))} className="space-y-6">
@@ -37,9 +40,9 @@ function LocationForm({
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Name *</FormLabel>
+                  <FormLabel>{t("accountingcreate.name")}</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="e.g. Main Warehouse" data-testid="input-name" />
+                    <Input {...field} placeholder={t("accountingcreate.eGMainWarehouse")} data-testid="input-name" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -47,9 +50,7 @@ function LocationForm({
             />
           </div>
 
-          <p className="text-xs text-muted-foreground">
-            This location will automatically belong to your current company.
-          </p>
+          <p className="text-xs text-muted-foreground">{t("accountingcreate.location")}</p>
           <FormButtons onCancel={onCancel} isPending={isPending} submitLabel="Create location" />
         </form>
       </Form>

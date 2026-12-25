@@ -1,4 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { dashboardCatalog } from "@/i18n/catalog/dashboard";
 
 /**
  * "Not yet in the ledger" section of the net position reports (accounting
@@ -27,14 +29,13 @@ export function NotInLedgerCard({
   section: NotInLedgerSectionData | null | undefined;
   formatAmount: (value: number) => string;
 }) {
+  const { t } = useModuleTranslation(dashboardCatalog);
   if (!section || section.lines.length === 0) return null;
   return (
     <Card data-testid="card-not-in-ledger" className="border-dashed">
       <CardHeader className="pb-3">
-        <CardTitle className="text-base">Not yet in the ledger</CardTitle>
-        <p className="text-xs text-muted-foreground">
-          Operational amounts shown for information. They are not included in What We Have or What We Owe.
-        </p>
+        <CardTitle className="text-base">{t("dashboard.notYetLedger")}</CardTitle>
+        <p className="text-xs text-muted-foreground">{t("dashboard.operationalAmounts")}</p>
       </CardHeader>
       <CardContent className="space-y-1.5">
         {section.lines.map((line) => (
@@ -48,7 +49,7 @@ export function NotInLedgerCard({
           </div>
         ))}
         <div className="flex items-center justify-between gap-4 border-t pt-2 text-sm font-semibold">
-          <span>Total not yet in the ledger</span>
+          <span>{t("dashboard.totalNotYetLedger")}</span>
           <span className="font-mono">{formatAmount(section.total)}</span>
         </div>
       </CardContent>

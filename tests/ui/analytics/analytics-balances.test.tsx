@@ -128,6 +128,23 @@ describe("supplier balances", () => {
     expect(screen.queryByTestId("analytics-period-filter")).toBeNull();
   });
 
+  it("leaves settled suppliers out for a properties company", async () => {
+    const page = openAnalytics({
+      company: { companyType: "properties" },
+      api: (api) =>
+        api.get("/api/suppliers/stats", [
+          { id: 1, legalName: "Acme", balance: 100 },
+          { id: 2, legalName: "Zed", balance: "-40.5" },
+          { id: 3, legalName: "Nil", balance: 0 },
+        ]),
+    });
+    await section(page, "suppliers");
+    expect(await screen.findByTestId("analytics-supplier-1")).toBeInTheDocument();
+    expect(screen.getByTestId("analytics-supplier-2")).toBeInTheDocument();
+    expect(screen.queryByTestId("analytics-supplier-3")).toBeNull();
+    expect(rowText(/^Total/)).toBe("Total | $59.50 Cr");
+  });
+
   it("does not turn an unknown Factory balance into zero", async () => {
     const page = openAnalytics({
       appMode: "factory",

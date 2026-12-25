@@ -1,6 +1,46 @@
 // Extracted from ./loadingDispatchAllocationRoutes.ts to keep that module under the source-size cap.
 import { code, num, str, type Source } from "./loadingDispatchAllocationRoutesParsePlan";
 
+interface LoadedArticle {
+  articleCode: string;
+  productName: string;
+  loadedQty: number;
+  loadedWeightKg: number;
+  reservedOtherQty: number;
+  reservedHereQty: number;
+  scannedHereQty: number;
+  availableQty: number;
+  expectedQty: number;
+  priorityRank: number;
+}
+
+function countLoadedArticles(
+  s: Source,
+  articles: Map<string, LoadedArticle>,
+  ownedIds: Set<number>,
+  scannedBySelf: Set<number>
+) {
+  for (const b of s.loaded) {
+    const a = articles.get(b.articleCode) ?? {
+      articleCode: b.articleCode,
+      productName: b.productName,
+      loadedQty: 0,
+      loadedWeightKg: 0,
+      reservedOtherQty: 0,
+      reservedHereQty: 0,
+      scannedHereQty: 0,
+      availableQty: 0,
+      expectedQty: 0,
+      priorityRank: s.queueRanks.get(b.articleCode) ?? 999999,
+    };
+    a.loadedQty++;
+    a.loadedWeightKg += b.weightKg;
+    if (ownedIds.has(b.baleId)) a.reservedHereQty++;
+    if (scannedBySelf.has(b.baleId)) a.scannedHereQty++;
+    articles.set(b.articleCode, a);
+  }
+}
+
 export function buildOverview(s: Source, dispatchId: number, orderId: number) {
   const id = String(dispatchId);
   const baleMap = new Map(s.loaded.map((b) => [b.baleId, b]));
@@ -10,23 +50,9 @@ export function buildOverview(s: Source, dispatchId: number, orderId: number) {
   const scannedByOther = new Map(s.scans.filter((e) => str(e.dispatchId) !== id).map((e) => [num(e.baleId), e]));
   const otherExact = new Map(s.existingBales.filter((e) => str(e.dispatchId) !== id).map((e) => [num(e.baleId), e]));
   const scannedBySelf = new Set(s.scans.filter((e) => str(e.dispatchId) === id).map((e) => num(e.baleId)));
-  const articles = new Map<
-    string,
-    {
-      articleCode: string;
-      productName: string;
-      loadedQty: number;
-      loadedWeightKg: number;
-      reservedOtherQty: number;
-      reservedHereQty: number;
-      scannedHereQty: number;
-      availableQty: number;
-      expectedQty: number;
-      priorityRank: number;
-    }
-  >();
+  const articles = new Map<string, LoadedArticle>();
 
-  aggregateLoadedArticles();
+  countLoadedArticles(s, articles, ownedIds, scannedBySelf);
   for (const plan of targetRows) {
     const key = code(plan.articleCode);
     const a = articles.get(key);
@@ -137,27 +163,5 @@ export function buildOverview(s: Source, dispatchId: number, orderId: number) {
         const bale = baleMap.get(num(p.baleId));
         if (bale) accumulate(str(p.dispatchId), bale.articleCode).exact.add(bale.baleId);
       }
-  }
-
-  function aggregateLoadedArticles() {
-    for (const b of s.loaded) {
-      const a = articles.get(b.articleCode) ?? {
-        articleCode: b.articleCode,
-        productName: b.productName,
-        loadedQty: 0,
-        loadedWeightKg: 0,
-        reservedOtherQty: 0,
-        reservedHereQty: 0,
-        scannedHereQty: 0,
-        availableQty: 0,
-        expectedQty: 0,
-        priorityRank: s.queueRanks.get(b.articleCode) ?? 999999,
-      };
-      a.loadedQty++;
-      a.loadedWeightKg += b.weightKg;
-      if (ownedIds.has(b.baleId)) a.reservedHereQty++;
-      if (scannedBySelf.has(b.baleId)) a.scannedHereQty++;
-      articles.set(b.articleCode, a);
-    }
   }
 }

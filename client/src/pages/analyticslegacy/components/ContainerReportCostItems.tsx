@@ -7,6 +7,8 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import type { ReportContainer } from "../types";
 import type { AnalyticsLegacyState } from "../useAnalyticsLegacy";
 import type { CostCard, CostRow } from "./ContainerReportCostSummary";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { analyticsCatalog } from "@/i18n/catalog/analytics";
 
 interface CostItemProps {
   isAllCompanies: boolean;
@@ -22,6 +24,7 @@ export function ContainerCostTableRow({
   getDate,
   formatAmount,
 }: CostItemProps & { item: CostRow }) {
+  const { tNode } = useModuleTranslation(analyticsCatalog);
   return item.kind === "container" ? (
     <TableRow key={item.container.id}>
       <TableCell className="font-mono text-sm">{item.container.containerNumber}</TableCell>
@@ -42,8 +45,7 @@ export function ContainerCostTableRow({
   ) : (
     <TableRow key={"subtotal-" + item.group.supplierId} className="bg-muted/40 font-semibold">
       <TableCell colSpan={colSpan - 3} className="text-sm">
-        {item.group.supplierName} — {item.group.containers.length} container
-        {item.group.containers.length !== 1 ? "s" : ""}
+        {tNode("analytics.containers", { count: item.group.containers.length, supplierName: item.group.supplierName })}
       </TableCell>
       <TableCell className="text-end font-mono text-sm">{formatAmount(item.group.grandTotal)}</TableCell>
       <TableCell className="text-end font-mono text-sm">{formatAmount(item.group.offloadingCharges)}</TableCell>
@@ -58,6 +60,7 @@ export function ContainerCostCardItem({
   getDate,
   formatAmount,
 }: CostItemProps & { item: CostCard }) {
+  const { t } = useModuleTranslation(analyticsCatalog);
   return item.kind === "header" ? (
     <div
       key={"header-" + item.group.supplierId}
@@ -79,15 +82,15 @@ export function ContainerCostCardItem({
           </span>
         </div>
         <div className="flex items-center justify-between gap-2 text-sm">
-          <span className="text-muted-foreground">Purchase Grand Total</span>
+          <span className="text-muted-foreground">{t("analytics.purchaseGrandTotal")}</span>
           <span className="font-mono">{formatAmount(parseFloat(item.container.grandTotal || "0"))}</span>
         </div>
         <div className="flex items-center justify-between gap-2 text-sm">
-          <span className="text-muted-foreground">Offloading & Extras</span>
+          <span className="text-muted-foreground">{t("analytics.offloadingExtras")}</span>
           <span className="font-mono">{formatAmount(parseFloat(item.container.offloadingCharges || "0"))}</span>
         </div>
         <div className="flex items-center justify-between gap-2 border-t pt-2 text-sm">
-          <span className="font-semibold">Total Container Cost</span>
+          <span className="font-semibold">{t("analytics.totalContainerCostLabel")}</span>
           <span className="font-mono">
             <CostBreakdownButton container={item.container} formatAmount={formatAmount} />
           </span>
@@ -101,15 +104,15 @@ export function ContainerCostCardItem({
           {item.group.supplierName} ({item.group.containers.length})
         </span>
         <div className="flex justify-between text-xs gap-2">
-          <span>Grand Total</span>
+          <span>{t("analytics.grandTotal")}</span>
           <span className="font-mono">{formatAmount(item.group.grandTotal)}</span>
         </div>
         <div className="flex justify-between text-xs gap-2">
-          <span>Offloading & Extras</span>
+          <span>{t("analytics.offloadingExtras")}</span>
           <span className="font-mono">{formatAmount(item.group.offloadingCharges)}</span>
         </div>
         <div className="flex justify-between border-t pt-2 text-sm font-semibold gap-2">
-          <span>Total Container Cost</span>
+          <span>{t("analytics.totalContainerCostLabel")}</span>
           <span className="font-mono">{formatAmount(item.group.totalContainerCost)}</span>
         </div>
       </CardContent>

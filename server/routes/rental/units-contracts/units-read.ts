@@ -21,6 +21,27 @@ import { listRentalUnits } from "./listRentalUnits";
 import { loadRentalPaymentTotals } from "./loadRentalPaymentTotals";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
+async function ledgerRowsByContract(sharedContractIds: number[]) {
+  // Billing-day-aware expected for shared contracts
+  const sharedLedgerRows = await db
+    .select({
+      contractId: propertyMonthlyLedger.contractId,
+      year: propertyMonthlyLedger.year,
+      month: propertyMonthlyLedger.month,
+      expectedAmount: propertyMonthlyLedger.expectedAmount,
+    })
+    .from(propertyMonthlyLedger)
+    .where(inArray(propertyMonthlyLedger.contractId, sharedContractIds));
+
+  const sharedLedgerByContract = new Map<number, typeof sharedLedgerRows>();
+  for (const row of sharedLedgerRows) {
+    const arr = sharedLedgerByContract.get(row.contractId) ?? [];
+    arr.push(row);
+    sharedLedgerByContract.set(row.contractId, arr);
+  }
+  return sharedLedgerByContract;
+}
+
 export function registerRentalUnitsReadRoutes(app: Express, ctx: RentalRoutesContext) {
   const { module, urlPrefix, tag } = ctx;
 
@@ -104,23 +125,7 @@ export function registerRentalUnitsReadRoutes(app: Express, ctx: RentalRoutesCon
                 const sharedPaid = new Map<number, number>();
                 const sharedScheduled = new Map<number, number>();
 
-                // Billing-day-aware expected for shared contracts
-                const sharedLedgerRows = await db
-                  .select({
-                    contractId: propertyMonthlyLedger.contractId,
-                    year: propertyMonthlyLedger.year,
-                    month: propertyMonthlyLedger.month,
-                    expectedAmount: propertyMonthlyLedger.expectedAmount,
-                  })
-                  .from(propertyMonthlyLedger)
-                  .where(inArray(propertyMonthlyLedger.contractId, sharedContractIds));
-
-                const sharedLedgerByContract = new Map<number, typeof sharedLedgerRows>();
-                for (const row of sharedLedgerRows) {
-                  const arr = sharedLedgerByContract.get(row.contractId) ?? [];
-                  arr.push(row);
-                  sharedLedgerByContract.set(row.contractId, arr);
-                }
+                const sharedLedgerByContract = await ledgerRowsByContract(sharedContractIds);
                 for (const c of sharedContracts) {
                   const expected = expectedDueAsOf(c, sharedLedgerByContract.get(c.id) ?? [], asOf);
                   // Will set outstanding after loading paid

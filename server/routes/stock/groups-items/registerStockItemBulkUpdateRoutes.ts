@@ -20,6 +20,50 @@ import {
 import { getSessionUserId } from "../../../lib/requestContext";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
+function registerBulkUomUpdateRoute(app: Express) {
+  // Bulk update UOM from "bale" to "BL"
+  app.post(
+    "/api/stock-items/bulk-update-uom",
+    requireAuth,
+    requireNonPOS,
+    validateRequest(bulkUpdateUomInput),
+    async (req, res) => {
+      try {
+        if (!req.session.currentCompanyId) {
+          return sendNoCompanySelected(res);
+        }
+
+        // Find all stock items with UOM = "bale" for current company (case-insensitive)
+        const baleItems = await db.query.stockItems.findMany({
+          where: and(
+            eq(stockItems.companyId, req.session.currentCompanyId),
+            or(eq(stockItems.uom, "bale"), eq(stockItems.uom, "Bale"), eq(stockItems.uom, "BALE"))
+          ),
+        });
+
+        if (baleItems.length === 0) {
+          return res.json({ message: "No items with UOM 'bale' found to update", updated: 0 });
+        }
+
+        // Update all bale items to BL
+        let updated = 0;
+        const recorder = stockItemEditRecorder("POST /api/stock-items/bulk-update-uom");
+        await db.transaction(async (tx) => {
+          for (const item of baleItems) {
+            await updateStockItemFieldsTx(tx, recorder, item.id, { uom: "BL" });
+            updated++;
+          }
+          await finishStockItemEditCaptureTx(tx, req, recorder);
+        });
+
+        res.json({ message: `Successfully updated ${updated} stock item(s) from 'bale' to 'BL'`, updated });
+      } catch (error: unknown) {
+        sendHttpError(res, error);
+      }
+    }
+  );
+}
+
 export function registerStockItemBulkUpdateRoutes(app: Express) {
   // Bulk update selling prices by barcode (global or location-specific)
   app.post(
@@ -233,47 +277,7 @@ export function registerStockItemBulkUpdateRoutes(app: Express) {
     }
   );
 
-  // Bulk update UOM from "bale" to "BL"
-  app.post(
-    "/api/stock-items/bulk-update-uom",
-    requireAuth,
-    requireNonPOS,
-    validateRequest(bulkUpdateUomInput),
-    async (req, res) => {
-      try {
-        if (!req.session.currentCompanyId) {
-          return sendNoCompanySelected(res);
-        }
-
-        // Find all stock items with UOM = "bale" for current company (case-insensitive)
-        const baleItems = await db.query.stockItems.findMany({
-          where: and(
-            eq(stockItems.companyId, req.session.currentCompanyId),
-            or(eq(stockItems.uom, "bale"), eq(stockItems.uom, "Bale"), eq(stockItems.uom, "BALE"))
-          ),
-        });
-
-        if (baleItems.length === 0) {
-          return res.json({ message: "No items with UOM 'bale' found to update", updated: 0 });
-        }
-
-        // Update all bale items to BL
-        let updated = 0;
-        const recorder = stockItemEditRecorder("POST /api/stock-items/bulk-update-uom");
-        await db.transaction(async (tx) => {
-          for (const item of baleItems) {
-            await updateStockItemFieldsTx(tx, recorder, item.id, { uom: "BL" });
-            updated++;
-          }
-          await finishStockItemEditCaptureTx(tx, req, recorder);
-        });
-
-        res.json({ message: `Successfully updated ${updated} stock item(s) from 'bale' to 'BL'`, updated });
-      } catch (error: unknown) {
-        sendHttpError(res, error);
-      }
-    }
-  );
+  registerBulkUomUpdateRoute(app);
 }
 
 function getMessage(updated: number, notFound: number) {

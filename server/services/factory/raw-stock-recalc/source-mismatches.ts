@@ -1,6 +1,6 @@
 import { eq, and, isNull, sql } from "drizzle-orm";
 import Decimal from "decimal.js";
-import { db } from "../../../db";
+import { db, type DbTransaction } from "../../../db";
 import { toMoney } from "../../../lib/money";
 import {
   factoryContainers,
@@ -44,6 +44,51 @@ export interface ZeroCostSourceFixResult {
   skippedReason?: string;
   costPerKgApplied?: number;
   affectedBales: number;
+}
+
+async function containerCostWithoutStockTx(tx: DbTransaction, containerId: number, companyId: number) {
+  // No active raw-stock: derive from container record
+  const [container] = await tx
+    .select()
+    .from(factoryContainers)
+    .where(and(eq(factoryContainers.id, containerId), eq(factoryContainers.companyId, companyId)));
+  if (container) {
+    const [addl, comms, ocs] = await Promise.all([
+      tx
+        .select()
+        .from(factoryOffloadAdditionalCharges)
+        .where(
+          and(
+            eq(factoryOffloadAdditionalCharges.containerId, containerId),
+            eq(factoryOffloadAdditionalCharges.companyId, companyId)
+          )
+        ),
+      tx
+        .select()
+        .from(factoryContainerCommissions)
+        .where(
+          and(
+            eq(factoryContainerCommissions.containerId, containerId),
+            eq(factoryContainerCommissions.companyId, companyId)
+          )
+        ),
+      tx
+        .select()
+        .from(factoryContainerOtherCharges)
+        .where(
+          and(
+            eq(factoryContainerOtherCharges.containerId, containerId),
+            eq(factoryContainerOtherCharges.companyId, companyId)
+          )
+        ),
+    ]);
+    const comm = comms.sort((a, b) => b.id - a.id)[0] || null;
+    const computed = computeCorrectContainerCost(container, addl, comm, ocs);
+    if (!computed.fxUnresolved && computed.costPerKgUsd > 0) {
+      return computed.costPerKgUsd;
+    }
+  }
+  return null;
 }
 
 /**
@@ -112,47 +157,7 @@ export async function applyZeroCostMixBatchSourcesFix(
           if (rawStock) {
             correctedCostPerKgUsd = toMoney(rawStock.costPerKgUsd).toNumber();
           } else {
-            // No active raw-stock: derive from container record
-            const [container] = await tx
-              .select()
-              .from(factoryContainers)
-              .where(and(eq(factoryContainers.id, containerId), eq(factoryContainers.companyId, companyId)));
-            if (container) {
-              const [addl, comms, ocs] = await Promise.all([
-                tx
-                  .select()
-                  .from(factoryOffloadAdditionalCharges)
-                  .where(
-                    and(
-                      eq(factoryOffloadAdditionalCharges.containerId, containerId),
-                      eq(factoryOffloadAdditionalCharges.companyId, companyId)
-                    )
-                  ),
-                tx
-                  .select()
-                  .from(factoryContainerCommissions)
-                  .where(
-                    and(
-                      eq(factoryContainerCommissions.containerId, containerId),
-                      eq(factoryContainerCommissions.companyId, companyId)
-                    )
-                  ),
-                tx
-                  .select()
-                  .from(factoryContainerOtherCharges)
-                  .where(
-                    and(
-                      eq(factoryContainerOtherCharges.containerId, containerId),
-                      eq(factoryContainerOtherCharges.companyId, companyId)
-                    )
-                  ),
-              ]);
-              const comm = comms.sort((a, b) => b.id - a.id)[0] || null;
-              const computed = computeCorrectContainerCost(container, addl, comm, ocs);
-              if (!computed.fxUnresolved && computed.costPerKgUsd > 0) {
-                correctedCostPerKgUsd = computed.costPerKgUsd;
-              }
-            }
+            correctedCostPerKgUsd = await containerCostWithoutStockTx(tx, containerId, companyId);
           }
         };
         await applyRawStock(src.containerId);

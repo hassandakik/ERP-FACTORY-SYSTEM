@@ -198,6 +198,7 @@
   "factory.machineShiftEditor.timezone": "المنطقة الزمنية",
   "factory.machineShiftEditor.to": "إلى",
   "factory.machineShiftEditor.workingDay": "يوم عمل",
+  "factory.offloadDialog.materialRateMissing": "لم يُعثر على سعر صرف {currency}/USD في تاريخ التفريغ. أضف هذا السعر إلى أسعار صرف المصنع، ثم افتح هذا التفريغ من جديد.",
   "factory.ownerIntelligence.aDifferenceUpToThisSizeCounts": "يُعد الفرق حتى هذا الحد مطابقًا. ويظهر الفرق الفعلي دائمًا.",
   "factory.ownerIntelligence.aFeatureThatIsOffHasNo": "الميزة المتوقفة لا تظهر في القائمة وليس لها صفحة ولا حسابات. وتبقى إعداداتها وسيناريوهاتها المحفوظة.",
   "factory.ownerIntelligence.aFixedRatePerKg": "سعر ثابت لكل كغ",

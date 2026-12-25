@@ -12,6 +12,7 @@ import type { Container, Supplier } from "@shared/schema";
 import type { SpContainerWithLines } from "./types";
 import { buildSpContainerCancelBody } from "./spContainerCancelRequest";
 import { API } from "@/lib/api/endpoints";
+import { containersText as t } from "@/i18n/catalog/containers";
 
 /**
  * Common display shape the SP list and the ERP (PO Import) containers are
@@ -83,15 +84,15 @@ export function useContainerSpViewControls({
       void queryClient.invalidateQueries({ queryKey: ["/api/sp/report/payable"] });
       void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       toast({
-        title: "Container cancelled",
+        title: t("containers.containerCancelled"),
         description: data.cancellationVoucherId
-          ? `Goods OTW was reversed with voucher #${data.cancellationVoucherId}.`
-          : "The open container was cancelled without deleting its history.",
+          ? t("containers.goodsOtwReversed", { cancellationVoucherId: String(data.cancellationVoucherId) })
+          : t("containers.openContainer"),
       });
       setSelectedContainer(null);
     },
     onError: (error: ClientErrorLike) => {
-      toast({ title: "Cancellation failed", description: error.message, variant: "destructive" });
+      toast({ title: t("containers.cancellationFailed"), description: error.message, variant: "destructive" });
     },
   });
 

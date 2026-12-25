@@ -12,6 +12,8 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import type { Employee } from "@shared/schema";
 import type { WorkerGroup } from "@/pages/payroll/payrollTypes";
 import type { WorkerPaymentMap } from "./payrollContracts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 export type PayrollWorker = Employee & {
   advanceInfo?: { total: number; count: number };
@@ -45,14 +47,15 @@ type AssignGroupProps = { worker: PayrollWorker; workerGroups: WorkerGroup[]; ac
 
 /** Put an ungrouped worker into a group. */
 function AssignGroupSelect({ worker, workerGroups, actions }: AssignGroupProps) {
+  const { t } = useModuleTranslation(payrollCatalog);
   return (
     <Select onValueChange={(groupValue) => actions.assignWorkerToGroup(parseInt(groupValue), worker.id)}>
       <SelectTrigger
         className="hidden h-8 w-32 text-xs xl:flex"
-        aria-label="Assign group"
+        aria-label={t("payroll.assignGroup")}
         data-testid={`select-move-group-${worker.id}`}
       >
-        <SelectValue placeholder="Assign group" />
+        <SelectValue placeholder={t("payroll.assignGroup")} />
       </SelectTrigger>
       <SelectContent>
         {workerGroups.map((group) => (
@@ -76,6 +79,7 @@ export function WorkerRowActions({
   worker: PayrollWorker;
   actions: WorkerRowCallbacks;
 }) {
+  const { t } = useModuleTranslation(payrollCatalog);
   const canAssignGroup = !groupId && workerGroups.length > 0;
   return (
     <div className="flex items-center justify-end gap-1">
@@ -84,7 +88,7 @@ export function WorkerRowActions({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
-            aria-label="Actions"
+            aria-label={t("payroll.actions")}
             size="icon"
             variant="ghost"
             className="h-8 w-8"
@@ -98,14 +102,14 @@ export function WorkerRowActions({
             onClick={() => actions.openEditWorker(worker)}
             data-testid={`button-edit-worker-${worker.id}`}
           >
-            <Pencil className="me-2 h-4 w-4" /> Edit worker
+            <Pencil className="me-2 h-4 w-4" /> {t("payroll.editWorkerLabel")}
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => actions.openDeduction(worker)} data-testid={`button-deduction-${worker.id}`}>
-            <MinusCircle className="me-2 h-4 w-4" /> Add deduction
+            <MinusCircle className="me-2 h-4 w-4" /> {t("payroll.addDeductionLabel")}
           </DropdownMenuItem>
           {canAssignGroup && (
             <DropdownMenuItem className="xl:hidden" onSelect={(event) => event.preventDefault()}>
-              <span className="text-xs text-muted-foreground">Use Assign group beside this row on desktop</span>
+              <span className="text-xs text-muted-foreground">{t("payroll.useAssignGroupBeside")}</span>
             </DropdownMenuItem>
           )}
         </DropdownMenuContent>
@@ -114,7 +118,7 @@ export function WorkerRowActions({
       <ConfirmDialog
         trigger={
           <Button
-            aria-label="Delete"
+            aria-label={t("payroll.delete")}
             size="icon"
             variant="ghost"
             className="h-8 w-8 text-destructive hover:text-destructive"
@@ -123,8 +127,10 @@ export function WorkerRowActions({
             <Trash2 className="h-4 w-4" />
           </Button>
         }
-        title="Delete Worker"
-        description={`Are you sure you want to delete ${[worker.firstName, worker.lastName].filter(Boolean).join(" ")}? This action cannot be undone.`}
+        title={t("payroll.deleteWorker")}
+        description={t("payroll.sureWantDeleteAction", {
+          filter: String([worker.firstName, worker.lastName].filter(Boolean).join(" ")),
+        })}
         confirmText="Delete"
         tone="destructive"
         onConfirm={() => actions.deleteWorker(worker)}

@@ -1,3 +1,4 @@
+import { errorToast } from "@/lib/errorToast";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
@@ -9,6 +10,8 @@ import type { PayrollActionEnv, PayrollEmployee, PayrollMutation, PendingBonusMa
 import { getThisMonthRange } from "./payrollSchemas";
 import { decodeLocationOption } from "./payrollUtils";
 import type { PendingBonuses } from "./useEmployeeBonusDialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog, payrollText as t } from "@/i18n/catalog/payroll";
 
 type BonusPeriod = "thisMonth" | "custom";
 
@@ -59,6 +62,7 @@ function useBulkBonusAutoCalc(
   env: PayrollActionEnv,
   { bulkBonusAmounts, setBulkBonusAmounts, bulkBonusBreakdowns, setBulkBonusBreakdowns }: BulkBonusAmountsState
 ): BulkBonusAutoCalc {
+  const { t } = useModuleTranslation(payrollCatalog);
   const [bulkBonusAutoMonth, setBulkBonusAutoMonth] = useState<BonusPeriod>("thisMonth");
   const [bulkBonusAutoStart, setBulkBonusAutoStart] = useState(() => getThisMonthRange().start);
   const [bulkBonusAutoEnd, setBulkBonusAutoEnd] = useState(() => getThisMonthRange().end);
@@ -97,16 +101,14 @@ function useBulkBonusAutoCalc(
       setBulkBonusBreakdowns(breakdowns);
       const calculatedCount = results.filter((r) => parseFloat(r.amount) > 0).length;
       if (calculatedCount === 0) {
-        env.toast({
-          title: "Nothing calculated",
-          description:
-            "No sales found for the configured locations in this date range. Check the date range, the saved bonus rates, and the Sales % location selection.",
-          variant: "destructive",
-        });
+        env.toast(errorToast(t("payroll.nothingCalculated"), t("payroll.noSalesFound")));
       } else {
         env.toast({
-          title: "Done",
-          description: `Bonuses calculated for ${calculatedCount} employee${calculatedCount !== 1 ? "s" : ""}`,
+          title: t("payroll.done"),
+          description: t("payroll.bonusesCalculated", {
+            count: Number(calculatedCount),
+            calculatedCount: String(calculatedCount),
+          }),
         });
       }
     } catch (error: unknown) {
@@ -198,7 +200,7 @@ export function useBulkBonus(
     },
     onSuccess: () => {
       const count = Object.values(bulkBonusAmounts).filter((amt) => parseFloat(amt) > 0).length;
-      env.toast({ title: "Saved", description: `Bonus deposited for ${count} employees` });
+      env.toast({ title: t("payroll.saved"), description: t("payroll.bonusDeposited", { count: String(count) }) });
       void queryClient.invalidateQueries({ queryKey: [API.employees.list.path, env.companyId] });
       setBulkBonusDialogOpen(false);
       setBulkBonusAmounts({});

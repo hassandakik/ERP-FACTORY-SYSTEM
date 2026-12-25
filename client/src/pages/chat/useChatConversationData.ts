@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { subscribeRealtimeChatEvents } from "@/hooks/use-ws-invalidation";
 import type { DirectMessage } from "@shared/schema";
 import type { ChatUser, PendingFile } from "./ChatTypes";
+import { chatText as t } from "@/i18n/catalog/chat";
 
 function postTypingSignal(receiverId: string, typing: boolean) {
   fetch("/api/chat/typing", {
@@ -117,8 +118,8 @@ export function useChatConversationData() {
     onError: (error: ClientErrorLike) => {
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
       toast({
-        title: "Message failed to send",
-        description: error?.message || "Please try again.",
+        title: t("chat.messageFailedSend"),
+        description: error?.message || t("chat.pleaseTryAgain"),
         variant: "destructive",
       });
     },
@@ -147,10 +148,10 @@ export function useChatConversationData() {
       queryClient.setQueryData<DirectMessage[]>(["/api/chat/conversations", selectedUserId], []);
       void queryClient.invalidateQueries({ queryKey: ["/api/chat/users"] });
       setClearConfirmOpen(false);
-      toast({ title: "Conversation cleared" });
+      toast({ title: t("chat.conversationCleared") });
     },
     onError: () => {
-      toast({ title: "Failed to clear messages", variant: "destructive" });
+      toast({ title: t("chat.failedClearMessages"), variant: "destructive" });
     },
   });
 

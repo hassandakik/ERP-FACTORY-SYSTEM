@@ -1,11 +1,30 @@
 [
   {
-    "version": "3.45.16",
+    "version": "3.46.2",
     "date": "2026-12-25",
     "changes": [
       "Security: fixed the code-scanning findings in the application code. Two outside packages were updated, live streams escape what they send, heavy stock reports and factory-server writes have request limits, and report filters refuse malformed values.",
       "Security: every change is now scanned for code vulnerabilities before it can be merged.",
       "Maintenance: the nightly system check finishes again, and nightly training recordings are published from the repository's new address."
+    ]
+  },
+  {
+    "version": "3.46.1",
+    "date": "2026-12-25",
+    "changes": [
+      "Properties: suppliers with a zero balance no longer appear in Analytics → Suppliers or its export. The total is unchanged.",
+      "Properties: the Suppliers page now hides zero-balance suppliers by default. Use the Hide Zero / Show All button to see them."
+    ]
+  },
+  {
+    "version": "3.46.0",
+    "date": "2026-12-25",
+    "changes": [
+      "Many more screens now appear in Arabic and French, including accounts, daybook, containers, purchasing, stock, payroll and the dashboard.",
+      "We corrected many wrong or confusing Arabic and French words, especially in accounting, stock and payroll.",
+      "Remove and Delete now use different words in Arabic and French, so it is clear when something is deleted for good.",
+      "Some factory and settings screens are still partly in English and will follow.",
+      "Payroll, voucher, container, import, point-of-sale and reporting code on the server is organised into smaller, named parts. Figures, permissions and messages stay the same."
     ]
   },
   {

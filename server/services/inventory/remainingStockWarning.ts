@@ -24,7 +24,7 @@ export function remainingStockWarning(
 
 /** Puts the warning, if any, on the previewed row and in the preview's list. */
 export function noteRemainingStockWarning(
-  preview: { row: { warning?: string }; warnings: string[] },
+  preview: { row: { warning?: unknown }; warnings: string[] },
   ...sale: Parameters<typeof remainingStockWarning>
 ): void {
   const warning = remainingStockWarning(...sale);

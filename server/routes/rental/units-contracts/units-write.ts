@@ -20,6 +20,7 @@ import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { createUnitInput, deleteUnitInput, updateUnitInput } from "../rentalWriteRouteSchemas";
 import { getSessionUserId } from "../../../lib/requestContext";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { renameLocationGroupTx } from "../../../services/rental/renameLocationGroup";
 
 export function registerRentalUnitsWriteRoutes(app: Express, ctx: RentalRoutesContext) {
   const { module, urlPrefix } = ctx;
@@ -145,34 +146,11 @@ export function registerRentalUnitsWriteRoutes(app: Express, ctx: RentalRoutesCo
               eq(propertyUnits.module, module),
               eq(propertyUnits.unitType, anchor.unitType)
             );
-            const collision = await tx
-              .select({ id: propertyUnits.id })
-              .from(propertyUnits)
-              .where(and(scope, eq(propertyUnits.locationGroup, locationGroup)))
-              .limit(1);
-            if (collision.length) return { conflict: true as const };
-
-            const updated = await tx
-              .update(propertyUnits)
-              .set({ locationGroup })
-              .where(and(scope, eq(propertyUnits.locationGroup, previousGroup)))
-              .returning({ id: propertyUnits.id, unitNumber: propertyUnits.unitNumber });
-            for (const unit of updated) {
-              await logAudit(
-                {
-                  userId: getSessionUserId(req),
-                  username: req.session.username || "unknown",
-                  companyId,
-                  action: "update",
-                  tableName: "property_units",
-                  recordId: unit.id,
-                  recordIdentifier: unit.unitNumber,
-                  changes: { locationGroup: { old: previousGroup, new: locationGroup } },
-                },
-                tx
-              );
-            }
-            return { conflict: false as const, updatedCount: updated.length };
+            return await renameLocationGroupTx(
+              tx,
+              { scope, locationGroup, previousGroup, companyId },
+              { userId: getSessionUserId(req), username: req.session.username }
+            );
           });
           if (result.conflict) {
             return res.status(409).json({ message: "This location group already exists. Choose another name." });

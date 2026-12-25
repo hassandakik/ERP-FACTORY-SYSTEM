@@ -10,6 +10,49 @@ import { inventory, stockItems, stockGroups } from "@shared/schema";
 import { eq, and, inArray, isNull } from "drizzle-orm";
 import { handleLocationSummaryBandwidthProfile } from "./location-summary-bandwidth";
 
+interface LocationFigures {
+  quantity: number;
+  rate: number;
+  value: number;
+}
+
+/** The items with stock in any of the locations, and their total and average rate per location. */
+function rollUpByLocation(
+  stockItems: { id: number; code: string; name: string; uom: string }[],
+  locationIds: number[],
+  inventoryMap: Map<string, LocationFigures>
+) {
+  const locationData: Record<number, LocationFigures> = {};
+  for (const locId of locationIds) locationData[locId] = { quantity: 0, rate: 0, value: 0 };
+
+  const items: (Pick<(typeof stockItems)[number], "id" | "code" | "name" | "uom"> & {
+    locationData: Record<number, LocationFigures>;
+  })[] = [];
+  for (const item of stockItems) {
+    const itemLocationData: Record<number, LocationFigures> = {};
+    let hasInventory = false;
+    for (const locId of locationIds) {
+      const inv = inventoryMap.get(`${locId}-${item.id}`);
+      if (inv && inv.quantity !== 0) {
+        hasInventory = true;
+        itemLocationData[locId] = inv;
+        locationData[locId].quantity += inv.quantity;
+        locationData[locId].value += inv.value;
+      } else {
+        itemLocationData[locId] = { quantity: 0, rate: 0, value: 0 };
+      }
+    }
+    if (hasInventory) {
+      items.push({ id: item.id, code: item.code, name: item.name, uom: item.uom, locationData: itemLocationData });
+    }
+  }
+
+  for (const totals of Object.values(locationData)) {
+    if (totals.quantity > 0) totals.rate = totals.value / totals.quantity;
+  }
+  return { locationData, items };
+}
+
 export function registerLocationSummaryReadRoutes(app: Express) {
   // Stock Item Monthly Summary - Get aggregated monthly data for a stock item
   app.get("/api/location-summary", requireAuth, async (req, res) => {
@@ -103,152 +146,15 @@ export function registerLocationSummaryReadRoutes(app: Express) {
       };
       const ungroupedItems = collectUngroupedItems();
 
-      // Build stock groups with their items and location data
+      // Groups with stock somewhere, then the items that have no group
       for (const group of allStockGroups) {
-        const groupItems = itemsByGroup.get(group.id) || [];
-
-        // Skip groups with no items that have inventory
-        const groupHasInventory = groupItems.some((item) =>
-          locationIds.some((locId) => {
-            const key = `${locId}-${item.id}`;
-            const inv = inventoryMap.get(key);
-            return inv && inv.quantity !== 0;
-          })
-        );
-
-        if (!groupHasInventory) continue;
-
-        const groupLocationData: Record<number, { quantity: number; rate: number; value: number }> = {};
-
-        // Initialize location totals for the group
-        for (const locId of locationIds) {
-          groupLocationData[locId] = { quantity: 0, rate: 0, value: 0 };
-        }
-
-        const itemsData: Array<{
-          id: number;
-          code: string;
-          name: string;
-          uom: string;
-          locationData: Record<number, { quantity: number; rate: number; value: number }>;
-        }> = [];
-
-        const collectGroupItems = () => {
-          for (const item of groupItems) {
-            const itemLocationData: Record<number, { quantity: number; rate: number; value: number }> = {};
-            let itemHasInventory = false;
-
-            for (const locId of locationIds) {
-              const key = `${locId}-${item.id}`;
-              const inv = inventoryMap.get(key);
-
-              if (inv && inv.quantity !== 0) {
-                itemHasInventory = true;
-                itemLocationData[locId] = inv;
-
-                // Add to group totals
-                groupLocationData[locId].quantity += inv.quantity;
-                groupLocationData[locId].value += inv.value;
-              } else {
-                itemLocationData[locId] = { quantity: 0, rate: 0, value: 0 };
-              }
-            }
-
-            if (itemHasInventory) {
-              itemsData.push({
-                id: item.id,
-                code: item.code,
-                name: item.name,
-                uom: item.uom,
-                locationData: itemLocationData,
-              });
-            }
-          }
-
-          // Calculate average rate for group totals
-          for (const locId of locationIds) {
-            if (groupLocationData[locId].quantity > 0) {
-              groupLocationData[locId].rate = groupLocationData[locId].value / groupLocationData[locId].quantity;
-            }
-          }
-        };
-        collectGroupItems();
-
-        result.push({
-          id: group.id,
-          code: group.code,
-          name: group.name,
-          locationData: groupLocationData,
-          items: itemsData,
-        });
+        const rollup = rollUpByLocation(itemsByGroup.get(group.id) || [], locationIds, inventoryMap);
+        if (rollup.items.length === 0) continue;
+        result.push({ id: group.id, code: group.code, name: group.name, ...rollup });
       }
-
-      // Handle ungrouped items
-      if (ungroupedItems.length > 0) {
-        const buildUngroupedTotals = () => {
-          const ungroupedLocationData: Record<number, { quantity: number; rate: number; value: number }> = {};
-          for (const locId of locationIds) {
-            ungroupedLocationData[locId] = { quantity: 0, rate: 0, value: 0 };
-          }
-
-          const ungroupedItemsData: Array<{
-            id: number;
-            code: string;
-            name: string;
-            uom: string;
-            locationData: Record<number, { quantity: number; rate: number; value: number }>;
-          }> = [];
-
-          const populateUngroupedItems = () => {
-            for (const item of ungroupedItems) {
-              const itemLocationData: Record<number, { quantity: number; rate: number; value: number }> = {};
-              let itemHasInventory = false;
-
-              for (const locId of locationIds) {
-                const key = `${locId}-${item.id}`;
-                const inv = inventoryMap.get(key);
-
-                if (inv && inv.quantity !== 0) {
-                  itemHasInventory = true;
-                  itemLocationData[locId] = inv;
-                  ungroupedLocationData[locId].quantity += inv.quantity;
-                  ungroupedLocationData[locId].value += inv.value;
-                } else {
-                  itemLocationData[locId] = { quantity: 0, rate: 0, value: 0 };
-                }
-              }
-
-              if (itemHasInventory) {
-                ungroupedItemsData.push({
-                  id: item.id,
-                  code: item.code,
-                  name: item.name,
-                  uom: item.uom,
-                  locationData: itemLocationData,
-                });
-              }
-            }
-
-            if (ungroupedItemsData.length > 0) {
-              for (const locId of locationIds) {
-                if (ungroupedLocationData[locId].quantity > 0) {
-                  ungroupedLocationData[locId].rate =
-                    ungroupedLocationData[locId].value / ungroupedLocationData[locId].quantity;
-                }
-              }
-
-              result.push({
-                id: 0,
-                code: "UNGROUPED",
-                name: "Ungrouped Items",
-                locationData: ungroupedLocationData,
-                items: ungroupedItemsData,
-              });
-            }
-          };
-          populateUngroupedItems();
-        };
-        buildUngroupedTotals();
+      const ungrouped = rollUpByLocation(ungroupedItems, locationIds, inventoryMap);
+      if (ungrouped.items.length > 0) {
+        result.push({ id: 0, code: "UNGROUPED", name: "Ungrouped Items", ...ungrouped });
       }
 
       // Calculate grand totals per location

@@ -9,6 +9,8 @@ import { useSalesSectionPanelState } from "./useSalesSectionPanelState";
 import { SalesSectionPanelCardSection } from "./SalesSectionPanelCardSection";
 import { FactoryPosSalesCard } from "./FactoryPosSalesCard";
 import { SalesByLocationCard } from "./SalesSectionPanelCards";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { analyticsCatalog } from "@/i18n/catalog/analytics";
 
 export function SalesSectionPanel({ analytics }: { analytics: AnalyticsLegacyState }) {
   const state = useSalesSectionPanelState({ analytics });
@@ -41,6 +43,7 @@ export function SalesSectionPanel({ analytics }: { analytics: AnalyticsLegacySta
 
 /** ERP Sales Analytics: the transactions behind one location's total, with its own period. */
 function LocationSalesDialog({ analytics }: { analytics: AnalyticsLegacyState }) {
+  const { t } = useModuleTranslation(analyticsCatalog);
   const { detailsPeriod, salesData, selectedLocationForDetails, setDetailsPeriod, setSelectedLocationForDetails } =
     analytics;
   return (
@@ -51,20 +54,21 @@ function LocationSalesDialog({ analytics }: { analytics: AnalyticsLegacyState })
       <DialogContent className="w-[95vw] max-w-4xl max-h-[85vh] overflow-hidden flex flex-col">
         <DialogHeader>
           <DialogTitle>
-            Sales Details - {salesData.find((l) => l.locationId === selectedLocationForDetails)?.locationName}
+            {t("analytics.salesDetailsLabel")}{" "}
+            {salesData.find((l) => l.locationId === selectedLocationForDetails)?.locationName}
           </DialogTitle>
         </DialogHeader>
 
         <div className="flex flex-col gap-4 overflow-hidden flex-1 min-h-0">
           <Select value={detailsPeriod} onValueChange={setDetailsPeriod}>
-            <SelectTrigger className="w-full sm:w-[180px]" aria-label="Period">
+            <SelectTrigger className="w-full sm:w-[180px]" aria-label={t("analytics.period")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Time</SelectItem>
-              <SelectItem value="today">Today</SelectItem>
-              <SelectItem value="month">This Month</SelectItem>
-              <SelectItem value="year">This Year</SelectItem>
+              <SelectItem value="all">{t("analytics.allTimeLabel")}</SelectItem>
+              <SelectItem value="today">{t("analytics.today")}</SelectItem>
+              <SelectItem value="month">{t("analytics.month")}</SelectItem>
+              <SelectItem value="year">{t("analytics.year")}</SelectItem>
             </SelectContent>
           </Select>
           <LocationSales analytics={analytics} />
@@ -75,6 +79,7 @@ function LocationSalesDialog({ analytics }: { analytics: AnalyticsLegacyState })
 }
 
 function LocationSales({ analytics }: { analytics: AnalyticsLegacyState }) {
+  const { t } = useModuleTranslation(analyticsCatalog);
   const {
     detailsPeriod,
     formatDisplayDate,
@@ -93,7 +98,7 @@ function LocationSales({ analytics }: { analytics: AnalyticsLegacyState }) {
     );
   if (analytics.transactionsFailed)
     return <ErrorState onAction={() => void analytics.refetchTransactions()} actionLabel="Try again" />;
-  if (transactions.length === 0) return <EmptyState title="No transactions found" />;
+  if (transactions.length === 0) return <EmptyState title={t("analytics.noTransactionsFound")} />;
   return (
     <LocationSalesTransactions
       transactions={transactions}

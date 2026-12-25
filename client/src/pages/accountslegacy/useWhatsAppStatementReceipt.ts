@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { apiRequest } from "@/lib/queryClient";
 import { voidAsync } from "@/lib/voidAsync";
 import type { useAccountsLegacyDialogsModel } from "./useAccountsLegacyDialogsModel";
+import { accountsText } from "@/i18n/catalog/accounts";
 
 export interface StatementReceipt {
   target: string;
@@ -23,12 +24,12 @@ function reportReceiptResult(
   toast: Toast
 ): boolean {
   if (result.deliveryStatus === "delivered" || result.deliveryStatus === "read") {
-    toast({ title: "WhatsApp statement delivered" });
+    toast({ title: accountsText("accounts.whatsappStatement") });
     return true;
   }
   if (result.deliveryStatus === "failed" || result.deliveryStatus === "yellowCard") {
     toast({
-      title: "WhatsApp delivery failed or paused",
+      title: accountsText("accounts.whatsappDelivery"),
       description: "Check the configured GREEN API instance and recipient. Message ID: " + messageId,
       variant: "destructive",
     });
@@ -36,8 +37,8 @@ function reportReceiptResult(
   }
   if (result.deliveryStatus === "sent" && attempts === 1) {
     toast({
-      title: "Statement sent to WhatsApp",
-      description: "Delivery to the recipient is not confirmed yet.",
+      title: accountsText("accounts.statementSent"),
+      description: accountsText("accounts.deliveryRecipientNot"),
     });
   }
   return false;
@@ -74,7 +75,7 @@ export function useWhatsAppStatementReceipt(waTargetKey: string, toast: Toast) {
       if (cancelled) return;
       if (attempts >= 6) {
         toast({
-          title: "WhatsApp delivery not yet confirmed",
+          title: accountsText("accounts.whatsappDeliveryNot"),
           description: "Check GREEN API before resending. Message ID: " + statementReceipt.messageId,
         });
         setStatementReceipt(null);

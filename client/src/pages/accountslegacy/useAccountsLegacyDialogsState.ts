@@ -1,3 +1,4 @@
+import { errorToast } from "@/lib/errorToast";
 import { useAccountTabAccess } from "./useAccountTabAccess";
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./useAccountsLegacyDialogsModel.ts
@@ -19,6 +20,7 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { getDefaultPeriodValue, PeriodFilterValue } from "@/components/ui/period-filter";
 import { Account } from "../accounts/accountTypes";
 import { API } from "@/lib/api/endpoints";
+import { accountsText as t } from "@/i18n/catalog/accounts";
 
 const useView = scopedHistoryViewState("accounts-legacy");
 
@@ -121,7 +123,7 @@ export function useAccountsLegacyDialogsState() {
       return apiRequest("POST", "/api/vouchers/bulk-delete", { voucherIds: ids });
     },
     onSuccess: (_, ids) => {
-      toast({ title: `Deleted ${ids.length} voucher(s)` });
+      toast({ title: t("accounts.deletedVoucherS", { count: String(ids.length) }) });
       setSelectedVoucherIds(new Set());
       void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       void queryClient.invalidateQueries({ queryKey: ["/api/vouchers/search", selectedCompany?.id] });
@@ -129,7 +131,7 @@ export function useAccountsLegacyDialogsState() {
       void queryClient.invalidateQueries({ queryKey: [accountsListUrl, selectedCompany?.id] });
     },
     onError: (err: ClientErrorLike) => {
-      toast({ title: "Delete failed", description: err?.message ?? "Unknown error", variant: "destructive" });
+      toast(errorToast(t("accounts.deleteFailed"), err?.message ?? t("accounts.unknownError")));
     },
   });
 

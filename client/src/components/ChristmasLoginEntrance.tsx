@@ -11,6 +11,8 @@ import { useSeasonalMotionRestricted } from "@/hooks/useSeasonalMotionRestricted
 import { startChristmasJingle, CHRISTMAS_JINGLE_DURATION_MS } from "@/lib/christmasJingle";
 import "@/styles/palette/christmas.css";
 import "@/styles/christmas-login-entrance.css";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { panelsCatalog } from "@/i18n/catalog/panels";
 
 const ENTRANCE_DURATION_MS = CHRISTMAS_JINGLE_DURATION_MS;
 
@@ -36,6 +38,7 @@ const WELCOME_FLAKES: FallStyle[] = Array.from({ length: 56 }, (_, index) => {
 });
 
 export function ChristmasLoginEntrance({ enabled, queryStatus }: Props) {
+  const { t } = useModuleTranslation(panelsCatalog);
   const reduceMotion = useSeasonalMotionRestricted();
   const [visibleUntil, setVisibleUntil] = useState(0);
   const [needsTap, setNeedsTap] = useState(false);
@@ -127,16 +130,7 @@ export function ChristmasLoginEntrance({ enabled, queryStatus }: Props) {
           </span>
         ))}
       </div>
-      <div className="christmas-login-greeting" aria-hidden="true">
-        <span className="christmas-login-greeting-icon">
-          <Snowflake aria-hidden="true" />
-        </span>
-        <div className="christmas-login-greeting-copy">
-          <span className="christmas-login-greeting-title">Merry Christmas</span>
-          <span className="christmas-login-greeting-subtitle">Welcome back — wishing you a wonderful season</span>
-        </div>
-        <Sparkles className="christmas-login-greeting-sparkle" aria-hidden="true" />
-      </div>
+      <MerryChristmasSection />
       {(needsTap || playing) && (
         <button
           type="button"
@@ -152,13 +146,29 @@ export function ChristmasLoginEntrance({ enabled, queryStatus }: Props) {
             setVisibleUntil(Date.now() + ENTRANCE_DURATION_MS);
             launchJingle();
           }}
-          aria-label={playing ? "Stop the Christmas music" : "Play the Christmas Jingle Bells greeting"}
+          aria-label={playing ? t("panels.stopTheChristmas") : t("panels.playChristmasJingle")}
           data-testid="christmas-login-play-audio"
         >
           <Volume2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-          {playing ? "Stop Christmas music" : "Tap to hear Jingle Bells"}
+          {playing ? t("panels.stopChristmasMusic") : t("panels.tapHearJingleBells")}
         </button>
       )}
+    </div>
+  );
+}
+
+function MerryChristmasSection() {
+  const { t } = useModuleTranslation(panelsCatalog);
+  return (
+    <div className="christmas-login-greeting" aria-hidden="true">
+      <span className="christmas-login-greeting-icon">
+        <Snowflake aria-hidden="true" />
+      </span>
+      <div className="christmas-login-greeting-copy">
+        <span className="christmas-login-greeting-title">{t("panels.merryChristmas")}</span>
+        <span className="christmas-login-greeting-subtitle">{t("panels.welcomeBackWishing")}</span>
+      </div>
+      <Sparkles className="christmas-login-greeting-sparkle" aria-hidden="true" />
     </div>
   );
 }

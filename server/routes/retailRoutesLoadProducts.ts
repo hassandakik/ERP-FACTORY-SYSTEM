@@ -79,6 +79,37 @@ export async function assertUniqueBarcodes(
   }
 }
 
+interface ProductRow {
+  productId: number;
+  code: string;
+  name: string;
+  category: string | null;
+  description: string | null;
+  imageUrls: string[];
+  active: boolean;
+  brandId: number | null;
+  brandName: string | null;
+}
+
+function emptyProduct(row: ProductRow) {
+  return {
+    id: row.productId,
+    code: row.code,
+    name: row.name,
+    category: row.category,
+    description: row.description,
+    imageUrls: Array.isArray(row.imageUrls) ? row.imageUrls : [],
+    active: row.active,
+    brand: { id: row.brandId ?? null, name: row.brandName ?? RETAIL_NO_BRAND_NAME },
+    variants: [],
+    availableColors: [],
+    availableSizes: [],
+    totalQuantity: 0,
+    minSellingPrice: 0,
+    maxSellingPrice: 0,
+  };
+}
+
 export async function loadProducts(companyId: number, productId?: number) {
   const whereClause = productId
     ? and(eq(retailProducts.companyId, companyId), eq(retailProducts.id, productId))
@@ -161,22 +192,7 @@ export async function loadProducts(companyId: number, productId?: number) {
     const resolveProduct = () => {
       let product = products.get(row.productId);
       if (!product) {
-        product = {
-          id: row.productId,
-          code: row.code,
-          name: row.name,
-          category: row.category,
-          description: row.description,
-          imageUrls: Array.isArray(row.imageUrls) ? row.imageUrls : [],
-          active: row.active,
-          brand: { id: row.brandId ?? null, name: row.brandName ?? RETAIL_NO_BRAND_NAME },
-          variants: [],
-          availableColors: [],
-          availableSizes: [],
-          totalQuantity: 0,
-          minSellingPrice: 0,
-          maxSellingPrice: 0,
-        };
+        product = emptyProduct(row);
         products.set(row.productId, product);
         variantMaps.set(row.productId, new Map());
       }

@@ -91,6 +91,71 @@ async function loadToolData(intent: ChatIntent, companyId: number, userMessage: 
 }
 
 // Build a focused system prompt from tool data (much smaller than full ERP context)
+/** Leaves its text out when the user may not see costs. */
+type CostText = (text: string) => string;
+
+/** The matching stock items, the first item per location, and the low stock alerts. */
+function inventorySummaryText(
+  { items, lowStock, locationBreakdown }: ToolDataByIntent["inventory_query"],
+  costs: CostText
+) {
+  let text = "";
+  if (items.length === 0) {
+    text += "No matching stock items found.\n";
+  } else {
+    text +=
+      items
+        .map(
+          (i) =>
+            `- ${i.name} (${i.code}): qty=${i.totalQty}, sellingPrice=${i.sellingPrice}${costs(`, avgCost=${i.avgCost}, value=${i.totalValue}, pricing=${i.pricingStatus}`)}`
+        )
+        .join("\n") + "\n";
+  }
+  if (locationBreakdown.length > 0) {
+    text += `\n## LOCATION BREAKDOWN for ${items[0]?.name}:\n`;
+    text +=
+      locationBreakdown
+        .map((l) => `- ${l.location}: qty=${l.quantity}${costs(`, avgCost=${l.avgCost}, value=${l.totalValue}`)}`)
+        .join("\n") + "\n";
+  }
+  if (lowStock.length > 0) {
+    text += `\n## LOW STOCK ALERTS (${lowStock.length} items):\n`;
+    text +=
+      lowStock
+        .map((i) => `- ${i.name} (${i.code}): qty=${i.qty}, reorderLevel=${i.reorderLevel}, status=${i.status}`)
+        .join("\n") + "\n";
+  }
+  return text;
+}
+
+/** The month's top items, then the matched item with its recent sales. */
+function salesDetailText({ summary, matchedItems, salesHistory }: ToolDataByIntent["sales_query"], costs: CostText) {
+  let text = "";
+  if (summary.topItemsThisMonth.length > 0) {
+    text += `\nTop items this month:\n`;
+    text +=
+      summary.topItemsThisMonth
+        .map((i) => `- ${i.name}: revenue=${i.revenue}${costs(`, profit=${i.profit}`)}, qty=${i.qty}`)
+        .join("\n") + "\n";
+  }
+  if (matchedItems.length > 0) {
+    text += `\n## MATCHED ITEM: ${matchedItems[0].name} (${matchedItems[0].code})\n`;
+    text += `Current stock: qty=${matchedItems[0].totalQty}, sellingPrice=${matchedItems[0].sellingPrice}${costs(`, avgCost=${matchedItems[0].avgCost}`)}\n`;
+  }
+  if (salesHistory.length > 0) {
+    text += `\nRecent sales history for this item:\n`;
+    text +=
+      salesHistory
+        .slice(0, 10)
+        .map(
+          (s) =>
+            `- ${s.date} | ${s.voucherNumber} | qty=${s.qty} | price=${s.sellingPrice}${costs(` | cost=${s.costPrice} | profit=${s.profit}`)}`
+        )
+        .join("\n") + "\n";
+  }
+  return text;
+}
+
 function buildToolSystemPrompt(
   intent: ChatIntent,
   data: ToolData,
@@ -108,34 +173,7 @@ function buildToolSystemPrompt(
     case "inventory_query": {
       const { items, lowStock, locationBreakdown } = data as ToolDataByIntent["inventory_query"];
       prompt += `\n## INVENTORY DATA (real-time):\n`;
-      const appendInventorySummary = () => {
-        if (items.length === 0) {
-          prompt += "No matching stock items found.\n";
-        } else {
-          prompt +=
-            items
-              .map(
-                (i) =>
-                  `- ${i.name} (${i.code}): qty=${i.totalQty}, sellingPrice=${i.sellingPrice}${costs(`, avgCost=${i.avgCost}, value=${i.totalValue}, pricing=${i.pricingStatus}`)}`
-              )
-              .join("\n") + "\n";
-        }
-        if (locationBreakdown.length > 0) {
-          prompt += `\n## LOCATION BREAKDOWN for ${items[0]?.name}:\n`;
-          prompt +=
-            locationBreakdown
-              .map((l) => `- ${l.location}: qty=${l.quantity}${costs(`, avgCost=${l.avgCost}, value=${l.totalValue}`)}`)
-              .join("\n") + "\n";
-        }
-        if (lowStock.length > 0) {
-          prompt += `\n## LOW STOCK ALERTS (${lowStock.length} items):\n`;
-          prompt +=
-            lowStock
-              .map((i) => `- ${i.name} (${i.code}): qty=${i.qty}, reorderLevel=${i.reorderLevel}, status=${i.status}`)
-              .join("\n") + "\n";
-        }
-      };
-      appendInventorySummary();
+      prompt += inventorySummaryText({ items, lowStock, locationBreakdown }, costs);
       break;
     }
 
@@ -183,31 +221,7 @@ function buildToolSystemPrompt(
       prompt += `\n## SALES SUMMARY:\n`;
       prompt += `Today (${summary.today.date}): revenue=${summary.today.revenue}${costs(`, profit=${summary.today.profit}, margin=${summary.today.margin}`)}, transactions=${summary.today.transactions}\n`;
       prompt += `This Month (since ${summary.thisMonth.monthStart}): revenue=${summary.thisMonth.revenue}${costs(`, profit=${summary.thisMonth.profit}, margin=${summary.thisMonth.margin}`)}, transactions=${summary.thisMonth.transactions}\n`;
-      const appendTopItems = () => {
-        if (summary.topItemsThisMonth.length > 0) {
-          prompt += `\nTop items this month:\n`;
-          prompt +=
-            summary.topItemsThisMonth
-              .map((i) => `- ${i.name}: revenue=${i.revenue}${costs(`, profit=${i.profit}`)}, qty=${i.qty}`)
-              .join("\n") + "\n";
-        }
-        if (matchedItems.length > 0) {
-          prompt += `\n## MATCHED ITEM: ${matchedItems[0].name} (${matchedItems[0].code})\n`;
-          prompt += `Current stock: qty=${matchedItems[0].totalQty}, sellingPrice=${matchedItems[0].sellingPrice}${costs(`, avgCost=${matchedItems[0].avgCost}`)}\n`;
-        }
-        if (salesHistory.length > 0) {
-          prompt += `\nRecent sales history for this item:\n`;
-          prompt +=
-            salesHistory
-              .slice(0, 10)
-              .map(
-                (s) =>
-                  `- ${s.date} | ${s.voucherNumber} | qty=${s.qty} | price=${s.sellingPrice}${costs(` | cost=${s.costPrice} | profit=${s.profit}`)}`
-              )
-              .join("\n") + "\n";
-        }
-      };
-      appendTopItems();
+      prompt += salesDetailText({ summary, matchedItems, salesHistory }, costs);
       break;
     }
 

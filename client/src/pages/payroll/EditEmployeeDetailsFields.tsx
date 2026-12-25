@@ -19,6 +19,8 @@ import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { UserRound } from "lucide-react";
 import { SectionTitle } from "./EditEmployeeSectionTitle";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 export interface EditEmployeeDialogProps {
   open: boolean;
@@ -45,13 +47,10 @@ export function EditEmployeeDetailsFields({
 }: {
   editEmployeeForm: EditEmployeeDialogProps["editEmployeeForm"];
 }) {
+  const { t, tNode } = useModuleTranslation(payrollCatalog);
   return (
     <section className="rounded-xl border bg-card p-5 shadow-xs">
-      <SectionTitle
-        icon={UserRound}
-        title="Employee details"
-        description="Basic identity and payroll information used across the ERP."
-      />
+      <EmployeeDetailsSection />
 
       <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         <FormField
@@ -59,7 +58,7 @@ export function EditEmployeeDetailsFields({
           name="firstName"
           render={({ field }) => (
             <FormItem className="xl:col-span-2">
-              <FormLabel>First Name</FormLabel>
+              <FormLabel>{t("payroll.firstName")}</FormLabel>
               <FormControl>
                 <Input {...field} className="h-10" data-testid="input-edit-first-name" />
               </FormControl>
@@ -72,7 +71,7 @@ export function EditEmployeeDetailsFields({
           name="lastName"
           render={({ field }) => (
             <FormItem className="xl:col-span-2">
-              <FormLabel>Last Name</FormLabel>
+              <FormLabel>{t("payroll.lastName")}</FormLabel>
               <FormControl>
                 <Input {...field} className="h-10" data-testid="input-edit-last-name" />
               </FormControl>
@@ -85,7 +84,7 @@ export function EditEmployeeDetailsFields({
           name="code"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Employee Code</FormLabel>
+              <FormLabel>{t("payroll.employeeCode")}</FormLabel>
               <FormControl>
                 <Input {...field} value={field.value || ""} className="h-10" data-testid="input-edit-code" />
               </FormControl>
@@ -98,7 +97,9 @@ export function EditEmployeeDetailsFields({
           name="monthlySalary"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Monthly Salary ({editEmployeeForm.watch("salaryCurrency") ?? "USD"})</FormLabel>
+              <FormLabel>
+                {tNode("payroll.monthlySalaryLabel", { watch: editEmployeeForm.watch("salaryCurrency") ?? "USD" })}
+              </FormLabel>
               <SalaryCurrencySelector
                 currency={editEmployeeForm.watch("salaryCurrency") ?? "USD"}
                 rate={editEmployeeForm.watch("salaryExchangeRate")}
@@ -128,10 +129,10 @@ export function EditEmployeeDetailsFields({
           name="department"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Department</FormLabel>
+              <FormLabel>{t("payroll.department")}</FormLabel>
               <FormControl>
                 <Input
-                  placeholder="e.g. Warehouse"
+                  placeholder={t("payroll.eGWarehouse")}
                   {...field}
                   value={field.value || ""}
                   className="h-10"
@@ -147,7 +148,7 @@ export function EditEmployeeDetailsFields({
           name="joinDate"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Starting Date</FormLabel>
+              <FormLabel>{t("payroll.startingDate")}</FormLabel>
               <FormControl>
                 <Input
                   type="date"
@@ -163,5 +164,16 @@ export function EditEmployeeDetailsFields({
         />
       </div>
     </section>
+  );
+}
+
+function EmployeeDetailsSection() {
+  const { t } = useModuleTranslation(payrollCatalog);
+  return (
+    <SectionTitle
+      icon={UserRound}
+      title={t("payroll.employeeDetails")}
+      description={t("payroll.basicIdentityPayroll")}
+    />
   );
 }

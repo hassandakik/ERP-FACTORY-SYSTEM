@@ -103,8 +103,12 @@ const VOUCHER_RETIREMENT_CALL = /\bretireVouchers(?:Tx|ByNumberTx|WithClient|For
 // POS import writes into POS services (createFactoryPosSaleTx,
 // updateFactoryPosSale, voidFactoryPosSale, postPosImport); a route calling one
 // posts vouchers just the same.
+// So do the voucher entry edits (updateVoucherEntryNarration,
+// editVoucherEntryAmounts), the missing repayment vouchers
+// (postMissingSalaryRepaymentVouchers) and the clean-up of vouchers whose payroll
+// is gone (retireOrphanedPayrollVouchers).
 const VOUCHER_POSTING_CALL =
-  /\b(?:postErpVoucherTx|postErpEntriesTx|postManualVoucherTx|postEmployeeVoucherTx|postAccrualPassTx|postFactoryVoucherTx|postFactoryPartyLineVoucherTx|createStockTransferTx|payErpPayrollRun|generateBulkFactoryPayrolls|createFactoryPosSaleTx|updateFactoryPosSale|voidFactoryPosSale|postPosImport)\s*\(/;
+  /\b(?:postErpVoucherTx|postErpEntriesTx|postManualVoucherTx|postEmployeeVoucherTx|postAccrualPassTx|postFactoryVoucherTx|postFactoryPartyLineVoucherTx|createStockTransferTx|payErpPayrollRun|generateBulkFactoryPayrolls|createFactoryPosSaleTx|updateFactoryPosSale|voidFactoryPosSale|postPosImport|updateVoucherEntryNarration|editVoucherEntryAmounts|postMissingSalaryRepaymentVouchers|retireOrphanedPayrollVouchers)\s*\(/;
 
 // The stock-path work (audit 3.6) and the stock-items recomposition (4.2) moved
 // item merge, bulk merge and unmerge inventory writes into inventory services;

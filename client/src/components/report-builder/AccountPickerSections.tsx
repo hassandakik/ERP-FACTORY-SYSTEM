@@ -8,6 +8,8 @@ import {
 import type { AccountPickerRow } from "@shared/reportBuilder/accountGroups";
 import type { MappingAdapter, MappingCatalog } from "./mappingModel";
 import type { AccountSearchFilterState, SavedAccountGroups } from "./useAccountPicker";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
 
 export function AccountSearchFilters({
   catalog,
@@ -16,11 +18,12 @@ export function AccountSearchFilters({
   catalog: MappingCatalog;
   filters: AccountSearchFilterState;
 }) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const { company, setCompany, kind, setKind, query, setQuery, inactive, setInactive, clear } = filters;
   return (
     <div className="grid gap-2 sm:grid-cols-2">
       <label>
-        Company
+        {t("report-builder.company")}
         <select
           className="block w-full rounded border bg-background p-2"
           value={company}
@@ -29,16 +32,16 @@ export function AccountSearchFilters({
             clear();
           }}
         >
-          <option value="">Select company</option>
+          <option value="">{t("report-builder.selectCompany")}</option>
           {catalog.companies.map((c) => (
             <option key={c.companyId} value={c.companyId}>
-              {c.name} · {c.appMode ?? "Mode unspecified"}
+              {c.name} · {c.appMode ?? t("report-builder.modeUnspecified")}
             </option>
           ))}
         </select>
       </label>
       <label>
-        Account type
+        {t("report-builder.accountType")}
         <select
           className="block w-full rounded border bg-background p-2"
           value={kind}
@@ -56,7 +59,7 @@ export function AccountSearchFilters({
         </select>
       </label>
       <label>
-        Search name, code or ID
+        {t("report-builder.searchNameCodeId")}
         <Input
           maxLength={100}
           value={query}
@@ -75,7 +78,7 @@ export function AccountSearchFilters({
             clear();
           }}
         />{" "}
-        Include inactive
+        {t("report-builder.includeInactive")}
       </label>
     </div>
   );
@@ -87,6 +90,7 @@ interface ResultProps {
   onToggle: (row: AccountPickerRow) => void;
 }
 export function AccountResultList({ rows, members, onToggle }: ResultProps) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   return (
     <div className="max-h-60 overflow-auto space-y-1">
       {rows.map((r) => (
@@ -97,7 +101,7 @@ export function AccountResultList({ rows, members, onToggle }: ResultProps) {
             onChange={() => onToggle(r)}
           />
           {r.name} · {r.code ?? r.accountId}
-          {r.active ? "" : " (inactive)"}
+          {r.active ? "" : ` ${t("report-builder.inactive")}`}
         </label>
       ))}
     </div>
@@ -110,6 +114,7 @@ interface SelectedProps {
   onChange: (members: ReportAccountIdentity[]) => void;
 }
 export function SelectedAccountList({ catalog, members, onChange }: SelectedProps) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   return (
     <div className="max-h-40 overflow-auto space-y-1">
       {members.map((m) => (
@@ -124,7 +129,7 @@ export function SelectedAccountList({ catalog, members, onChange }: SelectedProp
             variant="ghost"
             onClick={() => onChange(members.filter((a) => accountIdentityKey(a) !== accountIdentityKey(m)))}
           >
-            Remove
+            {t("report-builder.remove")}
           </Button>
         </div>
       ))}
@@ -138,24 +143,25 @@ interface GroupProps {
   memberCount: number;
 }
 export function SavedGroupControls({ adapter, saved, memberCount }: GroupProps) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const { groups, groupNext, groupName, setGroupName, browseGroups, copyGroup, saveGroup } = saved;
   return (
     <>
       {adapter?.listGroups && adapter.readGroup && (
         <div className="space-y-2">
           <Button type="button" variant="outline" onClick={() => browseGroups(null)}>
-            Browse saved groups
+            {t("report-builder.browseSavedGroups")}
           </Button>
           {groupNext !== null && (
             <Button type="button" variant="outline" onClick={() => browseGroups(groupNext)}>
-              Next groups
+              {t("report-builder.nextGroups")}
             </Button>
           )}
           {groups.map((g) => (
             <div className="flex justify-between gap-2" key={g.id}>
               <span>{g.name}</span>
               <Button type="button" size="sm" variant="outline" onClick={() => copyGroup(g.id)}>
-                Replace selection with group
+                {t("report-builder.replaceSelection")}
               </Button>
             </div>
           ))}
@@ -164,13 +170,13 @@ export function SavedGroupControls({ adapter, saved, memberCount }: GroupProps) 
       {adapter?.createGroup && (
         <div className="flex gap-2">
           <Input
-            aria-label="New group name"
+            aria-label={t("report-builder.newGroupName")}
             maxLength={200}
             value={groupName}
             onChange={(e) => setGroupName(e.target.value)}
           />
           <Button type="button" disabled={!groupName.trim() || !memberCount} variant="outline" onClick={saveGroup}>
-            Save group
+            {t("report-builder.saveGroup")}
           </Button>
         </div>
       )}
@@ -179,9 +185,10 @@ export function SavedGroupControls({ adapter, saved, memberCount }: GroupProps) 
 }
 
 export function PickerStatus({ busy, notice, error }: { busy: boolean; notice: string; error: string }) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   return (
     <>
-      {busy && <p role="status">Loading…</p>}
+      {busy && <p role="status">{t("report-builder.loading")}</p>}
       {notice && <p role="status">{notice}</p>}
       {error && (
         <p role="alert" className="text-destructive">

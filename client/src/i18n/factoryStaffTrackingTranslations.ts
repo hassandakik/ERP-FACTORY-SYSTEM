@@ -184,7 +184,7 @@ const factoryStaffTrackingTranslations = {
     fr: "Aucun ouvrier absent dans les groupes sélectionnés.",
   },
   worker: { en: "Worker", ar: "عامل", fr: "Ouvrier" },
-  employee: { en: "Employee", ar: "موظف", fr: "Employé" },
+  employee: { en: "Employee", ar: "الموظف", fr: "Employé" },
   inactive: { en: "Inactive", ar: "غير نشط", fr: "Inactif" },
   categoryStation: { en: "Category / station", ar: "الفئة / المحطة", fr: "Catégorie / poste" },
   productionSaved: {
@@ -421,8 +421,16 @@ const factoryStaffTrackingTranslations = {
   exportWeeklyExcel: { en: "Export Weekly Excel", ar: "تصدير إكسل أسبوعي", fr: "Exporter l’Excel hebdomadaire" },
   exportingWeeklyExcel: { en: "Exporting Excel...", ar: "جارٍ تصدير إكسل...", fr: "Export Excel en cours..." },
   weeklyExcelExported: { en: "Weekly Excel exported", ar: "تم تصدير إكسل الأسبوع", fr: "Excel hebdomadaire exporté" },
-  weeklyExcelExportFailed: { en: "Weekly Excel export failed", ar: "فشل تصدير إكسل الأسبوع", fr: "Échec de l’export Excel hebdomadaire" },
-  weeklyExcelRange: { en: "Daily targets and worker links:", ar: "الأهداف اليومية وروابط العمال:", fr: "Objectifs quotidiens et liens des ouvriers :" },
+  weeklyExcelExportFailed: {
+    en: "Weekly Excel export failed",
+    ar: "فشل تصدير إكسل الأسبوع",
+    fr: "Échec de l’export Excel hebdomadaire",
+  },
+  weeklyExcelRange: {
+    en: "Daily targets and worker links:",
+    ar: "الأهداف اليومية وروابط العمال:",
+    fr: "Objectifs quotidiens et liens des ouvriers :",
+  },
   weeklyExcelTooltip: {
     en: "Choose specific days or weeks on a calendar for the Excel report.",
     ar: "اختر أيامًا أو أسابيع محددة من التقويم لتقرير إكسل.",

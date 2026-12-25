@@ -14,6 +14,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useCompany } from "@/contexts/CompanyContext";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 interface UnresolvedOpening {
   entity_type: "ledger" | "bank" | "customer" | "supplier" | "employee" | "fixedAsset";
@@ -30,6 +32,7 @@ interface Draft {
 }
 
 export function HistoricalOpeningResolver() {
+  const { t, tNode } = useModuleTranslation(accountsCatalog);
   const { toast } = useToast();
   const { displayCurrency } = useCurrencyContext();
   const { selectedCompany } = useCompany();
@@ -60,8 +63,8 @@ export function HistoricalOpeningResolver() {
     },
     onSuccess: (_data, variables) => {
       toast({
-        title: "Historical value resolved",
-        description: `${variables.row.name} now preserves its native amount and historical base value.`,
+        title: t("accounts.historicalValue"),
+        description: t("accounts.nowPreservesNative", { name: String(variables.row.name) }),
       });
       const key = `${variables.row.entity_type}:${variables.row.id}`;
       setDrafts((current) => {
@@ -77,8 +80,8 @@ export function HistoricalOpeningResolver() {
     },
     onError: (error: ClientErrorLike) => {
       toast({
-        title: "Could not resolve historical value",
-        description: error?.message || "Check the currency and historical rate.",
+        title: t("accounts.couldNotResolve"),
+        description: error?.message || t("accounts.checkCurrency"),
         variant: "destructive",
       });
     },
@@ -88,7 +91,7 @@ export function HistoricalOpeningResolver() {
     return (
       <Card>
         <CardContent className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" /> Checking historical opening values…
+          <Loader2 className="h-4 w-4 animate-spin" /> {t("accounts.checkingHistorical")}
         </CardContent>
       </Card>
     );
@@ -98,9 +101,9 @@ export function HistoricalOpeningResolver() {
     return (
       <Alert variant="destructive">
         <AlertTriangle className="h-4 w-4" />
-        <AlertTitle>Historical values unavailable</AlertTitle>
+        <AlertTitle>{t("accounts.historicalValues")}</AlertTitle>
         <AlertDescription>
-          {query.error instanceof Error ? query.error.message : "Unable to load unresolved values."}
+          {query.error instanceof Error ? query.error.message : t("accounts.unableLoadUnresolved")}
         </AlertDescription>
       </Alert>
     );
@@ -110,10 +113,8 @@ export function HistoricalOpeningResolver() {
     return (
       <Alert>
         <CheckCircle2 className="h-4 w-4" />
-        <AlertTitle>Opening and acquisition values resolved</AlertTitle>
-        <AlertDescription>
-          No unresolved ledger, bank, customer, supplier, employee, or fixed-asset values remain.
-        </AlertDescription>
+        <AlertTitle>{t("accounts.openingAcquisition")}</AlertTitle>
+        <AlertDescription>{t("accounts.noUnresolvedLedger")}</AlertDescription>
       </Alert>
     );
   }
@@ -121,29 +122,25 @@ export function HistoricalOpeningResolver() {
   return (
     <Card data-testid="historical-opening-resolver">
       <CardHeader>
-        <CardTitle className="text-base">Resolve Historical Opening & Asset Values</CardTitle>
+        <CardTitle className="text-base">{t("accounts.resolveHistorical")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         <Alert>
           <AlertTriangle className="h-4 w-4" />
-          <AlertTitle>Manual review required</AlertTitle>
-          <AlertDescription>
-            Choose the currency originally entered and its historical foreign-units-per-USD rate (for Zambia, ZMW per
-            USD). This preserves the native amount and a separate historical USD value. Do not enter today's rate unless
-            it truly applied to the original opening.
-          </AlertDescription>
+          <AlertTitle>{t("accounts.manualReviewRequired")}</AlertTitle>
+          <AlertDescription>{t("accounts.chooseCurrency")}</AlertDescription>
         </Alert>
 
         <div className="overflow-x-auto rounded-md border">
           <Table mobileLayout="cards">
             <TableHeader>
               <TableRow>
-                <TableHead>Type</TableHead>
-                <TableHead>Name</TableHead>
-                <TableHead>Original raw amount</TableHead>
-                <TableHead>Currency</TableHead>
-                <TableHead>Historical rate</TableHead>
-                <TableHead className="text-end">Action</TableHead>
+                <TableHead>{t("accounts.type")}</TableHead>
+                <TableHead>{t("accounts.name")}</TableHead>
+                <TableHead>{t("accounts.originalRawAmount")}</TableHead>
+                <TableHead>{t("accounts.currency")}</TableHead>
+                <TableHead>{t("accounts.historicalRate")}</TableHead>
+                <TableHead className="text-end">{t("accounts.action")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -162,7 +159,7 @@ export function HistoricalOpeningResolver() {
                 return (
                   <TableRow key={key}>
                     <TableCell className="capitalize">
-                      {row.entity_type === "fixedAsset" ? "Fixed asset" : row.entity_type}
+                      {row.entity_type === "fixedAsset" ? t("accounts.fixedAsset") : row.entity_type}
                     </TableCell>
                     <TableCell>
                       <div className="font-medium">{row.name}</div>
@@ -186,14 +183,16 @@ export function HistoricalOpeningResolver() {
                         <SelectContent>
                           <SelectItem value="USD">USD</SelectItem>
                           {displayCurrency === "CFA" && <SelectItem value="CFA">CFA</SelectItem>}
-                          {displayCurrency === "ZMW" && <SelectItem value="ZMW">ZMW — Kwacha</SelectItem>}
+                          {displayCurrency === "ZMW" && <SelectItem value="ZMW">{t("accounts.zmwKwacha")}</SelectItem>}
                         </SelectContent>
                       </Select>
                     </TableCell>
                     <TableCell className="min-w-[170px]">
                       {draft.currency !== "USD" ? (
                         <div className="space-y-1">
-                          <Label className="sr-only">Historical {draft.currency} per USD rate</Label>
+                          <Label className="sr-only">
+                            {tNode("accounts.historicalPerUsdRate", { currency: draft.currency })}
+                          </Label>
                           <NumericInput
                             min="0.0000000001"
                             step="0.0000000001"
@@ -218,7 +217,7 @@ export function HistoricalOpeningResolver() {
                         onClick={() => mutation.mutate({ row, draft })}
                       >
                         {isSaving && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
-                        Resolve
+                        {t("accounts.resolve")}
                       </Button>
                     </TableCell>
                   </TableRow>

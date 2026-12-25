@@ -4,6 +4,8 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import type { TemplateDefinition, TemplateWorksheet } from "@shared/reportBuilder/templateDefinition";
 import { WORKSHEET_LAYOUT_LIMITS as L } from "@shared/reportBuilder/worksheetLayout";
 import type { EditorHistoryState, EditorSelection } from "./useEditorSession";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
 
 function saveStatus(readOnly: boolean | undefined, dirty: boolean): string {
   if (readOnly) return "Read only";
@@ -16,21 +18,22 @@ interface ToolbarProps {
   save: () => Promise<void>;
 }
 export function EditorToolbar({ doc, readOnly, canSave, save }: ToolbarProps) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const { disabled, dirty, history } = doc;
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <h2 className="me-auto text-lg font-semibold">Report layout editor</h2>
+      <h2 className="me-auto text-lg font-semibold">{t("report-builder.reportLayoutEditor")}</h2>
       <span role="status" className="text-sm text-muted-foreground">
         {saveStatus(readOnly, dirty)}
       </span>
       <Button type="button" variant="outline" disabled={disabled || !history.past.length} onClick={doc.undo}>
-        Undo
+        {t("report-builder.undo")}
       </Button>
       <Button type="button" variant="outline" disabled={disabled || !history.future.length} onClick={doc.redo}>
-        Redo
+        {t("report-builder.redo")}
       </Button>
       <Button type="button" disabled={disabled || !canSave || !dirty} onClick={() => void save()}>
-        {doc.saving ? "Saving…" : "Save draft"}
+        {doc.saving ? t("report-builder.saving") : t("report-builder.saveDraft")}
       </Button>
     </div>
   );
@@ -42,14 +45,19 @@ interface MessageProps {
   canSave: boolean;
 }
 export function EditorMessages({ doc, readOnly, canSave }: MessageProps) {
+  const { t, tNode } = useModuleTranslation(reportBuilderCatalog);
   const { definition, error, notice } = doc;
   return (
     <>
-      {!canSave && !readOnly && <p className="text-sm text-muted-foreground">Draft persistence is not connected.</p>}
+      {!canSave && !readOnly && (
+        <p className="text-sm text-muted-foreground">{t("report-builder.draftPersistenceNot")}</p>
+      )}
       {definition.origin === "imported" && (
         <p className="rounded border p-2 text-sm">
-          Imported layout · {definition.importReview === "reviewed" ? "reviewed" : "review pending"}. The original
-          sanitized style artifact remains attached; actual formatting requires generation preview.
+          {tNode("report-builder.importedLayout", {
+            value:
+              definition.importReview === "reviewed" ? t("report-builder.reviewed") : t("report-builder.reviewPending"),
+          })}
         </p>
       )}
       {error && (
@@ -74,8 +82,9 @@ interface TabProps {
   onAdd: () => void;
 }
 export function WorksheetTabs({ worksheets, activeKey, disabled, onSelect, onAdd }: TabProps) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   return (
-    <div className="flex flex-wrap gap-2" aria-label="Worksheets">
+    <div className="flex flex-wrap gap-2" aria-label={t("report-builder.worksheets")}>
       {worksheets.map((s) => (
         <Button
           type="button"
@@ -88,7 +97,7 @@ export function WorksheetTabs({ worksheets, activeKey, disabled, onSelect, onAdd
         </Button>
       ))}
       <Button type="button" variant="outline" disabled={disabled} onClick={onAdd}>
-        Add worksheet
+        {t("report-builder.addWorksheet")}
       </Button>
     </div>
   );
@@ -123,33 +132,34 @@ interface CellToolbarProps {
   addSection: (kind: NewSectionKind) => void;
 }
 export function CellToolbar({ definition, selection, disabled, addSection }: CellToolbarProps) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const { row, setRow, column, setColumn, bindingKey, setBindingKey } = selection;
   const hasBinding = definition.bindings.some((b) => b.key === bindingKey);
   return (
     <div className="flex flex-wrap items-end gap-2">
       <label className="w-28 text-sm">
-        Go to row
+        {t("report-builder.goRow")}
         <CoordinateInput max={L.rows} value={row} onChange={setRow} />
       </label>
       <label className="w-28 text-sm">
-        Go to column
+        {t("report-builder.goColumn")}
         <CoordinateInput max={L.columns} value={column} onChange={setColumn} />
       </label>
       <Button type="button" variant="outline" disabled={disabled} onClick={() => addSection("label")}>
-        Add label
+        {t("report-builder.addLabel")}
       </Button>
       <Button type="button" variant="outline" disabled={disabled} onClick={() => addSection("pending")}>
-        Add placeholder
+        {t("report-builder.addPlaceholder")}
       </Button>
       <label className="text-sm">
-        Table source
+        {t("report-builder.tableSource")}
         <select
           className="block rounded border bg-background p-2"
           disabled={disabled}
           value={hasBinding ? bindingKey : ""}
           onChange={(e) => setBindingKey(e.target.value)}
         >
-          <option value="">Select binding</option>
+          <option value="">{t("report-builder.selectBinding")}</option>
           {definition.bindings.map((b) => (
             <option key={b.key} value={b.key}>
               {b.key} · {b.source}
@@ -158,7 +168,7 @@ export function CellToolbar({ definition, selection, disabled, addSection }: Cel
         </select>
       </label>
       <Button type="button" variant="outline" disabled={disabled || !hasBinding} onClick={() => addSection("table")}>
-        Add table
+        {t("report-builder.addTable")}
       </Button>
     </div>
   );

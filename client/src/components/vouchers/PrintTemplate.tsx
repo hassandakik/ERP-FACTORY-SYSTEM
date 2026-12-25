@@ -1,4 +1,6 @@
 import { format } from "date-fns";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 // Local shape matching how this component actually uses entries (accountId is
 // only used by callers for filtering before passing entries in, not read here).
@@ -29,6 +31,7 @@ export const PrintTemplate = ({
   formatAmount: (amount: number | string) => string;
   companyName?: string;
 }) => {
+  const { t, tNode } = useModuleTranslation(vouchersCatalog);
   const voucherRef = `${voucherType === "Payment" ? "PV" : "RV"}-${format(date, "yyyyMMdd")}-${Date.now().toString().slice(-4)}`;
   return (
     <div
@@ -50,7 +53,7 @@ export const PrintTemplate = ({
             </div>
           )}
           <div style={{ fontSize: "13px", letterSpacing: "3px", textTransform: "uppercase", opacity: 0.8 }}>
-            {voucherType} Voucher
+            {tNode("vouchers.voucher", { voucherType })}
           </div>
         </div>
 
@@ -66,31 +69,26 @@ export const PrintTemplate = ({
           }}
         >
           <div>
-            <span style={{ color: "#555" }}>{voucherType === "Payment" ? "Paid From:" : "Received In:"}</span>
+            <span style={{ color: "#555" }}>
+              {voucherType === "Payment" ? t("vouchers.paid") : t("vouchers.received")}
+            </span>
             <span style={{ fontWeight: "600", marginLeft: "8px" }}>{paymentAccountName || "—"}</span>
           </div>
           <div style={{ textAlign: "right" }}>
             <div>
-              <span style={{ color: "#555" }}>Date:</span> <strong>{format(date, "dd MMM yyyy")}</strong>
+              <span style={{ color: "#555" }}>{t("vouchers.dateLabel")}</span>{" "}
+              <strong>{format(date, "dd MMM yyyy")}</strong>
             </div>
-            <div style={{ fontSize: "11px", color: "#777", marginTop: "2px" }}>Ref: {voucherRef}</div>
+            <div style={{ fontSize: "11px", color: "#777", marginTop: "2px" }}>
+              {tNode("vouchers.ref", { voucherRef })}
+            </div>
           </div>
         </div>
 
         {/* Entries table */}
         <div style={{ padding: "20px 28px" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px" }}>
-            <thead className="sticky top-0 z-30 bg-muted">
-              <tr style={{ background: "#f0f0f0" }}>
-                <th style={{ border: "1px solid #ccc", padding: "8px 10px", textAlign: "left", width: "40px" }}>#</th>
-                <th style={{ border: "1px solid #ccc", padding: "8px 10px", textAlign: "left" }}>
-                  Account / Description
-                </th>
-                <th style={{ border: "1px solid #ccc", padding: "8px 10px", textAlign: "right", width: "130px" }}>
-                  Amount
-                </th>
-              </tr>
-            </thead>
+            <AccountDescriptionSection />
             <tbody>
               {entries.map((entry, index) => (
                 <tr key={index} style={{ background: index % 2 === 1 ? "#fafafa" : "#fff" }}>
@@ -137,7 +135,7 @@ export const PrintTemplate = ({
         {notes && (
           <div style={{ padding: "0 28px 20px", fontSize: "12px" }}>
             <div style={{ background: "#f9f9f9", border: "1px solid #ddd", borderRadius: "4px", padding: "10px 14px" }}>
-              <strong>Notes:</strong>
+              <strong>{t("vouchers.notesLabel")}</strong>
               <span style={{ marginLeft: "8px", whiteSpace: "pre-wrap" }}>{notes}</span>
             </div>
           </div>
@@ -162,7 +160,7 @@ export const PrintTemplate = ({
               <div style={{ height: "56px", borderBottom: "1px solid #000", marginBottom: "6px" }} />
               <div style={{ fontSize: "12px", fontWeight: "600" }}>{label}</div>
               <div style={{ fontSize: "10px", color: "#777", marginTop: "2px" }}>{sub}</div>
-              <div style={{ fontSize: "10px", color: "#777", marginTop: "6px" }}>Date: _______________</div>
+              <div style={{ fontSize: "10px", color: "#777", marginTop: "6px" }}>{t("vouchers.dateText")}</div>
             </div>
           ))}
         </div>
@@ -178,13 +176,34 @@ export const PrintTemplate = ({
             letterSpacing: "0.5px",
           }}
         >
-          {companyName ? `${companyName} — ` : ""}
-          {voucherType} Voucher · {format(date, "dd MMM yyyy")} · {voucherRef}
+          {tNode("vouchers.voucherLabel", {
+            value: companyName ? `${companyName} — ` : "",
+            voucherType,
+            date: format(date, "dd MMM yyyy"),
+            voucherRef,
+          })}
         </div>
       </div>
     </div>
   );
 };
+
+function AccountDescriptionSection() {
+  const { t } = useModuleTranslation(vouchersCatalog);
+  return (
+    <thead className="sticky top-0 z-30 bg-muted">
+      <tr style={{ background: "#f0f0f0" }}>
+        <th style={{ border: "1px solid #ccc", padding: "8px 10px", textAlign: "left", width: "40px" }}>#</th>
+        <th style={{ border: "1px solid #ccc", padding: "8px 10px", textAlign: "left" }}>
+          {t("vouchers.accountDescription")}
+        </th>
+        <th style={{ border: "1px solid #ccc", padding: "8px 10px", textAlign: "right", width: "130px" }}>
+          {t("vouchers.amount")}
+        </th>
+      </tr>
+    </thead>
+  );
+}
 
 export function parseDateLocal(dateStr: string | null | undefined): Date {
   if (typeof dateStr !== "string" || dateStr.trim().length === 0) {

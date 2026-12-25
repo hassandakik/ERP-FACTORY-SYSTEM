@@ -23,6 +23,7 @@ import {
   salaryAdvanceSchema,
 } from "./payrollSchemas";
 import { emptyWorkerDeduction, workerDeductionSchema, type WorkerDeductionFormData } from "./AddWorkerDeductionDialog";
+import { payrollText as t } from "@/i18n/catalog/payroll";
 
 interface AdvanceRepayment {
   id: number;
@@ -163,14 +164,14 @@ export function useAdvancesTabData() {
       });
     },
     onSuccess: () => {
-      toast({ title: "Created", description: "Salary advance created successfully" });
+      toast({ title: t("payroll.created"), description: t("payroll.salaryAdvanceCreated") });
       void queryClient.invalidateQueries({ queryKey: ["/api/salary-advances", selectedCompany?.id] });
       void queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
       setAdvanceDialogOpen(false);
       advanceForm.reset();
     },
     onError: (error: Error) => {
-      toast({ title: "Save failed", description: error.message, variant: "destructive" });
+      toast({ title: t("payroll.saveFailed"), description: error.message, variant: "destructive" });
     },
   });
   const advancePermissions = { recordChanges, canCreateAdvance, canReassignAdvance };

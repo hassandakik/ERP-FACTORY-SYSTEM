@@ -10,6 +10,7 @@ import { useContainerSpViewControls, type ContainerSpViewProps } from "./useCont
 import { useCompany } from "@/contexts/CompanyContext";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { spContainerColumns } from "./containerSpColumnHeaders";
+import { containersText as t } from "@/i18n/catalog/containers";
 export type { ContainerSpViewProps } from "./useContainerSpViewControls";
 
 export function useContainerSpViewState({
@@ -157,7 +158,7 @@ export function useContainerSpViewState({
       await exportOperationalWorkbook(buildExportOperationalWorkbookInput());
     } catch (error) {
       toast({
-        title: "Export failed",
+        title: t("containers.exportFailed"),
         description: error instanceof Error ? error.message : String(error),
         variant: "destructive",
       });

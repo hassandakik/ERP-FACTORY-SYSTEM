@@ -1,0 +1,10 @@
+{
+  "supplier-proformas.checkExcelColumns": "Vérifiez que votre Excel contient les colonnes : Barcode, Item Name, Qty, Weight per Bale, Price per Bale",
+  "supplier-proformas.exportFailed": "Échec de l’exportation",
+  "supplier-proformas.importComplete": "Import terminé",
+  "supplier-proformas.importError": "Erreur d’import",
+  "supplier-proformas.linesImported": "{imported} lignes importées",
+  "supplier-proformas.noDataFound": "Aucune donnée trouvée",
+  "supplier-proformas.parseError": "Erreur de lecture du fichier",
+  "supplier-proformas.pleaseTryAgain": "Veuillez réessayer."
+}

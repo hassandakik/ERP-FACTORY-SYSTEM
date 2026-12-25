@@ -451,12 +451,12 @@
   },
   {
     "en": "Use invoice / proforma price",
-    "ar": "استخدام سعر الفاتورة / الفاتورة الأولية",
+    "ar": "استخدام سعر الفاتورة / البروفرما",
     "fr": "Utiliser le prix de la facture / proforma"
   },
   {
     "en": "Leave blank to use the existing invoice or linked proforma rate. For a new article without a rate, enter the agreed price per bale.",
-    "ar": "اتركه فارغًا لاستخدام سعر الفاتورة الحالية أو الفاتورة الأولية المرتبطة. لصنف جديد بلا سعر، أدخل السعر المتفق عليه لكل بالة.",
+    "ar": "اتركه فارغًا لاستخدام سعر الفاتورة الحالية أو البروفرما المرتبطة. لصنف جديد بلا سعر، أدخل السعر المتفق عليه لكل بالة.",
     "fr": "Laissez vide pour utiliser le taux de la facture existante ou de la proforma liée. Pour un nouvel article sans taux, saisissez le prix convenu par balle."
   },
   {
@@ -9016,7 +9016,7 @@
   },
   {
     "en": "The proforma is still loading. Try again in a moment.",
-    "ar": "لا تزال الفاتورة المبدئية قيد التحميل. حاول مرة أخرى بعد لحظة.",
+    "ar": "لا تزال البروفرما قيد التحميل. حاول مرة أخرى بعد لحظة.",
     "fr": "La proforma est encore en cours de chargement. Réessayez dans un instant."
   },
   {

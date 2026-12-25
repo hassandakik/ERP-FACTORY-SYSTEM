@@ -14,6 +14,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { factoryReportStatus } from "./factoryContainerReportStatus";
 import { useFactoryAllContainersReportState, number, goodsAmount } from "./useFactoryAllContainersReportState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { analyticsCatalog } from "@/i18n/catalog/analytics";
 
 function formatQty(amount: number, maximumFractionDigits = 2): string {
   return amount.toLocaleString("en-US", { maximumFractionDigits });
@@ -31,18 +33,21 @@ function ContainerReportTotals({
   count: number;
   totals: ReturnType<typeof useFactoryAllContainersReportState>["totals"];
 }) {
+  const { t, tNode } = useModuleTranslation(analyticsCatalog);
   return (
     <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-3">
       <div className="rounded-md border p-3">
-        <p className="text-xs text-muted-foreground">Containers</p>
+        <p className="text-xs text-muted-foreground">{t("analytics.containersLabel")}</p>
         <p className="text-xl font-semibold">{count.toLocaleString()}</p>
       </div>
       <div className="rounded-md border p-3">
-        <p className="text-xs text-muted-foreground">Total Weight</p>
-        <p className="text-xl font-semibold tabular-nums">{formatQty(totals.weight, 3)} kg</p>
+        <p className="text-xs text-muted-foreground">{t("analytics.totalWeight")}</p>
+        <p className="text-xl font-semibold tabular-nums">
+          {tNode("analytics.kgLabel", { weight: formatQty(totals.weight, 3) })}
+        </p>
       </div>
       <div className="col-span-2 rounded-md border p-3 md:col-span-1">
-        <p className="text-xs text-muted-foreground">Goods Value (by Currency)</p>
+        <p className="text-xs text-muted-foreground">{t("analytics.goodsValueCurrency")}</p>
         {totals.currencies.length ? (
           totals.currencies.map(([ccy, value]) => (
             <p key={ccy} className="text-sm font-semibold tabular-nums">
@@ -58,6 +63,7 @@ function ContainerReportTotals({
 }
 
 export function FactoryAllContainersReport() {
+  const { t, tNode } = useModuleTranslation(analyticsCatalog);
   const {
     period,
     setPeriod,
@@ -84,29 +90,27 @@ export function FactoryAllContainersReport() {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="flex items-center gap-2 text-base font-semibold">
-            <ContainerIcon className="h-4 w-4" /> All Factory Containers
+            <ContainerIcon className="h-4 w-4" /> {t("analytics.allFactoryContainers")}
           </h3>
-          <p className="text-xs text-muted-foreground">
-            Incoming, received and offloaded containers in the selected factory company
-          </p>
+          <p className="text-xs text-muted-foreground">{t("analytics.incomingReceived")}</p>
         </div>
         <span className="text-xs text-muted-foreground">
-          {visible.length} of {reportContainers.length} containers
+          {tNode("analytics.ofContainers", { count: visible.length, count2: reportContainers.length })}
         </span>
       </div>
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">
-          <label className="text-xs text-muted-foreground">Period</label>
+          <label className="text-xs text-muted-foreground">{t("analytics.period")}</label>
           <ReportPeriodFilter value={period} onChange={setPeriod} data-testid="factory-container-period-filter" />
         </div>
         <div className="flex min-w-[160px] flex-col gap-1">
-          <label className="text-xs text-muted-foreground">Supplier</label>
+          <label className="text-xs text-muted-foreground">{t("analytics.supplier")}</label>
           <Select value={supplier} onValueChange={setSupplier}>
-            <SelectTrigger aria-label="Supplier" data-testid="factory-container-supplier-filter">
+            <SelectTrigger aria-label={t("analytics.supplier")} data-testid="factory-container-supplier-filter">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Suppliers</SelectItem>
+              <SelectItem value="all">{t("analytics.allSuppliers")}</SelectItem>
               {suppliers.map(([key, name]) => (
                 <SelectItem key={key} value={key}>
                   {name}
@@ -116,13 +120,13 @@ export function FactoryAllContainersReport() {
           </Select>
         </div>
         <div className="flex min-w-[150px] flex-col gap-1">
-          <label className="text-xs text-muted-foreground">Status</label>
+          <label className="text-xs text-muted-foreground">{t("analytics.status")}</label>
           <Select value={status} onValueChange={setStatus}>
-            <SelectTrigger aria-label="Status" data-testid="factory-container-status-filter">
+            <SelectTrigger aria-label={t("analytics.status")} data-testid="factory-container-status-filter">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Statuses</SelectItem>
+              <SelectItem value="all">{t("analytics.allStatuses")}</SelectItem>
               {statuses.map((value) => (
                 <SelectItem key={value} value={value}>
                   {value}
@@ -134,7 +138,7 @@ export function FactoryAllContainersReport() {
         <SearchField
           value={search}
           onValueChange={setSearch}
-          placeholder="Search containers..."
+          placeholder={t("analytics.searchContainers")}
           wrapperClassName="min-w-[180px] flex-1"
           data-testid="factory-container-search"
         />
@@ -142,35 +146,32 @@ export function FactoryAllContainersReport() {
       {columnRuleControls}
       <ContainerReportTotals count={visible.length} totals={totals} />
       {totals.estimatedCount > 0 && (
-        <p className="mb-4 text-xs text-muted-foreground">
-          Some goods values are estimates (weight × rate) where final payable was not entered. Different currencies are
-          not combined.
-        </p>
+        <p className="mb-4 text-xs text-muted-foreground">{t("analytics.someGoodsValues")}</p>
       )}
       {isLoading ? (
         <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading...
+          <Loader2 className="h-4 w-4 animate-spin" /> {t("analytics.loading")}
         </div>
       ) : isError ? (
         <div className="flex items-center justify-center gap-3 py-8 text-sm text-destructive">
-          Could not load factory containers.
+          {t("analytics.couldNotLoadFactory")}
           <Button variant="outline" size="sm" onClick={() => void refetch()}>
-            Retry
+            {t("analytics.retry")}
           </Button>
         </div>
       ) : visible.length === 0 ? (
-        <p className="py-12 text-center text-sm text-muted-foreground">No containers match the selected filters.</p>
+        <p className="py-12 text-center text-sm text-muted-foreground">{t("analytics.noContainersMatchSelected")}</p>
       ) : (
         <>
           <div className="hidden overflow-x-auto md:block">
             <Table mobileLayout="cards">
               <TableHeader className="sticky top-0 z-10 bg-background">
                 <TableRow>
-                  <TableHead>Container #</TableHead>
-                  <TableHead>Supplier</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-end">Total KG</TableHead>
-                  <TableHead className="text-end">Goods Value</TableHead>
+                  <TableHead>{t("analytics.container")}</TableHead>
+                  <TableHead>{t("analytics.supplier")}</TableHead>
+                  <TableHead>{t("analytics.status")}</TableHead>
+                  <TableHead className="text-end">{t("analytics.totalKg")}</TableHead>
+                  <TableHead className="text-end">{t("analytics.goodsValue")}</TableHead>
                 </TableRow>
               </TableHeader>
               {groups.map(([key, group]) => (
@@ -180,10 +181,10 @@ export function FactoryAllContainersReport() {
                     return (
                       <TableRow key={container.id} data-testid={`factory-report-container-${container.id}`}>
                         <TableCell className="font-mono text-xs">{container.containerNumber}</TableCell>
-                        <TableCell className="text-sm">{container.supplierName || "No Supplier"}</TableCell>
+                        <TableCell className="text-sm">{container.supplierName || t("analytics.noSupplier")}</TableCell>
                         <TableCell className="text-xs">{factoryReportStatus(container.status)}</TableCell>
                         <TableCell className="text-end font-mono text-xs">
-                          {formatQty(number(container.totalKg) ?? 0, 3)} kg
+                          {tNode("analytics.kgText", { totalKg: formatQty(number(container.totalKg) ?? 0, 3) })}
                         </TableCell>
                         <TableCell className="text-end font-mono text-xs">
                           {amount
@@ -195,9 +196,11 @@ export function FactoryAllContainersReport() {
                   })}
                   <TableRow className="bg-muted/30 font-medium">
                     <TableCell colSpan={3}>
-                      {group.name} — {group.rows.length} containers
+                      {tNode("analytics.containersText", { name: group.name, count: group.rows.length })}
                     </TableCell>
-                    <TableCell className="text-end font-mono text-xs">{formatQty(group.weight, 3)} kg</TableCell>
+                    <TableCell className="text-end font-mono text-xs">
+                      {tNode("analytics.kgLabel", { weight: formatQty(group.weight, 3) })}
+                    </TableCell>
                     <TableCell />
                   </TableRow>
                 </TableBody>
@@ -217,9 +220,11 @@ export function FactoryAllContainersReport() {
                     <span className="font-mono text-sm font-semibold">{container.containerNumber}</span>
                     <span className="text-xs text-muted-foreground">{factoryReportStatus(container.status)}</span>
                   </div>
-                  <p className="mt-1 text-xs text-muted-foreground">{container.supplierName || "No Supplier"}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {container.supplierName || t("analytics.noSupplier")}
+                  </p>
                   <div className="mt-2 flex justify-between gap-2 border-t pt-2 text-xs">
-                    <span>{formatQty(number(container.totalKg) ?? 0, 3)} kg</span>
+                    <span>{tNode("analytics.kgText", { totalKg: formatQty(number(container.totalKg) ?? 0, 3) })}</span>
                     <span className="font-mono">
                       {amount
                         ? `${formatGoods(amount.amount, container.currencyCode || "USD")}${amount.estimated ? " *" : ""}`

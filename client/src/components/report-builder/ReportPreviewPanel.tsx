@@ -12,6 +12,8 @@ import { ReportDeliveryPanel, type ReportDeliveryUiAdapter } from "./ReportDeliv
 import type { DownloadedReport } from "./reportPanelWork";
 import { runHasReadableArtifact, usePreviewActions } from "./useReportPreviewActions";
 import { PreviewPageView, ReportingPeriodInputs } from "./ReportPreviewGrid";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
 export interface ReportPreviewAdapter {
   generate(command: GenerateReportCommand): Promise<ReportGenerationResult>;
   readPage(command: ReportPreviewPageCommand): Promise<ReportPreviewPage>;
@@ -50,21 +52,23 @@ function PublishControls({
   onAcknowledge: (value: boolean) => void;
   onPublish: () => void;
 }) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   return (
     <div className="space-y-2 rounded border p-2">
       {warningCount > 0 && (
         <label className="block">
-          <input type="checkbox" checked={acknowledgeWarnings} onChange={(e) => onAcknowledge(e.target.checked)} /> I
-          reviewed the validation warnings for this draft.
+          <input type="checkbox" checked={acknowledgeWarnings} onChange={(e) => onAcknowledge(e.target.checked)} />{" "}
+          {t("report-builder.iReviewedValidation")}
         </label>
       )}
       <Button type="button" disabled={warningCount > 0 && !acknowledgeWarnings} onClick={onPublish}>
-        Publish validated draft
+        {t("report-builder.publishValidated")}
       </Button>
     </div>
   );
 }
 function RunSummary({ run, publishControls }: { run: ReportGenerationResult; publishControls: ReactNode }) {
+  const { tNode } = useModuleTranslation(reportBuilderCatalog);
   return (
     <>
       <p role="status">{runStatusLabel(run)}</p>
@@ -75,11 +79,18 @@ function RunSummary({ run, publishControls }: { run: ReportGenerationResult; pub
           {i.sectionKey ? " · " + i.sectionKey : ""}
         </p>
       ))}
-      {run.artifactSha256 && <p className="break-all text-xs">Artifact SHA-256: {run.artifactSha256}</p>}
+      {run.artifactSha256 && (
+        <p className="break-all text-xs">
+          {tNode("report-builder.artifactSha256", { artifactSha256: run.artifactSha256 })}
+        </p>
+      )}
       {run.quality && (
         <p>
-          Quality checks passed · {run.quality.checkedCells} cells · {run.quality.checkedDatasets} datasets ·{" "}
-          {run.quality.warningCount} warnings.
+          {tNode("report-builder.qualityChecksPassed", {
+            checkedCells: run.quality.checkedCells,
+            checkedDatasets: run.quality.checkedDatasets,
+            warningCount: run.quality.warningCount,
+          })}
         </p>
       )}
       {publishControls}
@@ -122,26 +133,28 @@ function publishControlsVisible(
   return !!(canPublish && adapter.publish && run.previewReady && !published && !publishedHere);
 }
 function GenerateButtons({ p, canGenerateValidated }: { p: PreviewActions; canGenerateValidated: boolean }) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const periodMissing = !p.date || !p.timezone.trim();
   return (
     <div className="flex flex-wrap gap-2">
       <Button type="button" disabled={periodMissing} onClick={() => p.generate("preview")}>
-        Generate preview
+        {t("report-builder.generatePreview")}
       </Button>
       {canGenerateValidated && (
         <Button type="button" variant="outline" disabled={periodMissing} onClick={() => p.generate("manual")}>
-          Generate validated report
+          {t("report-builder.generateValidated")}
         </Button>
       )}
       {p.run && runHasReadableArtifact(p.run) && (
         <Button type="button" variant="outline" onClick={p.download}>
-          Download same XLSX
+          {t("report-builder.downloadSameXlsx")}
         </Button>
       )}
     </div>
   );
 }
 function RunSection({ p, run, showPublish }: { p: PreviewActions; run: ReportGenerationResult; showPublish: boolean }) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   return (
     <div className="space-y-2 text-sm">
       <RunSummary
@@ -158,23 +171,21 @@ function RunSection({ p, run, showPublish }: { p: PreviewActions; run: ReportGen
           )
         }
       />
-      {p.publishedHere && <p role="status">Draft published.</p>}
+      {p.publishedHere && <p role="status">{t("report-builder.draftPublished")}</p>}
     </div>
   );
 }
 export function ReportPreviewPanel(props: ReportPreviewPanelProps) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const { adapter, disabled, published, deliveryAdapter } = props;
   const p = usePreviewActions(props);
   const { run, page } = p;
   const { busy, error } = p.work;
   return (
-    <section className="space-y-3 rounded border p-3" aria-label="Report preview and download">
-      <h3 className="font-medium">Preview and generate Excel</h3>
-      <p className="text-sm text-muted-foreground">
-        Uses the saved version only. Preview files are not approved for delivery. The grid shows stored cell values, not
-        Excel's formatted display (dates may be serial numbers).
-      </p>
-      {disabled && <p className="text-sm">Save your edits before generating a preview.</p>}
+    <section className="space-y-3 rounded border p-3" aria-label={t("report-builder.reportPreview")}>
+      <h3 className="font-medium">{t("report-builder.previewGenerateExcel")}</h3>
+      <p className="text-sm text-muted-foreground">{t("report-builder.usesSavedVersionOnly")}</p>
+      {disabled && <p className="text-sm">{t("report-builder.saveEditsBefore")}</p>}
       <fieldset disabled={disabled || busy} className="space-y-3">
         <ReportingPeriodInputs
           date={p.date}
@@ -187,7 +198,7 @@ export function ReportPreviewPanel(props: ReportPreviewPanelProps) {
         {page && <PreviewPageView page={page} navigate={p.navigate} />}
       </fieldset>
       <RunFollowUpPanels run={run} adapter={adapter} deliveryAdapter={deliveryAdapter} disabled={disabled || busy} />
-      {busy && <p role="status">Processing report…</p>}
+      {busy && <p role="status">{t("report-builder.processingReport")}</p>}
       {error && (
         <p role="alert" className="text-destructive">
           {error}

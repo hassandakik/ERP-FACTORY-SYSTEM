@@ -21,6 +21,31 @@ import type { initLocationMonthlyBuckets } from "./initLocationMonthlyBuckets";
 
 type Bucket = { inQty: Decimal; inVal: Decimal; outQty: Decimal; outVal: Decimal; soldQty: Decimal; soldVal: Decimal };
 
+async function loadOffloadedItems(stockItemId: number, companyId: number, locationId: number, year: number) {
+  // 5. Container Offloads at this location (Inwards - from PO imports)
+  // Primary: use containerOffloadItems.totalValue — the exact dollar amount written to inventory.
+  // This avoids the discrepancy between poLineItems.lineTotal + additionalCostPerBale and the
+  // actual landed cost (which also includes PO freight via container.chargesTotal).
+  return await db
+    .select({
+      offloadId: containerOffloads.id,
+      month: sql<number>`EXTRACT(MONTH FROM ${containerOffloads.offloadedAt})`,
+      quantity: containerOffloadItems.quantity,
+      totalValue: containerOffloadItems.totalValue,
+    })
+    .from(containerOffloads)
+    .innerJoin(containers, eq(containerOffloads.containerId, containers.id))
+    .innerJoin(containerOffloadItems, eq(containerOffloadItems.offloadId, containerOffloads.id))
+    .where(
+      and(
+        eq(containerOffloadItems.stockItemId, stockItemId),
+        eq(containers.companyId, companyId),
+        eq(containerOffloads.locationId, locationId),
+        sql`EXTRACT(YEAR FROM ${containerOffloads.offloadedAt}) = ${year}`
+      )
+    );
+}
+
 export async function accumulateLocationMonthlyMovements({
   ZERO,
   stockItemId,
@@ -165,28 +190,7 @@ export async function accumulateLocationMonthlyMovements({
     else addOut(month, qty, val);
   }
 
-  // 5. Container Offloads at this location (Inwards - from PO imports)
-  // Primary: use containerOffloadItems.totalValue — the exact dollar amount written to inventory.
-  // This avoids the discrepancy between poLineItems.lineTotal + additionalCostPerBale and the
-  // actual landed cost (which also includes PO freight via container.chargesTotal).
-  const modernOffloadData = await db
-    .select({
-      offloadId: containerOffloads.id,
-      month: sql<number>`EXTRACT(MONTH FROM ${containerOffloads.offloadedAt})`,
-      quantity: containerOffloadItems.quantity,
-      totalValue: containerOffloadItems.totalValue,
-    })
-    .from(containerOffloads)
-    .innerJoin(containers, eq(containerOffloads.containerId, containers.id))
-    .innerJoin(containerOffloadItems, eq(containerOffloadItems.offloadId, containerOffloads.id))
-    .where(
-      and(
-        eq(containerOffloadItems.stockItemId, stockItemId),
-        eq(containers.companyId, companyId),
-        eq(containerOffloads.locationId, locationId),
-        sql`EXTRACT(YEAR FROM ${containerOffloads.offloadedAt}) = ${year}`
-      )
-    );
+  const modernOffloadData = await loadOffloadedItems(stockItemId, companyId, locationId, year);
 
   // Track which offload IDs were handled by the modern method to avoid double-counting
   const modernOffloadIds = new Set(modernOffloadData.map((r) => r.offloadId));

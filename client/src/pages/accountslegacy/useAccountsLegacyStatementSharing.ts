@@ -1,3 +1,4 @@
+import { errorToast } from "@/lib/errorToast";
 // Extracted from ./useAccountsLegacyStatementModel.ts
 import { searchAny } from "@shared/searchNormalization";
 import { normalizeWhatsAppStatementAccountType } from "@shared/whatsappStatementAccountType";
@@ -12,6 +13,7 @@ import { useAccountsLegacyDialogsModel } from "./useAccountsLegacyDialogsModel";
 import { DEFAULT_WA_RULE } from "./useAccountsLegacyModelConstants";
 import { API } from "@/lib/api/endpoints";
 import { useWhatsAppStatementReceipt } from "./useWhatsAppStatementReceipt";
+import { accountsText as t } from "@/i18n/catalog/accounts";
 
 export function useAccountsLegacyStatementSharing() {
   const d = useAccountsLegacyDialogsModel();
@@ -64,11 +66,7 @@ export function useAccountsLegacyStatementSharing() {
 
   const openWaRuleDialog = () => {
     if (!selectedAccountType || !waRuleLoaded) {
-      d.toast({
-        title: "Unable to open WhatsApp rule",
-        description: "Wait for the account rule to load or reopen the account.",
-        variant: "destructive",
-      });
+      d.toast(errorToast(t("accounts.unableOpenWhatsapp"), t("accounts.waitAccountRuleLoad")));
       return;
     }
     // Reopening must fetch again even if an empty directory was cached.
@@ -97,12 +95,12 @@ export function useAccountsLegacyStatementSharing() {
       return res.json();
     },
     onSuccess: () => {
-      d.toast({ title: "WhatsApp rule saved" });
+      d.toast({ title: t("accounts.whatsappRuleSaved") });
       setWaRuleDialogOpen(false);
       void queryClient.invalidateQueries({ queryKey: waRuleKey });
     },
     onError: (err: ClientErrorLike) => {
-      d.toast({ title: "Save failed", description: err?.message ?? "Unknown error", variant: "destructive" });
+      d.toast(errorToast(t("accounts.saveFailed"), err?.message ?? t("accounts.unknownError")));
     },
   });
 
@@ -125,10 +123,7 @@ export function useAccountsLegacyStatementSharing() {
       return { result, url, target: waTargetKey, accountType: selectedAccountType };
     },
     onSuccess: ({ result, url, target, accountType }) => {
-      d.toast({
-        title: "Statement queued by WhatsApp",
-        description: "Delivery is being checked. Do not resend while pending.",
-      });
+      d.toast({ title: t("accounts.statementQueued"), description: t("accounts.deliveryBeingChecked") });
       if (typeof result.messageId === "string" && typeof result.senderInstanceId === "string") {
         setStatementReceipt({
           target,
@@ -140,7 +135,7 @@ export function useAccountsLegacyStatementSharing() {
       }
     },
     onError: (err: ClientErrorLike) => {
-      d.toast({ title: "WhatsApp send failed", description: err?.message, variant: "destructive" });
+      d.toast(errorToast(t("accounts.whatsappSendFailed"), err?.message));
     },
   });
 

@@ -266,7 +266,7 @@ export const intercompanyBackendPhrases: readonly { en: string; ar: string; fr: 
   { en: "Destination not linked to company", ar: "الوجهة غير مرتبطة بالشركة", fr: "Destination non liée à la société" },
   {
     en: "Unstar this proforma before changing its destination",
-    ar: "أزل النجمة عن هذه الفاتورة المبدئية قبل تغيير وجهتها",
+    ar: "أزل النجمة عن هذه البروفرما قبل تغيير وجهتها",
     fr: "Retirez l’étoile de cette proforma avant de modifier sa destination",
   },
   {

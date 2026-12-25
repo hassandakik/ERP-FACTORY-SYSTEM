@@ -17,6 +17,7 @@ import {
 import { loadSpSalesFormTemplateData } from "./loadSpSalesFormTemplateData";
 import { writeSpSalesFormCostingAndSalesSheets } from "./writeSpSalesFormCostingAndSalesSheets";
 import { writeSpSalesFormEntryAndSummarySheets } from "./writeSpSalesFormEntryAndSummarySheets";
+import type { Workbook } from "exceljs";
 
 export async function generateSpSalesFormExcel(params: SpSalesFormParams): Promise<Buffer> {
   const {
@@ -68,6 +69,23 @@ export async function generateSpSalesFormExcel(params: SpSalesFormParams): Promi
   const { buf } = await generateSpSalesFormExcelStep4({ E_DATA_END, dayCount, entryWs, fromDate, salesWs, wb });
 
   return buf;
+}
+
+function formulaErrorsBySheet(wbCheck: Workbook) {
+  const errorsBySheet: Record<string, string[]> = {};
+  for (const ws of wbCheck.worksheets) {
+    ws.eachRow({ includeEmpty: false }, (row) => {
+      row.eachCell({ includeEmpty: false }, (cell) => {
+        // Text results only: an error cached as `{ error: "#DIV/0!" }` is not
+        // text and is missed here — see `cellResultText`.
+        const result = cellResultText(cell.value);
+        if (result !== null && EXCEL_ERRORS.some((e) => result.includes(e))) {
+          (errorsBySheet[ws.name] ??= []).push(`${ws.name}!${cell.address}: ${result}`);
+        }
+      });
+    });
+  }
+  return errorsBySheet;
 }
 
 async function generateSpSalesFormExcelStep4({
@@ -184,19 +202,7 @@ async function generateSpSalesFormExcelStep4({
   try {
     const wbCheck = new ExcelJS.Workbook();
     await wbCheck.xlsx.load(toArrayBuffer(buf));
-    const errorsBySheet: Record<string, string[]> = {};
-    for (const ws of wbCheck.worksheets) {
-      ws.eachRow({ includeEmpty: false }, (row) => {
-        row.eachCell({ includeEmpty: false }, (cell) => {
-          // Text results only: an error cached as `{ error: "#DIV/0!" }` is not
-          // text and is missed here — see `cellResultText`.
-          const result = cellResultText(cell.value);
-          if (result !== null && EXCEL_ERRORS.some((e) => result.includes(e))) {
-            (errorsBySheet[ws.name] ??= []).push(`${ws.name}!${cell.address}: ${result}`);
-          }
-        });
-      });
-    }
+    const errorsBySheet = formulaErrorsBySheet(wbCheck);
 
     const allErrors = Object.entries(errorsBySheet).flatMap(([, errs]) => errs);
     if (allErrors.length > 0) {

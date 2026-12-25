@@ -13,6 +13,8 @@ import {
 import { AccountDialogsProps } from "./accountTypes";
 import { formatChatId, WhatsAppChatChoices } from "./WhatsAppChatChoices";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 export function AccountDialogs({
   waRuleDialogOpen,
@@ -27,6 +29,7 @@ export function AccountDialogs({
   waChatsError,
   refetchWaChats,
 }: AccountDialogsProps) {
+  const { t, tNode } = useModuleTranslation(accountsCatalog);
   // A typed international phone number is a deliberate fallback, not an
   // inferred employee/contact match. Require the user to choose it explicitly.
   const phoneSearch = waChatSearch.trim();
@@ -40,14 +43,14 @@ export function AccountDialogs({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Send className="w-5 h-5" />
-            WhatsApp Auto-Statement
+            {t("accounts.whatsappAuto")}
           </DialogTitle>
-          <DialogDescription>Automatically send statements to WhatsApp when vouchers are posted.</DialogDescription>
+          <DialogDescription>{t("accounts.automaticallySend")}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
           <div className="flex items-center justify-between">
-            <Label htmlFor="wa-enabled">Enable Rule</Label>
+            <Label htmlFor="wa-enabled">{t("accounts.enableRule")}</Label>
             <Checkbox
               id="wa-enabled"
               checked={waRuleDraft.enabled}
@@ -56,7 +59,7 @@ export function AccountDialogs({
           </div>
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <Label>WhatsApp Chat</Label>
+              <Label>{t("accounts.whatsappChat")}</Label>
               <Button
                 type="button"
                 variant="outline"
@@ -64,21 +67,22 @@ export function AccountDialogs({
                 disabled={waChatsLoading}
                 onClick={() => refetchWaChats()}
               >
-                Refresh contacts
+                {t("accounts.refreshContacts")}
               </Button>
             </div>
             <SearchField
               value={waChatSearch}
               onValueChange={setWaChatSearch}
-              placeholder="Search name or phone number..."
+              placeholder={t("accounts.searchNamePhone")}
             />
             {selectedChatId && (
               <div className="flex items-center justify-between gap-2 rounded-md border p-2 text-sm">
                 <span className="min-w-0 break-words">
-                  Selected:{" "}
-                  {selectedChat
-                    ? `${selectedChat.contactName || selectedChat.name} (${formatChatId(selectedChatId)})`
-                    : formatChatId(selectedChatId)}
+                  {tNode("accounts.selected", {
+                    value: selectedChat
+                      ? `${selectedChat.contactName || selectedChat.name} (${formatChatId(selectedChatId)})`
+                      : formatChatId(selectedChatId),
+                  })}
                 </span>
                 <Button
                   type="button"
@@ -86,7 +90,7 @@ export function AccountDialogs({
                   size="sm"
                   onClick={() => setWaRuleDraft({ ...waRuleDraft, whatsappChatId: "" })}
                 >
-                  Clear
+                  {t("accounts.clear")}
                 </Button>
               </div>
             )}
@@ -102,17 +106,14 @@ export function AccountDialogs({
                 className="w-full"
                 onClick={() => setWaRuleDraft({ ...waRuleDraft, whatsappChatId: manualChatId })}
               >
-                Use {formatChatId(manualChatId)}
+                {tNode("accounts.use", { manualChatId: formatChatId(manualChatId) })}
               </Button>
             )}
-            <p className="text-xs text-muted-foreground">
-              If the contact is missing, enter its full number starting with + and the country code. Verify the selected
-              recipient before saving; statements contain account information.
-            </p>
+            <p className="text-xs text-muted-foreground">{t("accounts.ifContactMissing")}</p>
           </div>
 
           <div className="space-y-3 pt-2">
-            <Label>Trigger Events</Label>
+            <Label>{t("accounts.triggerEvents")}</Label>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="flex items-center gap-2">
                 <Checkbox
@@ -121,7 +122,7 @@ export function AccountDialogs({
                   onCheckedChange={(c) => setWaRuleDraft({ ...waRuleDraft, sendOnPayment: !!c })}
                 />
                 <Label htmlFor="wa-payment" className="font-normal">
-                  Payment
+                  {t("accounts.payment")}
                 </Label>
               </div>
               <div className="flex items-center gap-2">
@@ -131,7 +132,7 @@ export function AccountDialogs({
                   onCheckedChange={(c) => setWaRuleDraft({ ...waRuleDraft, sendOnReceipt: !!c })}
                 />
                 <Label htmlFor="wa-receipt" className="font-normal">
-                  Receipt
+                  {t("accounts.receipt")}
                 </Label>
               </div>
               <div className="flex items-center gap-2">
@@ -141,7 +142,7 @@ export function AccountDialogs({
                   onCheckedChange={(c) => setWaRuleDraft({ ...waRuleDraft, sendOnJournal: !!c })}
                 />
                 <Label htmlFor="wa-journal" className="font-normal">
-                  Journal
+                  {t("accounts.journal")}
                 </Label>
               </div>
             </div>
@@ -150,14 +151,14 @@ export function AccountDialogs({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => setWaRuleDialogOpen(false)}>
-            Cancel
+            {t("accounts.cancel")}
           </Button>
           <Button
             disabled={saveWaRuleMutation.isPending || (waRuleDraft.enabled && !waRuleDraft.whatsappChatId)}
             onClick={() => saveWaRuleMutation.mutate(waRuleDraft)}
           >
             {saveWaRuleMutation.isPending && <Loader2 className="w-4 h-4 me-2 animate-spin" />}
-            Save Rule
+            {t("accounts.saveRule")}
           </Button>
         </DialogFooter>
       </DialogContent>

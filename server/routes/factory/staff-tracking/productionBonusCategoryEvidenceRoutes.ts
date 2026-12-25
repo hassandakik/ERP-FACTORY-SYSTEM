@@ -48,7 +48,8 @@ function fail(status: number, message: string): never {
   throw Object.assign(new Error(message), { status });
 }
 
-export function registerProductionBonusCategoryEvidenceRoutes(app: Express): void {
+/** Company-scoped, no-store and read-only: this endpoint never approves, posts or changes accounting. */
+function registerCategoryPreviewRoute(app: Express) {
   // Phase 10: company-scoped, no-store, read-only category-weighted proposal.
   // Never approve, post or mutate accounting from this endpoint.
   app.get(
@@ -71,6 +72,10 @@ export function registerProductionBonusCategoryEvidenceRoutes(app: Express): voi
       }
     }
   );
+}
+
+export function registerProductionBonusCategoryEvidenceRoutes(app: Express): void {
+  registerCategoryPreviewRoute(app);
 
   app.get(
     "/api/factory/production-target-bonuses/category-evidence",

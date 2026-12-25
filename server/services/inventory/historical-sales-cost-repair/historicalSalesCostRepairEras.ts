@@ -98,6 +98,31 @@ export function proveClosedZeroStockEras({
   return { REWIND_FAILURE_BLOCKS, blockedSaleCodes, eraProvenSales, eraConflictSales };
 }
 
+function warnAboutRewindAmplification(
+  rewindAmplification: Map<string, RewindAmplification>,
+  checks: RepairCheck[],
+  companyId: number
+) {
+  for (const [key, amplification] of rewindAmplification) {
+    if (!amplification.max.gt(1)) continue;
+    const [, locationIdText, stockItemIdText] = key.split(":");
+    checks.push({
+      companyId,
+      locationId: Number(locationIdText),
+      stockItemId: Number(stockItemIdText),
+      code: "REWIND_ERROR_AMPLIFICATION",
+      status: "warning",
+      expected: "<=1.00",
+      actual: amplification.max.toFixed(2),
+      detail: `Rewound rate moves up to ${amplification.max.toFixed(
+        2
+      )} cents per cent of checkpoint-side model error (worst: sales item ${amplification.maxSalesItemId}); ${
+        amplification.proposals
+      } rewound proposals, ${amplification.over10} above 10x, ${amplification.over100} above 100x`,
+    });
+  }
+}
+
 /** Records the era-gap, amplification and rewind-coverage diagnostics for the company. */
 export function reportCheckpointRewindCoverage({
   companyId,
@@ -183,24 +208,7 @@ export function reportCheckpointRewindCoverage({
       "Sales priced by closed zero-stock era forward replay (expected) and sales blocked for disagreeing with the checkpoint rewind (actual)",
   });
 
-  for (const [key, amplification] of rewindAmplification) {
-    if (!amplification.max.gt(1)) continue;
-    const [, locationIdText, stockItemIdText] = key.split(":");
-    checks.push({
-      companyId,
-      locationId: Number(locationIdText),
-      stockItemId: Number(stockItemIdText),
-      code: "REWIND_ERROR_AMPLIFICATION",
-      status: "warning",
-      expected: "<=1.00",
-      actual: amplification.max.toFixed(2),
-      detail: `Rewound rate moves up to ${amplification.max.toFixed(
-        2
-      )} cents per cent of checkpoint-side model error (worst: sales item ${amplification.maxSalesItemId}); ${
-        amplification.proposals
-      } rewound proposals, ${amplification.over10} above 10x, ${amplification.over100} above 100x`,
-    });
-  }
+  warnAboutRewindAmplification(rewindAmplification, checks, companyId);
 
   for (const sale of legacySales) {
     if (!sale.location_id) continue;

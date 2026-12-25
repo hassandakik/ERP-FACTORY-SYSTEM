@@ -12,8 +12,11 @@ import type { SettingsIntercompanyPosConfig } from "./settingsTypes";
 import { useIntercompanyPosTabState } from "./useIntercompanyPosTabState";
 import { SettingSwitchRow } from "./SettingSwitchRow";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsCatalog } from "@/i18n/catalog/settings";
 
 export function IntercompanyPosTab() {
+  const { t } = useModuleTranslation(settingsCatalog);
   const {
     configLoading,
     config,
@@ -44,47 +47,42 @@ export function IntercompanyPosTab() {
     <div className="space-y-6">
       <div className="flex items-center gap-2">
         <ArrowLeftRight className="h-5 w-5" />
-        <SectionHeading>POS Auto-Transfer</SectionHeading>
+        <SectionHeading>{t("settings.posAutoTransfer")}</SectionHeading>
       </div>
-      <p className="text-muted-foreground text-sm">
-        When enabled, each cash POS sale in this company automatically creates a consolidated journal voucher
-        transferring the sale amount to the intercompany account. A mirror voucher is created in the destination
-        company.
-      </p>
+      <p className="text-muted-foreground text-sm">{t("settings.whenEnabledEachCash")}</p>
 
       <Card>
         <CardContent className="pt-6 space-y-5">
           {configLoading ? (
-            <LoadingState title="Loading config…" />
+            <LoadingState title={t("settings.loadingConfig")} />
           ) : (
             <>
               <SettingSwitchRow
                 id="interco-enabled"
-                label="Enable auto-transfer"
+                label={t("settings.enableAutoTransfer")}
                 data-testid="switch-interco-enabled"
                 checked={enabled}
                 onCheckedChange={setEnabled}
               >
-                When off, no vouchers are created for POS sales.
+                {t("settings.whenOffNoVouchers")}
               </SettingSwitchRow>
 
               <SettingSwitchRow
                 id="interco-skip-source"
-                label="Skip source company voucher"
+                label={t("settings.skipSourceCompany")}
                 data-testid="switch-interco-skip-source"
                 checked={skipSourceVoucher}
                 onCheckedChange={setSkipSourceVoucher}
               >
-                Only create the mirror entry in the destination company. Use for SP companies so the intercompany credit
-                does not reduce Cash in the source Net Position.
+                {t("settings.onlyCreateMirror")}
               </SettingSwitchRow>
 
               {/* Dest company */}
               <div className="space-y-1.5">
-                <Label htmlFor="interco-dest-company">Destination Company</Label>
+                <Label htmlFor="interco-dest-company">{t("settings.destinationCompany")}</Label>
                 <Select value={destCompanyId} onValueChange={setDestCompanyId} data-testid="select-dest-company">
                   <SelectTrigger id="interco-dest-company" data-testid="select-dest-company-trigger">
-                    <SelectValue placeholder="Select destination company…" />
+                    <SelectValue placeholder={t("settings.selectDestinationCompany")} />
                   </SelectTrigger>
                   <SelectContent>
                     {otherCompanies.map((c) => (
@@ -94,48 +92,44 @@ export function IntercompanyPosTab() {
                     ))}
                   </SelectContent>
                 </Select>
-                <p className="text-xs text-muted-foreground">The company that receives the mirrored journal entry.</p>
+                <p className="text-xs text-muted-foreground">{t("settings.companyReceives")}</p>
               </div>
 
               {/* Source interco account */}
               <div className="space-y-1.5">
-                <Label>Source Intercompany Account (this company)</Label>
+                <Label>{t("settings.sourceIntercompany")}</Label>
                 <div data-testid="select-src-account">
                   <UnifiedAccountPicker
                     value={sourceIntercoAccountId}
                     onChange={setSourceIntercoAccountId}
                     options={srcAccounts.map((a) => ({ value: String(a.id), name: a.name }))}
-                    placeholder="Select account…"
+                    placeholder={t("settings.selectAccount")}
                     testId="select-src-account-trigger"
                     optionTestId={(id) => `option-src-account-${id}`}
                   />
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  Debited in the source company journal (intercompany receivable / due-from account).
-                </p>
+                <p className="text-xs text-muted-foreground">{t("settings.debitedSourceCompany")}</p>
               </div>
 
               {/* Dest interco account */}
               <div className="space-y-1.5">
-                <Label>Destination Intercompany Account (destination company)</Label>
+                <Label>{t("settings.destination")}</Label>
                 {!destCompanyId ? (
-                  <p className="text-xs text-muted-foreground italic">Select a destination company first.</p>
+                  <p className="text-xs text-muted-foreground italic">{t("settings.selectDestination")}</p>
                 ) : (
                   <div data-testid="select-dest-account">
                     <UnifiedAccountPicker
                       value={destIntercoAccountId}
                       onChange={setDestIntercoAccountId}
                       options={destAccounts.map((a) => ({ value: String(a.id), name: a.name }))}
-                      placeholder="Select account…"
+                      placeholder={t("settings.selectAccount")}
                       disabled={destAccountsLoading}
                       testId="select-dest-account-trigger"
                       optionTestId={(id) => `option-dest-account-${id}`}
                     />
                   </div>
                 )}
-                <p className="text-xs text-muted-foreground">
-                  Credited in the destination company journal (intercompany payable / due-to account).
-                </p>
+                <p className="text-xs text-muted-foreground">{t("settings.creditedDestination")}</p>
               </div>
 
               <div className="pt-2">
@@ -147,7 +141,7 @@ export function IntercompanyPosTab() {
                   {saveMutation.isPending ? (
                     <>
                       <Loader2 className="h-4 w-4 me-2 animate-spin" />
-                      Saving…
+                      {t("settings.saving")}
                     </>
                   ) : (
                     "Save Configuration"
@@ -162,14 +156,11 @@ export function IntercompanyPosTab() {
       {config?.enabled && (
         <Card>
           <CardContent className="pt-6 space-y-3">
-            <p className="text-sm font-medium">Rebuild intercompany journals</p>
-            <p className="text-xs text-muted-foreground">
-              Rebuilds this company&apos;s intercompany POS journals from its cash sales for each date in the range. Use
-              it to repair dates where the destination company&apos;s side is missing.
-            </p>
+            <p className="text-sm font-medium">{t("settings.rebuildIntercompany")}</p>
+            <p className="text-xs text-muted-foreground">{t("settings.rebuildsCompanys")}</p>
             <div className="flex flex-wrap items-end gap-3">
               <div className="space-y-1">
-                <Label htmlFor="interco-rebuild-from">From</Label>
+                <Label htmlFor="interco-rebuild-from">{t("settings.from")}</Label>
                 <Input
                   id="interco-rebuild-from"
                   type="date"
@@ -179,7 +170,7 @@ export function IntercompanyPosTab() {
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="interco-rebuild-to">To</Label>
+                <Label htmlFor="interco-rebuild-to">{t("settings.to")}</Label>
                 <Input
                   id="interco-rebuild-to"
                   type="date"
@@ -195,7 +186,7 @@ export function IntercompanyPosTab() {
                 data-testid="button-interco-rebuild"
               >
                 {rebuildMutation.isPending ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : null}
-                Rebuild
+                {t("settings.rebuild")}
               </Button>
             </div>
           </CardContent>
@@ -208,35 +199,42 @@ export function IntercompanyPosTab() {
 }
 
 function CurrentConfiguration({ config }: { config: SettingsIntercompanyPosConfig }) {
+  const { t, tNode } = useModuleTranslation(settingsCatalog);
   return (
     <Card>
       <CardContent className="pt-6">
-        <p className="text-sm font-medium mb-3">Current Configuration</p>
+        <p className="text-sm font-medium mb-3">{t("settings.currentConfiguration")}</p>
         <div className="space-y-1 text-sm text-muted-foreground">
           <p>
-            Status:{" "}
-            <span
-              className={
-                config.enabled
-                  ? "text-success-soft-foreground font-medium"
-                  : "text-destructive-soft-foreground font-medium"
-              }
-            >
-              {config.enabled ? "Enabled" : "Disabled"}
-            </span>
+            {tNode("settings.status", {
+              value: (
+                <span
+                  className={
+                    config.enabled
+                      ? "text-success-soft-foreground font-medium"
+                      : "text-destructive-soft-foreground font-medium"
+                  }
+                >
+                  {config.enabled ? t("settings.enabled") : t("settings.disabled")}
+                </span>
+              ),
+            })}
           </p>
-          <p>Destination company ID: {config.destCompanyId}</p>
-          <p>Source interco account ID: {config.sourceIntercoAccountId}</p>
-          <p>Dest interco account ID: {config.destIntercoAccountId}</p>
+          <p>{tNode("settings.destinationCompanyId", { destCompanyId: config.destCompanyId })}</p>
+          <p>{tNode("settings.sourceIntercoAccount", { sourceIntercoAccountId: config.sourceIntercoAccountId })}</p>
+          <p>{tNode("settings.destIntercoAccountId", { destIntercoAccountId: config.destIntercoAccountId })}</p>
           <p>
-            Skip source voucher:{" "}
-            <span
-              className={
-                config.skipSourceVoucher ? "text-warning-soft-foreground font-medium" : "text-muted-foreground"
-              }
-            >
-              {config.skipSourceVoucher ? "Yes (dest-only mode)" : "No"}
-            </span>
+            {tNode("settings.skipSourceVoucher", {
+              value: (
+                <span
+                  className={
+                    config.skipSourceVoucher ? "text-warning-soft-foreground font-medium" : "text-muted-foreground"
+                  }
+                >
+                  {config.skipSourceVoucher ? t("settings.yesDestOnlyMode") : t("settings.no")}
+                </span>
+              ),
+            })}
           </p>
         </div>
       </CardContent>
