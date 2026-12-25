@@ -112,6 +112,36 @@ describe("POS price list – all locations", () => {
     expect(page.writes()).toEqual([]);
   });
 
+  it("reads thousands separators", async () => {
+    const page = await openAllLocations();
+    await uploadPrices(page, [{ Code: "A101", "Item Name": "Blue Shirt", Main: "1,250", Branch: 0 }]);
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent(/1,?250/);
+  });
+
+  it("refuses a sheet with a price it cannot read", async () => {
+    const page = await openAllLocations();
+    await uploadPrices(page, [
+      { Code: "A101", "Item Name": "Blue Shirt", Main: 25, Branch: "" },
+      { Code: "A102", "Item Name": "Red Shirt", Main: 25, Branch: "12,50" },
+    ]);
+    expect(await screen.findByText(/Row 3, Branch: "12,50" is not a price/)).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(page.writes()).toEqual([]);
+  });
+
+  it("does not save prices that were only passed through", async () => {
+    const page = await openAllLocations();
+    await page.user.click(screen.getByTestId(`cell-price-${BLUE.stockItemId}-${MAIN.id}`));
+    await screen.findByTestId(`input-price-${BLUE.stockItemId}-${MAIN.id}`);
+    await page.user.keyboard("{ArrowRight}");
+    const branch = await screen.findByTestId(`input-price-${BLUE.stockItemId}-12`);
+    await waitFor(() => expect(branch).toHaveFocus());
+    await page.user.tab();
+    await waitFor(() => expect(screen.queryByTestId(`input-price-${BLUE.stockItemId}-12`)).toBeNull());
+    expect(page.writes()).toEqual([]);
+  });
+
   it("keeps the preview open when the bulk update fails", async () => {
     const page = await openAllLocations({
       api: (api) => api.post("/api/stock-items/bulk-update-prices", respond(400, { message: "Unknown code A101" })),

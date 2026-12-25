@@ -727,6 +727,7 @@
   "pos.usePosPriceListEditing.noPricesToUpdate": "No prices to update",
   "pos.usePosPriceListEditing.priceListUploaded": "Price list uploaded",
   "pos.usePosPriceListEditing.theFileHasNoDataRows": "The file has no data rows.",
+  "pos.usePosPriceListEditing.unreadablePrice": "Row {row}, {column}: \"{value}\" is not a price. Correct it and upload the file again. Nothing was changed.",
   "pos.usePosPriceListEditing.uploadFailed": "Upload failed",
   "pos.usePosPriceListModel.exportFailed": "Export failed",
   "pos.usePosWhatsApp.failedToSend": "Failed to send",

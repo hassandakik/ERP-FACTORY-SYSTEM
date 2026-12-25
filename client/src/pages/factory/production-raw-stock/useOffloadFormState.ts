@@ -10,7 +10,7 @@
 
 import { useEffect } from "react";
 import { factoryApiRequest } from "@/lib/factoryApi";
-import { useChargeRate } from "./useChargeRate";
+import { containerChargeRate, ownMaterialRate, useChargeRate, useRateOfOffloadDate } from "./useChargeRate";
 import type { OffloadContainer, OffloadSupplierOption } from "./offloadDialogTypes";
 import { useOffloadFormFields } from "./useOffloadFormFields";
 
@@ -71,7 +71,7 @@ export function useOffloadFormState(
     fields,
     estimatedAvgCostKg,
   } = offloadFormFields;
-
+  useRateOfOffloadDate(selectedContainer, fields, setFxRateToUsd);
   useChargeRate({
     currency: freightCurrencyCode,
     containerCurrency: currencyCode,
@@ -104,7 +104,7 @@ export function useOffloadFormState(
     }
     if (commCcy === containerCcy) {
       // Same currency as container — reuse the already-resolved container FX
-      setCommissionFxRate(fxRateToUsd || "1");
+      setCommissionFxRate(fxRateToUsd);
       setCommissionFxEffectiveDate(null);
       return;
     }
@@ -138,7 +138,7 @@ export function useOffloadFormState(
 
     const ccy = container.currencyCode || "USD";
     setCurrencyCode(ccy);
-    setFxRateToUsd(container.fxRateToUsd || "1");
+    setFxRateToUsd(ownMaterialRate(container));
     setCostPerKg(container.ratePerKg || "");
     // For PARTIALLY_RECEIVED containers the charges were posted at first offload.
     // Default the received-kg field to the remaining amount instead of the full declared weight.
@@ -230,7 +230,7 @@ function initialCommissionFxRate(container: OffloadContainer, commCcy: string, c
   const storedCommFxConfirmed = container.commissionFxRateConfirmed === true;
   if (commCcy === "USD") return "1";
   if (Number.isFinite(storedCommFx) && storedCommFx > 0 && storedCommFxConfirmed) return String(storedCommFx);
-  return commCcy === ccy.toUpperCase() ? container.fxRateToUsd || "1" : "";
+  return commCcy === ccy.toUpperCase() ? containerChargeRate(ccy, ccy, container.fxRateToUsd || "") : "";
 }
 
 function otherChargesAmount(

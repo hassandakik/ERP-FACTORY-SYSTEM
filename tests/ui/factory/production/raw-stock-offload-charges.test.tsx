@@ -47,6 +47,17 @@ async function confirm({ page, dialog }: Awaited<ReturnType<typeof pick>>) {
 const money = (dialog: ReturnType<typeof within>) => dialog.getAllByPlaceholderText("0.00");
 const currencies = (dialog: ReturnType<typeof within>) => dialog.getAllByRole("combobox", { name: "Currency" });
 
+describe("A container in another currency without a rate", () => {
+  it("cannot be offloaded until a rate exists, instead of being priced at 1", async () => {
+    const { page, dialog } = await pick({ ...EURO, fxRateToUsd: null }, (api) =>
+      api.get("/api/factory/fx-rates/:currency/:date", respond(404, { message: "No FX rate available" }))
+    );
+    expect(await dialog.findByText(/No EUR\/USD exchange rate was found for the offload date/)).toBeInTheDocument();
+    expect(dialog.getByRole("button", { name: "Confirm Offload" })).toBeDisabled();
+    expect(page.sent("POST", OFFLOAD)).toEqual([]);
+  });
+});
+
 describe("Charges already on the container", () => {
   it("locks them and posts them to the suppliers they are owed to", async () => {
     const opened = await pick({

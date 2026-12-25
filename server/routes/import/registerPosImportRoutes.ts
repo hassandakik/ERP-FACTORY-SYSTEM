@@ -19,6 +19,7 @@ import { spreadsheetUpload } from "../helpers/_helpers";
 import { createWorkbook, jsonToSheet, readExcel, sheetToJson, writeWorkbook } from "../../excelHelper";
 import { getClientDate } from "../../lib/dateUtils";
 import { inventory } from "@shared/schema";
+import { noteRemainingStockWarning } from "../../services/inventory/remainingStockWarning";
 import { sendBaleMirrorMovementRefusal } from "../../services/accounting/perpetualInventory/cutoverRefusal";
 import { firstNumeric, firstPresent, type PosImportItem, type ValidatedPosImportItem } from "./posImportRoutesTypes";
 import { preparePosImport } from "../../services/pos/posImport/preparePosImport";
@@ -118,20 +119,7 @@ export function registerPosImportRoutes(app: Express) {
             validatedItem.currentStock = currentQty.toNumber();
             validatedItem.remainingStock = remainingQty.toNumber();
 
-            const warnAboutRemainingStock = () => {
-              if (remainingQty.isNegative()) {
-                validatedItem.warning = `Stock will go negative (${remainingQty.toFixed(2)} ${stockItem.uom})`;
-                warnings.push(
-                  `${stockItem.name}: Stock will go negative (Current: ${currentQty.toFixed(2)}, Selling: ${saleQty.toFixed(2)}, Remaining: ${remainingQty.toFixed(2)} ${stockItem.uom})`
-                );
-              } else if (remainingQty.isZero()) {
-                validatedItem.warning = "Stock will reach zero";
-                warnings.push(
-                  `${stockItem.name}: Stock will reach zero (Current: ${currentQty.toFixed(2)}, Selling: ${saleQty.toFixed(2)} ${stockItem.uom})`
-                );
-              }
-            };
-            warnAboutRemainingStock();
+            noteRemainingStockWarning({ row: validatedItem, warnings }, stockItem, currentQty, saleQty);
           } else {
             validatedItem.currentStock = 0;
             validatedItem.remainingStock = toInventoryDecimal(item.quantity).negated().toNumber();

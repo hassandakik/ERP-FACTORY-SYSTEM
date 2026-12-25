@@ -1,5 +1,6 @@
 // Extracted from ./goldenCoastPosting.ts
 import { type PostingAccount } from "../../../partnerAccounting";
+import { positiveIdCheck } from "../../../lib/requiredValue";
 
 export type GoldenCoastPhase1EventType =
   | "partner_cash_contribution"
@@ -39,13 +40,7 @@ export function requiredText(value: unknown, label: string): string {
   return text;
 }
 
-export function positiveId(value: unknown, label: string): number {
-  const id = Number(value);
-  if (!Number.isInteger(id) || id <= 0) {
-    throw new GoldenCoastPhase1InputError(`${label} must be a positive integer`);
-  }
-  return id;
-}
+export const positiveId = positiveIdCheck((message) => new GoldenCoastPhase1InputError(message));
 
 export function postingAccount(value: unknown, label: string): PostingAccount {
   const input = record(value, label);

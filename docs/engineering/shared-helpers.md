@@ -22,6 +22,7 @@ git fetch origin main && npm run audit:shared-helpers
 | `no-company-reply` | Refuse a request when no company is selected | `sendNoCompanySelected(res)` in `server/lib/noCompanySelected.ts` | `res.status(400).json({ message: "No company selected" })` |
 | `sha256` | Fingerprint text or a file | `sha256Hex(value)` in `server/lib/sha256.ts` | `createHash("sha256").update(value).digest("hex")` |
 | `route-id` | Read an id from a URL or query | `parseId` in `server/lib/parseId.ts` (`parseStrictId` when "01" must be refused), or `validateRequest` | A local `positiveId()` |
+| `required-value` | Require an id or text inside a service | `positiveIdCheck`, `positiveNumberIdCheck`, `requiredTextCheck` or `limitedTextCheck` in `server/lib/requiredValue.ts`, given your own error | A local `positiveId()` or `requiredText()` |
 | `list-pagination` | Read page and limit | `parseListPagination` in `server/lib/listPagination.ts` | A local `parsePagination()` |
 | `escape-html` | Put text into generated HTML | `escapeHtml` in `shared/escapeHtml.ts` | A local `escapeHtml()` |
 | `is-record` | Check an unknown value is an object | `isRecord` in `shared/typeGuards.ts` | A local `isRecord()` |

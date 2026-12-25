@@ -14,6 +14,7 @@ import { readExcel, sheetToJson } from "../../excelHelper";
 import { parseMoneyInput, sumMoney, toMoney } from "../../lib/money";
 import type Decimal from "decimal.js";
 import { inventory } from "@shared/schema";
+import { noteRemainingStockWarning } from "../../services/inventory/remainingStockWarning";
 
 export const canonicalStockMovementAdapter = createDatabaseStockMovementAdapter();
 
@@ -154,20 +155,7 @@ export function registerCreditSalesImportPreviewRoutes(app: Express) {
               validatedItem.currentStock = currentQty.toNumber();
               validatedItem.remainingStock = remainingQty.toNumber();
 
-              const warnAboutRemainingStock = () => {
-                if (remainingQty.lt(0)) {
-                  validatedItem.warning = `Stock will go negative (${remainingQty.toFixed(2)} ${stockItem.uom})`;
-                  warnings.push(
-                    `${stockItem.name}: Stock will go negative (Current: ${currentQty.toFixed(2)}, Selling: ${saleQty.toFixed(2)}, Remaining: ${remainingQty.toFixed(2)} ${stockItem.uom})`
-                  );
-                } else if (remainingQty.isZero()) {
-                  validatedItem.warning = `Stock will reach zero`;
-                  warnings.push(
-                    `${stockItem.name}: Stock will reach zero (Current: ${currentQty.toFixed(2)}, Selling: ${saleQty.toFixed(2)} ${stockItem.uom})`
-                  );
-                }
-              };
-              warnAboutRemainingStock();
+              noteRemainingStockWarning({ row: validatedItem, warnings }, stockItem, currentQty, saleQty);
             } else {
               validatedItem.currentStock = 0;
               validatedItem.remainingStock = toMoney(item.quantity).neg().toNumber();

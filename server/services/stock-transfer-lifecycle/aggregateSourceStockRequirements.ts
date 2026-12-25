@@ -8,6 +8,7 @@ import { journalStockTransferLeg } from "../inventory/stockTransferJournal";
 import { db, type DbTransaction } from "../../db";
 import { firstRow } from "../../lib/queryResult";
 import { lineAmount, MoneyDecimal, toMoney } from "../../lib/money";
+import { positiveIdCheck } from "../../lib/requiredValue";
 
 /** A stock-transfer voucher row locked FOR UPDATE, joined to its voucher header. */
 type LockedTransferRow = Record<string, unknown> & {
@@ -53,11 +54,7 @@ export interface SourceStockRequirement {
   quantity: number;
 }
 
-export function positiveInteger(value: unknown, label: string): number {
-  const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed <= 0) throw new Error(`${label} must be a positive integer`);
-  return parsed;
-}
+export const positiveInteger = positiveIdCheck((message) => new Error(message));
 
 export function normalizeItems(
   items: StockTransferLifecycleItem[],

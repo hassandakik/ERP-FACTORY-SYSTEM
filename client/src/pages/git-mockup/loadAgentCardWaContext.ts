@@ -43,7 +43,6 @@ export async function loadAgentCardWaContext(agent: AgentDutySummary, customOrde
     hasBalance,
     activePreviewRows,
     cbAllOpenPartial,
-    cbRemainder,
     openAndPartial,
   };
 }

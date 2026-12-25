@@ -44,7 +44,7 @@ export default function SmartTransferGeneratorDialog(props: SmartTransferGenerat
     preview,
     previewMutation,
     setCategoryIds,
-    setDestinationLocationId,
+    changeDestination,
     setExpandedLineIds,
     setIncludeOtw,
     setLines,
@@ -89,7 +89,7 @@ export default function SmartTransferGeneratorDialog(props: SmartTransferGenerat
                 <Label>Destination</Label>
                 <Select
                   value={destinationLocationId?.toString() ?? ""}
-                  onValueChange={(value) => setDestinationLocationId(Number(value))}
+                  onValueChange={(value) => changeDestination(Number(value))}
                 >
                   <SelectTrigger aria-label="Destination" data-testid="smart-transfer-destination">
                     <SelectValue placeholder="Select destination" />

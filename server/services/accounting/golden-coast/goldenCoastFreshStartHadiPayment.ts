@@ -5,6 +5,7 @@ import type { CentralPostingRequest, PostingActor } from "../centralPostingEngin
 import { buildGenericVoucherPostingRequest } from "../genericVoucherPosting";
 import { GOLDEN_COAST_CUTOVER_DATE } from "./goldenCoastCutoverFifo";
 import { sha256Hex } from "../../../lib/sha256";
+import { positiveIdCheck } from "../../../lib/requiredValue";
 
 export const GOLDEN_COAST_FRESH_START_HADI_PAYMENT_SOURCE_TYPE = "golden-coast-fresh-start-hadi-payment";
 const MONEY_SCALE = 2;
@@ -51,12 +52,7 @@ export interface GoldenCoastFreshStartHadiPaymentPlan extends GoldenCoastFreshSt
   hadiIntercompanyAssetAfterUsd: string;
 }
 
-function positiveId(value: unknown, field: string): number {
-  const id = Number(value);
-  if (!Number.isInteger(id) || id <= 0)
-    throw new GoldenCoastFreshStartHadiPaymentError(`${field} must be a positive integer`);
-  return id;
-}
+const positiveId = positiveIdCheck((message) => new GoldenCoastFreshStartHadiPaymentError(message));
 
 function decimal(value: unknown, field: string): Decimal {
   try {

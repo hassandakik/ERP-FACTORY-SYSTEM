@@ -56,6 +56,7 @@ export function chargeRateMissing(
  * same-currency charge has already resolved the offload-date FX rate. Prefer the
  * resolved same-currency charge rate so the estimate and submitted payload stay
  * consistent. Different-currency charges keep their own independent FX rates.
+ * Empty while no rate is known: the goods must never be priced at 1 for lack of one.
  */
 export function resolveOffloadMaterialFxRate(fields: OffloadFormFields): string {
   const containerCcy = (fields.currencyCode || "USD").toUpperCase();
@@ -90,8 +91,16 @@ export function resolveOffloadMaterialFxRate(fields: OffloadFormFields): string 
     if (rate) return String(rate);
   }
 
-  return String(positiveRate(fields.fxRateToUsd) ?? 1);
+  return String(positiveRate(fields.fxRateToUsd) ?? "");
 }
+
+/** True while the goods cannot be priced in USD. */
+export function materialRateMissing(fields: OffloadFormFields): boolean {
+  return !!fields.selectedContainerId && resolveOffloadMaterialFxRate(fields) === "";
+}
+
+export const offloadRateMissing = (fields: OffloadFormFields) =>
+  chargeRateMissing(fields) || materialRateMissing(fields);
 
 export interface PartialReceiptInfo {
   declared: number;
@@ -154,9 +163,9 @@ function sameCurrencyChargeFx(
 function resolveEstimateMaterialFx(
   inputs: EstimatedAvgCostKgInputs,
   container: NonNullable<EstimatedAvgCostKgInputs["selectedContainer"]>
-): number {
+): number | null {
   const containerCcy = (container.currencyCode || "USD").toUpperCase();
-  const storedMaterialFx = positiveRate(inputs.fxRateToUsd) ?? 1;
+  const storedMaterialFx = positiveRate(inputs.fxRateToUsd);
   const sameCurrencyFreightFx = sameCurrencyChargeFx(
     inputs.freight,
     container.freightCurrencyCode,
@@ -219,6 +228,7 @@ export function computeEstimatedAvgCostKg(inputs: EstimatedAvgCostKgInputs): num
   if (valuationKg <= 0) return null;
 
   const materialFx = resolveEstimateMaterialFx(inputs, container);
+  if (materialFx === null) return null;
 
   const materialUsd = parseFloat(inputs.costPerKg || "0") * materialFx * valuationKg;
   const commissionUsd = estimateCommissionUsd(inputs, valuationKg);

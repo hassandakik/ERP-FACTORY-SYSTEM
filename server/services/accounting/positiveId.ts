@@ -1,9 +1,4 @@
 import { PostingValidationError } from "./centralPostingEngine";
+import { positiveIdCheck } from "../../lib/requiredValue";
 
-export function positiveId(value: unknown, field: string): number {
-  const id = Number(value);
-  if (!Number.isInteger(id) || id <= 0) {
-    throw new PostingValidationError("VOUCHER_REVERSAL_INVALID", `${field} must be a positive integer`);
-  }
-  return id;
-}
+export const positiveId = positiveIdCheck((message) => new PostingValidationError("VOUCHER_REVERSAL_INVALID", message));

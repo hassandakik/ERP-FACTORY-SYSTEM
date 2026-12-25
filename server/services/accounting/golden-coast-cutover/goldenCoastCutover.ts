@@ -8,6 +8,7 @@ import type {
   GoldenCoastPhase3VoucherEntry,
   GoldenCoastPhase3CutoverPlan,
 } from "./goldenCoastCutoverTypes";
+import { positiveNumberIdCheck } from "../../../lib/requiredValue";
 export type {
   GoldenCoastPhase3MoneyInput,
   GoldenCoastPhase3CashAccount,
@@ -54,12 +55,7 @@ function requiredNonNegative(value: GoldenCoastPhase3MoneyInput | undefined, fie
   return nonNegative(value, field);
 }
 
-function positiveId(value: number, field: string): number {
-  if (!Number.isInteger(value) || value <= 0) {
-    throw new GoldenCoastPhase3CutoverError(`${field} must be a positive integer`);
-  }
-  return value;
-}
+const positiveId = positiveNumberIdCheck((message) => new GoldenCoastPhase3CutoverError(message));
 
 export function goldenCoastPhase3VoucherNumber(companyId: number): string {
   return `${GOLDEN_COAST_PHASE3_VOUCHER_NUMBER}-C${positiveId(companyId, "companyId")}`;

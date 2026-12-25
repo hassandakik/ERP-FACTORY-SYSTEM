@@ -137,9 +137,7 @@ export function useAgentCardState({
     minOpenRemaining,
     netAdjustment
   );
-  const enhancedRemainder = allBudgetDesignated
-    ? (offloadedDutyTotal ?? 0) * 2 + 1
-    : remainderForOP + designatedPrepaidSum;
+  const enhancedRemainder = allBudgetDesignated ? (offloadedDutyTotal ?? 0) * 2 + 1 : designatedPrepaidSum; // openAndPartial already has remainderForOP taken off
   const enhancedAllocated = useMemo(() => {
     let rem = enhancedRemainder;
     return openAndPartial.map((row) => {

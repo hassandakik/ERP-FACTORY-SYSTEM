@@ -6,6 +6,7 @@ import type { PostedVoucherWithEntries, VoucherEntryInsertFields } from "../acco
 import { PostingValidationError, type PostingActor, type PostingSourceIdentity } from "../centralPostingEngine";
 import type { CompanyScopedTable } from "../../../types/companyScopedTable";
 import { currentAuditActor } from "../../audit/auditActorContext";
+import { positiveIdCheck } from "../../../lib/requiredValue";
 
 export const LEGACY_IDEMPOTENCY_TABLE = "accounting_posting_idempotency";
 
@@ -34,13 +35,9 @@ type StoredPostingIdentity = {
   voucherId: number;
 };
 
-export function positiveId(value: unknown, label: string): number {
-  const id = Number(value);
-  if (!Number.isInteger(id) || id <= 0) {
-    throw new PostingValidationError("POSTING_TARGET_ID_INVALID", `${label} must be a positive integer`);
-  }
-  return id;
-}
+export const positiveId = positiveIdCheck(
+  (message) => new PostingValidationError("POSTING_TARGET_ID_INVALID", message)
+);
 
 export function collectPostingTargetIds(entries: VoucherEntryInsertFields[]): PostingTargetIds {
   const grouped: PostingTargetIds = {

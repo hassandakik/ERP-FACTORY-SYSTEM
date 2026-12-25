@@ -1,6 +1,7 @@
 import Decimal from "decimal.js";
 import { assertTransactionCompanyScope, type CompanyScopedTransaction } from "../security/transactionCompanyScope";
 import { defined } from "@shared/defined";
+import { positiveNumberIdCheck, requiredTextCheck } from "../../lib/requiredValue";
 
 export type StockMovementKind = "receipt" | "issue" | "transfer" | "adjustment" | "reversal";
 
@@ -103,17 +104,13 @@ export class StockMovementValidationError extends Error {
   }
 }
 
-function requiredText(value: unknown, field: string): string {
-  const normalized = String(value ?? "").trim();
-  if (!normalized) throw new StockMovementValidationError("STOCK_MOVEMENT_FIELD_REQUIRED", `${field} is required`);
-  return normalized;
-}
+const requiredText = requiredTextCheck(
+  (message) => new StockMovementValidationError("STOCK_MOVEMENT_FIELD_REQUIRED", message)
+);
 
-function positiveId(value: unknown, field: string): number {
-  if (!Number.isInteger(value) || Number(value) <= 0)
-    throw new StockMovementValidationError("STOCK_MOVEMENT_ID_INVALID", `${field} must be a positive integer`);
-  return Number(value);
-}
+const positiveId = positiveNumberIdCheck(
+  (message) => new StockMovementValidationError("STOCK_MOVEMENT_ID_INVALID", message)
+);
 
 function decimal(value: unknown, field: string, allowZero: boolean): Decimal {
   let parsed: Decimal;
