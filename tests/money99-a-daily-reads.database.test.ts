@@ -148,8 +148,7 @@ it("a cashier may correct a sale only with a live role, at an assigned shop, ins
         )?.body.code;
       const role = (viewOnly: boolean, days: number) =>
         w.q(
-          `UPDATE user_company_roles SET pos_view_only = $3, daybook_edit_days = $4,
-                  assigned_location_id = CASE WHEN $3 THEN assigned_location_id END
+          `UPDATE user_company_roles SET pos_view_only = $3, daybook_edit_days = $4
             WHERE company_id = $1 AND user_id = $2`,
           [w.companyId, user, viewOnly, days]
         );
@@ -157,6 +156,10 @@ it("a cashier may correct a sale only with a live role, at an assigned shop, ins
       expect(await check()).toBe("POS_SALE_EDIT_ROLE_REVOKED");
       await role(false, 5);
       await w.q("DELETE FROM user_locations WHERE company_id = $1 AND user_id = $2", [w.companyId, user]);
+      await w.q("UPDATE user_company_roles SET assigned_location_id = NULL WHERE company_id = $1 AND user_id = $2", [
+        w.companyId,
+        user,
+      ]);
       expect(await check()).toBe("POS_SALE_EDIT_LOCATION_REVOKED");
       await w.q("UPDATE user_company_roles SET assigned_location_id = $3 WHERE company_id = $1 AND user_id = $2", [
         w.companyId,
