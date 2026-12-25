@@ -1,3 +1,4 @@
+import { contentDisposition } from "./lib/contentDisposition";
 import { toArrayBuffer } from "./lib/bufferCompatibility";
 import ExcelJS from "exceljs";
 import type { ServerResponse } from "http";
@@ -123,9 +124,8 @@ export async function writeWorkbookToResponse(
 ): Promise<void> {
   // NOTE: ExcelJS 3.x wb.xlsx.write(res) is broken — it throws "ea.results is not a Promise"
   // and produces 0-byte files. Buffer the workbook and send with res.end() instead.
-  const safeFilename = filename.replace(/[\r\n"]/g, "_");
   res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-  res.setHeader("Content-Disposition", `attachment; filename="${safeFilename}"`);
+  res.setHeader("Content-Disposition", contentDisposition(filename));
   res.setHeader("Cache-Control", "no-store, max-age=0");
   res.setHeader("Pragma", "no-cache");
 

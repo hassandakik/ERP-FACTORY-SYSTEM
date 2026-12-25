@@ -1,4 +1,5 @@
 // Extracted from ./stockTransferImportRoutes.ts to keep that module under the source-size cap.
+import { contentDisposition } from "../../lib/contentDisposition";
 import type { Express } from "express";
 import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -70,7 +71,7 @@ export function registerStockTransferImportTemplateRoutes(app: Express) {
 
       const buffer = await writeWorkbook(workbook);
 
-      res.setHeader("Content-Disposition", "attachment; filename=Stock_Transfer_Import_Template.xlsx");
+      res.setHeader("Content-Disposition", contentDisposition("Stock_Transfer_Import_Template.xlsx"));
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       res.send(buffer);
     } catch (error: unknown) {
@@ -105,7 +106,7 @@ export function registerStockTransferImportTemplateRoutes(app: Express) {
 
       const buffer = await writeWorkbook(workbook);
 
-      res.setHeader("Content-Disposition", "attachment; filename=Stock_Transfer_Multi_Source_Template.xlsx");
+      res.setHeader("Content-Disposition", contentDisposition("Stock_Transfer_Multi_Source_Template.xlsx"));
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       res.send(buffer);
     } catch (error: unknown) {

@@ -100,7 +100,9 @@ describe("sending an uploaded PDF to the location's group", () => {
         const file = await w.agent.get(path).buffer(true);
         expect(file.status).toBe(200);
         expect(Buffer.from(file.body).equals(PDF)).toBe(true);
-        expect(file.headers["content-disposition"]).toBe('inline; filename="Till_1.pdf"');
+        expect(file.headers["content-disposition"]).toBe(
+          "inline; filename=\"Till_1.pdf\"; filename*=UTF-8''Till_1.pdf"
+        );
         expect((await w.agent.head(path)).headers["content-length"]).toBe(String(PDF.length));
         expect((await w.agent.get("/api/whatsapp/fast-file/unknown")).status).toBe(404);
       })

@@ -1,4 +1,5 @@
 // Extracted from ./weekly-report.ts: a stage of weekly-report.
+import { contentDisposition } from "../../../lib/contentDisposition";
 import { toMoney } from "../../../lib/money";
 import type { Response } from "express";
 import type { weeklyReportStep, CatKey } from "./weeklyReportStep";
@@ -57,7 +58,7 @@ export async function computeWeeklyReportBalances({
       sh.addRow(["No data found"]);
       const xlsBuffer2 = Buffer.from(await wb.xlsx.writeBuffer());
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.setHeader("Content-Disposition", `attachment; filename="weekly-production-report.xlsx"`);
+      res.setHeader("Content-Disposition", contentDisposition("weekly-production-report.xlsx"));
       res.setHeader("Content-Length", xlsBuffer2.byteLength);
       return { done: true as const, value: res.end(xlsBuffer2) };
     }

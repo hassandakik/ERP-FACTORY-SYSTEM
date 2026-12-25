@@ -375,7 +375,9 @@ describe("account statement route behavior", () => {
       lang: "fr",
     });
     expect(res.headers?.get("Content-Type")).toBe("application/pdf");
-    expect(res.headers?.get("Content-Disposition")).toBe("attachment; filename=statement_Supplier___Alpha.pdf");
+    expect(res.headers?.get("Content-Disposition")).toBe(
+      "attachment; filename=\"statement_Supplier___Alpha.pdf\"; filename*=UTF-8''statement_Supplier___Alpha.pdf"
+    );
     expect(res.body).toEqual(Buffer.from("%PDF-1.4\npdf-statement"));
   });
 });

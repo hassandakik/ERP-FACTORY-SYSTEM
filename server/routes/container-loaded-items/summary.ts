@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { contentDisposition } from "../../lib/contentDisposition";
 import type { Express, Request, Response, RequestHandler } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -215,7 +216,7 @@ export function registerContainerLoadedItemSummaryRoutes(app: Express, requireAu
         const summaryFileName = `Verification Summary ${safeSupplierS} ${safeContainerS}.xlsx`;
         const xlsBuffer2 = Buffer.from(await wb.xlsx.writeBuffer());
         res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        res.setHeader("Content-Disposition", `attachment; filename="${summaryFileName}"`);
+        res.setHeader("Content-Disposition", contentDisposition(summaryFileName));
         res.setHeader("Content-Length", xlsBuffer2.byteLength);
         res.end(xlsBuffer2);
       } catch (error: unknown) {

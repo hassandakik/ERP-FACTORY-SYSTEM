@@ -1,6 +1,7 @@
 /**
  * payrollCoreRoutes: PayrollPaymentSummaryPdf endpoints.
  */
+import { contentDisposition } from "../../../lib/contentDisposition";
 import arabicReshaper from "arabic-reshaper";
 import bidiFactory from "bidi-js";
 import type { Express, Request, Response } from "express";
@@ -64,7 +65,7 @@ export function registerPayrollPaymentSummaryPdfRoutes(app: Express) {
         doc.on("end", () => {
           const pdf = Buffer.concat(chunks);
           res.setHeader("Content-Type", "application/pdf");
-          res.setHeader("Content-Disposition", `inline; filename="payment-summary.pdf"`);
+          res.setHeader("Content-Disposition", contentDisposition("payment-summary.pdf", "inline"));
           res.send(pdf);
         });
 
