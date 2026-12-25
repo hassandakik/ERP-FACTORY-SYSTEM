@@ -8,7 +8,12 @@ import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import type { SupplierWithStats } from "@/pages/suppliers/supplierDisplay";
 import type { SupplierWithBalance } from "@/pages/factory/factory-suppliers/factorySupplierTypes";
 import type { AnalyticsLegacyState } from "../useAnalyticsLegacy";
-import { erpSupplierBalanceRows, factorySupplierBalanceRows, supplierBalanceTotal } from "../supplierBalanceRows";
+import {
+  erpSupplierBalanceRows,
+  factorySupplierBalanceRows,
+  supplierBalanceTotal,
+  withoutZeroBalances,
+} from "../supplierBalanceRows";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { analyticsCatalog } from "@/i18n/catalog/analytics";
 
@@ -30,7 +35,7 @@ export function SupplierBalancesPanel({ analytics }: { analytics: AnalyticsLegac
   const factory = appMode === "factory";
   const path = factory ? "/api/factory/suppliers/with-balances" : "/api/suppliers/stats";
   const {
-    data: rows = [],
+    data: suppliers = [],
     isLoading,
     isError,
     refetch,
@@ -45,12 +50,10 @@ export function SupplierBalancesPanel({ analytics }: { analytics: AnalyticsLegac
     enabled: selectedCompany?.id != null,
   });
 
-  const total = supplierBalanceTotal(rows);
-  const resource = factory
-    ? "factory.analytics"
-    : selectedCompany?.companyType === "properties"
-      ? "properties.analytics"
-      : "erp.analytics";
+  const properties = !factory && selectedCompany?.companyType === "properties";
+  const rows = properties ? withoutZeroBalances(suppliers) : suppliers;
+  const total = supplierBalanceTotal(suppliers);
+  const resource = factory ? "factory.analytics" : properties ? "properties.analytics" : "erp.analytics";
   const renderRowsExportMenu = () => (
     <div className="flex flex-wrap items-center justify-between gap-3 -mx-6 px-6 pb-4 mb-4 border-b border-border">
       <SupplierBalancesSection />
