@@ -50,7 +50,7 @@ export function parseNote(file, text) {
 function mergeOrder(root) {
   let log;
   try {
-    const args = ["log", "--first-parent", "-m", "--no-renames", "--diff-filter=A", "--format=commit", "--name-only"];
+    const args = ["log", "--first-parent", "-m", "--no-renames", "--diff-filter=A", "--format=tformat:commit", "--name-only"];
     log = execFileSync("git", [...args, "--", NOTES_DIR], {
       cwd: root,
       encoding: "utf8",
