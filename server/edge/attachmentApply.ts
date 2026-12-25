@@ -44,9 +44,13 @@ export interface Phase9AttachmentApplyResult {
   businessDate: string;
 }
 
-const READ_ONLY_ROLES = new Set(["View Only", "Create Only", "ERP Tester"]);
+const NOT_PERMITTED_ROLES = new Set(["POS", "View Only", "Create Only", "ERP Tester"]);
 
-async function authorize(client: Queryable, event: Phase9AttachmentEvent): Promise<void> {
+/** The live routes need a writing member other than POS; re-checked against CURRENT cloud access. */
+export async function authorizeAttachmentActor(
+  client: Queryable,
+  event: { actorUserId: string; companyId: number }
+): Promise<void> {
   const access = await client.query(
     `SELECT u.active, r.role, r.pos_view_only
        FROM users u
@@ -58,7 +62,7 @@ async function authorize(client: Queryable, event: Phase9AttachmentEvent): Promi
   if (!row || row.active !== true) {
     throw new Phase9EventConflict("PHASE9_ACTOR_ACCESS_REVOKED", { actorUserId: event.actorUserId });
   }
-  if (row.pos_view_only === true || READ_ONLY_ROLES.has(String(row.role))) {
+  if (row.pos_view_only === true || NOT_PERMITTED_ROLES.has(String(row.role))) {
     throw new Phase9EventConflict("PHASE9_ACTOR_ROLE_NOT_PERMITTED", {
       actorUserId: event.actorUserId,
       role: String(row.role),
@@ -120,4 +124,4 @@ async function verify(
   return check.rows.length === 1;
 }
 
-export const phase9AttachmentApplyHandler = Object.freeze({ authorize, apply, verify });
+export const phase9AttachmentApplyHandler = Object.freeze({ authorize: authorizeAttachmentActor, apply, verify });

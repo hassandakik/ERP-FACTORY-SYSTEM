@@ -1,4 +1,5 @@
 // Extracted from ./useStockTransferOrderQueries.ts
+import { useEditSourceQuery } from "@/hooks/use-edit-source-query";
 import { defined } from "@shared/defined";
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -187,7 +188,7 @@ export function useStockTransferOrderFormState() {
   const historyLoading = historyPending || historyFetching;
   const detailLoading = detailPending || detailFetching;
 
-  const { data: existingTransfer } = useQuery<ExistingStockTransfer | undefined>({
+  const { data: existingTransfer } = useEditSourceQuery<ExistingStockTransfer | undefined>({
     queryKey: [API.stockTransfers.root.path, editVoucherId, "chargeDetails", selectedCompany?.id],
     queryFn: () => fetchExistingTransfer(editVoucherId),
     enabled: !!editVoucherId,

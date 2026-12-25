@@ -24,11 +24,27 @@ export async function readSourceRevisions<T>(
   kind: ManagementSourceKind,
   sourceId: number
 ): Promise<SourceRevision<T>[]> {
+  return (await readSourceRevisionsOf<T>(executor, companyId, kind, [sourceId])).get(sourceId) ?? [];
+}
+/** The revisions of each given source, oldest first; a source never corrected has no entry. */
+export async function readSourceRevisionsOf<T>(
+  executor: DatabaseOrTransaction,
+  companyId: number,
+  kind: ManagementSourceKind,
+  sourceIds: number[]
+): Promise<Map<number, SourceRevision<T>[]>> {
+  if (sourceIds.length === 0) return new Map();
   const result = await executor.execute<
-    SourceRevision<T>
-  >(sql`SELECT revision,original_voucher_id AS "originalVoucherId",correction_voucher_id AS "voucherId",posting_date::text AS date,payload,reason
- FROM erp_management_source_revisions WHERE company_id=${companyId} AND source_kind=${kind} AND source_id=${sourceId} ORDER BY revision`);
-  return result.rows;
+    SourceRevision<T> & { sourceId: number }
+  >(sql`SELECT source_id AS "sourceId",revision,original_voucher_id AS "originalVoucherId",correction_voucher_id AS "voucherId",posting_date::text AS date,payload,reason
+ FROM erp_management_source_revisions WHERE company_id=${companyId} AND source_kind=${kind} AND source_id IN (${sql.join(sourceIds, sql`,`)}) ORDER BY source_id,revision`);
+  const revisions = new Map<number, SourceRevision<T>[]>();
+  for (const { sourceId, ...revision } of result.rows) {
+    const known = revisions.get(Number(sourceId));
+    if (known) known.push(revision);
+    else revisions.set(Number(sourceId), [revision]);
+  }
+  return revisions;
 }
 export type SourceCorrectionStart = {
   companyId: number;

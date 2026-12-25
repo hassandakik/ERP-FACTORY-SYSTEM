@@ -5,7 +5,7 @@
  * - company-wide settings and agent ledger notes/adjustments/prepaid:
  *   Admin/Owner (Developer always admitted);
  * - dismissing and resolving business alerts: Admin/Owner/Manager, as the
- *   alert list (reopening keeps its own Admin/Developer check);
+ *   alert list (reopening stays Admin/Developer);
  * - payroll, HR groups, insurance members, account pins, bale/production
  *   stock, stock line edits and supplier profit-check saves: every role
  *   except POS (requireNonPOS);
@@ -99,6 +99,35 @@ const NON_POS_ROUTES: Route[] = [
   ["post", "/api/file-folders"],
   ["patch", "/api/file-folders/999999"],
   ["delete", "/api/file-folders/999999"],
+  ["post", "/api/files/upload"],
+  ["patch", "/api/files/999999"],
+  ["delete", "/api/files/999999"],
+  ["post", "/api/supplier-profit-check/analyze"],
+];
+
+/** Checks that used to sit inside the handler and are now declared guards. */
+const PRIVILEGED_ROUTES: Route[] = [
+  ["post", "/api/business-alerts/run-checks"],
+  ["post", "/api/whatsapp/message-schedules"],
+  ["put", "/api/whatsapp/message-schedules/999999"],
+  ["delete", "/api/whatsapp/message-schedules/999999"],
+  ["post", "/api/container-tracking/bulk-settings"],
+  ["patch", "/api/container-tracking/999999/settings"],
+];
+
+const ADMIN_ROUTES: Route[] = [
+  ["post", "/api/business-alerts/999999/reopen"],
+  ["post", "/api/approvals/999999/approve"],
+  ["post", "/api/approvals/999999/reject"],
+  ["post", "/api/approvals/999999/execute"],
+  ["put", "/api/notification-rules"],
+];
+
+const DEVELOPER_ROUTES: Route[] = [
+  ["patch", "/api/screen-feed/admin/runtime"],
+  ["post", "/api/screen-feed/admin/runtime/reset-metrics"],
+  ["patch", "/api/screen-feed/admin/rollout"],
+  ["post", "/api/screen-feed/admin/rollout/rollback"],
 ];
 
 const MODULE_PERMISSION_ROUTES: Route[] = [
@@ -171,5 +200,54 @@ describe("write-route role guards", () => {
       const normal = await w.agentFor("Normal User");
       expect(await statuses(normal, MODULE_PERMISSION_ROUTES)).toEqual(expectAll(MODULE_PERMISSION_ROUTES, 403));
     });
+  });
+
+  it("keeps a shared file safe from a POS user and lets a Manager rename and delete it", async () => {
+    await withFactoryWorld(async (w) => {
+      const fileId = await w.one(
+        `INSERT INTO stored_files (company_id, file_name, file_type, file_size, file_data)
+         VALUES ($1, 'rates.txt', 'text/plain', 3, 'YWJj') RETURNING id`,
+        [w.companyId]
+      );
+      const pos = await w.agentFor("POS");
+      expect((await pos.delete(`/api/files/${fileId}`).send({})).status).toBe(403);
+      expect(await w.q("SELECT id FROM stored_files WHERE id = $1", [fileId])).toHaveLength(1);
+
+      const manager = await w.agentFor("Manager");
+      expect((await manager.patch(`/api/files/${fileId}`).send({ displayName: "Rates" })).status).toBe(200);
+      expect((await manager.delete(`/api/files/${fileId}`).send({})).status).toBe(200);
+      expect(await w.q("SELECT id FROM stored_files WHERE id = $1", [fileId])).toHaveLength(0);
+    });
+  });
+
+  it("admits exactly the roles each formerly handler-checked route allowed", async () => {
+    await withFactoryWorld(async (w) => {
+      const expectAdmitted = async (role: string, routes: Route[]) => {
+        for (const status of await statuses(await w.agentFor(role), routes)) expect(status).not.toMatch(/ 403$/);
+      };
+      expect(await statuses(await w.agentFor("Manager"), PRIVILEGED_ROUTES)).toEqual(expectAll(PRIVILEGED_ROUTES, 403));
+      await expectAdmitted("Owner", PRIVILEGED_ROUTES);
+      expect(await statuses(await w.agentFor("Owner"), ADMIN_ROUTES)).toEqual(expectAll(ADMIN_ROUTES, 403));
+      await expectAdmitted("Admin", ADMIN_ROUTES);
+      expect(await statuses(await w.agentFor("Admin"), DEVELOPER_ROUTES)).toEqual(expectAll(DEVELOPER_ROUTES, 403));
+      await expectAdmitted("Developer", DEVELOPER_ROUTES);
+    });
+  });
+
+  it("does not let a Supplier Partner POS user post prepaid charges or change item aliases", async () => {
+    await withFactoryWorld(
+      async (w) => {
+        const routes: Route[] = [
+          ["post", "/api/sp/prepaid"],
+          ["post", "/api/sp/aliases"],
+          ["delete", "/api/sp/aliases/999999"],
+        ];
+        expect(await statuses(await w.agentFor("POS"), routes)).toEqual(expectAll(routes, 403));
+        const pos = await w.agentFor("POS");
+        expect((await pos.get("/api/sp/aliases")).status).toBe(200);
+        for (const status of await statuses(await w.agentFor("Manager"), routes)) expect(status).not.toMatch(/ 403$/);
+      },
+      { companyType: "supplier_partner" }
+    );
   });
 });

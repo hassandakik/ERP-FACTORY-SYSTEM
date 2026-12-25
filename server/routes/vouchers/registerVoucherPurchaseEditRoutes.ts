@@ -8,6 +8,7 @@ import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
 import { updatePurchaseVoucherTx } from "../../services/accounting/purchaseVoucherEdit";
 import { capturePcPurchaseEditTx, pcPurchaseEditSnapshotTx } from "./purchasePcCapture";
 import { requireAuth, requireNonPOS } from "../../auth";
+import { expectedVoucherVersion } from "../../services/accounting/voucher/voucherEditVersion";
 import { sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
@@ -31,8 +32,21 @@ const updatePurchaseInput = {
         })
       )
       .optional(),
+    expectedVersion: z.string().optional(),
   }),
 } satisfies RequestSchemas;
+
+/** Why this role may not edit the voucher, or null when it may. */
+function purchaseEditorRefusal(userRole: string | null | undefined, voucherDate: string): string | null {
+  if (!userRole) return "User role not found";
+  if (hasRolePermission(userRole, "company.privileged")) return null;
+  if (!hasRolePermission(userRole, "company.manager")) return "Insufficient permissions to edit vouchers";
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const existingDate = new Date(voucherDate);
+  existingDate.setHours(0, 0, 0, 0);
+  return existingDate.getTime() === today.getTime() ? null : "Managers can only edit today's vouchers";
+}
 
 export function registerVoucherPurchaseEditRoutes(app: Express) {
   app.patch(
@@ -60,21 +74,8 @@ export function registerVoucherPurchaseEditRoutes(app: Express) {
         if (blockedVoucherReason) {
           return res.status(403).json({ message: blockedVoucherReason });
         }
-        const userRole = req.session.currentRole;
-        if (!userRole) return res.status(403).json({ message: "User role not found" });
-        if (!hasRolePermission(userRole, "company.privileged")) {
-          if (hasRolePermission(userRole, "company.manager")) {
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-            const existingDate = new Date(existingVoucher.voucherDate);
-            existingDate.setHours(0, 0, 0, 0);
-            if (existingDate.getTime() !== today.getTime()) {
-              return res.status(403).json({ message: "Managers can only edit today's vouchers" });
-            }
-          } else {
-            return res.status(403).json({ message: "Insufficient permissions to edit vouchers" });
-          }
-        }
+        const editorRefusal = purchaseEditorRefusal(req.session.currentRole, existingVoucher.voucherDate);
+        if (editorRefusal) return res.status(403).json({ message: editorRefusal });
 
         const actor = { userId: req.session.userId, username: req.session.username };
         const updated = await db.transaction(async (tx) => {
@@ -88,6 +89,10 @@ export function registerVoucherPurchaseEditRoutes(app: Express) {
             description,
             items,
             actor,
+            versionCheck: {
+              expectedVersion: expectedVoucherVersion(req.body),
+              route: "PATCH /api/vouchers/:id/purchase",
+            },
           });
           await capturePcPurchaseEditTx(tx, {
             companyId: existingVoucher.companyId,

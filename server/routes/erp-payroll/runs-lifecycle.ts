@@ -1,4 +1,4 @@
-import { readPayrollCorrectionEligibility } from "../../services/payroll/closedPayrollCorrection";
+import { readPayrollCorrectionEligibility } from "../../services/payroll/payrollCorrectionEligibility";
 import { restoreRunAdvanceDeductionsTx } from "../../services/payroll/advanceDeductionSources";
 /**
  * payrollRoutes: PayrollRunLifecycle endpoints.

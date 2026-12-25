@@ -5,6 +5,7 @@ import { db, type DbTransaction } from "../../db";
 import { assertNoBaleMirrorMovementTx } from "../accounting/perpetualInventory/cutoverRefusal";
 import { postTransferResidualTx, recordTransferValueMovedTx } from "../inventory/conservedStockTransfer";
 import { reversalDate } from "../inventory/value-exact-reversal/valueExactReversal";
+import { assertCurrentVoucherVersion } from "../accounting/voucher/assertEditVersion";
 import { stockTransferNarrationTx } from "../inventory/stockTransferNarration";
 import { stockTransferItems, stockTransferVouchers, vouchers } from "@shared/schema";
 import { openInventoryBatchTx } from "../inventory/stock-batch/openInventoryBatch";
@@ -15,6 +16,7 @@ import { assertTransferNotAlreadyPostedTx } from "../inventory/transferCanonical
 import { lineAmount, MoneyDecimal, toMoney } from "../../lib/money";
 import {
   assertCompanyScope,
+  isStockTransferType,
   loadTransferItems,
   lockTransfer,
   normalizeItems,
@@ -132,16 +134,11 @@ export async function saveStockTransferLifecycleTx(
     const locked = await lockTransfer(tx, transferId);
     if (!locked) throw new Error("Stock transfer not found");
     if (Number(locked.company_id) !== companyId) throw new Error("Stock transfer belongs to a different company");
-    if (
-      locked.voucher_type !== "Stock Transfer" &&
-      locked.voucher_type !== "StockTransfer" &&
-      locked.voucher_type !== "Transfer"
-    ) {
-      throw new Error("Voucher is not a stock transfer");
-    }
+    if (!isStockTransferType(locked.voucher_type)) throw new Error("Voucher is not a stock transfer");
     if (locked.deleted_at) throw new Error("Deleted stock transfers cannot be changed");
 
     const voucherId = Number(locked.voucher_id);
+    if (input.versionCheck) await assertCurrentVoucherVersion(tx, { id: voucherId, companyId }, input.versionCheck);
     const wasApplied = Boolean(locked.inventory_applied);
     const willBeOptional = Boolean(locked.optional);
     // A stale unapplied flag is NOT authorization to move the same stock again.

@@ -53,16 +53,6 @@ export function baleItemCodes<B>(bales: B[], itemCode: (bale: B) => string | nul
   ];
 }
 
-/** Values grouped by key, in input order. */
-export function groupBy<T, K>(values: T[], keyOf: (value: T) => K): Map<K, T[]> {
-  const groups = new Map<K, T[]>();
-  for (const value of values) {
-    const key = keyOf(value);
-    groups.set(key, [...(groups.get(key) ?? []), value]);
-  }
-  return groups;
-}
-
 export type TransferRowContext<B extends TransferBale> = {
   seen: Set<string>;
   byRef: Map<string, B[]>;

@@ -1,4 +1,5 @@
 // Extracted from ./usePurchaseOrderEditState.ts
+import { useEditSourceQuery } from "@/hooks/use-edit-source-query";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation, useRoute } from "wouter";
@@ -11,7 +12,21 @@ import { useEffect, useRef, useState } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
 import type { LineItem, PurchaseOrder, StockItem } from "./types";
 import { API } from "@/lib/api/endpoints";
+import { useSaveErrorText } from "@/hooks/use-save-error-text";
 import { buildLinkedEditPayload, type PurchaseOrderUpdate } from "./purchaseOrderLinkedEdit";
+
+/** A linked edit changes both companies' orders, containers and accounts. */
+function invalidateLinkedTradeQueries() {
+  void queryClient.invalidateQueries({
+    predicate: (q) =>
+      typeof q.queryKey[0] === "string" &&
+      /^\/api\/(purchase-orders|containers|ledger-accounts|daybook|suppliers|intercompany-container-trading)(\/|\?|$)/.test(
+        q.queryKey[0]
+      ),
+  });
+  void queryClient.invalidateQueries({ queryKey: ["/api/containers/active"] });
+  void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-container-trading/linked-trades"] });
+}
 
 export function usePurchaseOrderEditData() {
   const [, erpParams] = useRoute("/purchase-orders/:id/edit");
@@ -66,7 +81,7 @@ export function usePurchaseOrderEditData() {
     data: po,
     isLoading,
     error,
-  } = useQuery<PurchaseOrder>({
+  } = useEditSourceQuery<PurchaseOrder>({
     queryKey: [`/api/purchase-orders/${poId}`],
     enabled: !!poId,
   });
@@ -114,7 +129,8 @@ export function usePurchaseOrderEditData() {
         lineTotal: po.currency === "ZMW" ? (item.nativeLineTotal ?? "") : item.lineTotal,
       }))
     );
-    const resolveFreightPoCurrencyZmw = () => setFreight((po.currency === "ZMW" ? po.nativeFreight : po.freight) || "0");
+    const resolveFreightPoCurrencyZmw = () =>
+      setFreight((po.currency === "ZMW" ? po.nativeFreight : po.freight) || "0");
     resolveFreightPoCurrencyZmw();
     setSurcharge((po.currency === "ZMW" ? po.nativeSurcharge : po.surcharge) || "0");
     setFumigation((po.currency === "ZMW" ? po.nativeFumigation : po.fumigation) || "0");
@@ -128,10 +144,16 @@ export function usePurchaseOrderEditData() {
     setFreightCreditorSelection("");
     setFreightCreditorConfirmed(false);
   }, [po]);
+  const saveErrorText = useSaveErrorText();
   const updateMutation = useMutation({
     mutationFn: async (data: PurchaseOrderUpdate) => {
       const linked = po?.linkedEdit;
-      if (!linked) return apiRequest("PATCH", `/api/purchase-orders/${poId}`, data);
+      // The form is refilled whenever `po` changes, so its version is the one on screen.
+      if (!linked)
+        return apiRequest("PATCH", `/api/purchase-orders/${poId}`, {
+          ...data,
+          ...(po?.editVersion ? { expectedVersion: po.editVersion } : {}),
+        });
       if (!linked.editable || !po || (linked.originKind === "historical-po" && !adjustmentReason.trim()))
         throw new Error("Verified open linked PO and adjustment evidence required");
       const payload = buildLinkedEditPayload(data, po, linked, {
@@ -159,15 +181,7 @@ export function usePurchaseOrderEditData() {
       if (po?.containerId) void queryClient.invalidateQueries({ queryKey: [`/api/containers/${po.containerId}`] });
       toast({ title: "Purchase Order Updated", description: "The purchase order has been updated successfully." });
       if (po?.linkedEdit) {
-        void queryClient.invalidateQueries({
-          predicate: (q) =>
-            typeof q.queryKey[0] === "string" &&
-            /^\/api\/(purchase-orders|containers|ledger-accounts|daybook|suppliers|intercompany-container-trading)(\/|\?|$)/.test(
-              q.queryKey[0]
-            ),
-        });
-        void queryClient.invalidateQueries({ queryKey: ["/api/containers/active"] });
-        void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-container-trading/linked-trades"] });
+        invalidateLinkedTradeQueries();
         navigate(
           (selectedCompany?.companyType === "properties" ? "/properties" : "") + "/containers/" + po.containerId
         );
@@ -177,7 +191,7 @@ export function usePurchaseOrderEditData() {
       if (mutationError?._handledGlobally) return;
       toast({
         title: "Update Failed",
-        description: mutationError.message || "Failed to update purchase order",
+        description: saveErrorText(mutationError, "Failed to update purchase order"),
         variant: "destructive",
       });
     },

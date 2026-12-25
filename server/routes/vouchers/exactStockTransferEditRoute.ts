@@ -12,6 +12,9 @@ import { storage } from "../../storage";
 import { sumMoney } from "../../lib/money";
 import { allStockItemsOwned, ownLocationIds } from "../helpers/companyOwnership";
 
+import { sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
+import { expectedVoucherVersion } from "../../services/accounting/voucher/voucherEditVersion";
+import { isStockTransferType } from "../../services/stock-transfer-lifecycle/aggregateSourceStockRequirements";
 import { stockTransferNarrationTx } from "../../services/inventory/stockTransferNarration";
 
 const bodySchema = z.object({
@@ -31,8 +34,32 @@ const bodySchema = z.object({
     .min(1),
 });
 
-function isStockTransferType(value: string | null | undefined): boolean {
-  return value === "Stock Transfer" || value === "StockTransfer" || value === "Transfer";
+/**
+ * The new destination, sources and items are body ids, outside the path-based
+ * company scope: all must belong to this company.
+ */
+async function transferReferencesRefusal(
+  companyId: number,
+  destinationLocationId: number,
+  items: { sourceLocationId: number; stockItemId: number }[]
+): Promise<string | null> {
+  const sources = items.map((item) => item.sourceLocationId);
+  const ownedLocations = await ownLocationIds(companyId, [destinationLocationId, ...sources]);
+  if ([destinationLocationId, ...sources].some((id) => !ownedLocations.has(id))) return "Location not found";
+  const itemsOwned = await allStockItemsOwned(
+    companyId,
+    items.map((item) => item.stockItemId)
+  );
+  return itemsOwned ? null : "Stock item not found";
+}
+
+function sendTransferEditFailure(res: Response, error: unknown) {
+  if (error instanceof z.ZodError) {
+    return res.status(400).json({ message: "Invalid stock transfer data", errors: error.issues });
+  }
+  if (sendBaleMirrorMovementRefusal(res, error)) return;
+  if (sendVoucherCorrectionRefusal(res, error)) return;
+  return res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
 }
 
 /**
@@ -92,26 +119,8 @@ export function registerExactStockTransferEditRoute(app: Express): void {
           };
         });
 
-        // The new destination, sources and items are body ids, outside the
-        // path-based company scope: all must belong to this company.
-        const ownedLocations = await ownLocationIds(companyId, [
-          parsed.destinationLocationId,
-          ...items.map((item) => item.sourceLocationId),
-        ]);
-        if (
-          !ownedLocations.has(parsed.destinationLocationId) ||
-          items.some((item) => !ownedLocations.has(item.sourceLocationId))
-        ) {
-          return res.status(400).json({ message: "Location not found" });
-        }
-        if (
-          !(await allStockItemsOwned(
-            companyId,
-            items.map((item) => item.stockItemId)
-          ))
-        ) {
-          return res.status(400).json({ message: "Stock item not found" });
-        }
+        const refusal = await transferReferencesRefusal(companyId, parsed.destinationLocationId, items);
+        if (refusal) return res.status(400).json({ message: refusal });
 
         const oldItems = await db
           .select()
@@ -126,34 +135,42 @@ export function registerExactStockTransferEditRoute(app: Express): void {
           parsed.destinationLocationId,
           parsed.description,
           items,
-          async (tx, written) => {
-            const totalAmount = sumMoney(written.items.map((item) => item.totalAmount));
-            const [header] = await tx
-              .update(vouchers)
-              .set({
-                totalAmount: totalAmount.toFixed(2),
-                ...(uniqueSources.length === 1 ? { locationId: uniqueSources[0] } : {}),
-                ...(parsed.voucherDate !== undefined ? { voucherDate: parsed.voucherDate } : {}),
-                description: parsed.description.trim() || await stockTransferNarrationTx(tx, companyId, uniqueSources, parsed.destinationLocationId),
-              })
-              .where(eq(vouchers.id, voucherId))
-              .returning();
-            await writeAuditEvent(
-              {
-                userId: req.session.userId ?? undefined,
-                username: req.session.username ?? undefined,
-                companyId,
-                action: "update",
-                tableName: "vouchers",
-                recordId: voucherId,
-                recordIdentifier: voucher.voucherNumber,
-                changes: {
-                  voucher: { old: voucher, new: header },
-                  items: { old: oldItems, new: written.items },
+          {
+            versionCheck: {
+              expectedVersion: expectedVoucherVersion(req.body),
+              route: "PATCH /api/vouchers/:id/transfer",
+            },
+            afterWriteTx: async (tx, written) => {
+              const totalAmount = sumMoney(written.items.map((item) => item.totalAmount));
+              const [header] = await tx
+                .update(vouchers)
+                .set({
+                  totalAmount: totalAmount.toFixed(2),
+                  ...(uniqueSources.length === 1 ? { locationId: uniqueSources[0] } : {}),
+                  ...(parsed.voucherDate !== undefined ? { voucherDate: parsed.voucherDate } : {}),
+                  description:
+                    parsed.description.trim() ||
+                    (await stockTransferNarrationTx(tx, companyId, uniqueSources, parsed.destinationLocationId)),
+                })
+                .where(eq(vouchers.id, voucherId))
+                .returning();
+              await writeAuditEvent(
+                {
+                  userId: req.session.userId ?? undefined,
+                  username: req.session.username ?? undefined,
+                  companyId,
+                  action: "update",
+                  tableName: "vouchers",
+                  recordId: voucherId,
+                  recordIdentifier: voucher.voucherNumber,
+                  changes: {
+                    voucher: { old: voucher, new: header },
+                    items: { old: oldItems, new: written.items },
+                  },
                 },
-              },
-              tx
-            );
+                tx
+              );
+            },
           }
         );
         const totalAmount = sumMoney(updated.items.map((item) => item.totalAmount));
@@ -173,11 +190,7 @@ export function registerExactStockTransferEditRoute(app: Express): void {
           },
         });
       } catch (error: unknown) {
-        if (error instanceof z.ZodError) {
-          return res.status(400).json({ message: "Invalid stock transfer data", errors: error.issues });
-        }
-        if (sendBaleMirrorMovementRefusal(res, error)) return;
-        return res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
+        return sendTransferEditFailure(res, error);
       }
     }
   );

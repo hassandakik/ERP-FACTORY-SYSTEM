@@ -6,6 +6,11 @@ import { ZERO } from "./registerStockItemMonthlySummaryRoutes";
 import { loadStockItemMonthOpening } from "./loadStockItemMonthOpening";
 import { collectStockItemMonthMovementRows } from "./collectStockItemMonthMovementRows";
 
+/** The current name of each location whose sale line did not save one. */
+function saleLocationNamesOf(sales: { locationName: string | null; locationId: number | null }[]) {
+  return storage.getLocationNamesByIds(sales.map((sale) => (sale.locationName ? null : sale.locationId)));
+}
+
 export async function buildStockItemMonthVoucherRows(req: Request, res: Response) {
   const stockItemMonthOpeningResult = await loadStockItemMonthOpening(req, res);
   if (stockItemMonthOpeningResult.done) return stockItemMonthOpeningResult.value;
@@ -33,9 +38,9 @@ export async function buildStockItemMonthVoucherRows(req: Request, res: Response
 
   // Each sales item for this stock item gets its own row (not grouped)
   // Store selling price separately, use cost for balance calculations
+  const saleLocationNames = await saleLocationNamesOf(salesData);
   for (const item of salesData) {
-    const locName =
-      item.locationName || (item.locationId ? (await storage.getLocationById(item.locationId))?.name : null) || "Cash";
+    const locName = item.locationName || (item.locationId && saleLocationNames.get(item.locationId)) || "Cash";
     const qty = toMoney(item.quantity).toNumber();
     const sellingRate = toMoney(item.sellingPrice).toNumber();
     const totalSalesValue = toMoney(item.totalSales).toNumber();
@@ -109,7 +114,7 @@ export async function buildStockItemMonthVoucherRows(req: Request, res: Response
 
   for (const t of transactions) {
     // Calculate current weighted average rate BEFORE processing this transaction
-    const resolveCurrentAvgRate = () => runningQty.gt(0) ? runningValue.div(runningQty) : ZERO;
+    const resolveCurrentAvgRate = () => (runningQty.gt(0) ? runningValue.div(runningQty) : ZERO);
     const currentAvgRate = resolveCurrentAvgRate();
     const outwardQty = toMoney(t.outwardQty);
     // Update running quantity

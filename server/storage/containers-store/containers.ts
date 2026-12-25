@@ -1,4 +1,4 @@
-import { eq, and, asc, sql, ne, or } from "drizzle-orm";
+import { eq, and, asc, inArray, sql, ne, or } from "drizzle-orm";
 import { db } from "../../db";
 import * as schema from "@shared/schema";
 import type { Container, InsertContainer, PurchaseOrder } from "@shared/schema";
@@ -18,7 +18,7 @@ export async function getAllContainers(
   companyId: number
 ): Promise<Array<Container & { linkedParentCompanyName: string | null }>> {
   const hasTradeTable = await hasIntercompanyTradesTable();
-  const rows=await db
+  const rows = await db
     .select({
       ...getTableColumns(schema.containers),
       linkedParentCompanyName: hasTradeTable
@@ -47,7 +47,7 @@ export async function getAllContainers(
         : eq(schema.containers.companyId, companyId)
     )
     .orderBy(asc(schema.containers.containerNumber));
-  return projectLinkedContainerList(rows,companyId);
+  return projectLinkedContainerList(rows, companyId);
 }
 
 export async function getActiveContainers(companyId: number): Promise<Array<Container & { offloadingCost: string }>> {
@@ -56,11 +56,15 @@ export async function getActiveContainers(companyId: number): Promise<Array<Cont
     .select({
       ...getTableColumns(schema.containers),
       linkedParentCompanyName: hasTradeTable
-        ? sql<string | null>`(SELECT parent.name FROM intercompany_trades trade JOIN companies parent ON parent.id = trade.source_company_id WHERE trade.physical_container_id = "containers"."id" AND trade.destination_company_id = ${companyId} AND trade.state = 'active' LIMIT 1)`
+        ? sql<
+            string | null
+          >`(SELECT parent.name FROM intercompany_trades trade JOIN companies parent ON parent.id = trade.source_company_id WHERE trade.physical_container_id = "containers"."id" AND trade.destination_company_id = ${companyId} AND trade.state = 'active' LIMIT 1)`
         : sql<string | null>`NULL::text`,
       // Destination company (or companies) this source company's container was imported for.
       linkedDestinationCompanyName: hasTradeTable
-        ? sql<string | null>`(SELECT string_agg(DISTINCT dest.name, ', ') FROM intercompany_trades trade JOIN companies dest ON dest.id = trade.destination_company_id WHERE trade.physical_container_id = "containers"."id" AND trade.source_company_id = ${companyId} AND trade.state = 'active')`
+        ? sql<
+            string | null
+          >`(SELECT string_agg(DISTINCT dest.name, ', ') FROM intercompany_trades trade JOIN companies dest ON dest.id = trade.destination_company_id WHERE trade.physical_container_id = "containers"."id" AND trade.source_company_id = ${companyId} AND trade.state = 'active')`
         : sql<string | null>`NULL::text`,
     })
     .from(schema.containers)
@@ -105,7 +109,10 @@ export async function getSoldContainers(companyId: number) {
       notes: schema.containerSales.notes,
     })
     .from(schema.containers)
-    .innerJoin(schema.containerSales, and(eq(schema.containers.id, schema.containerSales.containerId),eq(schema.containerSales.companyId,companyId)))
+    .innerJoin(
+      schema.containerSales,
+      and(eq(schema.containers.id, schema.containerSales.containerId), eq(schema.containerSales.companyId, companyId))
+    )
     .innerJoin(schema.customers, eq(schema.containerSales.customerId, schema.customers.id))
     .where(condition)
     .orderBy(sql`${schema.containerSales.saleDate} DESC`);
@@ -114,6 +121,12 @@ export async function getSoldContainers(companyId: number) {
 export async function getContainerById(id: number): Promise<Container | undefined> {
   const [container] = await db.select().from(schema.containers).where(eq(schema.containers.id, id));
   return container;
+}
+
+/** The given containers in one query; unknown ids are left out. */
+export async function getContainersByIds(ids: Iterable<number>): Promise<Container[]> {
+  const wanted = [...new Set(ids)];
+  return wanted.length ? await db.select().from(schema.containers).where(inArray(schema.containers.id, wanted)) : [];
 }
 
 export async function getContainerByIdForCompany(id: number, companyId: number): Promise<Container | undefined> {

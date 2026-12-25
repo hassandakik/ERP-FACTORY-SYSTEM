@@ -1,5 +1,6 @@
 const PAY_FROM_LEDGER_TYPES = new Set(["Cash", "Bank", "Loans"]);
 
+import { useEditSourceQuery } from "@/hooks/use-edit-source-query";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { Supplier, Customer, FixedAsset } from "./voucherTypes";
@@ -93,7 +94,7 @@ export function useVoucherQueries({
     refetchOnWindowFocus: "always",
   });
 
-  const { data: voucherToEdit, isLoading: loadingVoucher } = useQuery({
+  const { data: voucherToEdit, isLoading: loadingVoucher } = useEditSourceQuery({
     queryKey: [API.vouchers.root.path, voucherIdToEdit],
     enabled: loadVoucherAccountData && !!voucherIdToEdit,
     queryFn: async () => {

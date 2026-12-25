@@ -1,11 +1,11 @@
 import type { Express, Request, Response } from "express";
-import { requireAuth } from "../auth";
+import { requireAuth, requireRole } from "../auth";
 import { pool } from "../db";
 import { getErrorMessage, sendHttpError } from "../lib/httpHandlers";
 import { parseWeeklyTimes } from "../services/scheduledWhatsAppMessages";
 import { z } from "zod";
 import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../lib/validateRequest";
-import { PRIVILEGED_ROLES } from "../lib/privilegedRoles";
+import { PRIVILEGED_ROLE_LIST } from "../lib/privilegedRoles";
 
 // Shape only: parseScheduleBody keeps the required-field, length, timezone,
 // weekday-time, date and recipient checks with their messages.
@@ -27,13 +27,9 @@ const updateScheduleInput = { params: stringIdParams, query: emptyQuery, body: s
 
 const deleteScheduleInput = { params: stringIdParams, query: emptyQuery } satisfies RequestSchemas;
 
-const managerRoles = new Set<string>(PRIVILEGED_ROLES);
+const requireScheduleManager = requireRole(...PRIVILEGED_ROLE_LIST);
 
-function companyForManager(req: Request, res: Response): number | null {
-  if (!managerRoles.has(req.session.currentRole || "")) {
-    res.status(403).json({ message: "Only Admin, Owner or Developer can manage scheduled WhatsApp messages" });
-    return null;
-  }
+function selectedCompany(req: Request, res: Response): number | null {
   const id = Number(req.session.currentCompanyId);
   if (!Number.isSafeInteger(id) || id < 1) {
     res.status(400).json({ message: "Choose a company first" });
@@ -73,9 +69,26 @@ function parseScheduleBody(body: unknown) {
   return { title, message, timezone, weeklyTimes, startDate, endDate, recipientIds, enabled };
 }
 
+async function deleteSchedule(req: Request, res: Response) {
+  const companyId = selectedCompany(req, res);
+  if (!companyId) return;
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id <= 0) return res.status(400).json({ message: "Invalid schedule" });
+  try {
+    const deleted = await pool.query(
+      "DELETE FROM whatsapp_message_schedules WHERE id=$1 AND company_id=$2 RETURNING id",
+      [id, companyId]
+    );
+    if (!deleted.rowCount) return res.status(404).json({ message: "Schedule not found" });
+    res.json({ message: "Schedule removed" });
+  } catch (err) {
+    sendHttpError(res, err);
+  }
+}
+
 export function registerScheduledWhatsAppMessageRoutes(app: Express): void {
-  app.get("/api/whatsapp/message-schedules", requireAuth, async (req, res) => {
-    const companyId = companyForManager(req, res);
+  app.get("/api/whatsapp/message-schedules", requireAuth, requireScheduleManager, async (req, res) => {
+    const companyId = selectedCompany(req, res);
     if (!companyId) return;
     try {
       const result = await pool.query(
@@ -106,8 +119,8 @@ export function registerScheduledWhatsAppMessageRoutes(app: Express): void {
     }
   });
 
-  app.get("/api/whatsapp/message-schedules/history", requireAuth, async (req, res) => {
-    const companyId = companyForManager(req, res);
+  app.get("/api/whatsapp/message-schedules/history", requireAuth, requireScheduleManager, async (req, res) => {
+    const companyId = selectedCompany(req, res);
     if (!companyId) return;
     try {
       const result = await pool.query(
@@ -136,7 +149,7 @@ export function registerScheduledWhatsAppMessageRoutes(app: Express): void {
   });
 
   async function save(req: Request, res: Response, id?: number) {
-    const companyId = companyForManager(req, res);
+    const companyId = selectedCompany(req, res);
     if (!companyId) return;
     let form: ReturnType<typeof parseScheduleBody>;
     try {
@@ -203,12 +216,19 @@ export function registerScheduledWhatsAppMessageRoutes(app: Express): void {
     }
   }
 
-  app.post("/api/whatsapp/message-schedules", requireAuth, validateRequest(createScheduleInput), async (req, res) => {
-    await save(req, res);
-  });
+  app.post(
+    "/api/whatsapp/message-schedules",
+    requireAuth,
+    requireScheduleManager,
+    validateRequest(createScheduleInput),
+    async (req, res) => {
+      await save(req, res);
+    }
+  );
   app.put(
     "/api/whatsapp/message-schedules/:id",
     requireAuth,
+    requireScheduleManager,
     validateRequest(updateScheduleInput),
     async (req, res) => {
       const id = Number(req.params.id);
@@ -219,23 +239,9 @@ export function registerScheduledWhatsAppMessageRoutes(app: Express): void {
   app.delete(
     "/api/whatsapp/message-schedules/:id",
     requireAuth,
+    requireScheduleManager,
     validateRequest(deleteScheduleInput),
-    async (req, res) => {
-      const companyId = companyForManager(req, res);
-      if (!companyId) return;
-      const id = Number(req.params.id);
-      if (!Number.isSafeInteger(id) || id <= 0) return res.status(400).json({ message: "Invalid schedule" });
-      try {
-        const deleted = await pool.query(
-          "DELETE FROM whatsapp_message_schedules WHERE id=$1 AND company_id=$2 RETURNING id",
-          [id, companyId]
-        );
-        if (!deleted.rowCount) return res.status(404).json({ message: "Schedule not found" });
-        res.json({ message: "Schedule removed" });
-      } catch (err) {
-        sendHttpError(res, err);
-      }
-    }
+    (req, res) => deleteSchedule(req, res)
   );
 }
 

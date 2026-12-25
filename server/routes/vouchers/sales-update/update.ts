@@ -9,7 +9,7 @@ import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
  */
 import type { Express, Request, Response } from "express";
 import { getErrorMessage, errorStatus } from "../../../lib/httpHandlers";
-import { db } from "../../../db";
+import { db, type DbTransaction } from "../../../db";
 import { storage } from "../../../storage";
 import { requireAuth } from "../../../auth";
 import { z } from "zod";
@@ -37,6 +37,12 @@ import { stockVoucherTypeRefusal } from "../../../services/accounting/stockVouch
 import { SaleDateCrossesCutoverError } from "../../../services/accounting/perpetualInventory/saleCogs";
 import { sendBaleMirrorMovementRefusal } from "../../../services/accounting/perpetualInventory/cutoverRefusal";
 import { assertVoucherEditableTx, sendVoucherCorrectionRefusal } from "../../../services/accounting/voucherCorrection";
+import { lockVoucherTx } from "../../../services/accounting/voucherCorrectionHelpers";
+import { assertCurrentVoucherVersion } from "../../../services/accounting/voucher/assertEditVersion";
+import {
+  expectedVoucherVersion,
+  readVoucherEditVersion,
+} from "../../../services/accounting/voucher/voucherEditVersion";
 
 /** The columns a voucher edit may set, checked against the vouchers table. */
 type VoucherUpdate = PgUpdateSetSource<typeof vouchers>;
@@ -62,6 +68,8 @@ const updateVoucherInput = {
       .optional(),
     voucherType: z.unknown().optional(), // sent by client/src/pages/daybook/Daybook.tsx edit form; not used
     totalAmount: z.unknown().optional(), // sent by the stock transfer/adjustment forms; not used
+    // The editVersion the edit was made against; absent from older clients.
+    expectedVersion: z.string().optional(),
   }),
 } satisfies RequestSchemas;
 
@@ -145,15 +153,8 @@ export function registerVoucherUpdateRoutes(app: Express) {
       // closed period (409 VOUCHER_CLOSED_PERIOD_REVERSE_INSTEAD, reverse
       // instead) and audited with the full before/after in an open one. A
       // description-only edit stays allowed.
-      const { updated, newEntries } = await db.transaction(async (tx) => {
-        const before = financialEdit
-          ? (
-              await assertVoucherEditableTx(tx, id, {
-                companyId: existingVoucher.companyId,
-                newVoucherDate: req.body.voucherDate !== undefined ? String(req.body.voucherDate) : null,
-              })
-            ).before
-          : await readVoucherAuditState(tx, id);
+      const { after, editVersion } = await db.transaction(async (tx) => {
+        const before = await openVoucherEditTx(tx, req, existingVoucher, financialEdit);
         await updateVoucherHeaderTx(tx, req, existingVoucher);
 
         await applyVoucherLineChangesTx(tx, existingVoucher, req, replacementTargets, {
@@ -188,10 +189,11 @@ export function registerVoucherUpdateRoutes(app: Express) {
           after,
           ...(financialEdit ? { extra: { correctionPolicy: { new: "open-period-edit" } } } : {}),
         });
-        return { updated: after.voucher, newEntries: after.entries };
+        return { after, editVersion: await readVoucherEditVersion(tx, id, existingVoucher.companyId) };
       });
 
-      res.json({ ...updated, entries: newEntries });
+      // The transfer editor saves the lines next, against this version.
+      res.json({ ...after.voucher, entries: after.entries, editVersion });
     } catch (error: unknown) {
       return sendUpdateFailure(res, error);
     }
@@ -199,12 +201,33 @@ export function registerVoucherUpdateRoutes(app: Express) {
 }
 
 type ExistingVoucher = NonNullable<Awaited<ReturnType<typeof storage.getVoucherById>>>;
+function editVersionCheck(req: Request) {
+  return { expectedVersion: expectedVoucherVersion(req.body), route: "PATCH /api/vouchers/:id" };
+}
+
+/** Locks the voucher, refuses an edit that is not allowed or out of date, and returns its state before the edit. */
+async function openVoucherEditTx(tx: DbTransaction, req: Request, voucher: ExistingVoucher, financialEdit: boolean) {
+  const versionCheck = editVersionCheck(req);
+  if (financialEdit) {
+    const editContext = await assertVoucherEditableTx(tx, voucher.id, {
+      companyId: voucher.companyId,
+      newVoucherDate: req.body.voucherDate !== undefined ? String(req.body.voucherDate) : null,
+      versionCheck,
+    });
+    return editContext.before;
+  }
+  await lockVoucherTx(tx, voucher.id, voucher.companyId);
+  await assertCurrentVoucherVersion(tx, voucher, versionCheck);
+  return readVoucherAuditState(tx, voucher.id);
+}
+
 async function editPosDate(req: Request, res: Response, id: number, existingVoucher: ExistingVoucher) {
   if (existingVoucher.voucherType !== "Stock Transfer") {
     return res.status(403).json(apiError("POS_ROUTE_FORBIDDEN"));
   }
   const updates: VoucherUpdate = {};
   if (req.body.voucherDate !== undefined) updates.voucherDate = req.body.voucherDate;
+  let editVersion: string | null = null;
   if (Object.keys(updates).length > 0) {
     // Wave 12: the POS date edit is audited in its own transaction (it was unaudited).
     await db.transaction(async (tx) => {
@@ -212,6 +235,7 @@ async function editPosDate(req: Request, res: Response, id: number, existingVouc
       const { before } = await assertVoucherEditableTx(tx, id, {
         companyId: existingVoucher.companyId,
         newVoucherDate: String(updates.voucherDate ?? ""),
+        versionCheck: editVersionCheck(req),
       });
       await tx.update(vouchers).set(updates).where(eq(vouchers.id, id));
       const after = await readVoucherAuditState(tx, id);
@@ -227,9 +251,10 @@ async function editPosDate(req: Request, res: Response, id: number, existingVouc
         after,
         extra: { posDateEdit: { new: true } },
       });
+      editVersion = await readVoucherEditVersion(tx, id, existingVoucher.companyId);
     });
   }
-  return res.json({ id, ...updates });
+  return res.json({ id, ...updates, ...(editVersion ? { editVersion } : {}) });
 }
 
 function checkVoucherEditor(req: Request, res: Response, existingVoucher: ExistingVoucher) {

@@ -1,8 +1,9 @@
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { getPartyBalance } from "../accounting/balances/ledgerBalanceEngine";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";
 import { bankAccounts, ledgerAccounts, posShifts, retailCashMovements, retailPosPayments } from "@shared/schema";
 import { db, pool } from "../../db";
+import { groupBy } from "../../lib/groupBy";
 import { getRetailAccountingSettings } from "./retail-accounting-settings/retailAccountingSettingsService";
 import { ledgerPostingLeafCondition } from "../accounting/postableLedgerAccountPolicy";
 
@@ -57,13 +58,20 @@ function toNumber(value: unknown): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-export async function loadRetailSalePayments(companyId: number, saleId: number) {
+/** The payments of each given sale, oldest first. */
+export async function loadRetailSalePayments(companyId: number, saleIds: number[]) {
   const rows = await db
     .select()
     .from(retailPosPayments)
-    .where(and(eq(retailPosPayments.companyId, companyId), eq(retailPosPayments.saleId, saleId)))
+    .where(and(eq(retailPosPayments.companyId, companyId), inArray(retailPosPayments.saleId, saleIds)))
     .orderBy(asc(retailPosPayments.id));
-  return rows.map((row) => ({
+  return new Map([...groupBy(rows, (row) => row.saleId)].map(([saleId, sale]) => [saleId, sale.map(salePayment)]));
+}
+
+export type RetailSalePayment = ReturnType<typeof salePayment>;
+
+function salePayment(row: typeof retailPosPayments.$inferSelect) {
+  return {
     id: row.id,
     method: row.method,
     paymentType: row.paymentType,
@@ -75,7 +83,7 @@ export async function loadRetailSalePayments(companyId: number, saleId: number) 
     relatedPaymentId: row.relatedPaymentId ?? null,
     ledgerAccountId: row.ledgerAccountId ?? null,
     bankAccountId: row.bankAccountId ?? null,
-  }));
+  };
 }
 
 export async function getRetailShiftSummary(companyId: number, shiftId: number) {

@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { supplierMixHistoryList } from "../../../services/factory/supplierMixHistoryList";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
@@ -16,7 +17,7 @@ import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { consumeMixBatchesInput } from "./mixBatchWriteSchemas";
 import { factoryMixBatches, factoryMixBatchSources, factoryDailyUsages } from "@shared/schema";
-import { eq, and, desc, isNull, sql } from "drizzle-orm";
+import { eq, and, isNull, sql } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";
 import {
   MixLifecycleRefusal,
@@ -25,6 +26,7 @@ import {
 } from "../../../services/factory/mixLifecycle";
 import { getSessionUserId } from "../../../lib/requestContext";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { sendBoundedList } from "../../../lib/sqlListPage";
 
 export function registerFactoryMixBatchConsumeRoutes(app: Express) {
   app.post(
@@ -253,27 +255,8 @@ export function registerFactoryMixBatchConsumeRoutes(app: Express) {
       const supplierId = parseId(req.params.id);
       if (supplierId === null) return res.status(400).json({ message: "Invalid id" });
 
-      const rows = await db
-        .select({
-          batchId: factoryMixBatches.id,
-          batchCode: factoryMixBatches.batchCode,
-          batchName: factoryMixBatches.name,
-          batchDate: factoryMixBatches.batchDate,
-          batchStatus: factoryMixBatches.status,
-          deletedAt: factoryMixBatches.deletedAt,
-          batchCreatedAt: factoryMixBatches.createdAt,
-          sourceId: factoryMixBatchSources.id,
-          weightKg: factoryMixBatchSources.weightKg,
-          costPerKg: factoryMixBatchSources.costPerKg,
-          totalCost: factoryMixBatchSources.totalCost,
-          sourceCreatedAt: factoryMixBatchSources.createdAt,
-        })
-        .from(factoryMixBatchSources)
-        .innerJoin(factoryMixBatches, eq(factoryMixBatchSources.mixBatchId, factoryMixBatches.id))
-        .where(and(eq(factoryMixBatchSources.supplierId, supplierId), eq(factoryMixBatches.companyId, companyId)))
-        .orderBy(desc(factoryMixBatches.createdAt));
-
-      res.json(rows);
+      const scope = and(eq(factoryMixBatchSources.supplierId, supplierId), eq(factoryMixBatches.companyId, companyId));
+      await sendBoundedList(req, res, supplierMixHistoryList(scope));
     } catch (error: unknown) {
       logger.error("Error fetching supplier mix batch history:", { error: error });
       sendHttpError(res, error);

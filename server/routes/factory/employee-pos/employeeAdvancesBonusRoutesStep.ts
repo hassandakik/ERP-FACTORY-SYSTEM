@@ -1,4 +1,5 @@
 // Extracted from ./employeeAdvancesBonusRoutes.ts: a stage of employeeAdvancesBonusRoutes.
+import type { SQL } from "drizzle-orm";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { getClientDate } from "../../../lib/dateUtils";
 import { sendHttpError } from "../../../lib/httpHandlers";
@@ -17,6 +18,7 @@ import { sessionRetirementActor } from "../../../services/accounting/voucher-ret
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { sendBoundedList, sendCompleteList } from "../../../lib/sqlListPage";
 
 // The handlers parse ids with parseInt and amounts with parseMoneyInput and
 // answer their own 400s for missing fields, so those stay optional here.
@@ -62,6 +64,90 @@ function repaymentDateOrToday(req: Request, value: unknown): string {
   return typeof value === "string" && value ? value : getClientDate(req);
 }
 
+function employeeAdvanceList(companyId: number, empFilter: SQL, paidFilter: SQL) {
+  return {
+    rows: async (limit: number, offset: number) =>
+      (
+        await db.execute(sql`
+        SELECT ea.*, e.first_name, e.last_name, e.code as employee_code,
+               la.name as cash_account_name
+        FROM employee_advances ea
+        LEFT JOIN employees e ON e.id = ea.employee_id
+        LEFT JOIN ledger_accounts la ON la.id = ea.cash_account_id
+        WHERE ea.company_id = ${companyId}
+          ${empFilter}
+          ${paidFilter}
+        ORDER BY ea.advance_date DESC, ea.id DESC
+        LIMIT ${limit} OFFSET ${offset}
+      `)
+      ).rows,
+    count: async () =>
+      Number(
+        (
+          await db.execute<{ total: string }>(
+            sql`SELECT COUNT(*) AS total FROM employee_advances ea WHERE ea.company_id = ${companyId} ${empFilter} ${paidFilter}`
+          )
+        ).rows[0]?.total ?? 0
+      ),
+  };
+}
+
+function advanceRepaymentList(companyId: number, advFilter: SQL) {
+  return {
+    rows: async (limit: number, offset: number) =>
+      (
+        await db.execute(sql`
+        SELECT r.*, e.first_name, e.last_name, ea.amount as advance_amount, ea.advance_date
+        FROM employee_advance_repayments r
+        LEFT JOIN employees e ON e.id = r.employee_id
+        LEFT JOIN employee_advances ea ON ea.id = r.advance_id
+        WHERE r.company_id = ${companyId}
+          ${advFilter}
+        ORDER BY r.repayment_date DESC, r.id DESC
+        LIMIT ${limit} OFFSET ${offset}
+      `)
+      ).rows,
+    count: async () =>
+      Number(
+        (
+          await db.execute<{ total: string }>(
+            sql`SELECT COUNT(*) AS total FROM employee_advance_repayments r WHERE r.company_id = ${companyId} ${advFilter}`
+          )
+        ).rows[0]?.total ?? 0
+      ),
+  };
+}
+
+function employeeBonusList(companyId: number, empFilter: SQL) {
+  return {
+    rows: async (limit: number, offset: number) =>
+      (
+        await db.execute(sql`
+        -- Preserve legacy snake_case fields while supplying the camelCase contract
+        -- used by Payroll & Benefits > Employees > Bonuses. Read-only; no ledger writes.
+        SELECT eb.*, eb.employee_id AS "employeeId",
+               eb.bonus_date::text AS "bonusDate",
+               e.first_name AS "firstName", e.last_name AS "lastName",
+               e.code AS "employeeCode"
+        FROM employee_bonuses eb
+        LEFT JOIN employees e ON e.id = eb.employee_id AND e.company_id = eb.company_id
+        WHERE eb.company_id = ${companyId}
+          ${empFilter}
+        ORDER BY eb.bonus_date DESC, eb.id DESC
+        LIMIT ${limit} OFFSET ${offset}
+      `)
+      ).rows,
+    count: async () =>
+      Number(
+        (
+          await db.execute<{ total: string }>(
+            sql`SELECT COUNT(*) AS total FROM employee_bonuses eb WHERE eb.company_id = ${companyId} ${empFilter}`
+          )
+        ).rows[0]?.total ?? 0
+      ),
+  };
+}
+
 export function employeeAdvancesBonusRoutesStep({ app }: { app: Express }) {
   app.get("/api/factory/employee-advances", requireAuth, async (req: Request, res: Response) => {
     try {
@@ -73,18 +159,7 @@ export function employeeAdvancesBonusRoutesStep({ app }: { app: Express }) {
       const paidFilter =
         status === "open" ? sql`AND ea.fully_paid = false` : status === "paid" ? sql`AND ea.fully_paid = true` : sql``;
 
-      const result = await db.execute(sql`
-        SELECT ea.*, e.first_name, e.last_name, e.code as employee_code,
-               la.name as cash_account_name
-        FROM employee_advances ea
-        LEFT JOIN employees e ON e.id = ea.employee_id
-        LEFT JOIN ledger_accounts la ON la.id = ea.cash_account_id
-        WHERE ea.company_id = ${companyId}
-          ${empFilter}
-          ${paidFilter}
-        ORDER BY ea.advance_date DESC, ea.id DESC
-      `);
-      res.json(result.rows);
+      await sendCompleteList(req, res, employeeAdvanceList(companyId, empFilter, paidFilter));
     } catch (err: unknown) {
       sendHttpError(res, err);
     }
@@ -160,16 +235,7 @@ export function employeeAdvancesBonusRoutesStep({ app }: { app: Express }) {
       if (!companyId) return sendNoCompanySelected(res);
       const { advanceId } = req.query as { advanceId?: string };
       const advFilter = advanceId ? sql`AND r.advance_id = ${parseInt(advanceId)}` : sql``;
-      const result = await db.execute(sql`
-        SELECT r.*, e.first_name, e.last_name, ea.amount as advance_amount, ea.advance_date
-        FROM employee_advance_repayments r
-        LEFT JOIN employees e ON e.id = r.employee_id
-        LEFT JOIN employee_advances ea ON ea.id = r.advance_id
-        WHERE r.company_id = ${companyId}
-          ${advFilter}
-        ORDER BY r.repayment_date DESC
-      `);
-      res.json(result.rows);
+      await sendBoundedList(req, res, advanceRepaymentList(companyId, advFilter));
     } catch (err: unknown) {
       sendHttpError(res, err);
     }
@@ -204,20 +270,7 @@ export function employeeAdvancesBonusRoutesStep({ app }: { app: Express }) {
       if (!companyId) return sendNoCompanySelected(res);
       const { employeeId } = req.query as { employeeId?: string };
       const empFilter = employeeId ? sql`AND eb.employee_id = ${parseInt(employeeId)}` : sql``;
-      const result = await db.execute(sql`
-        -- Preserve legacy snake_case fields while supplying the camelCase contract
-        -- used by Payroll & Benefits > Employees > Bonuses. Read-only; no ledger writes.
-        SELECT eb.*, eb.employee_id AS "employeeId",
-               eb.bonus_date::text AS "bonusDate",
-               e.first_name AS "firstName", e.last_name AS "lastName",
-               e.code AS "employeeCode"
-        FROM employee_bonuses eb
-        LEFT JOIN employees e ON e.id = eb.employee_id AND e.company_id = eb.company_id
-        WHERE eb.company_id = ${companyId}
-          ${empFilter}
-        ORDER BY eb.bonus_date DESC, eb.id DESC
-      `);
-      res.json(result.rows);
+      await sendCompleteList(req, res, employeeBonusList(companyId, empFilter));
     } catch (err: unknown) {
       sendHttpError(res, err);
     }

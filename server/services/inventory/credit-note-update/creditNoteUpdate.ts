@@ -27,10 +27,17 @@ import { noteClosingEntriesTx, noteInventoryEntry, type NoteEntry } from "../sha
 import { replaceVoucherEntriesTx } from "../../accounting/replaceVoucherEntriesTx";
 import { inventoryLedgerNetTx, postReversalResidualTx, sumDecimals } from "../value-exact-reversal/valueExactReversal";
 import { recordVoucherEditAuditTx } from "../../accounting/voucherCorrection";
+import type { EditVersionCheck } from "../../accounting/voucher/assertEditVersion";
 import { rebalanceVoucherRoundingTx } from "../../accounting/engineRounding";
 import { type CreditNoteItemInput } from "../../../routes/credit-note/getOrCreateSalesReturnsAccount";
 import { prepareCreditNoteUpdate } from "./prepareCreditNoteUpdate";
 export { CreditNoteRefusal } from "./prepareCreditNoteUpdate";
+
+export interface CreditNoteEditContext {
+  actor: { userId: string; username: string };
+  /** Given by the live route only: the replay of an offline edit has its own before-digest. */
+  versionCheck?: EditVersionCheck;
+}
 
 /** Returns the note's type ("Credit Note" / "Debit Note"). */
 export async function updateCreditNoteTx(
@@ -38,9 +45,9 @@ export async function updateCreditNoteTx(
   companyId: number,
   voucherId: number,
   input: unknown,
-  actor: { userId: string; username: string }
+  { actor, versionCheck }: CreditNoteEditContext
 ): Promise<string> {
-  const creditNoteUpdate = await prepareCreditNoteUpdate(input, tx, voucherId, companyId);
+  const creditNoteUpdate = await prepareCreditNoteUpdate(input, tx, voucherId, companyId, versionCheck);
   const {
     voucherDate,
     cashAccountId,

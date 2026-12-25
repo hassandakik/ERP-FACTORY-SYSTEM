@@ -384,6 +384,22 @@ describe("editing a saved note", () => {
     expect(toastTitles()).toContain("USD/ZMW rate required");
   });
 
+  it("sends the version it loaded and explains an update refused as stale", async () => {
+    harness.editData = { ...savedZmwNote, editVersion: "note-55-loaded" };
+    harness.apiRequest.mockRejectedValue(Object.assign(new Error("Stale"), { code: "STALE_DOCUMENT" }));
+    const { result } = renderEditor(55);
+    await submit(result);
+
+    expect(harness.apiRequest.mock.calls.at(-1)?.[2]).toMatchObject({ expectedVersion: "note-55-loaded" });
+    expect(harness.toast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "Update failed",
+        description:
+          "Someone else saved this document after you opened it. Reload it to see their changes, then make your edit again.",
+      })
+    );
+  });
+
   it("reports an update the server refuses", async () => {
     harness.editData = { ...savedZmwNote, voucher: { ...savedZmwNote.voucher, currency: "USD", exchangeRate: "1" } };
     harness.apiRequest.mockRejectedValue(new Error("Voucher is locked"));

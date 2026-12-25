@@ -8,6 +8,8 @@ import { queryClient } from "@/lib/queryClient";
 import type { StockTransferFormData } from "../stocktransferform/types";
 import { useStockTransferFormSetup } from "./useStockTransferFormSetup";
 import { API } from "@/lib/api/endpoints";
+import { saveStockTransferEdit } from "@/lib/stockTransferEdit";
+import { useSaveErrorText } from "@/hooks/use-save-error-text";
 import { transferItem, useStockTransferImportMutation, resetTransferForm } from "./useTransferImport";
 
 export function useStockTransferFormMutations({
@@ -62,7 +64,7 @@ export function useStockTransferFormMutations({
     mutationFn: async (revisionId: number) => {
       return modeApiRequest("POST", `/api/stock-transfer-revisions/${revisionId}/approve`, {});
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       const applied = pendingTransferRevisions.length;
       toast({
         title: applied > 1 ? `${applied} revisions approved` : "Revision approved",
@@ -70,6 +72,8 @@ export function useStockTransferFormMutations({
       });
       setApproveRevisionTarget(null);
       setTransferRevisionsExpanded(true);
+      // The form is refilled when the new lines arrive; its header must be as new as they are.
+      await queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path, voucherIdToEdit] });
       hydratedVoucherIdRef.current = null;
       void queryClient.invalidateQueries({
         queryKey: [API.stockTransfers.root.path, lastKnownTransferIdRef.current, "revisions"],
@@ -167,6 +171,7 @@ export function useStockTransferFormMutations({
   }
 
   async function updateTransfer(
+    voucherId: number,
     data: StockTransferFormData,
     validEntries: StockTransferFormData["entries"],
     totalAmount: string
@@ -176,36 +181,32 @@ export function useStockTransferFormMutations({
     const wantOptional = data.optional;
     const isFinalizingTransfer = wasOptional && !wantOptional;
 
-    await modeApiRequest("PATCH", `/api/vouchers/${voucherIdToEdit}`, {
-      voucherDate: toIsoLocalDate(data.voucherDate),
-      description: data.notes?.trim() || `Stock transfer to ${destLoc?.name || ""}`,
-      totalAmount,
-      ...(wantOptional ? { optional: true } : {}),
+    await saveStockTransferEdit(modeApiRequest, {
+      voucherId,
+      transferId: stockTransferToEdit?.id,
+      header: {
+        voucherDate: toIsoLocalDate(data.voucherDate),
+        description: data.notes?.trim() || `Stock transfer to ${destLoc?.name || ""}`,
+        totalAmount,
+        ...(wantOptional ? { optional: true } : {}),
+      },
+      lines: {
+        destinationLocationId: data.destinationLocationId,
+        notes: data.notes || "",
+        items: validEntries.map(transferItem),
+      },
     });
-    if (stockTransferToEdit?.id) {
-      await modeApiRequest("PUT", `/api/stock-transfers/${stockTransferToEdit.id}`, {
-        destinationLocationId: data.destinationLocationId,
-        notes: data.notes || "",
-        items: validEntries.map(transferItem),
-      });
-    } else {
-      await modeApiRequest("POST", API.stockTransfers.root.path, {
-        voucherId: voucherIdToEdit,
-        destinationLocationId: data.destinationLocationId,
-        notes: data.notes || "",
-        items: validEntries.map(transferItem),
-      });
-    }
     if (isFinalizingTransfer) {
-      await modeApiRequest("POST", `/api/vouchers/${voucherIdToEdit}/finalize`, {});
+      await modeApiRequest("POST", `/api/vouchers/${voucherId}/finalize`, {});
     }
-    return { id: voucherIdToEdit };
+    return { id: voucherId };
   }
 
+  const saveErrorText = useSaveErrorText();
   const stockTransferMutation = useMutation({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (data: StockTransferFormData) => {
-      const isEditMode = !!voucherIdToEdit;
+      const isEditMode = voucherIdToEdit != null && voucherIdToEdit !== 0;
       const validEntries = data.entries.filter(
         (e) => e.stockItemId > 0 && e.sourceLocationId > 0 && parseFloat(e.quantity || "0") > 0
       );
@@ -215,7 +216,7 @@ export function useStockTransferFormMutations({
         .toString();
 
       if (isEditMode) {
-        return updateTransfer(data, validEntries, totalAmount);
+        return updateTransfer(voucherIdToEdit, data, validEntries, totalAmount);
       }
 
       const destLoc = locations.find((l) => l.id === data.destinationLocationId);
@@ -249,6 +250,7 @@ export function useStockTransferFormMutations({
       void queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
       void queryClient.invalidateQueries({ queryKey: ["/api/stock-transfers/list"] });
       if (isEditMode) {
+        void queryClient.invalidateQueries({ queryKey: [API.stockTransfers.root.path, voucherIdToEdit] });
         if (!savingTransferRevisionRef.current) setLocation(`${modePrefix}/daybook`);
       } else {
         resetNewTransfer();
@@ -263,7 +265,7 @@ export function useStockTransferFormMutations({
       const isEditMode = !!voucherIdToEdit;
       toast({
         title: "Save failed",
-        description: error.message || `Failed to ${isEditMode ? "update" : "create"} stock transfer`,
+        description: saveErrorText(error, `Failed to ${isEditMode ? "update" : "create"} stock transfer`),
         variant: "destructive",
       });
     },

@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import type { SQL } from "drizzle-orm";
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../../lib/httpHandlers";
@@ -37,6 +38,7 @@ import {
 import { orderAnswer } from "../bookingInfo";
 import { readOrder } from "../../../../services/factory/customer-orders/readOrder";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
+import { sendBoundedList } from "../../../../lib/sqlListPage";
 
 // The handler keeps its "orderBaleId and newBaleReference are required" check.
 const exchangeInput = {
@@ -47,6 +49,20 @@ const exchangeInput = {
     newBaleReference: z.string().optional(),
   }),
 } satisfies RequestSchemas;
+
+function baleRemovalList(scope: SQL | undefined) {
+  return {
+    rows: (limit: number, offset: number) =>
+      db
+        .select()
+        .from(customerOrderBaleRemovals)
+        .where(scope)
+        .orderBy(desc(customerOrderBaleRemovals.removedAt), desc(customerOrderBaleRemovals.id))
+        .limit(limit)
+        .offset(offset),
+    count: () => db.$count(customerOrderBaleRemovals, scope),
+  };
+}
 
 export function registerOrderBaleExchangeRoutes(app: Express) {
   // POST /api/factory/customer-orders/:id/bales/exchange — swap one bale for another on a FINALIZED order
@@ -232,12 +248,8 @@ export function registerOrderBaleExchangeRoutes(app: Express) {
         return res.json({ scanAudit });
       }
 
-      const removals = await db
-        .select()
-        .from(customerOrderBaleRemovals)
-        .where(eq(customerOrderBaleRemovals.orderId, orderId))
-        .orderBy(desc(customerOrderBaleRemovals.removedAt));
-      res.json(removals);
+      const scope = eq(customerOrderBaleRemovals.orderId, orderId);
+      await sendBoundedList(req, res, baleRemovalList(scope));
     } catch (error: unknown) {
       sendHttpError(res, error);
     }

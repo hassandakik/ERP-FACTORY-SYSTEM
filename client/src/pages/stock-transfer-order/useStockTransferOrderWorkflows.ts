@@ -6,6 +6,9 @@ import {
   type UseStockTransferOrderWorkflowsInput,
 } from "./useStockTransferOrderRevisionAndImport";
 import { API } from "@/lib/api/endpoints";
+import { saveStockTransferEdit } from "@/lib/stockTransferEdit";
+import { transferOrderLine } from "./stockTransferOrderSubmit";
+import { useSaveErrorText } from "@/hooks/use-save-error-text";
 
 export function useStockTransferOrderWorkflows({
   editVoucherId,
@@ -138,6 +141,7 @@ export function useStockTransferOrderWorkflows({
     setRevisionDialogOpen(true);
   };
 
+  const saveErrorText = useSaveErrorText();
   const confirmSaveAsRevision = async () => {
     const revisionItems = computeRevisionItems();
     if (revisionItems.length === 0) {
@@ -170,21 +174,15 @@ export function useStockTransferOrderWorkflows({
         return;
       }
 
-      await apiRequest("PATCH", `/api/vouchers/${editVoucherId}`, {
-        voucherDate: format(transferDate, "yyyy-MM-dd"),
-        description: persistedDescription,
-        optional: isOptional,
-      });
-
-      await apiRequest("PUT", `/api/stock-transfers/${existingTransfer.id}`, {
-        destinationLocationId,
-        notes: persistedDescription,
-        items: nonZeroItems.map((item) => ({
-          stockItemId: item.stockItemId,
-          sourceLocationId: item.sourceLocationId,
-          quantity: item.quantity,
-          rate: item.rate,
-        })),
+      await saveStockTransferEdit(apiRequest, {
+        voucherId: editVoucherId,
+        transferId: existingTransfer.id,
+        header: {
+          voucherDate: format(transferDate, "yyyy-MM-dd"),
+          description: persistedDescription,
+          optional: isOptional,
+        },
+        lines: { destinationLocationId, notes: persistedDescription, items: nonZeroItems.map(transferOrderLine) },
       });
       await apiRequest("POST", `/api/stock-transfers/${existingTransfer.id}/revisions`, {
         note: revisionNote.trim() || null,
@@ -206,7 +204,7 @@ export function useStockTransferOrderWorkflows({
       });
       navigate("/daybook");
     } catch (error) {
-      const description = error instanceof Error ? error.message : "Failed to save revision";
+      const description = error instanceof Error ? saveErrorText(error, error.message) : "Failed to save revision";
       toast({ title: "Save failed", description, variant: "destructive" });
     } finally {
       setIsSavingRevision(false);

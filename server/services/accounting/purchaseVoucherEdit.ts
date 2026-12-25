@@ -18,6 +18,7 @@ import { buildItemLevelChanges } from "../../routes/helpers/_helpers";
 import { syncPurchaseOrderGitTx } from "./perpetualInventory/stockReceipts";
 import { assertHistoricalUsdPurchaseCost } from "./zambia/zambiaPurchaseCurrencyGuard";
 import { assertVoucherEditableTx, recordVoucherEditAuditTx } from "./voucherCorrection";
+import type { EditVersionCheck } from "./voucher/assertEditVersion";
 
 /** The columns a voucher edit may set, checked against the vouchers table. */
 type VoucherUpdate = PgUpdateSetSource<typeof vouchers>;
@@ -54,6 +55,7 @@ export async function updatePurchaseVoucherTx(
     description,
     items,
     actor,
+    versionCheck,
   }: {
     voucherId: number;
     existingVoucher: Voucher;
@@ -61,6 +63,7 @@ export async function updatePurchaseVoucherTx(
     description: string | undefined;
     items: PurchaseVoucherItem[];
     actor: { userId: string | null | undefined; username: string | null | undefined };
+    versionCheck?: EditVersionCheck;
   }
 ) {
   const [po] = await tx.select().from(purchaseOrders).where(eq(purchaseOrders.voucherId, id)).limit(1);
@@ -97,6 +100,7 @@ export async function updatePurchaseVoucherTx(
   const editContext = await assertVoucherEditableTx(tx, id, {
     companyId: existingVoucher.companyId,
     newVoucherDate: voucherDate ?? null,
+    versionCheck,
   });
   const oldPOTotal = toMoney(lockedPO.itemsTotal);
   const difference = totalAmount.minus(oldPOTotal);
@@ -135,13 +139,6 @@ export async function updatePurchaseVoucherTx(
   const updatedRows = await tx.update(vouchers).set(voucherUpdates).where(eq(vouchers.id, id)).returning();
   // Perpetual inventory (wave 8.2): goods in transit follows the edited PO voucher.
   await syncPurchaseOrderGitTx(tx, existingVoucher.companyId, po.id);
-  const _purChanges: Record<string, { old: unknown; new: unknown }> = {};
-  if (existingVoucher.voucherDate !== updatedRows[0].voucherDate)
-    _purChanges.date = { old: existingVoucher.voucherDate, new: updatedRows[0].voucherDate };
-  if (existingVoucher.totalAmount !== updatedRows[0].totalAmount)
-    _purChanges.totalAmount = { old: existingVoucher.totalAmount, new: updatedRows[0].totalAmount };
-  if (existingVoucher.description !== updatedRows[0].description)
-    _purChanges.description = { old: existingVoucher.description ?? "", new: updatedRows[0].description ?? "" };
   const _itemDiff = await buildItemLevelChanges(
     _oldPOItems.map((it) => ({
       stockItemId: it.stockItemId,
@@ -165,7 +162,7 @@ export async function updatePurchaseVoucherTx(
     before: editContext.before,
     actor: { userId: actor.userId, username: actor.username, companyId: existingVoucher.companyId },
     reason: "Purchase voucher update",
-    extra: { ..._purChanges, ..._itemDiff },
+    extra: { ...headerChanges(existingVoucher, updatedRows[0]), ..._itemDiff },
   });
   return updatedRows;
 }
@@ -213,6 +210,18 @@ async function moveGoodsLinesTx(
     .update(voucherEntries)
     .set({ creditAmount: newCredit.toFixed(2) })
     .where(eq(voucherEntries.id, goodsCredit.id));
+}
+
+function headerChanges(before: Voucher, after: Voucher) {
+  const changes: Record<string, { old: unknown; new: unknown }> = {};
+  if (before.voucherDate !== after.voucherDate) changes.date = { old: before.voucherDate, new: after.voucherDate };
+  if (before.totalAmount !== after.totalAmount) {
+    changes.totalAmount = { old: before.totalAmount, new: after.totalAmount };
+  }
+  if (before.description !== after.description) {
+    changes.description = { old: before.description ?? "", new: after.description ?? "" };
+  }
+  return changes;
 }
 
 function setVoucherDate(

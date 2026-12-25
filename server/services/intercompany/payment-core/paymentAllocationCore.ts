@@ -1,9 +1,10 @@
 /** Signed, append-only PO allocations; no cash or bank movement occurs in this module.
  * Caller holds the source-company advisory lock for the entire transaction.
  */
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { intercompanyContainerPayments, intercompanyPaymentAllocations, intercompanyTrades } from "@shared/schema";
 import type { DbTransaction } from "../../../db";
+import { groupBy } from "../../../lib/groupBy";
 import { MoneyDecimal, sumMoney } from "../../../lib/money";
 import { oldestAvailableCredits, pairCreditBalance } from "./paymentMoney";
 import { cents } from "./tradeRevisionMath";
@@ -20,9 +21,28 @@ export async function paymentAvailableTx(tx: DbTransaction, paymentId: number) {
     .select({ amount: intercompanyPaymentAllocations.amount })
     .from(intercompanyPaymentAllocations)
     .where(eq(intercompanyPaymentAllocations.paymentId, paymentId));
+  return paymentCredit(payment, events);
+}
+/** The allocation events of each given payment, oldest first, read once for all of them. */
+export async function paymentAllocationEventsTx(tx: DbTransaction, paymentIds: number[]) {
+  const events = paymentIds.length
+    ? await tx
+        .select({
+          paymentId: intercompanyPaymentAllocations.paymentId,
+          tradeId: intercompanyPaymentAllocations.tradeId,
+          amount: intercompanyPaymentAllocations.amount,
+        })
+        .from(intercompanyPaymentAllocations)
+        .where(inArray(intercompanyPaymentAllocations.paymentId, paymentIds))
+        .orderBy(asc(intercompanyPaymentAllocations.id))
+    : [];
+  return groupBy(events, (event) => event.paymentId);
+}
+/** What is left of a payment after its allocation events. */
+export function paymentCredit(payment: { baseAmount: string }, events: readonly { amount: string }[] = []) {
   return pairCreditBalance(
     cents(payment.baseAmount),
-    events.map((e) => cents(e.amount))
+    events.map((event) => cents(event.amount))
   );
 }
 export async function tradeAppliedTx(tx: DbTransaction, tradeId: number) {
@@ -46,8 +66,10 @@ export async function pairCreditsTx(tx: DbTransaction, relationshipId: number) {
     )
     .orderBy(asc(intercompanyContainerPayments.paymentDate), asc(intercompanyContainerPayments.id));
   const balances: Array<{ id: number; available: ReturnType<typeof cents>; paymentDate: string }> = [];
+  const paymentIds = payments.map((payment) => payment.id);
+  const events = await paymentAllocationEventsTx(tx, paymentIds);
   for (const payment of payments) {
-    const available = await paymentAvailableTx(tx, payment.id);
+    const available = paymentCredit(payment, events.get(payment.id));
     if (available.gt(0)) balances.push({ id: payment.id, available, paymentDate: payment.paymentDate });
   }
   return balances;
@@ -65,7 +87,8 @@ export async function autoAllocateNewTradeCreditTx(
   if (!trade || trade.state !== "active" || trade.relationshipId !== input.relationshipId) {
     throw new Error("Automatic credit requires a verified new active trade of the same company pair");
   }
-  if (await isHistoricalOtwTradeTx(tx, input.tradeId)) throw new Error("Historical conversions must not auto-allocate prior company credit");
+  if (await isHistoricalOtwTradeTx(tx, input.tradeId))
+    throw new Error("Historical conversions must not auto-allocate prior company credit");
   const current = await tradeAppliedTx(tx, input.tradeId),
     cost = cents(input.confirmedLandedCost);
   const due = cost.minus(current);

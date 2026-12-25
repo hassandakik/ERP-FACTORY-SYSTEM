@@ -1,5 +1,5 @@
 // Extracted from ./retailSaleService.ts to keep that module under the source-size cap.
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import {
   retailBrands,
   retailPosSaleItems,
@@ -8,12 +8,17 @@ import {
   retailProducts,
   retailProductVariants,
 } from "@shared/schema";
-import { type RetailLineDiscountInputType, type RetailOrderDiscountInput, roundRetailMoney } from "../retail-pricing/retailPricing";
+import {
+  type RetailLineDiscountInputType,
+  type RetailOrderDiscountInput,
+  roundRetailMoney,
+} from "../retail-pricing/retailPricing";
 import type { RetailPromotionRow } from "../retail-promotions/retailPromotions";
 import type { RetailSellingSettings } from "../retailSettings";
+import { groupBy } from "../../../lib/groupBy";
 import { db } from "../../../db";
 import type { RetailPaymentInput } from "../retail-financial/retailFinancialService";
-import { loadRetailSalePayments } from "../retailFinancialQueries";
+import { loadRetailSalePayments, type RetailSalePayment } from "../retailFinancialQueries";
 import { savedSackSaleAllocationSchema } from "../retail-sack-custody/retailSackPosEvidence";
 
 export function toNumber(value: string | number | null | undefined): number {
@@ -30,9 +35,10 @@ export function resolveRetailItemImages(variantImageUrls: unknown, productImageU
   return variantImages.length ? variantImages : stringArray(productImageUrls);
 }
 
-async function saleItems(companyId: number, saleId: number) {
+async function saleItems(companyId: number, saleIds: number[]) {
   return db
     .select({
+      saleId: retailPosSaleItems.saleId,
       id: retailPosSaleItems.id,
       variantId: retailPosSaleItems.variantId,
       quantity: retailPosSaleItems.quantity,
@@ -63,21 +69,28 @@ async function saleItems(companyId: number, saleId: number) {
     .innerJoin(retailProductVariants, eq(retailProductVariants.id, retailPosSaleItems.variantId))
     .innerJoin(retailProducts, eq(retailProducts.id, retailProductVariants.productId))
     .leftJoin(retailBrands, eq(retailBrands.id, retailProducts.brandId))
-    .where(and(eq(retailPosSaleItems.saleId, saleId), eq(retailPosSaleItems.companyId, companyId)));
+    .where(and(inArray(retailPosSaleItems.saleId, saleIds), eq(retailPosSaleItems.companyId, companyId)))
+    .orderBy(asc(retailPosSaleItems.id));
 }
 
-async function saleOrigins(companyId: number, saleId: number, items: { id: number }[]) {
-  const movements = await db
-    .select({ metadata: retailStockMovements.metadata })
+async function saleStockMovements(companyId: number, saleIds: number[]) {
+  return db
+    .select({ saleId: retailStockMovements.referenceId, metadata: retailStockMovements.metadata })
     .from(retailStockMovements)
     .where(
       and(
         eq(retailStockMovements.companyId, companyId),
         eq(retailStockMovements.referenceType, "retail_pos_sale"),
-        eq(retailStockMovements.referenceId, String(saleId)),
+        inArray(retailStockMovements.referenceId, saleIds.map(String)),
         eq(retailStockMovements.movementType, "sale")
       )
     );
+}
+
+type SaleItemRow = Awaited<ReturnType<typeof saleItems>>[number];
+type SaleMovementRow = Awaited<ReturnType<typeof saleStockMovements>>[number];
+
+function saleOrigins(items: { id: number }[], movements: Pick<SaleMovementRow, "metadata">[]) {
   // Cashiers may see source identities, never purchase values or COGS.
   const origins = new Map<
     number,
@@ -104,15 +117,37 @@ async function saleOrigins(companyId: number, saleId: number, items: { id: numbe
 
 /** Sale with its exact-variant lines (color, size, barcode, photo) as shown on receipts and history. */
 export async function loadSaleResponse(companyId: number, saleId: number) {
-  const [sale] = await db
+  const [sale] = await loadSaleResponses(companyId, [saleId]);
+  return sale ?? null;
+}
+
+/** loadSaleResponse for a list of sales in four queries whatever its length: ids of no sale of the company are left out. */
+export async function loadSaleResponses(companyId: number, saleIds: number[]) {
+  if (saleIds.length === 0) return [];
+  const sales = await db
     .select()
     .from(retailPosSales)
-    .where(and(eq(retailPosSales.id, saleId), eq(retailPosSales.companyId, companyId)))
-    .limit(1);
-  if (!sale) return null;
-  const items = await saleItems(companyId, saleId);
-  const origins = await saleOrigins(companyId, saleId, items);
-  const payments = await loadRetailSalePayments(companyId, saleId);
+    .where(and(inArray(retailPosSales.id, saleIds), eq(retailPosSales.companyId, companyId)));
+  if (sales.length === 0) return [];
+  // One after another: a caller inside a pinned transaction has a single connection.
+  const items = groupBy(await saleItems(companyId, saleIds), (item) => item.saleId);
+  const movements = groupBy(await saleStockMovements(companyId, saleIds), (move) => Number(move.saleId));
+  const payments = await loadRetailSalePayments(companyId, saleIds);
+  const saleById = new Map(sales.map((sale) => [sale.id, sale]));
+  return saleIds.flatMap((saleId) => {
+    const sale = saleById.get(saleId);
+    if (!sale) return [];
+    return [saleResponse(sale, items.get(saleId) ?? [], movements.get(saleId) ?? [], payments.get(saleId) ?? [])];
+  });
+}
+
+function saleResponse(
+  sale: typeof retailPosSales.$inferSelect,
+  items: SaleItemRow[],
+  movements: SaleMovementRow[],
+  payments: RetailSalePayment[]
+) {
+  const origins = saleOrigins(items, movements);
   return {
     ...sale,
     payments,
@@ -134,7 +169,7 @@ export async function loadSaleResponse(companyId: number, saleId: number) {
     approvedByUserId: sale.approvedByUserId ?? null,
     approvedByName: sale.approvedByName ?? null,
     items: items.map((item) => {
-      const { variantImageUrls, productImageUrls, ...rest } = item;
+      const { saleId: _saleId, variantImageUrls, productImageUrls, ...rest } = item;
       return {
         ...rest,
         ...(origins.has(item.id) ? { sackOrigin: origins.get(item.id) } : {}),

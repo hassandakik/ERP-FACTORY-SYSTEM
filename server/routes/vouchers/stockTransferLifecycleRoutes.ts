@@ -23,6 +23,10 @@ import {
   finalizeStockTransferWithCapture,
   saveStockTransferWithCapture,
 } from "../../services/inventory/stockTransferWorkflowCapture";
+import {
+  expectedVoucherVersion,
+  readVoucherEditVersionForClient,
+} from "../../services/accounting/voucher/voucherEditVersion";
 import { isPhase9LanPrimary } from "../../edge/posOutbox";
 import { offlineEdgeText } from "../../i18n/offlineEdgeMessages";
 import { sendError } from "./stockTransferLifecycleRoutesHelpers";
@@ -39,6 +43,8 @@ const putSchema = z.object({
   destinationLocationId: z.coerce.number().int().positive(),
   notes: z.string().optional().default(""),
   items: z.array(lifecycleItemSchema).min(1),
+  /** The editVersion the edit was made against; absent from older clients. */
+  expectedVersion: z.string().optional(),
 });
 
 const transferPatchSchema = z.object({
@@ -70,6 +76,22 @@ const approveInput = { params: idParams, query: emptyQuery, body: emptyBody } sa
 async function getVoucher(voucherId: number) {
   const [voucher] = await db.select().from(vouchers).where(eq(vouchers.id, voucherId)).limit(1);
   return voucher;
+}
+
+async function reopenPostedTransfer(req: Request, res: Response, companyId: number, voucherId: number) {
+  if (hasRolePermission(req.session.currentRole, "pos.terminal")) {
+    return res.status(403).json({ message: "POS users cannot reopen a posted stock transfer" });
+  }
+
+  const result = await reopenStockTransferAsDraft(
+    companyId,
+    voucherId,
+    { voucherDate: req.body.voucherDate, description: req.body.description },
+    { expectedVersion: expectedVoucherVersion(req.body), route: "PATCH /api/vouchers/:id" }
+  );
+  // The transfer editor saves the lines next, against this version.
+  const editVersion = await readVoucherEditVersionForClient(voucherId, companyId);
+  return res.json({ success: true, ...result, editVersion });
 }
 
 /**
@@ -113,15 +135,7 @@ export function registerStockTransferLifecycleRoutes(app: Express) {
         });
       }
 
-      if (hasRolePermission(req.session.currentRole, "pos.terminal")) {
-        return res.status(403).json({ message: "POS users cannot reopen a posted stock transfer" });
-      }
-
-      const result = await reopenStockTransferAsDraft(companyId, voucherId, {
-        voucherDate: req.body.voucherDate,
-        description: req.body.description,
-      });
-      return res.json({ success: true, ...result });
+      return await reopenPostedTransfer(req, res, companyId, voucherId);
     } catch (error) {
       return sendError(res, error, "Reopen");
     }
@@ -141,6 +155,7 @@ export function registerStockTransferLifecycleRoutes(app: Express) {
         destinationLocationId: parsed.destinationLocationId,
         notes: parsed.notes,
         items: parsed.items,
+        versionCheck: { expectedVersion: expectedVoucherVersion(parsed), route: "PUT /api/stock-transfers/:id" },
       });
       return res.json({
         transfer: {
@@ -150,6 +165,7 @@ export function registerStockTransferLifecycleRoutes(app: Express) {
         },
         items: result.items,
         lifecycle: result,
+        editVersion: await readVoucherEditVersionForClient(result.voucherId, companyId),
       });
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -206,6 +222,10 @@ export function registerStockTransferLifecycleRoutes(app: Express) {
           description: parsed.description,
           voucherDate: parsed.voucherDate,
           items,
+          versionCheck: {
+            expectedVersion: expectedVoucherVersion(req.body),
+            route: "PATCH /api/vouchers/:id/transfer",
+          },
         });
         return res.json({ success: true, voucherId, transferId: transfer.id, lifecycle: result });
       } catch (error) {
