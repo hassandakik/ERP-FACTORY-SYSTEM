@@ -4,7 +4,8 @@ import { Card } from "@/components/ui/card";
 import { Package, ChevronRight } from "lucide-react";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
-import { ErpPage, formatErpFixedQuantity } from "@/erp-core";
+import { ErpPage } from "@/erp-core";
+import { formatFixed, formatStockBalance } from "@/lib/format/numbers";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { erpCompanyDataKey } from "@/erp-core/erpData";
 import { EmptyState, LoadingRows } from "@/components/ui/display-state";
@@ -40,11 +41,6 @@ interface OpeningStockData {
     opening: { quantity: number; value: number };
     closing: { quantity: number; value: number };
   };
-}
-
-function formatQty(value: number): string {
-  if (value === 0) return "";
-  return `${formatErpFixedQuantity(value)} BL`;
 }
 
 export default function OpeningStockSummary() {
@@ -180,7 +176,7 @@ function renderOpeningStockSummaryButton(
         <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground rtl:-scale-x-100" />
         <span className="truncate">{group.name}</span>
       </span>
-      <span className={cn(financialNumberClassName, "text-sm")}>{formatQty(group.opening.quantity)}</span>
+      <span className={cn(financialNumberClassName, "text-sm")}>{formatStockBalance(group.opening.quantity)}</span>
       <span className={cn(financialNumberClassName, "hidden text-sm sm:block")}>
         {group.opening.rate === 0 ? "" : formatAmount(group.opening.rate)}
       </span>
@@ -188,7 +184,7 @@ function renderOpeningStockSummaryButton(
         {group.opening.value === 0 ? "" : formatAmount(group.opening.value)}
       </span>
       <span className={cn(financialNumberClassName, "hidden border-s ps-2 text-sm sm:block")}>
-        {formatQty(group.closing.quantity)}
+        {formatStockBalance(group.closing.quantity)}
       </span>
       <span className={cn(financialNumberClassName, "hidden text-sm sm:block")}>
         {group.closing.rate === 0 ? "" : formatAmount(group.closing.rate)}
@@ -255,7 +251,7 @@ function OpeningStockTotals({
     <div className="border-t-2 border-primary bg-muted/50">
       <div className="grid grid-cols-2 p-2 font-bold sm:grid-cols-7 phone-land:grid-cols-2 sm:p-3">
         <div className="text-xs sm:text-sm">{t("stock.opening.grandTotal")}</div>
-        <div className={financialNumberClassName}>{formatErpFixedQuantity(totals.opening.quantity)} BL</div>
+        <div className={financialNumberClassName}>{formatFixed(totals.opening.quantity)} BL</div>
         <div className={cn(financialNumberClassName, "hidden sm:block phone-land:hidden")}>
           {openingRate === 0 ? "" : formatAmount(openingRate)}
         </div>
@@ -263,7 +259,7 @@ function OpeningStockTotals({
           {totals.opening.value === 0 ? "" : formatAmount(totals.opening.value)}
         </div>
         <div className={cn(financialNumberClassName, "hidden border-s ps-2 sm:block")}>
-          {formatErpFixedQuantity(totals.closing.quantity)} BL
+          {formatFixed(totals.closing.quantity)} BL
         </div>
         <div className={cn(financialNumberClassName, "hidden sm:block phone-land:hidden")}>
           {closingRate === 0 ? "" : formatAmount(closingRate)}

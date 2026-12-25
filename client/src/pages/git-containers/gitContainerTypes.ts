@@ -158,14 +158,6 @@ export function parseNum(v: string | null | undefined): number {
   return isNaN(n) ? 0 : n;
 }
 
-export function fmtDate(d: string | null | undefined) {
-  if (!d) return "—";
-  const parts = d.split("-");
-  if (parts.length !== 3) return d;
-  const [y, m, day] = parts;
-  return `${day}/${m}/${y.slice(2)}`;
-}
-
 export interface DrawerForm {
   eta: string;
   status: string;

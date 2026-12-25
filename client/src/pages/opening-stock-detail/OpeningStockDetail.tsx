@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { Dialog } from "@/components/ui/dialog";
 import { Package, Search } from "lucide-react";
-import { formatQty } from "./OpeningStockDetailHelpers";
+import { formatStockBalance } from "@/lib/format/numbers";
 import { useOpeningStockDetailState } from "./useOpeningStockDetailState";
 import { OpeningStockDetailDialogContent } from "./OpeningStockDetailDialogContent";
 import { activationProps } from "@/lib/keyboardActivation";
@@ -74,13 +74,15 @@ export default function OpeningStockDetail() {
               {item.name}
             </div>
             {/* Opening Balance */}
-            <div className="text-end font-mono text-sm">{formatQty(item.opening.quantity, item.uom)}</div>
+            <div className="text-end font-mono text-sm">{formatStockBalance(item.opening.quantity, item.uom)}</div>
             <div className="text-end font-mono text-sm">{formatFixed(item.opening.rate)}</div>
             <div className="text-end font-mono text-sm">
               {item.opening.value === 0 ? "" : formatAmount(item.opening.value)}
             </div>
             {/* Closing Balance */}
-            <div className="text-end font-mono text-sm border-s ps-2">{formatQty(item.closing.quantity, item.uom)}</div>
+            <div className="text-end font-mono text-sm border-s ps-2">
+              {formatStockBalance(item.closing.quantity, item.uom)}
+            </div>
             <div className="text-end font-mono text-sm">{formatFixed(item.closing.rate)}</div>
             <div className="text-end font-mono text-sm">
               {item.closing.value === 0 ? "" : formatAmount(item.closing.value)}
@@ -122,8 +124,8 @@ export default function OpeningStockDetail() {
               onOpen={() => handleItemClick(item.id)}
               openLabel={item.name}
               fields={[
-                { label: "Opening qty", value: formatQty(item.opening.quantity, item.uom), numeric: true },
-                { label: "Closing qty", value: formatQty(item.closing.quantity, item.uom), numeric: true },
+                { label: "Opening qty", value: formatStockBalance(item.opening.quantity, item.uom), numeric: true },
+                { label: "Closing qty", value: formatStockBalance(item.closing.quantity, item.uom), numeric: true },
                 { label: "Opening rate", value: formatFixed(item.opening.rate), numeric: true },
                 { label: "Closing rate", value: formatFixed(item.closing.rate), numeric: true },
                 {

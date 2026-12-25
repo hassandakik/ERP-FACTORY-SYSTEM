@@ -1,5 +1,14 @@
 [
   {
+    "version": "3.45.16",
+    "date": "2026-12-25",
+    "changes": [
+      "Fixed dates on the employee page, worker page and advances and deductions lists that could show one day early for people west of Greenwich.",
+      "Opening and closing stock quantities now use the number style of your language, like the rest of the app.",
+      "Stock, container tracking and profit pages now use the shared number and date code."
+    ]
+  },
+  {
     "version": "3.45.15",
     "date": "2026-12-25",
     "changes": [

@@ -1,4 +1,3 @@
-import { formatFixed } from "@/lib/format";
 // Extracted from ./OpeningStockDetail.tsx
 
 interface StockItemData {
@@ -63,9 +62,4 @@ export interface DebugData {
     totalValue: number;
     calculatedRate: number;
   };
-}
-
-export function formatQty(value: number, uom: string = "BL"): string {
-  if (value === 0) return "";
-  return `${formatFixed(value)} ${uom}`;
 }

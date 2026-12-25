@@ -1,3 +1,4 @@
+import { formatTrackingDay } from "@/lib/format/dates";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { formatProjectedUsd } from "@/lib/usdReportProjection";
 // Extracted from ./FactoryShippingContainers.tsx
@@ -5,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { MessageCircle, Trash2, Check, CheckCircle2, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { INV_LEFT, fmtDate, ShippingStatusBadge, stickyCellBase } from "../factoryshippingcontainers/utils";
+import { INV_LEFT, ShippingStatusBadge, stickyCellBase } from "../factoryshippingcontainers/utils";
 import { DocIndicator } from "../factoryshippingcontainers/components/DocIndicator";
 import { EditableCellInput } from "../factoryshippingcontainers/components/EditableCellInput";
 import { DateCellInput } from "../factoryshippingcontainers/components/DateCellInput";
@@ -152,7 +153,9 @@ function renderInvoiceCells(
 ) {
   return (
     <>
-      {m.colVis.orderDate && <TableCell className="text-xs whitespace-nowrap">{fmtDate(r.orderDate)}</TableCell>}
+      {m.colVis.orderDate && (
+        <TableCell className="text-xs whitespace-nowrap">{formatTrackingDay(r.orderDate)}</TableCell>
+      )}
 
       {/* Sticky: Invoice # */}
       {m.colVis.invoiceNumber && (
@@ -214,7 +217,7 @@ function renderTransitDates(
               className="text-xs text-blue-600 dark:text-blue-400 font-medium whitespace-nowrap"
               title="Auto from tracking"
             >
-              {fmtDate(r._trackedEta)}
+              {formatTrackingDay(r._trackedEta)}
             </span>
           ) : (
             <DateCellInput
@@ -242,7 +245,7 @@ function renderTransitDates(
         <TableCell className="whitespace-nowrap">
           {r.finalizedDate ? (
             <span className="shipping-date shipping-date-complete">
-              <CheckCircle2 className="me-1 h-3 w-3" /> {fmtDate(r.finalizedDate)}
+              <CheckCircle2 className="me-1 h-3 w-3" /> {formatTrackingDay(r.finalizedDate)}
             </span>
           ) : (
             <span className="shipping-date shipping-date-pending">Not finalized</span>
