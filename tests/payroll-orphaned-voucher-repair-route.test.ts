@@ -12,10 +12,12 @@
  * A second run finds nothing left to retire, and non-admin roles are refused
  * before anything is read or written.
  */
+import express, { type RequestHandler } from "express";
 import request from "supertest";
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 
 import { pool } from "../server/db";
+import { registerOrphanedVoucherRepairRoutes } from "../server/routes/payroll/worker-statement/repair";
 import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
 
 const TEST_PREFIX = "orphanrepair";
@@ -60,6 +62,27 @@ async function login(username = `${TEST_PREFIX}_testuser`): Promise<ReturnType<t
   const res = await next.post("/api/auth/login").send({ username, password: "testpassword123" });
   expect(res.status).toBe(200);
   return next;
+}
+
+/**
+ * The route's own handler with a given session. requireAuth refuses a session
+ * without a company or role first, so the handler's own checks are only
+ * reachable without it.
+ */
+function handlerWith(session: Record<string, unknown>) {
+  const routes = express();
+  const post = vi.spyOn(routes, "post");
+  registerOrphanedVoucherRepairRoutes(routes);
+  const handler = post.mock.calls[0].at(-1) as RequestHandler;
+
+  const app = express();
+  app.use(express.json());
+  app.use((req, _res, next) => {
+    Object.assign(req, { session });
+    next();
+  });
+  app.post(ROUTE, handler);
+  return request(app);
 }
 
 beforeAll(async () => {
@@ -193,5 +216,28 @@ describe("orphaned payroll voucher repair", () => {
         ctx.companyId,
       ]);
     }
+  });
+
+  it("checks role and company itself, and answers an error when the repair fails", async () => {
+    const orphan = await voucher("PAYMENT-ADV-handler-1");
+    const session = { userId: ctx.userId, currentRole: "Admin", currentCompanyId: ctx.companyId };
+
+    const noRole = await handlerWith({ ...session, currentRole: undefined })
+      .post(ROUTE)
+      .send({});
+    expect(noRole.status).toBe(403);
+    expect(noRole.body.message).toBe("Only Admin, Owner, or Developer can run ledger repair");
+
+    const noCompany = await handlerWith({ ...session, currentCompanyId: undefined })
+      .post(ROUTE)
+      .send({});
+    expect(noCompany.status).toBe(400);
+    expect(noCompany.body.message).toBe("No company selected");
+
+    const failed = await handlerWith(session).post(ROUTE).send({ companyId: "not-a-company" });
+    expect(failed.status).toBeGreaterThanOrEqual(400);
+    expect(failed.body).not.toHaveProperty("total");
+
+    expect(await liveVoucherIds([orphan])).toEqual([orphan]);
   });
 });
