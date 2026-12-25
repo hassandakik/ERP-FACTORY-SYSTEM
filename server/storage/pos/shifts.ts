@@ -109,7 +109,7 @@ export async function closeShift(
 
     let salesCount: number;
     // Exact sums, so the stored variance is closing cash minus expected cash to the cent.
-    let salesTotal = toMoney(0);
+    let salesTotal: ReturnType<typeof toMoney>;
     let expectedCash = toMoney(shift.openingCash);
 
     if (company?.companyType === "retail") {

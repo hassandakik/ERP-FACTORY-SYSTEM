@@ -50,7 +50,6 @@ async function findUnlinkedChargeVouchersTx(
     companyId,
   }: { invoiceNumber: string | null; orderId: number; chargeId: number; companyId: number }
 ) {
-  let chargeVoucherIdsToDelete: number[];
   // Legacy fallback: PRE-voucher pattern + invoice-number pattern
   const legacyPatterns: string[] = [preChargeVoucherNumber(orderId, chargeId)];
   if (invoiceNumber) legacyPatterns.push(`CHARGE-${invoiceNumber}-${chargeId}-%`);
@@ -66,8 +65,7 @@ async function findUnlinkedChargeVouchersTx(
         })`
       )
     );
-  chargeVoucherIdsToDelete = legacyMatches.map((v) => v.id);
-  return chargeVoucherIdsToDelete;
+  return legacyMatches.map((v) => v.id);
 }
 
 export function registerOrderChargesRoutes(app: Express) {

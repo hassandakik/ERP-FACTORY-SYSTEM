@@ -1434,8 +1434,13 @@
       "dynamicInputs": [
         {
           "expression": "cte",
-          "source": "cte = literal CTE template with conditions.join (customerBalanceStatement.ts:69-93)",
+          "source": "cte returned by customerLinesCte in the same file: literal CTE template with conditions.join, reviewed in its own entry",
           "validation": "Contains only code-owned fragments and $n placeholders; req dates/held ids bound"
+        },
+        {
+          "expression": "baseCount",
+          "source": "values.length of the array customerLinesCte bound (customerBalanceStatement.ts)",
+          "validation": "an array length, used only as the number of the next $n placeholder"
         }
       ],
       "reason": "Page query text is CTE + literal ORDER/LIMIT/OFFSET placeholders; pagination limit/offset bound."
@@ -2888,8 +2893,13 @@
       "dynamicInputs": [
         {
           "expression": "cte",
-          "source": "cte = literal CTE template with conditions.join (customerBalanceStatement.ts:69-93)",
+          "source": "cte returned by customerLinesCte in the same file: literal CTE template with conditions.join, reviewed in its own entry",
           "validation": "Contains only code-owned fragments and $n placeholders; req dates/held ids bound"
+        },
+        {
+          "expression": "baseCount",
+          "source": "values.length of the array customerLinesCte bound (customerBalanceStatement.ts)",
+          "validation": "an array length, used only as the number of the next $n placeholder"
         }
       ],
       "reason": "Preceding-net query wraps the same CTE with a $n LIMIT placeholder; offset is bound."
@@ -10399,20 +10409,20 @@
       "reason": "Identifiers come from pg_catalog of the disposable test database and from literal table names in test teardown; companyId is bound as $1. Test-only teardown code (tests/setup.ts cleanupTestData), never part of the server."
     },
     {
-      "id": "d04d112f9e6192b3b89c",
+      "id": "d83bdccd952bbe6341b5",
       "path": "server/routes/account-transaction-pagination/customerBalanceStatement.ts",
       "kind": "assembled-sql-text",
-      "context": "runCustomerBalanceStatement",
+      "context": "customerLinesCte",
       "classification": "trusted-sql-fragment",
       "userControlled": "indirect-validated",
       "dynamicInputs": [
         {
           "expression": "conditions.join(\" AND \")",
-          "source": "conditions (server/routes/account-transaction-pagination/customerBalanceStatement.ts:54-67): customerOwnedLinePredicate('ve','$2','$1') and liveVoucherPredicate('v','$2') (partyLineRules.ts:91-101) plus literal clauses with bindBase() placeholders",
+          "source": "conditions built in customerLinesCte of the same file: customerOwnedLinePredicate('ve','$2','$1') and liveVoucherPredicate('v','$2') (partyLineRules.ts:91-101) plus literal clauses with bindBase() placeholders",
           "validation": "Fragments built from literal alias and '$1'/'$2' validated by placeholderOrLiteral regex (partyLineRules.ts:55-60); held voucher ids and dates (from dateContext(req)) pushed to values and bound"
         }
       ],
-      "reason": "Conditions are code-built fragments whose only variable parts are $n placeholders; request dates, customer/company ids and held voucher ids are bound values, so no request text becomes SQL."
+      "reason": "Conditions are code-built fragments whose only variable parts are $n placeholders; request dates, customer/company ids and held voucher ids are bound values, so no request text becomes SQL. Moved unchanged from runCustomerBalanceStatement into customerLinesCte, 2026-12-25."
     },
     {
       "id": "d084455646409f45a9f3",
@@ -13918,7 +13928,7 @@
       "reason": "S_DATE_START is a hard-coded number in layout.ts:122, and the template literal is a diagnostic message for the Excel layout self-check, not SQL at all (scanner false positive). No request, spreadsheet or DB value reaches it."
     },
     {
-      "id": "acd012cb398c7b79964c",
+      "id": "4e3d346c798e0ca74d97",
       "path": "server/routes/voucher/daybookPaginationRoutesSql.ts",
       "kind": "assembled-sql-text",
       "context": "daybookBaseCtes",
@@ -13946,9 +13956,9 @@
           "validation": "search, amounts, types and locations are bound values"
         },
         {
-          "expression": "offloadConditions.join(\" AND \")",
-          "source": "three string literals in daybookPaginationRoutes.ts",
-          "validation": "fixed SQL with fixed placeholders"
+          "expression": "offloadRowsCte(offloadConditions)",
+          "source": "server/routes/voucher/offloadDaybookRowsSql.ts offloadRowsCte, reviewed in its own entry",
+          "validation": "code-owned CTE text over the same three literal conditions"
         },
         {
           "expression": "retailTransferCte",
@@ -13976,7 +13986,7 @@
           "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
         }
       ],
-      "reason": "Reviewed 2026-12-01: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text, including the optional retail transfer and zero-value supplier receipt CTEs; request values are bound parameters. Re-reviewed 2026-12-11: the added ERP_POS_CORRECTION totalAmount branch is literal SQL with no new dynamic input. Linked receipts use a static same-company anti-join. Re-reviewed 2026-12-21: the Golden Coast offload CTEs come from gcDaybookCtes, whose only inputs are the same reviewed conditions and placeholder. Re-reviewed 2026-12-21 (v3.24.10): the cancelled-offload CTE is a static server constant. The displayed purchase amount is one of the fixed expressions in server/services/intercompany/historicalPurchaseDaybook.ts."
+      "reason": "Reviewed 2026-12-01: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text, including the optional retail transfer and zero-value supplier receipt CTEs; request values are bound parameters. Re-reviewed 2026-12-11: the added ERP_POS_CORRECTION totalAmount branch is literal SQL with no new dynamic input. Linked receipts use a static same-company anti-join. Re-reviewed 2026-12-21: the Golden Coast offload CTEs come from gcDaybookCtes, whose only inputs are the same reviewed conditions and placeholder. Re-reviewed 2026-12-21 (v3.24.10): the cancelled-offload CTE is a static server constant. The displayed purchase amount is one of the fixed expressions in server/services/intercompany/historicalPurchaseDaybook.ts. Re-reviewed 2026-12-25: the offload_rows CTE moved unchanged into offloadRowsCte."
     },
     {
       "id": "fdbcaeeb7926898e9c12",
@@ -15521,6 +15531,22 @@
         }
       ],
       "reason": "A test runs the constant daybook expressions against fixture rows. Nothing external reaches the text."
+    },
+    {
+      "id": "241e2e9f024f545ddc2d",
+      "path": "server/routes/voucher/offloadDaybookRowsSql.ts",
+      "kind": "assembled-sql-text",
+      "context": "offloadRowsCte",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "offloadConditions.join(\" AND \")",
+          "source": "three string literals in daybookPaginationRoutes.ts",
+          "validation": "fixed SQL with fixed placeholders"
+        }
+      ],
+      "reason": "The offload_rows CTE of daybookBaseCtes, moved unchanged: fixed SQL whose only inserted text is the caller's three literal conditions; no request value reaches it."
     }
   ]
 }
