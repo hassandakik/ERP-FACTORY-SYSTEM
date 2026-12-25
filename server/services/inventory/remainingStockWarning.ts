@@ -21,3 +21,14 @@ export function remainingStockWarning(
     summary: `${item.name}: Stock will go negative (${amounts}, Remaining: ${left})`,
   };
 }
+
+/** Puts the warning, if any, on the previewed row and in the preview's list. */
+export function noteRemainingStockWarning(
+  preview: { row: { warning?: string }; warnings: string[] },
+  ...sale: Parameters<typeof remainingStockWarning>
+): void {
+  const warning = remainingStockWarning(...sale);
+  if (!warning) return;
+  preview.row.warning = warning.row;
+  preview.warnings.push(warning.summary);
+}

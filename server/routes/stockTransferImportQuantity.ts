@@ -21,6 +21,6 @@ export function rowQuantity(row: Record<string, unknown>): number {
 }
 
 /** The source location of an import row, under any of the column headings people use. */
-export function rowSourceLocation(row: SpreadsheetRow): unknown {
+export function rowSourceLocation(row: Record<string, unknown>): unknown {
   return row["Source Location"] || row.SourceLocation || row.sourceLocation || row.source || "";
 }

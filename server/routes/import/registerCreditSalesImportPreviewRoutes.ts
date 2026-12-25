@@ -14,7 +14,7 @@ import { readExcel, sheetToJson } from "../../excelHelper";
 import { parseMoneyInput, sumMoney, toMoney } from "../../lib/money";
 import type Decimal from "decimal.js";
 import { inventory } from "@shared/schema";
-import { remainingStockWarning } from "../../services/inventory/remainingStockWarning";
+import { noteRemainingStockWarning } from "../../services/inventory/remainingStockWarning";
 
 export const canonicalStockMovementAdapter = createDatabaseStockMovementAdapter();
 
@@ -155,11 +155,7 @@ export function registerCreditSalesImportPreviewRoutes(app: Express) {
               validatedItem.currentStock = currentQty.toNumber();
               validatedItem.remainingStock = remainingQty.toNumber();
 
-              const warning = remainingStockWarning(stockItem, currentQty, saleQty);
-              if (warning) {
-                validatedItem.warning = warning.row;
-                warnings.push(warning.summary);
-              }
+              noteRemainingStockWarning({ row: validatedItem, warnings }, stockItem, currentQty, saleQty);
             } else {
               validatedItem.currentStock = 0;
               validatedItem.remainingStock = toMoney(item.quantity).neg().toNumber();

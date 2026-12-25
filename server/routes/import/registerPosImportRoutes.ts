@@ -19,7 +19,7 @@ import { spreadsheetUpload } from "../helpers/_helpers";
 import { createWorkbook, jsonToSheet, readExcel, sheetToJson, writeWorkbook } from "../../excelHelper";
 import { getClientDate } from "../../lib/dateUtils";
 import { inventory } from "@shared/schema";
-import { remainingStockWarning } from "../../services/inventory/remainingStockWarning";
+import { noteRemainingStockWarning } from "../../services/inventory/remainingStockWarning";
 import { sendBaleMirrorMovementRefusal } from "../../services/accounting/perpetualInventory/cutoverRefusal";
 import { firstNumeric, firstPresent, type PosImportItem, type ValidatedPosImportItem } from "./posImportRoutesTypes";
 import { preparePosImport } from "../../services/pos/posImport/preparePosImport";
@@ -119,11 +119,7 @@ export function registerPosImportRoutes(app: Express) {
             validatedItem.currentStock = currentQty.toNumber();
             validatedItem.remainingStock = remainingQty.toNumber();
 
-            const warning = remainingStockWarning(stockItem, currentQty, saleQty);
-            if (warning) {
-              validatedItem.warning = warning.row;
-              warnings.push(warning.summary);
-            }
+            noteRemainingStockWarning({ row: validatedItem, warnings }, stockItem, currentQty, saleQty);
           } else {
             validatedItem.currentStock = 0;
             validatedItem.remainingStock = toInventoryDecimal(item.quantity).negated().toNumber();

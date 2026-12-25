@@ -3,6 +3,8 @@
  * supplier centralized into Properties, a linked trade that does not qualify
  * for a historical change, and a workbook ExcelJS cannot parse.
  */
+import express from "express";
+import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { readExcel } from "../server/excelHelper";
 import { centralizedSupplierErrorResponse } from "../server/lib/centralizedSupplierError";
@@ -39,18 +41,9 @@ describe("a workbook that cannot be read", () => {
   it("is refused as a bad file and the trading preview passes that on", async () => {
     const error = await readExcel(Buffer.from("not a workbook")).catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(HttpError);
-    const sent: { status?: number; body?: unknown } = {};
-    const res = {
-      status(code: number) {
-        sent.status = code;
-        return this;
-      },
-      json(body: unknown) {
-        sent.body = body;
-        return this;
-      },
-    };
-    sendError(res as never, error);
+    const app = express();
+    app.get("/preview", (_req, res) => sendError(res, error));
+    const sent = await request(app).get("/preview");
     expect(sent.status).toBe(400);
     expect(sent.body).toEqual({
       code: "INTERCOMPANY_IMPORT_INVALID",
