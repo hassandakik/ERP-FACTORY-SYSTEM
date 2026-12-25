@@ -63,17 +63,18 @@ async function ledger() {
   );
   let body: { transactions: Row[] } | undefined;
   // An error answer (status(...).json(...)) is not recorded.
-  const ignored: JsonResponse = { status: () => ignored, json: () => ignored };
+  const ignored: JsonResponse = { status: () => ignored, json: () => ignored, setHeader: () => ignored };
   const res: JsonResponse = {
     status: () => ignored,
     json: (b) => {
       body = b as typeof body;
       return res;
     },
+    setHeader: () => res,
   };
   const req: RequestDouble = {
     params: { locationId: "1", stockItemId: "2", year: "2026", month: "3" },
-    session: { currentCompanyId: 7 },
+    session: { currentCompanyId: 7, userId: "ledger-test" },
   };
   await handler(req as Request, res as Response, () => undefined);
   return defined(body, "body").transactions;
@@ -85,17 +86,18 @@ async function requestStatus() {
     "GET /api/locations/:locationId/stock-items/:stockItemId/vouchers/:year/:month"
   );
   let status = 200;
-  const answered: JsonResponse = { status: () => answered, json: () => answered };
+  const answered: JsonResponse = { status: () => answered, json: () => answered, setHeader: () => answered };
   const res: JsonResponse = {
     status: (value) => {
       status = value;
       return answered;
     },
     json: () => res,
+    setHeader: () => res,
   };
   const req: RequestDouble = {
     params: { locationId: "1", stockItemId: "2", year: "2026", month: "3" },
-    session: { currentCompanyId: 7 },
+    session: { currentCompanyId: 7, userId: "ledger-test" },
   };
   await handler(req as Request, res as Response, () => undefined);
   return status;
@@ -115,6 +117,8 @@ const transfer = (day: string, quantity: string, totalAmount: string, inward: bo
 interface JsonResponse {
   status(code: number): JsonResponse;
   json(body: unknown): JsonResponse;
+  /** The rate limiter reports the remaining budget in headers. */
+  setHeader(name: string, value: unknown): JsonResponse;
 }
 
 describe("location monthly voucher ledger", () => {
