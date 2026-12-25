@@ -1,5 +1,6 @@
 // Extracted from ./transactions.ts
-import { eq, and, isNull, sql } from "drizzle-orm";
+import { activeOffloadsOf, postedVouchersOf } from "../stock-summary/postedStock";
+import { eq, and, sql } from "drizzle-orm";
 import { db } from "../../db";
 import {
   containers,
@@ -42,9 +43,7 @@ export async function collectLocationSaleNoteOffloadRows({
     .where(
       and(
         eq(salesItems.stockItemId, stockItemId),
-        eq(vouchers.companyId, companyId),
-        isNull(vouchers.deletedAt),
-        eq(vouchers.optional, false),
+        postedVouchersOf(companyId),
         eq(vouchers.locationId, locationId),
         sql`${vouchers.voucherDate}::date >= ${startDate}::date`,
         sql`${vouchers.voucherDate}::date <= ${endDate}::date`
@@ -86,8 +85,7 @@ export async function collectLocationSaleNoteOffloadRows({
       and(
         eq(creditNoteItems.stockItemId, stockItemId),
         eq(creditNoteItems.locationId, locationId),
-        eq(vouchers.companyId, companyId),
-        isNull(vouchers.deletedAt),
+        postedVouchersOf(companyId),
         sql`${vouchers.voucherDate}::date >= ${startDate}::date`,
         sql`${vouchers.voucherDate}::date <= ${endDate}::date`
       )
@@ -132,7 +130,7 @@ export async function collectLocationSaleNoteOffloadRows({
     .where(
       and(
         eq(poLineItems.stockItemId, stockItemId),
-        eq(containers.companyId, companyId),
+        activeOffloadsOf(companyId),
         eq(containerOffloads.locationId, locationId),
         sql`${containerOffloads.offloadedAt}::date >= ${startDate}::date`,
         sql`${containerOffloads.offloadedAt}::date <= ${endDate}::date`

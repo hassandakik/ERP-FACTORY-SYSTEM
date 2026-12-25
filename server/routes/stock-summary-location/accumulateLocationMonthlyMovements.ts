@@ -1,8 +1,10 @@
 // Extracted from ./monthly-summary.ts
-import { eq, and, or, isNull, sql } from "drizzle-orm";
+import { activeOffloadsOf, postedVouchersOf } from "../stock-summary/postedStock";
+import { eq, and, or, sql } from "drizzle-orm";
 import { db } from "../../db";
 import type Decimal from "decimal.js";
 import { toMoney } from "../../lib/money";
+import { isStockAdjustmentIn } from "../../services/inventory/stockAdjustmentDirection";
 import {
   containers,
   containerOffloads,
@@ -39,7 +41,7 @@ async function loadOffloadedItems(stockItemId: number, companyId: number, locati
     .where(
       and(
         eq(containerOffloadItems.stockItemId, stockItemId),
-        eq(containers.companyId, companyId),
+        activeOffloadsOf(companyId),
         eq(containerOffloads.locationId, locationId),
         sql`EXTRACT(YEAR FROM ${containerOffloads.offloadedAt}) = ${year}`
       )
@@ -88,9 +90,7 @@ export async function accumulateLocationMonthlyMovements({
     .where(
       and(
         eq(stockTransferItems.stockItemId, stockItemId),
-        eq(vouchers.companyId, companyId),
-        isNull(vouchers.deletedAt),
-        eq(vouchers.optional, false),
+        postedVouchersOf(companyId),
         sql`EXTRACT(YEAR FROM ${vouchers.voucherDate}) = ${year}`,
         or(
           eq(stockTransferItems.sourceLocationId, locationId),
@@ -124,9 +124,7 @@ export async function accumulateLocationMonthlyMovements({
     .where(
       and(
         eq(stockAdjustmentItems.stockItemId, stockItemId),
-        eq(vouchers.companyId, companyId),
-        isNull(vouchers.deletedAt),
-        eq(vouchers.optional, false),
+        postedVouchersOf(companyId),
         eq(stockAdjustmentVouchers.locationId, locationId),
         sql`EXTRACT(YEAR FROM ${vouchers.voucherDate}) = ${year}`
       )
@@ -147,9 +145,7 @@ export async function accumulateLocationMonthlyMovements({
     .where(
       and(
         eq(salesItems.stockItemId, stockItemId),
-        eq(vouchers.companyId, companyId),
-        isNull(vouchers.deletedAt),
-        eq(vouchers.optional, false),
+        postedVouchersOf(companyId),
         eq(vouchers.locationId, locationId),
         sql`EXTRACT(YEAR FROM ${vouchers.voucherDate}) = ${year}`
       )
@@ -176,8 +172,7 @@ export async function accumulateLocationMonthlyMovements({
       and(
         eq(creditNoteItems.stockItemId, stockItemId),
         eq(creditNoteItems.locationId, locationId),
-        eq(vouchers.companyId, companyId),
-        isNull(vouchers.deletedAt),
+        postedVouchersOf(companyId),
         sql`EXTRACT(YEAR FROM ${vouchers.voucherDate}) = ${year}`
       )
     );
@@ -216,7 +211,7 @@ export async function accumulateLocationMonthlyMovements({
     .where(
       and(
         eq(poLineItems.stockItemId, stockItemId),
-        eq(containers.companyId, companyId),
+        activeOffloadsOf(companyId),
         eq(containerOffloads.locationId, locationId),
         sql`EXTRACT(YEAR FROM ${containerOffloads.offloadedAt}) = ${year}`
       )
@@ -237,7 +232,7 @@ export async function accumulateLocationMonthlyMovements({
       const month = Number(row.month);
       const qty = toMoney(row.quantity).abs();
       const val = toMoney(row.totalAmount).abs();
-      if (row.adjustmentType === "Production" || toMoney(row.quantity).greaterThan(0)) addIn(month, qty, val);
+      if (isStockAdjustmentIn(row.adjustmentType, toMoney(row.quantity))) addIn(month, qty, val);
       else addOut(month, qty, val);
     }
   }

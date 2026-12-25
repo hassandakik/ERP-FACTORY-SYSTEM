@@ -178,6 +178,12 @@ describe("files", () => {
     await page.user.upload(screen.getByTestId("input-import-file"), await workbookFile(rows));
     return page;
   }
+  async function confirmImport(page: Awaited<ReturnType<typeof pick>>) {
+    const button = await screen.findByTestId("button-confirm-import");
+    // The dialog takes clicks only once it has become the top layer.
+    await waitFor(() => expect(getComputedStyle(button).pointerEvents).not.toBe("none"));
+    await page.user.click(button);
+  }
   const good: Cell[][] = [
     ["Article Code", "Name", "Category", "Weight Per Bale", "Selling Price"],
     ["ART1", "Shirts", "Tops", 45, 22],
@@ -197,7 +203,7 @@ describe("files", () => {
     const dialog = within(await screen.findByRole("dialog"));
     expect(dialog.getByText("1 row(s) missing required Article Code or Name")).toBeInTheDocument();
     expect(dialog.getByRole("row", { name: /ART1 Shirts Tops/ })).toBeInTheDocument();
-    await page.user.click(screen.getByTestId("button-confirm-import"));
+    await confirmImport(page);
     expect(await screen.findByText(/1 created, 2 updated, 2 with prices/)).toBeInTheDocument();
     expect(page.sent("POST", IMPORT)).toHaveLength(1);
   });
@@ -211,13 +217,13 @@ describe("files", () => {
     [{ sourcesUpdated: 3, detectedColumns: { articleCode: "Article Code", source: "Source" } }, /3 sources saved/],
   ])("explains the import result %#", async (result, message) => {
     const page = await pick(good, (api) => api.post(IMPORT, result));
-    await page.user.click(await screen.findByTestId("button-confirm-import"));
+    await confirmImport(page);
     expect(await screen.findByText(message)).toBeInTheDocument();
   });
 
   it("keeps the preview when the server refuses the file, and can be cancelled", async () => {
     const page = await pick(good, (api) => api.post(IMPORT, respond(400, { message: "Duplicate codes" })));
-    await page.user.click(await screen.findByTestId("button-confirm-import"));
+    await confirmImport(page);
     expect(await screen.findByText("Duplicate codes")).toBeInTheDocument();
     await page.user.click(screen.getByTestId("button-cancel-import"));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

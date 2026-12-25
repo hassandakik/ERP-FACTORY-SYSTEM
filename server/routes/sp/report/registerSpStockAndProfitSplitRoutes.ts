@@ -1,7 +1,7 @@
 // Extracted from ./spReportRoutes.ts
 import type { SQL } from "drizzle-orm";
 import type { Express, Request, Response } from "express";
-import { sendHttpError } from "../../../lib/httpHandlers";
+import { sendHttpError, isUniqueViolation } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { sql, eq, asc, desc } from "drizzle-orm";
@@ -246,7 +246,7 @@ export function registerSpStockAndProfitSplitRoutes(app: Express) {
 
         res.json(split);
       } catch (error: unknown) {
-        if ((error as { code?: string }).code === "23505") {
+        if (isUniqueViolation(error)) {
           return res.status(400).json({ message: `Profit split for ${req.body.periodMonth} already exists` });
         }
         sendHttpError(res, error);

@@ -103,6 +103,11 @@ function databaseErrorLike(error: unknown): DatabaseErrorLike | null {
   return outer;
 }
 
+/** A row with the same unique value was saved first. Drizzle wraps the database error, so the code is on its cause. */
+export function isUniqueViolation(error: unknown): boolean {
+  return databaseErrorLike(error)?.code === "23505";
+}
+
 /**
  * Translate database/domain conflicts into stable client-facing HTTP failures.
  * This intentionally avoids forwarding PostgreSQL details/constraint names.

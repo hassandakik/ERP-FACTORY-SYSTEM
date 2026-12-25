@@ -53,6 +53,7 @@ import {
 } from "../accounting/perpetualInventory/stockReceipts";
 import { editPostedFactoryVoucherTx } from "../factory/factoryVoucherCorrection";
 import { recordRestoredLinesTx, type RestoredOffloadLine } from "./restoredOffloadLines";
+import { offloadMovement } from "./offload-lifecycle/offloadMovement";
 import {
   lockOffloadOptionalToggleTarget,
   suspendMessage,
@@ -152,11 +153,9 @@ export async function applyOffloadOptionalToggleTx(
     const buildStockMovement = (): StockMovementRequest => ({
       companyId,
       stockItemId: item.stockItemId,
+      ...offloadMovement(targetOptional ? "taken back" : "received", qty, lockedOffload.locationId),
       kind: "adjustment",
-      quantity: qty.abs().toString(),
       unitCost: Decimal.max(unitCost, 0).toDecimalPlaces(6).toString(),
-      fromLocationId: targetOptional ? lockedOffload.locationId : undefined,
-      toLocationId: targetOptional ? undefined : lockedOffload.locationId,
       occurredAt,
       source: {
         sourceType: targetOptional ? "offload_optional_suspend" : "offload_optional_restore",

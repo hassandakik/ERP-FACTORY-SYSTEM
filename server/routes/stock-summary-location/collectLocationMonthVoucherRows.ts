@@ -1,8 +1,10 @@
 // Extracted from ./monthly-vouchers.ts to keep that module under the source-size cap.
-import { and, eq, isNull, or, sql } from "drizzle-orm";
+import { postedVouchersOf } from "../stock-summary/postedStock";
+import { and, eq, or, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { toMoney } from "../../lib/money";
+import { isStockAdjustmentIn } from "../../services/inventory/stockAdjustmentDirection";
 import {
   creditNoteItems,
   salesItems,
@@ -89,9 +91,7 @@ export async function collectLocationMonthVoucherRows({
     .where(
       and(
         eq(stockAdjustmentItems.stockItemId, stockItemId),
-        eq(vouchers.companyId, companyId),
-        isNull(vouchers.deletedAt),
-        eq(vouchers.optional, false),
+        postedVouchersOf(companyId),
         eq(stockAdjustmentVouchers.locationId, locationId),
         sql`EXTRACT(YEAR FROM ${vouchers.voucherDate}) = ${year}`,
         sql`EXTRACT(MONTH FROM ${vouchers.voucherDate}) = ${month}`
@@ -106,7 +106,7 @@ export async function collectLocationMonthVoucherRows({
       const qty = rawQty.abs().toNumber();
       const rate = toMoney(item.rate).toNumber();
       const value = Math.abs(rawValue);
-      const isProduction = rawQty.gt(0);
+      const isProduction = isStockAdjustmentIn(item.adjustmentType, rawQty);
 
       transactions.push({
         date: item.voucherDate,
@@ -140,9 +140,7 @@ export async function collectLocationMonthVoucherRows({
     .where(
       and(
         eq(salesItems.stockItemId, stockItemId),
-        eq(vouchers.companyId, companyId),
-        isNull(vouchers.deletedAt),
-        eq(vouchers.optional, false),
+        postedVouchersOf(companyId),
         eq(vouchers.locationId, locationId),
         sql`EXTRACT(YEAR FROM ${vouchers.voucherDate}) = ${year}`,
         sql`EXTRACT(MONTH FROM ${vouchers.voucherDate}) = ${month}`
@@ -190,8 +188,7 @@ export async function collectLocationMonthVoucherRows({
       and(
         eq(creditNoteItems.stockItemId, stockItemId),
         eq(creditNoteItems.locationId, locationId),
-        eq(vouchers.companyId, companyId),
-        isNull(vouchers.deletedAt),
+        postedVouchersOf(companyId),
         sql`EXTRACT(YEAR FROM ${vouchers.voucherDate}) = ${year}`,
         sql`EXTRACT(MONTH FROM ${vouchers.voucherDate}) = ${month}`
       )
@@ -217,9 +214,7 @@ function resolveVoucherDate(stockItemId: number, companyId: number, year: number
     .where(
       and(
         eq(stockTransferItems.stockItemId, stockItemId),
-        eq(vouchers.companyId, companyId),
-        isNull(vouchers.deletedAt),
-        eq(vouchers.optional, false),
+        postedVouchersOf(companyId),
         sql`EXTRACT(YEAR FROM ${vouchers.voucherDate}) = ${year}`,
         sql`EXTRACT(MONTH FROM ${vouchers.voucherDate}) = ${month}`,
         or(

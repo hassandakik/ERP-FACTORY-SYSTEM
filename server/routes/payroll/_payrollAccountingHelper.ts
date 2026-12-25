@@ -7,7 +7,7 @@
 import { findLedgerAccountByRoleName } from "../../services/accounting/ledgerRoleIdentity";
 import { db as globalDb, type DatabaseOrTransaction, type DbTransaction } from "../../db";
 import { postErpVoucherTx, type ErpVoucherLine } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { isUniqueViolation } from "../../lib/httpHandlers";
 import { eq, and, sql, ne } from "drizzle-orm";
 import { ledgerAccounts, vouchers, factoryPayrolls, factoryWorkers } from "@shared/schema";
 import { allocatePayrollAccountingAmounts, moneyFromCents } from "../../services/accounting/payrollAccountingAmounts";
@@ -36,7 +36,7 @@ export async function findOrCreateLedger(
       .from(ledgerAccounts)
       .where(and(eq(ledgerAccounts.companyId, companyId), sql`code ~ '^\\d+$'`));
     const resolveMaxCode = () => maxCodeRow?.maxCode ?? 0;
-    const nextCode = String((resolveMaxCode()) + 1 + attempt);
+    const nextCode = String(resolveMaxCode() + 1 + attempt);
     try {
       const insertVals: typeof ledgerAccounts.$inferInsert = {
         companyId,
@@ -51,8 +51,7 @@ export async function findOrCreateLedger(
       const [created] = await executor.insert(ledgerAccounts).values(insertVals).returning({ id: ledgerAccounts.id });
       return created;
     } catch (err: unknown) {
-      const matchesGetErrorMessage = () => (err as { code?: string }).code === "23505" || getErrorMessage(err)?.includes("unique");
-      if (matchesGetErrorMessage()) {
+      if (isUniqueViolation(err)) {
         const nowFound = await findLedgerAccountByRoleName(executor, companyId, name);
         if (nowFound) return nowFound;
         continue;

@@ -1,5 +1,5 @@
 import type { Express, Request, Response } from "express";
-import { sendHttpError } from "../../lib/httpHandlers";
+import { sendHttpError, isUniqueViolation } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
 import { sql } from "drizzle-orm";
@@ -59,7 +59,7 @@ export function registerSpAliasRoutes(app: Express) {
         .returning();
       res.json(row);
     } catch (error: unknown) {
-      if ((error as { code?: string }).code === "23505")
+      if (isUniqueViolation(error))
         return res.status(400).json({ message: "Alias code already exists for this company" });
       sendHttpError(res, error);
     }
