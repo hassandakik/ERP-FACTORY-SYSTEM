@@ -1,6 +1,6 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 // Extracted from ./BatchDetail.tsx to keep that module under the source-size cap.
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Scale } from "lucide-react";
@@ -97,9 +97,7 @@ export function useBatchDetailState({ batchId, onBack, onDeleted }: BatchDetailP
       setEditOpen(false);
       toast({ title: t("batch-detail.saved"), description: t("batch-detail.batchUpdated") });
     },
-    onError: (err: ClientErrorLike) => {
-      toast({ title: t("batch-detail.updateFailed"), description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("batch-detail.updateFailed") }),
   });
 
   const deleteMutation = useMutation({
@@ -118,9 +116,7 @@ export function useBatchDetailState({ batchId, onBack, onDeleted }: BatchDetailP
       setDeleteOpen(false);
       (onDeleted || onBack)();
     },
-    onError: (err: ClientErrorLike) => {
-      toast({ title: t("batch-detail.deleteFailed"), description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("batch-detail.deleteFailed") }),
   });
 
   const isLoading = batchLoading || balesLoading || sourcesLoading;

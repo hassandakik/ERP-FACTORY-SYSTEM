@@ -1,4 +1,5 @@
 // Extracted from ./FactoryContainerCreate.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -196,10 +197,7 @@ export function useFactoryContainerCreateState() {
       });
       navigate("/factory/containers");
     },
-    onError: (err: Error) => {
-      if (err?._handledGlobally) return;
-      toast({ title: "Save failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const commissionCcy = (formData.commissionCurrencyCode || currency).toUpperCase();

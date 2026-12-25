@@ -1,5 +1,5 @@
 // Extracted from ./FactoryEmployeeAdvancesTab.tsx to keep that module under the source-size cap.
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -118,7 +118,7 @@ export function useFactoryEmployeeAdvancesTabState() {
         queryKey: companyQueryKey("/api/factory/employee-advances", selectedCompany?.id),
       });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const repayMutation = useMutation({
@@ -153,7 +153,7 @@ export function useFactoryEmployeeAdvancesTabState() {
         queryKey: companyQueryKey("/api/factory/employee-advance-repayments", selectedCompany?.id),
       });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const deleteMutation = useMutation({
@@ -172,7 +172,7 @@ export function useFactoryEmployeeAdvancesTabState() {
         queryKey: companyQueryKey("/api/factory/employee-advances", selectedCompany?.id),
       });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   const totalOutstanding = useMemo(

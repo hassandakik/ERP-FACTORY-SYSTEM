@@ -1,5 +1,5 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { LabelledInput } from "@/components/ui/labelled-input";
-import type { ClientErrorLike } from "@/lib/clientError";
 /**
  * BulkPaymentDialog — extracted sub-component.
  *
@@ -144,7 +144,7 @@ function BulkPaymentDialog({
       onSuccess();
       onClose();
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const currencies = new Set(

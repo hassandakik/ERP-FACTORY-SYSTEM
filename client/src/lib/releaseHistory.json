@@ -12,6 +12,15 @@
     ]
   },
   {
+    "version": "3.46.4",
+    "date": "2026-12-25",
+    "changes": [
+      "Fixed many pages showing a red \"failed\" message after an offline save, hiding the note that it is waiting to be sent.",
+      "The same pages no longer hide the message that the company changed in another tab.",
+      "Save errors now use one shared message, checked on every new change."
+    ]
+  },
+  {
     "version": "3.46.3",
     "date": "2026-12-25",
     "changes": [

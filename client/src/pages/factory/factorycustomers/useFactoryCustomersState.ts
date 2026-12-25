@@ -1,4 +1,5 @@
 // Extracted from ./FactoryCustomers.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -89,10 +90,7 @@ export function useFactoryCustomersState() {
       setEditingCustomer(null);
       resetForm();
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Update failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const deleteMutation = useMutation({
@@ -106,10 +104,7 @@ export function useFactoryCustomersState() {
       void queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
       setDeletingCustomer(null);
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Delete failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   const { data: deletedCustomers = [] } = useQuery<Customer[]>({
@@ -127,10 +122,7 @@ export function useFactoryCustomersState() {
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/customers/deleted"] });
       void queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Restore failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Restore failed" }),
   });
 
   const resetForm = () => {

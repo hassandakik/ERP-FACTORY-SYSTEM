@@ -1,7 +1,7 @@
 /**
  * Finds user-visible English literals in client source: JSX text, common
  * string props (placeholder, title, aria-label, alt, label, description) and
- * toast({ title, description }). Shared by the i18n codemod
+ * toast({ title, description }) or saveErrorToast. Shared by the i18n codemod
  * (scripts/codemods/i18n-literals-to-keys.mjs) and the raw-literal ratchet
  * (scripts/audit-i18n-raw-literals.mjs) so both count the same thing.
  */
@@ -110,13 +110,15 @@ export function isProtectedJsx(path) {
   return false;
 }
 
-export function isToastCall(node) {
-  if (node.type !== "CallExpression") return false;
+/** The { title, description } of toast({ ... }) or saveErrorToast(toast, { ... }): its argument position, or -1. */
+export function toastMessageIndex(node) {
+  if (node.type !== "CallExpression") return -1;
   const callee = node.callee;
-  if (callee.type === "Identifier") return callee.name === "toast";
+  if (callee.type === "Identifier" && callee.name === "saveErrorToast") return 1;
+  if (callee.type === "Identifier") return callee.name === "toast" ? 0 : -1;
   if (callee.type === "MemberExpression" && !callee.computed && callee.property.type === "Identifier")
-    return callee.property.name === "toast";
-  return false;
+    return callee.property.name === "toast" ? 0 : -1;
+  return -1;
 }
 
 function staticTemplateText(node) {
@@ -145,8 +147,7 @@ export function scanLiterals(source, filename) {
       found.push({ kind: `attr:${name}`, text: text.trim(), line: path.node.loc.start.line });
     },
     CallExpression(path) {
-      if (!isToastCall(path.node)) return;
-      const argument = path.node.arguments[0];
+      const argument = path.node.arguments[toastMessageIndex(path.node)];
       if (argument?.type !== "ObjectExpression") return;
       for (const property of argument.properties) {
         if (property.type !== "ObjectProperty" || property.computed) continue;

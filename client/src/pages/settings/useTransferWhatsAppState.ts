@@ -1,4 +1,5 @@
 // Extracted from ./TransferWhatsAppSection.tsx
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -98,7 +99,7 @@ export function useTransferWhatsAppState() {
       toast({ title: "Saved", description: `Transfer group updated for location.` });
       setLocDialogOpen(false);
     },
-    onError: (e: Error) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   function openLocDialog(loc: LocationItem) {

@@ -1,4 +1,5 @@
 // Extracted from ./IntercompanyLifecycle.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { defined } from "@shared/defined";
 import { useEffect, useState } from "react";
 import { formatUsd } from "@/lib/moneyDisplay";
@@ -128,8 +129,7 @@ export function useIntercompanyLifecycleContentState({
       setCostVerified(false);
       refresh();
     },
-    onError: (error: Error) =>
-      toast({ title: "Receipt not posted", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Receipt not posted" }),
   });
   const cancel = useMutation({
     mutationFn: async () => {
@@ -162,8 +162,7 @@ export function useIntercompanyLifecycleContentState({
       setRedistributed(false);
       refresh();
     },
-    onError: (error: Error) =>
-      toast({ title: "Cancellation refused", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Cancellation refused" }),
   });
   const normalizeInternalProfit = useMutation({
     mutationFn: async () => {
@@ -187,8 +186,7 @@ export function useIntercompanyLifecycleContentState({
       void queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
       void queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
     },
-    onError: (error: Error) =>
-      toast({ title: "Accounting normalization refused", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Accounting normalization refused" }),
   });
   const deleteLinked = useMutation({
     mutationFn: async () => {
@@ -215,8 +213,7 @@ export function useIntercompanyLifecycleContentState({
       void queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
       void queryClient.invalidateQueries({ queryKey: ["/api/suppliers"] });
     },
-    onError: (error: Error) =>
-      toast({ title: "Linked deletion refused", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Linked deletion refused" }),
   });
   const activeTradeState = () =>
     trade &&

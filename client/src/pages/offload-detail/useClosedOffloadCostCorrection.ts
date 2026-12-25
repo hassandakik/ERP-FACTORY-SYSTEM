@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useState } from "react";
 import { z } from "zod";
@@ -66,8 +67,7 @@ export function useClosedOffloadCostCorrection(offload: OffloadDetailData) {
           : t("offload-detail.noVoucherCreated"),
       });
     },
-    onError: (e: Error) =>
-      toast({ title: t("offload-detail.costCorrectionFailed"), description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: t("offload-detail.costCorrectionFailed") }),
   });
   const startReview = () => {
     setSnapshot(offload.managementCostCorrection);

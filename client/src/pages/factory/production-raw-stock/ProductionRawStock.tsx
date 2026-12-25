@@ -1,5 +1,5 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useMemo } from "react";
 import { queryClient } from "@/lib/queryClient";
 
@@ -93,9 +93,7 @@ export default function ProductionRawStock() {
     onSuccess: () => {
       toast({ title: "Sent", description: "Mix batch details sent to WhatsApp group." });
     },
-    onError: (err: ClientErrorLike) => {
-      toast({ title: "Send failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Send failed" }),
   });
 
   const kpiData = useMemo(() => {

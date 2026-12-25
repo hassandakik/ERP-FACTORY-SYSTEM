@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { germanGoodsBaleBannerForCompany } from "@/lib/germanGoodsBaleLabels";
 // Extracted from ./useBaleProductsModel.tsx to keep that module under the source-size cap.
 import { useEffect, useRef, useState } from "react";
@@ -185,10 +186,7 @@ export function useBaleProductsState(catalogView?: CatalogView) {
       setNewCategoryName("");
       toast({ title: t("baleproducts.categoryCreated") });
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: t("baleproducts.saveFailed"), description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("baleproducts.saveFailed") }),
   });
 
   const updateCategoryMutation = useMutation({
@@ -203,10 +201,7 @@ export function useBaleProductsState(catalogView?: CatalogView) {
       setEditingCategory(null);
       toast({ title: t("baleproducts.categoryUpdated") });
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: t("baleproducts.updateFailed"), description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("baleproducts.updateFailed") }),
   });
 
   const deleteCategoryMutation = useMutation({
@@ -219,10 +214,7 @@ export function useBaleProductsState(catalogView?: CatalogView) {
       void queryClient.invalidateQueries({ queryKey: [API.factory.categories.path] });
       toast({ title: t("baleproducts.categoryDeleted") });
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: t("baleproducts.deleteFailed"), description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("baleproducts.deleteFailed") }),
   });
   return {
     activeProducts,

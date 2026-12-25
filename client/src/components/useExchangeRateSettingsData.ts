@@ -1,5 +1,5 @@
 // Extracted from ./ExchangeRateSettings.tsx
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
@@ -147,10 +147,7 @@ export function useExchangeRateSettingsData() {
         setShowForm(false);
       }
     },
-    onError: (error: ClientErrorLike) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: t("currency.saveFailed"), description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("currency.saveFailed") }),
   });
   return {
     toast,

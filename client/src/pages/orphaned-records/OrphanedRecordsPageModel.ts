@@ -1,5 +1,5 @@
 // Extracted from ./OrphanedRecords.tsx: state, queries and handlers for OrphanedRecordsPage.
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -95,10 +95,7 @@ export function useOrphanedRecordsPageModel() {
       void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
       void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
     },
-    onError: (error: ClientErrorLike) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Restore failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Restore failed" }),
   });
 
   const deleteArchiveMutation = useMutation({
@@ -109,10 +106,7 @@ export function useOrphanedRecordsPageModel() {
       toast({ title: "Deleted", description: "Archive deleted successfully" });
       void queryClient.invalidateQueries({ queryKey: [API.stockGroupArchives.root.path] });
     },
-    onError: (error: ClientErrorLike) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Delete failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   const reassignMutation = useReassignMutation(
@@ -146,10 +140,7 @@ export function useOrphanedRecordsPageModel() {
       });
       setSelectedVouchers([]);
     },
-    onError: (error: ClientErrorLike) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Delete failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   const handleSelectAll = () => {
@@ -239,9 +230,6 @@ function useReassignMutation(
       setSelectedVouchers([]);
       setSelectedLocation("");
     },
-    onError: (error: ClientErrorLike) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Reassign failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Reassign failed" }),
   });
 }

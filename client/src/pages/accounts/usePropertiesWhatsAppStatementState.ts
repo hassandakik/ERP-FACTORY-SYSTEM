@@ -1,4 +1,5 @@
 // Extracted from ./PropertiesWhatsAppStatement.tsx
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -140,8 +141,7 @@ export function usePropertiesWhatsAppStatementState(
       void queryClient.invalidateQueries({ queryKey: settingsKey });
       toast({ title: t("accounts.propertiesWhatsapp") });
     },
-    onError: (error: Error) =>
-      toast({ title: t("accounts.couldNotSaveWhatsapp"), description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: t("accounts.couldNotSaveWhatsapp") }),
   });
   const sendMutation = useRecordChangeMutation({
     mutationFn: async () => {

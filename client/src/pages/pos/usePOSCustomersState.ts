@@ -1,4 +1,5 @@
 // Extracted from ./POSCustomers.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { defined } from "@shared/defined";
 import { searchIncludes } from "@shared/searchNormalization";
 import { useRef, useState } from "react";
@@ -131,10 +132,7 @@ export function usePOSCustomersState() {
       setIsCreateOpen(false);
       form.reset({ legalName: "", phone: "", openingBalance: "0", openingBalanceSide: "Dr" });
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: mt("pos.usePOSCustomersState.saveFailed"), description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: mt("pos.usePOSCustomersState.saveFailed") }),
   });
 
   const onSubmit = (data: FormData) => createMutation.mutate(data);

@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { confirmAction } from "@/components/ConfirmHost";
 // Extracted from ./CashBankReconciliation.tsx to keep that module under the source-size cap.
 import { defined } from "@shared/defined";
@@ -85,8 +86,7 @@ export function useCashBankReconciliationState() {
   const previewMutation = useMutation({
     mutationFn: () => upload("/api/accounting/cash-bank/preview", buildForm()) as Promise<Preview>,
     onSuccess: (out) => setPreview(out),
-    onError: (error: Error) =>
-      toast({ title: "Statement preview failed", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Statement preview failed" }),
   });
   const importMutation = useMutation({
     mutationFn: () => upload("/api/accounting/cash-bank/import", buildForm()) as Promise<{ statementId: number }>,
@@ -98,7 +98,7 @@ export function useCashBankReconciliationState() {
       await queryClient.invalidateQueries({ queryKey: ["cash-bank-statements"] });
       await queryClient.invalidateQueries({ queryKey: ["cash-bank-detail"] });
     },
-    onError: (error: Error) => toast({ title: "Import refused", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Import refused" }),
   });
   const matchMutation = useMutation({
     mutationFn: async () => {
@@ -117,7 +117,7 @@ export function useCashBankReconciliationState() {
       setReason("");
       await queryClient.invalidateQueries({ queryKey: ["cash-bank-detail"] });
     },
-    onError: (error: Error) => toast({ title: "Match refused", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Match refused" }),
   });
   const reviewMutation = useMutation({
     mutationFn: async () => {
@@ -135,7 +135,7 @@ export function useCashBankReconciliationState() {
       });
       await queryClient.invalidateQueries({ queryKey: ["cash-bank-detail"] });
     },
-    onError: (error: Error) => toast({ title: "Review not saved", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Review not saved" }),
   });
   const unmatchMutation = useMutation({
     mutationFn: async (matchId: number) => {
@@ -148,7 +148,7 @@ export function useCashBankReconciliationState() {
       toast({ title: "Match cancelled", description: "The statement and voucher were preserved" });
       await queryClient.invalidateQueries({ queryKey: ["cash-bank-detail"] });
     },
-    onError: (error: Error) => toast({ title: "Unmatch refused", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Unmatch refused" }),
   });
 
   const selected = detail.data?.lines.find((l) => l.id === selectedLine);

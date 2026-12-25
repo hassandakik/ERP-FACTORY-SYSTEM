@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryInvoiceDetailModel.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useDateFormat } from "@/contexts/DateFormatContext";
@@ -89,7 +90,7 @@ export function useFactoryInvoiceDetailState() {
       if (editingChargeLedger === chargeId) setEditingChargeLedger(null);
       toast({ title: "Charge deleted", description: "Invoice totals and accounting updated." });
     },
-    onError: (e: Error) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   const updateChargeLedgerMutation = useMutation({
@@ -105,7 +106,7 @@ export function useFactoryInvoiceDetailState() {
       setEditingChargeLedger(null);
       toast({ title: "Ledger account updated" });
     },
-    onError: (e: Error) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const addChargeMutation = useMutation({
@@ -142,7 +143,7 @@ export function useFactoryInvoiceDetailState() {
         toast({ title: "Charge added", description: "Accounting voucher posted." });
       }
     },
-    onError: (e: Error) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const relinkVouchersMutation = useMutation({
@@ -155,7 +156,7 @@ export function useFactoryInvoiceDetailState() {
       invalidateChargeQueries();
       toast({ title: data.linked > 0 ? "Ledger entries created" : "Nothing to relink", description: data.message });
     },
-    onError: (e: Error) => toast({ title: "Linking failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Linking failed" }),
   });
 
   const updateChargeAmountMutation = useMutation({
@@ -172,7 +173,7 @@ export function useFactoryInvoiceDetailState() {
       setChargeAmountInput("");
       toast({ title: "Charge amount updated" });
     },
-    onError: (e: Error) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const { data: myAccess } = useQuery<FactoryMyAccess>({

@@ -1,4 +1,4 @@
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 /**
  * OpeningStockImport — extracted sub-component.
  *
@@ -37,10 +37,7 @@ export function OpeningStockImport() {
       setResult(data);
       toast({ title: "Import complete", description: `${data.imported} opening stock records imported` });
     },
-    onError: (err: ClientErrorLike) => {
-      if (err?._handledGlobally) return;
-      toast({ title: "Import failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Import failed" }),
   });
 
   const handleFileUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {

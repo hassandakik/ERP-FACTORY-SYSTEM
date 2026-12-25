@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryContainerLoadingScanMutations.ts
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import type { CreateLoadingOrderResponse } from "./types";
 import { useFactoryContainerLoadingScanData } from "./useFactoryContainerLoadingScanData";
@@ -256,14 +257,7 @@ export function useFactoryContainerLoadingScanCreateOrder(
       });
       setTimeout(() => scannerRef.current?.focus(), 100);
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({
-        title: "Save failed",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
   return { createOrderMutation };
 }

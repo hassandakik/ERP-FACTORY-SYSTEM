@@ -3,6 +3,7 @@
  * used to own inline. Query keys, selectors, URLs, and cache-invalidation
  * behaviour are identical to the original implementation in pages/Agents.tsx.
  */
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { useAppMode } from "@/contexts/AppModeContext";
@@ -167,7 +168,7 @@ export function useAgentLedger(
       void queryClient.invalidateQueries({ queryKey: [pinnedUrl] });
       toast({ title: t("agents.accountAddedAgent") });
     },
-    onError: (e: Error) => toast({ title: t("agents.saveFailed"), description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: t("agents.saveFailed") }),
   });
 
   const removeMutation = useMutation({
@@ -184,7 +185,7 @@ export function useAgentLedger(
       if (selectedAccount?.id === accountId) setSelectedAccount(null);
       toast({ title: t("agents.accountRemovedAgent") });
     },
-    onError: (e: Error) => toast({ title: t("agents.removeFailed"), description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: t("agents.removeFailed") }),
   });
 
   return {

@@ -1,4 +1,4 @@
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 /**
  * ItemFormDialog — extracted from FactorySheetsAndSacks.tsx during the Phase 4
  * god-file split, built on FormDialog.
@@ -87,7 +87,7 @@ export function ItemFormDialog({
       toast({ title: existing ? "Item updated" : "Item added" });
       onClose();
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   return (

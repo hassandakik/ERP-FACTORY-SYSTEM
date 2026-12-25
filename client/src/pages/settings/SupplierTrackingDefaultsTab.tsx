@@ -1,4 +1,4 @@
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -66,9 +66,7 @@ export function SupplierTrackingDefaultsTab({ canManage = false }: { canManage?:
         description: "New containers will use this supplier mapping automatically.",
       });
     },
-    onError: (error: ClientErrorLike) => {
-      toast({ title: "Could not save tracking default", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Could not save tracking default" }),
     onSettled: () => setSavingSupplierId(null),
   });
 
@@ -90,9 +88,7 @@ export function SupplierTrackingDefaultsTab({ canManage = false }: { canManage?:
         description: `${result.containersUpdated} container(s) updated · ${result.shopsFilled} shop name(s) · ${result.agentsFilled} agent(s) · ${result.dutiesFilled} duty fee(s).`,
       });
     },
-    onError: (error: ClientErrorLike) => {
-      toast({ title: "Backfill failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Backfill failed" }),
   });
 
   const hasChanged = (row: TrackingDefaultSupplier) => {

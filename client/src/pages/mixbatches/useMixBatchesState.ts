@@ -1,5 +1,5 @@
 // Extracted from ./MixBatches.tsx to keep that module under the source-size cap.
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState } from "react";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { useDateFormat } from "@/contexts/DateFormatContext";
@@ -94,10 +94,7 @@ export function useMixBatchesState() {
       setSelectedBaleIds(new Set());
       toast({ title: "Updated", description: `${data.balesUpdated} bale(s) assigned to batch` });
     },
-    onError: (err: ClientErrorLike) => {
-      if (err?._handledGlobally) return;
-      toast({ title: "Update failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const deleteMutation = useMutation({
@@ -115,10 +112,7 @@ export function useMixBatchesState() {
       setDeleteId(null);
       toast({ title: "Deleted", description: "Batch deleted. Bales have been unlinked and are preserved." });
     },
-    onError: (err: ClientErrorLike) => {
-      if (err?._handledGlobally) return;
-      toast({ title: "Delete failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   const filteredBatches = batches?.filter((batch) => {

@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { LabelledInput, LabelledNumericInput } from "@/components/ui/labelled-input";
 import type { ClientErrorLike } from "@/lib/clientError";
 /**
@@ -73,7 +74,7 @@ function EditInfoForm({
       void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
       void queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unitId, "detail"] });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const saveUnit = useMutation({
@@ -82,7 +83,7 @@ function EditInfoForm({
       toast({ title: "Unit name updated" });
       void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const contractTenant = () =>

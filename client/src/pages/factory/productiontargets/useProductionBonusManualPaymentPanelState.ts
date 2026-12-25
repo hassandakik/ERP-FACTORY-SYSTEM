@@ -1,4 +1,5 @@
 // Extracted from ./ProductionBonusManualPaymentPanel.tsx
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { defined } from "@shared/defined";
 import { useState } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -121,8 +122,7 @@ export function useProductionBonusManualPaymentPanelState({
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/staff-tracking/production-bonuses/payments"] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/production-target-bonuses/report"] });
     },
-    onError: (error: Error) =>
-      toast({ title: "Manual payment not posted", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Manual payment not posted" }),
   });
   const reverse = useMutation({
     mutationFn: () => {
@@ -141,8 +141,7 @@ export function useProductionBonusManualPaymentPanelState({
       });
       void queryClient.invalidateQueries({ queryKey: [endpoint] });
     },
-    onError: (error: Error) =>
-      toast({ title: "Reversal not posted", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Reversal not posted" }),
   });
   return {
     recordChanges,

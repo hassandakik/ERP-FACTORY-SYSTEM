@@ -27,6 +27,7 @@ The check, the guide, and a module map that is tested against the real folders.
 | Done | Stock balances, tracking days, date ranges and dates with a dash | 17 in 15 files | `formatStockBalance`, `formatTrackingDay` and `toIsoLocalDate`; in components `formatDateOrDash` from `useFormatters()`. Stored days no longer show one day early west of Greenwich. |
 | Done | "No active company or role" replies | 25 in 24 files | `replyToPermissionContextError(res, error)`, with the same status, code and message. The seven left sit in files that must be formatted first. |
 | Done | Other error tables with a code | 15 tables in 14 files | The same `knownErrorReply` table, for imports, mix batches, loading charges, bank reconciliation and others. Tables of one error stay as they are. |
+| Done | "Save failed" messages in the browser | 438 in 231 files | `onError: saveErrorToast(toast, { title })`. 274 of them replaced "saved, waiting to send" with a red failure when offline. 38 are left in 26 files that must be formatted first or were being changed in other PRs. |
 | 4 | Dates, and numbers that show blanks or signs their own way | 61 in 53 files | Low to medium. Dates: some screens ignore the user's date format on purpose. Numbers: many hide zeros. Then retire `lib/formatNumber`. |
 | 5 | Error replies | 372 in 230 files | Medium. The identical replies are done. Those left add their own text or code, which some screens read (`knownErrorReply` can send these), or sit in files that must be split first. |
 | 6 | Server dates | 9 in 8 files | Low. The rest are done. Two of these files are pinned by the HMD connector audit and stay; the others must be split first. Still open for the owner: some automatic vouchers are dated by the UTC day. |
@@ -39,7 +40,7 @@ These have no agreed shared version yet. Each gets one, then a rule.
 
 | Item | Found | Shared version to build |
 |---|---|---|
-| Save actions in the browser | 789 `useMutation` calls in 415 files | One hook for save, success or error message, and list refresh |
+| Save actions in the browser | 789 `useMutation` calls in 415 files | The failure message is done (`saveErrorToast`). Next: the success message and list refresh |
 | List refresh after a save | 1,475 `invalidateQueries` calls in 470 files | Named refresh groups, such as "stock changed" |
 | Search, filter and page state | 112 files hold their own search state | Extend `usePaginatedFilterState` (11 files use it) |
 | Database locks | 279 mentions in 226 files | One lock helper with named keys. High risk: old and new keys must match. |

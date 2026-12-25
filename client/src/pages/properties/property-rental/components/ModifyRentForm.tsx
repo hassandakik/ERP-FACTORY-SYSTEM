@@ -1,5 +1,5 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { LabelledNumericInput } from "@/components/ui/labelled-input";
-import type { ClientErrorLike } from "@/lib/clientError";
 /**
  * ModifyRentForm — extracted sub-component.
  *
@@ -42,7 +42,7 @@ function ModifyRentForm({
       void queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unitId, "detail"] });
       setNewAmount("");
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   return (

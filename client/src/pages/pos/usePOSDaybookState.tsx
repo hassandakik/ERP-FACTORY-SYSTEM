@@ -1,4 +1,5 @@
 // Extracted from ./POSDaybook.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -196,13 +197,7 @@ function usePOSDaybookOptionalSale({
         }),
       });
     },
-    onError: (error: Error) => {
-      toast({
-        title: t("pos.usePOSDaybookState.posOptionalChangeFailed"),
-        description: error.message,
-        variant: "destructive",
-      });
-    },
+    onError: saveErrorToast(toast, { title: t("pos.usePOSDaybookState.posOptionalChangeFailed") }),
   });
 
   const salesOnly = filteredVouchers.filter((voucher) => voucher.voucherType === "Sales" && !voucher.optional);

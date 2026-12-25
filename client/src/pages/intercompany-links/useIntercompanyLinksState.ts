@@ -1,5 +1,5 @@
 // Extracted from ./IntercompanyLinks.tsx to keep that module under the source-size cap.
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -137,8 +137,7 @@ export function useIntercompanyLinksState() {
       void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-links"] });
       closeDialog();
     },
-    onError: (err: ClientErrorLike) =>
-      toast({ title: "Save failed", description: err.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const updateMutation = useMutation({
@@ -160,8 +159,7 @@ export function useIntercompanyLinksState() {
       void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-links"] });
       closeDialog();
     },
-    onError: (err: ClientErrorLike) =>
-      toast({ title: "Update failed", description: err.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const deleteMutation = useMutation({
@@ -170,16 +168,14 @@ export function useIntercompanyLinksState() {
       toast({ title: "Link deleted" });
       void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-links"] });
     },
-    onError: (err: ClientErrorLike) =>
-      toast({ title: "Delete failed", description: err.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   const toggleActiveMutation = useMutation({
     mutationFn: ({ id, active }: { id: number; active: boolean }) =>
       apiRequest("PUT", `/api/intercompany-links/${id}`, { active }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/intercompany-links"] }),
-    onError: (err: ClientErrorLike) =>
-      toast({ title: "Update failed", description: err.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const saveRecipientsMutation = useMutation({
@@ -190,8 +186,7 @@ export function useIntercompanyLinksState() {
       void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-links"] });
       setRecipientsDialogLink(null);
     },
-    onError: (err: ClientErrorLike) =>
-      toast({ title: "Update failed", description: err.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   function openCreate() {

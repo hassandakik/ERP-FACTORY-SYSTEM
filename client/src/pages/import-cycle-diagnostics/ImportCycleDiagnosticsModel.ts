@@ -1,4 +1,5 @@
 // Extracted from ./ImportCycleDiagnostics.tsx: state, queries and handlers for ImportCycleDiagnostics.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -77,7 +78,7 @@ export function useImportCycleDiagnosticsModel() {
       queryClient.removeQueries({ queryKey: [API.debug.importCycle.path] });
       toast({ title: "Recalculated", description: data.message ?? "" });
     },
-    onError: (e: Error) => toast({ title: "Recalculation failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Recalculation failed" }),
   });
 
   return {

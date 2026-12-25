@@ -1,4 +1,5 @@
 // Extracted from ./PosWhatsAppSection.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -83,7 +84,7 @@ export function usePosWhatsAppSectionState() {
       setShowToken(false);
       toast({ title: "POS WhatsApp API saved" });
     },
-    onError: (e: Error) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const saveGroupMutation = useMutation({
@@ -109,7 +110,7 @@ export function usePosWhatsAppSectionState() {
       });
       setDialogOpen(false);
     },
-    onError: (e: Error) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   // ── Handlers ──

@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryPendingInvoiceVerifyFormState.ts
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation } from "@tanstack/react-query";
 import type { useToast } from "@/hooks/use-toast";
 import { keyStartsWith, queryClient } from "@/lib/queryClient";
@@ -26,10 +27,7 @@ export function useFactoryPendingInvoiceVerifyReviewMutations({
       toast({ title: "Order verified", description: "Now add charges and finalize the invoice" });
       void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Verification failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Verification failed" }),
   });
 
   const returnToLoadingMutation = useMutation({
@@ -41,10 +39,7 @@ export function useFactoryPendingInvoiceVerifyReviewMutations({
       toast({ title: "Returned to loading", description: "The order has been returned for further loading" });
       navigate("/factory/invoicing?tab=invoices");
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Return failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Return failed" }),
   });
 
   const assignContainerMutation = useMutation({
@@ -66,10 +61,7 @@ export function useFactoryPendingInvoiceVerifyReviewMutations({
       void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       toast({ title: "Container info saved" });
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Assignment failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Assignment failed" }),
   });
   return { verifyMutation, returnToLoadingMutation, assignContainerMutation };
 }

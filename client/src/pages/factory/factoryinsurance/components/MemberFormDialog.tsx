@@ -1,4 +1,4 @@
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 /**
  * MemberFormDialog — extracted from FactoryInsurance.tsx during the Phase 4
@@ -77,9 +77,7 @@ export function MemberFormDialog({
       toast({ title: existing ? "Member updated" : "Member added" });
       onClose();
     },
-    onError: (e: ClientErrorLike) => {
-      toast({ title: "Save failed", description: e.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   return (

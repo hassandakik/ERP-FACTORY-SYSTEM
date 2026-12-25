@@ -1,4 +1,5 @@
 // Extracted from ./ProductionTargetDefaultsDialog.tsx
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
@@ -154,9 +155,7 @@ export function useProductionTargetDefaultsDialogState({
       toast({ title: tr("defaultTargetsSaved") });
       onOpenChange(false);
     },
-    onError: (error: Error) => {
-      toast({ title: tr("saveFailed"), description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: tr("saveFailed") }),
   });
   return {
     tr,

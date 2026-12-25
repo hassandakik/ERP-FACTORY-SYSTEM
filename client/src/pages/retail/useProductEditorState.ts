@@ -1,4 +1,5 @@
 // Extracted from ./RetailProductEditor.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
@@ -87,12 +88,7 @@ function useSaveProductMutation({
       toast({ title: product ? "Product updated" : "Product created" });
       onOpenChange(false);
     },
-    onError: (error: Error) =>
-      toast({
-        title: t("retail.useProductEditorState.couldNotSaveProduct"),
-        description: error.message,
-        variant: "destructive",
-      }),
+    onError: saveErrorToast(toast, { title: t("retail.useProductEditorState.couldNotSaveProduct") }),
   });
 }
 

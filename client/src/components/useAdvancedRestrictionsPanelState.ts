@@ -1,4 +1,5 @@
 // Extracted from ./AdvancedRestrictionsPanel.tsx
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { searchAny } from "@shared/searchNormalization";
 import { useState, useMemo } from "react";
@@ -57,9 +58,7 @@ export function useAdvancedRestrictionsPanelState({
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["/api/settings/role-permissions", companyId] });
     },
-    onError: (err: Error) => {
-      toast({ title: t("settings.saveFailed"), description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("settings.saveFailed") }),
   });
 
   const toggleKey = (key: string, currentChecked: boolean) => {

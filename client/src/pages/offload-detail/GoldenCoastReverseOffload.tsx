@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { API } from "@/lib/api/endpoints";
 import { useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -43,8 +44,7 @@ export function GoldenCoastReverseOffload({ offload }: { offload: OffloadDetailD
       navigate("/tracking");
       toast({ title: t("offload-detail.offloadReversed"), description: t("offload-detail.offloadContainer") });
     },
-    onError: (error: Error) =>
-      toast({ title: t("offload-detail.offloadNotReversed"), description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: t("offload-detail.offloadNotReversed") }),
   });
   if (sourceId === null || !["Admin", "Developer"].includes(role ?? "")) return null;
   const reverse = async () => {

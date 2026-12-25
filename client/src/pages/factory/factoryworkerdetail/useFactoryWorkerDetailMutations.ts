@@ -1,10 +1,11 @@
 // Extracted from ./useFactoryWorkerDetailModel.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useWorkerAdvanceRepayment } from "../factoryadvancestab/useWorkerAdvanceRepayment";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import type { FactoryWorker } from "@shared/schema";
-import { errorMessage, isHandledGlobally } from "./useFactoryWorkerDetailModelTypes";
+import { errorMessage } from "./useFactoryWorkerDetailModelTypes";
 import { useFactoryWorkerDetailState } from "./useFactoryWorkerDetailState";
 import { API } from "@/lib/api/endpoints";
 
@@ -81,10 +82,7 @@ export function useFactoryWorkerDetailMutations({
       setAdvanceCashAccountId("");
       setShowAdvanceForm(false);
     },
-    onError: (err: Error) => {
-      if (isHandledGlobally(err)) return;
-      toast({ title: "Save failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const repaymentMutation = useWorkerAdvanceRepayment(() => {
@@ -114,10 +112,7 @@ export function useFactoryWorkerDetailMutations({
       setBulkRepayCashAccountId("");
       setBulkRepayDates({});
     },
-    onError: (err: Error) => {
-      if (isHandledGlobally(err)) return;
-      toast({ title: "Save failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const deleteAdvanceMutation = useMutation({
@@ -130,10 +125,7 @@ export function useFactoryWorkerDetailMutations({
       void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
       toast({ title: "Advance deleted" });
     },
-    onError: (err: Error) => {
-      if (isHandledGlobally(err)) return;
-      toast({ title: "Delete failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   const deleteDocMutation = useMutation({
@@ -146,10 +138,7 @@ export function useFactoryWorkerDetailMutations({
       void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
       toast({ title: "Document deleted" });
     },
-    onError: (err: Error) => {
-      if (isHandledGlobally(err)) return;
-      toast({ title: "Delete failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   const handleDocUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -198,10 +187,7 @@ export function useFactoryWorkerDetailMutations({
       setPayTargetId(null);
       setPayCashAccountId("");
     },
-    onError: (err: Error) => {
-      if (isHandledGlobally(err)) return;
-      toast({ title: "Update failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const fixAcctMutation = useMutation({
@@ -222,10 +208,7 @@ export function useFactoryWorkerDetailMutations({
       setFixAcctTargetId(null);
       setFixAcctCashId("");
     },
-    onError: (err: Error) => {
-      if (isHandledGlobally(err)) return;
-      toast({ title: "Fix failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Fix failed" }),
   });
 
   const reactivateMutation = useMutation({
@@ -239,10 +222,7 @@ export function useFactoryWorkerDetailMutations({
       void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
       toast({ title: "Worker reactivated", description: `${data.fullName} is now active again.` });
     },
-    onError: (err: Error) => {
-      if (isHandledGlobally(err)) return;
-      toast({ title: "Update failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
   return {
     bulkRepayMutation,
