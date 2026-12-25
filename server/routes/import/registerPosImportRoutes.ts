@@ -30,6 +30,51 @@ import {
 import { getSessionCompanyId } from "../../lib/requestContext";
 import { sendPosImportToWhatsApp } from "../../services/import/sendPosImportToWhatsApp";
 
+/** Puts the stock left after the sale on the row, with a warning when it reaches zero or goes negative. */
+function describeStockAfterPosSale({
+  inventoryItem,
+  item,
+  validatedItem,
+  stockItem,
+  warnings,
+}: {
+  inventoryItem: (typeof inventory.$inferSelect)[];
+  item: { quantity: string | number };
+  validatedItem: Record<string, unknown>;
+  stockItem: { uom: string; name: string };
+  warnings: string[];
+}) {
+  if (inventoryItem.length > 0) {
+    const costPrice = toInventoryDecimal(inventoryItem[0].averageRate);
+    const currentQty = toInventoryDecimal(inventoryItem[0].quantity);
+    const saleQty = toInventoryDecimal(item.quantity);
+    const remainingQty = subtractInventoryValues(currentQty, saleQty);
+    validatedItem.costPrice = costPrice.toNumber();
+    validatedItem.currentStock = currentQty.toNumber();
+    validatedItem.remainingStock = remainingQty.toNumber();
+
+    const warnAboutRemainingStock = () => {
+      if (remainingQty.isNegative()) {
+        validatedItem.warning = `Stock will go negative (${remainingQty.toFixed(2)} ${stockItem.uom})`;
+        warnings.push(
+          `${stockItem.name}: Stock will go negative (Current: ${currentQty.toFixed(2)}, Selling: ${saleQty.toFixed(2)}, Remaining: ${remainingQty.toFixed(2)} ${stockItem.uom})`
+        );
+      } else if (remainingQty.isZero()) {
+        validatedItem.warning = "Stock will reach zero";
+        warnings.push(
+          `${stockItem.name}: Stock will reach zero (Current: ${currentQty.toFixed(2)}, Selling: ${saleQty.toFixed(2)} ${stockItem.uom})`
+        );
+      }
+    };
+    warnAboutRemainingStock();
+  } else {
+    validatedItem.currentStock = 0;
+    validatedItem.remainingStock = toInventoryDecimal(item.quantity).negated().toNumber();
+    validatedItem.warning = "No stock at this location, will go negative";
+    warnings.push(`${stockItem.name}: No stock at this location (Selling: ${item.quantity} ${stockItem.uom})`);
+  }
+}
+
 export function registerPosImportRoutes(app: Express) {
   app.post(
     "/api/pos-import/parse",
@@ -109,35 +154,7 @@ export function registerPosImportRoutes(app: Express) {
             .where(and(eq(inventory.stockItemId, stockItem.id), eq(inventory.locationId, locationId)))
             .limit(1);
 
-          if (inventoryItem.length > 0) {
-            const costPrice = toInventoryDecimal(inventoryItem[0].averageRate);
-            const currentQty = toInventoryDecimal(inventoryItem[0].quantity);
-            const saleQty = toInventoryDecimal(item.quantity);
-            const remainingQty = subtractInventoryValues(currentQty, saleQty);
-            validatedItem.costPrice = costPrice.toNumber();
-            validatedItem.currentStock = currentQty.toNumber();
-            validatedItem.remainingStock = remainingQty.toNumber();
-
-            const warnAboutRemainingStock = () => {
-              if (remainingQty.isNegative()) {
-                validatedItem.warning = `Stock will go negative (${remainingQty.toFixed(2)} ${stockItem.uom})`;
-                warnings.push(
-                  `${stockItem.name}: Stock will go negative (Current: ${currentQty.toFixed(2)}, Selling: ${saleQty.toFixed(2)}, Remaining: ${remainingQty.toFixed(2)} ${stockItem.uom})`
-                );
-              } else if (remainingQty.isZero()) {
-                validatedItem.warning = "Stock will reach zero";
-                warnings.push(
-                  `${stockItem.name}: Stock will reach zero (Current: ${currentQty.toFixed(2)}, Selling: ${saleQty.toFixed(2)} ${stockItem.uom})`
-                );
-              }
-            };
-            warnAboutRemainingStock();
-          } else {
-            validatedItem.currentStock = 0;
-            validatedItem.remainingStock = toInventoryDecimal(item.quantity).negated().toNumber();
-            validatedItem.warning = "No stock at this location, will go negative";
-            warnings.push(`${stockItem.name}: No stock at this location (Selling: ${item.quantity} ${stockItem.uom})`);
-          }
+          describeStockAfterPosSale({ inventoryItem, item, validatedItem, stockItem, warnings });
         }
         validatedItems.push(validatedItem);
       }

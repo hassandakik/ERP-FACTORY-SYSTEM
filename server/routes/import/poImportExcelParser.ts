@@ -1,5 +1,6 @@
 import type { StockItem } from "@shared/schema";
 import { parseMoneyInput } from "../../lib/money";
+import { containerCharges } from "./poImportContainerCharges";
 
 /**
  * The container-import spreadsheet (the "PO Import" Excel every ERP company
@@ -220,47 +221,7 @@ export async function parsePoImportSheetRows(
     const preview = Object.values(containerGroups).map((container): ParsedContainerPreview => {
       const itemsTotal = container.items.reduce((sum, item) => sum + item.lineTotal, 0);
 
-      // Get charges from rows or aggregate from columns
-      const charges: ParsedContainerCharges = {
-        freight: 0,
-        surcharge: 0,
-        fumigation: 0,
-        discount: 0,
-        documentCharges: 0,
-      };
-
-      // Check if charges are in separate rows
-      const containerCharges = chargeRows.filter((c) => c.containerNumber === container.containerNumber);
-      if (containerCharges.length > 0) {
-        containerCharges.forEach((charge) => {
-          const chargeType = (charge.chargeType || "").toLowerCase().replace(/[_\s]/g, "");
-          switch (chargeType) {
-            case "freight":
-              charges.freight = charge.amount;
-              break;
-            case "surcharge":
-              charges.surcharge = charge.amount;
-              break;
-            case "fumigation":
-              charges.fumigation = charge.amount;
-              break;
-            case "discount":
-              charges.discount = charge.amount;
-              break;
-            default:
-              if (chargeType.includes("document")) charges.documentCharges = charge.amount;
-          }
-        });
-      } else {
-        // Aggregate from item row columns
-        container.items.forEach((item) => {
-          charges.freight += item.freight;
-          charges.surcharge += item.surcharge;
-          charges.fumigation += item.fumigation;
-          charges.discount += item.discount;
-          charges.documentCharges += item.documentCharges;
-        });
-      }
+      const charges = containerCharges(container.containerNumber, container.items, chargeRows);
 
       const chargesTotal =
         charges.freight + charges.surcharge + charges.fumigation + charges.documentCharges - charges.discount;

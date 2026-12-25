@@ -25,6 +25,26 @@ const silentTransferParseInput = {
   }),
 } satisfies RequestSchemas;
 
+/** Files a transfer line as valid, or as a warning when the source cannot cover it. */
+function sortBySourceStock(
+  warnItems: Record<string, unknown>[],
+  item: { quantity: number; currentStock: number; afterTransfer: number },
+  validItems: Record<string, unknown>[]
+) {
+  if (item.currentStock <= 0 && item.quantity > 0) {
+    // No stock at all at this source
+    warnItems.push({ ...item, warnReason: `No stock at source (available: 0)` });
+  } else if (item.afterTransfer < 0) {
+    // Partial stock — will go negative
+    warnItems.push({
+      ...item,
+      warnReason: `Insufficient stock (available: ${item.currentStock.toFixed(2)}, short by: ${Math.abs(item.afterTransfer).toFixed(2)})`,
+    });
+  } else {
+    validItems.push(item);
+  }
+}
+
 export function registerSilentTransferUploadRoutes(app: Express) {
   // Template download
   app.get("/api/inventory/silent-transfer/template", requireAuth, requireNonPOS, async (_req, res) => {
@@ -88,8 +108,8 @@ export function registerSilentTransferUploadRoutes(app: Express) {
         const seenBarcodes = new Map<string, number>(); // barcode → first rowNum
 
         const processImportRows = async () => {
-          const validItems = [];
-          const warnItems = []; // insufficient stock but can still be applied
+          const validItems: Record<string, unknown>[] = [];
+          const warnItems: Record<string, unknown>[] = []; // insufficient stock but can still be applied
           for (let i = 0; i < rawData.length; i++) {
             const row = rawData[i];
             const rowNum = i + 2;
@@ -146,18 +166,7 @@ export function registerSilentTransferUploadRoutes(app: Express) {
             });
             const item = getItem();
 
-            if (currentStock <= 0 && quantity > 0) {
-              // No stock at all at this source
-              warnItems.push({ ...item, warnReason: `No stock at source (available: 0)` });
-            } else if (afterTransfer < 0) {
-              // Partial stock — will go negative
-              warnItems.push({
-                ...item,
-                warnReason: `Insufficient stock (available: ${currentStock.toFixed(2)}, short by: ${Math.abs(afterTransfer).toFixed(2)})`,
-              });
-            } else {
-              validItems.push(item);
-            }
+            sortBySourceStock(warnItems, item, validItems);
           }
           return { validItems, warnItems };
         };

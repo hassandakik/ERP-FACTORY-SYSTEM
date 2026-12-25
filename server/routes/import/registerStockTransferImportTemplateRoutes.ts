@@ -13,6 +13,39 @@ import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../
 // Multipart upload of one spreadsheet (useStockTransferFormImportHandlers.ts appends only "file").
 const parseMultiSourceInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
+/** The source, barcode and quantity rows of the sheet; rows without a barcode or a positive quantity are skipped. */
+function readMultiSourceItems(rawData: unknown[]) {
+  const rows = rawData as SpreadsheetRow[];
+  const items: ParsedStockTransferItem[] = [];
+
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    const rowNum = i + 2;
+    // Expected columns: Source Location, Barcode, Quantity
+    const resolveSourceLocation = () =>
+      row["Source Location"] || row.SourceLocation || row.sourceLocation || row.source || "";
+    const sourceLocation = resolveSourceLocation();
+    const barcode = row.Barcode || row.barcode || row.Code || row.code;
+    const quantity = rowQuantity(row);
+
+    if (!barcode) {
+      continue; // Skip rows without barcode
+    }
+
+    if (quantity <= 0) {
+      continue; // Skip invalid quantities
+    }
+
+    items.push({
+      rowNum,
+      sourceLocation: String(sourceLocation).trim(),
+      barcode: barcode.toString().trim(),
+      quantity,
+    });
+  }
+  return items;
+}
+
 export function registerStockTransferImportTemplateRoutes(app: Express) {
   registerStockTransferImportCommitRoutes(app);
 
@@ -109,34 +142,7 @@ export function registerStockTransferImportTemplateRoutes(app: Express) {
           return res.status(400).json({ message: "Excel file is empty" });
         }
 
-        const rows = rawData as SpreadsheetRow[];
-        const items: ParsedStockTransferItem[] = [];
-
-        for (let i = 0; i < rows.length; i++) {
-          const row = rows[i];
-          const rowNum = i + 2;
-          // Expected columns: Source Location, Barcode, Quantity
-          const resolveSourceLocation = () =>
-            row["Source Location"] || row.SourceLocation || row.sourceLocation || row.source || "";
-          const sourceLocation = resolveSourceLocation();
-          const barcode = row.Barcode || row.barcode || row.Code || row.code;
-          const quantity = rowQuantity(row);
-
-          if (!barcode) {
-            continue; // Skip rows without barcode
-          }
-
-          if (quantity <= 0) {
-            continue; // Skip invalid quantities
-          }
-
-          items.push({
-            rowNum,
-            sourceLocation: String(sourceLocation).trim(),
-            barcode: barcode.toString().trim(),
-            quantity,
-          });
-        }
+        const items = readMultiSourceItems(rawData);
 
         if (items.length === 0) {
           return res.status(400).json({
