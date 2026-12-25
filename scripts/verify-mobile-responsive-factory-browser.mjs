@@ -174,7 +174,7 @@ async function openRoute(page, route, setStage) {
 }
 
 /** What the page looked like when a wait timed out, so a CI hang names its cause. */
-async function describeHang(page, pendingRequests) {
+async function describeHang(page, pendingRequests, loadErrors) {
   const snapshot = await page
     .evaluate(() => ({
       url: `${location.pathname}${location.search}`,
@@ -183,7 +183,7 @@ async function describeHang(page, pendingRequests) {
       bodyText: (document.body?.innerText || "").replace(/\s+/g, " ").slice(0, 240),
     }))
     .catch((error) => ({ evaluateError: error instanceof Error ? error.message : String(error) }));
-  return { ...snapshot, pendingRequests: [...pendingRequests].slice(0, 20) };
+  return { ...snapshot, loadErrors: loadErrors.slice(-10), pendingRequests: [...pendingRequests].slice(0, 20) };
 }
 
 async function readState(page, route, viewport) {
@@ -279,7 +279,16 @@ try {
     page.on("request", (request) => pendingRequests.add(`${request.method()} ${request.url().replace(BASE_URL, "")}`));
     const settleRequest = (request) => pendingRequests.delete(`${request.method()} ${request.url().replace(BASE_URL, "")}`);
     page.on("requestfinished", settleRequest);
-    page.on("requestfailed", settleRequest);
+    // A page file that fails to load shows only the app's own error screen; its reason is here.
+    const loadErrors = [];
+    page.on("requestfailed", (request) => {
+      settleRequest(request);
+      const reason = request.failure()?.errorText;
+      if (reason !== "net::ERR_ABORTED") loadErrors.push(`${reason} ${request.url().replace(BASE_URL, "")}`);
+    });
+    page.on("console", (message) => {
+      if (message.type() === "error") loadErrors.push(message.text().slice(0, 300));
+    });
 
     try {
       await page.evaluateOnNewDocument(() => localStorage.setItem("erp.application-language", "en"));
@@ -309,7 +318,7 @@ try {
       report.failures.push(
         `${viewport.name}${routeLabel} [${stage}]: ${error instanceof Error ? error.message : String(error)}`
       );
-      const hang = await describeHang(page, pendingRequests);
+      const hang = await describeHang(page, pendingRequests, loadErrors);
       report.hangs = [...(report.hangs ?? []), { viewport: viewport.name, route: currentRoute, stage, ...hang }];
       console.error(`${viewport.name}${routeLabel} hang snapshot: ${JSON.stringify(hang)}`);
       await page

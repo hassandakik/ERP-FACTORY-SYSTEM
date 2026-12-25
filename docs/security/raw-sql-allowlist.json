@@ -7788,6 +7788,22 @@
       "reason": "NOT SQL: scanner false positive (key=value text). Pretty-format log line written to console."
     },
     {
+      "id": "a40fbb0ef24c8651eb31",
+      "path": "server/lib/logger.ts",
+      "kind": "assembled-sql-text",
+      "context": "formatPrettyCause",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "String(root.message)",
+          "source": "message of the innermost cause of the logged error (server/lib/logger.ts formatPrettyCause)",
+          "validation": "Not SQL: joined into the console log line by emit()"
+        }
+      ],
+      "reason": "NOT SQL: scanner false positive (key=value text). Pretty-format log line written to console."
+    },
+    {
       "id": "9739cb7a42976045c356",
       "path": "tests/security-sql-injection-regression.test.ts",
       "kind": "query-text",

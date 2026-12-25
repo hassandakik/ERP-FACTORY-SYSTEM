@@ -1,9 +1,19 @@
 [
   {
-    "version": "3.45.11",
-    "date": "2026-12-24",
+    "version": "3.45.12",
+    "date": "2026-12-25",
     "changes": [
       "Maintenance: Golden Coast pages now get their refusal messages from one shared table. The message that Golden Coast is not set up for a company now also shows in Arabic and French."
+    ]
+  },
+  {
+    "version": "3.45.11",
+    "date": "2026-12-25",
+    "changes": [
+      "Saving a voucher for a supplier that has moved to Properties now says so and asks for the Properties supplier, instead of showing a server error.",
+      "Editing a linked trade that does not qualify for the change now gives the reason, instead of a server error.",
+      "An Excel import file that cannot be read is refused with instructions to save it again, instead of a server error.",
+      "The Android and iOS apps return to the sign-in screen when the session has ended."
     ]
   },
   {

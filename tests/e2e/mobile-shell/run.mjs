@@ -91,6 +91,10 @@ function buildBundle(outDir) {
   }
 }
 
+/** Whether a request asks who is signed in: the start-up read, or the endpoint it falls back to. */
+const isSessionCheck = (request) =>
+  request.method === "GET" && (request.path === "/api/bootstrap" || request.path === "/api/auth/me");
+
 /** Serves the bundle as the WebView does: files, and index.html for client routes. */
 function bundleServer(bundleDir, tls) {
   const missing = [];
@@ -253,6 +257,9 @@ try {
   page.on("requestfailed", (request) => {
     const description = `${request.method()} ${request.url()} (${request.failure()?.errorText})`;
     failedRequests.push(description);
+    // A page change (the redirect to sign-in, the one after it) cancels reads still in flight.
+    // Real refusals, CORS included, report net::ERR_FAILED or a connection error.
+    if (request.method() === "GET" && request.failure()?.errorText === "net::ERR_ABORTED") return;
     // Compare the parsed origin: a substring match would also count look-alike hosts.
     if (new URL(request.url()).origin === API_ORIGIN) failedApiRequests.push(description);
   });
@@ -273,7 +280,7 @@ try {
   const beforeLogin = api.requests.slice();
   check(
     "the session check goes to the production API, not the WebView origin",
-    beforeLogin.some((request) => request.method === "GET" && request.path === "/api/auth/me"),
+    beforeLogin.some(isSessionCheck),
     beforeLogin.map((request) => `${request.method} ${request.path}`)
   );
   check("no API call is sent to the WebView's own origin", sameOriginApiCalls.length === 0, sameOriginApiCalls);
@@ -296,11 +303,11 @@ try {
   check("sign-in is sent from the Android WebView origin", login?.origin === WEBVIEW_ORIGIN, login?.origin);
 
   const afterLogin = api.requests.slice(api.requests.indexOf(login) + 1);
-  const sessionCheck = afterLogin.find((request) => request.method === "GET" && request.path === "/api/auth/me");
+  const sessionCheck = afterLogin.find(isSessionCheck);
   check(
     "the session cookie is sent on the next cross-origin request",
     Boolean(sessionCheck?.cookie.includes(`${SESSION_COOKIE}=`)),
-    sessionCheck ? { cookie: sessionCheck.cookie } : "no /api/auth/me after sign-in"
+    sessionCheck ? { cookie: sessionCheck.cookie } : "no session check after sign-in"
   );
   check("signing in leaves the sign-in screen", new URL(page.url()).pathname !== "/login", page.url());
 
