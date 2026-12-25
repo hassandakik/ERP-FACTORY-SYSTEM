@@ -30,7 +30,7 @@ import {
   requireGoldenCoastSettlementClientSaleId,
   isGeneratedGoldenCoastSettlementVoucher,
 } from "./goldenCoastPosAccountingHelpers";
-import { resolveSettlementDigestTx } from "./goldenCoastPosSettlementDigest";
+import { resolveSettlementDigestTx } from "./goldenCoastPosAccountingSettlementDigest";
 export { GOLDEN_COAST_POS_SETTLEMENT_SOURCE_TYPE } from "./goldenCoastPosAccountingResolveCashTarget";
 
 export async function isGoldenCoastPosCompany(tx: DbTransaction, companyId: number): Promise<boolean> {

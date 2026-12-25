@@ -18,21 +18,18 @@ import { lockSpOffloadContainer, SpOffloadRouteError } from "./lockSpOffloadCont
 import { postSpOffloadJournals } from "./postSpOffloadJournals";
 import { recordSpOffload } from "./recordSpOffload";
 
-async function assertPayableAccountTx(tx: DbTransaction, creditLedgerAccountId: string, companyId: number) {
+async function assertPayableAccountTx(tx: DbTransaction, charge: { creditLedgerAccountId: string }, companyId: number) {
   const [ledgerRow] = await tx
     .select()
     .from(ledgerAccounts)
     .where(
       and(
-        eq(ledgerAccounts.id, parseInt(creditLedgerAccountId)),
+        eq(ledgerAccounts.id, parseInt(charge.creditLedgerAccountId)),
         eq(ledgerAccounts.companyId, companyId),
         isNull(ledgerAccounts.deletedAt)
       )
     );
-  const verifyLedger = () => {
-    if (!ledgerRow) throw new Error(`Ledger account #${creditLedgerAccountId} not found for this company`);
-  };
-  verifyLedger();
+  if (!ledgerRow) throw new Error(`Ledger account #${charge.creditLedgerAccountId} not found for this company`);
 }
 
 // ── Parent Company Agents + Offload ──────────────────────────────────────────
@@ -167,7 +164,7 @@ export function registerSpOffloadRoutes(app: Express) {
               continue;
             }
             if (charge.chargeType === "unpaid_payable" && charge.creditLedgerAccountId) {
-              await assertPayableAccountTx(tx, charge.creditLedgerAccountId, companyId);
+              await assertPayableAccountTx(tx, { creditLedgerAccountId: charge.creditLedgerAccountId }, companyId);
               stockCredits.push({
                 ledgerAccountId: parseInt(charge.creditLedgerAccountId),
                 credit: chargeAmt,
