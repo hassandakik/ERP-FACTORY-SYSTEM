@@ -22,6 +22,11 @@ import {
   reverseTransferLegExactTx,
 } from "../../services/inventory/conservedStockTransfer";
 import { defined } from "@shared/defined";
+import { lockVoucherTx } from "../../services/accounting/voucherCorrectionHelpers";
+import {
+  assertCurrentVoucherVersion,
+  type EditVersionCheck,
+} from "../../services/accounting/voucher/assertEditVersion";
 import { unchangedOriginalItem } from "./stockTransferUnchangedLine";
 
 export const canonicalStockMovementAdapter = createDatabaseStockMovementAdapter();
@@ -35,20 +40,37 @@ export function sameDecimal(a: Decimal, b: Decimal): boolean {
   return a.equals(b);
 }
 
+export interface StockTransferEditOptions {
+  /** Phase 21 (B): the caller's header update and audit, on this transaction. */
+  afterWriteTx?: (
+    tx: DbTransaction,
+    result: { transfer: schema.StockTransferVoucher; items: StockTransferItem[] }
+  ) => Promise<void>;
+  /** Refuses a transfer changed since the client loaded it (409 STALE_DOCUMENT). */
+  versionCheck?: EditVersionCheck;
+}
+
+async function assertTransferVersionTx(
+  tx: DbTransaction,
+  voucher: { id: number; companyId: number },
+  versionCheck: EditVersionCheck | undefined
+) {
+  if (!versionCheck) return;
+  if (versionCheck.expectedVersion !== undefined) await lockVoucherTx(tx, voucher.id, voucher.companyId);
+  await assertCurrentVoucherVersion(tx, voucher, versionCheck);
+}
+
 export async function updateStockTransfer(
   id: number,
   destinationLocationId: number,
   notes: string,
   items: Array<{ sourceLocationId: number; stockItemId: number; quantity: string; rate: string }>,
-  // Phase 21 (B): the caller's header update and audit, on this transaction.
-  afterWriteTx?: (
-    tx: DbTransaction,
-    result: { transfer: schema.StockTransferVoucher; items: StockTransferItem[] }
-  ) => Promise<void>
+  { afterWriteTx, versionCheck }: StockTransferEditOptions = {}
 ) {
   return await db.transaction(async (tx) => {
     const context = await loadTransferForEdit(tx, id, items);
     const { existingTransfer, voucher, isOptional, existingItems } = context;
+    await assertTransferVersionTx(tx, voucher, versionCheck);
 
     // Signed sub-ledger changes of every leg of this edit; their net (normally
     // zero) is posted so the ledger keeps moving with the sub-ledger.
@@ -79,16 +101,17 @@ export async function updateStockTransfer(
       // When the user saves an unchanged historical transfer, preserve the
       // original stored value exactly. This prevents a harmless edit from
       // turning qty × rounded average_rate into a new cost basis.
-      const resolveUnchangedOldItem = () => existingTransfer.destinationLocationId === destinationLocationId
-        ? unchangedOriginalItem(existingItems, item, quantity, requestedRate)
-        : undefined;
-      const unchangedOldItem =
-        resolveUnchangedOldItem();
-      const resolveTotalAmount = () => unchangedOldItem
-        ? toInventoryDecimal(unchangedOldItem.totalAmount).abs()
-        : multiplyInventoryValues(quantity, requestedRate);
+      const resolveUnchangedOldItem = () =>
+        existingTransfer.destinationLocationId === destinationLocationId
+          ? unchangedOriginalItem(existingItems, item, quantity, requestedRate)
+          : undefined;
+      const unchangedOldItem = resolveUnchangedOldItem();
+      const resolveTotalAmount = () =>
+        unchangedOldItem
+          ? toInventoryDecimal(unchangedOldItem.totalAmount).abs()
+          : multiplyInventoryValues(quantity, requestedRate);
       const totalAmount = resolveTotalAmount();
-      const resolveAppliedRate = () => quantity.gt(0) ? totalAmount.dividedBy(quantity) : requestedRate;
+      const resolveAppliedRate = () => (quantity.gt(0) ? totalAmount.dividedBy(quantity) : requestedRate);
       let appliedRate = resolveAppliedRate();
       let valueMoved: Decimal | null = null;
       if (!isOptional) {
@@ -135,10 +158,7 @@ export async function updateStockTransfer(
         totalAmount: inventoryMoney(totalAmount),
         valueMoved: valueMoved === null ? null : inventoryMoney(valueMoved),
       });
-      const [transferItem] = await tx
-        .insert(schema.stockTransferItems)
-        .values(buildValuesInput())
-        .returning();
+      const [transferItem] = await tx.insert(schema.stockTransferItems).values(buildValuesInput()).returning();
       transferItems.push(transferItem);
 
       if (!isOptional) {

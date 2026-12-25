@@ -17,6 +17,7 @@ import {
   locations,
 } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
+import { groupBy } from "../../../lib/groupBy";
 import { plusMoney, sumMoney } from "../../../lib/money";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
@@ -74,26 +75,24 @@ export function registerProductDetailRoute(app: Express) {
                 id: customerOrders.id,
                 invoiceNumber: customerOrders.invoiceNumber,
                 orderDate: customerOrders.orderDate,
-                customerId: customerOrders.customerId,
                 status: customerOrders.status,
                 containerNumber: customerOrders.containerNumber,
+                customerName: customers.legalName,
               })
               .from(customerOrders)
-              .where(and(eq(customerOrders.companyId, companyId), inArray(customerOrders.id, orderIds)));
+              .leftJoin(customers, and(eq(customers.id, customerOrders.customerId), eq(customers.companyId, companyId)))
+              .where(and(eq(customerOrders.companyId, companyId), inArray(customerOrders.id, orderIds)))
+              .orderBy(customerOrders.id);
+            const balesByOrder = groupBy(orderBalesForProduct, (bale) => bale.orderId);
 
             for (const order of allRelevantOrders) {
-              const balesInOrder = orderBalesForProduct.filter((b) => b.orderId === order.id);
+              const balesInOrder = balesByOrder.get(order.id) ?? [];
               const qty = balesInOrder.length;
               const exactTotal = sumMoney(balesInOrder.map((b) => b.priceUsed));
               const total = exactTotal.toNumber();
               const pricePerBale = qty > 0 ? exactTotal.dividedBy(qty).toNumber() : 0;
 
-              const [customer] = await db
-                .select({ legalName: customers.legalName })
-                .from(customers)
-                .where(and(eq(customers.id, order.customerId), eq(customers.companyId, companyId)));
-
-              const entry = buildEntry(order, customer, qty, pricePerBale, total);
+              const entry = buildEntry(order, qty, pricePerBale, total);
 
               if (order.status === "FINALIZED") {
                 sales.push(entry);
@@ -205,11 +204,10 @@ function buildEntry(
     id: number;
     invoiceNumber: string | null;
     orderDate: string;
-    customerId: number;
     status: string;
     containerNumber: string | null;
+    customerName: string | null;
   },
-  customer: { legalName: string },
   qty: number,
   pricePerBale: number,
   total: number
@@ -219,7 +217,7 @@ function buildEntry(
     invoiceNumber: order.invoiceNumber || `Order #${order.id}`,
     orderDate: order.orderDate,
     containerNumber: order.containerNumber,
-    customerName: customer?.legalName || "Unknown",
+    customerName: order.customerName || "Unknown",
     qty,
     pricePerBale: pricePerBale.toFixed(2),
     total: total.toFixed(2),

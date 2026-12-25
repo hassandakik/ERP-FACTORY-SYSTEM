@@ -9,8 +9,11 @@
  * replacement stores a missing amount as 0 and a missing narration as empty.
  * Every refusal leaves the voucher and its lines as they were.
  */
-import { describe, expect, it } from "vitest";
+import express, { type RequestHandler } from "express";
+import request from "supertest";
+import { describe, expect, it, vi } from "vitest";
 
+import { registerVoucherUpdateRoutes } from "../server/routes/vouchers/sales-update/update";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { closeBooks } from "./helpers/dispatchFlowFixture";
 import { ledger, line, nextSeq } from "./helpers/voucherReadFixture";
@@ -19,6 +22,22 @@ const today = new Date();
 const localToday = [today.getFullYear(), today.getMonth() + 1, today.getDate()]
   .map((part) => String(part).padStart(2, "0"))
   .join("-");
+
+/** The route's own handler with a given session, without the shared guards that answer first in the full app. */
+function handlerWith(session: Record<string, unknown>) {
+  const routes = express();
+  const patch = vi.spyOn(routes, "patch");
+  registerVoucherUpdateRoutes(routes);
+  const handler = patch.mock.calls[0].at(-1) as RequestHandler;
+  const app = express();
+  app.use(express.json());
+  app.use((req, _res, next) => {
+    Object.assign(req, { session });
+    next();
+  });
+  app.patch("/api/vouchers/:id", handler);
+  return request(app);
+}
 
 async function voucherRow(
   w: FactoryWorld,
@@ -64,6 +83,27 @@ describe("PATCH /api/vouchers/:id role and record guards", () => {
       }
     }));
 
+  it("checks the id, company and role itself, behind the shared record guard", () =>
+    withFactoryWorld(async (w) => {
+      const { id } = await voucherRow(w);
+      const before = await state(w, id);
+      const edit = async (session: Record<string, unknown>, voucherId: string | number) => {
+        const res = await handlerWith(session).patch(`/api/vouchers/${voucherId}`).send({ description: "changed" });
+        return [res.status, res.body.message];
+      };
+      const admin = { userId: 1, currentRole: "Admin", currentCompanyId: w.companyId };
+      expect(await edit(admin, "abc")).toEqual([400, "Invalid voucher ID"]);
+      expect(await edit(admin, 2147483000)).toEqual([404, "Voucher not found"]);
+      expect(await edit({ ...admin, currentCompanyId: w.companyId + 1 }, id)).toEqual([
+        403,
+        "Access denied: Voucher belongs to a different company",
+      ]);
+      // A Factory session carries its company under its own key.
+      const factorySession = { userId: 1, factoryCompanyId: w.companyId };
+      expect(await edit(factorySession, id)).toEqual([403, "User role not found"]);
+      expect(await state(w, id)).toEqual(before);
+    }));
+
   it("lets a POS user re-date a Stock Transfer only", () =>
     withFactoryWorld(async (w) => {
       const pos = await w.agentFor("POS");
@@ -84,7 +124,11 @@ describe("PATCH /api/vouchers/:id role and record guards", () => {
       expect(await state(w, transfer.id)).toEqual(before);
 
       const redated = await pos.patch(`/api/vouchers/${transfer.id}`).send({ voucherDate: "2026-05-03" });
-      expect([redated.status, redated.body]).toEqual([200, { id: transfer.id, voucherDate: "2026-05-03" }]);
+      expect([redated.status, redated.body]).toEqual([
+        200,
+        // The version the transfer form saves its lines against.
+        { id: transfer.id, voucherDate: "2026-05-03", editVersion: expect.stringMatching(/^[0-9a-f]{32}$/) },
+      ]);
       expect((await state(w, transfer.id)).header.date).toBe("2026-05-03");
       const audits = await w.q(`SELECT changes FROM audit_log WHERE table_name = 'vouchers' AND record_id = $1`, [
         String(transfer.id),

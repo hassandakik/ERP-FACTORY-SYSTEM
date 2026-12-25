@@ -25,14 +25,6 @@ export const MAX_FRAME_SIZE = 1_500_000;
 export const isDev = process.env.NODE_ENV !== "production";
 export const viewPermission = requireActionAccess("remote_support_view");
 
-export function requireDeveloper(req: Request, res: Response): boolean {
-  if (getSessionRole(req) !== "Developer") {
-    res.status(403).json({ message: "Access denied." });
-    return false;
-  }
-  return true;
-}
-
 export function requireSupportController(req: Request, res: Response): boolean {
   if (!isRemoteControlControllerRole(getSessionRole(req))) {
     res.status(403).json({ message: "Access denied." });

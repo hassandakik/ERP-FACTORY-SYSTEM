@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import type { SQL } from "drizzle-orm";
 import type { Express } from "express";
 import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -17,6 +18,21 @@ import { aiImportJobs, aiImportRows } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { assertJobOwnership, validateRows } from "./_helpers";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { sendBoundedList } from "../../lib/sqlListPage";
+
+function importRowList(scope: SQL | undefined) {
+  return {
+    rows: (limit: number, offset: number) =>
+      db
+        .select()
+        .from(aiImportRows)
+        .where(scope)
+        .orderBy(aiImportRows.rowNumber, aiImportRows.id)
+        .limit(limit)
+        .offset(offset),
+    count: () => db.$count(aiImportRows, scope),
+  };
+}
 
 export function registerAiImportJobRoutes(app: Express) {
   // POST /api/ai-import/upload
@@ -120,17 +136,10 @@ export function registerAiImportJobRoutes(app: Express) {
       await assertJobOwnership(jobId, companyId);
 
       const statusFilter = req.query.status as string | undefined;
-      const rows = await db
-        .select()
-        .from(aiImportRows)
-        .where(
-          statusFilter
-            ? and(eq(aiImportRows.jobId, jobId), eq(aiImportRows.status, statusFilter))
-            : eq(aiImportRows.jobId, jobId)
-        )
-        .orderBy(aiImportRows.rowNumber);
-
-      res.json(rows);
+      const scope = statusFilter
+        ? and(eq(aiImportRows.jobId, jobId), eq(aiImportRows.status, statusFilter))
+        : eq(aiImportRows.jobId, jobId);
+      await sendBoundedList(req, res, importRowList(scope));
     } catch (error: unknown) {
       res.status((error as { status: number }).status ?? 500).json({ message: getErrorMessage(error) });
     }

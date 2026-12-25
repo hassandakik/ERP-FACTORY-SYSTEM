@@ -14,6 +14,7 @@ import { assertZmwImportPrices, type LockedPosCurrency } from "../../pos/posZmwR
 import { type NoteType, reverseNoteLineInventoryTx } from "../creditNoteInventory";
 import { inventoryLedgerNetTx } from "../value-exact-reversal/valueExactReversal";
 import { assertVoucherEditableTx } from "../../accounting/voucherCorrection";
+import type { EditVersionCheck } from "../../accounting/voucher/assertEditVersion";
 import { noteCashEntry } from "../shared/creditNoteEntries";
 
 export class CreditNoteRefusal extends Error {
@@ -26,7 +27,13 @@ export class CreditNoteRefusal extends Error {
   }
 }
 
-export async function prepareCreditNoteUpdate(input: unknown, tx: DbTransaction, voucherId: number, companyId: number) {
+export async function prepareCreditNoteUpdate(
+  input: unknown,
+  tx: DbTransaction,
+  voucherId: number,
+  companyId: number,
+  versionCheck?: EditVersionCheck
+) {
   const { voucherDate, cashAccountId, cashAccountType, description, items, currency, exchangeRate } = (input ??
     {}) as CreditNoteBody;
   const [voucher] = await tx
@@ -114,6 +121,7 @@ export async function prepareCreditNoteUpdate(input: unknown, tx: DbTransaction,
   const editContext = await assertVoucherEditableTx(tx, voucherId, {
     companyId,
     newVoucherDate: voucherDate ?? null,
+    versionCheck,
   });
   const existingItems = await tx.select().from(creditNoteItems).where(eq(creditNoteItems.voucherId, voucherId));
   // Wave 11: the old lines move back exactly their value_moved.
@@ -132,16 +140,7 @@ export async function prepareCreditNoteUpdate(input: unknown, tx: DbTransaction,
 
   await tx.delete(creditNoteItems).where(eq(creditNoteItems.voucherId, voucherId));
 
-  let totalRefundAmount = toInventoryDecimal(0);
-  let totalInventoryValue = toInventoryDecimal(0);
-  for (const item of items) {
-    const qty = toInventoryDecimal(item.quantity);
-    const refundRate = toInventoryDecimal(item.refundRate);
-    const inventoryCost = toInventoryDecimal(item.inventoryCost);
-    totalRefundAmount = addInventoryValues(totalRefundAmount, multiplyInventoryValues(qty, refundRate));
-    totalInventoryValue = addInventoryValues(totalInventoryValue, multiplyInventoryValues(qty, inventoryCost));
-  }
-
+  const { totalRefundAmount, totalInventoryValue } = noteTotals(items);
   await tx
     .update(vouchers)
     .set({
@@ -167,6 +166,19 @@ export async function prepareCreditNoteUpdate(input: unknown, tx: DbTransaction,
     totalRefundAmount,
     totalInventoryValue,
   };
+}
+
+function noteTotals(items: NonNullable<CreditNoteBody["items"]>) {
+  let totalRefundAmount = toInventoryDecimal(0);
+  let totalInventoryValue = toInventoryDecimal(0);
+  for (const item of items) {
+    const qty = toInventoryDecimal(item.quantity);
+    const refundRate = toInventoryDecimal(item.refundRate);
+    const inventoryCost = toInventoryDecimal(item.inventoryCost);
+    totalRefundAmount = addInventoryValues(totalRefundAmount, multiplyInventoryValues(qty, refundRate));
+    totalInventoryValue = addInventoryValues(totalInventoryValue, multiplyInventoryValues(qty, inventoryCost));
+  }
+  return { totalRefundAmount, totalInventoryValue };
 }
 
 function validatePreviousCurrency(wasZmw: boolean, currency: string | null | undefined) {

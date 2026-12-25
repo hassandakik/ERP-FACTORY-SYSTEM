@@ -4,7 +4,6 @@ import {
   bankAccounts,
   intercompanyContainerPayments,
   intercompanyImportBatchContainers,
-  intercompanyPaymentAllocations,
   intercompanyRelationshipPolicies,
   intercompanyTrades,
   ledgerAccounts,
@@ -16,7 +15,12 @@ import { canAccessPairedCash, pairedCashMemberships } from "./pairedPaymentAutho
 import { type EditIdentity, rejectEdit, withTradeScope } from "./tradeSync";
 import { cents } from "./payment-core/tradeRevisionMath";
 import { isHistoricalOtwTradeTx } from "./payment-core/historicalOtwProvenance";
-import { pairCreditsTx, paymentAvailableTx, tradeAppliedTx } from "./payment-core/paymentAllocationCore";
+import {
+  pairCreditsTx,
+  paymentAllocationEventsTx,
+  paymentCredit,
+  tradeAppliedTx,
+} from "./payment-core/paymentAllocationCore";
 import { testCutoverTarget } from "./propertiesTestCutoverAuthority";
 import { withCommittedHistoricalLifecycleTx } from "./historical-receipt/committedHistoricalLifecycleAuthority";
 
@@ -143,11 +147,11 @@ export async function getPairPaymentHistory(relationshipId: number, actor: EditI
       .orderBy(asc(intercompanyContainerPayments.paymentDate), asc(intercompanyContainerPayments.id));
     return db.transaction(async (tx) => {
       const history = [];
+      const paymentIds = all.map((row) => row.id);
+      const eventsByPayment = await paymentAllocationEventsTx(tx, paymentIds);
       for (const row of all) {
-        const [events, available] = await Promise.all([
-          tx.select().from(intercompanyPaymentAllocations).where(eq(intercompanyPaymentAllocations.paymentId, row.id)),
-          paymentAvailableTx(tx, row.id),
-        ]);
+        const events = eventsByPayment.get(row.id) ?? [];
+        const available = paymentCredit(row, events);
         const allocatedByTrade = new Map<number, ReturnType<typeof cents>>();
         for (const e of events)
           allocatedByTrade.set(

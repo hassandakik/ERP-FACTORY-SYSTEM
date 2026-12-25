@@ -197,9 +197,10 @@ describe("a voucher change", () => {
           existingVoucher,
           voucher: { voucherDate },
           username: w.username,
+          expectedVersion: undefined, // an older client that sends no version
         });
       await expect(move("2026-05-20")).rejects.toMatchObject({ status: 409 });
-      await expect(move("2026-06-20")).resolves.toBeUndefined();
+      await expect(move("2026-06-20")).resolves.toEqual({ versionCheck: undefined });
     }));
 });
 

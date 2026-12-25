@@ -1,8 +1,8 @@
-import type { Express, Request, Response } from "express";
+import type { Express, Request } from "express";
 import { z } from "zod";
-import { requireAuth } from "../auth";
+import { requireAuth, requireRole } from "../auth";
 import { emptyBody, validateRequest, type RequestSchemas } from "../lib/validateRequest";
-import { getSessionRole, getSessionUserId, getSessionUsername } from "../lib/requestContext";
+import { getSessionUserId, getSessionUsername } from "../lib/requestContext";
 import { stopAllRemoteControlSessions } from "../services/remote-control-session/remoteControlSessionService";
 import {
   getRemoteSupportRolloutSnapshot,
@@ -10,7 +10,10 @@ import {
   updateRemoteSupportRollout,
   type RemoteSupportRolloutStage,
 } from "../services/remoteSupportRollout";
-import { getRemoteSupportRuntimeSnapshot, updateRemoteSupportFlags } from "../services/remote-support-runtime/remoteSupportRuntime";
+import {
+  getRemoteSupportRuntimeSnapshot,
+  updateRemoteSupportFlags,
+} from "../services/remote-support-runtime/remoteSupportRuntime";
 
 const PASSWORD_CONFIRMATION_MAX_AGE_MS = 5 * 60 * 1000;
 const ROLLOUT_STAGES = new Set<RemoteSupportRolloutStage>(["disabled", "internal", "canary", "general"]);
@@ -39,13 +42,7 @@ function actor(req: Request): string {
   return username || (userId === null || userId === undefined ? "unknown" : String(userId));
 }
 
-function requireDeveloper(req: Request, res: Response): boolean {
-  if (getSessionRole(req) !== "Developer") {
-    res.status(403).json({ message: "Developer access required." });
-    return false;
-  }
-  return true;
-}
+const requireDeveloper = requireRole("Developer");
 
 function hasRecentPasswordConfirmation(req: Request): boolean {
   const value = (req.session as { passwordConfirmedAt?: unknown }).passwordConfirmedAt;
@@ -64,8 +61,7 @@ function parseStage(value: unknown): RemoteSupportRolloutStage | null {
 }
 
 export function registerRemoteSupportRolloutRoutes(app: Express): void {
-  app.get("/api/screen-feed/admin/rollout", requireAuth, (req, res) => {
-    if (!requireDeveloper(req, res)) return;
+  app.get("/api/screen-feed/admin/rollout", requireAuth, requireDeveloper, (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.json({
       rollout: getRemoteSupportRolloutSnapshot(),
@@ -73,44 +69,49 @@ export function registerRemoteSupportRolloutRoutes(app: Express): void {
     });
   });
 
-  app.patch("/api/screen-feed/admin/rollout", requireAuth, validateRequest(updateRolloutInput), (req, res) => {
-    if (!requireDeveloper(req, res)) return;
-    const stage = req.body?.stage === undefined ? undefined : parseStage(req.body.stage);
-    if (req.body?.stage !== undefined && stage === null) {
-      return res.status(400).json({ message: "Invalid remote support rollout stage." });
-    }
-    if (stage !== undefined && stage !== "disabled" && !hasRecentPasswordConfirmation(req)) {
-      return res.status(403).json({
-        code: "PASSWORD_CONFIRMATION_REQUIRED",
-        message: "Confirm your password before enabling remote support rollout.",
+  app.patch(
+    "/api/screen-feed/admin/rollout",
+    requireAuth,
+    requireDeveloper,
+    validateRequest(updateRolloutInput),
+    (req, res) => {
+      const stage = req.body?.stage === undefined ? undefined : parseStage(req.body.stage);
+      if (req.body?.stage !== undefined && stage === null) {
+        return res.status(400).json({ message: "Invalid remote support rollout stage." });
+      }
+      if (stage !== undefined && stage !== "disabled" && !hasRecentPasswordConfirmation(req)) {
+        return res.status(403).json({
+          code: "PASSWORD_CONFIRMATION_REQUIRED",
+          message: "Confirm your password before enabling remote support rollout.",
+        });
+      }
+
+      const updated = updateRemoteSupportRollout(
+        {
+          ...(stage ? { stage } : {}),
+          ...(req.body?.canaryCompanyIds === undefined ? {} : { canaryCompanyIds: req.body.canaryCompanyIds }),
+          ...(req.body?.internalControllerUserIds === undefined
+            ? {}
+            : { internalControllerUserIds: req.body.internalControllerUserIds }),
+        },
+        actor(req)
+      );
+      const stoppedSessions = stopAllRemoteControlSessions("rollout-policy-changed");
+      res.setHeader("Cache-Control", "no-store");
+      res.json({
+        rollout: updated,
+        runtime: getRemoteSupportRuntimeSnapshot(),
+        stoppedSessions,
       });
     }
-
-    const updated = updateRemoteSupportRollout(
-      {
-        ...(stage ? { stage } : {}),
-        ...(req.body?.canaryCompanyIds === undefined ? {} : { canaryCompanyIds: req.body.canaryCompanyIds }),
-        ...(req.body?.internalControllerUserIds === undefined
-          ? {}
-          : { internalControllerUserIds: req.body.internalControllerUserIds }),
-      },
-      actor(req)
-    );
-    const stoppedSessions = stopAllRemoteControlSessions("rollout-policy-changed");
-    res.setHeader("Cache-Control", "no-store");
-    res.json({
-      rollout: updated,
-      runtime: getRemoteSupportRuntimeSnapshot(),
-      stoppedSessions,
-    });
-  });
+  );
 
   app.post(
     "/api/screen-feed/admin/rollout/rollback",
     requireAuth,
+    requireDeveloper,
     validateRequest(rollbackRolloutInput),
     (req, res) => {
-      if (!requireDeveloper(req, res)) return;
       const updatedBy = actor(req);
       const rollout = rollbackRemoteSupportRollout(updatedBy);
       const runtime = updateRemoteSupportFlags({ remoteControl: false, keyboardControl: false }, updatedBy);

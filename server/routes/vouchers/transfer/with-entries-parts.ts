@@ -30,7 +30,20 @@ import { validateVoucherWithEntriesUpdate } from "./validateVoucherWithEntriesUp
 import { guardVoucherWithEntriesCorrection } from "./guardVoucherWithEntriesCorrection";
 import { updateVoucherWithEntriesInput, type VoucherUpdate } from "./with-entries-helpers";
 import { sendRequestRefusal } from "../../../lib/requestRefusal";
+import { expectedVoucherVersion } from "../../../services/accounting/voucher/voucherEditVersion";
 import { sendIntercompanyTransferLegRefusal } from "../../../services/accounting/intercompanyTransferLegGuard";
+
+/** An absent location is unchanged; null clears it. */
+async function setVoucherLocation(voucherUpdates: VoucherUpdate, locationId: number | null | undefined) {
+  if (locationId === undefined) return;
+  voucherUpdates.locationId = locationId;
+  if (locationId) {
+    const location = await storage.getLocationById(locationId);
+    if (location) voucherUpdates.locationName = location.name;
+  } else {
+    voucherUpdates.locationName = null;
+  }
+}
 
 export function registerVoucherWithEntriesRoutes(app: Express) {
   // Update a voucher with all entries (completely replace entries)
@@ -73,7 +86,13 @@ export function registerVoucherWithEntriesRoutes(app: Express) {
             : MoneyDecimal.max(totalDebits, totalCredits).toFixed(2);
 
         let updatedVoucher!: typeof vouchers.$inferSelect;
-        await guardVoucherWithEntriesCorrection({ existingVoucher, voucher, id, username: req.session.username });
+        const { versionCheck } = await guardVoucherWithEntriesCorrection({
+          existingVoucher,
+          voucher,
+          id,
+          username: req.session.username,
+          expectedVersion: expectedVoucherVersion(req.body),
+        });
         const createdEntries: (typeof voucherEntries.$inferSelect)[] = [];
 
         // Header, lines and the factory daybook mirror change together or not at
@@ -86,6 +105,7 @@ export function registerVoucherWithEntriesRoutes(app: Express) {
           const editContext = await assertVoucherEditableTx(tx, id, {
             companyId: existingVoucher.companyId,
             newVoucherDate: voucher.voucherDate ?? null,
+            versionCheck,
           });
           // Revalidate native lines under the edit transaction, including only
           // recognized engine USD rounding entries as valid exceptions.
@@ -93,7 +113,8 @@ export function registerVoucherWithEntriesRoutes(app: Express) {
             const originalLines = await tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, id));
             await assertResolvedZmwVoucherEntriesTx(tx, existingVoucher.companyId, originalLines);
           }
-          const resolveDescription = () => voucher.description !== undefined ? voucher.description || null : existingVoucher.description;
+          const resolveDescription = () =>
+            voucher.description !== undefined ? voucher.description || null : existingVoucher.description;
           const voucherUpdates: VoucherUpdate = {
             voucherType: voucher.voucherType,
             voucherDate: voucher.voucherDate,
@@ -101,15 +122,7 @@ export function registerVoucherWithEntriesRoutes(app: Express) {
             optional: voucher.optional ?? false,
             totalAmount: newTotal,
           };
-          if (voucher.locationId !== undefined) {
-            voucherUpdates.locationId = voucher.locationId;
-            if (voucher.locationId) {
-              const location = await storage.getLocationById(voucher.locationId);
-              if (location) voucherUpdates.locationName = location.name;
-            } else {
-              voucherUpdates.locationName = null;
-            }
-          }
+          await setVoucherLocation(voucherUpdates, voucher.locationId);
           [updatedVoucher] = await tx.update(vouchers).set(voucherUpdates).where(eq(vouchers.id, id)).returning();
 
           if (voucher.voucherDate) {
@@ -150,10 +163,7 @@ export function registerVoucherWithEntriesRoutes(app: Express) {
               narration: entry.narration || null,
               ...dualCurrencyFields,
             });
-            const [createdEntry] = await tx
-              .insert(voucherEntries)
-              .values(buildValuesInput())
-              .returning();
+            const [createdEntry] = await tx.insert(voucherEntries).values(buildValuesInput()).returning();
             createdEntries.push(createdEntry);
           }
 

@@ -99,9 +99,9 @@ describe("the release of remote support", () => {
   it("is widened only by a developer who has just confirmed the password, and can be pulled back at once", async () => {
     await withFactoryWorld(async (w) => {
       await expectReplies(w, [
-        ["get", url, null, 403, "Developer access required."],
-        ["patch", url, {}, 403, "Developer access required."],
-        ["post", `${url}/rollback`, {}, 403, "Developer access required."],
+        ["get", url, null, 403, "Forbidden"],
+        ["patch", url, {}, 403, "Forbidden"],
+        ["post", `${url}/rollback`, {}, 403, "Forbidden"],
       ]);
       const developer = { agent: await w.agentFor("Developer") };
       await expectReplies(developer, [

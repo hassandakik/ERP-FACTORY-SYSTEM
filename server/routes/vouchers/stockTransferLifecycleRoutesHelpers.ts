@@ -1,6 +1,7 @@
 // Extracted from ./stockTransferLifecycleRoutes.ts
 import type { Response } from "express";
 import { sendBaleMirrorMovementRefusal } from "../../services/accounting/perpetualInventory/cutoverRefusal";
+import { sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
 import { logger } from "../../lib/logger";
 
 function errorStatus(error: unknown): number {
@@ -17,8 +18,12 @@ function errorStatus(error: unknown): number {
   return 500;
 }
 
+function sendKnownRefusal(res: Response, error: unknown): boolean {
+  return sendBaleMirrorMovementRefusal(res, error) || sendVoucherCorrectionRefusal(res, error);
+}
+
 export function sendError(res: Response, error: unknown, context: string) {
-  if (sendBaleMirrorMovementRefusal(res, error)) return res;
+  if (sendKnownRefusal(res, error)) return res;
   const status = errorStatus(error);
   if (status === 500) logger.error(`[StockTransferLifecycle ${context}]`, { error: error });
   // Unexpected (500) failures are logged above; never echo their internal message to the client.

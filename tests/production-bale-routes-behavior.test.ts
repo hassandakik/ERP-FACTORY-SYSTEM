@@ -14,6 +14,7 @@ const harness = vi.hoisted(() => {
       leftJoin: () => QueryBuilder;
       orderBy: () => QueryBuilder;
       limit: () => QueryBuilder;
+      offset: () => QueryBuilder;
       for: () => QueryBuilder;
       then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
     }
@@ -23,6 +24,7 @@ const harness = vi.hoisted(() => {
       leftJoin: vi.fn(() => builder),
       orderBy: vi.fn(() => builder),
       limit: vi.fn(() => builder),
+      offset: vi.fn(() => builder),
       for: vi.fn(() => builder),
       then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) =>
         Promise.resolve(result).then(resolve, reject),
@@ -89,6 +91,8 @@ import type { Request, Response } from "express";
 import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
 
 interface ResponseHarness {
+  locals: Response["locals"];
+  setHeader: Response["setHeader"];
   statusCode: number;
   body?: unknown;
   status: (statusCode: number) => ResponseHarness;
@@ -104,6 +108,8 @@ async function invoke(key: string, req: RequestDouble, res: ResponseHarness) {
 
 function responseHarness() {
   const res: ResponseHarness = {
+    locals: {},
+    setHeader: vi.fn<Response["setHeader"]>(),
     statusCode: 200,
     body: undefined,
     status: vi.fn((statusCode: number) => {

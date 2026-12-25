@@ -1,4 +1,5 @@
 // Extracted from ./useJournalFormState.ts
+import { useEditSourceQuery } from "@/hooks/use-edit-source-query";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -100,7 +101,7 @@ export function useJournalFormSetup(props: JournalFormProps) {
       return response.json();
     },
   });
-  const { data: voucherToEdit } = useQuery<JournalVoucherToEdit | undefined>({
+  const { data: voucherToEdit } = useEditSourceQuery<JournalVoucherToEdit | undefined>({
     queryKey: [API.vouchers.root.path, voucherIdToEdit],
     enabled: !!voucherIdToEdit,
     queryFn: async () => {

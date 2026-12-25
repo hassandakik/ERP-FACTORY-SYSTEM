@@ -230,4 +230,22 @@ describe("Cloud replay of a file rename / move", () => {
       expect(await replay(client, viaLan)).toMatchObject({ outcome: "cloud-applied", cloudRef: fileId });
     });
   });
+
+  it("refuses a change recorded by a POS user, as the live route does", async () => {
+    const fileId = await storedFile("Scan 2", folderA);
+    const before = { displayName: "Scan 2", folderId: folderA };
+    const event = updateEvent({ origin: "cloud", fileId }, fileId, before, { ...before, folderId: folderB });
+    await inRolledBackTx(async (client) => {
+      const setRole = (role: string) =>
+        client.query("UPDATE user_company_roles SET role = $1 WHERE user_id = $2 AND company_id = $3", [
+          role,
+          ctx.userId,
+          ctx.companyId,
+        ]);
+      await setRole("POS");
+      expect(await conflictCode(replay(client, event))).toBe("PHASE9_ACTOR_ROLE_NOT_PERMITTED");
+      await setRole("Normal User");
+      expect((await replay(client, event)).outcome).toBe("cloud-applied");
+    });
+  });
 });

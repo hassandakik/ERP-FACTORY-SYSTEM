@@ -1,6 +1,7 @@
-import { eq } from "drizzle-orm";
+import { inArray } from "drizzle-orm";
 import { salesItems } from "@shared/schema";
 import { db } from "../../../db";
+import { groupBy } from "../../../lib/groupBy";
 import { sumMoney, toMoney, type MoneyInput } from "../../../lib/money";
 
 type SaleTotalVoucher = { id: number; sourceModule: string | null; totalAmount: MoneyInput };
@@ -22,16 +23,19 @@ export function salePaymentSideAmount<T>(
   return signedSaleTotal(voucher, items).lt(0) ? entry.creditAmount : entry.debitAmount;
 }
 
-/** The signed amount of each sale voucher, reading the lines of correction vouchers. */
-export function signedSaleVoucherAmounts(salesVouchers: readonly SaleTotalVoucher[]) {
-  return Promise.all(
-    salesVouchers.map(async (voucher) => {
-      if (voucher.sourceModule !== "ERP_POS_CORRECTION") return voucher.totalAmount;
-      const rows = await db
-        .select({ total: salesItems.totalSales })
+/** The signed amount of each sale voucher, in the order given, reading the lines of correction vouchers. */
+export async function signedSaleVoucherAmounts(salesVouchers: readonly SaleTotalVoucher[]) {
+  const correctionIds = salesVouchers.filter((v) => v.sourceModule === "ERP_POS_CORRECTION").map((v) => v.id);
+  const lines = correctionIds.length
+    ? await db
+        .select({ voucherId: salesItems.voucherId, totalSales: salesItems.totalSales })
         .from(salesItems)
-        .where(eq(salesItems.voucherId, voucher.id));
-      return sumMoney(rows.map((r) => r.total)).toFixed(2);
-    })
+        .where(inArray(salesItems.voucherId, correctionIds))
+    : [];
+  const linesByVoucher = groupBy(lines, (line) => line.voucherId);
+  return salesVouchers.map((voucher) =>
+    voucher.sourceModule === "ERP_POS_CORRECTION"
+      ? signedSaleTotal(voucher, linesByVoucher.get(voucher.id)).toFixed(2)
+      : voucher.totalAmount
   );
 }

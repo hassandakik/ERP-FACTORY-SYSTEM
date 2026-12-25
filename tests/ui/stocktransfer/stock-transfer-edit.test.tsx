@@ -29,6 +29,9 @@ const SAVED = {
     { stockItemId: OIL.id, sourceLocationId: WAREHOUSE.id, quantity: "2", rate: "8" },
   ],
 };
+const STALE = { code: "STALE_DOCUMENT", message: "Someone else saved this document after you opened it." };
+const STALE_TEXT =
+  "Someone else saved this document after you opened it. Reload it to see their changes, then make your edit again.";
 const PENDING = {
   id: 41,
   revisionNumber: 1,
@@ -116,6 +119,57 @@ describe("Editing a stock transfer", () => {
     ]);
     expect(await screen.findByText("Stock transfer updated successfully")).toBeInTheDocument();
     await waitFor(() => expect(page.path()).toBe("/daybook"));
+  });
+
+  it("sends the version it loaded, then the one each step returns, so a retry is not refused", async () => {
+    let refuse = true;
+    const page = openSaved({
+      api: (api) => {
+        api.get("/api/vouchers/90", { ...VOUCHER, editVersion: "loaded" });
+        api.get("/api/stock-transfers", [{ ...SAVED, editVersion: "loaded" }]);
+        api.patch("/api/vouchers/90", { id: 90, editVersion: "header-saved" });
+        api.put("/api/stock-transfers/9", () =>
+          refuse ? respond(500, { message: "Server busy" }) : { id: 9, editVersion: "lines-saved" }
+        );
+      },
+    });
+    await loaded();
+    await saveTransfer(page);
+    expect(await screen.findByText(/Server busy/)).toBeInTheDocument();
+    refuse = false;
+    await saveTransfer(page);
+    await waitFor(() => expect(page.sent("PUT", "/api/stock-transfers/9")).toHaveLength(2));
+    const versions = (method: "PATCH" | "PUT", path: string) =>
+      page.sent(method, path).map((body) => (body as { expectedVersion?: string }).expectedVersion);
+    expect(versions("PATCH", "/api/vouchers/90")).toEqual(["loaded", "header-saved"]);
+    expect(versions("PUT", "/api/stock-transfers/9")).toEqual(["header-saved", "header-saved"]);
+  });
+
+  it("explains a save refused as stale and sends no lines", async () => {
+    const page = openSaved({
+      api: (api) => {
+        api.get("/api/vouchers/90", { ...VOUCHER, editVersion: "loaded" });
+        api.get("/api/stock-transfers", [{ ...SAVED, editVersion: "loaded" }]);
+        api.patch("/api/vouchers/90", respond(409, STALE));
+      },
+    });
+    await loaded();
+    await saveTransfer(page);
+    expect(await screen.findByText(STALE_TEXT)).toBeInTheDocument();
+    expect(page.sent("PUT", "/api/stock-transfers/9")).toEqual([]);
+  });
+
+  it("does not claim one version for a header and lines of different moments", async () => {
+    const page = openSaved({
+      api: (api) => {
+        api.get("/api/vouchers/90", { ...VOUCHER, editVersion: "older" });
+        api.get("/api/stock-transfers", [{ ...SAVED, editVersion: "newer" }]);
+      },
+    });
+    await loaded();
+    await saveTransfer(page);
+    await waitFor(() => expect(page.sent("PATCH", "/api/vouchers/90")).toHaveLength(1));
+    expect(page.sent("PATCH", "/api/vouchers/90")[0]).toMatchObject({ expectedVersion: "older+newer" });
   });
 
   it("finalizes an optional draft when Optional is switched off", async () => {
@@ -226,6 +280,31 @@ describe("Editing a stock transfer", () => {
     await page.user.click(within(dialog).getByRole("button", { name: "Approve & Apply" }));
     await waitFor(() => expect(page.sent("POST", "/api/stock-transfer-revisions/41/approve")).toHaveLength(1));
     expect(await screen.findByText("Revision approved")).toBeInTheDocument();
+  });
+
+  it("saves against the approved version after approving a revision", async () => {
+    let version = "before-approval";
+    const page = openSaved({
+      revisions: [PENDING],
+      api: (api) => {
+        api.get("/api/vouchers/90", () => ({ ...VOUCHER, editVersion: version }));
+        api.get("/api/stock-transfers", () => [{ ...SAVED, editVersion: version }]);
+        api.post("/api/stock-transfer-revisions/41/approve", () => {
+          version = "after-approval";
+          return { ok: true };
+        });
+      },
+    });
+    await loaded();
+    await page.user.click(screen.getByRole("button", { name: /Revision History/ }));
+    await page.user.click(await screen.findByTestId("button-approve-revision-41"));
+    await page.user.click(await screen.findByRole("button", { name: "Approve & Apply" }));
+    expect(await screen.findByText("Revision approved")).toBeInTheDocument();
+    await waitFor(() => expect(page.api.callsTo("GET", "/api/stock-transfers").length).toBeGreaterThan(1));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Approve Revision" })).toBeNull());
+    await saveTransfer(page);
+    await waitFor(() => expect(page.sent("PATCH", "/api/vouchers/90")).toHaveLength(1));
+    expect(page.sent("PATCH", "/api/vouchers/90")[0]).toMatchObject({ expectedVersion: "after-approval" });
   });
 
   it("explains a refused approval", async () => {

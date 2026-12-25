@@ -1,6 +1,7 @@
 /**
  * payrollCoreRoutes: PayrollCoreRead endpoints.
  */
+import type { SQL } from "drizzle-orm";
 import type { Express, Request, Response } from "express";
 import { parseId, parseOptionalId } from "../../../lib/parseId";
 import { sendHttpError } from "../../../lib/httpHandlers";
@@ -16,6 +17,7 @@ import { ledgerPostingLeafCondition } from "../../../services/accounting/postabl
 
 import { refreshDraftPayrollBonuses } from "../../../services/payroll/refreshDraftPayrollBonuses";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { sendBoundedList, sendCompleteList } from "../../../lib/sqlListPage";
 
 const emptyBonusTotals = () => ({
   approved: 0,
@@ -26,6 +28,85 @@ const emptyBonusTotals = () => ({
   approvedCount: 0,
   rejectedCount: 0,
 });
+
+function payrollList(companyId: number, scope: SQL | undefined) {
+  return {
+    count: () => db.$count(factoryPayrolls, scope),
+    rows: async (limit: number, offset: number) => {
+      const payrolls = await db
+        .select()
+        .from(factoryPayrolls)
+        .where(scope)
+        .orderBy(desc(factoryPayrolls.periodEnd), desc(factoryPayrolls.id))
+        .limit(limit)
+        .offset(offset);
+
+      await refreshDraftPayrollBonuses(db, companyId, payrolls);
+
+      const workerIds = [...new Set(payrolls.map((payroll) => payroll.workerId))];
+      const workers = workerIds.length
+        ? await db
+            .select({
+              id: factoryWorkers.id,
+              fullName: factoryWorkers.fullName,
+              employeeCode: factoryWorkers.employeeCode,
+              position: factoryWorkers.position,
+            })
+            .from(factoryWorkers)
+            .where(inArray(factoryWorkers.id, workerIds))
+        : [];
+      const workerMap = new Map(workers.map((worker) => [worker.id, worker]));
+      const payrollIds = payrolls.map((payroll) => payroll.id);
+      const readStates = await getPayrollBonusReadState(db, companyId, payrollIds);
+      return payrolls.map((original) => {
+        const state = readStates.get(original.id);
+        const payroll = { ...original, ...state?.payroll };
+        const production = state?.production ?? emptyBonusTotals();
+        return {
+          ...payroll,
+          worker: workerMap.get(payroll.workerId) || null,
+          productionBonus: production.approved.toFixed(2),
+          pendingProductionBonus: production.pending.toFixed(2),
+          rejectedProductionBonus: production.rejected.toFixed(2),
+          suggestedProductionBonus: production.totalSuggested.toFixed(2),
+          productionBonusPendingCount: production.pendingCount,
+          productionBonusApprovedCount: production.approvedCount,
+          productionBonusRejectedCount: production.rejectedCount,
+          otherBonuses: Math.max(0, Number(payroll.bonuses ?? 0) - production.approved).toFixed(2),
+        };
+      });
+    },
+  };
+}
+
+function workerPayrollList(companyId: number, scope: SQL | undefined) {
+  return {
+    count: () => db.$count(factoryPayrolls, scope),
+    rows: async (limit: number, offset: number) => {
+      const payrolls = await db
+        .select()
+        .from(factoryPayrolls)
+        .where(scope)
+        .orderBy(desc(factoryPayrolls.periodEnd), desc(factoryPayrolls.id))
+        .limit(limit)
+        .offset(offset);
+      const payrollIds = payrolls.map((payroll) => payroll.id);
+      const readStates = await getPayrollBonusReadState(db, companyId, payrollIds);
+      return payrolls.map((original) => {
+        const state = readStates.get(original.id);
+        const payroll = { ...original, ...state?.payroll };
+        const production = state?.production ?? emptyBonusTotals();
+        return {
+          ...payroll,
+          productionBonus: production.approved.toFixed(2),
+          pendingProductionBonus: production.pending.toFixed(2),
+          rejectedProductionBonus: production.rejected.toFixed(2),
+          otherBonuses: Math.max(0, Number(payroll.bonuses ?? 0) - production.approved).toFixed(2),
+        };
+      });
+    },
+  };
+}
 
 export function registerPayrollCoreReadRoutes(app: Express) {
   app.get("/api/factory/cash-accounts", requireAuth, async (req: Request, res: Response) => {
@@ -55,47 +136,8 @@ export function registerPayrollCoreReadRoutes(app: Express) {
     try {
       const companyId = req.query.companyId ? parseOptionalId(req.query.companyId) : getFactoryCompanyId(req);
       if (!companyId) return sendNoCompanySelected(res);
-      const payrolls = await db
-        .select()
-        .from(factoryPayrolls)
-        .where(eq(factoryPayrolls.companyId, companyId))
-        .orderBy(desc(factoryPayrolls.periodEnd));
-
-      await refreshDraftPayrollBonuses(db, companyId, payrolls);
-
-      const workerIds = [...new Set(payrolls.map((payroll) => payroll.workerId))];
-      const workers = workerIds.length
-        ? await db
-            .select({
-              id: factoryWorkers.id,
-              fullName: factoryWorkers.fullName,
-              employeeCode: factoryWorkers.employeeCode,
-              position: factoryWorkers.position,
-            })
-            .from(factoryWorkers)
-            .where(inArray(factoryWorkers.id, workerIds))
-        : [];
-      const workerMap = new Map(workers.map((worker) => [worker.id, worker]));
-      const payrollIds = payrolls.map((payroll) => payroll.id);
-      const readStates = await getPayrollBonusReadState(db, companyId, payrollIds);
-      const result = payrolls.map((original) => {
-        const state = readStates.get(original.id);
-        const payroll = { ...original, ...state?.payroll };
-        const production = state?.production ?? emptyBonusTotals();
-        return {
-          ...payroll,
-          worker: workerMap.get(payroll.workerId) || null,
-          productionBonus: production.approved.toFixed(2),
-          pendingProductionBonus: production.pending.toFixed(2),
-          rejectedProductionBonus: production.rejected.toFixed(2),
-          suggestedProductionBonus: production.totalSuggested.toFixed(2),
-          productionBonusPendingCount: production.pendingCount,
-          productionBonusApprovedCount: production.approvedCount,
-          productionBonusRejectedCount: production.rejectedCount,
-          otherBonuses: Math.max(0, Number(payroll.bonuses ?? 0) - production.approved).toFixed(2),
-        };
-      });
-      res.json(result);
+      const scope = eq(factoryPayrolls.companyId, companyId);
+      await sendCompleteList(req, res, payrollList(companyId, scope));
     } catch (error: unknown) {
       sendHttpError(res, error);
     }
@@ -109,27 +151,8 @@ export function registerPayrollCoreReadRoutes(app: Express) {
       if (!companyId) return sendNoCompanySelected(res);
       const id = parseId(req.params.id);
       if (id === null) return res.status(400).json({ message: "Invalid id" });
-      const payrolls = await db
-        .select()
-        .from(factoryPayrolls)
-        .where(and(eq(factoryPayrolls.workerId, id), eq(factoryPayrolls.companyId, companyId)))
-        .orderBy(desc(factoryPayrolls.periodEnd));
-      const payrollIds = payrolls.map((payroll) => payroll.id);
-      const readStates = await getPayrollBonusReadState(db, companyId, payrollIds);
-      res.json(
-        payrolls.map((original) => {
-          const state = readStates.get(original.id);
-          const payroll = { ...original, ...state?.payroll };
-          const production = state?.production ?? emptyBonusTotals();
-          return {
-            ...payroll,
-            productionBonus: production.approved.toFixed(2),
-            pendingProductionBonus: production.pending.toFixed(2),
-            rejectedProductionBonus: production.rejected.toFixed(2),
-            otherBonuses: Math.max(0, Number(payroll.bonuses ?? 0) - production.approved).toFixed(2),
-          };
-        })
-      );
+      const scope = and(eq(factoryPayrolls.workerId, id), eq(factoryPayrolls.companyId, companyId));
+      await sendBoundedList(req, res, workerPayrollList(companyId, scope));
     } catch (error: unknown) {
       sendHttpError(res, error);
     }

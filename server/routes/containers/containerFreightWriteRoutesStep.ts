@@ -9,6 +9,8 @@ import type { InsertPurchaseOrder } from "@shared/schema";
 import { eq, and, inArray, sql } from "drizzle-orm";
 import { differsByMoreThanTolerance as differs } from "./containerHelpers";
 import { toMoney } from "../../lib/money";
+import { assertCurrentPurchaseOrderVersion } from "../../services/accounting/voucher/assertEditVersion";
+import { expectedVoucherVersion } from "../../services/accounting/voucher/voucherEditVersion";
 import { applyPurchaseOrderItemsUpdate } from "./purchaseOrderItemsUpdate";
 import { assertZmwPurchaseEditAllowed, convertNativeChargeEdits } from "./purchaseOrderZmwEdit";
 import type { Request, Response } from "express";
@@ -25,24 +27,8 @@ export async function containerFreightWriteRoutesStep({ req, res }: { req: Reque
   if (!existingPO) {
     return { done: true as const, value: res.status(404).json({ message: "Purchase order not found" }) };
   }
-  // A protected legacy PO keeps its original vouchers; its freight changes
-  // only through the reviewed historical freight adjustment.
-  const hasHistoricalPoFreightAdjustment = () => req.body?.freight !== undefined && differs(toMoney(req.body.freight), toMoney(existingPO.freight ?? "0"));
-  if (hasHistoricalPoFreightAdjustment()) {
-    const held = await db.execute<{ held: boolean }>(
-      sql`SELECT EXISTS(SELECT 1 FROM public.properties_cutover_po_history h WHERE h.po_id=${id}) AS held`
-    );
-    if (held.rows[0]?.held) {
-      return {
-        done: true as const,
-        value: res.status(409).json({
-          code: "HISTORICAL_PO_FREIGHT_ADJUSTMENT_REQUIRED",
-          message:
-            "This PO is protected cutover history. Change its freight with Account Migration → Legacy freight adjustment, which posts a reviewed adjustment instead of rewriting the original vouchers.",
-        }),
-      };
-    }
-  }
+  const heldFreight = await refuseLegacyFreightChange(req, res, existingPO);
+  if (heldFreight) return heldFreight;
 
   // Verify purchase order belongs to current company
   if (existingPO.companyId !== req.session.currentCompanyId) {
@@ -71,6 +57,13 @@ export async function containerFreightWriteRoutesStep({ req, res }: { req: Reque
     };
   }
 
+  // The container lock of purchaseOrderEditConcurrencyGuard.ts is held for the
+  // whole request, so no other edit can commit between this check and the write.
+  await assertCurrentPurchaseOrderVersion(db, existingPO, {
+    expectedVersion: expectedVoucherVersion(req.body),
+    route: "PATCH /api/purchase-orders/:id",
+  });
+
   // Check if container is offloaded - if so, prevent stock item changes that would cause import cycle imbalance
   const container = await storage.getContainerByIdForCompany(existingPO.containerId, getSessionCompanyId(req));
   const matchesIsArray = () => container?.status === "OFFLOADED" && Array.isArray(req.body.items);
@@ -87,9 +80,7 @@ export async function containerFreightWriteRoutesStep({ req, res }: { req: Reque
   // Charge-only Kwacha edits: keep the native amounts and rewrite the
   // request's charges to historical USD at the locked rate before the
   // existing voucher, parent and inventory synchronizers run.
-  const resolveNativeChargeChanges = () => nativeZmw
-    ? convertNativeChargeEdits(existingPO, req.body)
-    : {};
+  const resolveNativeChargeChanges = () => (nativeZmw ? convertNativeChargeEdits(existingPO, req.body) : {});
   const nativeChargeChanges: Partial<InsertPurchaseOrder> = resolveNativeChargeChanges();
   const allowedUpdates = allowedPurchaseUpdates(req, nativeChargeChanges);
   const invalid = await checkFreightAccounts(allowedUpdates, existingPO.companyId, res);
@@ -112,6 +103,32 @@ export async function containerFreightWriteRoutesStep({ req, res }: { req: Reque
     ...purchaseFreightAmounts(req, existingPO),
   };
 }
+
+/**
+ * A protected legacy PO keeps its original vouchers; its freight changes only
+ * through the reviewed historical freight adjustment.
+ */
+async function refuseLegacyFreightChange(
+  req: Request,
+  res: Response,
+  existingPO: { id: number; freight: string | null }
+) {
+  if (req.body?.freight === undefined) return null;
+  if (!differs(toMoney(req.body.freight), toMoney(existingPO.freight ?? "0"))) return null;
+  const held = await db.execute<{ held: boolean }>(
+    sql`SELECT EXISTS(SELECT 1 FROM public.properties_cutover_po_history h WHERE h.po_id=${existingPO.id}) AS held`
+  );
+  if (!held.rows[0]?.held) return null;
+  return {
+    done: true as const,
+    value: res.status(409).json({
+      code: "HISTORICAL_PO_FREIGHT_ADJUSTMENT_REQUIRED",
+      message:
+        "This PO is protected cutover history. Change its freight with Account Migration → Legacy freight adjustment, which posts a reviewed adjustment instead of rewriting the original vouchers.",
+    }),
+  };
+}
+
 async function checkOffloadedItems(req: Request, res: Response, id: number) {
   const existingLineItems = await storage.getLineItemsByPO(id);
   const existingStockItemIds = new Set(existingLineItems.map((item) => item.stockItemId));

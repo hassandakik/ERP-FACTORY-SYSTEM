@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import type { SQL } from "drizzle-orm";
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { parseId, parseOptionalId } from "../../../../lib/parseId";
@@ -41,6 +42,21 @@ import {
 } from "../../../../services/accounting/voucher-retirement/voucherRetirement";
 import { createSupplierPaymentInput, deleteSupplierPaymentInput } from "./paymentsHelpers";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
+import { sendBoundedList } from "../../../../lib/sqlListPage";
+
+function supplierPaymentList(scope: SQL | undefined) {
+  return {
+    rows: (limit: number, offset: number) =>
+      db
+        .select()
+        .from(factorySupplierPayments)
+        .where(scope)
+        .orderBy(desc(factorySupplierPayments.date), desc(factorySupplierPayments.id))
+        .limit(limit)
+        .offset(offset),
+    count: () => db.$count(factorySupplierPayments, scope),
+  };
+}
 
 export function registerFactorySupplierPaymentRoutes(app: Express) {
   app.get("/api/factory/supplier-payments", requireAuth, async (req: Request, res: Response) => {
@@ -64,12 +80,8 @@ export function registerFactorySupplierPaymentRoutes(app: Express) {
         paymentConditions.push(inArray(factorySupplierPayments.supplierId, supplierIds));
       }
 
-      const payments = await db
-        .select()
-        .from(factorySupplierPayments)
-        .where(and(...paymentConditions))
-        .orderBy(desc(factorySupplierPayments.date));
-      res.json(payments);
+      const scope = and(...paymentConditions);
+      await sendBoundedList(req, res, supplierPaymentList(scope));
     } catch (error: unknown) {
       logger.error("Error fetching supplier payments:", { error: error });
       sendHttpError(res, error);

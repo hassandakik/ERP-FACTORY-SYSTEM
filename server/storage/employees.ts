@@ -1,5 +1,6 @@
 import { eq, ne, and, or, asc } from "drizzle-orm";
 import { db } from "../db";
+export { getWorkersByGroup } from "./workerGroupMembers";
 import * as schema from "@shared/schema";
 export {
   type SalaryAdvanceWithEmployee,

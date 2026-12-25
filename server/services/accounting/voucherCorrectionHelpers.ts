@@ -3,8 +3,7 @@ import { sql } from "drizzle-orm";
 import type { Response } from "express";
 import type { Voucher } from "@shared/schema";
 import type { DbTransaction } from "../../db";
-import { logger } from "../../lib/logger";
-import { STALE_DOCUMENT_CODE, STALE_DOCUMENT_MESSAGE, readVoucherEditVersion } from "./voucher/voucherEditVersion";
+import { assertCurrentVoucherVersion, type EditVersionCheck } from "./voucher/assertEditVersion";
 import { hasClosedPosCorrectionHistoryTx, CLOSED_POS_CORRECTION_IMMUTABLE } from "./closedPosCorrectionProtection";
 import { resultRows } from "../../lib/queryResult";
 import { readCompanyVoucherForUpdate } from "./shared/companyVoucherLock";
@@ -118,7 +117,7 @@ export interface VoucherEditCheckOptions {
    * loaded. A voucher changed since then refuses the edit (409
    * STALE_DOCUMENT). No version is accepted and logged under `route`.
    */
-  versionCheck?: { expectedVersion: string | undefined; route: string };
+  versionCheck?: EditVersionCheck;
 }
 
 export interface VoucherEditContext {
@@ -172,30 +171,6 @@ async function requireFxEditableVoucher(tx: DbTransaction, voucher: Voucher, _vo
   if (!counterpartInScope) await assertTransactionCompanyScope(tx, voucher.companyId);
 }
 
-async function requireCurrentVoucherVersion(
-  tx: DbTransaction,
-  voucher: Voucher,
-  check: NonNullable<VoucherEditCheckOptions["versionCheck"]>
-): Promise<void> {
-  if (check.expectedVersion === undefined) {
-    logger.info("Voucher edit without a version check", {
-      module: "vouchers",
-      action: "edit-without-version",
-      route: check.route,
-      voucherId: voucher.id,
-      companyId: voucher.companyId,
-    });
-    return;
-  }
-  const currentVersion = await readVoucherEditVersion(tx, voucher.id, voucher.companyId);
-  if (currentVersion !== check.expectedVersion) {
-    throw new VoucherCorrectionError(409, STALE_DOCUMENT_CODE, STALE_DOCUMENT_MESSAGE, {
-      voucherId: voucher.id,
-      currentVersion,
-    });
-  }
-}
-
 /**
  * Locks the voucher and refuses an in-place edit the correction policy does
  * not allow: a deleted voucher (409 VOUCHER_DELETED), a reversed voucher or a
@@ -215,7 +190,7 @@ export async function assertVoucherEditableTx(
   if (voucher.deletedAt) {
     throw new VoucherCorrectionError(409, "VOUCHER_DELETED", VOUCHER_CORRECTION_MESSAGES.deleted, { voucherId });
   }
-  if (options.versionCheck) await requireCurrentVoucherVersion(tx, voucher, options.versionCheck);
+  if (options.versionCheck) await assertCurrentVoucherVersion(tx, voucher, options.versionCheck);
   await requireFxEditableVoucher(tx, voucher, voucherId);
   const closedThrough = await companyClosedThroughTx(tx, voucher.companyId);
   if (closedThrough) {

@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import type { SQL } from "drizzle-orm";
 import type { Express, Request, Response } from "express";
 import { parseId, parseOptionalId } from "../../../lib/parseId";
 import { errorBody, errorStatus, HttpError, sendHttpError } from "../../../lib/httpHandlers";
@@ -31,6 +32,7 @@ import {
   type RequestSchemas,
 } from "../../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { sendBoundedList } from "../../../lib/sqlListPage";
 
 const numeric = z.union([z.number(), z.string()]);
 const text = z.string().nullable().optional();
@@ -57,6 +59,20 @@ const createRepaymentInput = {
   }),
 } satisfies RequestSchemas;
 
+function advanceRepaymentList(scope: SQL | undefined) {
+  return {
+    rows: (limit: number, offset: number) =>
+      db
+        .select()
+        .from(factoryAdvanceRepayments)
+        .where(scope)
+        .orderBy(desc(factoryAdvanceRepayments.repaymentDate), desc(factoryAdvanceRepayments.id))
+        .limit(limit)
+        .offset(offset),
+    count: () => db.$count(factoryAdvanceRepayments, scope),
+  };
+}
+
 export function registerAdvanceRepaymentRoutes(app: Express) {
   app.get("/api/factory/advances/:id/repayments", requireAuth, async (req: Request, res: Response) => {
     try {
@@ -71,15 +87,11 @@ export function registerAdvanceRepaymentRoutes(app: Express) {
         .where(and(eq(factoryWorkerAdvances.id, advanceId), eq(factoryWorkerAdvances.companyId, companyId)));
       if (!advance) return res.status(404).json({ message: "Advance not found" });
 
-      const repayments = await db
-        .select()
-        .from(factoryAdvanceRepayments)
-        .where(
-          and(eq(factoryAdvanceRepayments.advanceId, advanceId), eq(factoryAdvanceRepayments.companyId, companyId))
-        )
-        .orderBy(desc(factoryAdvanceRepayments.repaymentDate));
-
-      res.json(repayments);
+      const scope = and(
+        eq(factoryAdvanceRepayments.advanceId, advanceId),
+        eq(factoryAdvanceRepayments.companyId, companyId)
+      );
+      await sendBoundedList(req, res, advanceRepaymentList(scope));
     } catch (error: unknown) {
       logger.error("Error fetching advance repayments:", { error: error });
       sendHttpError(res, error);

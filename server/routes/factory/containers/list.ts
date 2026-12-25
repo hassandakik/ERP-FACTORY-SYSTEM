@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import type { SQL } from "drizzle-orm";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
@@ -14,55 +15,49 @@ import { factorySuppliers, factoryContainers, ledgerAccounts } from "@shared/sch
 import { eq, and, asc, desc, sql, isNull } from "drizzle-orm";
 import { ledgerPostingLeafCondition } from "../../../services/accounting/postableLedgerAccountPolicy";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { sendBoundedList } from "../../../lib/sqlListPage";
 
-export function registerFactoryContainerListRoutes(app: Express) {
-  app.get("/api/factory/containers", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const companyId = resolveActiveCompanyId(req);
-      if (!companyId) return sendNoCompanySelected(res);
-
-      const results = await db
-        .select({
-          id: factoryContainers.id,
-          companyId: factoryContainers.companyId,
-          containerNumber: factoryContainers.containerNumber,
-          supplierId: factoryContainers.supplierId,
-          origin: factoryContainers.origin,
-          totalKg: factoryContainers.totalKg,
-          ratePerKg: factoryContainers.ratePerKg,
-          currencyCode: factoryContainers.currencyCode,
-          fxRateToUsd: factoryContainers.fxRateToUsd,
-          fxRateToUsdImport: factoryContainers.fxRateToUsdImport,
-          fxRateToUsdOffload: factoryContainers.fxRateToUsdOffload,
-          fxRateSource: factoryContainers.fxRateSource,
-          fxRateDateImport: factoryContainers.fxRateDateImport,
-          fxRateDateOffload: factoryContainers.fxRateDateOffload,
-          ratePerKgUsd: factoryContainers.ratePerKgUsd,
-          finalPayableAmountUsd: factoryContainers.finalPayableAmountUsd,
-          declaredKg: factoryContainers.declaredKg,
-          actualReceivedKg: factoryContainers.actualReceivedKg,
-          finalPayableAmount: factoryContainers.finalPayableAmount,
-          differenceKg: factoryContainers.differenceKg,
-          arrivalDate: factoryContainers.arrivalDate,
-          notes: factoryContainers.notes,
-          status: factoryContainers.status,
-          freight: factoryContainers.freight,
-          freightCurrencyCode: factoryContainers.freightCurrencyCode,
-          freightAccountId: factoryContainers.freightAccountId,
-          freightPaidBy: factoryContainers.freightPaidBy,
-          freightOwnAccountId: factoryContainers.freightOwnAccountId,
-          freightSupplierId: factoryContainers.freightSupplierId,
-          otherCharges: factoryContainers.otherCharges,
-          otherChargesAccountId: factoryContainers.otherChargesAccountId,
-          commissionAmount: factoryContainers.commissionAmount,
-          commissionCurrencyCode: factoryContainers.commissionCurrencyCode,
-          commissionAccountId: factoryContainers.commissionAccountId,
-          commissionSupplierId: factoryContainers.commissionSupplierId,
-          commissionNotes: factoryContainers.commissionNotes,
-          createdAt: factoryContainers.createdAt,
-          updatedAt: factoryContainers.updatedAt,
-          supplierName: factorySuppliers.name,
-          additionalChargesSum: sql<string>`COALESCE((
+const containerListColumns = {
+  id: factoryContainers.id,
+  companyId: factoryContainers.companyId,
+  containerNumber: factoryContainers.containerNumber,
+  supplierId: factoryContainers.supplierId,
+  origin: factoryContainers.origin,
+  totalKg: factoryContainers.totalKg,
+  ratePerKg: factoryContainers.ratePerKg,
+  currencyCode: factoryContainers.currencyCode,
+  fxRateToUsd: factoryContainers.fxRateToUsd,
+  fxRateToUsdImport: factoryContainers.fxRateToUsdImport,
+  fxRateToUsdOffload: factoryContainers.fxRateToUsdOffload,
+  fxRateSource: factoryContainers.fxRateSource,
+  fxRateDateImport: factoryContainers.fxRateDateImport,
+  fxRateDateOffload: factoryContainers.fxRateDateOffload,
+  ratePerKgUsd: factoryContainers.ratePerKgUsd,
+  finalPayableAmountUsd: factoryContainers.finalPayableAmountUsd,
+  declaredKg: factoryContainers.declaredKg,
+  actualReceivedKg: factoryContainers.actualReceivedKg,
+  finalPayableAmount: factoryContainers.finalPayableAmount,
+  differenceKg: factoryContainers.differenceKg,
+  arrivalDate: factoryContainers.arrivalDate,
+  notes: factoryContainers.notes,
+  status: factoryContainers.status,
+  freight: factoryContainers.freight,
+  freightCurrencyCode: factoryContainers.freightCurrencyCode,
+  freightAccountId: factoryContainers.freightAccountId,
+  freightPaidBy: factoryContainers.freightPaidBy,
+  freightOwnAccountId: factoryContainers.freightOwnAccountId,
+  freightSupplierId: factoryContainers.freightSupplierId,
+  otherCharges: factoryContainers.otherCharges,
+  otherChargesAccountId: factoryContainers.otherChargesAccountId,
+  commissionAmount: factoryContainers.commissionAmount,
+  commissionCurrencyCode: factoryContainers.commissionCurrencyCode,
+  commissionAccountId: factoryContainers.commissionAccountId,
+  commissionSupplierId: factoryContainers.commissionSupplierId,
+  commissionNotes: factoryContainers.commissionNotes,
+  createdAt: factoryContainers.createdAt,
+  updatedAt: factoryContainers.updatedAt,
+  supplierName: factorySuppliers.name,
+  additionalChargesSum: sql<string>`COALESCE((
             SELECT SUM(
               CASE
                 WHEN COALESCE(foac.currency_code, 'USD') = COALESCE(${factoryContainers.currencyCode}, 'USD')
@@ -77,7 +72,7 @@ export function registerFactoryContainerListRoutes(app: Express) {
             WHERE foac.container_id = ${factoryContainers.id} AND foac.deleted_at IS NULL
             AND foac.company_id = ${factoryContainers.companyId}
           ), 0)`,
-          preRegisteredChargesSum: sql<string>`COALESCE((
+  preRegisteredChargesSum: sql<string>`COALESCE((
             SELECT SUM(
               CASE
                 WHEN COALESCE(fcoc.currency_code, 'USD') = COALESCE(${factoryContainers.currencyCode}, 'USD')
@@ -91,13 +86,13 @@ export function registerFactoryContainerListRoutes(app: Express) {
             WHERE fcoc.container_id = ${factoryContainers.id}
             AND fcoc.company_id = ${factoryContainers.companyId}
           ), 0)`,
-          preRegisteredChargesCount: sql<number>`COALESCE((
+  preRegisteredChargesCount: sql<number>`COALESCE((
             SELECT COUNT(*)
             FROM factory_container_other_charges fcoc
             WHERE fcoc.container_id = ${factoryContainers.id}
             AND fcoc.company_id = ${factoryContainers.companyId}
           ), 0)`,
-          preRegisteredChargesByCurrency: sql<string>`COALESCE(
+  preRegisteredChargesByCurrency: sql<string>`COALESCE(
             (SELECT json_agg(json_build_object('currencyCode', cc, 'amount', total::text))
              FROM (
                SELECT COALESCE(currency_code, 'USD') AS cc, SUM(amount::numeric) AS total
@@ -107,38 +102,54 @@ export function registerFactoryContainerListRoutes(app: Express) {
                GROUP BY COALESCE(currency_code, 'USD')
              ) t),
             '[]'::json)`,
-          destination: factoryContainers.destination,
-          dutyAmount: factoryContainers.dutyAmount,
-          dutyStatus: factoryContainers.dutyStatus,
-          trackingEnabled: factoryContainers.trackingEnabled,
-          trackingAutoUpdate: factoryContainers.trackingAutoUpdate,
-          trackingCarrierHint: factoryContainers.trackingCarrierHint,
-          trackingProvider: factoryContainers.trackingProvider,
-          trackingLastStatus: factoryContainers.trackingLastStatus,
-          trackingLastLocation: factoryContainers.trackingLastLocation,
-          trackingLastCheckedAt: factoryContainers.trackingLastCheckedAt,
-          trackingLastEventDate: factoryContainers.trackingLastEventDate,
-          trackingLastDescription: factoryContainers.trackingLastDescription,
-          trackingError: factoryContainers.trackingError,
-          trackingDetectedCarrier: factoryContainers.trackingDetectedCarrier,
-          trackingNextCheckAt: factoryContainers.trackingNextCheckAt,
-          trackingLastSkipReason: factoryContainers.trackingLastSkipReason,
-        })
+  destination: factoryContainers.destination,
+  dutyAmount: factoryContainers.dutyAmount,
+  dutyStatus: factoryContainers.dutyStatus,
+  trackingEnabled: factoryContainers.trackingEnabled,
+  trackingAutoUpdate: factoryContainers.trackingAutoUpdate,
+  trackingCarrierHint: factoryContainers.trackingCarrierHint,
+  trackingProvider: factoryContainers.trackingProvider,
+  trackingLastStatus: factoryContainers.trackingLastStatus,
+  trackingLastLocation: factoryContainers.trackingLastLocation,
+  trackingLastCheckedAt: factoryContainers.trackingLastCheckedAt,
+  trackingLastEventDate: factoryContainers.trackingLastEventDate,
+  trackingLastDescription: factoryContainers.trackingLastDescription,
+  trackingError: factoryContainers.trackingError,
+  trackingDetectedCarrier: factoryContainers.trackingDetectedCarrier,
+  trackingNextCheckAt: factoryContainers.trackingNextCheckAt,
+  trackingLastSkipReason: factoryContainers.trackingLastSkipReason,
+};
+
+function factoryContainerList(scope: SQL | undefined) {
+  return {
+    rows: (limit: number, offset: number) =>
+      db
+        .select(containerListColumns)
         .from(factoryContainers)
         .leftJoin(factorySuppliers, eq(factoryContainers.supplierId, factorySuppliers.id))
-        .where(
-          and(
-            eq(factoryContainers.companyId, companyId),
-            isNull(factoryContainers.deletedAt),
-            // activeOnly=true: restrict to OTW statuses (excludes PARTIALLY_RECEIVED, OFFLOADED, RECEIVED)
-            req.query.activeOnly === "true"
-              ? sql`${factoryContainers.status} IN ('PENDING', 'IN_TRANSIT', 'ARRIVED')`
-              : undefined
-          )
-        )
-        .orderBy(desc(factoryContainers.createdAt));
+        .where(scope)
+        .orderBy(desc(factoryContainers.createdAt), desc(factoryContainers.id))
+        .limit(limit)
+        .offset(offset),
+    count: () => db.$count(factoryContainers, scope),
+  };
+}
 
-      res.json(results);
+export function registerFactoryContainerListRoutes(app: Express) {
+  app.get("/api/factory/containers", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
+
+      const scope = and(
+        eq(factoryContainers.companyId, companyId),
+        isNull(factoryContainers.deletedAt),
+        // activeOnly=true: restrict to OTW statuses (excludes PARTIALLY_RECEIVED, OFFLOADED, RECEIVED)
+        req.query.activeOnly === "true"
+          ? sql`${factoryContainers.status} IN ('PENDING', 'IN_TRANSIT', 'ARRIVED')`
+          : undefined
+      );
+      await sendBoundedList(req, res, factoryContainerList(scope));
     } catch (error: unknown) {
       logger.error("Error fetching factory containers:", { error: error });
       sendHttpError(res, error);

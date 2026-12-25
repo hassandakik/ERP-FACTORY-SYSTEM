@@ -86,6 +86,7 @@ export interface ExistingStockTransferItem {
 }
 
 export interface ExistingStockTransfer {
+  editVersion?: string | null;
   id: number;
   workflowOrigin?: string;
   inventoryApplied?: boolean;

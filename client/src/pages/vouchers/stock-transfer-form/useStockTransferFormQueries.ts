@@ -1,4 +1,5 @@
 // Extracted from ./useStockTransferFormState.ts
+import { useEditSourceQuery } from "@/hooks/use-edit-source-query";
 import { useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -44,7 +45,7 @@ export function useStockTransferFormQueries(
   const posLocation = isPOS && posLocationId ? locations.find((l) => l.id === posLocationId) : null;
   const posLocationName = posLocation?.name || "";
 
-  const { data: voucherToEdit } = useQuery({
+  const { data: voucherToEdit } = useEditSourceQuery({
     queryKey: [API.vouchers.root.path, voucherIdToEdit],
     enabled: !!voucherIdToEdit,
     queryFn: async () => {
@@ -54,7 +55,7 @@ export function useStockTransferFormQueries(
     },
   });
 
-  const { data: stockTransferToEdit } = useQuery({
+  const { data: stockTransferToEdit } = useEditSourceQuery({
     queryKey: [API.stockTransfers.root.path, voucherIdToEdit],
     enabled: !!voucherIdToEdit,
     queryFn: async () => {

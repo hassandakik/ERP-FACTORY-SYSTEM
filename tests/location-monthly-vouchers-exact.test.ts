@@ -22,6 +22,8 @@ vi.mock("../server/storage", () => ({
   storage: {
     getStockItemById: async (id: number) => ({ id, name: "Sacks", companyId: harness.stockCompanyId }),
     getLocationById: async (id: number) => ({ id, name: `Location ${id}`, companyId: harness.locationCompanyId }),
+    getLocationNamesByIds: async (ids: Array<number | null>) =>
+      new Map(ids.flatMap((id) => (id ? [[id, `Location ${id}`] as const] : []))),
   },
 }));
 vi.mock("../server/routes/helpers/inventoryHistoryHelpers", () => ({

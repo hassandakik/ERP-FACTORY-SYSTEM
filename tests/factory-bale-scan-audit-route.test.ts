@@ -24,6 +24,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 interface QueryChain {
   where: () => QueryChain;
   orderBy: () => QueryChain;
+  limit: () => QueryChain;
+  offset: () => QueryChain;
   then: (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) => Promise<unknown>;
 }
 
@@ -51,6 +53,8 @@ vi.mock("../server/db", () => {
     const link: QueryChain = {
       where: () => link,
       orderBy: () => link,
+      limit: () => link,
+      offset: () => link,
       then: (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) =>
         Promise.resolve(rows).then(resolve, reject),
     };
