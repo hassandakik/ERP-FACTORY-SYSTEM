@@ -1,5 +1,6 @@
 // Extracted from ./historicalSalesCostRepair.ts
 import type { PoolClient } from "pg";
+import type { HistoricalSalesRepairMovement } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
 
 /**
  * Fails when historical source evidence was back-dated or edited after the
@@ -51,4 +52,12 @@ export async function assertNoHistoricalSourceEditsAfterCutoff(
         .join(", ")}. Build and review a new dry run.`
     );
   }
+}
+
+/** What the sales movements issued, to tell whether normalizing them changed anything. */
+export function posFingerprint(movements: HistoricalSalesRepairMovement[], sourceTypes: string[]) {
+  return movements
+    .filter((movement) => sourceTypes.includes(movement.sourceType))
+    .map((movement) => `${movement.movementId}:${movement.quantityDelta}:${movement.unitCost ?? ""}`)
+    .join("|");
 }

@@ -2,7 +2,7 @@ import type { Express, Request, Response } from "express";
 import { and, eq, sql } from "drizzle-orm";
 import { spContainers, spOffloadCharges, spStockMovements } from "@shared/schema";
 import { requireAuth, requireRole } from "../../../auth";
-import { db, type RawQueryRow } from "../../../db";
+import { db, type RawQueryRow, type DbTransaction } from "../../../db";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { adjustSpInventoryAtomic, respondToSpInventoryIntegrityError } from "../../../services/sp/spInventoryIntegrity";
 import {
@@ -56,6 +56,40 @@ interface SpPrepaidChargeRow {
 interface VoucherIdRow {
   id: number;
   company_id: number;
+}
+
+/** Gives back what the offload used of each prepaid charge, and returns the offload's charges. */
+async function restorePrepaidChargesTx(tx: DbTransaction, companyId: number, offloadId: number) {
+  const charges = await tx
+    .select()
+    .from(spOffloadCharges)
+    .where(and(eq(spOffloadCharges.companyId, companyId), eq(spOffloadCharges.offloadId, offloadId)));
+  for (const charge of charges) {
+    const matchesChargePrepaidUsedCharge = () => charge.chargeType !== "prepaid_used" || !charge.prepaidChargeId;
+    if (matchesChargePrepaidUsedCharge()) continue;
+    const [prepaid] = (
+      await tx.execute<RawQueryRow<SpPrepaidChargeRow>>(sql`
+              SELECT * FROM sp_prepaid_charges
+              WHERE id = ${charge.prepaidChargeId} AND company_id = ${companyId}
+              FOR UPDATE
+            `)
+    ).rows;
+    const hasPrepaidChargePrepaidCharge = () =>
+      !prepaid || Number(prepaid.amount_used_usd ?? 0) + 0.0001 < Number(charge.amountUsd ?? 0);
+    if (hasPrepaidChargePrepaidCharge()) {
+      throw new SpLifecycleError(
+        `Prepaid charge #${charge.prepaidChargeId} cannot be restored exactly.`,
+        "SP_LIFECYCLE_CONFLICT",
+        409
+      );
+    }
+    await tx.execute(sql`
+              UPDATE sp_prepaid_charges
+              SET amount_used_usd = amount_used_usd - ${Number(charge.amountUsd ?? 0)}
+              WHERE id = ${charge.prepaidChargeId} AND company_id = ${companyId}
+            `);
+  }
+  return charges;
 }
 
 export function registerSpOffloadLifecycleRoutes(app: Express): void {
@@ -121,34 +155,7 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
           }
 
           const gcJournal = await loadGoldenCoastReversalJournal(tx, companyId, offload, movements);
-          const charges = await tx
-            .select()
-            .from(spOffloadCharges)
-            .where(and(eq(spOffloadCharges.companyId, companyId), eq(spOffloadCharges.offloadId, offloadId)));
-          for (const charge of charges) {
-            const matchesChargePrepaidUsedCharge = () => charge.chargeType !== "prepaid_used" || !charge.prepaidChargeId;
-            if (matchesChargePrepaidUsedCharge()) continue;
-            const [prepaid] = (
-              await tx.execute<RawQueryRow<SpPrepaidChargeRow>>(sql`
-              SELECT * FROM sp_prepaid_charges
-              WHERE id = ${charge.prepaidChargeId} AND company_id = ${companyId}
-              FOR UPDATE
-            `)
-            ).rows;
-            const hasPrepaidChargePrepaidCharge = () => !prepaid || Number(prepaid.amount_used_usd ?? 0) + 0.0001 < Number(charge.amountUsd ?? 0);
-            if (hasPrepaidChargePrepaidCharge()) {
-              throw new SpLifecycleError(
-                `Prepaid charge #${charge.prepaidChargeId} cannot be restored exactly.`,
-                "SP_LIFECYCLE_CONFLICT",
-                409
-              );
-            }
-            await tx.execute(sql`
-              UPDATE sp_prepaid_charges
-              SET amount_used_usd = amount_used_usd - ${Number(charge.amountUsd ?? 0)}
-              WHERE id = ${charge.prepaidChargeId} AND company_id = ${companyId}
-            `);
-          }
+          const charges = await restorePrepaidChargesTx(tx, companyId, offloadId);
 
           const originalVoucherIds: number[] = [
             Number(offload.voucher_id_reversal),

@@ -30,47 +30,7 @@ const runTaskInput = {
   body: emptyBody,
 } satisfies RequestSchemas;
 
-export function registerAiAgentTaskRoutes(app: Express) {
-  // ── POST /api/ai-agent/tasks — create task + generate plan ────────────────
-  app.post(
-    "/api/ai-agent/tasks",
-    requireAuth,
-    requireNonPOS,
-    requireRole("Admin", "Owner", "Manager"),
-    validateRequest(createTaskInput),
-    async (req, res) => {
-      try {
-        const companyId = req.session.currentCompanyId;
-        const userId = req.session.userId;
-        if (!companyId || !userId) return sendNoCompanySelected(res);
-
-        const instruction = String(req.body.instruction || "").trim();
-        if (!instruction) return res.status(400).json({ message: "instruction is required" });
-
-        // Generate AI plan
-        const plan = await generateTaskPlan(instruction);
-
-        const [task] = await db
-          .insert(aiAgentTasks)
-          .values({
-            companyId,
-            userId,
-            taskType: plan.taskType,
-            userInstruction: instruction,
-            status: "planned",
-            planJson: plan,
-          })
-          .returning();
-
-        res.status(201).json({ ...task, plan });
-      } catch (err: unknown) {
-        res
-          .status((err as { status?: number }).status ?? 500)
-          .json({ message: (err as { status?: number }).status ? getErrorMessage(err) : "Internal server error" });
-      }
-    }
-  );
-
+function registerAiAgentTaskReadRoutes(app: Express) {
   // ── GET /api/ai-agent/tasks — list tasks ─────────────────────────────────
   app.get(
     "/api/ai-agent/tasks",
@@ -128,6 +88,50 @@ export function registerAiAgentTaskRoutes(app: Express) {
       }
     }
   );
+}
+
+export function registerAiAgentTaskRoutes(app: Express) {
+  // ── POST /api/ai-agent/tasks — create task + generate plan ────────────────
+  app.post(
+    "/api/ai-agent/tasks",
+    requireAuth,
+    requireNonPOS,
+    requireRole("Admin", "Owner", "Manager"),
+    validateRequest(createTaskInput),
+    async (req, res) => {
+      try {
+        const companyId = req.session.currentCompanyId;
+        const userId = req.session.userId;
+        if (!companyId || !userId) return sendNoCompanySelected(res);
+
+        const instruction = String(req.body.instruction || "").trim();
+        if (!instruction) return res.status(400).json({ message: "instruction is required" });
+
+        // Generate AI plan
+        const plan = await generateTaskPlan(instruction);
+
+        const [task] = await db
+          .insert(aiAgentTasks)
+          .values({
+            companyId,
+            userId,
+            taskType: plan.taskType,
+            userInstruction: instruction,
+            status: "planned",
+            planJson: plan,
+          })
+          .returning();
+
+        res.status(201).json({ ...task, plan });
+      } catch (err: unknown) {
+        res
+          .status((err as { status?: number }).status ?? 500)
+          .json({ message: (err as { status?: number }).status ? getErrorMessage(err) : "Internal server error" });
+      }
+    }
+  );
+
+  registerAiAgentTaskReadRoutes(app);
 
   // ── POST /api/ai-agent/tasks/:id/run — execute pending steps ─────────────
   // Runs all consecutive read-only steps, then stops at the first approval step.

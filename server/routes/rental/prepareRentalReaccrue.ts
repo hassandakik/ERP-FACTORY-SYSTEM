@@ -25,6 +25,22 @@ import type Decimal from "decimal.js";
 import { correctedLedgerRowNarrations, ledgerRowsKey } from "./correctedLedgerRowNarrations";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
+async function activeShopContracts(companyId: number, module: RentalModule) {
+  // 1. Find all active SHOP contract IDs for this company (module-aware)
+  return await db
+    .select({ id: propertyContracts.id })
+    .from(propertyContracts)
+    .innerJoin(propertyUnits, eq(propertyUnits.id, propertyContracts.unitId))
+    .where(
+      and(
+        eq(propertyContracts.companyId, companyId),
+        eq(propertyContracts.module, module),
+        eq(propertyContracts.status, "ACTIVE"),
+        eq(propertyUnits.unitType, "SHOP")
+      )
+    );
+}
+
 export async function prepareRentalReaccrue(req: Request, res: Response, module: RentalModule) {
   const companyId = getCompanyId(req);
   if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
@@ -37,19 +53,7 @@ export async function prepareRentalReaccrue(req: Request, res: Response, module:
 
   await ensureMonthlyForCompany(companyId, module);
 
-  // 1. Find all active SHOP contract IDs for this company (module-aware)
-  const shopContracts = await db
-    .select({ id: propertyContracts.id })
-    .from(propertyContracts)
-    .innerJoin(propertyUnits, eq(propertyUnits.id, propertyContracts.unitId))
-    .where(
-      and(
-        eq(propertyContracts.companyId, companyId),
-        eq(propertyContracts.module, module),
-        eq(propertyContracts.status, "ACTIVE"),
-        eq(propertyUnits.unitType, "SHOP")
-      )
-    );
+  const shopContracts = await activeShopContracts(companyId, module);
 
   // Do not post new corrective journals for months whose accrual links
   // point to deleted vouchers. Such months may already be fully expensed.

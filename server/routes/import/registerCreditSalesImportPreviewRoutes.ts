@@ -26,6 +26,38 @@ export function importLineAmounts(quantity: unknown, rate: unknown) {
   return { quantity: q, rate: r };
 }
 
+/** Puts the stock left after the sale on the row, with a warning when it reaches zero or goes negative. */
+function describeStockAfterSale({
+  inventoryItem,
+  validatedItem,
+  item,
+  stockItem,
+  warnings,
+}: {
+  inventoryItem: (typeof inventory.$inferSelect)[];
+  validatedItem: Record<string, unknown>;
+  item: { quantity: string | number };
+  stockItem: { uom: string; name: string };
+  warnings: string[];
+}) {
+  if (inventoryItem.length > 0) {
+    validatedItem.costPrice = toMoney(inventoryItem[0].averageRate).toNumber();
+    const currentQty = toMoney(inventoryItem[0].quantity);
+    const saleQty = toMoney(item.quantity);
+    const remainingQty = currentQty.minus(saleQty);
+
+    validatedItem.currentStock = currentQty.toNumber();
+    validatedItem.remainingStock = remainingQty.toNumber();
+
+    noteRemainingStockWarning({ row: validatedItem, warnings }, stockItem, currentQty, saleQty);
+  } else {
+    validatedItem.currentStock = 0;
+    validatedItem.remainingStock = toMoney(item.quantity).neg().toNumber();
+    validatedItem.warning = `No stock at this location, will go negative`;
+    warnings.push(`${stockItem.name}: No stock at this location (Selling: ${item.quantity} ${stockItem.uom})`);
+  }
+}
+
 export function registerCreditSalesImportPreviewRoutes(app: Express) {
   // ============= Credit Sales Import Endpoints =============
 
@@ -146,24 +178,7 @@ export function registerCreditSalesImportPreviewRoutes(app: Express) {
               .where(and(eq(inventory.stockItemId, stockItem.id), eq(inventory.locationId, locationId)))
               .limit(1);
 
-            if (inventoryItem.length > 0) {
-              validatedItem.costPrice = toMoney(inventoryItem[0].averageRate).toNumber();
-              const currentQty = toMoney(inventoryItem[0].quantity);
-              const saleQty = toMoney(item.quantity);
-              const remainingQty = currentQty.minus(saleQty);
-
-              validatedItem.currentStock = currentQty.toNumber();
-              validatedItem.remainingStock = remainingQty.toNumber();
-
-              noteRemainingStockWarning({ row: validatedItem, warnings }, stockItem, currentQty, saleQty);
-            } else {
-              validatedItem.currentStock = 0;
-              validatedItem.remainingStock = toMoney(item.quantity).neg().toNumber();
-              validatedItem.warning = `No stock at this location, will go negative`;
-              warnings.push(
-                `${stockItem.name}: No stock at this location (Selling: ${item.quantity} ${stockItem.uom})`
-              );
-            }
+            describeStockAfterSale({ inventoryItem, validatedItem, item, stockItem, warnings });
           }
 
           validatedItems.push(validatedItem);

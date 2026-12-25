@@ -1,5 +1,4 @@
 import { writeWorkbookBuffer } from "../lib/exportWorker/workbookWorker";
-import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 /**
  * Generates a single Excel workbook covering ALL companies.
@@ -10,11 +9,12 @@ import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financi
  * Used by the daily WhatsApp scheduler.
  */
 
-import ExcelJS from "exceljs";
 import { generateMonthEnds, fmtMonthLabel } from "./generateNetPositionExcel";
 import { calculateNetPositionAsOf } from "./calculateNetPositionAsOf";
 import { calculateIncomeStatementForPeriod } from "./calculateIncomeStatementForPeriod";
 import { round2 } from "../netPositionHelper";
+import type { Workbook } from "exceljs";
+import { C, hdr, subHdr, numCell, plainNum } from "./netPositionSheetStyles";
 
 function addOneDay(dateStr: string): string {
   const d = new Date(dateStr + "T00:00:00Z");
@@ -22,49 +22,49 @@ function addOneDay(dateStr: string): string {
   return d.toISOString().split("T")[0];
 }
 
-const C = {
-  DARK_BLUE: "FF1E3A5F",
-  MID_BLUE: "FF2D5F8A",
-  GREEN: "FF16A34A",
-  RED: "FFDC2626",
-  GREEN_BG: "FFD1FAE5",
-  RED_BG: "FFFEE2E2",
-  GRAY_BG: "FFF3F4F6",
-  WHITE: "FFFFFFFF",
-  MUTED: "FF6B7280",
-};
+/** The Income sheet with its title, company groups and column headers. */
+function addIncomeSheet(wb: Workbook, companies: { id: number; name: string }[], startDate: string, endDate: string) {
+  // ════════════════════════════════════════════════════════════
+  //  SHEET 2: Income (revenue + net profit)
+  // ════════════════════════════════════════════════════════════
+  const ws2 = wb.addWorksheet("Income");
 
-const currencyFmt = excelNumberFormat("money", { currencyCode: "USD" });
+  const totalCols2 = 1 + companies.length * 2; // Month + (Revenue, Net Profit) per company
+  ws2.mergeCells(1, 1, 1, totalCols2);
+  const t2 = ws2.getCell(1, 1);
+  t2.value = `All Companies — Revenue & Net Profit  |  ${startDate}  →  ${endDate}`;
+  t2.font = { bold: true, size: 14, color: { argb: C.WHITE } };
+  t2.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.DARK_BLUE } };
+  t2.alignment = { horizontal: "center", vertical: "middle" };
+  ws2.getRow(1).height = 32;
 
-function hdr(cell: ExcelJS.Cell, bgArgb = C.DARK_BLUE) {
-  cell.font = { bold: true, color: { argb: C.WHITE }, size: 10 };
-  cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: bgArgb } };
-  cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
-  cell.border = { bottom: { style: "thin", color: { argb: "FFAAAAAA" } } };
-}
+  // Row 2: company group headers
+  ws2.getRow(2).height = 20;
+  ws2.getCell(2, 1).value = "";
+  for (let ci = 0; ci < companies.length; ci++) {
+    const colStart = 2 + ci * 2;
+    ws2.mergeCells(2, colStart, 2, colStart + 1);
+    const cell = ws2.getCell(2, colStart);
+    cell.value = companies[ci].name;
+    subHdr(cell);
+  }
 
-function subHdr(cell: ExcelJS.Cell) {
-  cell.font = { bold: true, color: { argb: C.WHITE }, size: 10 };
-  cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.MID_BLUE } };
-  cell.alignment = { horizontal: "center", vertical: "middle" };
-}
-
-function numCell(cell: ExcelJS.Cell, value: number, _positive = true) {
-  cell.value = value;
-  cell.numFmt = currencyFmt;
-  cell.alignment = { horizontal: "right" };
-  const isPos = value >= 0;
-  const bgArgb = isPos ? C.GREEN_BG : C.RED_BG;
-  const fgArgb = isPos ? C.GREEN : C.RED;
-  cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: bgArgb } };
-  cell.font = { color: { argb: fgArgb }, size: 10 };
-}
-
-function plainNum(cell: ExcelJS.Cell, value: number) {
-  cell.value = value;
-  cell.numFmt = currencyFmt;
-  cell.alignment = { horizontal: "right" };
-  cell.font = { size: 10 };
+  // Row 3: column headers
+  ws2.getRow(3).height = 22;
+  const hCell2 = ws2.getCell(3, 1);
+  hCell2.value = "Month";
+  hdr(hCell2);
+  ws2.getColumn(1).width = 14;
+  for (let ci = 0; ci < companies.length; ci++) {
+    const colStart = 2 + ci * 2;
+    ["Revenue", "Net Profit"].forEach((lbl, j) => {
+      const cell = ws2.getCell(3, colStart + j);
+      cell.value = lbl;
+      hdr(cell, C.MID_BLUE);
+      ws2.getColumn(colStart + j).width = 16;
+    });
+  }
+  return ws2;
 }
 
 export async function generateAllCompaniesNetPositionExcel(
@@ -162,46 +162,7 @@ export async function generateAllCompaniesNetPositionExcel(
 
   writeMonthlyBalances();
 
-  // ════════════════════════════════════════════════════════════
-  //  SHEET 2: Income (revenue + net profit)
-  // ════════════════════════════════════════════════════════════
-  const ws2 = wb.addWorksheet("Income");
-
-  const totalCols2 = 1 + companies.length * 2; // Month + (Revenue, Net Profit) per company
-  ws2.mergeCells(1, 1, 1, totalCols2);
-  const t2 = ws2.getCell(1, 1);
-  t2.value = `All Companies — Revenue & Net Profit  |  ${startDate}  →  ${endDate}`;
-  t2.font = { bold: true, size: 14, color: { argb: C.WHITE } };
-  t2.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.DARK_BLUE } };
-  t2.alignment = { horizontal: "center", vertical: "middle" };
-  ws2.getRow(1).height = 32;
-
-  // Row 2: company group headers
-  ws2.getRow(2).height = 20;
-  ws2.getCell(2, 1).value = "";
-  for (let ci = 0; ci < companies.length; ci++) {
-    const colStart = 2 + ci * 2;
-    ws2.mergeCells(2, colStart, 2, colStart + 1);
-    const cell = ws2.getCell(2, colStart);
-    cell.value = companies[ci].name;
-    subHdr(cell);
-  }
-
-  // Row 3: column headers
-  ws2.getRow(3).height = 22;
-  const hCell2 = ws2.getCell(3, 1);
-  hCell2.value = "Month";
-  hdr(hCell2);
-  ws2.getColumn(1).width = 14;
-  for (let ci = 0; ci < companies.length; ci++) {
-    const colStart = 2 + ci * 2;
-    ["Revenue", "Net Profit"].forEach((lbl, j) => {
-      const cell = ws2.getCell(3, colStart + j);
-      cell.value = lbl;
-      hdr(cell, C.MID_BLUE);
-      ws2.getColumn(colStart + j).width = 16;
-    });
-  }
+  const ws2 = addIncomeSheet(wb, companies, startDate, endDate);
 
   // Data rows
 

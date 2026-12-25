@@ -1,5 +1,13 @@
 [
   {
+    "version": "3.45.12",
+    "date": "2026-12-25",
+    "changes": [
+      "Payroll, voucher, container, import, point-of-sale and reporting code on the server is organised into smaller, named parts. Figures, permissions and messages stay the same.",
+      "Added automatic checks for repeated Golden Coast sale settlements and for refunds of older retail sales that have no recorded payment."
+    ]
+  },
+  {
     "version": "3.45.11",
     "date": "2026-12-25",
     "changes": [

@@ -5,11 +5,35 @@ import { containers } from "../../../shared/schema";
 import { eq } from "drizzle-orm";
 import type { ParcelsAppShipment } from "../../lib/parcelsAppClient";
 import { isMaerskDirectScraperAvailable, scrapeMaerskDirect } from "../../lib/maerskDirectScraper";
+import { carrierTrackingSuccess, carrierTrackingUpdate } from "../../lib/trackingProviders/carrierTrackingOutcome";
 import * as maerskPublicProvider from "../../lib/trackingProviders/maerskPublicProvider";
 import { logAndConfirmEta, logEtaResolution, resolveEtaFromProvider } from "./eta";
 import { saveDirectEvents, saveParcelsAppEvents, saveTrackingCheck } from "./persistence";
 import { ep } from "./validation-progress";
 import { trackViaHttpScraper } from "./trackViaHttpScraper";
+
+/** The scraped events in the shape the shared event store reads. */
+function providerShipment(
+  containerNumber: string,
+  result: Awaited<ReturnType<typeof scrapeMaerskDirect>>,
+  finalEta: string | null
+): ParcelsAppShipment {
+  return {
+    trackingId: containerNumber,
+    done: true,
+    attributes: {
+      ...(result.latestStatus ? { status: result.latestStatus } : {}),
+      ...(result.latestLocation ? { location: result.latestLocation } : {}),
+      ...(finalEta ? { estimatedArrival: finalEta } : {}),
+    },
+    states: result.events.map((e) => ({
+      date: e.date?.toISOString().slice(0, 10) ?? "",
+      status: e.status ?? "",
+      location: e.location ?? "",
+      description: e.description ?? "",
+    })),
+  };
+}
 
 export async function trackViaMaerskProviders(
   {
@@ -35,14 +59,7 @@ export async function trackViaMaerskProviders(
 
     if (mdResult.success && (mdResult.latestStatus || mdResult.eta)) {
       const updateSet: Record<string, unknown> = {
-        trackingLastCheckedAt: now,
-        trackingLastStatus: mdResult.latestStatus,
-        trackingLastEventDate: mdResult.latestEventDate,
-        trackingLastDescription: mdResult.latestDescription,
-        trackingError: null,
-        trackingChangedAt: now,
-        trackingProvider: "maersk_scraper",
-        trackingDetectedCarrier: detectedCarrier,
+        ...carrierTrackingUpdate("maersk_scraper", mdResult, now, detectedCarrier),
         trackingFallbackUsed: !!fallbackReason,
         trackingFallbackReason: fallbackReason,
       };
@@ -78,22 +95,7 @@ export async function trackViaMaerskProviders(
             );
 
             // Persist tracking events
-            const fakeShipment: ParcelsAppShipment = {
-              trackingId: containerNumber,
-              done: true,
-              attributes: {
-                ...(mdResult.latestStatus ? { status: mdResult.latestStatus } : {}),
-                ...(mdResult.latestLocation ? { location: mdResult.latestLocation } : {}),
-                ...(finalEta ? { estimatedArrival: finalEta } : {}),
-              },
-              states: mdResult.events.map((e) => ({
-                date: e.date?.toISOString().slice(0, 10) ?? "",
-                status: e.status ?? "",
-                location: e.location ?? "",
-                description: e.description ?? "",
-              })),
-            };
-            await saveParcelsAppEvents(containerId, fakeShipment);
+            await saveParcelsAppEvents(containerId, providerShipment(containerNumber, mdResult, finalEta));
           };
           await applyEtaResult();
         } else {
@@ -109,19 +111,7 @@ export async function trackViaMaerskProviders(
         logger.info(`[ContainerTracking] ${containerNumber} → maersk_scraper: status=${mdResult.latestStatus ?? "?"}`);
         if (finalEta || currentEta) {
           // ETA is known (new from provider or already in DB) — full success, stop here
-          return {
-            value: {
-              done: true as const,
-              value: {
-                success: true,
-                lastStatus: mdResult.latestStatus,
-                lastLocation: mdResult.latestLocation,
-                lastDescription: mdResult.latestDescription,
-                lastCheckedAt: now,
-                error: null,
-              },
-            },
-          };
+          return { value: carrierTrackingSuccess(mdResult, now) };
         }
         return null;
       };
@@ -179,14 +169,7 @@ export async function trackViaMaerskProviders(
         logEtaResolution(containerNumber, "maersk_public", currentEta, mpResult.eta ?? null, finalEta, etaSrc);
 
         const updateSet: Record<string, unknown> = {
-          trackingLastCheckedAt: now,
-          trackingLastStatus: mpResult.latestStatus,
-          trackingLastEventDate: mpResult.latestEventDate,
-          trackingLastDescription: mpResult.latestDescription,
-          trackingError: null,
-          trackingChangedAt: now,
-          trackingProvider: "maersk_public",
-          trackingDetectedCarrier: detectedCarrier,
+          ...carrierTrackingUpdate("maersk_public", mpResult, now, detectedCarrier),
           trackingFallbackUsed: !!fallbackReason,
           trackingFallbackReason: fallbackReason,
         };
@@ -213,19 +196,7 @@ export async function trackViaMaerskProviders(
         await setFinalEta();
         if (finalEta || currentEta) {
           // ETA is known (new from provider or already in DB) — full success, stop here
-          return {
-            value: {
-              done: true as const,
-              value: {
-                success: true,
-                lastStatus: mpResult.latestStatus,
-                lastLocation: mpResult.latestLocation,
-                lastDescription: mpResult.latestDescription,
-                lastCheckedAt: now,
-                error: null,
-              },
-            },
-          };
+          return { value: carrierTrackingSuccess(mpResult, now) };
         }
         // Status/events saved but no ETA anywhere — continue to ParcelsApp to try to get one
         logger.info(

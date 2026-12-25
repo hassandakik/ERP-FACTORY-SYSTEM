@@ -8,7 +8,7 @@ import { findOrCreateLedgerAccount, type RentalModule } from "../../routes/renta
 import { shouldSettleAccruedRentPayable } from "./rentalPaymentClassification";
 import { isRentRecognitionHeld } from "./rentRecognitionHold";
 import { postAccrualPassTx } from "../../routes/rental/shared/accrual-posting";
-import type { RentalContractRef, RentalPostingError, RentalUnitRef } from "./rentalPaymentPostingServiceTypes";
+import type { RentalContractRef, RentalUnitRef } from "./rentalPaymentPostingServiceTypes";
 import { loadRentalPaymentGroupForPosting } from "./loadRentalPaymentGroupForPosting";
 import { postShopRentPaymentGroup } from "./shopRentPaymentGroupPosting";
 import { postRentIncomeReceiptGroup } from "./postRentIncomeReceiptGroup";
@@ -20,6 +20,7 @@ import {
   isAllocationDue,
   prepaidRecognitionVoucherDate,
 } from "./bookedPayableSettlement";
+import { requireUnrecognizedMonth } from "./rentalPostingChecks";
 
 // ── Core accounting engine ────────────────────────────────────────────────────
 
@@ -230,23 +231,7 @@ export async function postGroupCore(
             // previously paid prepaid/advance months as new rent. They need
             // existing-voucher review or normal scheduled recognition FIRST.
             const lr = evidence[0];
-            function checkAdvanceEligibility() {
-              const review =
-                isRentRecognitionHeld(lr.notes) ||
-                lr.accrual_voucher_id !== null ||
-                lr.used_prepaid_account ||
-                lr.used_advance_account ||
-                toMoney(lr.paid_amount).gt("0.005") ||
-                toMoney(lr.expected_amount).lt(chunk);
-              if (review) {
-                const error: RentalPostingError = new Error(
-                  "RENTAL_MONTH_RECOGNITION_REQUIRES_REVIEW: cannot settle or re-accrue this existing month until its posted voucher is reconciled"
-                );
-                error.status = 409;
-                throw error;
-              }
-            }
-            checkAdvanceEligibility();
+            requireUnrecognizedMonth(lr, chunk);
             advanceExpectedAmt = advanceExpectedAmt.plus(toMoney(lr.expected_amount));
           }
         };

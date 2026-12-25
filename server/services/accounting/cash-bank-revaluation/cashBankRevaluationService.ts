@@ -13,6 +13,7 @@ import {
   type AccountRow,
   type AggregateRow,
   type CashBankRevaluationOptions,
+  type CashBankAttribution,
 } from "./cashBankRevaluationServiceHelpers";
 export type {
   NativeBalancesByCurrency,
@@ -37,23 +38,7 @@ function normalizeStoredCurrency(value: string | null | undefined): string | nul
   }
 }
 
-export async function getCashBankRevaluation(
-  companyId: number,
-  options: CashBankRevaluationOptions = {}
-): Promise<{
-  accounts: CashBankCurrencySummary[];
-  currentCfaPerUsd: string | null;
-  currentZmwPerUsd: string | null;
-  unresolvedAccountCount: number;
-}> {
-  const attribution = options.attribution ?? "legacy";
-  const [accounts, rates] = await Promise.all([
-    loadAccounts(companyId, attribution),
-    getCashBankTranslationRates(companyId, options.asOf),
-  ]);
-  const currentCfaPerUsd = rates.CFA;
-  const currentZmwPerUsd = rates.ZMW;
-
+async function loadAggregatesByAccount(accounts: AccountRow[], companyId: number, attribution: CashBankAttribution) {
   const ledgerIds = accounts.filter((row) => row.accountKind === "ledger").map((row) => row.id);
   const bankIds = accounts.filter((row) => row.accountKind === "bank").map((row) => row.id);
   const [ledgerRows, bankRows] = await Promise.all([
@@ -73,6 +58,27 @@ export async function getCashBankRevaluation(
       rowMap.set(key, list);
     }
   }
+  return rowMap;
+}
+
+export async function getCashBankRevaluation(
+  companyId: number,
+  options: CashBankRevaluationOptions = {}
+): Promise<{
+  accounts: CashBankCurrencySummary[];
+  currentCfaPerUsd: string | null;
+  currentZmwPerUsd: string | null;
+  unresolvedAccountCount: number;
+}> {
+  const attribution = options.attribution ?? "legacy";
+  const [accounts, rates] = await Promise.all([
+    loadAccounts(companyId, attribution),
+    getCashBankTranslationRates(companyId, options.asOf),
+  ]);
+  const currentCfaPerUsd = rates.CFA;
+  const currentZmwPerUsd = rates.ZMW;
+
+  const rowMap = await loadAggregatesByAccount(accounts, companyId, attribution);
 
   const summaries = accounts.map((account): CashBankCurrencySummary => {
     const rows = rowMap.get(`${account.accountKind}:${account.id}`) || [];

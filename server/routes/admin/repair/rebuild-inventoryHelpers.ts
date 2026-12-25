@@ -97,10 +97,12 @@ export async function fixStaleTransferFlags(companyId: number, dryRun: boolean) 
 }
 
 /** The expected-inventory accumulator the voucher replay adds into. */
+export type AddToExpected = (locationId: number, stockItemId: number, qty: Decimal.Value, value: Decimal.Value) => void;
+
 export function createExpectedInventory() {
   const expectedInv: ExpectedInventory = new Map<string, { quantity: Decimal; totalValue: Decimal }>();
 
-  function addToExpected(locationId: number, stockItemId: number, qty: Decimal.Value, value: Decimal.Value) {
+  const addToExpected: AddToExpected = (locationId, stockItemId, qty, value) => {
     const key = `${locationId}-${stockItemId}`;
     const existing = expectedInv.get(key) || {
       quantity: toInventoryDecimal(0),
@@ -110,7 +112,7 @@ export function createExpectedInventory() {
       quantity: addInventoryValues(existing.quantity, qty),
       totalValue: addInventoryValues(existing.totalValue, value),
     });
-  }
+  };
 
   return { expectedInv, addToExpected };
 }

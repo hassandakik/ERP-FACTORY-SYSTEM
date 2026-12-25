@@ -1,7 +1,8 @@
 import { emptyOverlay } from "./monetaryReportMatching";
-import { monetaryReportRowKey, fxLabel, matchesPostedCents } from "./monetaryReportMatching";
+import { monetaryReportRowKey, matchesPostedCents } from "./monetaryReportMatching";
+import { addFxDifference, createFxBucket } from "./createFxBucket";
+import { addFxAccountRows, writeNetPositionTotals, writeSideTotals } from "./writeNetPositionTotals";
 export { monetaryReportRowKey } from "./monetaryReportMatching";
-import { createFxBucket } from "./createFxBucket";
 /**
  * Phase 4: project verified live monetary USD translations onto a Net Position
  * response. Report-only: NEVER mutate a voucher, company currency or book data.
@@ -16,8 +17,6 @@ import { reportRowMatchesBook } from "./monetaryFxBookMatch";
 import {
   money,
   categoryForSide,
-  adjustBreakdown,
-  netPositionLabelFor,
   type MonetaryNetPositionAccount,
   type MonetaryNetPositionPayload,
   type PositionSide,
@@ -34,6 +33,27 @@ export {
   type MonetaryReportOverlayDiagnostic,
   type MonetaryReportOverlayResult,
 } from "./monetaryFxReportOverlayHelpers";
+
+function findReportRows(
+  sides: Record<PositionSide, { accounts: MonetaryNetPositionAccount[] }>,
+  accountKey: string
+): Array<{ side: PositionSide; row: MonetaryNetPositionAccount }> {
+  return (["forUs", "onUs"] as const).flatMap((side) =>
+    sides[side].accounts.filter((row) => monetaryReportRowKey(row) === accountKey).map((row) => ({ side, row }))
+  );
+}
+
+/** What a report row says about the valuation that was applied to it. */
+function revaluedFields(val: MonetaryFxValuationResult["accounts"][number]) {
+  return {
+    currencyRevalued: true,
+    monetaryFxCategory: val.category,
+    nativeBalancesByCurrency: val.nativeBalancesByCurrency,
+    historicalBaseBalance: val.historicalBaseUsd,
+    currentTranslatedBaseBalance: val.currentTranslatedUsd,
+    translationDifference: val.translationDifferenceUsd,
+  };
+}
 
 /** Mutates only the caller's disposable/JSON-cloned report, not its cached source. */
 export function applyVerifiedMonetaryFxOverlay(
@@ -73,16 +93,7 @@ export function applyVerifiedMonetaryFxOverlay(
       skipped.push({ key: val.accountKey, reason: "unresolved" });
       return;
     }
-    const findReportMatches = () => {
-      const matches: Array<{ side: PositionSide; row: MonetaryNetPositionAccount }> = [];
-      for (const side of ["forUs", "onUs"] as const) {
-        for (const row of sides[side].accounts) {
-          if (monetaryReportRowKey(row) === val.accountKey) matches.push({ side, row });
-        }
-      }
-      return matches;
-    };
-    const matches = findReportMatches();
+    const matches = findReportRows(sides, val.accountKey);
     if (matches.length !== 1) {
       const recordSkip = () => {
         skipped.push({ key: val.accountKey, reason: matches.length ? "duplicate_report_row" : "missing_in_report" });
@@ -141,35 +152,8 @@ export function applyVerifiedMonetaryFxOverlay(
         }
       };
       checkPostedCents();
-      // Remaining FX is only the translation difference after posted-book
-      // reconciliation, never the six-decimal-vs-two-decimal book variance.
-      const visibleDifference = money(translated.minus(displayedBook));
-      const applyVisibleDifference = () => {
-        if (Math.abs(visibleDifference) >= 0.005) {
-          const gain = visibleDifference > 0;
-          const bucket = gain ? fxAccountRows.gain : fxAccountRows.loss;
-          bucket.total = bucket.total.plus(Math.abs(visibleDifference));
-          const native = Object.entries(val.nativeBalancesByCurrency)
-            .filter(([currency, amount]) => currency !== "USD" && !new Decimal(amount).isZero())
-            .map(([currency, amount]) => `${amount} ${currency}`)
-            .join(", ");
-          bucket.breakdown.push({
-            label: `${fxLabel(val.accountKind, val.category)}: ${oldRow.name}`,
-            native,
-            usd: Math.abs(visibleDifference),
-            bookUsd: money(displayedBook),
-            currentUsd: money(translated),
-            sourceKey: val.accountKey,
-          });
-        }
-      };
-      applyVisibleDifference();
-      oldRow.currencyRevalued = true;
-      oldRow.monetaryFxCategory = val.category;
-      oldRow.nativeBalancesByCurrency = val.nativeBalancesByCurrency;
-      oldRow.historicalBaseBalance = val.historicalBaseUsd;
-      oldRow.currentTranslatedBaseBalance = current;
-      oldRow.translationDifference = val.translationDifferenceUsd;
+      addFxDifference({ accountName: oldRow.name, translated, displayedBook, fxAccountRows, val });
+      Object.assign(oldRow, revaluedFields(val));
       appliedDifference = appliedDifference.plus(translated.minus(historical));
       appliedKeys.push(val.accountKey);
       return;
@@ -191,12 +175,7 @@ export function applyVerifiedMonetaryFxOverlay(
           ...oldRow,
           ...(category !== undefined ? { category } : {}),
           value,
-          currencyRevalued: true,
-          monetaryFxCategory: val.category,
-          nativeBalancesByCurrency: val.nativeBalancesByCurrency,
-          historicalBaseBalance: val.historicalBaseUsd,
-          currentTranslatedBaseBalance: current,
-          translationDifference: val.translationDifferenceUsd,
+          ...revaluedFields(val),
         });
         totals[targetSide] = totals[targetSide].plus(value);
         if (val.accountKind !== "customer") {
@@ -223,69 +202,17 @@ export function applyVerifiedMonetaryFxOverlay(
       ledgerOnUsDelta: 0,
     };
   }
-  const applyFxRows = () => {
-    if (options.showFxAsRows) {
-      for (const [side, bucket, code, name, category] of [
-        ["forUs", fxAccountRows.gain, "FX_UNREALIZED_GAIN", "Unrealized FX Gains", "Exchange Rate Gains"],
-        ["onUs", fxAccountRows.loss, "FX_UNREALIZED_LOSS", "Unrealized FX Losses", "Exchange Rate Losses"],
-      ] as const) {
-        const amount = money(bucket.total);
-        if (amount < 0.005) continue;
-        const existing = sides[side].accounts.find((row) => row.code === code);
-        if (existing) {
-          existing.value = money(new Decimal(existing.value).plus(amount));
-          const previous = Array.isArray(existing.breakdown)
-            ? (existing.breakdown as Array<{ label: string; native: string; usd: number }>)
-            : [];
-          existing.breakdown = [...previous, ...bucket.breakdown];
-        } else {
-          sides[side].accounts.push({ name, code, category, value: amount, breakdown: bucket.breakdown });
-        }
-        totals[side] = totals[side].plus(amount);
-        moveBreakdown(side, category, new Decimal(amount));
-      }
-    }
-    for (const side of ["forUs", "onUs"] as const) {
-      const entry = sides[side];
-      entry.total = money(totals[side]);
-      entry.accounts = entry.accounts.filter((row) => Math.abs(row.value) >= 0.005).sort((a, b) => b.value - a.value);
-      entry.breakdown = adjustBreakdown(entry.breakdown, breakdownDeltas[side]);
-    }
+  if (options.showFxAsRows) addFxAccountRows(fxAccountRows, sides, totals, moveBreakdown);
+  writeSideTotals(sides, totals, breakdownDeltas);
+  writeNetPositionTotals(payload, sides, totals);
+  return {
+    payload,
+    appliedKeys,
+    skipped,
+    currentMonetaryTranslationDifferenceUsd: appliedDifference.toDecimalPlaces(6).toFixed(6),
+    ledgerForUsDelta: money(ledgerForUsDelta),
+    ledgerOnUsDelta: money(ledgerOnUsDelta),
   };
-  const updateReportTotals = () => {
-    applyFxRows();
-    payload.forUsTotal = sides.forUs.total;
-    payload.onUsTotal = sides.onUs.total;
-    // Supplier-partner reports include equity in the net position; the
-    // translation must not erase that contribution.
-    const equityContribution =
-      payload.equity?.includedInNetPosition === true ? new Decimal(payload.equity.total ?? 0) : new Decimal(0);
-    const netPosition = money(totals.forUs.minus(totals.onUs).plus(equityContribution));
-    payload.netPosition = netPosition;
-    payload.netWorth = netPosition;
-    payload.netPositionLabel = netPositionLabelFor(payload.netPositionLabel, netPosition);
-    if (payload.netPositionBreakdown) {
-      for (const [side, breakdownKey] of [
-        ["forUs", "assets"],
-        ["onUs", "liabilities"],
-      ] as const) {
-        const breakdown = payload.netPositionBreakdown[breakdownKey];
-        if (breakdown && typeof breakdown === "object" && !Array.isArray(breakdown)) {
-          Object.assign(breakdown, { total: sides[side].total, breakdown: sides[side].breakdown });
-        }
-      }
-      payload.netPositionBreakdown.netPosition = payload.netPosition;
-    }
-    return {
-      payload,
-      appliedKeys,
-      skipped,
-      currentMonetaryTranslationDifferenceUsd: appliedDifference.toDecimalPlaces(6).toFixed(6),
-      ledgerForUsDelta: money(ledgerForUsDelta),
-      ledgerOnUsDelta: money(ledgerOnUsDelta),
-    };
-  };
-  return updateReportTotals();
 }
 
 export { reportRowMatchesBook } from "./monetaryFxBookMatch";

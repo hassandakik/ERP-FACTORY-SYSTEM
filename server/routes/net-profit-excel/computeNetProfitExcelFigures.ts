@@ -20,6 +20,22 @@ export type FixedNetProfitScope = {
   periodLabel: string;
 };
 
+/** In historical USD where the line has it. */
+async function loadVoucherLines(allPeriodVoucherIds: number[]) {
+  return allPeriodVoucherIds.length > 0
+    ? await db
+        .select({
+          ledgerAccountId: voucherEntries.ledgerAccountId,
+          voucherId: voucherEntries.voucherId,
+          debitAmount: sql<string>`COALESCE("voucher_entries"."base_debit_amount", "voucher_entries"."debit_amount")`,
+          creditAmount: sql<string>`COALESCE("voucher_entries"."base_credit_amount", "voucher_entries"."credit_amount")`,
+        })
+        .from(voucherEntries)
+        .where(inArray(voucherEntries.voucherId, allPeriodVoucherIds))
+        .execute()
+    : [];
+}
+
 /** Reuse the workbook loader with a company and period already verified by a caller. */
 export async function computeNetProfitExcelFigures(req: Request, fixedScope?: FixedNetProfitScope) {
   const companyId = resolveNetProfitExcelCompany(req, fixedScope);
@@ -64,19 +80,7 @@ export async function computeNetProfitExcelFigures(req: Request, fixedScope?: Fi
   // Fetch ALL entries for ALL period vouchers at once.
   // COALESCE(base_debit_amount, debit_amount): uses historical USD base when available.
   const allPeriodVoucherIds = allPeriodVouchers.map((v) => v.id);
-  const allPeriodEntries =
-    allPeriodVoucherIds.length > 0
-      ? await db
-          .select({
-            ledgerAccountId: voucherEntries.ledgerAccountId,
-            voucherId: voucherEntries.voucherId,
-            debitAmount: sql<string>`COALESCE("voucher_entries"."base_debit_amount", "voucher_entries"."debit_amount")`,
-            creditAmount: sql<string>`COALESCE("voucher_entries"."base_credit_amount", "voucher_entries"."credit_amount")`,
-          })
-          .from(voucherEntries)
-          .where(inArray(voucherEntries.voucherId, allPeriodVoucherIds))
-          .execute()
-      : [];
+  const allPeriodEntries = await loadVoucherLines(allPeriodVoucherIds);
 
   // Map entries by voucherId for fast monthly lookup
   const entriesByVoucherId = new Map<number, NetProfitBalanceEntry[]>();

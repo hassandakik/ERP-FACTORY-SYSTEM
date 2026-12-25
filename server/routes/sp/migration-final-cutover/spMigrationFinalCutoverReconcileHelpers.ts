@@ -61,15 +61,9 @@ export async function existingSourceLinks(
   return new Map(resultRows(result).map((row) => [pn(row.source_id), pn(row.target_id)]));
 }
 
-export async function reconcileMigrationOwnedContainers(params: {
-  runId: string;
-  sourceId: number;
-  targetId: number;
-  sourceCompanyName: string;
-}) {
-  const { runId, sourceId, targetId, sourceCompanyName } = params;
-  const stockMap = await loadStockItemMap(sourceId, targetId);
-  const linkedResult = await db.execute(sql`
+/** Source containers that a rehearsal still in force copied to the target, by their latest copy. */
+async function loadLinkedContainers(sourceId: number, targetId: number) {
+  return await db.execute(sql`
     SELECT DISTINCT ON (c.id)
       c.*, s.legal_name AS source_supplier_name, l.target_id AS sp_container_id
     FROM containers c
@@ -83,6 +77,17 @@ export async function reconcileMigrationOwnedContainers(params: {
       AND r.status <> 'rolled_back'
     ORDER BY c.id, r.created_at DESC
   `);
+}
+
+export async function reconcileMigrationOwnedContainers(params: {
+  runId: string;
+  sourceId: number;
+  targetId: number;
+  sourceCompanyName: string;
+}) {
+  const { runId, sourceId, targetId, sourceCompanyName } = params;
+  const stockMap = await loadStockItemMap(sourceId, targetId);
+  const linkedResult = await loadLinkedContainers(sourceId, targetId);
 
   let headersUpdated = 0;
   let linesRebuilt = 0;

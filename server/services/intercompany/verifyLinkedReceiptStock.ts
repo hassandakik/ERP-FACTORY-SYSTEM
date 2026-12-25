@@ -282,6 +282,25 @@ function getMovementEvidence(
   );
 }
 
+function settlesAtGrossValue(settlement: { cogsVariance: string; grossValue: string }, item: ReceiptItem) {
+  return equal(settlement.cogsVariance, "0") && equal(settlement.grossValue, item.valueMoved);
+}
+
+function isSettlementMovementOf(
+  movement: typeof inventoryValueMovements.$inferSelect,
+  receipt: Receipt,
+  item: ReceiptItem
+) {
+  return (
+    movement.locationId === receipt.locationId &&
+    movement.movementDate === receipt.postingDate &&
+    movement.sourceNumber === "IC-RECEIPT-SETTLEMENT-" + receipt.id &&
+    !!movement.quantityDelta &&
+    equal(movement.quantityDelta, item.quantity) &&
+    equal(movement.valueDelta, item.valueMoved)
+  );
+}
+
 /** The v2 evidence includes per-item gross/net values and dated valuation movements.
  * A zero total alone is insufficient: opposite variances must not cancel. */
 async function verifyZeroSettlementRowsTx(
@@ -334,18 +353,11 @@ async function verifyZeroSettlementRowsTx(
       !row ||
       !movement ||
       !image?.settlement ||
-      !equal(image.settlement.cogsVariance, "0") ||
-      !equal(image.settlement.grossValue, item.valueMoved) ||
-      !equal(row.cogsVariance, "0") ||
-      !equal(row.grossValue, item.valueMoved) ||
+      !settlesAtGrossValue(image.settlement, item) ||
+      !settlesAtGrossValue(row, item) ||
       !equal(row.valueDelta, item.valueMoved) ||
       !equal(row.quantity, item.quantity) ||
-      movement.locationId !== receipt.locationId ||
-      movement.movementDate !== receipt.postingDate ||
-      movement.sourceNumber !== "IC-RECEIPT-SETTLEMENT-" + receipt.id ||
-      !movement.quantityDelta ||
-      !equal(movement.quantityDelta, item.quantity) ||
-      !equal(movement.valueDelta, item.valueMoved)
+      !isSettlementMovementOf(movement, receipt, item)
     ) {
       throw new Error("Nonzero or mismatched per-item settlement prevents receipt reversal");
     }

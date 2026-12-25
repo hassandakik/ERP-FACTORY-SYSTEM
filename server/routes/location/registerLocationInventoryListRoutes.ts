@@ -33,6 +33,30 @@ export async function canViewInventoryCost(req: Request): Promise<boolean> {
   }
 }
 
+/** One row per item that has a quantity. The cost columns are there only for users who may see costs. */
+function inventorySheetRows(inventory: Awaited<ReturnType<typeof storage.getLocationInventory>>, canViewCost: boolean) {
+  // Filter out zero-quantity items
+  const filteredInventory = inventory.filter((item) => toMoney(item.quantity).toNumber() !== 0);
+
+  // Build Excel workbook data. Cost columns are only included when the
+  // current user is authorized to view cost.
+  return filteredInventory.map((item) => {
+    const row: Record<string, string | number> = {
+      "Item Code": item.stockItemCode || "",
+      "Item Name": item.stockItemName || "",
+      "Group Code": item.stockGroupCode || "",
+      "Group Name": item.stockGroupName || "Unassigned",
+      UOM: item.stockItemUom || "",
+      Quantity: toMoney(item.quantity).toNumber(),
+    };
+    if (canViewCost) {
+      row["Cost/Unit"] = toMoney(item.averageRate).toNumber();
+      row["Total Value"] = toMoney(item.totalValue).toNumber();
+    }
+    return row;
+  });
+}
+
 export function registerLocationInventoryListRoutes(app: Express) {
   // Location Inventory - Get inventory for a specific location
   app.get("/api/locations/:locationId/inventory", requireAuth, checkPOSLocation, async (req, res) => {
@@ -174,26 +198,7 @@ export function registerLocationInventoryListRoutes(app: Express) {
       const canViewCost = await canViewInventoryCost(req);
       const inventory = await storage.getLocationInventory(getSessionCompanyId(req), locationId);
 
-      // Filter out zero-quantity items
-      const filteredInventory = inventory.filter((item) => toMoney(item.quantity).toNumber() !== 0);
-
-      // Build Excel workbook data. Cost columns are only included when the
-      // current user is authorized to view cost.
-      const workbookData = filteredInventory.map((item) => {
-        const row: Record<string, string | number> = {
-          "Item Code": item.stockItemCode || "",
-          "Item Name": item.stockItemName || "",
-          "Group Code": item.stockGroupCode || "",
-          "Group Name": item.stockGroupName || "Unassigned",
-          UOM: item.stockItemUom || "",
-          Quantity: toMoney(item.quantity).toNumber(),
-        };
-        if (canViewCost) {
-          row["Cost/Unit"] = toMoney(item.averageRate).toNumber();
-          row["Total Value"] = toMoney(item.totalValue).toNumber();
-        }
-        return row;
-      });
+      const workbookData = inventorySheetRows(inventory, canViewCost);
 
       // Use XLSX to create workbook (via ExcelJS if available, else JSON export)
       const XLSX = (await import("xlsx-js-style")).default;

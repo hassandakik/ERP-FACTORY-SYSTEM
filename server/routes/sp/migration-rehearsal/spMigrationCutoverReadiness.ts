@@ -62,6 +62,20 @@ async function loadTargetInventoryByItemLocation(targetId: number) {
   return byKey;
 }
 
+async function findMissingSpAccounts(targetId: number) {
+  const missingAccountsResult = await db.execute(sql`
+    SELECT required.sub_type
+    FROM unnest(${sqlArray(REQUIRED_SP_SUBTYPES)}) AS required(sub_type)
+    WHERE NOT EXISTS (
+      SELECT 1 FROM ledger_accounts a
+      WHERE a.company_id = ${targetId}
+        AND a.sub_type = required.sub_type
+        AND a.deleted_at IS NULL
+    )
+  `);
+  return resultRows(missingAccountsResult);
+}
+
 export async function buildCutoverReadiness(sourceId: number, targetId: number): Promise<CutoverReadiness> {
   const blockers: Array<{ code: string; message: string; count?: number }> = [];
   const deltas: Array<{ code: string; message: string; count: number }> = [];
@@ -79,17 +93,7 @@ export async function buildCutoverReadiness(sourceId: number, targetId: number):
   };
   checkRequiredActions();
 
-  const missingAccountsResult = await db.execute(sql`
-    SELECT required.sub_type
-    FROM unnest(${sqlArray(REQUIRED_SP_SUBTYPES)}) AS required(sub_type)
-    WHERE NOT EXISTS (
-      SELECT 1 FROM ledger_accounts a
-      WHERE a.company_id = ${targetId}
-        AND a.sub_type = required.sub_type
-        AND a.deleted_at IS NULL
-    )
-  `);
-  const missingAccounts = resultRows(missingAccountsResult);
+  const missingAccounts = await findMissingSpAccounts(targetId);
   if (missingAccounts.length) {
     blockers.push({
       code: "MISSING_TARGET_ACCOUNTS",

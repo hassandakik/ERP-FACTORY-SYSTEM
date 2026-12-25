@@ -41,6 +41,52 @@ export async function buildHistoricalReplayScope(params: {
   };
 }
 
+/** Locks suppliers, containers, raw stock, batches and sources, always in this order. */
+async function lockScopeRows(executor: ReplayQueryExecutor, supplierIdArray: number[], companyId: number) {
+  await executor.query(`SELECT id FROM factory_suppliers WHERE id = ANY($1) AND company_id = $2 FOR UPDATE`, [
+    supplierIdArray,
+    companyId,
+  ]);
+  await executor.query(
+    `SELECT id FROM factory_containers
+       WHERE supplier_id = ANY($1) AND company_id = $2 AND deleted_at IS NULL
+       FOR UPDATE`,
+    [supplierIdArray, companyId]
+  );
+  await executor.query(
+    `SELECT frs.id
+       FROM factory_raw_stock frs
+       JOIN factory_containers fc ON fc.id = frs.container_id
+       WHERE frs.company_id = $1
+         AND fc.supplier_id = ANY($2)
+         AND frs.deleted_at IS NULL
+       FOR UPDATE OF frs`,
+    [companyId, supplierIdArray]
+  );
+  await executor.query(
+    `SELECT mb.id
+       FROM factory_mix_batches mb
+       WHERE mb.company_id = $1
+         AND mb.deleted_at IS NULL
+         AND EXISTS (
+           SELECT 1
+           FROM factory_mix_batch_sources mbs
+           WHERE mbs.mix_batch_id = mb.id
+             AND mbs.supplier_id = ANY($2)
+         )
+       FOR UPDATE OF mb`,
+    [companyId, supplierIdArray]
+  );
+  await executor.query(
+    `SELECT mbs.id
+       FROM factory_mix_batch_sources mbs
+       JOIN factory_mix_batches mb ON mb.id = mbs.mix_batch_id
+       WHERE mb.company_id = $1 AND mbs.supplier_id = ANY($2)
+       FOR UPDATE OF mbs`,
+    [companyId, supplierIdArray]
+  );
+}
+
 export async function buildHistoricalReplayScopeInternal(params: {
   companyId: number;
   selectedSupplierIds: Set<number>;
@@ -61,48 +107,7 @@ export async function buildHistoricalReplayScopeInternal(params: {
   if (supplierIdArray.length === 0) return emptyScope();
 
   if (lockRows) {
-    await executor.query(`SELECT id FROM factory_suppliers WHERE id = ANY($1) AND company_id = $2 FOR UPDATE`, [
-      supplierIdArray,
-      companyId,
-    ]);
-    await executor.query(
-      `SELECT id FROM factory_containers
-       WHERE supplier_id = ANY($1) AND company_id = $2 AND deleted_at IS NULL
-       FOR UPDATE`,
-      [supplierIdArray, companyId]
-    );
-    await executor.query(
-      `SELECT frs.id
-       FROM factory_raw_stock frs
-       JOIN factory_containers fc ON fc.id = frs.container_id
-       WHERE frs.company_id = $1
-         AND fc.supplier_id = ANY($2)
-         AND frs.deleted_at IS NULL
-       FOR UPDATE OF frs`,
-      [companyId, supplierIdArray]
-    );
-    await executor.query(
-      `SELECT mb.id
-       FROM factory_mix_batches mb
-       WHERE mb.company_id = $1
-         AND mb.deleted_at IS NULL
-         AND EXISTS (
-           SELECT 1
-           FROM factory_mix_batch_sources mbs
-           WHERE mbs.mix_batch_id = mb.id
-             AND mbs.supplier_id = ANY($2)
-         )
-       FOR UPDATE OF mb`,
-      [companyId, supplierIdArray]
-    );
-    await executor.query(
-      `SELECT mbs.id
-       FROM factory_mix_batch_sources mbs
-       JOIN factory_mix_batches mb ON mb.id = mbs.mix_batch_id
-       WHERE mb.company_id = $1 AND mbs.supplier_id = ANY($2)
-       FOR UPDATE OF mbs`,
-      [companyId, supplierIdArray]
-    );
+    await lockScopeRows(executor, supplierIdArray, companyId);
   }
 
   const fullPreview = await previewHistoricalCostReplayWithExecutor(executor, companyId);
