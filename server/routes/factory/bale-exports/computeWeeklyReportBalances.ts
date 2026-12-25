@@ -1,4 +1,5 @@
 // Extracted from ./weekly-report.ts: a stage of weekly-report.
+import { writeWorkbookBuffer } from "../../../lib/exportWorker/workbookWorker";
 import { contentDisposition } from "../../../lib/contentDisposition";
 import { toMoney } from "../../../lib/money";
 import type { Response } from "express";
@@ -56,7 +57,7 @@ export async function computeWeeklyReportBalances({
       const wb = new ExcelJS.Workbook();
       const sh = wb.addWorksheet("Weekly Report");
       sh.addRow(["No data found"]);
-      const xlsBuffer2 = Buffer.from(await wb.xlsx.writeBuffer());
+      const xlsBuffer2 = await writeWorkbookBuffer(wb);
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       res.setHeader("Content-Disposition", contentDisposition("weekly-production-report.xlsx"));
       res.setHeader("Content-Length", xlsBuffer2.byteLength);

@@ -1,4 +1,4 @@
-import { contentDisposition } from "../../lib/contentDisposition";
+import { sendWorkbookBytes } from "../../excelHelper";
 import type { Express, Request, Response } from "express";
 import { requireAuth, requireNonPOS, requireRole } from "../../auth";
 import { getClientDate } from "../../lib/dateUtils";
@@ -112,10 +112,7 @@ export function registerGroupNetPositionRoutes(app: Express) {
         return res.status(202).json(describeExportJob(job));
       }
       const workbook = await produce();
-      res.setHeader("Content-Type", XLSX_CONTENT_TYPE);
-      res.setHeader("Content-Disposition", contentDisposition(fileName));
-      res.setHeader("Cache-Control", "no-store");
-      return res.send(workbook);
+      return sendWorkbookBytes(res, workbook, fileName);
     } catch (error: unknown) {
       return sendGroupError(res, error, true);
     }

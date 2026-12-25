@@ -21,6 +21,8 @@ import { logger } from "../logger";
 
 // Runs in the worker as CommonJS. ExcelJS's model setter reads merges from
 // `mergeCells` while the getter writes them to `merges`, so they are carried over.
+// It also drops the style of the covered cells of a merge, and with it the
+// block's right and bottom border, so those styles are put back.
 const WORKER_SOURCE = `
 const { parentPort, workerData } = require("node:worker_threads");
 const ExcelJS = require(workerData.exceljsPath);
@@ -29,6 +31,10 @@ parentPort.on("message", async ({ id, model }) => {
     for (const sheet of model.worksheets || []) sheet.mergeCells = sheet.merges;
     const workbook = new ExcelJS.Workbook();
     workbook.model = model;
+    for (const sheet of model.worksheets || [])
+      for (const row of sheet.rows || [])
+        for (const cell of row.cells)
+          if (cell.type === ExcelJS.ValueType.Merge) workbook.getWorksheet(sheet.name).getCell(cell.address).style = cell.style;
     const written = await workbook.xlsx.writeBuffer();
     const bytes = new Uint8Array(written.buffer, written.byteOffset, written.byteLength).slice();
     parentPort.postMessage({ id, bytes }, [bytes.buffer]);

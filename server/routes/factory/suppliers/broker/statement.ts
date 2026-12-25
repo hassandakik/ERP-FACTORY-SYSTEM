@@ -1,3 +1,4 @@
+import { sendWorkbook } from "../../../../excelHelper";
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
@@ -12,7 +13,7 @@ import { parseId } from "../../../../lib/parseId";
 import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { getClientDate } from "../../../../lib/dateUtils";
-import { buildSafeFilename, contentDisposition } from "../../../../lib/contentDisposition";
+import { buildSafeFilename } from "../../../../lib/contentDisposition";
 import { requireAuth } from "../../../../auth";
 import {} from "@shared/schema";
 import { buildBrokerStatement } from "./_helpers";
@@ -181,16 +182,11 @@ export function registerSupplierBrokerStatementRoutes(app: Express) {
         ...data.currencyLedgers.map((section) => ({ name: section.currencyCode, titleRow: 1, headerRow: 3 })),
         { name: "Summary", titleRow: 1, headerRow: 4 },
       ]);
-      const xlsBuffer = Buffer.from(await wb.xlsx.writeBuffer());
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.setHeader(
-        "Content-Disposition",
-        contentDisposition(
-          buildSafeFilename(["broker-statement", data.supplier.name || String(brokerId), getClientDate(req)], "xlsx")
-        )
+      await sendWorkbook(
+        res,
+        wb,
+        buildSafeFilename(["broker-statement", data.supplier.name || String(brokerId), getClientDate(req)], "xlsx")
       );
-      res.setHeader("Content-Length", xlsBuffer.byteLength);
-      res.end(xlsBuffer);
 
       function drawCurrencyLedgers(statement: NonNullable<Awaited<ReturnType<typeof buildBrokerStatement>>>) {
         for (const section of statement.currencyLedgers) {

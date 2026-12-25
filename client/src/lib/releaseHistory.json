@@ -1,5 +1,14 @@
 [
   {
+    "version": "3.47.2",
+    "date": "2026-12-25",
+    "changes": [
+      "Building a large Excel report no longer holds up other people's work while the file is written.",
+      "Fixed missing borders around merged title cells in some Excel exports.",
+      "Excel files are now written and sent by one shared helper, checked on every new change."
+    ]
+  },
+  {
     "version": "3.47.1",
     "date": "2026-12-25",
     "changes": [

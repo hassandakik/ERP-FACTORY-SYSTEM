@@ -1,4 +1,5 @@
 // Extracted from ./_helpers.ts
+import { sendWorkbook } from "../../excelHelper";
 import { contentDisposition } from "../../lib/contentDisposition";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 import { toArrayBuffer } from "../../lib/bufferCompatibility";
@@ -54,11 +55,7 @@ export async function generateEmptyExcel(
   sheet.addRow(["No data found for the selected period and filters."]);
 
   styleUniversalFinancialWorkbook(workbook, [{ name: "Summary" }]);
-  const xlsBuffer = Buffer.from(await workbook.xlsx.writeBuffer());
-  res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-  res.setHeader("Content-Disposition", contentDisposition(`supplier_usage_report_${startDate}_${endDate}.xlsx`));
-  res.setHeader("Content-Length", xlsBuffer.byteLength);
-  res.end(xlsBuffer);
+  await sendWorkbook(res, workbook, `supplier_usage_report_${startDate}_${endDate}.xlsx`);
 }
 
 /** A factory_mix_batch_sources row as the supplier-usage report reads it. */
