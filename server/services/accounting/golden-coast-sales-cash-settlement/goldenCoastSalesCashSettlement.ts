@@ -12,6 +12,7 @@ import {
   type GoldenCoastPhase10SettlementPlan,
 } from "./goldenCoastSalesCashSettlementHelpers";
 import { sha256Hex } from "../../../lib/sha256";
+import { limitedTextCheck, positiveIdCheck } from "../../../lib/requiredValue";
 export {
   GoldenCoastPhase10SettlementError,
   planGoldenCoastPhase10Settlement,
@@ -41,22 +42,9 @@ export const GOLDEN_COAST_PHASE10_MAX_REQUEST_ID_LENGTH = 64;
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9._:-]+$/;
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-function positiveId(value: unknown, field: string): number {
-  const id = Number(value);
-  if (!Number.isInteger(id) || id <= 0) {
-    throw new GoldenCoastPhase10SettlementError(`${field} must be a positive integer`);
-  }
-  return id;
-}
+const positiveId = positiveIdCheck((message) => new GoldenCoastPhase10SettlementError(message));
 
-function requiredText(value: unknown, field: string, maxLength: number): string {
-  const text = typeof value === "string" ? value.trim() : "";
-  if (!text) throw new GoldenCoastPhase10SettlementError(`${field} is required`);
-  if (text.length > maxLength) {
-    throw new GoldenCoastPhase10SettlementError(`${field} must be at most ${maxLength} characters`);
-  }
-  return text;
-}
+const requiredText = limitedTextCheck((message) => new GoldenCoastPhase10SettlementError(message));
 
 function optionalText(value: unknown, field: string, maxLength: number): string | null {
   if (value == null || value === "") return null;

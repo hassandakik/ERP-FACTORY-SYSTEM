@@ -92,6 +92,14 @@ export const SHARED_HELPER_RULES = [
     use: "sha256Hex(value) from server/lib/sha256.ts",
   },
   {
+    id: "required-value",
+    roots: ["server/services", "server/offline"],
+    homes: ["server/lib/requiredValue.ts"],
+    pattern: FUNCTION_DEFINITION,
+    names: /^(?:require)?(?:positiveId|positiveInt|positiveInteger|requiredText|PositiveId|PositiveInteger|RequiredText)$/,
+    use: "positiveIdCheck, positiveNumberIdCheck, requiredTextCheck or limitedTextCheck from server/lib/requiredValue.ts",
+  },
+  {
     id: "route-id",
     roots: ["server/routes", "server/middleware"],
     homes: ["server/lib/parseId.ts"],

@@ -3,6 +3,7 @@ import Decimal from "decimal.js";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import { GOLDEN_COAST_CUTOVER_FIFO_SOURCE } from "../golden-coast/goldenCoastCutoverFifo";
 import { GOLDEN_COAST_PHASE8_OFFLOAD_FIFO_SOURCE } from "../golden-coast-container-offload/goldenCoastContainerOffload";
+import { limitedTextCheck, positiveIdCheck } from "../../../lib/requiredValue";
 
 /** Posting `sourceType` every Phase 5 sale voucher is tagged with. */
 export const GOLDEN_COAST_PHASE5_SOURCE_TYPE = "golden-coast-phase5-pos-sale";
@@ -139,13 +140,7 @@ export interface GoldenCoastPhase5SalePlan {
 
 // ── Parsing helpers ──────────────────────────────────────────────────────────
 
-export function positiveId(value: unknown, label: string): number {
-  const id = Number(value);
-  if (!Number.isInteger(id) || id <= 0) {
-    throw new GoldenCoastPhase5SaleError(`${label} must be a positive integer`);
-  }
-  return id;
-}
+export const positiveId = positiveIdCheck((message) => new GoldenCoastPhase5SaleError(message));
 
 /**
  * decimal.js keeps a positive sign on zero, so `isPositive()` is true for 0.
@@ -167,14 +162,7 @@ export function decimalOf(value: unknown, label: string, code: GoldenCoastPhase5
   return parsed;
 }
 
-export function requiredText(value: unknown, label: string, maxLength: number): string {
-  const text = typeof value === "string" ? value.trim() : "";
-  if (!text) throw new GoldenCoastPhase5SaleError(`${label} is required`);
-  if (text.length > maxLength) {
-    throw new GoldenCoastPhase5SaleError(`${label} must be at most ${maxLength} characters`);
-  }
-  return text;
-}
+export const requiredText = limitedTextCheck((message) => new GoldenCoastPhase5SaleError(message));
 
 export function optionalText(value: unknown, label: string, maxLength: number): string | null {
   if (value == null || value === "") return null;

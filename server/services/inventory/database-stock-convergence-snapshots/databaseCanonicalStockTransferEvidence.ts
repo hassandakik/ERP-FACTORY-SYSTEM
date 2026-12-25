@@ -6,14 +6,11 @@ import type {
   StockTransferMovementEvidence,
   StockTransferMovementEvidenceLoader,
 } from "./databaseStockTransferConvergenceAdapter";
+import { positiveIdCheck } from "../../../lib/requiredValue";
 
-function positiveInteger(value: unknown, field: string): number {
-  const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed <= 0) {
-    throw new ConvergenceReconciliationError("CONVERGENCE_DATABASE_ROW_INVALID", `${field} must be a positive integer`);
-  }
-  return parsed;
-}
+const positiveInteger = positiveIdCheck(
+  (message) => new ConvergenceReconciliationError("CONVERGENCE_DATABASE_ROW_INVALID", message)
+);
 
 /**
  * Drivers differ: some return `{ rows }`, others the row array itself. Anything

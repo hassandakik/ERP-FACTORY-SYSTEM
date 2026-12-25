@@ -11,6 +11,7 @@ import {
   type GoldenCoastPhase11ClosePlan,
 } from "./goldenCoastMonthlyCloseHelpers";
 import { sha256Hex } from "../../../lib/sha256";
+import { positiveIdCheck } from "../../../lib/requiredValue";
 export {
   GoldenCoastPhase11CloseError,
   planGoldenCoastPhase11MonthlyClose,
@@ -32,11 +33,7 @@ export interface GoldenCoastPhase11Accounts {
   hassanEquityAccountId: number;
 }
 
-function positiveId(value: unknown, field: string): number {
-  const id = Number(value);
-  if (!Number.isInteger(id) || id <= 0) throw new GoldenCoastPhase11CloseError(`${field} must be a positive integer`);
-  return id;
-}
+const positiveId = positiveIdCheck((message) => new GoldenCoastPhase11CloseError(message));
 
 export function parseGoldenCoastPhase11CloseInput(input: {
   companyId: number;
