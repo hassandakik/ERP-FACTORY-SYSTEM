@@ -5,48 +5,12 @@ import { containers } from "../../../shared/schema";
 import { eq } from "drizzle-orm";
 import type { ParcelsAppShipment } from "../../lib/parcelsAppClient";
 import { isMaerskDirectScraperAvailable, scrapeMaerskDirect } from "../../lib/maerskDirectScraper";
+import { carrierTrackingSuccess, carrierTrackingUpdate } from "../../lib/trackingProviders/carrierTrackingOutcome";
 import * as maerskPublicProvider from "../../lib/trackingProviders/maerskPublicProvider";
 import { logAndConfirmEta, logEtaResolution, resolveEtaFromProvider } from "./eta";
 import { saveDirectEvents, saveParcelsAppEvents, saveTrackingCheck } from "./persistence";
 import { ep } from "./validation-progress";
 import { trackViaHttpScraper } from "./trackViaHttpScraper";
-
-type MaerskResult =
-  Awaited<ReturnType<typeof scrapeMaerskDirect>> | Awaited<ReturnType<typeof maerskPublicProvider.track>>;
-
-/** The container columns a successful Maersk answer sets; the ETA is added once it is resolved. */
-function trackingUpdate(
-  result: MaerskResult,
-  provider: "maersk_scraper" | "maersk_public",
-  { now, detectedCarrier, fallbackReason }: Pick<MaerskTrackingContext, "now" | "detectedCarrier" | "fallbackReason">
-): Record<string, unknown> {
-  return {
-    trackingLastCheckedAt: now,
-    trackingLastStatus: result.latestStatus,
-    trackingLastEventDate: result.latestEventDate,
-    trackingLastDescription: result.latestDescription,
-    trackingError: null,
-    trackingChangedAt: now,
-    trackingProvider: provider,
-    trackingDetectedCarrier: detectedCarrier,
-    trackingFallbackUsed: !!fallbackReason,
-    trackingFallbackReason: fallbackReason,
-  };
-}
-
-function trackedOutcome(result: MaerskResult, now: Date) {
-  return {
-    done: true as const,
-    value: {
-      success: true,
-      lastStatus: result.latestStatus,
-      lastLocation: result.latestLocation,
-      lastDescription: result.latestDescription,
-      lastCheckedAt: now,
-      error: null,
-    },
-  };
-}
 
 /** The scraped events in the shape the shared event store reads. */
 function providerShipment(
@@ -94,7 +58,11 @@ export async function trackViaMaerskProviders(
     await recordPortalCheck();
 
     if (mdResult.success && (mdResult.latestStatus || mdResult.eta)) {
-      const updateSet = trackingUpdate(mdResult, "maersk_scraper", { now, detectedCarrier, fallbackReason });
+      const updateSet: Record<string, unknown> = {
+        ...carrierTrackingUpdate("maersk_scraper", mdResult, now, detectedCarrier),
+        trackingFallbackUsed: !!fallbackReason,
+        trackingFallbackReason: fallbackReason,
+      };
 
       // Hoist finalEta so the early-return guard below can see it regardless of events branch
       let finalEta: string | null = null;
@@ -143,7 +111,7 @@ export async function trackViaMaerskProviders(
         logger.info(`[ContainerTracking] ${containerNumber} → maersk_scraper: status=${mdResult.latestStatus ?? "?"}`);
         if (finalEta || currentEta) {
           // ETA is known (new from provider or already in DB) — full success, stop here
-          return { value: trackedOutcome(mdResult, now) };
+          return { value: carrierTrackingSuccess(mdResult, now) };
         }
         return null;
       };
@@ -200,7 +168,11 @@ export async function trackViaMaerskProviders(
         );
         logEtaResolution(containerNumber, "maersk_public", currentEta, mpResult.eta ?? null, finalEta, etaSrc);
 
-        const updateSet = trackingUpdate(mpResult, "maersk_public", { now, detectedCarrier, fallbackReason });
+        const updateSet: Record<string, unknown> = {
+          ...carrierTrackingUpdate("maersk_public", mpResult, now, detectedCarrier),
+          trackingFallbackUsed: !!fallbackReason,
+          trackingFallbackReason: fallbackReason,
+        };
         const setFinalEta = async () => {
           if (finalEta) {
             updateSet.eta = finalEta;
@@ -224,7 +196,7 @@ export async function trackViaMaerskProviders(
         await setFinalEta();
         if (finalEta || currentEta) {
           // ETA is known (new from provider or already in DB) — full success, stop here
-          return { value: trackedOutcome(mpResult, now) };
+          return { value: carrierTrackingSuccess(mpResult, now) };
         }
         // Status/events saved but no ETA anywhere — continue to ParcelsApp to try to get one
         logger.info(
