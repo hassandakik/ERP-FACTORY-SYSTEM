@@ -1,4 +1,5 @@
 // Extracted from ./monthly-vouchers.ts to keep that module under the source-size cap.
+import { activeOffloadsOf } from "../stock-summary/postedStock";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { calculateHistoricalLocationInventory } from "../helpers/inventoryHistoryHelpers";
@@ -6,6 +7,9 @@ import { MoneyDecimal, sumMoney, toMoney } from "../../lib/money";
 import { containerOffloads, containers, poLineItems, purchaseOrders } from "@shared/schema";
 import { computeLocationMonthOpeningBalance } from "./computeLocationMonthOpeningBalance";
 import { collectLocationMonthVoucherRows } from "./collectLocationMonthVoucherRows";
+
+const offloadDay = (offloadedAt: Date | string) =>
+  (offloadedAt instanceof Date ? offloadedAt.toISOString() : offloadedAt).split("T")[0];
 
 export async function collectLocationMonthOffloadRows({
   companyId,
@@ -83,7 +87,7 @@ export async function collectLocationMonthOffloadRows({
     .where(
       and(
         eq(poLineItems.stockItemId, stockItemId),
-        eq(containers.companyId, companyId),
+        activeOffloadsOf(companyId),
         eq(containerOffloads.locationId, locationId),
         sql`EXTRACT(YEAR FROM ${containerOffloads.offloadedAt}) = ${year}`,
         sql`EXTRACT(MONTH FROM ${containerOffloads.offloadedAt}) = ${month}`
@@ -95,12 +99,9 @@ export async function collectLocationMonthOffloadRows({
     const qty = toMoney(item.quantity);
     const landedValue = toMoney(item.lineTotal).plus(toMoney(item.additionalCostPerBale).times(qty));
     // A zero quantity has no rate; NaN serialises as null, as the float division did.
-    const resolveLandedRate = () => qty.isZero() ? Number.NaN : landedValue.div(qty).toNumber();
+    const resolveLandedRate = () => (qty.isZero() ? Number.NaN : landedValue.div(qty).toNumber());
     const landedRate = resolveLandedRate();
-    const offloadDateStr =
-      item.offloadedAt instanceof Date
-        ? item.offloadedAt.toISOString().split("T")[0]
-        : String(item.offloadedAt).split("T")[0];
+    const offloadDateStr = offloadDay(item.offloadedAt);
 
     transactions.push({
       date: offloadDateStr,
@@ -146,11 +147,11 @@ export async function collectLocationMonthOffloadRows({
 
   let openingQty = historicalOpeningQty.toDecimalPlaces(3, MoneyDecimal.ROUND_HALF_CEIL);
   let openingValue = historicalOpeningValue;
-  const resolveOpeningRate = () => openingQty.gt(0) && openingValue.gt(0)
-    ? openingValue.div(openingQty)
-    : MoneyDecimal.max(historicalOpeningStoredRate, 0);
-  let openingRate =
-    resolveOpeningRate();
+  const resolveOpeningRate = () =>
+    openingQty.gt(0) && openingValue.gt(0)
+      ? openingValue.div(openingQty)
+      : MoneyDecimal.max(historicalOpeningStoredRate, 0);
+  let openingRate = resolveOpeningRate();
   // Handle edge cases: if opening is negative, something is wrong
   if (openingQty.lt(0)) {
     // Negative opening means more was sold than could have existed
@@ -172,16 +173,17 @@ export async function collectLocationMonthOffloadRows({
   // Calculate running balance for each transaction using weighted average cost
   for (const t of transactions) {
     const outwardQty = toMoney(t.outwardQty);
-    const resolveCurrentAvgRate = () => runningQty.gt(0) ? runningValue.div(runningQty) : new MoneyDecimal(0);
+    const resolveCurrentAvgRate = () => (runningQty.gt(0) ? runningValue.div(runningQty) : new MoneyDecimal(0));
     const currentAvgRate = resolveCurrentAvgRate();
     runningQty = runningQty.plus(toMoney(t.inwardQty)).minus(outwardQty);
-    const resolveStoredOutwardCost = () => outwardQty.gt(0) ? MoneyDecimal.max(toMoney(t.outwardValue), 0) : new MoneyDecimal(0);
+    const resolveStoredOutwardCost = () =>
+      outwardQty.gt(0) ? MoneyDecimal.max(toMoney(t.outwardValue), 0) : new MoneyDecimal(0);
     const storedOutwardCost = resolveStoredOutwardCost();
     const actualOutwardCost = outwardCost(outwardQty, storedOutwardCost, currentAvgRate);
     runningValue = runningValue.plus(toMoney(t.inwardValue)).minus(actualOutwardCost);
-    const resolveAvgClosingRate = () => runningQty.gt(0) ? runningValue.div(runningQty) : new MoneyDecimal(0);
+    const resolveAvgClosingRate = () => (runningQty.gt(0) ? runningValue.div(runningQty) : new MoneyDecimal(0));
     const avgClosingRate = resolveAvgClosingRate();
-    const resolveDisplayOutwardRate = () => outwardQty.isZero() ? 0 : actualOutwardCost.div(outwardQty).toNumber();
+    const resolveDisplayOutwardRate = () => (outwardQty.isZero() ? 0 : actualOutwardCost.div(outwardQty).toNumber());
     const displayOutwardRate = resolveDisplayOutwardRate();
     const displayOutwardValue = outwardQty.isZero() ? 0 : actualOutwardCost.toNumber();
     transactionsWithBalance.push({

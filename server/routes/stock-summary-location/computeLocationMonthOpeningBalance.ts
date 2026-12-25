@@ -1,10 +1,12 @@
 // Extracted from ./monthly-vouchers.ts to keep that module under the source-size cap.
+import { activeOffloadsOf, postedVouchersOf } from "../stock-summary/postedStock";
 import type { Request, Response } from "express";
-import { and, eq, isNull, or, sql } from "drizzle-orm";
+import { and, eq, or, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { calculateHistoricalLocationInventory } from "../helpers/inventoryHistoryHelpers";
 import { MoneyDecimal, toMoney } from "../../lib/money";
+import { stockAdjustmentChange } from "../../services/inventory/stockAdjustmentDirection";
 import type Decimal from "decimal.js";
 import {
   containerOffloads,
@@ -94,9 +96,7 @@ export async function computeLocationMonthOpeningBalance(req: Request, res: Resp
     .where(
       and(
         eq(stockTransferItems.stockItemId, stockItemId),
-        eq(vouchers.companyId, companyId),
-        isNull(vouchers.deletedAt),
-        eq(vouchers.optional, false),
+        postedVouchersOf(companyId),
         sql`${vouchers.voucherDate}::date > ${monthEndStr}::date`,
         or(
           eq(stockTransferItems.sourceLocationId, locationId),
@@ -123,6 +123,7 @@ export async function computeLocationMonthOpeningBalance(req: Request, res: Resp
     .select({
       quantity: stockAdjustmentItems.quantity,
       totalAmount: stockAdjustmentItems.totalAmount,
+      adjustmentType: stockAdjustmentVouchers.adjustmentType,
     })
     .from(stockAdjustmentItems)
     .innerJoin(stockAdjustmentVouchers, eq(stockAdjustmentItems.adjustmentId, stockAdjustmentVouchers.id))
@@ -130,17 +131,16 @@ export async function computeLocationMonthOpeningBalance(req: Request, res: Resp
     .where(
       and(
         eq(stockAdjustmentItems.stockItemId, stockItemId),
-        eq(vouchers.companyId, companyId),
-        isNull(vouchers.deletedAt),
-        eq(vouchers.optional, false),
+        postedVouchersOf(companyId),
         eq(stockAdjustmentVouchers.locationId, locationId),
         sql`${vouchers.voucherDate}::date > ${monthEndStr}::date`
       )
     );
 
   for (const item of afterAdjustments) {
-    afterMonthNetQty = afterMonthNetQty.plus(toMoney(item.quantity));
-    afterMonthNetValue = afterMonthNetValue.plus(toMoney(item.totalAmount));
+    const change = stockAdjustmentChange(item);
+    afterMonthNetQty = afterMonthNetQty.plus(change.quantity);
+    afterMonthNetValue = afterMonthNetValue.plus(change.value);
   }
 
   // After-month Sales
@@ -154,9 +154,7 @@ export async function computeLocationMonthOpeningBalance(req: Request, res: Resp
     .where(
       and(
         eq(salesItems.stockItemId, stockItemId),
-        eq(vouchers.companyId, companyId),
-        isNull(vouchers.deletedAt),
-        eq(vouchers.optional, false),
+        postedVouchersOf(companyId),
         eq(vouchers.locationId, locationId),
         sql`${vouchers.voucherDate}::date > ${monthEndStr}::date`
       )
@@ -181,7 +179,7 @@ export async function computeLocationMonthOpeningBalance(req: Request, res: Resp
     .where(
       and(
         eq(poLineItems.stockItemId, stockItemId),
-        eq(containers.companyId, companyId),
+        activeOffloadsOf(companyId),
         eq(containerOffloads.locationId, locationId),
         sql`${containerOffloads.offloadedAt}::date > ${monthEndStr}::date`
       )

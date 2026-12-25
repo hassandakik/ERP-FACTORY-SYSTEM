@@ -120,7 +120,7 @@ export async function planQuickAdjustmentCoreTx(
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.businessDate) || input.businessDate !== today) {
     return { status: "blocked", code: "invalid_period" };
   }
-  if (!quantity.isFinite() || !quantity.isPositive()) return { status: "blocked", code: "invalid_item" };
+  if (!quantity.isFinite() || !quantity.gt(0)) return { status: "blocked", code: "invalid_item" };
 
   if (options.lock) {
     await tx.execute(

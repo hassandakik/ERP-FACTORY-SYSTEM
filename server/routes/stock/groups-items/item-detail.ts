@@ -13,7 +13,9 @@ import {} from "drizzle-orm";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerStockItemDetailRoutes(app: Express) {
-  app.get("/api/stock-items/:id", requireAuth, async (req, res) => {
+  app.get("/api/stock-items/:id", requireAuth, async (req, res, next) => {
+    // The merge history shares this shape of address and is registered after it.
+    if (req.params.id === "merge-logs") return next();
     try {
       const stockItemId = parseInt(req.params.id);
       if (isNaN(stockItemId)) {

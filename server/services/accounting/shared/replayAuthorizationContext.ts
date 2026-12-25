@@ -1,4 +1,6 @@
 const AUTH_KEY = /user|role|permission|access|\bcan|can[A-Z_]|company|factory|location|station|account|credential/i;
+/** When the credential was last checked: rewritten every minute, and says nothing about what the user may do. */
+const VOLATILE_KEYS = new Set(["credentialVersionCheckedAt"]);
 
 type AuthorizationValue =
   string | number | boolean | null | AuthorizationValue[] | { [key: string]: AuthorizationValue };
@@ -24,7 +26,7 @@ function authorizationValue(value: unknown): AuthorizationValue | undefined {
 function authorizationFields(source: unknown): Record<string, AuthorizationValue> {
   if (!source || typeof source !== "object" || Array.isArray(source)) return {};
   const entries = Object.entries(source as Record<string, unknown>)
-    .filter(([key]) => AUTH_KEY.test(key))
+    .filter(([key]) => AUTH_KEY.test(key) && !VOLATILE_KEYS.has(key))
     .map(([key, value]) => [key, authorizationValue(value)] as const)
     .filter((entry): entry is readonly [string, AuthorizationValue] => entry[1] !== undefined)
     .sort(([a], [b]) => a.localeCompare(b));
