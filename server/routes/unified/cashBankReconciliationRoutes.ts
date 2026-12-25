@@ -24,6 +24,7 @@ import {
   statementDate,
 } from "../../services/accounting/cashBankStatementParser";
 import { sha256Hex } from "../../lib/sha256";
+import { knownError, knownErrorReply } from "../../lib/knownErrorReply";
 const kind = z.enum(["bank", "ledger"]);
 const positiveId = z.coerce.number().int().positive();
 const date = z.string().min(10).max(10);
@@ -87,15 +88,17 @@ function actor(req: Request) {
     username: String(req.session.username ?? req.session.userId ?? "unknown"),
   };
 }
+const replyToKnownError = knownErrorReply([
+  knownError(BankStatementParseError, { status: 400 }),
+  knownError(CashBankError),
+]);
+
 function fail(res: Response, error: unknown) {
   if (error instanceof z.ZodError)
     return res
       .status(400)
       .json({ code: "CASH_BANK_REQUEST_INVALID", message: error.issues.map((x) => x.message).join("; ") });
-  if (error instanceof BankStatementParseError)
-    return res.status(400).json({ code: error.code, message: error.message });
-  if (error instanceof CashBankError)
-    return res.status(error.status).json({ code: error.code, message: error.message });
+  if (replyToKnownError(res, error)) return;
   return res.status(500).json({ code: "CASH_BANK_INTERNAL_ERROR", message: getErrorMessage(error) });
 }
 function requiredStatementFile(file: Request["file"]): NonNullable<Request["file"]> {

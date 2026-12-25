@@ -35,6 +35,12 @@ import {
 import { registerGitAgentDutySummaryRoutes } from "./registerGitAgentDutySummaryRoutes";
 import { registerGitContainerRoutes } from "./registerGitContainerRoutes";
 import { registerGitSummaryRoutes } from "./registerGitSummaryRoutes";
+import { knownError, knownErrorReply } from "../../lib/knownErrorReply";
+
+const replyToKnownError = knownErrorReply([
+  knownError(GitContinuousSnapshotError),
+  knownError(ContinuousCursorError, { status: 400 }),
+]);
 
 function continuousChunkSize(req: Request): number {
   const parsed = Number.parseInt(String(req.query.limit ?? req.query.pageSize ?? "50"), 10);
@@ -238,14 +244,7 @@ export function registerGitReportRoutes(app: Express) {
       };
       applyListingOptions();
     } catch (err) {
-      if (err instanceof GitContinuousSnapshotError) {
-        res.status(err.status).json({ message: err.message, code: err.code });
-        return;
-      }
-      if (err instanceof ContinuousCursorError) {
-        res.status(400).json({ message: err.message, code: err.code });
-        return;
-      }
+      if (replyToKnownError(res, err)) return;
       logger.error("[gitRoutes] listing error:", { error: err });
       res.status(500).json({ message: "Internal server error" });
     }

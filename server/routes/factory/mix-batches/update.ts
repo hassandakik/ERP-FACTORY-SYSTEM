@@ -14,6 +14,12 @@ import { sendFactoryCostBasisRefusal } from "../../../services/factory/bale-cost
 import { MixEditRequestError } from "../../../services/factory/mixBatchEditRequest";
 import { CompletedMixBatchSourceEditError, prepareMixBatchUpdate } from "./prepareMixBatchUpdate";
 import { applyMixBatchUpdateTx } from "./applyMixBatchUpdateTx";
+import { knownError, knownErrorReply } from "../../../lib/knownErrorReply";
+
+const replyToKnownError = knownErrorReply([
+  knownError(MixEditRequestError),
+  knownError(CompletedMixBatchSourceEditError, { status: 409 }),
+]);
 
 export function registerFactoryMixBatchUpdateRoutes(app: Express) {
   app.patch(
@@ -31,12 +37,7 @@ export function registerFactoryMixBatchUpdateRoutes(app: Express) {
         );
         sendMixBatchUpdateResult({ result }, res);
       } catch (error: unknown) {
-        if (error instanceof MixEditRequestError) {
-          return res.status(error.status).json({ code: error.code, message: error.message });
-        }
-        if (error instanceof CompletedMixBatchSourceEditError) {
-          return res.status(409).json({ code: error.code, message: error.message });
-        }
+        if (replyToKnownError(res, error)) return;
         if (sendFactoryCostBasisRefusal(res, error)) return;
         logger.error("Error updating mix batch:", { error: error });
         sendHttpError(res, error);

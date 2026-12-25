@@ -18,10 +18,18 @@ import { resultRows } from "../../lib/queryResult";
 import { loadRunForUndo, markRunUndone, RepairRunRefusal } from "./repairRun";
 import { retiredVoucherNumber } from "../../services/accounting/voucher-retirement/voucherRetirement";
 import { writeAuditEvent } from "../../services/audit";
-import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
 import { assertUndoInCompany, ORPHAN_RETIREMENT_REASON, UndoOutsideCompanyError } from "./undoScope";
 import { registerPaymentReallocationRoutes } from "./registerPaymentReallocationRoutes";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { knownError, knownErrorReply } from "../../lib/knownErrorReply";
+
+const replyToKnownError = knownErrorReply(
+  [
+    knownError(RepairRunRefusal, { status: 409 }),
+    knownError(UndoOutsideCompanyError, { status: 404, code: "REPAIR_SNAPSHOT_OUTSIDE_COMPANY" }),
+  ],
+  { closedPeriod: true }
+);
 
 // The client sends back the `snapshot` that POST /api/admin/repair-balances/apply returned
 // (ApplySnapshot in ./_helpers), so these shapes mirror what apply.ts builds.
@@ -246,14 +254,7 @@ export function registerBalanceRepairUndoRoutes(app: Express) {
 
         res.json(counts);
       } catch (err: unknown) {
-        if (err instanceof RepairRunRefusal) {
-          return res.status(409).json({ code: err.code, message: err.message });
-        }
-        if (err instanceof UndoOutsideCompanyError) {
-          return res.status(404).json({ code: "REPAIR_SNAPSHOT_OUTSIDE_COMPANY", message: err.message });
-        }
-        const closed = closedPeriodErrorResponse(err);
-        if (closed) return res.status(closed.status).json(closed.body);
+        if (replyToKnownError(res, err)) return;
         logger.error("[BalanceRepair] undo error:", { error: err });
         sendHttpError(res, err);
       }

@@ -11,6 +11,13 @@
     ]
   },
   {
+    "version": "3.45.15",
+    "date": "2026-12-25",
+    "changes": [
+      "Maintenance: import, mix batch, loading charge, bank reconciliation and Golden Coast setup pages now get their refusal messages from one shared table. What you see does not change."
+    ]
+  },
+  {
     "version": "3.45.14",
     "date": "2026-12-25",
     "changes": [
