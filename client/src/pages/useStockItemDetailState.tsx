@@ -10,6 +10,7 @@ import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import { voucherEditPath } from "@/pages/daybook/voucherEditRoute";
 import type { DatePreset, StockItem, Sale, StockItemDetails } from "./useStockItemDetailStateTypes";
+import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 import { MapPin } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -29,9 +30,7 @@ function monthsBefore(date: Date, months: number): Date {
 
 function getPresetDates(preset: DatePreset): { from: string; to: string } {
   const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  const fmt = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  const today = fmt(now);
+  const today = toIsoLocalDate(now);
   switch (preset) {
     case "all":
       return { from: "", to: "" };
@@ -40,19 +39,19 @@ function getPresetDates(preset: DatePreset): { from: string; to: string } {
     case "yesterday": {
       const d = new Date(now);
       d.setDate(d.getDate() - 1);
-      return { from: fmt(d), to: fmt(d) };
+      return { from: toIsoLocalDate(d), to: toIsoLocalDate(d) };
     }
     case "this-month":
       return {
-        from: fmt(new Date(now.getFullYear(), now.getMonth(), 1)),
-        to: fmt(new Date(now.getFullYear(), now.getMonth() + 1, 0)),
+        from: toIsoLocalDate(new Date(now.getFullYear(), now.getMonth(), 1)),
+        to: toIsoLocalDate(new Date(now.getFullYear(), now.getMonth() + 1, 0)),
       };
     case "last-1-month":
-      return { from: fmt(monthsBefore(now, 1)), to: today };
+      return { from: toIsoLocalDate(monthsBefore(now, 1)), to: today };
     case "last-6-months":
-      return { from: fmt(monthsBefore(now, 6)), to: today };
+      return { from: toIsoLocalDate(monthsBefore(now, 6)), to: today };
     case "this-year":
-      return { from: fmt(new Date(now.getFullYear(), 0, 1)), to: today };
+      return { from: toIsoLocalDate(new Date(now.getFullYear(), 0, 1)), to: today };
     default:
       return { from: "", to: "" };
   }

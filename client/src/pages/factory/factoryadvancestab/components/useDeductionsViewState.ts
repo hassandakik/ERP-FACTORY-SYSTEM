@@ -4,7 +4,7 @@ import { defined } from "@shared/defined";
 import { useState, useMemo } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { useDateFormat } from "@/contexts/DateFormatContext";
+import { useFormatters } from "@/lib/format/useFormatters";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { FactoryWorker } from "@shared/schema";
@@ -21,19 +21,10 @@ async function fetchFactoryWorkers(): Promise<FactoryWorker[]> {
 }
 
 export function useDeductionsViewState() {
-  const { formatDisplayDate } = useDateFormat();
+  const { formatDateOrDash: formatDate } = useFormatters();
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
-
-  const formatDate = (d: string | null | undefined) => {
-    if (!d) return "\u2014";
-    try {
-      return formatDisplayDate(new Date(d));
-    } catch {
-      return d;
-    }
-  };
 
   const [addOpen, setAddOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<DeductionRecord | null>(null);

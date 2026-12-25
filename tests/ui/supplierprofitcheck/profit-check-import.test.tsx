@@ -56,7 +56,11 @@ describe("importing items from Excel", () => {
       },
     });
     await chooseFile(page, await workbookFile(order));
-    await waitFor(() => expect(screen.getByTestId("button-confirm-import")).toBeEnabled());
+    // An opening dialog blocks the page first and accepts clicks one render later.
+    await waitFor(() => {
+      expect(screen.getByTestId("button-confirm-import")).toBeEnabled();
+      expect(getComputedStyle(screen.getByTestId("button-confirm-import")).pointerEvents).not.toBe("none");
+    });
     await page.user.click(screen.getByTestId("button-confirm-import"));
     expect(await screen.findByText("Imported prices were not saved")).toBeInTheDocument();
   });

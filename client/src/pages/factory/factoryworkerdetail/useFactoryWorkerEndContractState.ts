@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { FACTORY_WORKERS_HUB_TABS } from "@/pages/factory/config/navigationPresentation";
 import { useDateFormat } from "@/contexts/DateFormatContext";
+import { useFormatters } from "@/lib/format/useFormatters";
 import type { useFactoryWorkerDetailContext } from "./useFactoryWorkerDetailContext";
 import type { useFactoryWorkerDetailTabVisibility } from "./useFactoryWorkerDetailTabVisibility";
 
@@ -18,14 +19,7 @@ export function useFactoryWorkerEndContractState({
     tabSettings?.workersTabAttendanceEnabled !== false && !hiddenTabs.includes(FACTORY_WORKERS_HUB_TABS.attendance);
 
   const { formatDisplayDate } = useDateFormat();
-  const formatDate = (val: string | Date | null | undefined) => {
-    if (!val) return "—";
-    try {
-      return formatDisplayDate(val instanceof Date ? val : new Date(val));
-    } catch {
-      return "—";
-    }
-  };
+  const { formatDateOrDash: formatDate } = useFormatters();
 
   const [endStep, setEndStep] = useState<1 | 2>(1);
   const [endOpen, setEndOpen] = useState(false);
