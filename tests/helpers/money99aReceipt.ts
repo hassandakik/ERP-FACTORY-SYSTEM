@@ -1,6 +1,5 @@
 /** A linked receipt of an Excel import in the receiving company, and what a changed database makes the server refuse. */
 import type { PoolClient } from "pg";
-import { expect } from "vitest";
 
 import { db } from "../../server/db";
 import { applyInitialLinkedReceiptCorrectionTx } from "../../server/services/intercompany/applyInitialLinkedReceiptCorrectionTx";
