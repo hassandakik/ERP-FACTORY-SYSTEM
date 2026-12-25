@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 10549,
+    "scannedFiles": 10551,
     "perRoot": {
       "server": 5343,
       "shared": 368,
       "scripts": 405,
       "migrations": 209,
-      "tests": 4221
+      "tests": 4223
     },
     "totalSites": 1655,
     "byCategory": {
@@ -11360,9 +11360,33 @@
     },
     {
       "findingId": "RSQL-0494",
+      "id": "e0de9b5b9bb39d07cd01",
+      "path": "server/routes/voucher/daybookPaginationRoutesSql.ts",
+      "line": 15,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "offloadRowsCte",
+      "dynamicInputs": [
+        {
+          "expression": "offloadConditions.join(\" AND \")",
+          "source": "three string literals in daybookPaginationRoutes.ts",
+          "validation": "fixed SQL with fixed placeholders"
+        }
+      ],
+      "userControlled": "indirect-validated",
+      "validation": "fixed SQL with fixed placeholders",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "The offload_rows CTE of daybookBaseCtes: fixed SQL whose only inserted text is the caller's three literal conditions; no request value reaches it."
+    },
+    {
+      "findingId": "RSQL-0495",
       "id": "4e3d346c798e0ca74d97",
       "path": "server/routes/voucher/daybookPaginationRoutesSql.ts",
-      "line": 37,
+      "line": 77,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "daybookBaseCtes",
@@ -11389,7 +11413,7 @@
         },
         {
           "expression": "offloadRowsCte(offloadConditions)",
-          "source": "server/routes/voucher/offloadDaybookRowsSql.ts offloadRowsCte, reviewed in its own entry",
+          "source": "offloadRowsCte in the same file, reviewed in its own entry",
           "validation": "code-owned CTE text over the same three literal conditions"
         },
         {
@@ -11428,7 +11452,7 @@
       "reason": "Reviewed 2026-12-01: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text, including the optional retail transfer and zero-value supplier receipt CTEs; request values are bound parameters. Re-reviewed 2026-12-11: the added ERP_POS_CORRECTION totalAmount branch is literal SQL with no new dynamic input. Linked receipts use a static same-company anti-join. Re-reviewed 2026-12-21: the Golden Coast offload CTEs come from gcDaybookCtes, whose only inputs are the same reviewed conditions and placeholder. Re-reviewed 2026-12-21 (v3.24.10): the cancelled-offload CTE is a static server constant. The displayed purchase amount is one of the fixed expressions in server/services/intercompany/historicalPurchaseDaybook.ts. Re-reviewed 2026-12-25: the offload_rows CTE moved unchanged into offloadRowsCte."
     },
     {
-      "findingId": "RSQL-0495",
+      "findingId": "RSQL-0496",
       "id": "0d6db0732eee94a85ec5",
       "path": "server/routes/voucher/goldenCoastDaybookSql.ts",
       "line": 36,
@@ -11457,7 +11481,7 @@
       "reason": "Reviewed 2026-12-21 (v3.24.11): both interpolated parts are column names fixed by literal-union parameter types at all call sites; charge accounts and amounts come from table columns, not request input."
     },
     {
-      "findingId": "RSQL-0496",
+      "findingId": "RSQL-0497",
       "id": "9387396adf190351bae4",
       "path": "server/routes/voucher/goldenCoastDaybookSql.ts",
       "line": 57,
@@ -11475,7 +11499,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0497",
+      "findingId": "RSQL-0498",
       "id": "fdbcaeeb7926898e9c12",
       "path": "server/routes/voucher/goldenCoastDaybookSql.ts",
       "line": 140,
@@ -11514,7 +11538,7 @@
       "reason": "Reviewed 2026-12-21: Golden Coast offload Daybook view (#4122/#4123). Only server-owned SQL constants and numeric ID-offset constants reach the text; company, offload, charge and date values are bound parameters."
     },
     {
-      "findingId": "RSQL-0498",
+      "findingId": "RSQL-0499",
       "id": "4ebaa618b9e6823a9306",
       "path": "server/routes/voucher/linkedOffloadDaybookSql.ts",
       "line": 8,
@@ -11536,30 +11560,6 @@
       "reviewStatus": "closed",
       "disposition": "reviewed:trusted-sql-fragment",
       "reason": "Reuses the one linked-receipt lifecycle projection (effective state, posting and held dates) inside a correlated LATERAL join of a module-level CTE. The two new JSON fields select fixed destination company and receipt voucher columns."
-    },
-    {
-      "findingId": "RSQL-0499",
-      "id": "241e2e9f024f545ddc2d",
-      "path": "server/routes/voucher/offloadDaybookRowsSql.ts",
-      "line": 6,
-      "category": "assembled-sql-text",
-      "sink": "string assembly",
-      "context": "offloadRowsCte",
-      "dynamicInputs": [
-        {
-          "expression": "offloadConditions.join(\" AND \")",
-          "source": "three string literals in daybookPaginationRoutes.ts",
-          "validation": "fixed SQL with fixed placeholders"
-        }
-      ],
-      "userControlled": "indirect-validated",
-      "validation": "fixed SQL with fixed placeholders",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "The offload_rows CTE of daybookBaseCtes, moved unchanged: fixed SQL whose only inserted text is the caller's three literal conditions; no request value reaches it."
     },
     {
       "findingId": "RSQL-0500",

@@ -13957,7 +13957,7 @@
         },
         {
           "expression": "offloadRowsCte(offloadConditions)",
-          "source": "server/routes/voucher/offloadDaybookRowsSql.ts offloadRowsCte, reviewed in its own entry",
+          "source": "offloadRowsCte in the same file, reviewed in its own entry",
           "validation": "code-owned CTE text over the same three literal conditions"
         },
         {
@@ -15533,8 +15533,8 @@
       "reason": "A test runs the constant daybook expressions against fixture rows. Nothing external reaches the text."
     },
     {
-      "id": "241e2e9f024f545ddc2d",
-      "path": "server/routes/voucher/offloadDaybookRowsSql.ts",
+      "id": "e0de9b5b9bb39d07cd01",
+      "path": "server/routes/voucher/daybookPaginationRoutesSql.ts",
       "kind": "assembled-sql-text",
       "context": "offloadRowsCte",
       "classification": "trusted-sql-fragment",
@@ -15546,7 +15546,7 @@
           "validation": "fixed SQL with fixed placeholders"
         }
       ],
-      "reason": "The offload_rows CTE of daybookBaseCtes, moved unchanged: fixed SQL whose only inserted text is the caller's three literal conditions; no request value reaches it."
+      "reason": "The offload_rows CTE of daybookBaseCtes: fixed SQL whose only inserted text is the caller's three literal conditions; no request value reaches it."
     }
   ]
 }
