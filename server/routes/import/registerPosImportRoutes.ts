@@ -1,6 +1,6 @@
 // Extracted from ./posImportRoutes.ts to keep that module under the source-size cap.
 import type { Express } from "express";
-import { getErrorMessage, HttpError } from "../../lib/httpHandlers";
+import { errorStatus, getErrorMessage, HttpError } from "../../lib/httpHandlers";
 import { PosZmwRateError } from "../../services/pos/posZmwRatePolicy";
 import { logger } from "../../lib/logger";
 import {
@@ -121,10 +121,14 @@ export function registerPosImportRoutes(app: Express) {
             const warnAboutRemainingStock = () => {
               if (remainingQty.isNegative()) {
                 validatedItem.warning = `Stock will go negative (${remainingQty.toFixed(2)} ${stockItem.uom})`;
-                warnings.push(`${stockItem.name}: Stock will go negative (Current: ${currentQty.toFixed(2)}, Selling: ${saleQty.toFixed(2)}, Remaining: ${remainingQty.toFixed(2)} ${stockItem.uom})`);
+                warnings.push(
+                  `${stockItem.name}: Stock will go negative (Current: ${currentQty.toFixed(2)}, Selling: ${saleQty.toFixed(2)}, Remaining: ${remainingQty.toFixed(2)} ${stockItem.uom})`
+                );
               } else if (remainingQty.isZero()) {
                 validatedItem.warning = "Stock will reach zero";
-                warnings.push(`${stockItem.name}: Stock will reach zero (Current: ${currentQty.toFixed(2)}, Selling: ${saleQty.toFixed(2)} ${stockItem.uom})`);
+                warnings.push(
+                  `${stockItem.name}: Stock will reach zero (Current: ${currentQty.toFixed(2)}, Selling: ${saleQty.toFixed(2)} ${stockItem.uom})`
+                );
               }
             };
             warnAboutRemainingStock();
@@ -141,7 +145,7 @@ export function registerPosImportRoutes(app: Express) {
       res.json({ errors, warnings, validatedItems });
     } catch (error: unknown) {
       logger.error("POS Import validation error:", { error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
     }
   });
 
@@ -210,7 +214,7 @@ export function registerPosImportRoutes(app: Express) {
         return res.status(400).json({ message: getErrorMessage(error) });
       }
       logger.error("POS Import error:", { error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
     }
   });
   app.get("/api/pos-import/template", requireAuth, async (_req, res) => {
@@ -228,7 +232,7 @@ export function registerPosImportRoutes(app: Express) {
       res.send(buffer);
     } catch (error: unknown) {
       logger.error("Template generation error:", { error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
     }
   });
 }

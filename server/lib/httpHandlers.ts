@@ -1,4 +1,5 @@
 import type { Request } from "express";
+import { centralizedSupplierErrorResponse } from "./centralizedSupplierError";
 import { closedPeriodErrorResponse } from "./closedPeriodError";
 import { HttpError } from "./httpError";
 import { PostingValidationError } from "../services/accounting/postingValidationError";
@@ -25,11 +26,16 @@ export function getAuthenticatedUserId(request: {
   return userId;
 }
 
+/** The 409 for a write refused by a database guard whose reason is safe to show, or null. */
+function databaseGuardResponse(error: unknown) {
+  return closedPeriodErrorResponse(error) ?? centralizedSupplierErrorResponse(error);
+}
+
 export function getErrorMessage(error: unknown): string {
-  // The closed-period guard's reason sits under Drizzle's "Failed query"
-  // wrapper; surface the reason instead of the SQL text.
-  const closedPeriod = closedPeriodErrorResponse(error);
-  if (closedPeriod) return closedPeriod.body.message;
+  // A database guard's reason sits under Drizzle's "Failed query" wrapper;
+  // surface the reason instead of the SQL text.
+  const refusal = databaseGuardResponse(error);
+  if (refusal) return refusal.body.message;
   return error instanceof Error ? error.message : "Unexpected server error";
 }
 
@@ -39,14 +45,14 @@ export function getErrorMessage(error: unknown): string {
 
 /**
  * HTTP status for an error caught by a route: the status an HttpError carries
- * (for example 400 for a missing exchange rate), 409 when the closed-period
- * guard refused the write (the request conflicts with closed books), otherwise
+ * (for example 400 for a missing exchange rate), 409 when a database
+ * guard refused the write (closed books, a centralized supplier), otherwise
  * the route's fallback.
  */
 export function errorStatus(error: unknown, fallback = 500): number {
   if (error instanceof HttpError) return error.statusCode;
   if (error instanceof PostingValidationError) return 400;
-  return closedPeriodErrorResponse(error) ? 409 : fallback;
+  return databaseGuardResponse(error)?.status ?? fallback;
 }
 
 /**
@@ -61,8 +67,8 @@ export function errorBody(error: unknown): {
   code?: string;
   params?: Record<string, string | number>;
 } {
-  const closedPeriod = closedPeriodErrorResponse(error);
-  if (closedPeriod) return closedPeriod.body;
+  const refusal = databaseGuardResponse(error);
+  if (refusal) return refusal.body;
   if (error instanceof HttpError) return httpErrorBody(error);
   return { message: getErrorMessage(error) };
 }

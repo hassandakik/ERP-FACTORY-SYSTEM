@@ -208,6 +208,13 @@ function formatPrettyContext(ctx: Record<string, unknown>): string[] {
   });
 }
 
+/** The innermost cause: Drizzle's "Failed query" text hides the database's own reason under it. */
+function formatPrettyCause(error: Record<string, unknown>): string[] {
+  let root = error;
+  while (root.cause && typeof root.cause === "object") root = root.cause as Record<string, unknown>;
+  return root === error ? [] : [`cause=${String(root.message)}`];
+}
+
 function emit(level: LogLevel, message: string, ctx: LogContext = {}): void {
   const effectiveLevel = resolveEffectiveLevel(level, message, ctx);
   if (!shouldLog(effectiveLevel)) return;
@@ -225,7 +232,7 @@ function emit(level: LogLevel, message: string, ctx: LogContext = {}): void {
       `[${effectiveLevel.toUpperCase()}]`,
       readableMessage,
       ...formatPrettyContext(safeContext),
-      ...(error ? [`error=${String(error.message)}`] : []),
+      ...(error ? [`error=${String(error.message)}`, ...formatPrettyCause(error)] : []),
     ].join(" ");
     if (effectiveLevel === "error") console.error(line);
     else if (effectiveLevel === "warn") console.warn(line);

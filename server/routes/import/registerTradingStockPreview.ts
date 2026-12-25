@@ -2,6 +2,7 @@
 import type { Express } from "express";
 import { z } from "zod";
 import { requireAuth, requireRole } from "../../auth";
+import { HttpError } from "../../lib/httpError";
 import { logger } from "../../lib/logger";
 import { upload } from "../helpers/_helpers";
 import { previewDestinationStock } from "../../services/intercompany/destinationStockPreview";
@@ -36,6 +37,9 @@ export function sendError(res: import("express").Response, error: unknown) {
   }
   if (error instanceof TradingImportError) {
     return res.status(error.status).json({ code: error.code, message: error.message });
+  }
+  if (error instanceof HttpError) {
+    return res.status(error.statusCode).json({ code: "INTERCOMPANY_IMPORT_INVALID", message: error.message });
   }
   if (error instanceof z.ZodError) {
     return res.status(400).json({

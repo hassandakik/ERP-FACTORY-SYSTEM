@@ -1,6 +1,6 @@
 // Extracted from ./stockTransferImportRoutes.ts to keep that module under the source-size cap.
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { spreadsheetUpload } from "../helpers/_helpers";
@@ -44,7 +44,7 @@ export function registerStockTransferImportTemplateRoutes(app: Express) {
       res.send(buffer);
     } catch (error: unknown) {
       logger.error("Template generation error:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
     }
   });
 
@@ -79,7 +79,7 @@ export function registerStockTransferImportTemplateRoutes(app: Express) {
       res.send(buffer);
     } catch (error: unknown) {
       logger.error("Template generation error:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
     }
   });
 
@@ -116,7 +116,8 @@ export function registerStockTransferImportTemplateRoutes(app: Express) {
           const row = rows[i];
           const rowNum = i + 2;
           // Expected columns: Source Location, Barcode, Quantity
-          const resolveSourceLocation = () => row["Source Location"] || row.SourceLocation || row.sourceLocation || row.source || "";
+          const resolveSourceLocation = () =>
+            row["Source Location"] || row.SourceLocation || row.sourceLocation || row.source || "";
           const sourceLocation = resolveSourceLocation();
           const barcode = row.Barcode || row.barcode || row.Code || row.code;
           const quantity = rowQuantity(row);
@@ -149,7 +150,7 @@ export function registerStockTransferImportTemplateRoutes(app: Express) {
         });
       } catch (error: unknown) {
         logger.error("Stock Transfer Parse error:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
       }
     }
   );

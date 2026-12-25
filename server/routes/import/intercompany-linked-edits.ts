@@ -1,4 +1,5 @@
 import { editCommittedHistoricalLinkedTrade } from "../../services/intercompany/historical-linked-trade-edit/historicalLinkedTradeEdit";
+import { HistoricalLifecycleRefusal } from "../../services/intercompany/historical-receipt/historicalLifecycleRefusal";
 import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
 /** Phase 3 API for linked purchase-order edits and shared invoice allocations. */
 import type { Express, Request, Response } from "express";
@@ -82,7 +83,7 @@ function identity(req: Request): EditIdentity {
   };
 }
 function failure(res: Response, error: unknown) {
-  if (error instanceof IntercompanyEditError) {
+  if (error instanceof IntercompanyEditError || error instanceof HistoricalLifecycleRefusal) {
     return res.status(error.status).json({ code: error.code, message: error.message });
   }
   if (error instanceof z.ZodError) {

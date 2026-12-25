@@ -1,6 +1,6 @@
 // Extracted from ./creditSalesImportRoutes.ts to keep that module under the source-size cap.
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { and, eq } from "drizzle-orm";
 import { db } from "../../db";
@@ -61,10 +61,11 @@ export function registerCreditSalesImportPreviewRoutes(app: Express) {
           const row = rows[i];
           const rowNum = i + 2;
           const barcode = row.Barcode || row.barcode || row.Code || row.code;
-          const resolveAmounts = () => importLineAmounts(
-            row.Quantity || row.quantity || row.Qty || row.qty || "0",
-            row.Rate || row.rate || row.Price || row.price || "0"
-          );
+          const resolveAmounts = () =>
+            importLineAmounts(
+              row.Quantity || row.quantity || row.Qty || row.qty || "0",
+              row.Rate || row.rate || row.Price || row.price || "0"
+            );
           const amounts = resolveAmounts();
 
           if (!barcode) {
@@ -94,7 +95,7 @@ export function registerCreditSalesImportPreviewRoutes(app: Express) {
         });
       } catch (error: unknown) {
         logger.error("Credit Sales Import parse error:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
       }
     }
   );
@@ -156,10 +157,14 @@ export function registerCreditSalesImportPreviewRoutes(app: Express) {
               const warnAboutRemainingStock = () => {
                 if (remainingQty.lt(0)) {
                   validatedItem.warning = `Stock will go negative (${remainingQty.toFixed(2)} ${stockItem.uom})`;
-                  warnings.push(`${stockItem.name}: Stock will go negative (Current: ${currentQty.toFixed(2)}, Selling: ${saleQty.toFixed(2)}, Remaining: ${remainingQty.toFixed(2)} ${stockItem.uom})`);
+                  warnings.push(
+                    `${stockItem.name}: Stock will go negative (Current: ${currentQty.toFixed(2)}, Selling: ${saleQty.toFixed(2)}, Remaining: ${remainingQty.toFixed(2)} ${stockItem.uom})`
+                  );
                 } else if (remainingQty.isZero()) {
                   validatedItem.warning = `Stock will reach zero`;
-                  warnings.push(`${stockItem.name}: Stock will reach zero (Current: ${currentQty.toFixed(2)}, Selling: ${saleQty.toFixed(2)} ${stockItem.uom})`);
+                  warnings.push(
+                    `${stockItem.name}: Stock will reach zero (Current: ${currentQty.toFixed(2)}, Selling: ${saleQty.toFixed(2)} ${stockItem.uom})`
+                  );
                 }
               };
               warnAboutRemainingStock();
@@ -183,7 +188,7 @@ export function registerCreditSalesImportPreviewRoutes(app: Express) {
         });
       } catch (error: unknown) {
         logger.error("Credit Sales Import validation error:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
       }
     }
   );
