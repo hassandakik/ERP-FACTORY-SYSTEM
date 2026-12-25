@@ -99,7 +99,8 @@ export function registerDispatchBaleScanRoutes(app: Express) {
           if (!bale) throw new Error(`Bale "${barcode}" not found`);
 
           // 4. Bale must be IN_STOCK
-          if (!operationalLocationAllowed(locationPolicy, bale.erpLocationId)) throw new Error(BEIRUT_PORT_ONLY_MESSAGE);
+          if (!operationalLocationAllowed(locationPolicy, bale.erpLocationId))
+            throw new Error(BEIRUT_PORT_ONLY_MESSAGE);
           if (bale.status !== "IN_STOCK")
             throw new Error(`Bale ${barcode} is not available — current status: ${bale.status}`);
 
@@ -184,10 +185,7 @@ export function registerDispatchBaleScanRoutes(app: Express) {
             scannedBy: getUsername(req),
             scannedAt: new Date(),
           });
-          const [scan] = await tx
-            .insert(customerDispatchBaleScans)
-            .values(buildValuesInput())
-            .returning();
+          const [scan] = await tx.insert(customerDispatchBaleScans).values(buildValuesInput()).returning();
 
           // 11. Set ride to LOADING if it was DRAFT, stamp loadedAt
           if (ride.status === "DRAFT") {
@@ -227,7 +225,9 @@ export function registerDispatchBaleScanRoutes(app: Express) {
           msg.includes("cancelled") ||
           msg.includes("dispatched") ||
           msg.includes("invoiced");
-        res.status(getErrorMessage(err) === BEIRUT_PORT_ONLY_MESSAGE ? 403 : is400 ? 400 : 500).json({ message: getErrorMessage(err) });
+        res
+          .status(getErrorMessage(err) === BEIRUT_PORT_ONLY_MESSAGE ? 403 : is400 ? 400 : 500)
+          .json({ message: getErrorMessage(err) });
       }
     }
   );

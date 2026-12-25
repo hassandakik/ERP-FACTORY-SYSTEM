@@ -46,7 +46,11 @@ export function useSendWaStatementMutation({
   setWaPendingPrompt: Dispatch<SetStateAction<WhatsAppPromptState>>;
 }) {
   return useMutation({
-    mutationFn: async ({ accountId, accountType, month }: NonNullable<import("@/lib/whatsapp-prompt").WhatsAppPromptState>) => {
+    mutationFn: async ({
+      accountId,
+      accountType,
+      month,
+    }: NonNullable<import("@/lib/whatsapp-prompt").WhatsAppPromptState>) => {
       const url =
         appMode === "factory"
           ? `/api/factory/accounts/${accountId}/send-statement-whatsapp`

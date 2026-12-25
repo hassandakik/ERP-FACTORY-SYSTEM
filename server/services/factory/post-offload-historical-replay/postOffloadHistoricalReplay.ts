@@ -131,18 +131,18 @@ export async function replayPostOffloadHistoricalCosts(
       if (!normalizedScope.supplierIds.includes(supplierId)) {
         blockedReasons = internalScope.blockedBatches.flatMap((batch) => batch.reasons);
         await prepareClient.query("COMMIT");
-        const resolveStatus = () => blockedReasons.length > 0 ? "blocked" : "no_changes";
-        const resolveBlockedReasons = () => blockedReasons.length > 0 ? [...new Set(blockedReasons)] : undefined;
-        const resolveReason = () => blockedReasons.length > 0
-          ? "Historical replay closure contains blocked batches."
-          : "No historical supplier-priced costs require replay.";
+        const resolveStatus = () => (blockedReasons.length > 0 ? "blocked" : "no_changes");
+        const resolveBlockedReasons = () => (blockedReasons.length > 0 ? [...new Set(blockedReasons)] : undefined);
+        const resolveReason = () =>
+          blockedReasons.length > 0
+            ? "Historical replay closure contains blocked batches."
+            : "No historical supplier-priced costs require replay.";
         return {
           status: resolveStatus(),
           supplierId,
           containerId,
           chargeId,
-          reason:
-            resolveReason(),
+          reason: resolveReason(),
           blockedReasons: resolveBlockedReasons(),
         };
       }

@@ -206,21 +206,23 @@ export function useAiValidationPageState() {
     const s = result.summary;
     const cards: SummaryCardProps[] = [];
     if (typeof s.totalChecked === "number") cards.push({ label: "Total Rows", value: s.totalChecked });
-    const foundVariant = (count: number) => count > 0 ? "good" : "default";
-    if (typeof s.found === "number")
-      cards.push({ label: "Found", value: s.found, variant: foundVariant(s.found) });
-    const missingCard = (count: number): SummaryCardProps => ({ label: "Missing", value: count, variant: count > 0 ? "bad" : "good" });
-    if (typeof s.missing === "number")
-      cards.push(missingCard(s.missing));
+    const foundVariant = (count: number) => (count > 0 ? "good" : "default");
+    if (typeof s.found === "number") cards.push({ label: "Found", value: s.found, variant: foundVariant(s.found) });
+    const missingCard = (count: number): SummaryCardProps => ({
+      label: "Missing",
+      value: count,
+      variant: count > 0 ? "bad" : "good",
+    });
+    if (typeof s.missing === "number") cards.push(missingCard(s.missing));
     if (typeof s.duplicateInFile === "number")
       cards.push({
         label: "Duplicates (file)",
         value: s.duplicateInFile,
         variant: s.duplicateInFile > 0 ? "bad" : "good",
       });
-    const addCloseMatches = (count: number) => cards.push({ label: "Close Matches", value: count, variant: count > 0 ? "warn" : "good" });
-    if (typeof s.closeMatches === "number")
-      addCloseMatches(s.closeMatches);
+    const addCloseMatches = (count: number) =>
+      cards.push({ label: "Close Matches", value: count, variant: count > 0 ? "warn" : "good" });
+    if (typeof s.closeMatches === "number") addCloseMatches(s.closeMatches);
     if (typeof s.duplicateGroups === "number")
       cards.push({
         label: "Duplicate Groups",

@@ -17,7 +17,12 @@ export const retailSupplierPurchaseSchema = z
     locationId: z.coerce.number().int().positive(),
     invoiceReference: z.string().trim().min(1).max(100),
     // Omitted by legacy clients; an empty string requests an automatic sack code.
-    sackReference: z.string().trim().max(100).refine((value) => !/^SACK-ID-/i.test(value), "SACK-ID- is reserved for automatic sack codes").optional(),
+    sackReference: z
+      .string()
+      .trim()
+      .max(100)
+      .refine((value) => !/^SACK-ID-/i.test(value), "SACK-ID- is reserved for automatic sack codes")
+      .optional(),
     // A supplier invoice can be received in multiple batches only when every
     // batch declares partial receipt and has its own delivery reference.
     partialReceipt: z.boolean().default(false),
@@ -93,23 +98,30 @@ export function parseRetailSupplierPurchase(raw: unknown) {
   const transactionTotal = input.lines
     .reduce((sum, line) => sum.plus(new Decimal(line.quantity).times(line.costPrice)), new Decimal(0))
     .toDecimalPlaces(6, Decimal.ROUND_HALF_UP);
-  if (transactionTotal.lt(0) || transactionTotal.gte("100000000000000") ||
-    (transactionTotal.isZero() && input.lines.some(line => line.costPrice > 0))) {
+  if (
+    transactionTotal.lt(0) ||
+    transactionTotal.gte("100000000000000") ||
+    (transactionTotal.isZero() && input.lines.some((line) => line.costPrice > 0))
+  ) {
     throw new Error("Supplier purchase amount must be non-negative and fit the accounting ledger precision");
   }
-  const debit = transactionTotal.isZero() ? null : normalizeVoucherEntryAmounts({
-    transactionCurrency: currency,
-    baseCurrency: "USD",
-    transactionDebitAmount: transactionTotal.toFixed(6),
-    transactionCreditAmount: "0",
-    historicalRate: rateString,
-  });
-  const credit = transactionTotal.isZero() ? null : normalizeVoucherEntryAmounts({
-    transactionCurrency: currency,
-    baseCurrency: "USD",
-    transactionDebitAmount: "0",
-    transactionCreditAmount: transactionTotal.toFixed(6),
-    historicalRate: rateString,
-  });
+  const debit = transactionTotal.isZero()
+    ? null
+    : normalizeVoucherEntryAmounts({
+        transactionCurrency: currency,
+        baseCurrency: "USD",
+        transactionDebitAmount: transactionTotal.toFixed(6),
+        transactionCreditAmount: "0",
+        historicalRate: rateString,
+      });
+  const credit = transactionTotal.isZero()
+    ? null
+    : normalizeVoucherEntryAmounts({
+        transactionCurrency: currency,
+        baseCurrency: "USD",
+        transactionDebitAmount: "0",
+        transactionCreditAmount: transactionTotal.toFixed(6),
+        historicalRate: rateString,
+      });
   return { input, currency, rate, rateString, fingerprint, transactionTotal, debit, credit };
 }

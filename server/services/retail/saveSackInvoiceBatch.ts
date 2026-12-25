@@ -2,7 +2,11 @@ import { createHash } from "node:crypto";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { retailStockOperations } from "@shared/schema";
-import { allocateSackInvoiceCents, MAX_INVOICE_SACKS, MAX_SACK_INVOICE_CENTS } from "@shared/retailSackInvoiceAllocation";
+import {
+  allocateSackInvoiceCents,
+  MAX_INVOICE_SACKS,
+  MAX_SACK_INVOICE_CENTS,
+} from "@shared/retailSackInvoiceAllocation";
 import { db } from "../../db";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { lockSackReceiptNamespaceTx } from "./retail-sack-custody/retailSackReceiptReferenceGuard";
@@ -22,12 +26,22 @@ export const sackInvoiceBatchSchema = z.strictObject({
   subtotalCents: cents,
   chargesCents: z.number().int().min(-MAX_SACK_INVOICE_CENTS).max(MAX_SACK_INVOICE_CENTS),
   totalCents: cents,
-  sacks: z.array(z.strictObject({
-    sackReference: z.string().trim().min(1).max(100).refine((value) => !/^SACK-ID-/i.test(value), "Reserved sack reference"),
-    name: z.string().trim().min(1).max(240),
-    articleCode: z.string().trim().min(1).max(191),
-    goodsCostCents: cents,
-  })).min(1).max(MAX_INVOICE_SACKS),
+  sacks: z
+    .array(
+      z.strictObject({
+        sackReference: z
+          .string()
+          .trim()
+          .min(1)
+          .max(100)
+          .refine((value) => !/^SACK-ID-/i.test(value), "Reserved sack reference"),
+        name: z.string().trim().min(1).max(240),
+        articleCode: z.string().trim().min(1).max(191),
+        goodsCostCents: cents,
+      })
+    )
+    .min(1)
+    .max(MAX_INVOICE_SACKS),
 });
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
 
@@ -37,8 +51,10 @@ export async function saveSackInvoiceBatch(companyId: number, userId: string, ra
   if (new Set(refs).size !== refs.length) throw Error("Every physical sack must have a different barcode");
   const goods = input.sacks.map((sack) => sack.goodsCostCents);
   const allocated = allocateSackInvoiceCents(goods, input.chargesCents);
-  if (goods.reduce((sum, value) => sum + value, 0) !== input.subtotalCents ||
-      allocated.reduce((sum, value) => sum + value, 0) !== input.totalCents)
+  if (
+    goods.reduce((sum, value) => sum + value, 0) !== input.subtotalCents ||
+    allocated.reduce((sum, value) => sum + value, 0) !== input.totalCents
+  )
     throw Error("Sack invoice amounts do not reconcile");
   const batchId = hash(input.idempotencyKey);
   const fingerprint = hash(JSON.stringify(input));
@@ -46,32 +62,49 @@ export async function saveSackInvoiceBatch(companyId: number, userId: string, ra
   return db.transaction(async (tx) => {
     await assertTransactionCompanyScope(tx, companyId);
     await lockSackReceiptNamespaceTx(tx, companyId);
-    const records = await tx.select({ id: retailStockOperations.id, metadata: retailStockOperations.metadata })
+    const records = await tx
+      .select({ id: retailStockOperations.id, metadata: retailStockOperations.metadata })
       .from(retailStockOperations)
-      .where(and(
-        eq(retailStockOperations.companyId, companyId),
-        inArray(retailStockOperations.operationType, ["sack_intake_draft", "pending_sack"]),
-        sql`${retailStockOperations.metadata}->>'invoiceBatchId' = ${batchId}`
-      ));
+      .where(
+        and(
+          eq(retailStockOperations.companyId, companyId),
+          inArray(retailStockOperations.operationType, ["sack_intake_draft", "pending_sack"]),
+          sql`${retailStockOperations.metadata}->>'invoiceBatchId' = ${batchId}`
+        )
+      );
     if (records.length) {
-      if (records.length !== input.sacks.length || records.some((record) => record.metadata.invoiceBatchFingerprint !== fingerprint))
+      if (
+        records.length !== input.sacks.length ||
+        records.some((record) => record.metadata.invoiceBatchFingerprint !== fingerprint)
+      )
         throw Error("Request already used for a different sack invoice; reopen Sack Management");
-      const sorted = records.sort((a, b) => Number(a.metadata.invoiceBatchIndex) - Number(b.metadata.invoiceBatchIndex));
-      return { operationId: sorted[0].id, operationIds: sorted.map((row) => row.id), count: sorted.length, replayed: true };
+      const sorted = records.sort(
+        (a, b) => Number(a.metadata.invoiceBatchIndex) - Number(b.metadata.invoiceBatchIndex)
+      );
+      return {
+        operationId: sorted[0].id,
+        operationIds: sorted.map((row) => row.id),
+        count: sorted.length,
+        replayed: true,
+      };
     }
 
     // Reserve the invoice as one group before saving any drafts. Unrelated
     // ordinary receipts, prior drafts, and prior batches cannot claim it again.
-    const [duplicate] = await tx.select({ id: retailStockOperations.id })
+    const [duplicate] = await tx
+      .select({ id: retailStockOperations.id })
       .from(retailStockOperations)
-      .where(and(
-        eq(retailStockOperations.companyId, companyId),
-        inArray(retailStockOperations.operationType, ["sack_intake_draft", "pending_sack", "supplier_purchase"]),
-        sql`COALESCE(${retailStockOperations.metadata}->>'status', '') <> 'discarded'`,
-        sql`${retailStockOperations.metadata}->>'supplierId' = ${String(input.supplierId)}`,
-        sql`(lower(trim(${retailStockOperations.metadata}->>'invoiceReference')) = lower(${input.invoiceReference})
+      .where(
+        and(
+          eq(retailStockOperations.companyId, companyId),
+          inArray(retailStockOperations.operationType, ["sack_intake_draft", "pending_sack", "supplier_purchase"]),
+          sql`COALESCE(${retailStockOperations.metadata}->>'status', '') <> 'discarded'`,
+          sql`${retailStockOperations.metadata}->>'supplierId' = ${String(input.supplierId)}`,
+          sql`(lower(trim(${retailStockOperations.metadata}->>'invoiceReference')) = lower(${input.invoiceReference})
           OR (${retailStockOperations.operationType} <> 'sack_intake_draft' AND lower(trim(${retailStockOperations.referenceId})) = lower(${input.invoiceReference})))`
-      )).limit(1);
+        )
+      )
+      .limit(1);
     if (duplicate) throw Error("Supplier invoice already has an intake or receipt; open the existing sacks");
 
     const operationIds: number[] = [];
@@ -104,10 +137,16 @@ export async function saveSackInvoiceBatch(companyId: number, userId: string, ra
     // engine posts pending inventory and the supplier credit in this same
     // transaction, so the batch is never left partly posted.
     for (const operationId of operationIds) {
-      await confirmSackIntakeTx(tx, companyId, operationId, { userId }, {
-        expectedVersion: 0,
-        confirmNewPayable: true,
-      });
+      await confirmSackIntakeTx(
+        tx,
+        companyId,
+        operationId,
+        { userId },
+        {
+          expectedVersion: 0,
+          confirmNewPayable: true,
+        }
+      );
     }
     return { operationId: operationIds[0], operationIds, count: operationIds.length, replayed: false };
   });

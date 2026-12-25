@@ -112,8 +112,7 @@ export function registerStockItemImportRoutes(app: Express) {
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const { rows } = req.body as { rows: { itemCode: string; barcode: string }[] };
         const hasRowsMustBeNon = () => !Array.isArray(rows) || rows.length === 0;
-        if (hasRowsMustBeNon())
-          return res.status(400).json({ message: "rows must be a non-empty array" });
+        if (hasRowsMustBeNon()) return res.status(400).json({ message: "rows must be a non-empty array" });
 
         // Build a lookup map: primary code (lower) → stockItem
         const allItems = await db
@@ -150,9 +149,13 @@ export function registerStockItemImportRoutes(app: Express) {
                 continue;
               }
               const duplicate = itemCodeKey === barcodeKey || aliasByCode.has(barcodeKey);
-              const added = !duplicate && await addStockItemAliasTx(tx, recorder, {
-                companyId, stockItemId, aliasCode: (row.barcode || "").trim(),
-              });
+              const added =
+                !duplicate &&
+                (await addStockItemAliasTx(tx, recorder, {
+                  companyId,
+                  stockItemId,
+                  aliasCode: (row.barcode || "").trim(),
+                }));
               if (added) {
                 aliasByCode.set(barcodeKey, stockItemId);
                 imported++;

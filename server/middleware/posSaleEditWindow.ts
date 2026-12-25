@@ -83,7 +83,8 @@ export async function requirePosSaleEditWindow(req: Request, res: Response, next
         )
       )
       .limit(1);
-    const hasPosSaleLocationDenied = () => !sale.locationId || (!locationAccess && context.assignedLocationId !== sale.locationId);
+    const hasPosSaleLocationDenied = () =>
+      !sale.locationId || (!locationAccess && context.assignedLocationId !== sale.locationId);
     if (hasPosSaleLocationDenied()) {
       res.status(403).json({ code: "POS_SALE_LOCATION_DENIED", message: posDaybookEditMessages.locationNotAssigned });
       return;
@@ -96,7 +97,8 @@ export async function requirePosSaleEditWindow(req: Request, res: Response, next
       viewOnly: context.posViewOnly,
     });
     if (!eligibility.allowed) {
-      const resolveMessage = () => eligibility.reason === "disabled" ? posDaybookEditMessages.disabled : posDaybookEditMessages.date;
+      const resolveMessage = () =>
+        eligibility.reason === "disabled" ? posDaybookEditMessages.disabled : posDaybookEditMessages.date;
       res.status(403).json({
         code: `POS_SALE_EDIT_${eligibility.reason.toUpperCase().replace(/-/g, "_")}`,
         message: resolveMessage(),

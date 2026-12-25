@@ -120,7 +120,8 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
               active: true,
             });
           }
-          const resolveNarration = () => isDefault ? `Bulk bonus deposit - ${validBonuses.length} employees` : `Bonus expense - ${grp}`;
+          const resolveNarration = () =>
+            isDefault ? `Bulk bonus deposit - ${validBonuses.length} employees` : `Bonus expense - ${grp}`;
           bonusGroupDebits.push({
             ledgerAccountId: bonusAccount.id,
             debit: grpTotal,
@@ -287,7 +288,7 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
           totalAmount,
         });
       } catch (error: unknown) {
-        const resolveInstanceofZambiaVoucherRate = () => error instanceof ZambiaVoucherRateError ? 409 : 500;
+        const resolveInstanceofZambiaVoucherRate = () => (error instanceof ZambiaVoucherRateError ? 409 : 500);
         res.status(resolveInstanceofZambiaVoucherRate()).json({ message: getErrorMessage(error) });
       }
     }

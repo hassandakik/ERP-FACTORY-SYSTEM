@@ -25,7 +25,9 @@ export async function loadLocationInventoryExportBales(req: Request, res: Respon
     .where(
       and(
         eq(factoryBales.companyId, companyId),
-        req.query.view === "book" ? inArray(factoryBales.status, ["IN_STOCK", "LOST"]) : eq(factoryBales.status, "IN_STOCK"),
+        req.query.view === "book"
+          ? inArray(factoryBales.status, ["IN_STOCK", "LOST"])
+          : eq(factoryBales.status, "IN_STOCK"),
         isNull(factoryBales.deletedAt),
         not(hasCurrentBaleOrder(companyId))
       )

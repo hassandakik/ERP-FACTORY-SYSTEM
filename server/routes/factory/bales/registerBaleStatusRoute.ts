@@ -80,7 +80,10 @@ export function registerBaleStatusRoute(app: Express) {
           // its own stock-value reversal and audit inside the same transaction.
           if (status === "IN_STOCK" && bale.status === "DELETED") {
             return restoreLegacyDeletedBaleTx(
-              tx, companyId, bale, String(req.session.userId ?? "unknown"),
+              tx,
+              companyId,
+              bale,
+              String(req.session.userId ?? "unknown"),
               req.session.username || String(req.session.userId ?? "unknown")
             );
           }

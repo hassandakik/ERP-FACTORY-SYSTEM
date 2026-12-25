@@ -121,7 +121,8 @@ export async function listRentalUnits(req: Request, res: Response, module: Renta
     }
     const expectedAsOfByContract = new Map<number, number>();
     for (const c of contracts) {
-      const resolveExpectedContractIdDue = () => expectedAsOfByContract.set(c.id, expectedDueAsOf(c, ledgerByContract.get(c.id) ?? [], asOf));
+      const resolveExpectedContractIdDue = () =>
+        expectedAsOfByContract.set(c.id, expectedDueAsOf(c, ledgerByContract.get(c.id) ?? [], asOf));
       resolveExpectedContractIdDue();
     }
     // The posted, scheduled and guarantee totals have different eligibility
@@ -143,7 +144,7 @@ export async function listRentalUnits(req: Request, res: Response, module: Renta
   }
   const ownedResults = units.map((u) => {
     const c = contractByUnit.get(u.id);
-    const resolveAppliedAsRent = () => c ? (guaranteeAppliedByContract.get(c.id) ?? 0) : 0;
+    const resolveAppliedAsRent = () => (c ? (guaranteeAppliedByContract.get(c.id) ?? 0) : 0);
     const appliedAsRent = resolveAppliedAsRent();
     const guaranteeRemaining = c ? Math.max(0, toMoney(c.guaranteeAmount).minus(appliedAsRent).toNumber()) : null;
     // FIX #8: separate non-negative outstanding and credit fields
@@ -152,7 +153,8 @@ export async function listRentalUnits(req: Request, res: Response, module: Renta
     const paidAsOf = c ? (paidAsOfByContract.get(c.id) ?? 0) : null;
     const scheduledAmount = c ? (scheduledAmountByContract.get(c.id) ?? 0) : null;
     const outstanding = rawOutstanding !== null ? Math.max(0, rawOutstanding) : null;
-    const resolvePrepaidCredit = () => rawOutstanding !== null && rawOutstanding < 0 ? Math.abs(rawOutstanding) : null;
+    const resolvePrepaidCredit = () =>
+      rawOutstanding !== null && rawOutstanding < 0 ? Math.abs(rawOutstanding) : null;
     const prepaidCredit = resolvePrepaidCredit();
     const schedule = c ? contractBillingSchedule(c) : null;
     const billingDay = schedule ? schedule.billingDay : null;

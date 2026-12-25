@@ -1,6 +1,6 @@
 // Extracted from ./receipt.ts
-import { createHash } from "node:crypto";
-import { normalizeLinkedLocalCharges,type LinkedLocalCharge } from "./receipt/linkedReceiptLocalCharges";
+import { sha256Hex } from "../../lib/sha256";
+import { normalizeLinkedLocalCharges, type LinkedLocalCharge } from "./receipt/linkedReceiptLocalCharges";
 import { requireReceivingPairPermission } from "./receivingAccess";
 import { assertTradeAccess, postingDay, rejectEdit, type EditIdentity, validateRequestKey } from "./tradeSync";
 
@@ -21,28 +21,26 @@ export type ReceiveIntercompanyTradeInput = {
 };
 
 export function receiptFingerprint(input: ReceiveIntercompanyTradeInput) {
-  const charges=normalizeLinkedLocalCharges(input.localCharges);
-  return createHash("sha256")
-    .update(
-      JSON.stringify({
-        tradeId: input.tradeId,
-        expectedVersion: input.expectedVersion,
-        requestKey: input.requestKey,
-        postingDate: input.postingDate,
-        locationId: input.locationId,
-        inventoryAccountId: input.inventoryAccountId,
-        arrivalEvidence: input.arrivalEvidence.trim(),
-        reason: input.reason.trim(),
-        confirmPhysicalArrival: input.confirmPhysicalArrival,
-        confirmNoAdditionalUnpostedCharges: input.confirmNoAdditionalUnpostedCharges,
-        ...(charges.length?{localCharges:charges}:{}),
-        ...(input.allowStockVariance === true ? { allowStockVariance: true } : {}),
-      })
-    )
-    .digest("hex");
+  const charges = normalizeLinkedLocalCharges(input.localCharges);
+  return sha256Hex(
+    JSON.stringify({
+      tradeId: input.tradeId,
+      expectedVersion: input.expectedVersion,
+      requestKey: input.requestKey,
+      postingDate: input.postingDate,
+      locationId: input.locationId,
+      inventoryAccountId: input.inventoryAccountId,
+      arrivalEvidence: input.arrivalEvidence.trim(),
+      reason: input.reason.trim(),
+      confirmPhysicalArrival: input.confirmPhysicalArrival,
+      confirmNoAdditionalUnpostedCharges: input.confirmNoAdditionalUnpostedCharges,
+      ...(charges.length ? { localCharges: charges } : {}),
+      ...(input.allowStockVariance === true ? { allowStockVariance: true } : {}),
+    })
+  );
 }
 
-export function validateLinkedReceiptInput(input:ReceiveIntercompanyTradeInput){
+export function validateLinkedReceiptInput(input: ReceiveIntercompanyTradeInput) {
   postingDay(input.postingDate);
   validateRequestKey(input.requestKey);
   normalizeLinkedLocalCharges(input.localCharges);

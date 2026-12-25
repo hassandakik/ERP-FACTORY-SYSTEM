@@ -109,17 +109,19 @@ export function registerOrderDetailRoutes(app: Express) {
           };
         });
         const planKind = await getLoadingPlanKind(db, companyId, id);
-        const resolveProformaLines = () => usesLiveMasterProforma(order.status, planKind)
-          ? originalProformaLines
-          : mergeNewProformaArticles(
-              savedProformaLines,
-              originalProformaLines,
-              planKind === "continuation" && !["VERIFIED", "FINALIZED", "CANCELLED"].includes(order.status),
-              order.createdAt as Date | string | null
-            );
+        const resolveProformaLines = () =>
+          usesLiveMasterProforma(order.status, planKind)
+            ? originalProformaLines
+            : mergeNewProformaArticles(
+                savedProformaLines,
+                originalProformaLines,
+                planKind === "continuation" && !["VERIFIED", "FINALIZED", "CANCELLED"].includes(order.status),
+                order.createdAt as Date | string | null
+              );
         const proformaLines = resolveProformaLines();
         const capacity = await loadCapacity(continuationProforma, companyId, orderProformaId, id);
-        const resolveRemainingAllocations = () => capacity ? allocateRemainingProformaLines(proformaLines, capacity) : [];
+        const resolveRemainingAllocations = () =>
+          capacity ? allocateRemainingProformaLines(proformaLines, capacity) : [];
         const remainingAllocations = resolveRemainingAllocations();
         proformaRemainingLines = remainingAllocations.map(({ line, remainingQty }) => ({
           id: line.id,

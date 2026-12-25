@@ -19,13 +19,20 @@ import { spContainerInvoiceChargeLines } from "@shared/spContainerInvoiceCharges
 import { API } from "@/lib/api/endpoints";
 
 export function chargePaymentAccountKey(charge: ChargeLine): string {
-  return charge.creditBankAccountId ? `bank-${charge.creditBankAccountId}` :
-    charge.creditLedgerAccountId ? `ledger-${charge.creditLedgerAccountId}` : "";
+  return charge.creditBankAccountId
+    ? `bank-${charge.creditBankAccountId}`
+    : charge.creditLedgerAccountId
+      ? `ledger-${charge.creditLedgerAccountId}`
+      : "";
 }
 
 export function withChargePaymentAccount(charge: ChargeLine, value: string): ChargeLine {
   const [kind, id] = value.split("-");
-  return { ...charge, creditBankAccountId: kind === "bank" ? id : "", creditLedgerAccountId: kind === "ledger" ? id : "" };
+  return {
+    ...charge,
+    creditBankAccountId: kind === "bank" ? id : "",
+    creditLedgerAccountId: kind === "ledger" ? id : "",
+  };
 }
 
 export function useSpOffloadDialogModel({
@@ -76,22 +83,32 @@ export function useSpOffloadDialogModel({
   });
 
   const fundingOptions = [
-    ...(statusData?.bankAccounts ?? []).filter((account) => account.active === true && !account.deletedAt)
+    ...(statusData?.bankAccounts ?? [])
+      .filter((account) => account.active === true && !account.deletedAt)
       .map((account) => ({ id: "bank-" + account.id, name: account.bankName })),
-    ...ledgerAccounts.filter((account) => isGoldenCoastOffloadChargeAccount({
-      ...account,
-      subType: account.subType ?? statusData?.spAccounts?.find((role) => String(role.id) === String(account.id))?.subType,
-    }))
+    ...ledgerAccounts
+      .filter((account) =>
+        isGoldenCoastOffloadChargeAccount({
+          ...account,
+          subType:
+            account.subType ?? statusData?.spAccounts?.find((role) => String(role.id) === String(account.id))?.subType,
+        })
+      )
       .map((account) => ({ id: "ledger-" + account.id, name: account.name })),
   ];
-  const validCharges = chargeLines.every((charge) => charge.amountUsd === "" ||
-    (/^\d+(?:\.\d{1,2})?$/.test(charge.amountUsd) && Number.isFinite(Number(charge.amountUsd))));
+  const validCharges = chargeLines.every(
+    (charge) =>
+      charge.amountUsd === "" ||
+      (/^\d+(?:\.\d{1,2})?$/.test(charge.amountUsd) && Number.isFinite(Number(charge.amountUsd)))
+  );
   const activeCharges = chargeLines.filter((charge) => Number(charge.amountUsd) > 0);
-  const hasValidFunding = activeCharges.every((charge) => fundingOptions.some((account) => account.id === chargePaymentAccountKey(charge)));
-  const locationValid = locationsList.some((location) => String(location.id) === selectedLocationId &&
-    location.active !== false && !location.deletedAt);
-  const canSubmitFreshStart = !!offloadDate && locationValid && !locationsError && validCharges &&
-    hasValidFunding;
+  const hasValidFunding = activeCharges.every((charge) =>
+    fundingOptions.some((account) => account.id === chargePaymentAccountKey(charge))
+  );
+  const locationValid = locationsList.some(
+    (location) => String(location.id) === selectedLocationId && location.active !== false && !location.deletedAt
+  );
+  const canSubmitFreshStart = !!offloadDate && locationValid && !locationsError && validCharges && hasValidFunding;
 
   // Declared above the `!container` guard below so the hook count stays constant.
   // `container` is a prop, so it can go from set to null (or back) while this
@@ -120,7 +137,8 @@ export function useSpOffloadDialogModel({
           charges: active.map((charge) => {
             const [kind, id] = chargePaymentAccountKey(charge).split("-");
             return {
-              chargeType: charge.chargeType === "duty" || charge.chargeType === "transport" ? charge.chargeType : "other",
+              chargeType:
+                charge.chargeType === "duty" || charge.chargeType === "transport" ? charge.chargeType : "other",
               description: charge.description,
               amountUsd: charge.amountUsd,
               fundingAccount: { kind, id: Number(id) },
@@ -138,9 +156,13 @@ export function useSpOffloadDialogModel({
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["/api/sp/containers"] });
       void queryClient.invalidateQueries({ queryKey: ["/api/sp/stock"] });
-      if (freshStartOtw) void queryClient.invalidateQueries({
-        predicate: ({ queryKey }) => /^\/api\/(?:sp\/containers|offloads|daybook|tracking|inventory|stock|vouchers|accounts|ledger-accounts|stats|net-position)/.test(String(queryKey[0])),
-      });
+      if (freshStartOtw)
+        void queryClient.invalidateQueries({
+          predicate: ({ queryKey }) =>
+            /^\/api\/(?:sp\/containers|offloads|daybook|tracking|inventory|stock|vouchers|accounts|ledger-accounts|stats|net-position)/.test(
+              String(queryKey[0])
+            ),
+        });
       toast({ title: "Offload recorded", description: "Goods OTW reversed and stock created." });
       onOpenChange(false);
       setChargeLines([]);

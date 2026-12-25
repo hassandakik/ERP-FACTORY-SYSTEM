@@ -93,7 +93,7 @@ export function registerStockItemEditRoutes(app: Express) {
         });
         res.json(updated);
       } catch (error: unknown) {
-        const resolveInstanceofHttpCode500 = () => error instanceof HttpError ? error.statusCode : 500;
+        const resolveInstanceofHttpCode500 = () => (error instanceof HttpError ? error.statusCode : 500);
         res.status(resolveInstanceofHttpCode500()).json({ message: getErrorMessage(error) });
       }
     }

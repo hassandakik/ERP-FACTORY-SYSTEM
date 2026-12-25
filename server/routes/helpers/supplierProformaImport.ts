@@ -98,7 +98,7 @@ export async function importSupplierProformaLines(req: Request, res: Response): 
       // The first transaction is rolled back before this fallback. Retrying
       // one row at a time avoids oversized multi-row parameter payloads while
       // keeping the entire import all-or-nothing inside a fresh transaction.
-      const resolveErrorType = () => bulkError instanceof Error ? bulkError.name : typeof bulkError;
+      const resolveErrorType = () => (bulkError instanceof Error ? bulkError.name : typeof bulkError);
       logger.warn("Supplier proforma bulk import insert failed; retrying row-by-row", {
         companyId,
         supplierId,
