@@ -7,12 +7,6 @@
 import type { Express } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import {
-  divideInventoryValues,
-  inventoryMoney,
-  inventoryQuantity,
-  inventoryUnitCost,
-} from "../../../lib/inventoryMath";
 import { db } from "../../../db";
 import { requireAuth, requireRole } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
@@ -20,23 +14,15 @@ import {
   assertNoInventoryCutoverTx,
   sendInventoryCutoverRefusal,
 } from "../../../services/accounting/perpetualInventory/cutoverRefusal";
-import { inventory } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { applyRebuiltInventory } from "../../../services/inventory/admin-stock-repair/applyRebuiltInventory";
+import { stockRepairFailures } from "../../../services/inventory/admin-stock-repair/stockRepairFailure";
 import {
-  createExpectedInventory,
+  compareInventoryWithDocuments,
   enrichInventoryDiscrepancies,
-  findInventoryDiscrepancies,
   fixStaleTransferFlags,
   rebuildInventoryInput,
 } from "./rebuild-inventoryHelpers";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
-import {
-  replayOffloads,
-  replayTransfers,
-  replayAdjustments,
-  replaySales,
-  replayCreditAndDebitNotes,
-} from "../../../services/inventory/expectedInventoryReplay";
 
 export function registerAdminRebuildInventoryRoutes(app: Express) {
   app.post(
@@ -59,51 +45,11 @@ export function registerAdminRebuildInventoryRoutes(app: Express) {
           dryRun
         );
 
-        const { expectedInv, addToExpected } = createExpectedInventory();
+        const { currentInventory, discrepancies } = await compareInventoryWithDocuments(companyId);
 
-        await replayOffloads(companyId, addToExpected);
-
-        await replayTransfers(companyId, addToExpected);
-
-        await replayAdjustments(companyId, addToExpected);
-
-        await replaySales(companyId, addToExpected);
-
-        await replayCreditAndDebitNotes(companyId, addToExpected);
-
-        const { currentInventory, currentMap, discrepancies } = await findInventoryDiscrepancies(
-          companyId,
-          expectedInv
-        );
-
-        let fixesApplied = 0;
-        if (!dryRun && discrepancies.length > 0) {
-          await db.transaction(async (tx) => {
-            for (const d of discrepancies) {
-              const key = `${d.locationId}-${d.stockItemId}`;
-              const current = currentMap.get(key);
-              const avgRate = divideInventoryValues(d.expectedValue, d.expectedQty);
-              const values = {
-                quantity: inventoryQuantity(d.expectedQty),
-                totalValue: inventoryMoney(d.expectedValue),
-                averageRate: inventoryUnitCost(avgRate),
-                lastUpdated: new Date(),
-              };
-
-              if (current && current.id) {
-                await tx.update(inventory).set(values).where(eq(inventory.id, current.id));
-              } else {
-                await tx.insert(inventory).values({
-                  companyId,
-                  locationId: d.locationId,
-                  stockItemId: d.stockItemId,
-                  ...values,
-                });
-              }
-              fixesApplied++;
-            }
-          });
-        }
+        const { applied: fixesApplied, failed } = dryRun
+          ? { applied: 0, failed: [] }
+          : await applyRebuiltInventory(companyId, discrepancies);
 
         const enrichedDiscrepancies = await enrichInventoryDiscrepancies(companyId, discrepancies);
 
@@ -120,6 +66,7 @@ export function registerAdminRebuildInventoryRoutes(app: Express) {
             totalInventoryRecords: currentInventory.length,
             discrepanciesFound: discrepancies.length,
             fixesApplied,
+            ...stockRepairFailures(failed),
             discrepancies: enrichedDiscrepancies,
             warnings: [
               "Quick adjustments (manual add/subtract) are not backed by vouchers and cannot be replayed. They may appear as discrepancies.",

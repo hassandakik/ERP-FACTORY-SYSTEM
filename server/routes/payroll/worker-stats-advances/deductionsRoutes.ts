@@ -15,7 +15,11 @@ import { withHistoryReadSnapshot } from "../../../lib/withHistoryReadSnapshot";
 import { getActiveCompanyPermissionContext } from "../../../services/security/activeCompanyPermissionContext";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { eq, and, desc, count } from "drizzle-orm";
-import { employees, factoryWorkers, factoryWorkerDeductions } from "@shared/schema";
+import { factoryWorkerDeductions, workerMasters } from "@shared/schema";
+import {
+  erpEmployeeMasterOfDeduction,
+  factoryWorkerMasterOfDeduction,
+} from "../../../services/parties/workerMasterJoins";
 import { getFactoryCompanyId, getErpCompanyId } from "./helpers";
 import { moneyString, parseMoneyInput } from "../../../lib/money";
 import { z } from "zod";
@@ -129,7 +133,7 @@ function registerFactoryDeductions(app: Express) {
             id: factoryWorkerDeductions.id,
             companyId: factoryWorkerDeductions.companyId,
             workerId: factoryWorkerDeductions.workerId,
-            workerName: factoryWorkers.fullName,
+            workerName: workerMasters.displayName,
             amount: factoryWorkerDeductions.amount,
             reason: factoryWorkerDeductions.reason,
             deductionDate: factoryWorkerDeductions.deductionDate,
@@ -138,10 +142,7 @@ function registerFactoryDeductions(app: Express) {
             createdAt: factoryWorkerDeductions.createdAt,
           })
           .from(factoryWorkerDeductions)
-          .leftJoin(
-            factoryWorkers,
-            and(eq(factoryWorkerDeductions.workerId, factoryWorkers.id), eq(factoryWorkers.companyId, companyId))
-          )
+          .leftJoin(workerMasters, factoryWorkerMasterOfDeduction(companyId))
           .where(scope)
           .orderBy(desc(factoryWorkerDeductions.createdAt), desc(factoryWorkerDeductions.id))
           .limit(limit)
@@ -254,8 +255,7 @@ async function loadRows(companyId: number) {
       id: factoryWorkerDeductions.id,
       companyId: factoryWorkerDeductions.companyId,
       workerId: factoryWorkerDeductions.workerId,
-      employeeFirstName: employees.firstName,
-      employeeLastName: employees.lastName,
+      employeeName: workerMasters.displayName,
       amount: factoryWorkerDeductions.amount,
       reason: factoryWorkerDeductions.reason,
       deductionDate: factoryWorkerDeductions.deductionDate,
@@ -264,7 +264,7 @@ async function loadRows(companyId: number) {
       createdAt: factoryWorkerDeductions.createdAt,
     })
     .from(factoryWorkerDeductions)
-    .leftJoin(employees, and(eq(factoryWorkerDeductions.workerId, employees.id), eq(employees.companyId, companyId)))
+    .leftJoin(workerMasters, erpEmployeeMasterOfDeduction(companyId))
     .where(eq(factoryWorkerDeductions.companyId, companyId))
     .orderBy(desc(factoryWorkerDeductions.createdAt));
 }
@@ -275,9 +275,9 @@ function registerPayrollRead(app: Express) {
       if (!companyId) return sendNoCompanySelected(res);
       const rows = await loadRows(companyId);
       res.json(
-        rows.map(({ employeeFirstName, employeeLastName, ...row }) => ({
+        rows.map(({ employeeName, ...row }) => ({
           ...row,
-          workerName: `${employeeFirstName ?? ""} ${employeeLastName ?? ""}`.trim() || `Worker #${row.workerId}`,
+          workerName: employeeName?.trim() || `Worker #${row.workerId}`,
         }))
       );
     } catch (error: unknown) {

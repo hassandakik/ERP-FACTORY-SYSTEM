@@ -1,5 +1,17 @@
 [
   {
+    "version": "3.49.0",
+    "date": "2026-12-25",
+    "changes": [
+      "The system now keeps one combined list of all workers and one of all products across the ERP and Factory companies. Nothing changes in payroll, prices, stock or who can do what.",
+      "Worker names on the deductions lists now come from the combined list and look the same as before.",
+      "Repairing stock values or resetting negative stock no longer makes a sale or receipt saved at the same moment fail. Any balance that could not be repaired is left unchanged and reported.",
+      "Rebuilding stock now stops without correcting any balance if one of the balances it is correcting changed while it was running, so a sale or receipt saved at that moment is not overwritten. Run it again to finish.",
+      "Admin stock repairs now save what each stock balance was before and after the repair. Stock quantities, values and average costs are calculated exactly as before.",
+      "Background maintenance jobs no longer stop with an error when someone is saving the same record at that moment."
+    ]
+  },
+  {
     "version": "3.48.0",
     "date": "2026-12-25",
     "changes": [
