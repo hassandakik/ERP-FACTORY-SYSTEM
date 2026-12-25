@@ -11,7 +11,7 @@
   "accounts.accountNameCode": "Nom du compte / code",
   "accounts.accountOrderSavedAll": "Ordre des comptes enregistré pour tous",
   "accounts.accountType": "Type de compte",
-  "accounts.accountUpdated": "Account mis(e) à jour avec succès",
+  "accounts.accountUpdated": "Compte mis à jour avec succès",
   "accounts.accounts": "{count} comptes",
   "accounts.accountsBalance": "Comptes avec solde",
   "accounts.accountsBecome": "Les comptes n’auront plus de groupe dans la mise en page provisoire. Aucun compte, pièce ni solde ne sera supprimé. Enregistrez pour tous afin de publier le changement.",

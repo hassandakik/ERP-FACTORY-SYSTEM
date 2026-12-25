@@ -1,6 +1,6 @@
 {
   "vouchers.accountDescription": "Compte / description",
-  "vouchers.accountRequired": "Le champ {accountLabel} account est requis",
+  "vouchers.accountRequired": "Le champ « {accountLabel} » est requis",
   "vouchers.accounts": "Comptes",
   "vouchers.addLeastOneEntry": "Ajoutez au moins une écriture avec un montant",
   "vouchers.additionalNotes": "Notes supplémentaires...",

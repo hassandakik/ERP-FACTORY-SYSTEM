@@ -14,7 +14,7 @@
   "edit-supplier.sup001": "SUP-001",
   "edit-supplier.supplierDetails": "Détails du fournisseur",
   "edit-supplier.supplierNotFound": "Fournisseur introuvable",
-  "edit-supplier.supplierUpdated": "Supplier \"{legalName}\" mis(e) à jour avec succès",
+  "edit-supplier.supplierUpdated": "Fournisseur « {legalName} » mis à jour avec succès",
   "edit-supplier.updateFailed": "Échec de la mise à jour",
   "edit-supplier.updateSupplier": "Modifiez les informations du fournisseur ci-dessous",
   "edit-supplier.updated": "Mis à jour"

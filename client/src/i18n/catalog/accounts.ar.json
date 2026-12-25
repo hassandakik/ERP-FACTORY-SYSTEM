@@ -11,7 +11,7 @@
   "accounts.accountNameCode": "اسم الحساب / الرمز",
   "accounts.accountOrderSavedAll": "تم حفظ ترتيب الحسابات لجميع المستخدمين",
   "accounts.accountType": "نوع الحساب",
-  "accounts.accountUpdated": "تم تحديث Account بنجاح",
+  "accounts.accountUpdated": "تم تحديث الحساب بنجاح",
   "accounts.accounts": "{count} حسابات",
   "accounts.accountsBalance": "الحسابات ذات الرصيد",
   "accounts.accountsBecome": "ستصبح الحسابات بدون مجموعة في مسودة الترتيب. لن تُحذف الحسابات أو السندات أو الأرصدة. احفظ لجميع المستخدمين لنشر التغيير.",

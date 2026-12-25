@@ -14,7 +14,7 @@
   "edit-supplier.sup001": "SUP-001",
   "edit-supplier.supplierDetails": "تفاصيل المورد",
   "edit-supplier.supplierNotFound": "لم يتم العثور على المورد",
-  "edit-supplier.supplierUpdated": "تم تحديث Supplier \"{legalName}\" بنجاح",
+  "edit-supplier.supplierUpdated": "تم تحديث المورد \"{legalName}\" بنجاح",
   "edit-supplier.updateFailed": "فشل التحديث",
   "edit-supplier.updateSupplier": "حدّث معلومات المورد أدناه",
   "edit-supplier.updated": "تم التحديث"

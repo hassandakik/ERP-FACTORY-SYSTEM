@@ -11,7 +11,7 @@
   "batch-detail.batchLabel": "الدفعة رقم {sourceBatchId}",
   "batch-detail.batchName": "اسم الدفعة",
   "batch-detail.batchNotFound": "لم يتم العثور على الدفعة",
-  "batch-detail.batchUpdated": "تم تحديث Batch بنجاح",
+  "batch-detail.batchUpdated": "تم تحديث الدفعة بنجاح",
   "batch-detail.cancel": "إلغاء",
   "batch-detail.container": "الحاوية رقم {containerId}",
   "batch-detail.date": "التاريخ",

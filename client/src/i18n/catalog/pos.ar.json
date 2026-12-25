@@ -654,7 +654,7 @@
   "pos.usePOSContainerTrackingState.save": "حفظ",
   "pos.usePOSContainerTrackingState.savePortDepartureDateFor": "حفظ تاريخ مغادرة الميناء لـ {containerNumber}",
   "pos.usePOSCustomersState.created": "تم الإنشاء",
-  "pos.usePOSCustomersState.customerCreatedSuccessfully": "تم إنشاء Customer بنجاح",
+  "pos.usePOSCustomersState.customerCreatedSuccessfully": "تم إنشاء العميل بنجاح",
   "pos.usePOSCustomersState.saveFailed": "فشل الحفظ",
   "pos.usePOSDaybookState.posOptionalChangeFailed": "فشل تغيير حالة بيع نقطة البيع",
   "pos.usePOSDaybookState.posSaleMadeOptional": "أصبحت عملية بيع نقطة البيع اختيارية",

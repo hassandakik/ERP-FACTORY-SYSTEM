@@ -11,7 +11,7 @@
   "batch-detail.batchLabel": "Lot n° {sourceBatchId}",
   "batch-detail.batchName": "Nom du lot",
   "batch-detail.batchNotFound": "Lot introuvable",
-  "batch-detail.batchUpdated": "Batch mis(e) à jour avec succès",
+  "batch-detail.batchUpdated": "Lot mis à jour avec succès",
   "batch-detail.cancel": "Annuler",
   "batch-detail.container": "Conteneur n° {containerId}",
   "batch-detail.date": "Date",

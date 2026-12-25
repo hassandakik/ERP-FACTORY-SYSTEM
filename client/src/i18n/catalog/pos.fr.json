@@ -654,7 +654,7 @@
   "pos.usePOSContainerTrackingState.save": "Enregistrer",
   "pos.usePOSContainerTrackingState.savePortDepartureDateFor": "Enregistrer la date de départ du port de {containerNumber}",
   "pos.usePOSCustomersState.created": "Créé",
-  "pos.usePOSCustomersState.customerCreatedSuccessfully": "Customer créé(e) avec succès",
+  "pos.usePOSCustomersState.customerCreatedSuccessfully": "Client créé avec succès",
   "pos.usePOSCustomersState.saveFailed": "Échec de l’enregistrement",
   "pos.usePOSDaybookState.posOptionalChangeFailed": "Échec de la modification du statut de la vente PDV",
   "pos.usePOSDaybookState.posSaleMadeOptional": "Vente PDV rendue facultative",
