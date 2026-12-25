@@ -1,5 +1,5 @@
 // Extracted from ./gitImportRoutes.ts to keep that module under the source-size cap.
-import { contentDisposition } from "../../lib/contentDisposition";
+import { sendWorkbook } from "../../excelHelper";
 import { utcToday } from "../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
 import ExcelJS from "exceljs";
@@ -88,10 +88,7 @@ export function registerGitImportTemplateRoutes(app: Express) {
         ws.views = [{ state: "frozen", ySplit: 2 }];
 
         const today = utcToday().replace(/-/g, "");
-        res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        res.setHeader("Content-Disposition", contentDisposition(`eta_update_${today}.xlsx`));
-        const buf = Buffer.from(await wb.xlsx.writeBuffer());
-        res.send(buf);
+        await sendWorkbook(res, wb, `eta_update_${today}.xlsx`);
       } catch (err: unknown) {
         logger.error("[ETA template]", { error: err });
         sendHttpError(res, err);
@@ -226,10 +223,7 @@ export function registerGitImportTemplateRoutes(app: Express) {
           ws.getColumn(i + 1).width = w;
         });
 
-        res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        res.setHeader("Content-Disposition", contentDisposition("container_import_template.xlsx"));
-        const buf = Buffer.from(await wb.xlsx.writeBuffer());
-        res.send(buf);
+        await sendWorkbook(res, wb, "container_import_template.xlsx");
       } catch (err: unknown) {
         logger.error("[GIT import template]", { error: err });
         sendHttpError(res, err);

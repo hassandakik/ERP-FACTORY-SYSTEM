@@ -5,12 +5,11 @@
  * download. Extracted from importRoutes.ts as a sub-registrar; behaviour is
  * unchanged.
  */
-import { contentDisposition } from "../../lib/contentDisposition";
 import type { Express } from "express";
 import { requireAuth } from "../../auth";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import { createWorkbook, jsonToSheet, writeWorkbook } from "../../excelHelper";
+import { createWorkbook, jsonToSheet, writeWorkbook, sendWorkbookBytes } from "../../excelHelper";
 import { registerCreditSalesImportPreviewRoutes } from "./registerCreditSalesImportPreviewRoutes";
 import { registerCreditSalesImportCommitRoutes } from "./registerCreditSalesImportCommitRoutes";
 
@@ -47,9 +46,7 @@ function registerCreditSalesImportTemplateRoutes(app: Express) {
 
       const buffer = await writeWorkbook(workbook);
 
-      res.setHeader("Content-Disposition", contentDisposition("Credit_Sales_Import_Template.xlsx"));
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.send(buffer);
+      sendWorkbookBytes(res, buffer, "Credit_Sales_Import_Template.xlsx");
     } catch (error: unknown) {
       logger.error("Template generation error:", { error: error });
       sendHttpError(res, error);

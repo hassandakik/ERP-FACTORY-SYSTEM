@@ -1,3 +1,5 @@
+import { writeWorkbookBuffer } from "../../../lib/exportWorker/workbookWorker";
+import { sendWorkbookBytes } from "../../../excelHelper";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import type { Express, Request, Response } from "express";
@@ -140,12 +142,9 @@ async function sendLoadingExcel(req: Request, res: Response, data: NonNullable<A
   total.getCell(5).numFmt = excelNumberFormat("weight");
   total.getCell(6).numFmt = excelNumberFormat("weight");
   configureFactoryArabicWorksheet(sheet, language);
-  const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
+  const buffer = await writeWorkbookBuffer(workbook);
   const fileName = buildSafeFilename(["loading", data.order.invoiceNumber || data.order.id, language], "xlsx");
-  res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-  res.setHeader("Content-Disposition", contentDisposition(fileName));
-  res.setHeader("Content-Length", buffer.byteLength);
-  res.end(buffer);
+  sendWorkbookBytes(res, buffer, fileName);
 }
 
 export function registerFactoryBilingualDocumentRoutes(app: Express): void {

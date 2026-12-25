@@ -179,6 +179,14 @@ export const SHARED_HELPER_RULES = [
     use: "contentDisposition(fileName) from server/lib/contentDisposition.ts",
   },
   {
+    id: "excel-bytes",
+    roots: ["server"],
+    homes: ["server/lib/exportWorker/workbookWorker.ts"],
+    // Writes the file on the main thread, where a large one holds up every other request.
+    pattern: /\.xlsx\.writeBuffer\(/g,
+    use: "sendWorkbook(res, workbook, fileName) from server/excelHelper.ts, or writeWorkbookBuffer(workbook) from server/lib/exportWorker/workbookWorker.ts",
+  },
+  {
     id: "print-document",
     roots: ["client/src"],
     homes: ["client/src/lib/printDocument.ts"],

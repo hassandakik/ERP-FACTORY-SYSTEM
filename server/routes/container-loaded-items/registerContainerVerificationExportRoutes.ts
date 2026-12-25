@@ -1,5 +1,5 @@
 // Extracted from ./reports.ts to keep that module under the source-size cap.
-import { contentDisposition } from "../../lib/contentDisposition";
+import { sendWorkbook } from "../../excelHelper";
 import type { Express, Request, RequestHandler, Response } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -160,11 +160,7 @@ export function registerContainerVerificationExportRoutes(app: Express, requireA
         const safeSupplier = (supplier?.legalName || "").replace(/[^a-zA-Z0-9 ]/g, "").trim();
         const safeContainer = (container?.containerNumber || String(containerId)).replace(/[^a-zA-Z0-9]/g, "");
         const fileName = `Verification ${safeSupplier} ${safeContainer}.xlsx`;
-        const xlsBuffer = Buffer.from(await workbook.xlsx.writeBuffer());
-        res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        res.setHeader("Content-Disposition", contentDisposition(fileName));
-        res.setHeader("Content-Length", xlsBuffer.byteLength);
-        res.end(xlsBuffer);
+        await sendWorkbook(res, workbook, fileName);
       } catch (error: unknown) {
         logger.error("Export error:", { error: error });
         if (!res.headersSent) sendHttpError(res, error);

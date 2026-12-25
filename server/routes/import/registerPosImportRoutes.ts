@@ -1,5 +1,4 @@
 // Extracted from ./posImportRoutes.ts to keep that module under the source-size cap.
-import { contentDisposition } from "../../lib/contentDisposition";
 import type { Express } from "express";
 import { errorStatus, getErrorMessage, HttpError } from "../../lib/httpHandlers";
 import { PosZmwRateError } from "../../services/pos/posZmwRatePolicy";
@@ -17,7 +16,14 @@ import { requireAuth } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { posSalesImportInput, salesImportParseInput, salesImportValidateInput } from "./salesImportRouteSchemas";
 import { spreadsheetUpload } from "../helpers/_helpers";
-import { createWorkbook, jsonToSheet, readExcel, sheetToJson, writeWorkbook } from "../../excelHelper";
+import {
+  createWorkbook,
+  jsonToSheet,
+  readExcel,
+  sheetToJson,
+  writeWorkbook,
+  sendWorkbookBytes,
+} from "../../excelHelper";
 import { getClientDate } from "../../lib/dateUtils";
 import { inventory } from "@shared/schema";
 import { noteRemainingStockWarning } from "../../services/inventory/remainingStockWarning";
@@ -233,9 +239,7 @@ export function registerPosImportRoutes(app: Express) {
       const workbook = createWorkbook();
       jsonToSheet(workbook, sampleData, "POS Import");
       const buffer = await writeWorkbook(workbook);
-      res.setHeader("Content-Disposition", contentDisposition("POS_Import_Template.xlsx"));
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.send(buffer);
+      sendWorkbookBytes(res, buffer, "POS_Import_Template.xlsx");
     } catch (error: unknown) {
       logger.error("Template generation error:", { error });
       res.status(errorStatus(error)).json({ message: getErrorMessage(error) });

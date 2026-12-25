@@ -31,6 +31,7 @@ git fetch origin main && npm run audit:shared-helpers
 | `stat-card` | A summary or KPI card | `StatCard` in `client/src/components/StatCard.tsx` | A new `SummaryCard` or `KpiCard` |
 | `save-error-toast` | Say that a save failed | `onError: saveErrorToast(toast, { title })` from `client/src/lib/saveErrorToast.ts` | `onError: (e) => toast({ title, description: e.message, variant: "destructive" })`. It hides the "saved, waiting to send" message when offline |
 | `content-disposition` | Name a file the server sends | `contentDisposition(fileName)`, or `contentDisposition(fileName, "inline")` to show it, in `server/lib/contentDisposition.ts` | A header written by hand, such as `attachment; filename="..."`. A name with Arabic letters makes the download fail |
+| `excel-bytes` | Send or write an Excel file | `sendWorkbook(res, workbook, fileName)` in `server/excelHelper.ts`; for the bytes alone, `writeWorkbookBuffer(workbook)` in `server/lib/exportWorker/workbookWorker.ts` | `workbook.xlsx.writeBuffer()`. It runs on the main thread, where a large file holds up every other request |
 | `print-document` | Print generated HTML | `printDocument(html)` in `client/src/lib/printDocument.ts` | `window.open("")` plus `.print()`. A button that prints the current page with `window.print()` is fine |
 | `old-alias` | Debounce, confirm or KPI card | `useDebounce`, `ConfirmDialog`, `StatCard` | `useDebouncedValue`, `ConfirmationDialog`, `KPICard` |
 

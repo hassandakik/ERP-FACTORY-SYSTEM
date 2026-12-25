@@ -1,3 +1,4 @@
+import { sendWorkbook } from "../../../excelHelper";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 /**
@@ -10,7 +11,7 @@ import type { RentalRoutesContext } from "./_helpers";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import { buildSafeFilename, contentDisposition } from "../../../lib/contentDisposition";
+import { buildSafeFilename } from "../../../lib/contentDisposition";
 import type ExcelJS from "exceljs";
 import { getCompanyId, monthlyLedgerRowsForRead } from "../shared";
 import { db } from "../../../db";
@@ -277,11 +278,7 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
 
       const filename = buildSafeFilename(["Rental", unit.unitNumber, contract.tenantName], "xlsx");
       styleUniversalFinancialWorkbook(wb, [{ name: "Statement", headerRow: hdr.number }]);
-      const xlsBuffer = Buffer.from(await wb.xlsx.writeBuffer());
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.setHeader("Content-Disposition", contentDisposition(filename));
-      res.setHeader("Content-Length", xlsBuffer.byteLength);
-      res.end(xlsBuffer);
+      await sendWorkbook(res, wb, filename);
     } catch (e: unknown) {
       logger.error(`${tag} statement export:`, { error: e });
       if (!res.headersSent) sendHttpError(res, e);

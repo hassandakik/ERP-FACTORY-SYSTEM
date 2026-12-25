@@ -1,3 +1,4 @@
+import { sendWorkbook } from "../../../excelHelper";
 import { contentDisposition } from "../../../lib/contentDisposition";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { buildUniversalExcelWorkbook, type UniversalExcelColumn } from "@shared/universal-excel/engine";
@@ -147,11 +148,7 @@ export function registerFactoryDailyReportRoutes(app: Express) {
             },
           ],
         });
-        const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
-        res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        res.setHeader("Content-Disposition", contentDisposition(`raw-production-report-${filenameDate}.xlsx`));
-        res.setHeader("Content-Length", buffer.byteLength);
-        return res.end(buffer);
+        return await sendWorkbook(res, workbook, `raw-production-report-${filenameDate}.xlsx`);
       }
       if (format === "pdf") {
         const PDFDocument = (await import("pdfkit")).default;

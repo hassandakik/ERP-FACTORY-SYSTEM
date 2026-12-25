@@ -1,4 +1,4 @@
-import { contentDisposition } from "../../lib/contentDisposition";
+import { sendWorkbookBytes } from "../../excelHelper";
 import type { Express, Request, Response } from "express";
 import { rateLimit } from "express-rate-limit";
 import { and, eq } from "drizzle-orm";
@@ -88,9 +88,7 @@ export function registerSpExportRoutes(app: Express) {
       const safeCo = companyName.replace(/[^a-zA-Z0-9 ]/g, "").trim();
       const filename = `${safeLoc} ${safeCo} sales form ${from}-${to}.xlsx`.replace(/\s+/g, " ").trim();
 
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.setHeader("Content-Disposition", contentDisposition(filename));
-      res.send(buffer);
+      sendWorkbookBytes(res, buffer, filename);
     } catch (error: unknown) {
       sendHttpError(res, error);
     }
@@ -205,9 +203,7 @@ export function registerSpExportRoutes(app: Express) {
       const safeCo = companyName.replace(/[^a-zA-Z0-9 ]/g, "").trim();
       const filename = `${safeLoc} ${safeCo} system sales form ${from}-${to}.xlsx`.replace(/\s+/g, " ").trim();
 
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.setHeader("Content-Disposition", contentDisposition(filename));
-      res.send(buffer);
+      sendWorkbookBytes(res, buffer, filename);
     } catch (error: unknown) {
       logger.error("[/api/sp/sales-form/export-v2]", { error: error });
       sendHttpError(res, error);
