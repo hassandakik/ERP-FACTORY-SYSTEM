@@ -1,4 +1,5 @@
 // Extracted from ./ProductionTargetsEditorDialog.tsx
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
@@ -171,9 +172,7 @@ export function useProductionTargetsEditorDialogState({
       toast({ title: tr("productionSaved") });
       onOpenChange(false);
     },
-    onError: (error: Error) => {
-      toast({ title: tr("saveFailed"), description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: tr("saveFailed") }),
   });
 
   const busy = saveMutation.isPending;

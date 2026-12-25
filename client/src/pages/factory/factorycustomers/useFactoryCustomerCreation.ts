@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryCustomersState.ts
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
@@ -27,9 +28,6 @@ export function useCreateMutation(
       setIsCreateOpen(false);
       resetForm();
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Save failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 }

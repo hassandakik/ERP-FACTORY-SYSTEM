@@ -1,5 +1,5 @@
 // Extracted from ./WhatsAppExportSection.tsx
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -62,7 +62,7 @@ export function useWhatsAppExportSectionState() {
       void queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/settings"] });
       toast({ title: "WhatsApp credentials saved" });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const toggleEnabled = useMutation({
@@ -73,7 +73,7 @@ export function useWhatsAppExportSectionState() {
         enabled: value,
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/settings"] }),
-    onError: (e: ClientErrorLike) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const addRecipient = useMutation({
@@ -84,7 +84,7 @@ export function useWhatsAppExportSectionState() {
       setNewName("");
       toast({ title: "Recipient added" });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const addFromChat = useMutation({
@@ -94,14 +94,14 @@ export function useWhatsAppExportSectionState() {
       void queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/recipients"] });
       toast({ title: "Added from group list" });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const toggleActive = useMutation({
     mutationFn: ({ id, active }: { id: number; active: boolean }) =>
       apiRequest("PUT", `/api/whatsapp/recipients/${id}`, { active }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/recipients"] }),
-    onError: (e: ClientErrorLike) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const deleteRecipient = useMutation({
@@ -110,7 +110,7 @@ export function useWhatsAppExportSectionState() {
       void queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/recipients"] });
       toast({ title: "Recipient removed" });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   const handleFetchChats = async () => {

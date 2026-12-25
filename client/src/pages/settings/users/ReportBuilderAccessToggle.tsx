@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { FileSpreadsheet } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
@@ -56,13 +57,7 @@ export function ReportBuilderAccessToggle({ userId, companyId }: Props) {
           : "Report Builder turned off",
       });
     },
-    onError: (error: Error) => {
-      toast({
-        title: "Could not update Report Builder access",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
+    onError: saveErrorToast(toast, { title: "Could not update Report Builder access" }),
   });
 
   if (isError) {

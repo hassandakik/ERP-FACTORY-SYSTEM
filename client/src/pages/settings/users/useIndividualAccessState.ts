@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -133,9 +134,7 @@ function useIndividualAccessSave(input: {
       onSaved();
       toast({ title: tr("savedTitle"), description: tr("savedDescription") });
     },
-    onError: (error: Error) => {
-      toast({ title: tr("saveFailed"), description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: tr("saveFailed") }),
   });
 }
 

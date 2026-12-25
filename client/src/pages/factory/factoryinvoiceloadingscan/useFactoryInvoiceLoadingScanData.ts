@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryInvoiceLoadingScanState.ts
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { visibleTabInterval } from "@/lib/queryPolicies";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import type { CameraScanFeedback } from "@/components/MobileBarcodeScanner";
@@ -151,9 +152,7 @@ export function useFactoryInvoiceLoadingScanData() {
       void queryClient.invalidateQueries({ queryKey: [`/api/factory/invoices/${invoiceId}/loading-summary`] });
       toast({ title: "Session started", description: `Loading session #${data.session.id} is now open.` });
     },
-    onError: (err) => {
-      toast({ title: "Save failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
   return {
     navigate,

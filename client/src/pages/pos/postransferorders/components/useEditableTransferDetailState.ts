@@ -1,5 +1,5 @@
 // Extracted from ./EditableTransferDetail.tsx to keep that module under the source-size cap.
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -110,13 +110,7 @@ export function useEditableTransferDetailState({
       setNote("");
       onBack();
     },
-    onError: (err: ClientErrorLike) => {
-      toast({
-        title: t("pos.useEditableTransferDetailState.saveFailed"),
-        description: err.message,
-        variant: "destructive",
-      });
-    },
+    onError: saveErrorToast(toast, { title: t("pos.useEditableTransferDetailState.saveFailed") }),
   });
 
   const getDeltaNum = (id: number) => {

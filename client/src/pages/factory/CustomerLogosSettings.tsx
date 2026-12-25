@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -75,7 +76,7 @@ export default function CustomerLogosSettings() {
       toast({ title: "Logo uploaded" });
       void queryClient.invalidateQueries({ queryKey: logosKey });
     },
-    onError: (e: Error) => toast({ title: "Upload failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Upload failed" }),
   });
 
   const renameMutation = useMutation({
@@ -94,7 +95,7 @@ export default function CustomerLogosSettings() {
       setRenamingId(null);
       void queryClient.invalidateQueries({ queryKey: logosKey });
     },
-    onError: (e: Error) => toast({ title: "Rename failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Rename failed" }),
   });
 
   const deleteMutation = useMutation({
@@ -110,7 +111,7 @@ export default function CustomerLogosSettings() {
       toast({ title: "Logo removed" });
       void queryClient.invalidateQueries({ queryKey: logosKey });
     },
-    onError: (e: Error) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   const activeCustomers = allCustomers.filter((c) => c.active);

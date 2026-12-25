@@ -55,7 +55,7 @@ export function useSaleNotice() {
 
 export function describeSale(total: number) {
   toast({ title: "Sale exported" });
-  return total;
+  return { total, onError: saveErrorToast(toast, { title: "Sale not saved" }) };
 }
 `;
 
@@ -124,6 +124,7 @@ describe("i18n literals codemod", () => {
     expect(source).toContain('description: t("demo.savedLines", { count: String(count) })');
     // Outside components the page language is read at call time.
     expect(source).toContain('toast({ title: demoText("demo.saleExported") });');
+    expect(source).toContain('saveErrorToast(toast, { title: demoText("demo.saleNotSaved") })');
     // Edge spaces of a {" · "} literal are kept.
     expect(source).toMatch(/\{" "\}\s*\{tNode\("demo\.pending", \{ count \}\)\}/);
     // A use* function that calls no hook gets no hook (it may be called as a plain function).

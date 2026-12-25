@@ -1,4 +1,5 @@
 // Extracted from ./FactoryLocationInventoryModel.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -101,10 +102,7 @@ export function useFactoryLocationInventoryCreateCustomer({
       setShowCreateCustomer(false);
       setNewCustomerName("");
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Save failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
   return { createCustomerMutation };
 }

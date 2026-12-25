@@ -1,4 +1,5 @@
 // Extracted from ./usePostOffloadDialogState.ts
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -74,10 +75,7 @@ export function usePostOffloadChargeState(container: PostOffloadDialogProps["con
       setCreateResult(data);
       setNewCharges([]);
     },
-    onError: (err: Error) => {
-      if ((err as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Save failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   // ── Edit mutation ────────────────────────────────────────────────────────
@@ -94,10 +92,7 @@ export function usePostOffloadChargeState(container: PostOffloadDialogProps["con
       if (container) invalidateChargeQueries(container.id);
       setEditResult(data);
     },
-    onError: (err: Error) => {
-      if ((err as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Update failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   // ── Legacy rebuild mutation ──────────────────────────────────────────────
@@ -124,10 +119,7 @@ export function usePostOffloadChargeState(container: PostOffloadDialogProps["con
       if (container) invalidateChargeQueries(container.id);
       setEditResult(data);
     },
-    onError: (err: Error) => {
-      if ((err as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Update failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   // ── Undo mutation ────────────────────────────────────────────────────────
@@ -150,10 +142,7 @@ export function usePostOffloadChargeState(container: PostOffloadDialogProps["con
         setUndoCharge(null);
       }
     },
-    onError: (err: Error) => {
-      if ((err as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Undo failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Undo failed" }),
   });
   return {
     toast,

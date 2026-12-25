@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { Card } from "@/components/ui/card";
 
 import { Switch } from "@/components/ui/switch";
@@ -41,10 +42,7 @@ export function PosSettingsTab() {
       void queryClient.invalidateQueries({ queryKey: ["/api/company-settings", selectedCompany?.id] });
       toast({ title: "Updated", description: "POS Excel Import setting has been saved." });
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Update failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   if (!selectedCompany) {

@@ -1,10 +1,10 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 // Extracted from ./FactoryInsurance.tsx to keep that module under the source-size cap.
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { searchAny } from "@shared/searchNormalization";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -94,9 +94,7 @@ export function useFactoryInsuranceState() {
       void queryClient.invalidateQueries({ queryKey: ["/api/insurance/members"] });
       toast({ title: "Status updated" });
     },
-    onError: (e: ClientErrorLike) => {
-      toast({ title: "Failed", description: e.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Failed" }),
   });
 
   const deleteMutation = useMutation({
@@ -109,9 +107,7 @@ export function useFactoryInsuranceState() {
       toast({ title: "Member deleted" });
       setDeleteMember(null);
     },
-    onError: (e: ClientErrorLike) => {
-      toast({ title: "Failed to delete", description: e.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Failed to delete" }),
   });
 
   const generateMutation = useMutation({
@@ -130,9 +126,7 @@ export function useFactoryInsuranceState() {
         description: <GeneratedInsuranceSummary data={data} onViewDaybook={() => navigate("/factory/daybook")} />,
       });
     },
-    onError: (e: ClientErrorLike) => {
-      toast({ title: "Generation failed", description: e.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Generation failed" }),
   });
 
   const filteredMembers = useMemo(() => {

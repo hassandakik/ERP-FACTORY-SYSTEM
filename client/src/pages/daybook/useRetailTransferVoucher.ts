@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -138,8 +139,7 @@ export function useRetailTransferVoucher({
       toast({ title: t("daybook.stockTransferUpdated") });
       await invalidateAfterTransferEdit(companyId);
     },
-    onError: (err: Error) =>
-      toast({ title: t("daybook.transferUpdate"), description: err.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: t("daybook.transferUpdate") }),
   });
   const resetEdit = () => {
     if (!data) return;

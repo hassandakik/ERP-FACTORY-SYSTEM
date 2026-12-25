@@ -4,6 +4,7 @@
  * Props are the parent-scope bindings the block referenced; they were
  * discovered from compiler errors rather than guessed.
  */
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import type { useFactoryLocationInventory } from "../../factorylocationinventory/FactoryLocationInventoryModel";
 
 type FactoryLocationInventoryModel = ReturnType<typeof useFactoryLocationInventory>;
@@ -56,9 +57,7 @@ export function RenameLocationDialog({
       setDeleteMode(false);
       setRenameDialogOpen(false);
     },
-    onError: (error: Error) => {
-      toast({ title: "Cannot delete location", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Cannot delete location" }),
   });
 
   const closeDialog = () => {

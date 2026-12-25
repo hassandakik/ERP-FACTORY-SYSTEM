@@ -1,6 +1,6 @@
 // Extracted from ./ContainerVerification.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useCallback, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -93,10 +93,7 @@ export function useContainerVerificationData() {
       void queryClient.invalidateQueries({ queryKey: [API.containers.list.path, containerId, "loaded-items"] });
       if (verificationResult) void generateComparison();
     },
-    onError: (e: ClientErrorLike) => {
-      if (e?._handledGlobally) return;
-      toast({ title: "Save failed", description: e.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const updateItemMutation = useMutation({
@@ -108,10 +105,7 @@ export function useContainerVerificationData() {
       void queryClient.invalidateQueries({ queryKey: [API.containers.list.path, containerId, "loaded-items"] });
       if (verificationResult) void generateComparison();
     },
-    onError: (e: ClientErrorLike) => {
-      if (e?._handledGlobally) return;
-      toast({ title: "Update failed", description: e.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const deleteItemMutation = useMutation({
@@ -122,10 +116,7 @@ export function useContainerVerificationData() {
       void queryClient.invalidateQueries({ queryKey: [API.containers.list.path, containerId, "loaded-items"] });
       if (verificationResult) void generateComparison();
     },
-    onError: (e: ClientErrorLike) => {
-      if (e?._handledGlobally) return;
-      toast({ title: "Delete failed", description: e.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   const syncLoadedItemsFromContainer = useCallback(async (): Promise<LoadedItemSyncResult> => {
@@ -144,10 +135,7 @@ export function useContainerVerificationData() {
         description: `${data.imported} current item lines loaded from the latest container details${skippedMsg}`,
       });
     },
-    onError: (e: ClientErrorLike) => {
-      if (e?._handledGlobally) return;
-      toast({ title: "Update failed", description: e.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const importMutation = useMutation({
@@ -162,10 +150,7 @@ export function useContainerVerificationData() {
       toast({ title: "Import complete", description: `${data.imported} items imported` });
       if (verificationResult) void generateComparison();
     },
-    onError: (e: ClientErrorLike) => {
-      if (e?._handledGlobally) return;
-      toast({ title: "Import error", description: e.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Import error" }),
   });
 
   const handleFileImport = (e: React.ChangeEvent<HTMLInputElement>) => {

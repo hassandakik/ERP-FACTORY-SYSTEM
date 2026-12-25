@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { CheckCircle2, Save } from "lucide-react";
@@ -179,12 +180,7 @@ export function RetailFinancialPanel({ companyKey }: { companyKey: number }) {
       ]);
       toast({ title: t("retail.retailFinancialPanel.retailAccountingSettingsSaved") });
     },
-    onError: (error: Error) =>
-      toast({
-        title: t("retail.retailFinancialPanel.couldNotSaveRetailAccounting"),
-        description: error.message,
-        variant: "destructive",
-      }),
+    onError: saveErrorToast(toast, { title: t("retail.retailFinancialPanel.couldNotSaveRetailAccounting") }),
   });
 
   const summary = reconciliationQuery.data?.summary;

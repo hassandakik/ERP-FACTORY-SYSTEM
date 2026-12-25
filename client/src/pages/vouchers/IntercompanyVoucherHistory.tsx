@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
@@ -112,12 +113,7 @@ export default function IntercompanyVoucherHistory({
         ].map((key) => invalidateApiFamily(queryClient, key)),
       ]);
     },
-    onError: (error: Error) =>
-      toast({
-        title: "Paired reversal not posted",
-        description: error.message,
-        variant: "destructive",
-      }),
+    onError: saveErrorToast(toast, { title: "Paired reversal not posted" }),
   });
   return (
     <div className="space-y-3 rounded-md border p-3" data-testid="normal-intercompany-history">

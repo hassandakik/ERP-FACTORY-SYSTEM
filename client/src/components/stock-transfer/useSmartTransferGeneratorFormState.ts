@@ -1,5 +1,5 @@
 // Extracted from ./useSmartTransferGeneratorDialogState.ts
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -198,10 +198,7 @@ export function useSmartTransferGeneratorFormState(open: SmartTransferGeneratorD
         description: `${result.achievedQuantity} of ${result.targetQuantity} bales suggested across ${result.lines.length} lines.`,
       });
     },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Could not generate preview", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Could not generate preview" }),
   });
   return {
     toast,

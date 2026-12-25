@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation } from "@tanstack/react-query";
 import { z } from "zod";
 import { FormDialog } from "@/components/form-dialog/FormDialog";
@@ -48,9 +49,7 @@ export function AdvanceReassignDialog({ target, workers, companyId, apiRequest, 
       void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       onClose();
     },
-    onError: (error: Error) => {
-      toast({ title: t("payroll.unableChangeWorker"), description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("payroll.unableChangeWorker") }),
   });
 
   return (

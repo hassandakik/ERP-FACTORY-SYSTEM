@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState } from "react";
 import { useMutation, useQuery, type UseMutationResult, type UseQueryResult } from "@tanstack/react-query";
 import { searchAny } from "@shared/searchNormalization";
@@ -50,10 +51,7 @@ export function WhatsAppGroupCard({ title, description, name, savedGroupId, save
       close();
       toast({ title: "Saved", description: savedMessage });
     },
-    onError: (error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Save failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
   const nameOf = (id: string) => chats.data?.find((chat) => chat.id === id)?.name || id;
   const shown = (chats.data ?? []).filter(

@@ -1,4 +1,5 @@
 // Extracted from ./FxAgentEurStatement.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -130,8 +131,7 @@ export function useFxAgentEurStatementState({
     },
     onSuccess: (count) =>
       toast({ title: count + " EUR payment(s) deleted", description: t("accounts.eurRestoredLinkedUsd") }),
-    onError: (error: Error) =>
-      toast({ title: t("accounts.eurPaymentDeletion"), description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: t("accounts.eurPaymentDeletion") }),
     onSettled: () => {
       invalidateFx();
       setConfirmDelete(false);
@@ -151,8 +151,7 @@ export function useFxAgentEurStatementState({
       invalidateFx();
       setReverseId(null);
     },
-    onError: (error: Error) =>
-      toast({ title: t("accounts.conversionReversal"), description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: t("accounts.conversionReversal") }),
   });
   return {
     allSelected,

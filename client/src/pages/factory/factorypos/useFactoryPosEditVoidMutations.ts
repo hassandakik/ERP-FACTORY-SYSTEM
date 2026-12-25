@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryPosSaleActions.ts to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -50,8 +51,6 @@ export function useFactoryPosVoidSaleMutation({ sales, setVoidId, toast }: Facto
       setVoidId(null);
       toast({ title: "Sale voided" });
     },
-    onError: (err: ClientErrorLike) => {
-      toast({ title: "Void failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Void failed" }),
   });
 }

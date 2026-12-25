@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { refreshSettingsUsers } from "./useSettingsUsers";
 import { useMutation } from "@tanstack/react-query";
 import { UserPlus } from "lucide-react";
@@ -47,9 +48,7 @@ export function AddUserDialog({ open, onOpenChange }: AddUserDialogProps) {
       toast({ title: "User created", description: `${data.username} has been added` });
       onOpenChange(false);
     },
-    onError: (err: Error) => {
-      toast({ title: "Save failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   return (

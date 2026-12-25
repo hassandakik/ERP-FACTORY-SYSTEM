@@ -1,5 +1,5 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { LabelledInput } from "@/components/ui/labelled-input";
-import type { ClientErrorLike } from "@/lib/clientError";
 /**
  * VacantUnitInfoForm — extracted sub-component.
  *
@@ -29,7 +29,7 @@ function VacantUnitInfoForm({ unit, testIdPrefix }: { unit: Unit; testIdPrefix: 
       toast({ title: "Unit info updated" });
       void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const changed = unitNumber !== unit.unitNumber || dimensions !== (unit.dimensions ?? "");

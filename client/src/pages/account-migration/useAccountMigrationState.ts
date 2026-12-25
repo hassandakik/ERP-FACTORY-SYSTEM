@@ -1,4 +1,5 @@
 // Extracted from ./AccountMigration.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -100,10 +101,7 @@ export function useAccountMigrationState() {
       return res.json() as Promise<PreviewResult>;
     },
     onSuccess: (data) => matchesSelection(data, srcCompanyId, destCompanyId, selectedAccountIds) && setPreview(data),
-    onError: (err: Error) => {
-      if ((err as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Preview failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Preview failed" }),
   });
 
   const executeMutation = useMutation({
@@ -162,10 +160,7 @@ export function useAccountMigrationState() {
         description: `${returnedCount} account${returnedCount === 1 ? "" : "s"} returned to the original company.`,
       });
     },
-    onError: (err: Error) => {
-      if ((err as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Move back failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Move back failed" }),
   });
 
   const srcCompany = companies.find((c) => String(c.id) === srcCompanyId);

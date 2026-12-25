@@ -1,4 +1,5 @@
 // Extracted from ./LocationWhatsappDeliveryHistoryDialog.tsx
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { releaseDebtEnglish } from "@/i18n/finalCloseoutTranslations";
 import { useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -59,9 +60,7 @@ export function useLocationWhatsappDeliveryHistoryDialogState({
         description: `${result.itemCount ?? 0} items sent to ${result.destinationGroupName || "the linked WhatsApp group"}.`,
       });
     },
-    onError: (error: Error) => {
-      toast({ title: releaseDebtEnglish("Retry failed"), description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: releaseDebtEnglish("Retry failed") }),
     onSettled: async () => {
       retryLockRef.current = false;
       setRetryingId(null);

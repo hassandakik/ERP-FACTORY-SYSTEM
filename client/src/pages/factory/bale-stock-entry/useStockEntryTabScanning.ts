@@ -1,4 +1,5 @@
 // Extracted from ./useStockEntryTabCartActions.ts
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useMemo } from "react";
 import { useFactoryOperationalLocations } from "@/hooks/useFactoryOperationalLocations";
 import { useMutation } from "@tanstack/react-query";
@@ -153,9 +154,7 @@ export function useStockEntryTabScanning({
         return [...prev, newCartLine(newProduct)];
       });
     },
-    onError: (error: Error) => {
-      toast({ title: "Save failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const activeProducts = useMemo(() => (baleProducts || []).filter((p) => p.active), [baleProducts]);

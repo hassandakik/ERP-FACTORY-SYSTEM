@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import type { Dispatch, SetStateAction } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -98,8 +99,7 @@ export function FactoryCatalogTranslationEditor() {
       await queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       toast({ title: t("product-names.arabicProduct") });
     },
-    onError: (error: Error) =>
-      toast({ title: t("product-names.updateFailed"), description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: t("product-names.updateFailed") }),
   });
 
   const categoryMutation = useMutation({
@@ -112,8 +112,7 @@ export function FactoryCatalogTranslationEditor() {
       await queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       toast({ title: t("product-names.arabicCategory") });
     },
-    onError: (error: Error) =>
-      toast({ title: t("product-names.updateFailed"), description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: t("product-names.updateFailed") }),
   });
 
   return (

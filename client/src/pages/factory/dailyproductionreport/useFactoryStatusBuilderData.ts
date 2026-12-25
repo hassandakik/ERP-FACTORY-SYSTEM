@@ -1,6 +1,6 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useUnsavedEdits } from "@/hooks/use-unsaved-edits";
 // Extracted from ./FactoryStatusBuilder.tsx to keep that module under the source-size cap.
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -247,7 +247,7 @@ export function useFactoryStatusBuilderData() {
       setActiveIdx(localSheets.length); // the new page is appended last
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/status-builder/sheets"] });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
   return {
     apiSheets,

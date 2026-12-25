@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState, useRef } from "react";
 import { useLocation } from "wouter";
 import { useMainContentFocus } from "@/hooks/use-main-content-focus";
@@ -131,12 +132,7 @@ export function PosShell({
                 toast({
                   title: enabled ? mt("shell.christmasModePreference") : mt("shell.christmasModeTurned"),
                 }),
-              onError: (error) =>
-                toast({
-                  title: mt("shell.couldNotChange"),
-                  description: error.message,
-                  variant: "destructive",
-                }),
+              onError: saveErrorToast(toast, { title: mt("shell.couldNotChange") }),
             })
           }
         />

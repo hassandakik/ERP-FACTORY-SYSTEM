@@ -1,6 +1,6 @@
 // Extracted from ./PerWorkerView.tsx
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useCompany } from "@/contexts/CompanyContext";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -103,10 +103,7 @@ export function usePerWorkerViewState() {
       });
       toast({ title: "Attendance saved", description: `${records.length} days saved for this worker.` });
     },
-    onError: (err: ClientErrorLike) => {
-      if (err?._handledGlobally) return;
-      toast({ title: "Save failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const handleSave = () => {

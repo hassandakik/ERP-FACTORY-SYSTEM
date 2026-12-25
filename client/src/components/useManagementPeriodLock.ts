@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -67,8 +68,7 @@ export function useManagementPeriodLock(companyId: number) {
         description: t("fiscal-period.noFiscalClosing"),
       });
     },
-    onError: (error: Error) =>
-      toast({ title: t("fiscal-period.managementLockFailed"), description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: t("fiscal-period.managementLockFailed") }),
   });
   const changeDate = (value: string) => {
     setDate(value);

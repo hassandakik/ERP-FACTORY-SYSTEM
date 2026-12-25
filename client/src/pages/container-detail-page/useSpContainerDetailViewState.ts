@@ -1,4 +1,5 @@
 // Extracted from ./ContainerDetailPage.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState } from "react";
 import { useParams } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -96,9 +97,7 @@ export function useSpContainerDetailViewState() {
       toast({ title: "Container updated", description: "Accounting voucher has been regenerated." });
       setShowEditDialog(false);
     },
-    onError: (err: Error) => {
-      toast({ title: "Update failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const openEdit = () => {

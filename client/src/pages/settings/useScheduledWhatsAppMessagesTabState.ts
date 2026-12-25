@@ -1,10 +1,10 @@
 // Extracted from ./ScheduledWhatsAppMessagesTab.tsx
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useState } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { blankForm, type Schedule, type Group, type Delivery, type Form } from "./ScheduledWhatsAppMessagesTabHelpers";
 
 export function useScheduledWhatsAppMessagesTabState() {
@@ -62,8 +62,7 @@ export function useScheduledWhatsAppMessagesTabState() {
       setForm(blankForm());
       toast({ title: "WhatsApp message schedule saved" });
     },
-    onError: (error: ClientErrorLike) =>
-      toast({ title: "Unable to save", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Unable to save" }),
   });
   const remove = useMutation({
     mutationFn: (id: string) => apiRequest("DELETE", "/api/whatsapp/message-schedules/" + id),
@@ -71,8 +70,7 @@ export function useScheduledWhatsAppMessagesTabState() {
       refresh();
       toast({ title: "Schedule deleted" });
     },
-    onError: (error: ClientErrorLike) =>
-      toast({ title: "Unable to delete", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Unable to delete" }),
   });
 
   const beginNew = () => {

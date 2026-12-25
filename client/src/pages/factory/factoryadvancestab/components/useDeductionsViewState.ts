@@ -1,4 +1,5 @@
 // Extracted from ./DeductionsView.tsx
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { assertRecordChange } from "../utils";
 import { defined } from "@shared/defined";
 import { useState, useMemo } from "react";
@@ -68,10 +69,7 @@ export function useDeductionsViewState() {
       setAddOpen(false);
       setForm({ workerId: "", amount: "", reason: "", deductionDate: toIsoLocalDate(new Date()) });
     },
-    onError: (err: Error) => {
-      if ((err as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Save failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const deleteMutation = useMutation({
@@ -92,10 +90,7 @@ export function useDeductionsViewState() {
       toast({ title: "Deduction deleted" });
       setDeleteTarget(null);
     },
-    onError: (err: Error) => {
-      if ((err as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Delete failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   const filtered = useMemo(() => {

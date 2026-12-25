@@ -1,6 +1,6 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { parsePurchaseOrderUpload } from "@/lib/api/parsePurchaseOrderUpload";
 // Extracted from ./POImport.tsx to keep that module under the source-size cap.
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -148,10 +148,7 @@ export function usePOParseValidation({
         )} items. Click Validate to check the data.`,
       });
     },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Parse error", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Parse error" }),
   });
 
   const validateMutation = useMutation({
@@ -167,10 +164,7 @@ export function usePOParseValidation({
       const errorCount = data.errors?.length || 0;
       toast(validationToast(errorCount));
     },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Validation error", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Validation error" }),
   });
 
   return { parseMutation, validateMutation };

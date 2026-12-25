@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryPayroll.tsx: state, queries and mutations for useFactoryPayroll.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMemo } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -158,10 +159,7 @@ export function useFactoryPayrollDataModel() {
       setExpandedAdvanceWorkers(new Set());
       setPreviewOpen(true);
     },
-    onError: (err: Error) => {
-      if (err?._handledGlobally) return;
-      toast({ title: "Preview failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Preview failed" }),
   });
 
   const generateMutation = useMutation({
@@ -208,10 +206,7 @@ export function useFactoryPayrollDataModel() {
       const key = `${runForm.periodStart}|${runForm.periodEnd}`;
       setExpandedGroups((prev) => new Set([...prev, key]));
     },
-    onError: (err: Error) => {
-      if (err?._handledGlobally) return;
-      toast({ title: "Generation failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Generation failed" }),
   });
 
   return {
