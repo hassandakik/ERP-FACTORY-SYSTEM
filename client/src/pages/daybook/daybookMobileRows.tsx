@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Voucher } from "./types";
 import type { DaybookTableProps } from "./daybookTableProps";
+import { daybookText, DaybookMessage } from "@/i18n/catalog/daybook";
 
 export function mobileVoucherDescription(voucher: Voucher, accountNameCache: DaybookTableProps["accountNameCache"]) {
   return (
@@ -45,7 +46,7 @@ export function renderLockedActions(
   return isLockedType ? (
     <MobileIconButton
       onClick={() => handleEdit(voucher)}
-      label={`Edit ${voucher.voucherNumber}`}
+      label={daybookText("daybook.editLabel", { voucherNumber: String(voucher.voucherNumber) })}
       testId={`button-edit-mobile-${voucher.id}`}
     >
       <Lock className="w-3.5 h-3.5 text-muted-foreground" />
@@ -53,7 +54,7 @@ export function renderLockedActions(
   ) : canEdit(voucher) ? (
     <MobileIconButton
       onClick={() => handleEdit(voucher)}
-      label={`Edit ${voucher.voucherNumber}`}
+      label={daybookText("daybook.editLabel", { voucherNumber: String(voucher.voucherNumber) })}
       testId={`button-edit-mobile-${voucher.id}`}
     >
       <Pencil className="w-3.5 h-3.5" />
@@ -101,11 +102,11 @@ export function renderOffloadRow(
       <div className="flex-1 min-w-0">
         <Badge variant="warning" className="mb-1">
           <Package className="w-3 h-3 me-1" />
-          Offload
+          <DaybookMessage k="daybook.offload" />
         </Badge>
         {o.suspended && (
           <Badge variant="outline" data-testid={`badge-offload-suspended-mobile-${o.id}`} className="text-xs ms-1">
-            Suspended
+            <DaybookMessage k="daybook.suspended" />
           </Badge>
         )}
         <p className="text-sm text-muted-foreground truncate">
@@ -118,14 +119,14 @@ export function renderOffloadRow(
         <div className="flex gap-0.5">
           <MobileIconButton
             onClick={() => navigate(`/offloads/${o.id}`)}
-            label={`View offload ${o.containerNumber}`}
+            label={daybookText("daybook.viewOffload", { containerNumber: String(o.containerNumber) })}
             testId={`button-view-offload-mobile-${o.id}`}
           >
             <Eye className="w-3.5 h-3.5" />
           </MobileIconButton>
           <MobileIconButton
             onClick={() => navigate(`/containers/${o.containerId}`)}
-            label={`Open container ${o.containerNumber}`}
+            label={daybookText("daybook.openContainer", { containerNumber: String(o.containerNumber) })}
             testId={`button-goto-container-mobile-${o.id}`}
           >
             <ExternalLink className="w-3.5 h-3.5" />

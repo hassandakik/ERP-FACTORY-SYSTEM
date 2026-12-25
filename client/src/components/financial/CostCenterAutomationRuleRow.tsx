@@ -5,6 +5,8 @@ import { Pencil, Trash2 } from "lucide-react";
 import { confirmAction } from "@/components/ConfirmHost";
 import type { UseMutationResult } from "@tanstack/react-query";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { financialCatalog } from "@/i18n/catalog/financial";
 
 export type Rule = {
   id: number;
@@ -34,6 +36,7 @@ export function CostCenterAutomationRuleRow({
   editRule: (rows: Rule[]) => void;
   remove: UseMutationResult<unknown, Error, Rule[], unknown>;
 }) {
+  const { t } = useModuleTranslation(financialCatalog);
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-md border p-3">
       <div className="flex-1 min-w-0 space-y-1">
@@ -43,7 +46,9 @@ export function CostCenterAutomationRuleRow({
             : "Standalone Factory: " + first.factoryTxType}
         </p>
         <div className="text-xs text-muted-foreground">
-          {first.sourceKind === "VOUCHER_ENTRY" ? first.sourceModule || "Any source module" : "Factory Daybook only"}
+          {first.sourceKind === "VOUCHER_ENTRY"
+            ? first.sourceModule || t("financial.anySourceModule")
+            : t("financial.factoryDaybookOnly")}
         </div>
         <div className="flex gap-1 flex-wrap">
           {rows.map((rule) => (
@@ -56,12 +61,12 @@ export function CostCenterAutomationRuleRow({
       {canWrite && (
         <div className="flex gap-1">
           <Button variant="outline" size="sm" onClick={() => editRule(rows)}>
-            <Pencil className="h-3 w-3 me-1" /> Edit
+            <Pencil className="h-3 w-3 me-1" /> {t("financial.edit")}
           </Button>
           <Button
             variant="ghost"
             size="icon"
-            title="Disable rule"
+            title={t("financial.disableRule")}
             disabled={remove.isPending}
             onClick={voidAsync(async () => {
               const confirmed = await confirmAction({

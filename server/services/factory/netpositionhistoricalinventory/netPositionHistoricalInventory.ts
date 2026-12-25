@@ -16,7 +16,7 @@ import { db } from "../../../db";
 import { resultRows } from "../../../lib/queryResult";
 import { getFactoryBalanceOnTableSnapshot } from "../productionBalanceOnTable";
 import { netPositionLegacyScanKnown, netPositionRecordedThrough } from "../netPositionAsOf";
-import { loadFactoryRowsKnownAt } from "../shared/netPositionRowHistoryReader";
+import { loadFactoryRowsKnownAt, type HistoricalRowRead } from "../shared/netPositionRowHistoryReader";
 import {
   ZERO,
   cents,
@@ -27,6 +27,28 @@ import {
 } from "./replayHistoricalRawEvents";
 export { replayHistoricalRawEvents, valueHistoricalRawStates } from "./replayHistoricalRawEvents";
 export type { HistoricalInventorySnapshot } from "./replayHistoricalRawEvents";
+
+function valueAtHistoricalPrices(
+  productRows: Extract<HistoricalRowRead, { ready: true }>["rows"],
+  productCounts: { id: number | null; qty: string | number }[],
+  valuationMode: "cost" | "selling"
+) {
+  let historicalTotal: Decimal = ZERO;
+
+  const aggregateProductCounts = () => {
+    for (const group of productCounts) {
+      if (group.id == null) continue; // As in today's LEFT JOIN, an unassigned product is zero-valued.
+      const amount = Number(group.qty);
+      if (!Number.isSafeInteger(amount) || amount < 0) throw new Error("HISTORICAL_STOCK_QUANTITY_INVALID");
+      const product = productRows.get(Number(group.id));
+      if (!product) throw new Error("HISTORICAL_STOCK_PRODUCT_HISTORY_MISSING");
+      const rawPrice = valuationMode === "selling" ? product.selling_price : product.production_price;
+      historicalTotal = historicalTotal.plus(money(rawPrice as string | number | null | undefined).times(amount));
+    }
+  };
+  aggregateProductCounts();
+  return historicalTotal;
+}
 
 /**
  * Today's Stock In Hand (netPositionInventory.ts) is every IN_STOCK bale not
@@ -172,20 +194,7 @@ async function finishedStockAt(companyId: number, scope: FactoryNetPositionAsOf,
     : null;
   let stockValue = cents(money(valuationMode === "selling" ? row.total_selling : row.total_cost));
   if (productHistory?.ready) {
-    let historicalTotal: Decimal = ZERO;
-
-    const aggregateProductCounts = () => {
-      for (const group of productCounts) {
-        if (group.id == null) continue; // As in today's LEFT JOIN, an unassigned product is zero-valued.
-        const amount = Number(group.qty);
-        if (!Number.isSafeInteger(amount) || amount < 0) throw new Error("HISTORICAL_STOCK_QUANTITY_INVALID");
-        const product = productHistory.rows.get(Number(group.id));
-        if (!product) throw new Error("HISTORICAL_STOCK_PRODUCT_HISTORY_MISSING");
-        const rawPrice = valuationMode === "selling" ? product.selling_price : product.production_price;
-        historicalTotal = historicalTotal.plus(money(rawPrice as string | number | null | undefined).times(amount));
-      }
-    };
-    aggregateProductCounts();
+    const historicalTotal = valueAtHistoricalPrices(productHistory.rows, productCounts, valuationMode);
     stockValue = cents(historicalTotal);
   } else if (Number(row.priced || 0) > 0) {
     // A row's price was never recorded before the atomic history baseline.

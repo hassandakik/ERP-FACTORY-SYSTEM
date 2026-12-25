@@ -6,6 +6,8 @@ import { FinancialMappingEditor } from "./FinancialMappingEditor";
 import { FormulaMappingEditor } from "./FormulaMappingEditor";
 import type { MappingCatalog } from "./mappingModel";
 import { newEditorKey, type EditorCommand } from "./editorModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
 
 /** A table that takes over a placeholder's key, anchor and placement. */
 function placeholderTable(section: TemplateSection, bindingKey: string) {
@@ -39,6 +41,7 @@ export function SelectedSectionPanel({
   apply,
   onRemoved,
 }: SelectedProps) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const mapPlaceholder = () =>
     apply({ kind: "put-section", sheetKey: sheet.key, section: placeholderTable(section, bindingKey) });
   return (
@@ -78,7 +81,7 @@ export function SelectedSectionPanel({
           disabled={disabled || !definition.bindings.some((b) => b.key === bindingKey)}
           onClick={mapPlaceholder}
         >
-          Map placeholder to selected table source
+          {t("report-builder.mapPlaceholder")}
         </Button>
       )}
       <Button
@@ -89,7 +92,7 @@ export function SelectedSectionPanel({
           if (apply({ kind: "remove-section", sheetKey: sheet.key, sectionKey: section.key })) onRemoved();
         }}
       >
-        Remove selected section
+        {t("report-builder.removeSelected")}
       </Button>
     </div>
   );
@@ -105,6 +108,7 @@ interface InsertProps {
 }
 /** Inserts a new financial analysis or formula section at the cell cursor. */
 export function InsertAnalysisPanel({ definition, sheet, anchor, disabled, apply, onInserted }: InsertProps) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const insert = (build: (key: string) => unknown) => {
     const key = newEditorKey(
       "section",
@@ -117,7 +121,7 @@ export function InsertAnalysisPanel({ definition, sheet, anchor, disabled, apply
   const { row, column } = anchor;
   return (
     <details className="space-y-2 rounded border p-3">
-      <summary className="cursor-pointer font-medium">Insert financial analysis or formula</summary>
+      <summary className="cursor-pointer font-medium">{t("report-builder.insertFinancial")}</summary>
       <FinancialMappingEditor
         key={JSON.stringify([sheet.key, definition.bindings])}
         definition={definition}

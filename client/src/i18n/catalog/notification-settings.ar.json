@@ -1,0 +1,11 @@
+{
+  "notification-settings.adminDeveloperOnly": "للمسؤول والمطوّر فقط",
+  "notification-settings.noRecipientsNobody": "لا يوجد مستلمون — لن يُشعَر أحد.",
+  "notification-settings.notificationSettings": "إعدادات الإشعارات",
+  "notification-settings.remove": "إزالة",
+  "notification-settings.removeLabel": "إزالة {getUserName}",
+  "notification-settings.saveFailed": "فشل الحفظ",
+  "notification-settings.tryAgain": "حاول مرة أخرى",
+  "notification-settings.user": "مستخدم",
+  "notification-settings.users": "مستخدمين"
+}

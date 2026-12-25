@@ -7,10 +7,11 @@ import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { MoneyDecimal, parseMoneyInput, toMoney } from "../../lib/money";
-import { baleProducts, baleSequences, mixBatches, pressingBatches, productionBales } from "@shared/schema";
+import { baleProducts, mixBatches, pressingBatches, productionBales } from "@shared/schema";
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { nextProductionBarcodeTx } from "../../services/factory/productionBaleBarcode";
 
 const idValue = z.union([z.number(), z.string()]);
 
@@ -142,26 +143,7 @@ export function registerProductionBaleBatchRoutes(app: Express) {
 
             // Create bales with unique barcodes (all within transaction)
             for (let i = 0; i < numBales; i++) {
-              // Generate unique barcode within transaction
-              const [sequence] = await tx
-                .select()
-                .from(baleSequences)
-                .where(eq(baleSequences.companyId, companyId))
-                .for("update"); // Lock the row
-
-              let barcode: string;
-              if (!sequence) {
-                // Create new sequence
-                const [newSeq] = await tx.insert(baleSequences).values({ companyId, nextNumber: 2 }).returning();
-                barcode = `HD${String(newSeq.nextNumber - 1).padStart(5, "0")}`;
-              } else {
-                // Increment and use
-                barcode = `HD${String(sequence.nextNumber).padStart(5, "0")}`;
-                await tx
-                  .update(baleSequences)
-                  .set({ nextNumber: sequence.nextNumber + 1 })
-                  .where(eq(baleSequences.id, sequence.id));
-              }
+              const barcode = await nextProductionBarcodeTx(tx, companyId);
 
               // Create bale within transaction
               const baleData = {

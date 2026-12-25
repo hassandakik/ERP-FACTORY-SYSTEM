@@ -8,6 +8,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { formatNumber } from "@/lib/formatNumber";
 import { StatCard } from "@/components/StatCard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { itemMarketAnalysisCatalog } from "@/i18n/catalog/item-market-analysis";
 
 export interface MarketRow {
   companyId: number;
@@ -133,6 +135,7 @@ export function SalePriceBreakdown({
   startDate?: string;
   endDate?: string;
 }) {
+  const { t } = useModuleTranslation(itemMarketAnalysisCatalog);
   const { formatAmount } = useCurrencyContext();
   const queryUrl = useMemo(() => {
     const params = new URLSearchParams({
@@ -156,35 +159,30 @@ export function SalePriceBreakdown({
   }
 
   if (isError) {
-    return <div className="p-3 text-xs text-destructive">Failed to load sale price breakdown.</div>;
+    return <div className="p-3 text-xs text-destructive">{t("item-market-analysis.failedLoadSalePrice")}</div>;
   }
 
   if (!data?.rows.length) {
-    return <div className="p-3 text-xs text-muted-foreground">No sale price history for this item.</div>;
+    return <div className="p-3 text-xs text-muted-foreground">{t("item-market-analysis.noSalePriceHistory")}</div>;
   }
 
   return (
     <div className="rounded-md border bg-background">
-      <div className="border-b px-3 py-2 text-xs font-medium text-muted-foreground">Sale price breakdown</div>
+      <div className="border-b px-3 py-2 text-xs font-medium text-muted-foreground">
+        {t("item-market-analysis.salePriceBreakdown")}
+      </div>
       <div className="overflow-x-auto">
         <Table mobileLayout="cards">
-          <TableHeader>
-            <TableRow>
-              <TableHead>Type</TableHead>
-              <TableHead className="text-end">Sold Price</TableHead>
-              <TableHead className="text-end">Qty</TableHead>
-              <TableHead className="text-end">Revenue</TableHead>
-              <TableHead className="text-end">Profit</TableHead>
-              <TableHead className="text-end">Transactions</TableHead>
-            </TableRow>
-          </TableHeader>
+          <TypeTableHeader />
           <TableBody>
             {data.rows.map((priceRow) => {
               return (
                 <TableRow key={`${priceRow.activityType}:${priceRow.unitPrice}`}>
                   <TableCell>
                     <Badge variant={priceRow.activityType === "return" ? "outline" : "secondary"}>
-                      {priceRow.activityType === "return" ? "Return" : "Sale"}
+                      {priceRow.activityType === "return"
+                        ? t("item-market-analysis.return")
+                        : t("item-market-analysis.sale")}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-end font-medium tabular-nums">
@@ -207,5 +205,21 @@ export function SalePriceBreakdown({
         </Table>
       </div>
     </div>
+  );
+}
+
+function TypeTableHeader() {
+  const { t } = useModuleTranslation(itemMarketAnalysisCatalog);
+  return (
+    <TableHeader>
+      <TableRow>
+        <TableHead>{t("item-market-analysis.type")}</TableHead>
+        <TableHead className="text-end">{t("item-market-analysis.soldPrice")}</TableHead>
+        <TableHead className="text-end">{t("item-market-analysis.qty")}</TableHead>
+        <TableHead className="text-end">{t("item-market-analysis.revenue")}</TableHead>
+        <TableHead className="text-end">{t("item-market-analysis.profit")}</TableHead>
+        <TableHead className="text-end">{t("item-market-analysis.transactions")}</TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

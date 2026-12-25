@@ -42,7 +42,8 @@ async function assertVoucherDeletableInOpenPeriodTx(tx: DbTransaction, companyId
   );
 }
 
-async function reverseLinkedPropertyPaymentsTx(tx: DbTransaction, id: number) {
+/** Gives each linked property payment back to the monthly ledger and removes the payment row. */
+export async function reverseLinkedPropertyPaymentsTx(tx: DbTransaction, id: number) {
   const linkedPayments = await tx.select().from(propertyPayments).where(eq(propertyPayments.voucherId, id));
   for (const pmt of linkedPayments) {
     if (pmt.ledgerRowId) {
@@ -56,7 +57,7 @@ async function reverseLinkedPropertyPaymentsTx(tx: DbTransaction, id: number) {
   }
 }
 
-async function reverseEmployeeBalancesTx(tx: DbTransaction, companyId: number, id: number) {
+export async function reverseEmployeeBalancesTx(tx: DbTransaction, companyId: number, id: number) {
   const entries = await tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, id));
 
   // Reverse the entries' effect on employee balances, in this transaction (wave 12).
@@ -72,7 +73,10 @@ async function reverseEmployeeBalancesTx(tx: DbTransaction, companyId: number, i
     tx
   );
 }
-async function reverseIntercompanyLinksTx(tx: DbTransaction, input: DeleteVoucherInput) {
+export async function reverseIntercompanyLinksTx(
+  tx: DbTransaction,
+  input: Pick<DeleteVoucherInput, "voucher" | "actor">
+) {
   const { voucher } = input;
   const id = voucher.id;
   // IMPORTANT: If this voucher is one side of an inter-company transfer,

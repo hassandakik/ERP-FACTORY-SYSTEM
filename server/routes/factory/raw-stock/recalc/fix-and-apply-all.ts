@@ -14,8 +14,7 @@ import { validateRequest } from "../../../../lib/validateRequest";
 import { recalcApplyAllSafeInput, recalcFixSourceMismatchesInput } from "../rawStockWriteRouteSchemas";
 import {
   applyRawStockRecalc,
-  loadRecalcFingerprintInputs,
-  computeRecalcFingerprint,
+  fingerprintContainers,
   computeApplyAllDryRun,
 } from "../../../../services/factory/raw-stock-recalc";
 import { logAudit } from "../../../helpers/auditHelpers";
@@ -91,11 +90,7 @@ export function registerRawStockRecalcApplyAllRoutes(app: Express) {
             }
 
             // Build per-container fingerprints so we can reject stale tokens at confirm
-            const fingerprintByContainer: Record<number, string> = {};
-            for (const cid of dryRun.safeContainerIds) {
-              const inputs = await loadRecalcFingerprintInputs(companyId, cid);
-              if (inputs) fingerprintByContainer[cid] = computeRecalcFingerprint(inputs);
-            }
+            const fingerprintByContainer = await fingerprintContainers(companyId, dryRun.safeContainerIds);
 
             const tokenPayload: ApplyAllSafeTokenPayload = {
               companyId,

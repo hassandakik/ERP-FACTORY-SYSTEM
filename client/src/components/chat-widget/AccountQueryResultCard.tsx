@@ -5,9 +5,12 @@ import { FileText, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AccountQueryResult } from "./chatWidgetTypes";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { chatCatalog } from "@/i18n/catalog/chat";
 
 // ── Account Query Result Card ────────────────────────────────────────
 export function AccountQueryResultCard({ result, onDismiss }: { result: AccountQueryResult; onDismiss: () => void }) {
+  const { t, tNode } = useModuleTranslation(chatCatalog);
   const [, setLocation] = useLocation();
   const fmtAmt = (s: string | undefined) =>
     s ? formatNumber(parseFloat(s), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "0.00";
@@ -20,7 +23,7 @@ export function AccountQueryResultCard({ result, onDismiss }: { result: AccountQ
 
   const renderBalance = () => (
     <div className="px-3 py-3">
-      <p className="text-xs text-muted-foreground mb-1">Current Balance</p>
+      <p className="text-xs text-muted-foreground mb-1">{t("chat.currentBalance")}</p>
       <p
         className={`text-2xl font-bold ${(result.balance ?? 0) >= 0 ? "text-foreground" : "text-destructive-soft-foreground"}`}
       >
@@ -28,7 +31,7 @@ export function AccountQueryResultCard({ result, onDismiss }: { result: AccountQ
         {formatFixed(Math.abs(result.balance ?? 0))}
       </p>
       <p className="text-xs text-muted-foreground mt-0.5">
-        {(result.balance ?? 0) >= 0 ? "Debit balance (Dr)" : "Credit balance (Cr)"}
+        {(result.balance ?? 0) >= 0 ? t("chat.debitBalanceDr") : t("chat.creditBalanceCr")}
       </p>
     </div>
   );
@@ -38,9 +41,10 @@ export function AccountQueryResultCard({ result, onDismiss }: { result: AccountQ
         <div className="flex items-center gap-2">
           <FileText className={`h-4 w-4 ${textColor} shrink-0`} />
           <span className={`text-sm font-semibold ${textColor}`}>
-            {result.queryType === "balance" && `Balance: ${result.accountName}`}
-            {result.queryType === "transactions" && `Transactions: ${result.accountName}`}
-            {result.queryType === "balance_history" && `Balance History: ${result.accountName}`}
+            {result.queryType === "balance" && t("chat.balance", { accountName: String(result.accountName) })}
+            {result.queryType === "transactions" && t("chat.transactions", { accountName: String(result.accountName) })}
+            {result.queryType === "balance_history" &&
+              t("chat.balanceHistory", { accountName: String(result.accountName) })}
           </span>
         </div>
         <div className="flex items-center gap-1">
@@ -51,9 +55,9 @@ export function AccountQueryResultCard({ result, onDismiss }: { result: AccountQ
             onClick={goToAccount}
             data-testid="button-open-account"
           >
-            Open
+            {t("chat.open")}
           </Button>
-          <Button aria-label="Dismiss" variant="ghost" size="icon" className="h-5 w-5" onClick={onDismiss}>
+          <Button aria-label={t("chat.dismiss")} variant="ghost" size="icon" className="h-5 w-5" onClick={onDismiss}>
             <X className="h-3 w-3" />
           </Button>
         </div>
@@ -63,7 +67,7 @@ export function AccountQueryResultCard({ result, onDismiss }: { result: AccountQ
       {result.queryType === "transactions" && (
         <div>
           {!result.transactions || result.transactions.length === 0 ? (
-            <p className="px-3 py-3 text-sm text-muted-foreground">No matching transactions found.</p>
+            <p className="px-3 py-3 text-sm text-muted-foreground">{t("chat.noMatching")}</p>
           ) : (
             <div className="divide-y">
               {result.transactions.map((tx, i) => {
@@ -90,7 +94,7 @@ export function AccountQueryResultCard({ result, onDismiss }: { result: AccountQ
                         <p
                           className={`text-xs font-semibold ${isDebit ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}
                         >
-                          {isDebit ? "Dr" : "Cr"} {fmtAmt(String(amt))}
+                          {isDebit ? t("chat.dr") : t("chat.cr")} {fmtAmt(String(amt))}
                         </p>
                       </div>
                     </div>
@@ -106,37 +110,42 @@ export function AccountQueryResultCard({ result, onDismiss }: { result: AccountQ
         <div>
           {!result.matches || result.matches.length === 0 ? (
             <p className="px-3 py-3 text-sm text-muted-foreground">
-              No point found where the balance was close to {formatFixed(result.targetBalance ?? 0)}.
+              {tNode("chat.noPointFoundWhere", { targetBalance: formatFixed(result.targetBalance ?? 0) })}
             </p>
           ) : (
             <>
               <p className="px-3 pt-2 text-xs text-muted-foreground">
-                Transactions where balance was ~{formatFixed(result.targetBalance ?? 0)}:
+                {tNode("chat.transactionsWhere", { targetBalance: formatFixed(result.targetBalance ?? 0) })}
               </p>
-              <div className="divide-y">
-                {result.matches.map((m, i) => (
-                  <div key={`${m.voucherId}-${i}`} className="px-3 py-2 flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-xs font-semibold">{m.voucherNumber}</span>
-                        <span className="text-[11px] text-muted-foreground bg-muted rounded-sm px-1 py-0.5">
-                          {m.voucherType}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-muted-foreground mt-0.5 truncate">{m.description || "—"}</p>
-                      <span className="text-[11px] text-muted-foreground">{m.voucherDate}</span>
-                    </div>
-                    <div className="text-end shrink-0">
-                      <p className="text-[11px] text-muted-foreground">Balance after</p>
-                      <p className="text-xs font-semibold">{formatFixed(m.balanceAfter)}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <BalanceAfterSection matches={result.matches} />
             </>
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+function BalanceAfterSection({ matches }: { matches: NonNullable<AccountQueryResult["matches"]> }) {
+  const { t } = useModuleTranslation(chatCatalog);
+  return (
+    <div className="divide-y">
+      {matches.map((m, i) => (
+        <div key={`${m.voucherId}-${i}`} className="px-3 py-2 flex items-start justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-xs font-semibold">{m.voucherNumber}</span>
+              <span className="text-[11px] text-muted-foreground bg-muted rounded-sm px-1 py-0.5">{m.voucherType}</span>
+            </div>
+            <p className="text-[11px] text-muted-foreground mt-0.5 truncate">{m.description || "—"}</p>
+            <span className="text-[11px] text-muted-foreground">{m.voucherDate}</span>
+          </div>
+          <div className="text-end shrink-0">
+            <p className="text-[11px] text-muted-foreground">{t("chat.balanceAfter")}</p>
+            <p className="text-xs font-semibold">{formatFixed(m.balanceAfter)}</p>
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

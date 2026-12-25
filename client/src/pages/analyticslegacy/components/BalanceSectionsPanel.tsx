@@ -6,6 +6,8 @@ import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import type { Account } from "../types";
 import { calculateNetAccountTotal, formatSignedSmartCurrency } from "../accountMath";
 import type { AnalyticsLegacyState } from "../useAnalyticsLegacy";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { analyticsCatalog } from "@/i18n/catalog/analytics";
 
 interface BalanceSection {
   list: "assetAccounts" | "liabilityAccounts" | "cashAccounts" | "loansBanksAccounts";
@@ -114,13 +116,14 @@ function BalanceTable({
   totalLabel: string;
   renderAccounts: AnalyticsLegacyState["renderHierarchicalAccounts"];
 }) {
+  const { t } = useModuleTranslation(analyticsCatalog);
   return (
     <div className="table-responsive">
       <Table mobileLayout="cards">
         <TableHeader className="sticky top-0 z-30 bg-background">
           <TableRow>
-            <TableHead>Account Name</TableHead>
-            <TableHead className="text-end">Balance</TableHead>
+            <TableHead>{t("analytics.accountName")}</TableHead>
+            <TableHead className="text-end">{t("analytics.balance")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>{renderAccounts(accounts)}</TableBody>

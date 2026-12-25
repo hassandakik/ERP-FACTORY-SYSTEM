@@ -9,8 +9,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Loader2 } from "lucide-react";
 import { useEditSupplierState } from "./useEditSupplierState";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { editSupplierCatalog } from "@/i18n/catalog/edit-supplier";
 
 export default function EditSupplier() {
+  const { t } = useModuleTranslation(editSupplierCatalog);
   const { navigate, handleBack, isLoading, supplier, stockGroups, form, updateMutation, onSubmit } =
     useEditSupplierState();
 
@@ -25,7 +28,7 @@ export default function EditSupplier() {
   if (!supplier) {
     return (
       <div className="space-y-6">
-        <PageHeader title="Supplier Not Found" onBack={handleBack} />
+        <PageHeader title={t("edit-supplier.supplierNotFound")} onBack={handleBack} />
       </div>
     );
   }
@@ -33,15 +36,15 @@ export default function EditSupplier() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Edit Supplier"
+        title={t("edit-supplier.editSupplier")}
         subtitle="Update supplier information and opening balance"
         onBack={handleBack}
       />
 
       <Card>
         <CardHeader>
-          <CardTitle>Supplier Details</CardTitle>
-          <CardDescription>Update the supplier information below</CardDescription>
+          <CardTitle>{t("edit-supplier.supplierDetails")}</CardTitle>
+          <CardDescription>{t("edit-supplier.updateSupplier")}</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
@@ -52,9 +55,9 @@ export default function EditSupplier() {
                   name="code"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Code *</FormLabel>
+                      <FormLabel>{t("edit-supplier.code")}</FormLabel>
                       <FormControl>
-                        <Input placeholder="SUP-001" {...field} data-testid="input-code" />
+                        <Input placeholder={t("edit-supplier.sup001")} {...field} data-testid="input-code" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -66,9 +69,13 @@ export default function EditSupplier() {
                   name="legalName"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Legal Name *</FormLabel>
+                      <FormLabel>{t("edit-supplier.legalName")}</FormLabel>
                       <FormControl>
-                        <Input placeholder="Acme Corporation" {...field} data-testid="input-legalName" />
+                        <Input
+                          placeholder={t("edit-supplier.acmeCorporation")}
+                          {...field}
+                          data-testid="input-legalName"
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -80,7 +87,7 @@ export default function EditSupplier() {
                   name="openingBalance"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Opening Balance</FormLabel>
+                      <FormLabel>{t("edit-supplier.openingBalance")}</FormLabel>
                       <FormControl>
                         <NumericInput step="0.01" placeholder="0.00" {...field} data-testid="input-openingBalance" />
                       </FormControl>
@@ -94,18 +101,18 @@ export default function EditSupplier() {
                   name="stockGroupId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Linked Stock Group</FormLabel>
+                      <FormLabel>{t("edit-supplier.linkedStockGroup")}</FormLabel>
                       <Select
                         value={field.value ? String(field.value) : "__none__"}
                         onValueChange={(v) => field.onChange(v === "__none__" ? null : Number(v))}
                       >
                         <FormControl>
                           <SelectTrigger data-testid="select-stock-group">
-                            <SelectValue placeholder="No stock group linked" />
+                            <SelectValue placeholder={t("edit-supplier.noStockGroupLinked")} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="__none__">No stock group linked</SelectItem>
+                          <SelectItem value="__none__">{t("edit-supplier.noStockGroupLinked")}</SelectItem>
                           {stockGroups.map((g) => (
                             <SelectItem key={g.id} value={String(g.id)}>
                               {g.name}
@@ -131,7 +138,7 @@ export default function EditSupplier() {
                         />
                       </FormControl>
                       <div className="space-y-1 leading-none">
-                        <FormLabel>Active</FormLabel>
+                        <FormLabel>{t("edit-supplier.active")}</FormLabel>
                       </div>
                     </FormItem>
                   )}
@@ -139,16 +146,9 @@ export default function EditSupplier() {
               </div>
 
               <div className="flex flex-col-reverse sm:flex-row gap-2 sm:gap-4">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => navigate("/suppliers")}
-                  data-testid="button-cancel"
-                >
-                  Cancel
-                </Button>
+                <CancelButton navigate={navigate} />
                 <Button type="submit" disabled={updateMutation.isPending} data-testid="button-save">
-                  {updateMutation.isPending ? "Saving..." : "Save"}
+                  {updateMutation.isPending ? t("edit-supplier.saving") : t("edit-supplier.save")}
                 </Button>
               </div>
             </form>
@@ -156,5 +156,14 @@ export default function EditSupplier() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+function CancelButton({ navigate }: { navigate: ReturnType<typeof useEditSupplierState>["navigate"] }) {
+  const { t } = useModuleTranslation(editSupplierCatalog);
+  return (
+    <Button type="button" variant="outline" onClick={() => navigate("/suppliers")} data-testid="button-cancel">
+      {t("edit-supplier.cancel")}
+    </Button>
   );
 }

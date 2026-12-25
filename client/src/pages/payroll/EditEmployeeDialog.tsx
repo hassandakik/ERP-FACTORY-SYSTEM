@@ -8,6 +8,8 @@ import { EditEmployeeSalesBonusSection } from "./EditEmployeeSalesBonusSection";
 import { SectionTitle } from "./EditEmployeeSectionTitle";
 import { EditEmployeeDetailsFields, type EditEmployeeDialogProps } from "./EditEmployeeDetailsFields";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 export type { EditEmployeeDialogProps } from "./EditEmployeeDetailsFields";
 
 export function EditEmployeeDialog({
@@ -28,6 +30,7 @@ export function EditEmployeeDialog({
   setEditBalePctRates,
   pctLocations,
 }: EditEmployeeDialogProps) {
+  const { t } = useModuleTranslation(payrollCatalog);
   const closeDialog = () => {
     onOpenChange(false);
     setEditingEmployee(null);
@@ -46,10 +49,8 @@ export function EditEmployeeDialog({
         data-testid="dialog-edit-employee"
       >
         <DialogHeader className="border-b bg-muted/20 px-6 py-5 pe-14 text-start">
-          <DialogTitle className="text-xl font-semibold tracking-tight">Edit Employee</DialogTitle>
-          <DialogDescription>
-            Update employee information, payroll settings, status, and location-based bonus rules.
-          </DialogDescription>
+          <DialogTitle className="text-xl font-semibold tracking-tight">{t("payroll.editEmployee")}</DialogTitle>
+          <DialogDescription>{t("payroll.updateEmployee")}</DialogDescription>
         </DialogHeader>
 
         <Form {...editEmployeeForm}>
@@ -64,8 +65,8 @@ export function EditEmployeeDialog({
               <section className="rounded-xl border bg-card p-5 shadow-xs">
                 <SectionTitle
                   icon={BriefcaseBusiness}
-                  title="Employment settings"
-                  description="Control payroll availability and employee grouping."
+                  title={t("payroll.employmentSettings")}
+                  description={t("payroll.controlPayroll")}
                 />
 
                 <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -74,19 +75,19 @@ export function EditEmployeeDialog({
                     name="active"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Status</FormLabel>
+                        <FormLabel>{t("payroll.status")}</FormLabel>
                         <Select
                           onValueChange={(value) => field.onChange(value === "true")}
                           value={field.value === undefined ? undefined : field.value ? "true" : "false"}
                         >
                           <FormControl>
                             <SelectTrigger className="h-10" data-testid="select-edit-active">
-                              <SelectValue placeholder="Select status" />
+                              <SelectValue placeholder={t("payroll.selectStatus")} />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value="true">Active</SelectItem>
-                            <SelectItem value="false">Inactive</SelectItem>
+                            <SelectItem value="true">{t("payroll.active")}</SelectItem>
+                            <SelectItem value="false">{t("payroll.inactive")}</SelectItem>
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -99,15 +100,15 @@ export function EditEmployeeDialog({
                     name="employeeGroupId"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Employee Group</FormLabel>
+                        <FormLabel>{t("payroll.employeeGroup")}</FormLabel>
                         <Select onValueChange={field.onChange} value={field.value || "none"}>
                           <FormControl>
                             <SelectTrigger className="h-10" data-testid="select-edit-employee-group">
-                              <SelectValue placeholder="No Group" />
+                              <SelectValue placeholder={t("payroll.noGroup")} />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value="none">No Group</SelectItem>
+                            <SelectItem value="none">{t("payroll.noGroup")}</SelectItem>
                             {employeeGroups.map((group) => (
                               <SelectItem key={group.id} value={group.id.toString()}>
                                 {group.name}
@@ -142,10 +143,10 @@ export function EditEmployeeDialog({
             </div>
 
             <div className="flex shrink-0 items-center justify-between gap-3 border-t bg-background/95 px-6 py-4 backdrop-blur-sm">
-              <p className="hidden text-xs text-muted-foreground sm:block">Changes are saved to this employee only.</p>
+              <p className="hidden text-xs text-muted-foreground sm:block">{t("payroll.changesSavedEmployee")}</p>
               <div className="ms-auto flex items-center gap-2">
                 <Button type="button" variant="outline" onClick={closeDialog} disabled={editEmployeeMutation.isPending}>
-                  Cancel
+                  {t("payroll.cancel")}
                 </Button>
                 <Button
                   type="submit"
@@ -153,7 +154,7 @@ export function EditEmployeeDialog({
                   data-testid="button-save-employee"
                 >
                   <Save className="me-2 h-4 w-4" />
-                  {editEmployeeMutation.isPending ? "Saving…" : "Save"}
+                  {editEmployeeMutation.isPending ? t("payroll.saving") : t("payroll.save")}
                 </Button>
               </div>
             </div>

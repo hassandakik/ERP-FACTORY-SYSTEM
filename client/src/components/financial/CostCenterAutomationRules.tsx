@@ -22,6 +22,8 @@ import {
   type FormState,
   type Account,
 } from "./CostCenterAutomationRuleDialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { financialCatalog } from "@/i18n/catalog/financial";
 
 function idFor(rule: Rule): string {
   return [rule.sourceKind, rule.ledgerAccountId ?? "", rule.sourceModule ?? "", rule.factoryTxType ?? ""].join("|");
@@ -31,6 +33,7 @@ function requestError(error: unknown) {
 }
 
 export function CostCenterAutomationRules({ baseUrl, centers }: { baseUrl: string; centers: CostCenter[] }) {
+  const { t } = useModuleTranslation(financialCatalog);
   const { selectedCompany } = useCompany();
   const isFactory = useAppMode() === "factory";
   const { toast } = useToast();
@@ -148,12 +151,10 @@ export function CostCenterAutomationRules({ baseUrl, centers }: { baseUrl: strin
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: [baseUrl, companyId, "automation"] });
       setOpen(false);
-      toast({
-        title: "Automatic rule saved",
-        description: "Only future eligible posted expense entries use this mapping.",
-      });
+      toast({ title: t("financial.automaticRuleSaved"), description: t("financial.onlyFutureEligible") });
     },
-    onError: (e) => toast({ title: "Could not save rule", description: requestError(e), variant: "destructive" }),
+    onError: (e) =>
+      toast({ title: t("financial.couldNotSaveRule"), description: requestError(e), variant: "destructive" }),
   });
   const remove = useMutation({
     mutationFn: (rows: Rule[]) => {
@@ -169,71 +170,63 @@ export function CostCenterAutomationRules({ baseUrl, centers }: { baseUrl: strin
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: [baseUrl, companyId, "automation"] });
-      toast({ title: "Rule disabled", description: "Existing allocation snapshots were preserved." });
+      toast({ title: t("financial.ruleDisabled"), description: t("financial.existingAllocation") });
     },
-    onError: (e) => toast({ title: "Could not disable rule", description: requestError(e), variant: "destructive" }),
+    onError: (e) =>
+      toast({ title: t("financial.couldNotDisableRule"), description: requestError(e), variant: "destructive" }),
   });
-  const renderCostCenterAutomationRuleRow = () => <CardContent className="space-y-2">
-    {(failureData?.failures?.length || 0) > 0 && (
-      <div className="rounded-md border border-destructive/30 p-3 space-y-2" role="status">
-        <p className="text-sm font-semibold">Automatic allocation attention required</p>
-        <p className="text-xs text-muted-foreground">
-          Accounting postings were preserved, but these analytical assignments could not be completed. An authorized
-          user can inspect the original source and assign its cost center manually.
+  const renderCostCenterAutomationRuleRow = () => (
+    <CardContent className="space-y-2">
+      {(failureData?.failures?.length || 0) > 0 && (
+        <div className="rounded-md border border-destructive/30 p-3 space-y-2" role="status">
+          <p className="text-sm font-semibold">{t("financial.automaticAllocationAttention")}</p>
+          <p className="text-xs text-muted-foreground">{t("financial.accountingPostings")}</p>
+          {failureData?.failures.slice(0, 5).map((item) => (
+            <p className="text-xs" key={item.id}>
+              {item.sourceKind === "VOUCHER_ENTRY" ? t("financial.voucherEntry") : t("financial.factoryDaybookEntry")} #
+              {item.sourceId}: {item.message}
+            </p>
+          ))}
+        </div>
+      )}
+      {rulesLoading && <p className="text-sm text-muted-foreground">{t("financial.loadingAutomatic")}</p>}
+      {isError && (
+        <p role="alert" className="text-sm text-destructive">
+          {requestError(error)}
         </p>
-        {failureData?.failures.slice(0, 5).map((item) => (
-          <p className="text-xs" key={item.id}>
-            {item.sourceKind === "VOUCHER_ENTRY" ? "Voucher entry" : "Factory Daybook entry"} #{item.sourceId}:{" "}
-            {item.message}
-          </p>
-        ))}
-      </div>
-    )}
-    {rulesLoading && <p className="text-sm text-muted-foreground">Loading automatic rules…</p>}
-    {isError && (
-      <p role="alert" className="text-sm text-destructive">
-        {requestError(error)}
-      </p>
-    )}
-    {!rulesLoading && !isError && !grouped.length && (
-      <p className="text-sm text-muted-foreground">
-        No automatic rules configured. Existing and future expenses remain Unallocated unless assigned manually or
-        matched by a new rule.
-      </p>
-    )}
-    {grouped.map((rows) => {
-      const first = rows[0];
-      return (
-        <CostCenterAutomationRuleRow
-          key={idFor(first)}
-          first={first}
-          rows={rows}
-          canWrite={canWrite}
-          editRule={editRule}
-          remove={remove}
-        />
-      );
-    })}
-  </CardContent>;
+      )}
+      {!rulesLoading && !isError && !grouped.length && (
+        <p className="text-sm text-muted-foreground">{t("financial.noAutomaticRules")}</p>
+      )}
+      {grouped.map((rows) => {
+        const first = rows[0];
+        return (
+          <CostCenterAutomationRuleRow
+            key={idFor(first)}
+            first={first}
+            rows={rows}
+            canWrite={canWrite}
+            editRule={editRule}
+            remove={remove}
+          />
+        );
+      })}
+    </CardContent>
+  );
   return (
     <Card data-testid="cost-center-automation-rules">
       <CardHeader className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="text-base flex items-center gap-2">
-            <Zap className="h-4 w-4" /> Automatic Expense Allocation
+            <Zap className="h-4 w-4" /> {t("financial.automaticExpense")}
           </CardTitle>
           {canWrite && (
             <Button size="sm" variant="outline" onClick={createRule}>
-              <Plus className="h-4 w-4 me-1" /> Add Rule
+              <Plus className="h-4 w-4 me-1" /> {t("financial.addRule")}
             </Button>
           )}
         </div>
-        <p className="text-xs text-muted-foreground">
-          Opt-in mappings for new posted expense debits only. Payroll, utilities, maintenance, transport, and loading
-          costs can be mapped to centers when an eligible expense ledger account is posted. Inventory, payments,
-          non-finalized containers, stock transfers, and mix movements do not become new expenses. Manual allocation
-          changes always take priority.
-        </p>
+        <p className="text-xs text-muted-foreground">{t("financial.optMappingsNewPosted")}</p>
       </CardHeader>
       {renderCostCenterAutomationRuleRow()}
       <CostCenterAutomationRuleDialog

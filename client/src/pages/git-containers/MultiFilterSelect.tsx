@@ -4,6 +4,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ChevronDown, Search, X } from "lucide-react";
 import { useState } from "react";
 import { activationProps } from "@/lib/keyboardActivation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { gitContainersCatalog } from "@/i18n/catalog/git-containers";
 
 export interface MultiOption {
   label: string;
@@ -28,6 +30,7 @@ export function MultiFilterSelect({
   testId?: string;
   searchable?: boolean;
 }) {
+  const { t } = useModuleTranslation(gitContainersCatalog);
   const [query, setQuery] = useState("");
 
   const toggle = (val: string) => {
@@ -66,7 +69,7 @@ export function MultiFilterSelect({
         {searchable && <FilterSearch label={label} query={query} setQuery={setQuery} />}
         <div className="max-h-56 overflow-y-auto">
           {visibleOptions.length === 0 ? (
-            <p className="text-xs text-muted-foreground text-center py-3">No results</p>
+            <p className="text-xs text-muted-foreground text-center py-3">{t("git-containers.noResults")}</p>
           ) : (
             visibleOptions.map((opt) => (
               <div key={opt.value}>
@@ -90,14 +93,7 @@ export function MultiFilterSelect({
         </div>
         {selected.length > 0 && (
           <div className="border-t mt-1 pt-1">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-6 w-full text-xs text-muted-foreground"
-              onClick={() => onChange([])}
-            >
-              Clear
-            </Button>
+            <ClearButton onChange={onChange} />
           </div>
         )}
       </PopoverContent>
@@ -105,7 +101,17 @@ export function MultiFilterSelect({
   );
 }
 
+function ClearButton({ onChange }: { onChange: (vals: string[]) => void }) {
+  const { t } = useModuleTranslation(gitContainersCatalog);
+  return (
+    <Button variant="ghost" size="sm" className="h-6 w-full text-xs text-muted-foreground" onClick={() => onChange([])}>
+      {t("git-containers.clear")}
+    </Button>
+  );
+}
+
 function FilterSearch({ label, query, setQuery }: { label: string; query: string; setQuery: (query: string) => void }) {
+  const { t } = useModuleTranslation(gitContainersCatalog);
   return (
     <div className="flex items-center gap-1 px-1 pb-1 border-b mb-1">
       <Search className="h-3 w-3 text-muted-foreground shrink-0" />
@@ -113,14 +119,14 @@ function FilterSearch({ label, query, setQuery }: { label: string; query: string
         autoFocus
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search..."
+        placeholder={t("git-containers.search")}
         aria-label={label}
         className="flex-1 text-xs bg-transparent outline-hidden placeholder:text-muted-foreground py-1"
       />
       {query && (
         <button
           type="button"
-          aria-label="Clear search"
+          aria-label={t("git-containers.clearSearch")}
           onClick={() => setQuery("")}
           className="text-muted-foreground hover:text-foreground"
         >

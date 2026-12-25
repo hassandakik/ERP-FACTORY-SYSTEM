@@ -22,13 +22,7 @@ const records = <T>(value: unknown): T[] => {
   throw new Error("Linked suspension evidence query did not return rows");
 };
 
-export async function loadLinkedReceiptSuspensionTx(
-  tx: CompanyScopedTransaction,
-  input: { companyId: number; receiptId: number }
-) {
-  if (!Number.isSafeInteger(input.receiptId) || input.receiptId < 1) throw new Error("Invalid receipt");
-  const companyId = await assertTransactionCompanyScope(tx, input.companyId);
-  const receiptId = input.receiptId;
+async function loadSuspendedReceiptTx(tx: CompanyScopedTransaction, companyId: number, receiptId: number) {
   const found = records<Suspension>(
     await tx.execute(sql`
     SELECT t.id AS "tradeId", t.source_company_id AS "sourceCompanyId", t.relationship_id AS "relationshipId",
@@ -70,19 +64,15 @@ export async function loadLinkedReceiptSuspensionTx(
   ) {
     throw new Error("No verified suspended linked receipt was found");
   }
-  const committed = records(
-    await tx.execute(sql`
-    SELECT id FROM public.intercompany_audit_events WHERE event_key=${`ic-linked-receipt-lifecycle:${receiptId}:3`}
-  `)
-  );
-  if (committed.length) throw new Error("This linked receipt has already been restored");
+  return state;
+}
 
-  await tx.execute(sql`
-    SELECT i.id FROM public.inventory i
-    JOIN public.intercompany_destination_receipt_items ri ON ri.stock_item_id=i.stock_item_id AND ri.receipt_id=${receiptId}
-    WHERE i.company_id=${companyId} AND i.location_id=${state.locationId}
-    ORDER BY i.stock_item_id FOR UPDATE OF i
-  `);
+async function loadSuspendedMovementsTx(
+  tx: CompanyScopedTransaction,
+  state: Suspension,
+  companyId: number,
+  receiptId: number
+) {
   const movements = records<{
     originalId: number;
     itemId: number;
@@ -131,6 +121,31 @@ export async function loadLinkedReceiptSuspensionTx(
   `)
   );
   if (movements.length !== state.stock.length) throw new Error("Incomplete suspended receipt stock movement chain");
+  return movements;
+}
+
+export async function loadLinkedReceiptSuspensionTx(
+  tx: CompanyScopedTransaction,
+  input: { companyId: number; receiptId: number }
+) {
+  if (!Number.isSafeInteger(input.receiptId) || input.receiptId < 1) throw new Error("Invalid receipt");
+  const companyId = await assertTransactionCompanyScope(tx, input.companyId);
+  const receiptId = input.receiptId;
+  const state = await loadSuspendedReceiptTx(tx, companyId, receiptId);
+  const committed = records(
+    await tx.execute(sql`
+    SELECT id FROM public.intercompany_audit_events WHERE event_key=${`ic-linked-receipt-lifecycle:${receiptId}:3`}
+  `)
+  );
+  if (committed.length) throw new Error("This linked receipt has already been restored");
+
+  await tx.execute(sql`
+    SELECT i.id FROM public.inventory i
+    JOIN public.intercompany_destination_receipt_items ri ON ri.stock_item_id=i.stock_item_id AND ri.receipt_id=${receiptId}
+    WHERE i.company_id=${companyId} AND i.location_id=${state.locationId}
+    ORDER BY i.stock_item_id FOR UPDATE OF i
+  `);
+  const movements = await loadSuspendedMovementsTx(tx, state, companyId, receiptId);
 
   const checked = new Set<number>();
   const items = movements.map((m) => {

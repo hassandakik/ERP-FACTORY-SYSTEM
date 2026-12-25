@@ -2,6 +2,7 @@
 import { type CreditNoteFormData, type CreditNoteTabProps } from "./CreditNoteTabTypes";
 import { useCreditNoteFormState } from "./useCreditNoteFormState";
 import { useCreditNoteCartActions } from "./useCreditNoteCartActions";
+import { vouchersText as t } from "@/i18n/catalog/vouchers";
 
 export function useCreditNoteTabState({ allAccounts, editVoucherId }: CreditNoteTabProps) {
   const creditNoteFormState = useCreditNoteFormState(editVoucherId);
@@ -78,14 +79,14 @@ export function useCreditNoteTabState({ allAccounts, editVoucherId }: CreditNote
   const onSubmit = (values: CreditNoteFormData) => {
     if (noteCurrency === "ZMW" && (!noteRate || !Number.isFinite(noteRate) || noteRate <= 0)) {
       toast({
-        title: "USD/ZMW rate required",
-        description: "Set an approved exchange rate for the refund date before saving.",
+        title: t("vouchers.usdZmwRateRequired"),
+        description: t("vouchers.setApprovedExchange"),
         variant: "destructive",
       });
       return;
     }
     if (items.length === 0) {
-      toast({ title: "No items", description: "Please add at least one item", variant: "destructive" });
+      toast({ title: t("vouchers.noItems"), description: t("vouchers.pleaseAddLeastOne"), variant: "destructive" });
       return;
     }
     const payload = {

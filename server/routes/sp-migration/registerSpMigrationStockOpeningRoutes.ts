@@ -47,6 +47,27 @@ function locationReconEntry(input: {
   };
 }
 
+/** The target's location for stock whose source has none, created the first time it is needed. */
+async function unassignedLocationId(runId: string, targetId: number) {
+  const unassigned = (
+    await db.execute(sql`
+              SELECT id FROM locations WHERE company_id = ${targetId} AND code = 'UNASSIGNED' AND deleted_at IS NULL LIMIT 1
+            `)
+  ).rows[0];
+  if (unassigned) return pn(unassigned.id);
+
+  const [locRow] = (
+    await db.execute(sql`
+                INSERT INTO locations (company_id, code, name, active)
+                VALUES (${targetId}, 'UNASSIGNED', 'Unassigned (migrated)', true)
+                RETURNING id
+              `)
+  ).rows;
+  const createdId = pn(locRow.id);
+  await trackRow(runId, "locations", createdId);
+  return createdId;
+}
+
 export function registerSpMigrationStockOpeningRoutes(app: Express) {
   // POST /api/sp/migration/gc-stock-opening
   // Requires: { sourceCompanyId, targetCompanyId, companyNameConfirm, confirmation: "MIGRATE" }
@@ -146,25 +167,7 @@ export function registerSpMigrationStockOpeningRoutes(app: Express) {
             if (mappedLocId !== undefined) {
               targetLocId = mappedLocId;
             } else {
-              // Fall back to (create-once) "Unassigned" location for rows with no source location
-              const unassigned = (
-                await db.execute(sql`
-              SELECT id FROM locations WHERE company_id = ${targetId} AND code = 'UNASSIGNED' AND deleted_at IS NULL LIMIT 1
-            `)
-              ).rows[0];
-              if (unassigned) {
-                targetLocId = pn(unassigned.id);
-              } else {
-                const [locRow] = (
-                  await db.execute(sql`
-                INSERT INTO locations (company_id, code, name, active)
-                VALUES (${targetId}, 'UNASSIGNED', 'Unassigned (migrated)', true)
-                RETURNING id
-              `)
-                ).rows;
-                targetLocId = pn(locRow.id);
-                await trackRow(runId, "locations", targetLocId);
-              }
+              targetLocId = await unassignedLocationId(runId, targetId);
             }
 
             // Idempotency: skip only if a movement from THIS specific GC migration source type already

@@ -198,6 +198,7 @@
   "factory.machineShiftEditor.timezone": "Timezone",
   "factory.machineShiftEditor.to": "To",
   "factory.machineShiftEditor.workingDay": "Working day",
+  "factory.offloadDialog.materialRateMissing": "No {currency}/USD exchange rate was found for the offload date. Add that rate to the factory exchange rates, then open this offload again.",
   "factory.ownerIntelligence.aDifferenceUpToThisSizeCounts": "A difference up to this size counts as reconciled. The exact difference is always shown.",
   "factory.ownerIntelligence.aFeatureThatIsOffHasNo": "A feature that is off has no menu entry, page or calculation. Its saved settings and scenarios stay.",
   "factory.ownerIntelligence.aFixedRatePerKg": "A fixed rate per KG",

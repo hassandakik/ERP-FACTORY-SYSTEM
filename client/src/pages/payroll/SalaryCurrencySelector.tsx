@@ -2,6 +2,8 @@ import Decimal from "decimal.js";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 export function SalaryCurrencySelector({
   currency,
@@ -13,6 +15,7 @@ export function SalaryCurrencySelector({
   amount: string;
   onChange: (currency: "USD" | "ZMW", rate: string | undefined, amount: string) => void;
 }) {
+  const { t } = useModuleTranslation(payrollCatalog);
   const fx = useCurrencyContext();
   const available = fx.displayCurrency === "ZMW" && fx.baseCurrency === "USD";
   if (!available) return null;
@@ -46,23 +49,23 @@ export function SalaryCurrencySelector({
           onChange(next, next === "ZMW" ? currentRate : undefined, converted);
         }}
       >
-        <SelectTrigger data-testid="select-monthly-salary-currency" aria-label="Monthly salary currency">
+        <SelectTrigger data-testid="select-monthly-salary-currency" aria-label={t("payroll.monthlySalaryCurrency")}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="USD">USD — US Dollar</SelectItem>
+          <SelectItem value="USD">{t("payroll.usdUsDollar")}</SelectItem>
           <SelectItem value="ZMW" disabled={!currentRate}>
-            ZMW — Kwacha
+            {t("payroll.zmwKwacha")}
           </SelectItem>
         </SelectContent>
       </Select>
       <p className="text-xs text-muted-foreground">
         {lockedRate
           ? "1 USD = " + lockedRate + " ZMW" + (preview ? " · Equivalent: " + preview : "")
-          : "Set an approved exchange rate to enter ZMW."}
-        {currency === "ZMW" && " · Kwacha salary stays fixed; USD changes with the current rate."}
+          : t("payroll.setApprovedExchange")}
+        {currency === "ZMW" && ` ${t("payroll.kwachaSalaryStays")}`}
       </p>
-      {currency === "ZMW" && !currentRate && <p className="text-xs text-destructive">Approved rate unavailable.</p>}
+      {currency === "ZMW" && !currentRate && <p className="text-xs text-destructive">{t("payroll.approvedRate")}</p>}
     </div>
   );
 }

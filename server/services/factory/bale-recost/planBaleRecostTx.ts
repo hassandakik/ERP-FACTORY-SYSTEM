@@ -12,7 +12,14 @@ import {
   stockEntryBaleCost,
 } from "../bale-cost-basis/baleCostBasis";
 import { resolveMixSourcePricingBasis } from "../mixSourcePricingBasis";
-import { fixed, type BaleRecostPlan, type RecostBaleLine, type RecostMixLine, type SourceRow } from "./baleRecostTypes";
+import {
+  fixed,
+  type MixRow,
+  type BaleRecostPlan,
+  type RecostBaleLine,
+  type RecostMixLine,
+  type SourceRow,
+} from "./baleRecostTypes";
 import { loadBaleRecostInputs } from "./loadBaleRecostInputs";
 import { defined } from "@shared/defined";
 
@@ -26,6 +33,69 @@ function recostSourceLines(sources: SourceRow[], sourceRate: Map<number, Decimal
       newCostPerKg: fixed(newRate),
       newTotalCost: fixed(toMoney(source.weight_kg).times(newRate)),
     };
+  });
+}
+
+/** The mix at its new rate, with the change of the weight still in it; null when nothing changes. */
+function recostMixLine(
+  mix: MixRow,
+  { rate, sources, isOpen }: { rate: Decimal; sources: RecostMixLine["sources"]; isOpen: boolean }
+): { line: RecostMixLine; change: Decimal } | null {
+  const oldRate = toMoney(mix.cost_per_kg);
+  const sourcesChange = sources.some((source) => source.oldCostPerKg !== source.newCostPerKg);
+  if (fixed(oldRate) === fixed(rate) && !sourcesChange) return null;
+  const wipKg = isOpen ? toMoney(mix.total_weight_kg).minus(toMoney(mix.used_kg)) : new MoneyDecimal(0);
+  const change = wipKg.times(rate).minus(wipKg.times(oldRate));
+  const line = {
+    id: mix.id,
+    batchCode: mix.batch_code,
+    status: mix.status,
+    wipKg: wipKg.toFixed(3),
+    oldCostPerKg: fixed(oldRate),
+    newCostPerKg: fixed(rate),
+    oldTotalCost: fixed(toMoney(mix.total_cost)),
+    newTotalCost: fixed(sources.reduce((sum, source) => sum.plus(source.newTotalCost), new MoneyDecimal(0))),
+    wipChange: change.toFixed(2),
+    sources,
+  };
+  return { line, change };
+}
+
+function addRecostLine({
+  baleLines,
+  bale,
+  basis,
+  next,
+  oldTotal,
+  change,
+}: {
+  baleLines: RecostBaleLine[];
+  bale: {
+    id: number;
+    reference_number: string;
+    status: string;
+    mix_batch_id: number | null;
+    weight_kg: string;
+    cost_per_kg: string;
+  };
+  basis: RecostBaleLine["basis"];
+  next: { costPerKg: Decimal; totalCost: Decimal };
+  oldTotal: Decimal;
+  change: Decimal;
+}) {
+  baleLines.push({
+    id: bale.id,
+    referenceNumber: bale.reference_number,
+    status: bale.status,
+    eligibility: bale.status === "SOLD" ? "sold-on-uninvoiced-verified-order" : "unsold-stock",
+    mixBatchId: bale.mix_batch_id,
+    weightKg: toMoney(bale.weight_kg).toFixed(3),
+    basis,
+    oldCostPerKg: fixed(toMoney(bale.cost_per_kg)),
+    newCostPerKg: fixed(next.costPerKg),
+    oldTotalCost: fixed(oldTotal),
+    newTotalCost: fixed(next.totalCost),
+    change: change.toFixed(2),
   });
 }
 
@@ -92,25 +162,14 @@ export async function planBaleRecostTx(tx: DbTransaction, companyId: number): Pr
         unvalued.push({ source: "factory_mix_batches", id: mixId, reason: "a source has no USD rate" });
         continue;
       }
-      const sources = recostSourceLines(sourcesByMix.get(mixId) ?? [], sourceRate);
-      const oldRate = toMoney(mix.cost_per_kg);
-      const sourcesChange = sources.some((source) => source.oldCostPerKg !== source.newCostPerKg);
-      if (fixed(oldRate) === fixed(rate) && !sourcesChange) continue;
-      const wipKg = openIds.has(mixId) ? toMoney(mix.total_weight_kg).minus(toMoney(mix.used_kg)) : new MoneyDecimal(0);
-      const change = wipKg.times(rate).minus(wipKg.times(oldRate));
-      wipChange = wipChange.plus(change);
-      mixes.push({
-        id: mixId,
-        batchCode: mix.batch_code,
-        status: mix.status,
-        wipKg: wipKg.toFixed(3),
-        oldCostPerKg: fixed(oldRate),
-        newCostPerKg: fixed(rate),
-        oldTotalCost: fixed(toMoney(mix.total_cost)),
-        newTotalCost: fixed(sources.reduce((sum, source) => sum.plus(source.newTotalCost), new MoneyDecimal(0))),
-        wipChange: change.toFixed(2),
-        sources,
+      const recost = recostMixLine(mix, {
+        rate,
+        sources: recostSourceLines(sourcesByMix.get(mixId) ?? [], sourceRate),
+        isOpen: openIds.has(mixId),
       });
+      if (!recost) continue;
+      wipChange = wipChange.plus(recost.change);
+      mixes.push(recost.line);
     }
   };
   await collectMixCosts();
@@ -130,7 +189,11 @@ export async function planBaleRecostTx(tx: DbTransaction, companyId: number): Pr
     } else {
       basis = "production-price";
       if (!bale.has_product) continue; // no catalogue product: the bale keeps its recorded cost
-      if (bale.production_price === null && !bale.article_code?.startsWith("HMD16") && !bale.article_code?.startsWith("H&M16")) {
+      if (
+        bale.production_price === null &&
+        !bale.article_code?.startsWith("HMD16") &&
+        !bale.article_code?.startsWith("H&M16")
+      ) {
         const checkBaleCost = () => {
           if (!toMoney(bale.total_cost).gt(0)) {
             unvalued.push({ source: "factory_bales", id: bale.id, reason: "its product has no production price" });
@@ -149,23 +212,7 @@ export async function planBaleRecostTx(tx: DbTransaction, companyId: number): Pr
     }
     const change = next.totalCost.minus(oldTotal);
     finishedChange = finishedChange.plus(change);
-    const appendBaleLine = () => {
-      baleLines.push({
-        id: bale.id,
-        referenceNumber: bale.reference_number,
-        status: bale.status,
-        eligibility: bale.status === "SOLD" ? "sold-on-uninvoiced-verified-order" : "unsold-stock",
-        mixBatchId: bale.mix_batch_id,
-        weightKg: toMoney(bale.weight_kg).toFixed(3),
-        basis,
-        oldCostPerKg: fixed(toMoney(bale.cost_per_kg)),
-        newCostPerKg: fixed(next.costPerKg),
-        oldTotalCost: fixed(oldTotal),
-        newTotalCost: fixed(next.totalCost),
-        change: change.toFixed(2),
-      });
-    };
-    appendBaleLine();
+    addRecostLine({ baleLines, bale, basis, next, oldTotal, change });
   }
 
   const totals = {

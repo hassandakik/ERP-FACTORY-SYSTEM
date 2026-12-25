@@ -7,6 +7,8 @@ import type { Account } from "@/pages/cash-bank-reconciliation/CashBankReconcili
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { Preview } from "@/pages/cash-bank-reconciliation/CashBankReconciliationTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { cashBankReconciliationCatalog } from "@/i18n/catalog/cash-bank-reconciliation";
 
 export function CashBankReconciliationAccountCard({
   accounts,
@@ -23,13 +25,14 @@ export function CashBankReconciliationAccountCard({
   setSelectedLine: Dispatch<SetStateAction<number | null>>;
   setPreview: Dispatch<SetStateAction<Preview | null>>;
 }) {
+  const { t } = useModuleTranslation(cashBankReconciliationCatalog);
   return (
     <Card>
       <CardHeader>
-        <CardTitle>1. Choose cash or bank account</CardTitle>
+        <CardTitle>{t("cash-bank-reconciliation.n1ChooseCashBank")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-2">
-        <Label htmlFor="cash-bank-account">Account</Label>
+        <Label htmlFor="cash-bank-account">{t("cash-bank-reconciliation.account")}</Label>
         <UnifiedAccountPicker
           id="cash-bank-account"
           options={(accounts.data ?? []).map((a) => ({
@@ -43,7 +46,7 @@ export function CashBankReconciliationAccountCard({
             setSelectedLine(null);
             setPreview(null);
           }}
-          placeholder="Choose existing account..."
+          placeholder={t("cash-bank-reconciliation.chooseExisting")}
           ariaLabel="Cash or bank account"
           className="h-10 w-full"
           allowClear

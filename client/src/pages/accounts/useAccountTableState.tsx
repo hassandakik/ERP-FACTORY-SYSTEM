@@ -8,6 +8,7 @@ import type { AccountDisplayLayout } from "./DisplayAccountGroups";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { StopRowActivation } from "@/components/StopRowActivation";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { accountsText } from "@/i18n/catalog/accounts";
 
 const accountDirectoryColumns = defineLoadedTableColumns(
   ["name", "accountId"] as const,
@@ -121,7 +122,7 @@ function renderMoveButtons(
         size="icon"
         variant="ghost"
         className="h-7 w-7"
-        aria-label={`Move ${account.name} up`}
+        aria-label={accountsText("accounts.moveUpText", { name: String(account.name) })}
         disabled={!previousKey || isSavingOrder}
         onClick={() => previousKey && onSwap?.(key, previousKey)}
       >
@@ -131,7 +132,7 @@ function renderMoveButtons(
         size="icon"
         variant="ghost"
         className="h-7 w-7"
-        aria-label={`Move ${account.name} down`}
+        aria-label={accountsText("accounts.moveDownText", { name: String(account.name) })}
         disabled={!nextKey || isSavingOrder}
         onClick={() => nextKey && onSwap?.(key, nextKey)}
       >

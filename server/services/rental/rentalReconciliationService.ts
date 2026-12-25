@@ -53,6 +53,20 @@ export interface ReconciliationSummary {
   };
 }
 
+function countMismatches(mismatches: ReconciliationMismatch[]) {
+  return {
+    A_paidAmountDrift: mismatches.filter((m) => m.type === "A").length,
+    B_futurePosted: mismatches.filter((m) => m.type === "B").length,
+    C_flagDrift: mismatches.filter((m) => m.type === "C").length,
+    D_orphanAccrual: mismatches.filter((m) => m.type === "D").length,
+    E_prematureAccrual: mismatches.filter((m) => m.type === "E").length,
+    F_scheduledDue: mismatches.filter((m) => m.type === "F").length,
+    G_missingPostedVoucher: mismatches.filter((m) => m.type === "G").length,
+    H_unsettledAccrualPayment: mismatches.filter((m) => m.type === "H").length,
+    total: mismatches.length,
+  };
+}
+
 export async function runRentalReconciliation(
   companyId: number,
   module: string,
@@ -145,17 +159,7 @@ export async function runRentalReconciliation(
     });
   }
 
-  const counts = {
-    A_paidAmountDrift: mismatches.filter((m) => m.type === "A").length,
-    B_futurePosted: mismatches.filter((m) => m.type === "B").length,
-    C_flagDrift: mismatches.filter((m) => m.type === "C").length,
-    D_orphanAccrual: mismatches.filter((m) => m.type === "D").length,
-    E_prematureAccrual: mismatches.filter((m) => m.type === "E").length,
-    F_scheduledDue: mismatches.filter((m) => m.type === "F").length,
-    G_missingPostedVoucher: mismatches.filter((m) => m.type === "G").length,
-    H_unsettledAccrualPayment: mismatches.filter((m) => m.type === "H").length,
-    total: mismatches.length,
-  };
+  const counts = countMismatches(mismatches);
 
   // ── Phase 4: operational due balances vs actual GL control balance ─────
   // A paid future rental month is an asset/deferred receipt, NOT a reduction

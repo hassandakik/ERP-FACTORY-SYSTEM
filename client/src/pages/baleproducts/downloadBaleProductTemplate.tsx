@@ -1,5 +1,6 @@
 // Extracted from ./useBaleProductsModel.tsx
 import { useBaleProductsState } from "./useBaleProductsState";
+import { baleproductsText } from "@/i18n/catalog/baleproducts";
 
 export async function downloadBaleProductTemplate(toast: ReturnType<typeof useBaleProductsState>["toast"]) {
   const handleDownloadTemplate = async () => {
@@ -28,9 +29,13 @@ export async function downloadBaleProductTemplate(toast: ReturnType<typeof useBa
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Bale Products");
       await XLSX.writeFile(wb, "bale_products_template.xlsx");
-      toast({ title: "Template downloaded" });
+      toast({ title: baleproductsText("baleproducts.templateDownloaded") });
     } catch {
-      toast({ title: "Template download failed", description: "Failed to generate template", variant: "destructive" });
+      toast({
+        title: baleproductsText("baleproducts.templateDownload"),
+        description: baleproductsText("baleproducts.failedGenerate"),
+        variant: "destructive",
+      });
     }
   };
   return handleDownloadTemplate();

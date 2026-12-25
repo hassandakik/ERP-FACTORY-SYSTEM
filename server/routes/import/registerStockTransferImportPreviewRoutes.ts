@@ -58,6 +58,75 @@ export function sendStockTransferImportRefusal(res: Response, error: unknown): b
   return true;
 }
 
+/** The barcode and quantity rows of the sheet; rows without a barcode or a positive quantity are skipped. */
+function readTransferItems(rawData: unknown[]) {
+  // Parse rows
+  const rows = rawData as SpreadsheetRow[];
+  const items: ParsedStockTransferItem[] = [];
+
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    const rowNum = i + 2;
+
+    // Expected columns: Barcode, Quantity
+    const barcode = row.Barcode || row.barcode || row.Code || row.code;
+    const quantity = rowQuantity(row);
+
+    if (!barcode) {
+      continue; // Skip rows without barcode
+    }
+
+    if (quantity <= 0) {
+      continue; // Skip invalid quantities
+    }
+
+    items.push({
+      rowNum,
+      barcode: barcode.toString().trim(),
+      quantity,
+    });
+  }
+  return items;
+}
+
+/** Puts the source stock before and after the transfer on the row, with a warning when it does not cover the quantity. */
+function describeSourceStock({
+  stockItemName,
+  inventoryItem,
+  item,
+  validatedItem,
+  warnings,
+}: {
+  stockItemName: string;
+  inventoryItem: typeof inventory.$inferSelect | undefined;
+  item: { quantity: unknown };
+  validatedItem: ValidatedStockTransferItem;
+  warnings: string[];
+}) {
+  if (inventoryItem) {
+    const currentQty = toMoney(inventoryItem.quantity).toNumber();
+    const transferQty = requestQuantity(item.quantity).toNumber();
+    const remainingQty = currentQty - transferQty;
+
+    validatedItem.currentStock = currentQty;
+    validatedItem.remainingStock = remainingQty;
+    validatedItem.averageRate = inventoryItem.averageRate;
+
+    if (remainingQty < 0) {
+      validatedItem.warning = `Stock will go negative (Available: ${currentQty.toFixed(2)})`;
+      warnings.push(
+        `${stockItemName}: Stock will go negative (Available: ${currentQty.toFixed(2)}, Requested: ${transferQty.toFixed(2)})`
+      );
+    }
+  } else {
+    validatedItem.currentStock = 0;
+    validatedItem.remainingStock = -requestQuantity(item.quantity).toNumber();
+    validatedItem.averageRate = "0";
+    validatedItem.warning = `No stock at source location, will go negative`;
+    warnings.push(`${stockItemName}: No stock at source location`);
+  }
+}
+
 export function registerStockTransferImportPreviewRoutes(app: Express) {
   // ============= Stock Transfer Import Endpoints =============
 
@@ -86,32 +155,7 @@ export function registerStockTransferImportPreviewRoutes(app: Express) {
           return res.status(400).json({ message: "Excel file is empty" });
         }
 
-        // Parse rows
-        const rows = rawData as SpreadsheetRow[];
-        const items: ParsedStockTransferItem[] = [];
-
-        for (let i = 0; i < rows.length; i++) {
-          const row = rows[i];
-          const rowNum = i + 2;
-
-          // Expected columns: Barcode, Quantity
-          const barcode = row.Barcode || row.barcode || row.Code || row.code;
-          const quantity = rowQuantity(row);
-
-          if (!barcode) {
-            continue; // Skip rows without barcode
-          }
-
-          if (quantity <= 0) {
-            continue; // Skip invalid quantities
-          }
-
-          items.push({
-            rowNum,
-            barcode: barcode.toString().trim(),
-            quantity,
-          });
-        }
+        const items = readTransferItems(rawData);
 
         res.json({
           items,
@@ -197,28 +241,7 @@ export function registerStockTransferImportPreviewRoutes(app: Express) {
             .limit(1);
 
           const checkTransferAvailability = () => {
-            if (inventoryItem) {
-              const currentQty = toMoney(inventoryItem.quantity).toNumber();
-              const transferQty = requestQuantity(item.quantity).toNumber();
-              const remainingQty = currentQty - transferQty;
-
-              validatedItem.currentStock = currentQty;
-              validatedItem.remainingStock = remainingQty;
-              validatedItem.averageRate = inventoryItem.averageRate;
-
-              if (remainingQty < 0) {
-                validatedItem.warning = `Stock will go negative (Available: ${currentQty.toFixed(2)})`;
-                warnings.push(
-                  `${stockItem.name}: Stock will go negative (Available: ${currentQty.toFixed(2)}, Requested: ${transferQty.toFixed(2)})`
-                );
-              }
-            } else {
-              validatedItem.currentStock = 0;
-              validatedItem.remainingStock = -requestQuantity(item.quantity).toNumber();
-              validatedItem.averageRate = "0";
-              validatedItem.warning = `No stock at source location, will go negative`;
-              warnings.push(`${stockItem.name}: No stock at source location`);
-            }
+            describeSourceStock({ stockItemName: stockItem.name, inventoryItem, item, validatedItem, warnings });
           };
           checkTransferAvailability();
         }

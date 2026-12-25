@@ -31,6 +31,8 @@ import {
 } from "lucide-react";
 import type { DeletedItem, DeletedItemsResponse } from "./useDeletedItemsStateModel";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { deletedItemsCatalog } from "@/i18n/catalog/deleted-items";
 export { typeLabels } from "./useDeletedItemsStateModel";
 
 export const typeIcons: Record<string, LucideIcon> = {
@@ -56,6 +58,7 @@ export const typeIcons: Record<string, LucideIcon> = {
 };
 
 export function useDeletedItemsState() {
+  const { t } = useModuleTranslation(deletedItemsCatalog);
   const { toast } = useToast();
   const appMode = useAppMode();
   const modeApiRequest = getApiRequest(appMode);
@@ -106,17 +109,14 @@ export function useDeletedItemsState() {
       void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       void queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path] });
       void queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
-      toast({
-        title: "Item Restored",
-        description: "The item has been restored successfully.",
-      });
+      toast({ title: t("deleted-items.itemRestored"), description: t("deleted-items.itemRestoredSuccessfully") });
       setConfirmDialog({ open: false, action: "restore", item: null });
     },
     onError: (error: ClientErrorLike) => {
       if (error?._handledGlobally) return;
       toast({
-        title: "Restore failed",
-        description: error.message || "Failed to restore item",
+        title: t("deleted-items.restoreFailed"),
+        description: error.message || t("deleted-items.failedRestoreItem"),
         variant: "destructive",
       });
     },

@@ -2,6 +2,7 @@
 import { searchAny } from "@shared/searchNormalization";
 import type { ChatUser } from "./ChatTypes";
 import { useChatConversationData } from "./useChatConversationData";
+import { chatText as t } from "@/i18n/catalog/chat";
 
 export function useChatState() {
   const chatConversationData = useChatConversationData();
@@ -73,7 +74,7 @@ export function useChatState() {
           fileSize: uploaded.fileSize,
         });
       } catch {
-        toast({ title: "File upload failed", variant: "destructive" });
+        toast({ title: t("chat.fileUploadFailed"), variant: "destructive" });
       } finally {
         setIsUploading(false);
       }

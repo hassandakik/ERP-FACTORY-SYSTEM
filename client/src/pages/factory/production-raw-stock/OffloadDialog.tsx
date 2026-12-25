@@ -8,6 +8,8 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { formatNumber } from "@/lib/formatNumber";
 import { Button } from "@/components/ui/button";
 import { Plus, Info, Lock, ChevronsUpDown, Check } from "lucide-react";
+import { factoryCatalog } from "@/i18n/catalog/factory";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { buildOffloadPayload, materialRateMissing, offloadRateMissing } from "./offloadFormCalculations";
 import { useOffloadFormState } from "./useOffloadFormState";
 import { OffloadChargeFields } from "./OffloadChargeFields";
@@ -18,11 +20,11 @@ const OFFLOAD_DATE = { type: "date", "aria-label": "Offload Date" } as const;
 
 /** Says when the goods themselves cannot be converted to USD. */
 function MaterialRateWarning({ fields }: { fields: OffloadFormFields }) {
+  const { t } = useModuleTranslation(factoryCatalog);
   if (!materialRateMissing(fields)) return null;
   return (
     <div className="rounded-md border border-warning-soft-border bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground">
-      No {fields.currencyCode}/USD exchange rate was found for the offload date. Add that rate to the factory exchange
-      rates, then open this offload again.
+      {t("factory.offloadDialog.materialRateMissing", { currency: fields.currencyCode })}
     </div>
   );
 }

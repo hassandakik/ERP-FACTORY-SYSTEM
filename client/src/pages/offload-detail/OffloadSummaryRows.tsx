@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { formatNumber } from "./OffloadDetailChargeRow";
 import { useCompactDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { type OffloadDetailItemsAndCharges } from "./OffloadDetailItemsAndCharges";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { offloadDetailCatalog } from "@/i18n/catalog/offload-detail";
 
 export function OffloadGrandSummary({
   offload,
@@ -12,6 +14,7 @@ export function OffloadGrandSummary({
   itemsTotal,
   navigate,
 }: Pick<Parameters<typeof OffloadDetailItemsAndCharges>[0], "offload" | "copy" | "itemsTotal" | "navigate">) {
+  const { t, tNode } = useModuleTranslation(offloadDetailCatalog);
   const formatAmount = useCompactDisplayUsdFormatter();
   return (
     <div className="border rounded-md p-4 flex items-center justify-between bg-muted/20">
@@ -23,7 +26,11 @@ export function OffloadGrandSummary({
         {offload.linkedReceipt &&
           offload.liveLandedValue != null &&
           Math.abs(Number(offload.liveLandedValue) - itemsTotal) >= 0.005 && (
-            <p className="mt-2 text-sm">Current landed total: {formatAmount(Number(offload.liveLandedValue))}</p>
+            <p className="mt-2 text-sm">
+              {tNode("offload-detail.currentLandedTotal", {
+                liveLandedValue: formatAmount(Number(offload.liveLandedValue)),
+              })}
+            </p>
           )}
       </div>
       <Button
@@ -32,7 +39,7 @@ export function OffloadGrandSummary({
         data-testid="button-goto-container"
       >
         <ExternalLink className="w-4 h-4 me-2" />
-        Open Container
+        {t("offload-detail.openContainer")}
       </Button>
     </div>
   );
@@ -45,6 +52,7 @@ export function OffloadChargeSummaryRows({
 }: Pick<Parameters<typeof OffloadDetailItemsAndCharges>[0], "offload" | "displayOffloadTotal"> & {
   formatAmount: ReturnType<typeof useCompactDisplayUsdFormatter>;
 }) {
+  const { tNode } = useModuleTranslation(offloadDetailCatalog);
   return (
     <>
       <tr className="bg-muted/30 font-semibold border-t-2">
@@ -53,16 +61,24 @@ export function OffloadChargeSummaryRows({
       </tr>
       <tr className="text-muted-foreground">
         <td className="p-3 text-sm">
-          Cost / Bale&nbsp;
-          <span className="font-mono text-xs text-muted-foreground">
-            ({formatAmount(displayOffloadTotal)} ÷ {formatNumber(Number(offload.totalBales))} bales)
-          </span>
+          {tNode("offload-detail.costBale", {
+            span: (
+              <span className="font-mono text-xs text-muted-foreground">
+                {tNode("offload-detail.bales", {
+                  displayOffloadTotal: formatAmount(displayOffloadTotal),
+                  totalBales: formatNumber(Number(offload.totalBales)),
+                })}
+              </span>
+            ),
+          })}
         </td>
         <td className="p-3 text-end font-mono font-semibold text-warning-soft-foreground">
-          {Number(offload.totalBales) > 0
-            ? formatAmount(Math.round((displayOffloadTotal / Number(offload.totalBales)) * 100) / 100)
-            : formatAmount(0)}{" "}
-          / bale
+          {tNode("offload-detail.bale", {
+            value:
+              Number(offload.totalBales) > 0
+                ? formatAmount(Math.round((displayOffloadTotal / Number(offload.totalBales)) * 100) / 100)
+                : formatAmount(0),
+          })}
         </td>
       </tr>
     </>

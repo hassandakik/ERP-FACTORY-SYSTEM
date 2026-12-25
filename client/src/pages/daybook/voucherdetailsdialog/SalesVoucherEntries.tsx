@@ -10,6 +10,8 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import type { ViewVoucherEntry } from ".././types";
 import { formatNumber } from "@/lib/format/numbers";
 import { salesLines } from "./utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { daybookCatalog, DaybookMessage } from "@/i18n/catalog/daybook";
 
 type ProfitFilter = "all" | "gain" | "loss" | "even";
 
@@ -38,6 +40,7 @@ export function SalesVoucherEntries({
   setSelectedDialogRow: (n: number | null) => void;
   formatAmount: (amt: number | string | null | undefined) => string;
 }) {
+  const { t } = useModuleTranslation(daybookCatalog);
   const salesItems = salesLines(viewVoucherEntries);
   const ledgerEntries = viewVoucherEntries.filter((e) => !e.isStockItem && !e.stockItemId);
   const filteredItems = salesLines(viewVoucherEntries, viewProfitFilter);
@@ -58,15 +61,15 @@ export function SalesVoucherEntries({
   const totalHassansPercentage = totalHassansPrice > 0 ? (totalHassansProfit / totalHassansPrice) * 100 : 0;
   const renderTableHead = () => (
     <TableRow>
-      <TableHead>Item Name</TableHead>
-      <TableHead className="text-end">Qty</TableHead>
-      {!isPOSUser && <TableHead className="text-end">Price</TableHead>}
-      {!isPOSUser && <TableHead className="text-end">Cost</TableHead>}
-      {!isPOSUser && <TableHead className="text-end">Total</TableHead>}
-      {!isPOSUser && <TableHead className="text-end">Profit</TableHead>}
-      {hasHassans && <TableHead className="text-end">Hassan's Price</TableHead>}
-      {hasHassans && <TableHead className="text-end">Hassan's Profit</TableHead>}
-      {hasHassans && <TableHead className="text-end">Hassan's %</TableHead>}
+      <TableHead>{t("daybook.itemName")}</TableHead>
+      <TableHead className="text-end">{t("daybook.qty")}</TableHead>
+      {!isPOSUser && <TableHead className="text-end">{t("daybook.price")}</TableHead>}
+      {!isPOSUser && <TableHead className="text-end">{t("daybook.cost")}</TableHead>}
+      {!isPOSUser && <TableHead className="text-end">{t("daybook.total")}</TableHead>}
+      {!isPOSUser && <TableHead className="text-end">{t("daybook.profit")}</TableHead>}
+      {hasHassans && <TableHead className="text-end">{t("daybook.hassansPrice")}</TableHead>}
+      {hasHassans && <TableHead className="text-end">{t("daybook.hassansProfit")}</TableHead>}
+      {hasHassans && <TableHead className="text-end">{t("daybook.hassans")}</TableHead>}
     </TableRow>
   );
   return (
@@ -75,9 +78,7 @@ export function SalesVoucherEntries({
       {renderPaymentEntry(paymentEntry, isPOSUser, cashAccountBalance, entryBalances)}
       {/* Keyboard hint */}
       {!isPOSUser && (
-        <p className="text-xs text-muted-foreground text-end px-4 py-1.5 border-b">
-          Hover or use ↑↓ to select · Alt+S to view item
-        </p>
+        <p className="text-xs text-muted-foreground text-end px-4 py-1.5 border-b">{t("daybook.hoverUseSelectAlt")}</p>
       )}
       {/* Items table */}
       <Table mobileLayout="cards">
@@ -86,7 +87,7 @@ export function SalesVoucherEntries({
           {filteredItems.length === 0 && (
             <TableRow>
               <TableCell colSpan={hasHassans ? 9 : 6} className="text-center text-muted-foreground py-8 text-sm">
-                No items found for this voucher
+                {t("daybook.noItemsFoundVoucher")}
               </TableCell>
             </TableRow>
           )}
@@ -147,9 +148,9 @@ export function SalesVoucherEntries({
         {!isPOSUser && filteredItems.length > 0 && (
           <TableFooter>
             <TableRow className="bg-muted/20 hover:bg-muted/20 font-semibold">
-              <TableCell>Total</TableCell>
+              <TableCell>{t("daybook.total")}</TableCell>
               <TableCell className="text-end font-mono text-muted-foreground">{totalQty}</TableCell>
-              <TableCell aria-label="No price total" />
+              <TableCell aria-label={t("daybook.noPriceTotal")} />
               <TableCell className="text-end font-mono text-muted-foreground">{formatAmount(totalCost)}</TableCell>
               <TableCell className="text-end font-mono">{formatAmount(totalAmt)}</TableCell>
               <TableCell className={`text-end font-mono ${profitColor(totalProfit)}`}>
@@ -188,7 +189,9 @@ function renderPaymentEntry(
         <p className="font-semibold text-sm">{paymentEntry.accountName}</p>
         {!isPOSUser && (
           <div className="text-sm text-end">
-            <span className="text-xs text-muted-foreground me-1">Balance</span>
+            <span className="text-xs text-muted-foreground me-1">
+              <DaybookMessage k="daybook.balanceNote" />
+            </span>
             <span className="font-mono font-semibold">
               ${" "}
               {formatNumber(parseFloat(cashAccountBalance || entryBalances[paymentEntry.id] || "0"), {

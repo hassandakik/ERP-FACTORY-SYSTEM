@@ -6,6 +6,8 @@ import { type PropertiesWaSettings } from "./usePropertiesWhatsAppStatementState
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { usePropertiesWhatsAppStatementState } from "./usePropertiesWhatsAppStatementState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 export function PropertiesWhatsAppStatementFooter({
   setOpen,
@@ -20,10 +22,11 @@ export function PropertiesWhatsAppStatementFooter({
   saveMutation: ReturnType<typeof usePropertiesWhatsAppStatementState>["saveMutation"];
   sendMutation: ReturnType<typeof usePropertiesWhatsAppStatementState>["sendMutation"];
 }) {
+  const { t } = useModuleTranslation(accountsCatalog);
   return (
     <DialogFooter className="gap-2 sm:justify-between">
       <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-        Close
+        {t("accounts.close")}
       </Button>
       <div className="flex gap-2 flex-wrap">
         <Button
@@ -33,7 +36,7 @@ export function PropertiesWhatsAppStatementFooter({
           onClick={() => saveMutation.mutate(draft)}
         >
           {saveMutation.isPending && <Loader2 className="w-4 h-4 me-1 animate-spin" />}
-          Save settings
+          {t("accounts.saveSettings")}
         </Button>
         <Button type="button" disabled={busy || !draft.chatId.trim()} onClick={() => sendMutation.mutate()}>
           {sendMutation.isPending ? (
@@ -41,7 +44,7 @@ export function PropertiesWhatsAppStatementFooter({
           ) : (
             <Send className="w-4 h-4 me-1" />
           )}
-          Save &amp; Send Now
+          {t("accounts.saveSendNow")}
         </Button>
       </div>
     </DialogFooter>

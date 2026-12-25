@@ -4,6 +4,56 @@ import { openingSideOf } from "../../services/accounting/balances/ledgerBalanceE
 import { toMoney } from "../../lib/money";
 import { splitBalanceFields } from "../factory/customers-core/customerLedgerSplit";
 import type { loadAccountListBalances } from "./loadAccountListBalances";
+import type Decimal from "decimal.js";
+
+/** Wave 14: every supplier the company owns is listed, with or without activity. */
+function supplierListEntries(
+  suppliers: {
+    id: number;
+    companyId: number;
+    legalName: string;
+    code: string;
+    active: boolean;
+    openingBalanceSide: string | null;
+  }[],
+  engineFigures: (
+    kind: "bank" | "supplier" | "ledger" | "fixedAsset" | "employee",
+    id: number
+  ) => { closing: Decimal; opening: Decimal },
+  balStartDate: string | undefined,
+  companyId: number
+) {
+  // Factory and Properties companies never expose supplier accounts here.
+  // Wave 14: every supplier the company owns is listed, with or without
+  // activity; a child company (companies.parent_company_id) used to hide its
+  // own suppliers that had no lines and no opening.
+  return suppliers.map((supplier) => {
+    const { closing, opening } = engineFigures("supplier", supplier.id);
+    const balance = closing.negated().toNumber();
+    // A period with a zero carried opening has the credit-normal side. For
+    // an all-time zero opening preserve the side explicitly set on the master.
+    const openingBalanceSide =
+      opening.isZero() && !balStartDate
+        ? partyOpeningSide(supplier.openingBalanceSide)
+        : opening.greaterThan(0)
+          ? "Dr"
+          : "Cr";
+    return {
+      id: `supplier-${supplier.id}`,
+      accountId: supplier.id,
+      type: "supplier",
+      code: supplier.code,
+      name: supplier.legalName,
+      balance: balance.toFixed(2),
+      balanceSide: balance >= 0 ? "Cr" : "Dr",
+      openingBalance: opening.abs().toNumber(),
+      openingBalanceSide,
+      active: supplier.active,
+      parentId: null,
+      ...(supplier.companyId !== companyId ? { postedFromOtherCompany: true } : {}),
+    };
+  });
+}
 
 export function buildAccountListEntries(
   {
@@ -96,7 +146,7 @@ export function buildAccountListEntries(
         type: "ledger",
         code: account.code,
         name: account.name,
-          ...(account.classificationName ? { classificationName: account.classificationName } : {}),
+        ...(account.classificationName ? { classificationName: account.classificationName } : {}),
         accountType: account.accountType,
         subType: account.subType,
         balance: figures.balance.toFixed(2),
@@ -177,35 +227,6 @@ export function buildAccountListEntries(
     }),
   ];
 
-  // Factory and Properties companies never expose supplier accounts here.
-  // Wave 14: every supplier the company owns is listed, with or without
-  // activity; a child company (companies.parent_company_id) used to hide its
-  // own suppliers that had no lines and no opening.
-  const supplierAccountsList = suppliers.map((supplier) => {
-    const { closing, opening } = engineFigures("supplier", supplier.id);
-    const balance = closing.negated().toNumber();
-    // A period with a zero carried opening has the credit-normal side. For
-    // an all-time zero opening preserve the side explicitly set on the master.
-    const openingBalanceSide =
-      opening.isZero() && !balStartDate
-        ? partyOpeningSide(supplier.openingBalanceSide)
-        : opening.greaterThan(0)
-          ? "Dr"
-          : "Cr";
-    return {
-      id: `supplier-${supplier.id}`,
-      accountId: supplier.id,
-      type: "supplier",
-      code: supplier.code,
-      name: supplier.legalName,
-      balance: balance.toFixed(2),
-      balanceSide: balance >= 0 ? "Cr" : "Dr",
-      openingBalance: opening.abs().toNumber(),
-      openingBalanceSide,
-      active: supplier.active,
-      parentId: null,
-      ...(supplier.companyId !== companyId ? { postedFromOtherCompany: true } : {}),
-    };
-  });
+  const supplierAccountsList = supplierListEntries(suppliers, engineFigures, balStartDate, companyId);
   return { accounts, supplierAccountsList };
 }

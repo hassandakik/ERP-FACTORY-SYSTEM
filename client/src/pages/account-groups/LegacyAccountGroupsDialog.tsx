@@ -7,6 +7,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { ErpFormActions, ErpPendingButton } from "@/erp-core";
 import { Search } from "lucide-react";
 import { useLegacyAccountGroupsState } from "./useLegacyAccountGroupsState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 export function LegacyAccountGroupsDialog({
   accountSearch,
@@ -34,17 +36,18 @@ export function LegacyAccountGroupsDialog({
   | "setAddAccountsOpen"
   | "toggleSelectToAdd"
 >) {
+  const { t, tNode } = useModuleTranslation(accountsCatalog);
   return (
     <Dialog open={addAccountsOpen} onOpenChange={setAddAccountsOpen}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Add Accounts to "{selectedGroup?.name}"</DialogTitle>
+          <DialogTitle>{tNode("accounts.addAccountsTo", { name: selectedGroup?.name })}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3 py-2">
           <div className="relative">
             <Search className="absolute start-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search accounts…"
+              placeholder={t("accounts.searchAccountsLabel")}
               value={accountSearch}
               onChange={(e) => setAccountSearch(e.target.value)}
               className="ps-8"
@@ -54,7 +57,7 @@ export function LegacyAccountGroupsDialog({
           <div className="max-h-72 overflow-y-auto border rounded-md divide-y">
             {eligibleToAdd.length === 0 ? (
               <p className="text-sm text-muted-foreground text-center py-6">
-                {accountSearch ? "No accounts match your search" : "No accounts available to add"}
+                {accountSearch ? t("accounts.noAccountsMatch") : t("accounts.noAccountsAvailable")}
               </p>
             ) : (
               eligibleToAdd.map((acc) => (
@@ -74,27 +77,20 @@ export function LegacyAccountGroupsDialog({
                       {acc.code} · {acc.accountType}
                     </div>
                   </div>
-                  {acc.parentId && acc.parentId !== selectedGroupId && (
-                    <Badge
-                      variant="outline"
-                      className="text-xs shrink-0 no-default-hover-elevate no-default-active-elevate"
-                    >
-                      In another group
-                    </Badge>
-                  )}
+                  {acc.parentId && acc.parentId !== selectedGroupId && <AnotherGroupSection />}
                 </label>
               ))
             )}
           </div>
           {selectedToAdd.size > 0 && (
             <p className="text-sm text-muted-foreground">
-              {selectedToAdd.size} account{selectedToAdd.size !== 1 ? "s" : ""} selected
+              {tNode("accounts.accountsSelected", { count: selectedToAdd.size })}
             </p>
           )}
         </div>
         <ErpFormActions layout="dialog">
           <Button variant="outline" onClick={() => setAddAccountsOpen(false)}>
-            Cancel
+            {t("accounts.cancel")}
           </Button>
           <ErpPendingButton
             onClick={handleAssignAccounts}
@@ -103,10 +99,22 @@ export function LegacyAccountGroupsDialog({
             pendingLabel="Adding…"
             data-testid="button-confirm-add-accounts"
           >
-            {`Add ${selectedToAdd.size > 0 ? selectedToAdd.size : ""} Account${selectedToAdd.size !== 1 ? "s" : ""}`}
+            {t("accounts.addAccounts", {
+              count: selectedToAdd.size,
+              value: String(selectedToAdd.size > 0 ? selectedToAdd.size : ""),
+            })}
           </ErpPendingButton>
         </ErpFormActions>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function AnotherGroupSection() {
+  const { t } = useModuleTranslation(accountsCatalog);
+  return (
+    <Badge variant="outline" className="text-xs shrink-0 no-default-hover-elevate no-default-active-elevate">
+      {t("accounts.anotherGroup")}
+    </Badge>
   );
 }

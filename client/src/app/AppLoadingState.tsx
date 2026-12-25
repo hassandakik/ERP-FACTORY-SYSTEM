@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog } from "@/i18n/catalog/shell";
 
 interface AppLoadingStateProps {
   message?: string;
@@ -15,6 +17,7 @@ function reloadWithFreshAssets() {
 }
 
 export function AppLoadingState({ message = "Loading application", showRecovery = false }: AppLoadingStateProps) {
+  const { t } = useModuleTranslation(shellCatalog);
   const [timedOut, setTimedOut] = useState(false);
 
   useEffect(() => {
@@ -27,8 +30,8 @@ export function AppLoadingState({ message = "Loading application", showRecovery 
     return (
       <ErrorState
         className="h-full min-h-64 border-0 bg-transparent"
-        title={showRecovery ? "Application data could not be loaded" : "Application loading took too long"}
-        description="The browser may be using outdated company or application data. Reload with fresh files to continue."
+        title={showRecovery ? t("shell.applicationDataCould") : t("shell.applicationLoading")}
+        description={t("shell.browserMayUsing")}
         actionLabel="Reload application"
         onAction={reloadWithFreshAssets}
         secondaryActionLabel="Go to sign in"
@@ -41,7 +44,7 @@ export function AppLoadingState({ message = "Loading application", showRecovery 
     <LoadingState
       className="h-full min-h-64 border-0 bg-transparent"
       title={message}
-      description="Preparing your workspace and latest company information."
+      description={t("shell.preparingWorkspace")}
     />
   );
 }

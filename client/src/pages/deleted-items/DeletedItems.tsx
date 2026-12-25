@@ -15,8 +15,11 @@ import { Trash2, AlertTriangle, Loader2 } from "lucide-react";
 import { typeLabels, useDeletedItemsState } from "./useDeletedItemsState";
 import { DeletedItemsCardSection } from "./DeletedItemsCardSection";
 import { DeletedItemsSheet } from "./DeletedItemsSheet";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { deletedItemsCatalog } from "@/i18n/catalog/deleted-items";
 
 export default function DeletedItems() {
+  const { t, tNode } = useModuleTranslation(deletedItemsCatalog);
   const {
     bulkDeleteMutation,
     confirmAction,
@@ -57,7 +60,7 @@ export default function DeletedItems() {
   if (error) {
     return (
       <div className="flex items-center justify-center h-64">
-        <p className="text-destructive">Failed to load deleted items</p>
+        <p className="text-destructive">{t("deleted-items.failedLoadDeleted")}</p>
       </div>
     );
   }
@@ -65,12 +68,12 @@ export default function DeletedItems() {
   return (
     <div className="space-y-4 sm:p-4 md:space-y-6 md:p-6">
       <PageHeader
-        title={<span data-testid="title-deleted-items">Deleted Items</span>}
+        title={<span data-testid="title-deleted-items">{t("deleted-items.deletedItems")}</span>}
         subtitle="View and manage deleted records. You can restore items or permanently delete them."
         icon={<Trash2 className="h-5 w-5" />}
       >
         <RowsExportMenu
-          title="Deleted Items"
+          title={t("deleted-items.deletedItems")}
           rows={items}
           columns={deletedItemsExportColumns(typeLabels, formatDisplayDate)}
           resource="erp.accounts"
@@ -97,18 +100,9 @@ export default function DeletedItems() {
 
       <AlertDialog open={showBulkDeleteDialog} onOpenChange={setShowBulkDeleteDialog}>
         <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-destructive" />
-              Permanently Delete {selectedItems.size} Item{selectedItems.size !== 1 ? "s" : ""}?
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              This will permanently remove all {selectedItems.size} selected item{selectedItems.size !== 1 ? "s" : ""}.
-              This action cannot be undone and all associated data will be lost.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
+          <PermanentlyDeleteItemsAlertDialogHeader selectedItems={selectedItems} />
           <AlertDialogFooter>
-            <AlertDialogCancel data-testid="button-cancel-bulk-delete">Cancel</AlertDialogCancel>
+            <AlertDialogCancel data-testid="button-cancel-bulk-delete">{t("deleted-items.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={() => {
@@ -120,7 +114,7 @@ export default function DeletedItems() {
               data-testid="button-confirm-bulk-delete"
             >
               {bulkDeleteMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
-              Delete Forever
+              {t("deleted-items.deleteForever")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -131,30 +125,36 @@ export default function DeletedItems() {
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
               {confirmDialog.action === "delete" && <AlertTriangle className="h-5 w-5 text-destructive" />}
-              {confirmDialog.action === "restore" ? "Restore Item?" : "Permanently Delete Item?"}
+              {confirmDialog.action === "restore"
+                ? t("deleted-items.restoreItem")
+                : t("deleted-items.permanentlyDelete")}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {confirmDialog.action === "restore" ? (
                 <>
-                  This will restore{" "}
-                  <strong>
-                    {confirmDialog.item?.name} ({confirmDialog.item?.code || "no code"})
-                  </strong>{" "}
-                  and make it active again.
+                  {tNode("deleted-items.restoreMakeActive", {
+                    name: (
+                      <strong>
+                        {confirmDialog.item?.name} ({confirmDialog.item?.code || t("deleted-items.noCode")})
+                      </strong>
+                    ),
+                  })}
                 </>
               ) : (
                 <>
-                  This will permanently delete{" "}
-                  <strong>
-                    {confirmDialog.item?.name} ({confirmDialog.item?.code || "no code"})
-                  </strong>
-                  . This action cannot be undone and all associated data will be lost.
+                  {tNode("deleted-items.permanentlyDeleteAction", {
+                    name: (
+                      <strong>
+                        {confirmDialog.item?.name} ({confirmDialog.item?.code || t("deleted-items.noCode")})
+                      </strong>
+                    ),
+                  })}
                 </>
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel data-testid="button-cancel-dialog">Cancel</AlertDialogCancel>
+            <AlertDialogCancel data-testid="button-cancel-dialog">{t("deleted-items.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmAction}
               className={
@@ -167,7 +167,7 @@ export default function DeletedItems() {
               {restoreMutation.isPending || permanentDeleteMutation.isPending ? (
                 <Loader2 className="h-4 w-4 animate-spin me-2" />
               ) : null}
-              {confirmDialog.action === "restore" ? "Restore" : "Delete Forever"}
+              {confirmDialog.action === "restore" ? t("deleted-items.restore") : t("deleted-items.deleteForever")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -185,5 +185,24 @@ export default function DeletedItems() {
         voucherEntries={voucherEntries}
       />
     </div>
+  );
+}
+
+function PermanentlyDeleteItemsAlertDialogHeader({
+  selectedItems,
+}: {
+  selectedItems: ReturnType<typeof useDeletedItemsState>["selectedItems"];
+}) {
+  const { tNode } = useModuleTranslation(deletedItemsCatalog);
+  return (
+    <AlertDialogHeader>
+      <AlertDialogTitle className="flex items-center gap-2">
+        <AlertTriangle className="h-5 w-5 text-destructive" />
+        {tNode("deleted-items.permanentlyDeleteItems", { count: selectedItems.size })}
+      </AlertDialogTitle>
+      <AlertDialogDescription>
+        {tNode("deleted-items.permanentlyRemoveAll", { count: selectedItems.size })}
+      </AlertDialogDescription>
+    </AlertDialogHeader>
   );
 }

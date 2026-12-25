@@ -20,8 +20,11 @@ import { GITContainersFilterPanels } from "./GITContainersFilterPanels";
 import { GITContainersToolbar } from "./GITContainersToolbar";
 import { sendGitContainersToWhatsApp } from "./gitContainersWhatsApp";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { gitContainersCatalog } from "@/i18n/catalog/git-containers";
 
 export default function GITContainers(props: { embedded?: boolean }) {
+  const { t } = useModuleTranslation(gitContainersCatalog);
   const state = useGITContainersState(props);
   const {
     agentFilters,
@@ -154,11 +157,7 @@ export default function GITContainers(props: { embedded?: boolean }) {
       <div className="flex-1 min-h-0 overflow-hidden p-3 sm:p-4 flex flex-col gap-3">
         {!embedded && (
           <div className="shrink-0">
-            <PageHeader
-              title="Containers OTW"
-              subtitle="Active container logistics and tracking"
-              icon={<Ship className="h-5 w-5" aria-hidden="true" />}
-            />
+            <ContainersOtwPageHeader />
           </div>
         )}
         {/* ── Company Mode ── (narrow phones: two equal segments, count underneath) */}
@@ -189,13 +188,13 @@ export default function GITContainers(props: { embedded?: boolean }) {
         {/* ── Search + Filters Toggle ── (narrow phones: search row, then paired controls) */}
         <GITContainersToolbar state={state} gitFilterCount={gitFilterCount} sendToWhatsApp={sendToWhatsApp} />
 
-        <div className="flex shrink-0 flex-wrap items-center gap-1" aria-label="Tracking column filters and export">
+        <div className="flex shrink-0 flex-wrap items-center gap-1" aria-label={t("git-containers.trackingColumn")}>
           <div className="flex w-full min-w-0 gap-1 overflow-x-auto sm:hidden phone-land:flex [&>button]:shrink-0">
             {fields.map((field) => headerMenu(field, "mobile"))}
           </div>
           {headerFilterQuery && (
             <Button type="button" variant="outline" size="sm" onClick={() => setHeaderFilterQuery(null)}>
-              Clear column filters
+              {t("git-containers.clearColumnFilters")}
             </Button>
           )}
           <TrackingRowsExport
@@ -215,7 +214,7 @@ export default function GITContainers(props: { embedded?: boolean }) {
         )}
 
         <HiddenFileInput
-          aria-label="Import Tracking Excel"
+          aria-label={t("git-containers.importTrackingExcel")}
           ref={fileInputRef}
           accept=".xlsx,.csv"
           onChange={handleFileChange}
@@ -250,6 +249,17 @@ export default function GITContainers(props: { embedded?: boolean }) {
         readOnly={isReadOnly()}
       />
     </div>
+  );
+}
+
+function ContainersOtwPageHeader() {
+  const { t } = useModuleTranslation(gitContainersCatalog);
+  return (
+    <PageHeader
+      title={t("git-containers.containersOtw")}
+      subtitle="Active container logistics and tracking"
+      icon={<Ship className="h-5 w-5" aria-hidden="true" />}
+    />
   );
 }
 

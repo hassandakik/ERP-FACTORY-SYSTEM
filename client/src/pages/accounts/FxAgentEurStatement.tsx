@@ -18,6 +18,8 @@ import { FxAgentEurOpeningBalanceRow } from "./FxAgentEurOpeningBalanceRow";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import type { EurOperation } from "./fxEurStatementUrlTypes";
 import { MobileEurOperations } from "./MobileEurOperations";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog, AccountsMessage } from "@/i18n/catalog/accounts";
 export { fxEurStatementUrl } from "./fxEurStatementUrl";
 
 const eurStatementColumns = defineLoadedTableColumns(
@@ -40,6 +42,7 @@ export function FxAgentEurStatement(props: {
   periodFilter: PeriodFilterValue;
   hideBalances: boolean;
 }) {
+  const { t, tNode } = useModuleTranslation(accountsCatalog);
   const statementState = useFxAgentEurStatementModel(props);
   const {
     confirmDelete,
@@ -104,17 +107,14 @@ export function FxAgentEurStatement(props: {
 
       {headers.active && (
         <div className="flex flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-xs text-muted-foreground">
-          <span>
-            Showing {operations.length} of {data.rows.length} operations. Running balances, totals and exports still
-            cover the full authorized period.
-          </span>
+          <span>{tNode("accounts.showingOperations", { count: operations.length, count2: data.rows.length })}</span>
           <Button type="button" size="sm" variant="ghost" onClick={headers.clear}>
-            Clear column filters
+            {t("accounts.clearColumnFilters")}
           </Button>
         </div>
       )}
 
-      <div className="flex flex-wrap gap-1 md:hidden print:hidden" aria-label="EUR statement column filters">
+      <div className="flex flex-wrap gap-1 md:hidden print:hidden" aria-label={t("accounts.eurStatementColumn")}>
         {eurStatementColumns.fields.map((field) => headers.render(field, "mobile"))}
       </div>
 
@@ -174,7 +174,7 @@ export function FxAgentEurStatement(props: {
                         }}
                         data-testid={"fx-agent-eur-reverse-" + op.id}
                       >
-                        <RotateCcw className="w-3 h-3 me-1" /> Reverse conversion
+                        <RotateCcw className="w-3 h-3 me-1" /> {t("accounts.reverseConversion")}
                       </Button>
                     )}
                   </TableCell>
@@ -219,13 +219,13 @@ export function FxAgentEurStatement(props: {
             {operations.length === 0 && (
               <TableRow>
                 <TableCell colSpan={hideBalances ? 4 : 7} className="text-center py-6 text-sm text-muted-foreground">
-                  No EUR transactions in this period.
+                  {t("accounts.noEurTransactions")}
                 </TableCell>
               </TableRow>
             )}
             <TableRow className="bg-muted/50 font-semibold">
               <TableCell />
-              <TableCell colSpan={3}>Closing Balance</TableCell>
+              <TableCell colSpan={3}>{t("accounts.closingBalance")}</TableCell>
               {!hideBalances && (
                 <>
                   <TableCell className="text-end font-mono">{format(data.totalEurIn)}</TableCell>
@@ -239,10 +239,7 @@ export function FxAgentEurStatement(props: {
       </div>
 
       <MobileEurOperations state={statementState} operations={operations} format={format} opening={data.openingEur} />
-      <p className="text-xs text-muted-foreground">
-        Native EUR is not additional USD cash. Deleted payments are retained in the audit log and excluded from
-        balances.
-      </p>
+      <p className="text-xs text-muted-foreground">{t("accounts.nativeEurNot")}</p>
 
       <FxAgentEurStatementAlertDialogSection
         confirmDelete={confirmDelete}
@@ -272,7 +269,11 @@ function renderExchangeRateDetails({ op }: { op: EurOperation }) {
         USD/EUR {Number(op.rateUsdPerEur).toFixed(4)}
         {op.voucherId ? " · Voucher #" + op.voucherId : ""}
       </div>
-      {op.deleted && <span className="font-semibold">Deleted · Excluded from balances</span>}
+      {op.deleted && (
+        <span className="font-semibold">
+          <AccountsMessage k="accounts.deletedExcluded" />
+        </span>
+      )}
     </TableCell>
   );
 }

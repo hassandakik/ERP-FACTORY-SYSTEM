@@ -1,6 +1,8 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { money, type RetailSale } from "./retailPosTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export type RetailReceiptPaperWidth = 58 | 80;
 const RECEIPT_PAPER_STORAGE_KEY = "retail-pos-receipt-width";
@@ -165,6 +167,7 @@ function discountDetail(item: RetailSale["items"][number]) {
 }
 
 function ReceiptPayments({ sale }: { sale: RetailSale }) {
+  const { t } = useModuleTranslation(posCatalog);
   if (!sale.payments?.length) return null;
   let collected = 0;
   let onAccount = 0;
@@ -184,11 +187,11 @@ function ReceiptPayments({ sale }: { sale: RetailSale }) {
         <div className="rr-line" key={payment.id}>
           <span>
             {payment.method === "store_credit"
-              ? "CREDIT TO CUSTOMER ACCOUNT"
+              ? t("pos.creditCustomer")
               : payment.method === "credit"
                 ? payment.paymentType === "refund"
-                  ? "REVERSED CREDIT"
-                  : "ON ACCOUNT"
+                  ? t("pos.reversedCredit")
+                  : t("pos.account")
                 : payment.paymentType === "refund"
                   ? `REFUND ${payment.method.toUpperCase()}`
                   : payment.method.toUpperCase()}
@@ -201,18 +204,18 @@ function ReceiptPayments({ sale }: { sale: RetailSale }) {
       ))}
       {customerCreditIssued > 0 && (
         <div className="rr-line">
-          <span>CUSTOMER CREDIT ISSUED</span>
+          <span>{t("pos.customerCreditIssued")}</span>
           <span>{money(customerCreditIssued)}</span>
         </div>
       )}
       {sale.payments.some((payment) => payment.method === "credit") && (
         <>
           <div className="rr-line">
-            <span>NET COLLECTED</span>
+            <span>{t("pos.netCollected")}</span>
             <span>{money(collected)}</span>
           </div>
           <div className="rr-line">
-            <strong>UNPAID ON ACCOUNT</strong>
+            <strong>{t("pos.unpaidAccount")}</strong>
             <strong>{money(Math.max(0, onAccount))}</strong>
           </div>
         </>

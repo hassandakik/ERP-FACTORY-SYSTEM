@@ -7,6 +7,8 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { useERPRunPayrollModel } from "./useERPRunPayrollModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 export interface ERPRunPayrollViewProps {
   model: ReturnType<typeof useERPRunPayrollModel>;
@@ -115,17 +117,16 @@ export function ERPRunPayrollViewSection({
   | "setStep"
   | "updateDeduction"
 >) {
+  const { t, tNode } = useModuleTranslation(payrollCatalog);
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="sm" onClick={() => setStep(1)} data-testid="button-back-to-select">
             <ArrowLeft className="h-4 w-4 me-1 rtl:-scale-x-100" />
-            Back
+            {t("payroll.back")}
           </Button>
-          <h3 className="font-semibold text-sm">
-            Payroll Preview — {previewItems.length} worker{previewItems.length !== 1 ? "s" : ""}
-          </h3>
+          <h3 className="font-semibold text-sm">{tNode("payroll.payrollPreview", { count: previewItems.length })}</h3>
         </div>
         <div className="flex items-center gap-2">
           {canCreate("POST", "/api/payroll/runs") && (
@@ -137,12 +138,12 @@ export function ERPRunPayrollViewSection({
               {saveDraftMutation.isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 me-2 animate-spin" />
-                  Saving...
+                  {t("payroll.savingLabel")}
                 </>
               ) : (
                 <>
                   <CheckCircle2 className="h-4 w-4 me-2" />
-                  Save as Draft
+                  {t("payroll.saveDraft")}
                 </>
               )}
             </Button>
@@ -161,9 +162,9 @@ export function ERPRunPayrollViewSection({
           />
         </div>
         <div className="space-y-2">
-          <Label>Notes (optional)</Label>
+          <Label>{t("payroll.notesOptionalLabel")}</Label>
           <Input
-            placeholder="e.g. March 2026 payroll"
+            placeholder={t("payroll.eGMarch2026")}
             value={previewNotes}
             onChange={(e) => setPreviewNotes(e.target.value)}
             data-testid="input-preview-notes"
@@ -173,16 +174,7 @@ export function ERPRunPayrollViewSection({
 
       <div className="border rounded-md overflow-x-auto">
         <Table mobileLayout="cards">
-          <TableHeader>
-            <TableRow>
-              <TableHead>{uiLabel("worker")}</TableHead>
-              <TableHead className="text-muted-foreground text-xs font-medium">{uiLabel("group")}</TableHead>
-              <TableHead className="text-end">Base Salary</TableHead>
-              <TableHead className="text-end w-40">{uiLabel("advanceDeduction")}</TableHead>
-              <TableHead className="text-end">Deductions</TableHead>
-              <TableHead className="text-end">{uiLabel("netPay")}</TableHead>
-            </TableRow>
-          </TableHeader>
+          <BaseSalaryTableHeader />
           <TableBody>
             {previewItems.map((it, idx) => {
               const advBal = advanceBalanceByEmployee[it.employeeId] || 0;
@@ -208,10 +200,10 @@ export function ERPRunPayrollViewSection({
                           const remaining = advBal - it.deduction;
                           return remaining > 0.005 ? (
                             <span className="text-xs text-warning-soft-foreground">
-                              Remaining: {formatAmount(remaining)}
+                              {tNode("payroll.remainingLabel", { remaining: formatAmount(remaining) })}
                             </span>
                           ) : (
-                            <span className="text-xs text-success-soft-foreground">Fully deducted</span>
+                            <span className="text-xs text-success-soft-foreground">{t("payroll.fullyDeducted")}</span>
                           );
                         })()}
                     </div>
@@ -236,12 +228,32 @@ export function ERPRunPayrollViewSection({
       </div>
       <div className="flex justify-end gap-6 text-sm text-muted-foreground px-1">
         <span>
-          Total Base: <span className="font-semibold text-foreground">{formatAmount(previewTotalBase)}</span>
+          {tNode("payroll.totalBase", {
+            previewTotalBase: <span className="font-semibold text-foreground">{formatAmount(previewTotalBase)}</span>,
+          })}
         </span>
         <span>
-          Net Payable: <span className="font-semibold text-foreground">{formatAmount(previewTotalNet)}</span>
+          {tNode("payroll.netPayable", {
+            previewTotalNet: <span className="font-semibold text-foreground">{formatAmount(previewTotalNet)}</span>,
+          })}
         </span>
       </div>
     </div>
+  );
+}
+
+function BaseSalaryTableHeader() {
+  const { t } = useModuleTranslation(payrollCatalog);
+  return (
+    <TableHeader>
+      <TableRow>
+        <TableHead>{uiLabel("worker")}</TableHead>
+        <TableHead className="text-muted-foreground text-xs font-medium">{uiLabel("group")}</TableHead>
+        <TableHead className="text-end">{t("payroll.baseSalary")}</TableHead>
+        <TableHead className="text-end w-40">{uiLabel("advanceDeduction")}</TableHead>
+        <TableHead className="text-end">{t("payroll.deductions")}</TableHead>
+        <TableHead className="text-end">{uiLabel("netPay")}</TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

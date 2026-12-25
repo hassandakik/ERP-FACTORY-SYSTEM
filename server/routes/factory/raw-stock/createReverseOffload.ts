@@ -40,6 +40,27 @@ export function createReverseOffload(
     sessionRetirementActor(req)
   );
 }
+async function auditReversalTx(
+  tx: DbTransaction,
+  operator: { userId: string; username: string },
+  companyId: number,
+  containerId: number
+) {
+  await logAudit(
+    {
+      userId: operator.userId,
+      username: operator.username,
+      companyId,
+      action: "reverse",
+      tableName: "production_raw_stock",
+      recordId: containerId,
+      recordIdentifier: `Container #${containerId} offload reversed`,
+      changes: null,
+    },
+    tx
+  );
+}
+
 export function reverseOffloadForActor(
   { companyId, containerId }: { companyId: number; containerId: number },
   operator: { userId: string; username: string; today: string },
@@ -252,19 +273,7 @@ export function reverseOffloadForActor(
       // Wave 8.4 continuation: the commission journal follows the commission just written.
       await syncContainerCommissionJournalTx(tx, companyId, containerId);
 
-      await logAudit(
-        {
-          userId: operator.userId,
-          username: operator.username,
-          companyId,
-          action: "reverse",
-          tableName: "production_raw_stock",
-          recordId: containerId,
-          recordIdentifier: `Container #${containerId} offload reversed`,
-          changes: null,
-        },
-        tx
-      );
+      await auditReversalTx(tx, operator, companyId, containerId);
       return { message: REVERSAL_SUCCESS_MESSAGE, containerStatus: container.status };
     };
     return await restoreCommission();

@@ -1,3 +1,4 @@
+import { errorToast } from "@/lib/errorToast";
 // Extracted from ./AccountingOpenItems.tsx
 import { defined } from "@shared/defined";
 import { useMemo, useRef, useState } from "react";
@@ -6,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Domain, Result } from "./accountingOpenItemsTypes";
+import { accountingOpenItemsText as t } from "@/i18n/catalog/accounting-open-items";
 
 async function fetchView(url: string): Promise<Result> {
   const response = await fetch(url, { credentials: "include" });
@@ -76,10 +78,10 @@ export function useAccountingOpenItemsData() {
     },
     onSuccess: () => {
       requestRef.current = null;
-      toast({ title: "Entries matched" });
+      toast({ title: t("accounting-open-items.entriesMatched") });
       void client.invalidateQueries({ queryKey: ["/api/accounting/open-items/view"] });
     },
-    onError: (error: Error) => toast({ title: "Matching refused", description: error.message, variant: "destructive" }),
+    onError: (error: Error) => toast(errorToast(t("accounting-open-items.matchingRefused"), error.message)),
   });
   const unmatch = useMutation({
     mutationFn: async (matchId: number) => {
@@ -89,11 +91,10 @@ export function useAccountingOpenItemsData() {
       return response.json();
     },
     onSuccess: () => {
-      toast({ title: "Match cancelled; original vouchers unchanged" });
+      toast({ title: t("accounting-open-items.matchCancelled") });
       void client.invalidateQueries({ queryKey: ["/api/accounting/open-items/view"] });
     },
-    onError: (error: Error) =>
-      toast({ title: "Cancellation refused", description: error.message, variant: "destructive" }),
+    onError: (error: Error) => toast(errorToast(t("accounting-open-items.cancellationRefused"), error.message)),
   });
   return {
     isFactory,

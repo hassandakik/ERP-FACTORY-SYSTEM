@@ -6,6 +6,8 @@ import { queryClient } from "@/lib/queryClient";
 import { type EditMixBatchDialogProps, hasChangedSourceWeights, type SourceEditReview } from "./editMixBatchSources";
 import type { useEditMixBatchFormState } from "./useEditMixBatchFormState";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { mixbatchesCatalog } from "@/i18n/catalog/mixbatches";
 
 export function useEditMixBatchMutations(
   {
@@ -47,6 +49,7 @@ export function useEditMixBatchMutations(
   batch: EditMixBatchDialogProps["batch"],
   onOpenChange: EditMixBatchDialogProps["onOpenChange"]
 ) {
+  const { t } = useModuleTranslation(mixbatchesCatalog);
   const availableSuppliers = supplierStock?.filter(
     (s) =>
       s.supplierId !== null && !selectedSources.some((sel) => sel.type === "supplier" && sel.sourceId === s.supplierId)
@@ -96,7 +99,7 @@ export function useEditMixBatchMutations(
     onSuccess: (review) => setSourceReview(review),
     onError: (error: ClientErrorLike) => {
       setSourceReview(null);
-      toast({ title: "Review failed", description: error.message, variant: "destructive" });
+      toast({ title: t("mixbatches.reviewFailed"), description: error.message, variant: "destructive" });
     },
   });
 
@@ -136,16 +139,13 @@ export function useEditMixBatchMutations(
       void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path, batch?.id, "sources"] });
       setSourceReview(null);
       onOpenChange(false);
-      toast({
-        title: "Batch updated",
-        description: "Saved with recorded costs protected and inventory changes reviewed.",
-      });
+      toast({ title: t("mixbatches.batchUpdated"), description: t("mixbatches.savedRecordedCosts") });
     },
     onError: (err: ClientErrorLike) => {
       setSourceReview(null);
       void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
       void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
-      toast({ title: "Edit rejected", description: err.message, variant: "destructive" });
+      toast({ title: t("mixbatches.editRejected"), description: err.message, variant: "destructive" });
     },
   });
 

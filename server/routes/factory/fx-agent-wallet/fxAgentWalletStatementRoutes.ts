@@ -38,21 +38,10 @@ function dates(req: Request) {
   return { fromDate, toDate };
 }
 
-async function build(req: Request): Promise<EurStatement> {
-  const { companyId, walletId } = readWalletScope(req);
-  if (!(await fxAgentTablesExist())) throw new Error("FX wallet migration required");
-  const { fromDate, toDate } = dates(req);
-  const showDeleted = req.query.showDeleted === "true";
-  const found = await db.execute(sql`
-    SELECT a.name AS "accountName", w.activated_on::text AS "activatedOn"
-    FROM factory_fx_agent_wallets w JOIN ledger_accounts a ON a.id = w.ledger_account_id
-    WHERE w.company_id = ${companyId} AND w.id = ${walletId}
-      AND a.company_id = ${companyId} AND a.deleted_at IS NULL LIMIT 1
-  `);
-  const wallet = found.rows[0];
-  if (!wallet) throw new Error("FX wallet not found in this company");
+/** Every operation up to the end date: the ones before the period make the opening EUR balance. */
+async function loadWalletOperations(companyId: number, walletId: number, toDate: string) {
   // Include pre-period events to calculate the opening EUR balance correctly.
-  const ops = await db.execute(sql`
+  return await db.execute(sql`
     SELECT op.id, op.effective_date::text AS date, op.kind,
       op.source_amount::text AS "sourceAmount", op.target_amount::text AS "targetAmount",
       op.rate_usd_per_eur::text AS rate, op.narration, op.voucher_id AS "voucherId",
@@ -67,6 +56,22 @@ async function build(req: Request): Promise<EurStatement> {
       AND op.effective_date <= ${toDate}::date
     ORDER BY op.effective_date, op.id
   `);
+}
+
+async function build(req: Request): Promise<EurStatement> {
+  const { companyId, walletId } = readWalletScope(req);
+  if (!(await fxAgentTablesExist())) throw new Error("FX wallet migration required");
+  const { fromDate, toDate } = dates(req);
+  const showDeleted = req.query.showDeleted === "true";
+  const found = await db.execute(sql`
+    SELECT a.name AS "accountName", w.activated_on::text AS "activatedOn"
+    FROM factory_fx_agent_wallets w JOIN ledger_accounts a ON a.id = w.ledger_account_id
+    WHERE w.company_id = ${companyId} AND w.id = ${walletId}
+      AND a.company_id = ${companyId} AND a.deleted_at IS NULL LIMIT 1
+  `);
+  const wallet = found.rows[0];
+  if (!wallet) throw new Error("FX wallet not found in this company");
+  const ops = await loadWalletOperations(companyId, walletId, toDate);
   let balance = toMoney(0),
     opening = toMoney(0),
     totalIn = toMoney(0),

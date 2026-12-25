@@ -59,7 +59,7 @@ for (const token of [
 for (const token of [
   "h-(--app-viewport-height)",
   "w-[calc(100vw-0.75rem)]",
-  'aria-label="Close panel"',
+  'aria-label={t("shell.closePanel")}',
   "min-h-11 min-w-11",
   "*:min-h-11",
   "motion-reduce:animate-none",

@@ -93,6 +93,52 @@ export async function cascadeContainerCostChange(
   );
 }
 
+/** Closed/completed batches that are not explicitly cascaded keep bale history,
+but their header must still reconcile to their own persisted source values. */
+async function reconcileCompletedBatchHeadersTx(
+  tx: DbTransaction,
+  mixSourcesWithStatus: { src: { mixBatchId: number }; batchStatus: string }[],
+  cascadeStatuses: string[]
+) {
+  // Closed/completed batches that are not explicitly cascaded keep bale history,
+  // but their header must still reconcile to their own persisted source values.
+  const skippedCompletedBatchIds = [
+    ...new Set(
+      mixSourcesWithStatus
+        .filter((row: { batchStatus: string }) => !cascadeStatuses.includes(row.batchStatus))
+        .map((row) => row.src.mixBatchId as number)
+    ),
+  ] as number[];
+
+  for (const batchId of skippedCompletedBatchIds) {
+    const batchSources = await tx
+      .select({
+        weightKg: factoryMixBatchSources.weightKg,
+        costPerKg: factoryMixBatchSources.costPerKg,
+        totalCost: factoryMixBatchSources.totalCost,
+      })
+      .from(factoryMixBatchSources)
+      .where(eq(factoryMixBatchSources.mixBatchId, batchId));
+    const aggregate = calculateWeightedAverageCost(
+      batchSources.map((source: { weightKg: string; costPerKg: string; totalCost: string }) => ({
+        quantityKg: source.weightKg,
+        unitCostPerKg: source.costPerKg,
+        totalCost: source.totalCost,
+      }))
+    );
+    if (aggregate.totalQuantityKg.gt(0)) {
+      await tx
+        .update(factoryMixBatches)
+        .set({
+          costPerKg: formatFactoryRate(aggregate.weightedUnitCostPerKg),
+          totalCost: formatFactoryTotal(aggregate.totalCost),
+          updatedAt: new Date(),
+        })
+        .where(eq(factoryMixBatches.id, batchId));
+    }
+  }
+}
+
 async function cascadeContainerCostChangeInner(
   tx: DbTransaction,
   params: CascadeContainerParams,
@@ -235,43 +281,7 @@ async function cascadeContainerCostChangeInner(
         affectedBales.push(...bales);
       }
 
-      // Closed/completed batches that are not explicitly cascaded keep bale history,
-      // but their header must still reconcile to their own persisted source values.
-      const skippedCompletedBatchIds = [
-        ...new Set(
-          mixSourcesWithStatus
-            .filter((row: { batchStatus: string }) => !cascadeStatuses.includes(row.batchStatus))
-            .map((row) => row.src.mixBatchId as number)
-        ),
-      ] as number[];
-
-      for (const batchId of skippedCompletedBatchIds) {
-        const batchSources = await tx
-          .select({
-            weightKg: factoryMixBatchSources.weightKg,
-            costPerKg: factoryMixBatchSources.costPerKg,
-            totalCost: factoryMixBatchSources.totalCost,
-          })
-          .from(factoryMixBatchSources)
-          .where(eq(factoryMixBatchSources.mixBatchId, batchId));
-        const aggregate = calculateWeightedAverageCost(
-          batchSources.map((source: { weightKg: string; costPerKg: string; totalCost: string }) => ({
-            quantityKg: source.weightKg,
-            unitCostPerKg: source.costPerKg,
-            totalCost: source.totalCost,
-          }))
-        );
-        if (aggregate.totalQuantityKg.gt(0)) {
-          await tx
-            .update(factoryMixBatches)
-            .set({
-              costPerKg: formatFactoryRate(aggregate.weightedUnitCostPerKg),
-              totalCost: formatFactoryTotal(aggregate.totalCost),
-              updatedAt: new Date(),
-            })
-            .where(eq(factoryMixBatches.id, batchId));
-        }
-      }
+      await reconcileCompletedBatchHeadersTx(tx, mixSourcesWithStatus, cascadeStatuses);
     };
     await collectMixSources();
   }

@@ -1,5 +1,16 @@
 [
   {
+    "version": "3.46.0",
+    "date": "2026-12-25",
+    "changes": [
+      "Many more screens now appear in Arabic and French, including accounts, daybook, containers, purchasing, stock, payroll and the dashboard.",
+      "We corrected many wrong or confusing Arabic and French words, especially in accounting, stock and payroll.",
+      "Remove and Delete now use different words in Arabic and French, so it is clear when something is deleted for good.",
+      "Some factory and settings screens are still partly in English and will follow.",
+      "Payroll, voucher, container, import, point-of-sale and reporting code on the server is organised into smaller, named parts. Figures, permissions and messages stay the same."
+    ]
+  },
+  {
     "version": "3.45.15",
     "date": "2026-12-25",
     "changes": [

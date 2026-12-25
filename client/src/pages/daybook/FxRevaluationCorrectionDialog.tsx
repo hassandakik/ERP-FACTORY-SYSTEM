@@ -21,6 +21,8 @@ import {
   invalidateAfterFxCorrection,
   type Preview,
 } from "./FxRevaluationCorrectionParts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { daybookCatalog, DaybookMessage } from "@/i18n/catalog/daybook";
 
 function previousDay(iso: string) {
   const base = iso.slice(0, 10);
@@ -44,6 +46,7 @@ export function FxRevaluationCorrectionDialog({
   voucher: Voucher;
   sameDateByDefault?: boolean;
 }) {
+  const { t } = useModuleTranslation(daybookCatalog);
   const originalDate = voucher.voucherDate.slice(0, 10);
   const initialDate = sameDateByDefault ? originalDate : previousDay(voucher.voucherDate);
   const [date, setDate] = useState(initialDate);
@@ -128,21 +131,15 @@ export function FxRevaluationCorrectionDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-full max-w-[95vw] sm:max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Correct FX Revaluation</DialogTitle>
-          <DialogDescription>
-            {voucher.voucherNumber}: correct the accounting date or USD adjustments without changing native cash. This
-            creates an audited reversal and a corrected journal.
-          </DialogDescription>
-        </DialogHeader>
+        <CorrectFxRevaluationDialogHeader voucher={voucher} />
         <div className="space-y-4 py-2">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <Label htmlFor="fx-correction-original-date">Original voucher date</Label>
+              <Label htmlFor="fx-correction-original-date">{t("daybook.originalVoucherDate")}</Label>
               <Input id="fx-correction-original-date" readOnly value={voucher.voucherDate.slice(0, 10)} />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="fx-correction-date">Correct accounting date</Label>
+              <Label htmlFor="fx-correction-date">{t("daybook.correctAccounting")}</Label>
               <Input
                 id="fx-correction-date"
                 type="date"
@@ -163,7 +160,7 @@ export function FxRevaluationCorrectionDialog({
             </div>
           </div>
           <div className="space-y-1">
-            <Label htmlFor="fx-correction-reason">Audit reason</Label>
+            <Label htmlFor="fx-correction-reason">{t("daybook.auditReason")}</Label>
             <Input
               id="fx-correction-reason"
               value={reason}
@@ -174,7 +171,11 @@ export function FxRevaluationCorrectionDialog({
           </div>
           {!finished && (
             <Button type="button" variant="outline" disabled={busy || !date} onClick={() => void loadPreview()}>
-              {busy ? "Checking..." : amountsChanged ? "Recalculate edited amounts" : "Preview correction"}
+              {busy
+                ? t("daybook.checking")
+                : amountsChanged
+                  ? t("daybook.recalculateEdited")
+                  : t("daybook.previewCorrection")}
             </Button>
           )}
           {preview && (
@@ -218,6 +219,18 @@ export function FxRevaluationCorrectionDialog({
   );
 }
 
+function CorrectFxRevaluationDialogHeader({ voucher }: { voucher: Voucher }) {
+  const { t, tNode } = useModuleTranslation(daybookCatalog);
+  return (
+    <DialogHeader>
+      <DialogTitle>{t("daybook.correctFxRevaluation")}</DialogTitle>
+      <DialogDescription>
+        {tNode("daybook.correctAccountingDate", { voucherNumber: voucher.voucherNumber })}
+      </DialogDescription>
+    </DialogHeader>
+  );
+}
+
 function renderDialogFooter({
   onOpenChange,
   finished,
@@ -246,7 +259,7 @@ function renderDialogFooter({
   return (
     <DialogFooter>
       <Button variant="outline" onClick={() => onOpenChange(false)}>
-        Close
+        <DaybookMessage k="daybook.close" />
       </Button>
       {!finished && (
         <Button
@@ -262,7 +275,7 @@ function renderDialogFooter({
           }
           onClick={() => void correct()}
         >
-          {busy ? "Posting..." : "Confirm correction"}
+          {busy ? <DaybookMessage k="daybook.posting" /> : <DaybookMessage k="daybook.confirmCorrection" />}
         </Button>
       )}
     </DialogFooter>

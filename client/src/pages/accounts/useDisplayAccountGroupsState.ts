@@ -14,6 +14,7 @@ import {
   type AccountDisplayLayout,
   type LedgerOption,
 } from "./DisplayAccountGroupsHelpers";
+import { accountsText as t } from "@/i18n/catalog/accounts";
 
 async function fetchLedgerOptions(companyId: number): Promise<LedgerOption[]> {
   const r = await fetch(`/api/ledger-accounts?companyId=${companyId}`, { credentials: "include" });
@@ -116,10 +117,10 @@ export function useDisplayAccountGroupsState() {
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: [layoutUrl] });
-      toast({ title: "Account order saved for all users" });
+      toast({ title: t("accounts.accountOrderSavedAll") });
     },
     onError: (error: Error) =>
-      toast({ title: "Unable to save order", description: error.message, variant: "destructive" }),
+      toast({ title: t("accounts.unableSaveOrder"), description: error.message, variant: "destructive" }),
   });
 
   const createGroup = () => {

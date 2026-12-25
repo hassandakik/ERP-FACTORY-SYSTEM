@@ -12,20 +12,7 @@ type SeedBaleRow = {
   weightKg?: string | null;
 };
 
-export async function runDevSeed() {
-  const COMPANY_ID = 11;
-  const LOCATION_ID = 184;
-
-  await db.execute(sql`UPDATE mix_batches SET status = 'ACTIVE' WHERE status IN ('PLANNING', 'IN_PROGRESS')`);
-
-  const userRows = await db.select().from(users).limit(2);
-  if (userRows.length < 1) {
-    throw new Error("Need at least 1 user in DB");
-  }
-  const userId1 = userRows[0].id;
-  const userId2 = getUserId(userRows);
-  const userIds = [userId1, userId2];
-
+async function seedBaleProducts(COMPANY_ID: 11) {
   const productDefs = [
     { code: "HHR-2", articleCode: "HMD01000", name: "HOUSE HOLD RUMMAGE 2" },
     { code: "CMFRT", articleCode: "HMD02000", name: "COMFORTER" },
@@ -62,6 +49,24 @@ export async function runDevSeed() {
       createdProducts.push(newP);
     }
   }
+  return createdProducts;
+}
+
+export async function runDevSeed() {
+  const COMPANY_ID = 11;
+  const LOCATION_ID = 184;
+
+  await db.execute(sql`UPDATE mix_batches SET status = 'ACTIVE' WHERE status IN ('PLANNING', 'IN_PROGRESS')`);
+
+  const userRows = await db.select().from(users).limit(2);
+  if (userRows.length < 1) {
+    throw new Error("Need at least 1 user in DB");
+  }
+  const userId1 = userRows[0].id;
+  const userId2 = getUserId(userRows);
+  const userIds = [userId1, userId2];
+
+  const createdProducts = await seedBaleProducts(COMPANY_ID);
 
   let activeBatches = await db
     .select()

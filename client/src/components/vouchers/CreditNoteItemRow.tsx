@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { TableCell, TableRow } from "@/components/ui/table";
 import type { CreditNoteItem } from "./CreditNoteTabTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 export function CreditNoteItemRow({
   item,
@@ -17,6 +19,7 @@ export function CreditNoteItemRow({
   onInventoryCostChange: (index: number, cost: string) => void;
   onRemove: (index: number) => void;
 }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   const qty = parseFloat(item.quantity);
   const refundAmt = qty * parseFloat(item.refundRate);
   const invValue = qty * parseFloat(item.inventoryCost);
@@ -35,7 +38,7 @@ export function CreditNoteItemRow({
           value={item.inventoryCost}
           onChange={(event) => onInventoryCostChange(index, event.target.value)}
           className="w-20 h-8 text-end font-mono text-sm"
-          aria-label={`Inventory cost for ${item.stockItemName}`}
+          aria-label={t("vouchers.inventoryCost", { stockItemName: String(item.stockItemName) })}
           data-testid={`input-inv-cost-${index}`}
         />
       </TableCell>
@@ -46,7 +49,7 @@ export function CreditNoteItemRow({
           variant="ghost"
           size="icon"
           onClick={() => onRemove(index)}
-          aria-label={`Remove ${item.stockItemName}`}
+          aria-label={t("vouchers.remove", { stockItemName: String(item.stockItemName) })}
           data-testid={`button-remove-item-${index}`}
         >
           <Trash2 className="h-4 w-4 text-destructive" aria-hidden="true" />

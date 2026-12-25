@@ -1,27 +1,29 @@
 import type { OffloadDetailData } from "./OffloadDetailChargeRow";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { offloadDetailCatalog } from "@/i18n/catalog/offload-detail";
 
 /** Linked-receipt status and current landed-cost adjustment notes above the offload lines. */
 export function OffloadDetailReceiptNotes({ offload }: { offload: OffloadDetailData }) {
+  const { t, tNode } = useModuleTranslation(offloadDetailCatalog);
   return (
     <>
       {offload.goldenCoastOffload && (
-        <p className="text-sm text-muted-foreground">Golden Coast goods receipt. Reverse Offload restores Goods OTW and the original charge accounts, then you can offload again with corrected charges.</p>
+        <p className="text-sm text-muted-foreground">{t("offload-detail.goldenCoastGoods")}</p>
       )}
       {offload.linkedReceipt && (
         <p className="text-sm text-muted-foreground">
           {offload.optional
             ? offload.linkedReceiptHold
-              ? "This linked receipt is suspended (on hold). Its container is back in Tracking and its local charges are optional; stock is unchanged."
-              : "This linked receipt is suspended. Its container is back in Tracking."
+              ? t("offload-detail.linkedReceiptSuspended")
+              : t("offload-detail.linkedReceipt")
             : offload.linkedReceiptCorrectionAvailable || offload.linkedReceiptHoldAvailable
-              ? "Linked goods receipt. Corrections keep the original posting in its audit history."
-              : "Linked goods receipt. Suspend and date correction are not active yet."}
+              ? t("offload-detail.linkedGoodsReceipt")
+              : t("offload-detail.linkedGoodsReceiptSuspend")}
         </p>
       )}
       {Number(offload.managementCostDelta ?? 0) !== 0 && (
         <p className="text-sm">
-          Current landed-cost adjustment: USD {offload.managementCostDelta}. Original receipt lines below remain
-          unchanged.
+          {tNode("offload-detail.currentLandedCost", { managementCostDelta: offload.managementCostDelta })}
         </p>
       )}
     </>

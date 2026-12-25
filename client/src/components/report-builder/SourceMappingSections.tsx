@@ -8,6 +8,8 @@ import type { EditorCommand } from "./editorModel";
 import { ManualInputKeys } from "./ManualInputKeys";
 import { isAccountSource } from "./sourceBindingModel";
 import type { SourceMappingDraft } from "./useSourceMappingDraft";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
 
 export function BindingList({
   definition,
@@ -16,12 +18,18 @@ export function BindingList({
   definition: TemplateDefinition;
   apply: (c: EditorCommand) => boolean;
 }) {
+  const { t, tNode } = useModuleTranslation(reportBuilderCatalog);
   return (
     <>
       {definition.bindings.map((b) => (
         <div className="flex justify-between gap-2 text-sm" key={b.key}>
           <span>
-            {b.key} · {b.source} · {b.companyIds.length} companies · {b.period.mode}
+            {tNode("report-builder.companies", {
+              key: b.key,
+              source: b.source,
+              count: b.companyIds.length,
+              mode: b.period.mode,
+            })}
           </span>
           <Button
             type="button"
@@ -31,7 +39,7 @@ export function BindingList({
               apply({ kind: "replace-bindings", bindings: definition.bindings.filter((v) => v.key !== b.key) })
             }
           >
-            Remove
+            {t("report-builder.remove")}
           </Button>
         </div>
       ))}
@@ -40,15 +48,16 @@ export function BindingList({
 }
 
 export function SourceSelect({ catalog, draft }: { catalog: MappingCatalog; draft: SourceMappingDraft }) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   return (
     <label>
-      Source
+      {t("report-builder.source")}
       <select
         className="block w-full rounded border bg-background p-2"
         value={draft.source}
         onChange={(e) => draft.selectSource(catalog.sources.find((s) => s.id === e.target.value)?.id ?? "")}
       >
-        <option value="">Choose source</option>
+        <option value="">{t("report-builder.chooseSource")}</option>
         {catalog.sources.map((s) => (
           <option key={s.id} value={s.id}>
             {s.label}
@@ -60,6 +69,7 @@ export function SourceSelect({ catalog, draft }: { catalog: MappingCatalog; draf
 }
 
 function CompanyChecklist({ catalog, draft }: { catalog: MappingCatalog; draft: SourceMappingDraft }) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const { companyIds, setCompanies } = draft;
   return (
     <div className="max-h-40 overflow-auto">
@@ -74,7 +84,7 @@ function CompanyChecklist({ catalog, draft }: { catalog: MappingCatalog; draft: 
               )
             }
           />{" "}
-          {c.name} · {c.appMode ?? "Mode unspecified"}
+          {c.name} · {c.appMode ?? t("report-builder.modeUnspecified")}
         </label>
       ))}
     </div>
@@ -82,21 +92,22 @@ function CompanyChecklist({ catalog, draft }: { catalog: MappingCatalog; draft: 
 }
 
 function RecordScopeFields({ draft }: { draft: SourceMappingDraft }) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const { ids, setIds, allRecords, setAllRecords, maxRows, setMaxRows, source } = draft;
   return (
     <>
       <label>
-        Explicit record IDs (optional; same IDs per selected company)
+        {t("report-builder.explicitRecordIds")}
         <Input value={ids} onChange={(e) => setIds(e.target.value)} />
       </label>
       {!ids.trim() && source !== "intercompany-links" && (
         <label className="block text-sm">
-          <input type="checkbox" checked={allRecords} onChange={(e) => setAllRecords(e.target.checked)} /> Confirm
-          complete source cohort for selected companies (subject to row limit)
+          <input type="checkbox" checked={allRecords} onChange={(e) => setAllRecords(e.target.checked)} />{" "}
+          {t("report-builder.confirmComplete")}
         </label>
       )}
       <label>
-        Maximum rows
+        {t("report-builder.maximumRows")}
         <NumericInput min={1} max={5000} value={maxRows} onChange={(e) => setMaxRows(e.target.value)} />
       </label>
     </>

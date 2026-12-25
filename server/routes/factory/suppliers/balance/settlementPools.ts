@@ -44,6 +44,37 @@ export async function loadSupplierSettlementBalances(companyId: number, options:
   return (await loadSupplierSettlementReport(companyId, options)).balances;
 }
 
+function supplierOffloadCharges(
+  companyId: number,
+  knownAt: FactoryNetPositionAsOf | undefined,
+  asOf: string | null | undefined
+) {
+  // The statement treats an ARRIVED container with raw stock as OFFLOADED; the
+  // status only labels rows, it never changes an amount, so it is not loaded here.
+  return db
+    .select({
+      supplierId: factoryOffloadAdditionalCharges.supplierId,
+      amount: factoryOffloadAdditionalCharges.amount,
+      currencyCode: factoryOffloadAdditionalCharges.currencyCode,
+    })
+    .from(factoryOffloadAdditionalCharges)
+    .where(
+      and(
+        standingOffloadCharges(companyId, knownAt),
+        sql`${factoryOffloadAdditionalCharges.supplierId} IS NOT NULL`,
+        knownAt
+          ? netPositionRecordedThrough(
+              sql`${factoryOffloadAdditionalCharges.createdAt}`,
+              knownAt,
+              "utc-naive-timestamp"
+            )
+          : asOf
+            ? sql`DATE(${factoryOffloadAdditionalCharges.createdAt}) <= ${asOf}::date`
+            : sql`TRUE`
+      )
+    );
+}
+
 /** The report and its inventory valuations share one company- and date-scoped set of source rows. */
 export async function loadSupplierSettlementReport(companyId: number, options: SettlementOptions, contextOnly = false) {
   const { includeOtw, asOf, knownAt, configuredFxRates } = options;
@@ -90,30 +121,7 @@ export async function loadSupplierSettlementReport(companyId: number, options: S
         recordedByCutoff(sql`${factoryContainerCommissions.createdAt}`)
       )
     );
-  // The statement treats an ARRIVED container with raw stock as OFFLOADED; the
-  // status only labels rows, it never changes an amount, so it is not loaded here.
-  const offloadChargesQuery = db
-    .select({
-      supplierId: factoryOffloadAdditionalCharges.supplierId,
-      amount: factoryOffloadAdditionalCharges.amount,
-      currencyCode: factoryOffloadAdditionalCharges.currencyCode,
-    })
-    .from(factoryOffloadAdditionalCharges)
-    .where(
-      and(
-        standingOffloadCharges(companyId, knownAt),
-        sql`${factoryOffloadAdditionalCharges.supplierId} IS NOT NULL`,
-        knownAt
-          ? netPositionRecordedThrough(
-              sql`${factoryOffloadAdditionalCharges.createdAt}`,
-              knownAt,
-              "utc-naive-timestamp"
-            )
-          : asOf
-            ? sql`DATE(${factoryOffloadAdditionalCharges.createdAt}) <= ${asOf}::date`
-            : sql`TRUE`
-      )
-    );
+  const offloadChargesQuery = supplierOffloadCharges(companyId, knownAt, asOf);
   // Same as the statement: container-column other charges are attributed by
   // other_charges_supplier_id whatever the container's status, and a deleted
   // container's charges are dropped.

@@ -15,6 +15,8 @@ import { useScheduledWhatsAppMessagesTabState } from "./useScheduledWhatsAppMess
 import { SectionHeading } from "@/components/ui/section-heading";
 import { voidAsync } from "@/lib/voidAsync";
 import { DeliveryHistoryCard } from "./DeliveryHistoryCard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsCatalog } from "@/i18n/catalog/settings";
 
 /** One weekday: a switch that skips the day and the time it sends at. */
 function DayTimeRow({
@@ -63,6 +65,7 @@ function DayTimeRow({
 }
 
 export function ScheduledWhatsAppMessagesTab() {
+  const { t, tNode } = useModuleTranslation(settingsCatalog);
   const {
     companyId,
     editingId,
@@ -88,21 +91,23 @@ export function ScheduledWhatsAppMessagesTab() {
 
   const renderLoadingState = () => (
     <CardContent className="space-y-3">
-      {loading && <LoadingState title="Loading schedules..." />}
+      {loading && <LoadingState title={t("settings.loadingSchedules")} />}
       {!loading && schedulesError && !schedules.length && (
         <ErrorState onAction={() => void refetchSchedules()} actionLabel="Try again" />
       )}
-      {!loading && !schedulesError && !schedules.length && <EmptyState title="No scheduled messages yet." />}
+      {!loading && !schedulesError && !schedules.length && <EmptyState title={t("settings.noScheduledMessages")} />}
       {schedules.map((item) => (
         <div key={item.id} className="rounded-lg border p-4 space-y-2">
           <div className="flex flex-wrap items-center gap-2 justify-between">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-semibold">{item.title}</span>
-              <Badge variant={item.enabled ? "secondary" : "outline"}>{item.enabled ? "Active" : "Paused"}</Badge>
+              <Badge variant={item.enabled ? "secondary" : "outline"}>
+                {item.enabled ? t("settings.active") : t("settings.paused")}
+              </Badge>
             </div>
             <div className="flex gap-2">
               <Button size="sm" variant="outline" onClick={() => beginEdit(item)}>
-                <Pencil className="w-3 h-3 me-1" /> Edit
+                <Pencil className="w-3 h-3 me-1" /> {t("settings.edit")}
               </Button>
               <Button
                 size="sm"
@@ -128,12 +133,15 @@ export function ScheduledWhatsAppMessagesTab() {
             {formatDays(item.weeklyTimes)} · {item.timezone}
           </p>
           <p className="text-xs text-muted-foreground">
-            Groups:{" "}
+            {t("settings.groups")}{" "}
             {item.recipientIds.map((id) => recipients.find((r) => r.id === id)?.name || "Removed group").join(", ")}
           </p>
           {(item.startDate || item.endDate) && (
             <p className="text-xs text-muted-foreground">
-              Date range: {item.startDate || "Any"} to {item.endDate || "Ongoing"}
+              {tNode("settings.dateRange", {
+                startDate: item.startDate || t("settings.any"),
+                endDate: item.endDate || t("settings.ongoing"),
+              })}
             </p>
           )}
         </div>
@@ -145,75 +153,64 @@ export function ScheduledWhatsAppMessagesTab() {
       <div className="flex flex-wrap gap-3 items-start justify-between">
         <div>
           <SectionHeading>
-            <MessageSquare className="h-6 w-6" /> Scheduled WhatsApp Messages
+            <MessageSquare className="h-6 w-6" /> {t("settings.scheduledWhatsapp")}
           </SectionHeading>
-          <p className="text-sm text-muted-foreground mt-2">
-            Create custom text messages, choose different times for each day, and send automatically to multiple groups.
-            Schedules follow the selected timezone, even when you are not logged in.
-          </p>
+          <p className="text-sm text-muted-foreground mt-2">{t("settings.createCustomText")}</p>
         </div>
         <Button onClick={beginNew} data-testid="button-add-scheduled-whatsapp-message">
-          <Plus className="w-4 h-4 me-2" /> New message
+          <Plus className="w-4 h-4 me-2" /> {t("settings.newMessage")}
         </Button>
       </div>
 
       {whatsappSettings && (!whatsappSettings.enabled || !whatsappSettings.hasCredentials) && (
         <Card>
-          <CardContent className="py-4 text-sm text-muted-foreground">
-            Automatic messages require the main WhatsApp connection and its master switch to be enabled. Configure them
-            in Settings → Export Center → WhatsApp Export.
-          </CardContent>
+          <CardContent className="py-4 text-sm text-muted-foreground">{t("settings.automaticMessages")}</CardContent>
         </Card>
       )}
 
       {!groups.length && !editorOpen && (
         <Card>
-          <CardContent className="py-4 text-sm text-muted-foreground">
-            No WhatsApp groups are saved for this company yet. Click New message, then search your connected groups or
-            add a group manually.
-          </CardContent>
+          <CardContent className="py-4 text-sm text-muted-foreground">{t("settings.noWhatsappGroups")}</CardContent>
         </Card>
       )}
 
       {editorOpen && (
         <Card>
           <CardHeader>
-            <CardTitle>{editingId ? "Edit scheduled message" : "Create scheduled message"}</CardTitle>
-            <CardDescription>
-              Messages and changes are saved on the server. No group receives anything until its scheduled time.
-            </CardDescription>
+            <CardTitle>{editingId ? t("settings.editScheduledMessage") : t("settings.createScheduled")}</CardTitle>
+            <CardDescription>{t("settings.messagesChangesSaved")}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
             <div className="space-y-2">
-              <Label htmlFor="wa-message-title">Schedule name</Label>
+              <Label htmlFor="wa-message-title">{t("settings.scheduleName")}</Label>
               <Input
                 id="wa-message-title"
                 maxLength={120}
-                placeholder="Daily staff reminder"
+                placeholder={t("settings.dailyStaffReminder")}
                 value={form.title}
                 onChange={(e) => setField("title", e.target.value)}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="wa-message-body">WhatsApp message</Label>
+              <Label htmlFor="wa-message-body">{t("settings.whatsappMessage")}</Label>
               <Textarea
                 id="wa-message-body"
                 rows={5}
                 maxLength={4000}
-                placeholder="Type the message exactly as the groups should receive it..."
+                placeholder={t("settings.typeMessageExactly")}
                 value={form.message}
                 onChange={(e) => setField("message", e.target.value)}
               />
-              <p className="text-xs text-muted-foreground">{form.message.length} / 4000 characters · Edit anytime</p>
+              <p className="text-xs text-muted-foreground">
+                {tNode("settings.n4000CharactersEdit", { count: form.message.length })}
+              </p>
             </div>
 
             <div className="space-y-3">
               <h3 className="font-medium flex gap-2 items-center">
-                <Clock className="w-4 h-4" /> Days and send times
+                <Clock className="w-4 h-4" /> {t("settings.daysSendTimes")}
               </h3>
-              <p className="text-sm text-muted-foreground">
-                Switch a day off to skip it. Each active day can have its own time.
-              </p>
+              <p className="text-sm text-muted-foreground">{t("settings.switchDayOffSkip")}</p>
               <div className="grid gap-2 sm:grid-cols-2">
                 {days.map((day, index) => (
                   <DayTimeRow key={day} day={day} dayKey={String(index)} times={form.weeklyTimes} setForm={setForm} />
@@ -223,7 +220,7 @@ export function ScheduledWhatsAppMessagesTab() {
 
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="space-y-2">
-                <Label htmlFor="wa-timezone">Timezone</Label>
+                <Label htmlFor="wa-timezone">{t("settings.timezone")}</Label>
                 <Input
                   id="wa-timezone"
                   placeholder="Asia/Beirut"
@@ -232,7 +229,7 @@ export function ScheduledWhatsAppMessagesTab() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="wa-start-date">Start date (optional)</Label>
+                <Label htmlFor="wa-start-date">{t("settings.startDateOptional")}</Label>
                 <Input
                   id="wa-start-date"
                   type="date"
@@ -241,7 +238,7 @@ export function ScheduledWhatsAppMessagesTab() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="wa-end-date">End date (optional)</Label>
+                <Label htmlFor="wa-end-date">{t("settings.endDateOptional")}</Label>
                 <Input
                   id="wa-end-date"
                   type="date"
@@ -252,11 +249,8 @@ export function ScheduledWhatsAppMessagesTab() {
             </div>
 
             <div className="space-y-3">
-              <h3 className="font-medium">Send to WhatsApp groups</h3>
-              <p className="text-sm text-muted-foreground">
-                Search saved groups, find groups from your connected WhatsApp, or add new groups manually. You can
-                select as many groups as you need.
-              </p>
+              <h3 className="font-medium">{t("settings.sendWhatsappGroups")}</h3>
+              <p className="text-sm text-muted-foreground">{t("settings.searchSavedGroups")}</p>
               <ScheduledWhatsAppGroupPicker
                 key={String(companyId ?? "no-company")}
                 recipients={recipients}
@@ -267,19 +261,19 @@ export function ScheduledWhatsAppMessagesTab() {
 
             <SettingSwitchRow
               id="wa-schedule-enabled"
-              label="Automatic sending enabled"
+              label={t("settings.automaticSending")}
               className="border rounded-lg p-3"
               checked={form.enabled}
               onCheckedChange={(value) => setField("enabled", value)}
             >
-              Switch off to pause this entire message schedule.
+              {t("settings.switchOffPauseEntire")}
             </SettingSwitchRow>
             <div className="flex flex-wrap gap-2">
               <Button disabled={save.isPending} onClick={submit}>
-                {save.isPending ? "Saving..." : "Save schedule"}
+                {save.isPending ? t("settings.savingLabel") : t("settings.saveSchedule")}
               </Button>
               <Button variant="outline" onClick={() => setEditorOpen(false)}>
-                Cancel
+                {t("settings.cancel")}
               </Button>
             </div>
           </CardContent>
@@ -288,9 +282,9 @@ export function ScheduledWhatsAppMessagesTab() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <CalendarClock className="w-5 h-5" /> Your scheduled messages
+            <CalendarClock className="w-5 h-5" /> {t("settings.scheduledMessages")}
           </CardTitle>
-          <CardDescription>Separate messages can have separate days, times, and group selections.</CardDescription>
+          <CardDescription>{t("settings.separateMessages")}</CardDescription>
         </CardHeader>
         {renderLoadingState()}
       </Card>

@@ -18,6 +18,8 @@ import { apiRequest } from "@/lib/queryClient";
 import { invalidateBaleCorrectionQueries } from "./invalidateBaleCorrectionQueries";
 import type { FactoryBaleStockActionResult } from "@shared/factoryLostBales";
 import type { BaleInfo } from "./types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { barcodelookupCatalog } from "@/i18n/catalog/barcodelookup";
 
 const BASE = "/api/factory/bales/lookup/stock-actions";
 
@@ -85,6 +87,7 @@ function useStockAction({
   };
 }
 export function BarcodeBaleStockActions(props: Parameters<typeof useStockAction>[0]) {
+  const { t, tNode } = useModuleTranslation(barcodelookupCatalog);
   const state = useStockAction(props);
   if (state.unavailable) return null;
   const { reference, bale, location, recover, open, setOpen, busy, requestId, setError, error, notes, setNotes } =
@@ -98,7 +101,7 @@ export function BarcodeBaleStockActions(props: Parameters<typeof useStockAction>
         data-testid={recover ? "button-recover-lost-bale" : "button-move-stock-bale"}
       >
         {recover ? <Undo2 className="me-1 h-4 w-4" /> : <ArrowLeftRight className="me-1 h-4 w-4" />}
-        {recover ? "Return to Stock" : "Move to Location"}
+        {recover ? t("barcodelookup.returnStock") : t("barcodelookup.moveLocation")}
       </Button>
       <Dialog
         open={open}
@@ -108,11 +111,11 @@ export function BarcodeBaleStockActions(props: Parameters<typeof useStockAction>
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{recover ? "Recover lost bale" : "Move bale to another location"}</DialogTitle>
+            <DialogTitle>
+              {recover ? t("barcodelookup.recoverLostBale") : t("barcodelookup.moveBaleAnother")}
+            </DialogTitle>
             <DialogDescription>
-              {recover
-                ? "Confirm that the bale was physically found. Its book value was retained; recovery does not create additional stock or income."
-                : "The same REF and cost basis are moved. No customer or supplier balance changes."}
+              {recover ? t("barcodelookup.confirmBale") : t("barcodelookup.sameRefCostBasis")}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
@@ -120,11 +123,14 @@ export function BarcodeBaleStockActions(props: Parameters<typeof useStockAction>
               <strong>{reference}</strong> · {bale.productName}
             </p>
             <p className="text-sm text-muted-foreground">
-              {recover ? "Last known" : "Current"} location: {location.name}
+              {tNode("barcodelookup.location", {
+                value: recover ? t("barcodelookup.lastKnown") : t("barcodelookup.current"),
+                name: location.name,
+              })}
             </p>
             <DestinationSelector {...state} />
             <label className="block space-y-1 text-sm">
-              Notes (optional)
+              {t("barcodelookup.notesOptional")}
               <Input
                 maxLength={500}
                 value={notes}
@@ -159,10 +165,11 @@ function DestinationSelector({
   recover,
   location,
 }: ReturnType<typeof useStockAction>) {
+  const { t } = useModuleTranslation(barcodelookupCatalog);
   return (
     <>
       <label className="block space-y-1 text-sm">
-        Destination location
+        {t("barcodelookup.destinationLocation")}
         <select
           className="block w-full rounded-md border bg-background p-2"
           value={destination}
@@ -173,20 +180,20 @@ function DestinationSelector({
             setError("");
           }}
         >
-          <option value="">Select destination</option>
+          <option value="">{t("barcodelookup.selectDestination")}</option>
           {options.data
             ?.filter((row) => recover || row.id !== location.id)
             .map((row) => (
               <option key={row.id} value={row.id}>
                 {row.name}
-                {row.id === location.id ? " (same location)" : ""}
+                {row.id === location.id ? ` ${t("barcodelookup.sameLocation")}` : ""}
               </option>
             ))}
         </select>
       </label>
       {options.isError && (
         <Button size="sm" variant="outline" onClick={() => void options.refetch()}>
-          Retry loading locations
+          {t("barcodelookup.retryLoading")}
         </Button>
       )}
     </>
@@ -231,16 +238,17 @@ function StockActionFooter({
   submit,
   recover,
 }: ReturnType<typeof useStockAction>) {
+  const { t } = useModuleTranslation(barcodelookupCatalog);
   return (
     <DialogFooter>
       <Button variant="outline" disabled={busy} onClick={() => setOpen(false)}>
-        Cancel
+        {t("barcodelookup.cancel")}
       </Button>
       <Button
         disabled={busy || !destination || !options.data?.some((row) => row.id === Number(destination))}
         onClick={() => void submit()}
       >
-        {busy ? "Saving…" : recover ? "Return to Stock" : "Confirm Move"}
+        {busy ? t("barcodelookup.saving") : recover ? t("barcodelookup.returnStock") : t("barcodelookup.confirmMove")}
       </Button>
     </DialogFooter>
   );

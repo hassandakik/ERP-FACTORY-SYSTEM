@@ -6,6 +6,8 @@ import { type BarcodeLookupModel } from "./BarcodeReferenceResultsLoadedOrderCar
 import type { LookupLabelPrint } from "@/pages/barcodelookup/types";
 import type { BaleInfo } from "@/pages/barcodelookup/types";
 import type { ReferenceLookupResult } from "@/pages/barcodelookup/types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { barcodelookupCatalog, barcodelookupText, BarcodelookupMessage } from "@/i18n/catalog/barcodelookup";
 
 export function BarcodeReferenceSummaryCard({
   labelPrint,
@@ -18,6 +20,7 @@ export function BarcodeReferenceSummaryCard({
   baleInfo: BaleInfo | null;
   result: ReferenceLookupResult;
 }) {
+  const { t, tNode } = useModuleTranslation(barcodelookupCatalog);
   const getReference = () =>
     baleInfo?.referenceNumber || labelPrint?.referenceNumber || model.referenceLookup.variables || "";
   const reference = getReference();
@@ -25,7 +28,7 @@ export function BarcodeReferenceSummaryCard({
     labelPrint?.scannedAt ? (
       <div className="ms-auto flex items-center gap-1.5 rounded-lg border border-success-soft-border bg-success-soft px-3 py-2 text-sm font-semibold text-success-soft-foreground">
         <CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />
-        Scanned {model.formatDateOnly(labelPrint.scannedAt)}
+        {tNode("barcodelookup.scannedLabel", { scannedAt: model.formatDateOnly(labelPrint.scannedAt) })}
       </div>
     ) : labelPrint && model.canChangeExistingRecords && !baleInfo?.archivedRecord && baleInfo?.status !== "LOST" ? (
       <div className="ms-auto">
@@ -37,7 +40,7 @@ export function BarcodeReferenceSummaryCard({
           onClick={() => model.markScanned.mutate(reference)}
           data-testid="button-mark-scanned"
         >
-          {model.markScanned.isPending ? "Scanning..." : "Mark as Scanned"}
+          {model.markScanned.isPending ? t("barcodelookup.scanning") : t("barcodelookup.markScanned")}
         </Button>
       </div>
     ) : null;
@@ -52,7 +55,7 @@ export function BarcodeReferenceSummaryCard({
             weightKg: baleInfo.weightKg,
           })
         }
-        title="Correct weight"
+        title={t("barcodelookup.correctWeight")}
       >
         <span className="font-mono text-xl font-extrabold tracking-tight">{model.smartNum(baleInfo.weightKg)} KG</span>
         <Pencil className="h-3.5 w-3.5 opacity-0 group-hover:opacity-60 touch:opacity-60 shrink-0" />
@@ -62,57 +65,50 @@ export function BarcodeReferenceSummaryCard({
         {model.smartNum(baleInfo ? baleInfo.weightKg : (labelPrint?.approxWeightKg ?? "0"))} KG
       </span>
     );
-  const renderClock = () => <div className="grid grid-cols-2 gap-4 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 shadow-inner shadow-slate-100 dark:border-slate-600/30 dark:bg-slate-900/60 dark:shadow-none lg:grid-cols-4 lg:gap-5 lg:p-5">
-    <div>
-      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
-        Reference Number
-      </p>
-      <p
-        className="break-all font-mono text-lg font-extrabold tracking-tight text-foreground sm:text-xl"
-        data-testid="text-reference-number"
-      >
-        {reference}
-      </p>
+  const renderClock = () => (
+    <div className="grid grid-cols-2 gap-4 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 shadow-inner shadow-slate-100 dark:border-slate-600/30 dark:bg-slate-900/60 dark:shadow-none lg:grid-cols-4 lg:gap-5 lg:p-5">
+      <div>
+        <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
+          {t("barcodelookup.referenceNumber")}
+        </p>
+        <p
+          className="break-all font-mono text-lg font-extrabold tracking-tight text-foreground sm:text-xl"
+          data-testid="text-reference-number"
+        >
+          {reference}
+        </p>
+      </div>
+      <div>
+        <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
+          {t("barcodelookup.articleCode")}
+        </p>
+        <p className="break-all font-mono text-base font-bold text-foreground" data-testid="text-ref-article-code">
+          {renderArticleCode(labelPrint, baleInfo, result)}
+        </p>
+        <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1" data-testid="text-ref-printed-at">
+          <Clock className="h-3 w-3" />
+          {model.formatDateOnly(labelPrint?.printedAt) ?? "N/A"}
+        </p>
+      </div>
+      <ProductNameSection baleInfo={baleInfo} result={result} labelPrint={labelPrint} />
+      <div>
+        <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
+          {t("barcodelookup.pieces")}
+        </p>
+        <p className="font-mono text-xl font-bold text-foreground" data-testid="text-ref-pieces">
+          {labelPrint?.pieces ?? 1}
+        </p>
+      </div>
+      {renderWorker(baleInfo)}
     </div>
-    <div>
-      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
-        Article Code
-      </p>
-      <p className="break-all font-mono text-base font-bold text-foreground" data-testid="text-ref-article-code">
-        {renderArticleCode(labelPrint, baleInfo, result)}
-      </p>
-      <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1" data-testid="text-ref-printed-at">
-        <Clock className="h-3 w-3" />
-        {model.formatDateOnly(labelPrint?.printedAt) ?? "N/A"}
-      </p>
-    </div>
-    <div>
-      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
-        Product Name
-      </p>
-      <p className="font-bold leading-snug text-foreground" data-testid="text-bale-product-name">
-        {baleInfo?.productName || result.product?.name || "—"}
-      </p>
-      <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1" data-testid="text-ref-printed-by">
-        <User className="h-3 w-3" />
-        {labelPrint?.printedByName || labelPrint?.printedByUserId || "No printed label"}
-      </p>
-    </div>
-    <div>
-      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">Pieces</p>
-      <p className="font-mono text-xl font-bold text-foreground" data-testid="text-ref-pieces">
-        {labelPrint?.pieces ?? 1}
-      </p>
-    </div>
-    {renderWorker(baleInfo)}
-  </div>;
+  );
   return (
     <div className="space-y-4 p-3 sm:p-5">
       {renderClock()}
       <div className="flex flex-wrap items-center gap-5 rounded-xl border border-slate-200/80 bg-white p-4 dark:border-slate-600/30 dark:bg-slate-900/35 sm:gap-8">
         <div>
           <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
-            {baleInfo ? "Actual Weight" : "Approx. Weight"}
+            {baleInfo ? t("barcodelookup.actualWeight") : t("barcodelookup.approxWeight")}
           </p>
           {renderLostStatus()}
         </div>
@@ -127,13 +123,15 @@ export function BarcodeReferenceSummaryCard({
           {renderLocation(result, baleInfo)}
           {(baleInfo.stockEntryDate || baleInfo.finalizedAt) && (
             <InfoRow
-              label="Date Produced"
+              label={t("barcodelookup.dateProduced")}
               value={model.formatDateOnly(baleInfo.stockEntryDate || baleInfo.finalizedAt) || "—"}
             />
           )}
-          {baleInfo.createdAt && <InfoRow label="Record Created" value={model.formatDate(baleInfo.createdAt) || "—"} />}
+          {baleInfo.createdAt && (
+            <InfoRow label={t("barcodelookup.recordCreated")} value={model.formatDate(baleInfo.createdAt) || "—"} />
+          )}
           {baleInfo.updatedAt && baleInfo.updatedAt !== baleInfo.createdAt && (
-            <InfoRow label="Last Modified" value={model.formatDate(baleInfo.updatedAt) || "—"} />
+            <InfoRow label={t("barcodelookup.lastModified")} value={model.formatDate(baleInfo.updatedAt) || "—"} />
           )}
           {(baleInfo.deletedAt || baleInfo.status === "DELETED") &&
             (() => {
@@ -141,13 +139,15 @@ export function BarcodeReferenceSummaryCard({
               return (
                 <div>
                   <p className="text-xs text-destructive flex items-center gap-1 mb-0.5">
-                    <Trash2 className="h-3 w-3" /> Deleted
+                    <Trash2 className="h-3 w-3" /> {t("barcodelookup.deleted")}
                   </p>
                   <p className="text-sm font-medium text-destructive">
                     {model.formatDate(baleInfo.deletedAt || deleteEntry?.createdAt) || "—"}
                   </p>
                   {deleteEntry?.username && (
-                    <p className="text-xs text-muted-foreground mt-0.5">by {deleteEntry.username}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      {tNode("barcodelookup.by", { username: deleteEntry.username })}
+                    </p>
                   )}
                 </div>
               );
@@ -158,11 +158,39 @@ export function BarcodeReferenceSummaryCard({
   );
 }
 
+function ProductNameSection({
+  baleInfo,
+  result,
+  labelPrint,
+}: {
+  baleInfo: BaleInfo | null;
+  result: ReferenceLookupResult;
+  labelPrint: LookupLabelPrint | null;
+}) {
+  const { t } = useModuleTranslation(barcodelookupCatalog);
+  return (
+    <div>
+      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
+        {t("barcodelookup.productName")}
+      </p>
+      <p className="font-bold leading-snug text-foreground" data-testid="text-bale-product-name">
+        {baleInfo?.productName || result.product?.name || "—"}
+      </p>
+      <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1" data-testid="text-ref-printed-by">
+        <User className="h-3 w-3" />
+        {labelPrint?.printedByName || labelPrint?.printedByUserId || t("barcodelookup.noPrintedLabel")}
+      </p>
+    </div>
+  );
+}
+
 function renderWorker(baleInfo: BaleInfo | null) {
   return (
     baleInfo?.workerName && (
       <div>
-        <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">Worker</p>
+        <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
+          <BarcodelookupMessage k="barcodelookup.worker" />
+        </p>
         <p className="flex items-center gap-1 font-semibold" data-testid="text-bale-worker-name">
           <User className="h-3.5 w-3.5 text-muted-foreground" />
           {baleInfo.workerName}
@@ -177,9 +205,11 @@ function renderBaleSummary(baleInfo: BaleInfo | null, result: ReferenceLookupRes
     !baleInfo && (
       <div className="text-xs text-muted-foreground flex items-center gap-1">
         <AlertTriangle className="h-3.5 w-3.5 text-warning-soft-foreground" />
-        {result.legacyMissingRecord
-          ? "Legacy deleted bale record is missing — use Recover Missing Bale to reconcile it."
-          : "No linked bale record — showing label-print details only."}
+        {result.legacyMissingRecord ? (
+          <BarcodelookupMessage k="barcodelookup.legacyDeletedBale" />
+        ) : (
+          <BarcodelookupMessage k="barcodelookup.noLinkedBaleRecord" />
+        )}
       </div>
     )
   );
@@ -189,7 +219,11 @@ function renderLocation(result: ReferenceLookupResult, baleInfo: BaleInfo) {
   return (
     result.locationInfo && (
       <InfoRow
-        label={baleInfo.status === "LOST" ? "Last known location" : "Location"}
+        label={
+          baleInfo.status === "LOST"
+            ? barcodelookupText("barcodelookup.lastKnownLocation")
+            : barcodelookupText("barcodelookup.locationLabel")
+        }
         value={result.locationInfo.name}
       />
     )
@@ -200,7 +234,9 @@ function renderGrade(baleInfo: BaleInfo | null) {
   return (
     baleInfo?.grade && (
       <div>
-        <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">Grade</p>
+        <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
+          <BarcodelookupMessage k="barcodelookup.grade" />
+        </p>
         <p className="font-semibold">{baleInfo.grade}</p>
       </div>
     )
@@ -212,7 +248,7 @@ function renderArchiveStatus(baleInfo: BaleInfo | null) {
     baleInfo?.archivedRecord && (
       <div className="text-xs text-muted-foreground flex items-center gap-1">
         <AlertTriangle className="h-3.5 w-3.5 text-warning-soft-foreground" />
-        Deleted record recovered from audit history for display. Recover the record before restoring stock.
+        <BarcodelookupMessage k="barcodelookup.deletedRecord" />
       </div>
     )
   );

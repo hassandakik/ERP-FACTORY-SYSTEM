@@ -5,6 +5,8 @@ import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import type { RetailPosItem } from "@/pages/pos/retailPosTypes";
 import type { RetailTransferDocument, TransferItem } from "./useRetailTransferVoucher";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { daybookCatalog } from "@/i18n/catalog/daybook";
 
 type SetLines = Dispatch<SetStateAction<TransferItem[]>>;
 
@@ -19,13 +21,14 @@ function Fact({ label, value }: { label: string; value: React.ReactNode }) {
 
 /** Route, status and total units of a transfer. */
 export function TransferSummary({ data, items }: { data: RetailTransferDocument; items: TransferItem[] }) {
+  const { t } = useModuleTranslation(daybookCatalog);
   const status = data.status === "otw" ? "In transit" : data.status === "received" ? "Received" : data.status;
   return (
     <div className="grid grid-cols-2 gap-3 rounded-lg border p-3 text-sm">
-      <Fact label="From" value={data.fromLocationName} />
-      <Fact label="To" value={data.toLocationName} />
-      <Fact label="Status" value={status} />
-      <Fact label="Total units" value={items.reduce((sum, line) => sum + line.quantity, 0)} />
+      <Fact label={t("daybook.from")} value={data.fromLocationName} />
+      <Fact label={t("daybook.to")} value={data.toLocationName} />
+      <Fact label={t("daybook.status")} value={status} />
+      <Fact label={t("daybook.totalUnits")} value={items.reduce((sum, line) => sum + line.quantity, 0)} />
     </div>
   );
 }
@@ -42,6 +45,7 @@ export function TransferLineList({
   disabled: boolean;
   setLines: SetLines;
 }) {
+  const { tNode } = useModuleTranslation(daybookCatalog);
   const setQuantity = (variantId: number, quantity: number) =>
     setLines((current) => current.map((line) => (line.variantId === variantId ? { ...line, quantity } : line)));
   return (
@@ -81,7 +85,7 @@ export function TransferLineList({
               </Button>
             </>
           ) : (
-            <span className="font-mono text-sm">{item.quantity} qty</span>
+            <span className="font-mono text-sm">{tNode("daybook.qtyLabel", { quantity: item.quantity })}</span>
           )}
         </div>
       ))}
@@ -107,6 +111,7 @@ export function TransferItemSearch({
   setLines: SetLines;
   disabled: boolean;
 }) {
+  const { t } = useModuleTranslation(daybookCatalog);
   const add = (item: RetailPosItem) => {
     setLines((current) =>
       current.some((line) => line.variantId === item.variantId) ? current : [...current, { ...item, quantity: 1 }]
@@ -116,13 +121,13 @@ export function TransferItemSearch({
   return (
     <>
       <Input
-        aria-label="Search items at the source location"
-        placeholder="Search item or barcode at source location…"
+        aria-label={t("daybook.searchItemsSource")}
+        placeholder={t("daybook.searchItemBarcode")}
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         disabled={disabled}
       />
-      {searching && <p className="text-xs text-muted-foreground">Searching…</p>}
+      {searching && <p className="text-xs text-muted-foreground">{t("daybook.searching")}</p>}
       {search.trim() &&
         choices
           .filter((item) => !lines.some((line) => line.variantId === item.variantId) && item.quantity > 0)

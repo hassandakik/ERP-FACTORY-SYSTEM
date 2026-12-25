@@ -21,6 +21,8 @@ import type {
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
 import { API } from "@/lib/api/endpoints";
 import { getDashboardFinancialStatus } from "./dashboardFinancialStatus";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { dashboardCatalog } from "@/i18n/catalog/dashboard";
 
 type GlobalErrorMarker = {
   _handledGlobally?: unknown;
@@ -40,6 +42,7 @@ export function getErrorMessage(error: unknown, fallback: string): string {
 }
 
 export function useDashboardData() {
+  const { t } = useModuleTranslation(dashboardCatalog);
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
   const { formatAmount, formatCashAmount } = useCurrencyContext();
@@ -147,12 +150,12 @@ export function useDashboardData() {
       });
       model.setIsAddDialogOpen(false);
       model.setSelectedAccountId("");
-      toast({ title: "Added", description: "Account added to dashboard" });
+      toast({ title: t("dashboard.added"), description: t("dashboard.accountAdded") });
     },
     onError: (error: unknown) => {
       if (isGloballyHandled(error)) return;
       toast({
-        title: "Save failed",
+        title: t("dashboard.saveFailed"),
         description: getErrorMessage(error, "Failed to add account"),
         variant: "destructive",
       });
@@ -167,15 +170,12 @@ export function useDashboardData() {
       void queryClient.refetchQueries({
         queryKey: ["/api/dashboard-cash-accounts", selectedCompany?.id],
       });
-      toast({
-        title: "Removed",
-        description: "Account removed from dashboard",
-      });
+      toast({ title: t("dashboard.removed"), description: t("dashboard.accountRemoved") });
     },
     onError: (error: unknown) => {
       if (isGloballyHandled(error)) return;
       toast({
-        title: "Delete failed",
+        title: t("dashboard.deleteFailed"),
         description: getErrorMessage(error, "Failed to remove account"),
         variant: "destructive",
       });
@@ -192,15 +192,12 @@ export function useDashboardData() {
       });
       model.setIsAddPayableDialogOpen(false);
       model.setSelectedPayableAccountId(0);
-      toast({
-        title: "Added",
-        description: "Payable account added to dashboard",
-      });
+      toast({ title: t("dashboard.added"), description: t("dashboard.payableAccountAdded") });
     },
     onError: (error: unknown) => {
       if (isGloballyHandled(error)) return;
       toast({
-        title: "Save failed",
+        title: t("dashboard.saveFailed"),
         description: getErrorMessage(error, "Failed to add payable account"),
         variant: "destructive",
       });

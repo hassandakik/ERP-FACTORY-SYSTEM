@@ -1,5 +1,7 @@
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import type { PartyView, RentalView } from "./accountingOpenItemsTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountingOpenItemsCatalog } from "@/i18n/catalog/accounting-open-items";
 
 /** Excel export of the rental dues or the party's posted documents, whichever the page shows. */
 export function OpenItemsExportMenu({
@@ -17,30 +19,13 @@ export function OpenItemsExportMenu({
   rent: RentalView | null;
   rentalModule: string;
 }) {
+  const { t } = useModuleTranslation(accountingOpenItemsCatalog);
   return (
     <>
-      {rent && (
-        <RowsExportMenu
-          title="Open Items"
-          sheetName="Rental dues"
-          filters={[{ label: "Rental", value: `${rentalModule} · ${rent.currency}` }]}
-          period={{ to: asOfDate }}
-          rows={rent.items}
-          columns={[
-            { header: "Due month", value: (row) => `${row.year}-${String(row.month).padStart(2, "0")}` },
-            { header: "Due date", value: (row) => row.dueDate },
-            { header: "Expected", value: (row) => row.expectedAmount, type: "number" },
-            { header: "Paid", value: (row) => row.paidAmount, type: "number" },
-            { header: "Unpaid", value: (row) => row.outstandingAmount, type: "number" },
-            { header: "Status", value: (row) => row.status },
-          ]}
-          resource="erp.accounts"
-          data-testid="button-export-open-items"
-        />
-      )}
+      {rent && <OpenItemsSection rentalModule={rentalModule} rent={rent} asOfDate={asOfDate} />}
       {party && (
         <RowsExportMenu
-          title="Open Items"
+          title={t("accounting-open-items.openItems")}
           sheetName="Posted documents"
           filters={[{ label: partyLabel, value: partyId }]}
           period={{ to: asOfDate }}
@@ -78,5 +63,36 @@ export function OpenItemsExportMenu({
         />
       )}
     </>
+  );
+}
+
+function OpenItemsSection({
+  rentalModule,
+  rent,
+  asOfDate,
+}: {
+  rentalModule: string;
+  rent: RentalView;
+  asOfDate: string;
+}) {
+  const { t } = useModuleTranslation(accountingOpenItemsCatalog);
+  return (
+    <RowsExportMenu
+      title={t("accounting-open-items.openItems")}
+      sheetName="Rental dues"
+      filters={[{ label: "Rental", value: `${rentalModule} · ${rent.currency}` }]}
+      period={{ to: asOfDate }}
+      rows={rent.items}
+      columns={[
+        { header: "Due month", value: (row) => `${row.year}-${String(row.month).padStart(2, "0")}` },
+        { header: "Due date", value: (row) => row.dueDate },
+        { header: "Expected", value: (row) => row.expectedAmount, type: "number" },
+        { header: "Paid", value: (row) => row.paidAmount, type: "number" },
+        { header: "Unpaid", value: (row) => row.outstandingAmount, type: "number" },
+        { header: "Status", value: (row) => row.status },
+      ]}
+      resource="erp.accounts"
+      data-testid="button-export-open-items"
+    />
   );
 }

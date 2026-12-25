@@ -1,5 +1,7 @@
 import { formatFixed } from "@/lib/format";
 import type { FxAgentAccountBalance } from "./accountTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 /**
  * Display-only denomination projection for a Factory FX ledger.
@@ -7,10 +9,11 @@ import type { FxAgentAccountBalance } from "./accountTypes";
  * immutable wallet movements and is never inferred from the GL closing total.
  */
 export function FxAgentNativeBalance({ wallet }: { wallet: FxAgentAccountBalance }) {
+  const { tNode } = useModuleTranslation(accountsCatalog);
   if (!wallet.synchronized) {
     return (
       <div className="text-xs text-destructive" data-testid="fx-agent-ledger-drift">
-        FX wallet needs reconciliation — USD ledger {formatFixed(wallet.ledgerBookUsd)}
+        {tNode("accounts.fxWalletNeeds", { ledgerBookUsd: formatFixed(wallet.ledgerBookUsd) })}
       </div>
     );
   }
@@ -29,7 +32,7 @@ export function FxAgentNativeBalance({ wallet }: { wallet: FxAgentAccountBalance
       )}
       {wallet.currentUsd !== null && (
         <span className="basis-full text-end text-xs text-muted-foreground" data-testid="fx-agent-current-usd">
-          $ {formatFixed(wallet.currentUsd)} at Settings rate
+          {tNode("accounts.settingsRate", { currentUsd: formatFixed(wallet.currentUsd) })}
         </span>
       )}
     </div>

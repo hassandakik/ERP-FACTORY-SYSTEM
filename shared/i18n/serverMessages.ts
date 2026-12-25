@@ -80,7 +80,7 @@ export const SERVER_MESSAGES = {
   },
   PROFORMA_NOT_FOUND: {
     en: "Proforma not found",
-    ar: "لم يتم العثور على الفاتورة الأولية.",
+    ar: "لم يتم العثور على البروفرما.",
     fr: "Proforma introuvable.",
   },
   FACTORY_COMPANY_REQUIRED: {

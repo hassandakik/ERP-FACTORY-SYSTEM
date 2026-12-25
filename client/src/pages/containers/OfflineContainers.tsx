@@ -5,6 +5,8 @@ import { ErpListTable } from "@/erp-core/ErpListTable";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { parseSavedContainers } from "./savedContainers";
 import { formatDateTime } from "@/lib/format";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { containersCatalog } from "@/i18n/catalog/containers";
 
 export function OfflineContainers({
   companyId,
@@ -15,6 +17,7 @@ export function OfflineContainers({
   reads: readonly SavedStockQueryRead[];
   now: number;
 }) {
+  const { t, tNode } = useModuleTranslation(containersCatalog);
   const saved = reads
     .map((read) => parseSavedContainers(read, now))
     .filter((read) => read !== null)
@@ -25,18 +28,17 @@ export function OfflineContainers({
         <h2 className="text-xl font-semibold" id="offline-containers-heading">
           {uiLabel("containers")}
         </h2>
-        <p className="text-sm text-muted-foreground">
-          Saved active directory · read only. Costs, suppliers, documents, tracking, sold containers, details, exports,
-          and edits require a connection.
-        </p>
+        <p className="text-sm text-muted-foreground">{t("containers.savedActiveDirectory")}</p>
       </div>
       {!saved ? (
-        <p role="status">The active Containers directory wasn’t saved for this company. Reconnect to open it.</p>
+        <p role="status">{t("containers.activeContainers")}</p>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">Saved at {formatDateTime(saved.cachedAt)}</p>
+          <p className="text-sm text-muted-foreground">
+            {tNode("containers.saved", { cachedAt: formatDateTime(saved.cachedAt) })}
+          </p>
           {saved.containers.length === 0 ? (
-            <p>No active containers in this saved result.</p>
+            <p>{t("containers.noActiveContainers")}</p>
           ) : (
             <ErpListTable companyId={companyId} pageKey="containers" scrollLabel="Saved active containers">
               <TableHeader>

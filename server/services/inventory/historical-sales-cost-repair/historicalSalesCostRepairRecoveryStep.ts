@@ -27,6 +27,35 @@ import type {
   ValuationCheckpoint,
 } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
 
+function keptCheckpointStates(
+  relevantLocations: Set<number>,
+  input: { companyId: number; checkpointStates: Map<string, HistoricalInventoryState> },
+  keptItemId: number
+) {
+  const combinedAtMergeByLocation = new Map<number, HistoricalInventoryState>();
+  let keptRewindFailure: { locationId: number; detail: string } | null = null;
+  for (const locationId of relevantLocations) {
+    const checkpointKey = historicalInventoryKey(input.companyId, locationId, keptItemId);
+    const checkpointState = input.checkpointStates.get(checkpointKey);
+    if (!checkpointState) {
+      keptRewindFailure = {
+        locationId,
+        detail: `Kept item ${keptItemId} has no checkpoint row at location ${locationId}`,
+      };
+      break;
+    }
+    combinedAtMergeByLocation.set(
+      locationId,
+      createHistoricalInventoryStateFromSnapshot(
+        checkpointState.quantity,
+        checkpointState.averageRate,
+        checkpointState.totalValue
+      )
+    );
+  }
+  return { combinedAtMergeByLocation, keptRewindFailure };
+}
+
 export function historicalSalesCostRepairRecoveryStep({
   mergeBySource,
   sourceItemId,
@@ -181,27 +210,7 @@ export function historicalSalesCostRepairRecoveryStep({
       keptBeforeByLocation.set(movement.locationId, applyHistoricalSalesRepairMovement(current, movement));
     }
 
-    const combinedAtMergeByLocation = new Map<number, HistoricalInventoryState>();
-    let keptRewindFailure: { locationId: number; detail: string } | null = null;
-    for (const locationId of relevantLocations) {
-      const checkpointKey = historicalInventoryKey(input.companyId, locationId, keptItemId);
-      const checkpointState = input.checkpointStates.get(checkpointKey);
-      if (!checkpointState) {
-        keptRewindFailure = {
-          locationId,
-          detail: `Kept item ${keptItemId} has no checkpoint row at location ${locationId}`,
-        };
-        break;
-      }
-      combinedAtMergeByLocation.set(
-        locationId,
-        createHistoricalInventoryStateFromSnapshot(
-          checkpointState.quantity,
-          checkpointState.averageRate,
-          checkpointState.totalValue
-        )
-      );
-    }
+    const { combinedAtMergeByLocation, keptRewindFailure } = keptCheckpointStates(relevantLocations, input, keptItemId);
     return { keptBeforeByLocation, combinedAtMergeByLocation, keptRewindFailure };
   };
   const { keptBeforeByLocation, combinedAtMergeByLocation, keptRewindFailure } = rewindCombinedBalances();

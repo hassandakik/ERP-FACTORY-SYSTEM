@@ -136,6 +136,22 @@ async function recordedFactoryRentalAsOf(
   return { ...positions, warnings: [...warnings] };
 }
 
+function addPostedPayments(
+  payments: { contractId: number; amount: string; status: string; createdAt: Date; postedAt: Date | null }[],
+  warnings: Set<string>,
+  sums: Map<number, RentalSums>
+) {
+  for (const payment of payments) {
+    if (payment.status !== "POSTED") {
+      if (payment.status === "VOID") warnings.add("HISTORICAL_RENT_VOID_DATE_UNAVAILABLE");
+      continue;
+    }
+    if (!payment.postedAt) warnings.add("HISTORICAL_RENT_POSTING_TIMESTAMP_MISSING");
+    const sumsRow = sums.get(payment.contractId);
+    if (sumsRow) sumsRow.paid = sumsRow.paid.plus(value(payment.amount));
+  }
+}
+
 export async function factoryRentalAsOf(companyId: number, scope: FactoryNetPositionAsOf) {
   const recordedRent = await recordedFactoryRentalAsOf(companyId, scope);
   if (recordedRent) return recordedRent;
@@ -240,15 +256,7 @@ export async function factoryRentalAsOf(companyId: number, scope: FactoryNetPosi
       const sumsRow = sums.get(row.contractId);
       if (sumsRow) sumsRow.expected = sumsRow.expected.plus(value(row.expectedAmount));
     }
-    for (const payment of payments) {
-      if (payment.status !== "POSTED") {
-        if (payment.status === "VOID") warnings.add("HISTORICAL_RENT_VOID_DATE_UNAVAILABLE");
-        continue;
-      }
-      if (!payment.postedAt) warnings.add("HISTORICAL_RENT_POSTING_TIMESTAMP_MISSING");
-      const sumsRow = sums.get(payment.contractId);
-      if (sumsRow) sumsRow.paid = sumsRow.paid.plus(value(payment.amount));
-    }
+    addPostedPayments(payments, warnings, sums);
   };
   applyLedgerRows();
   const positions = sumRentalContractPositions(

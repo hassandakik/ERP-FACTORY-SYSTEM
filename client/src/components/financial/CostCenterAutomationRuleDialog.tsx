@@ -18,6 +18,8 @@ import { type CostCenter } from "@/api/costCentersApi";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { UseMutationResult } from "@tanstack/react-query";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { financialCatalog } from "@/i18n/catalog/financial";
 
 export type Account = { id: number; code: string; name: string; accountType: string };
 
@@ -72,31 +74,33 @@ export function CostCenterAutomationRuleDialog({
   valid: boolean;
   save: UseMutationResult<unknown, Error, void, unknown>;
 }) {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(financialCatalog);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="sm:max-w-2xl max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{editing ? "Edit" : "New"} Automatic Allocation Rule</DialogTitle>
-          <DialogDescription>
-            Configured rule applies only to eligible future postings. 100% assigns the full amount; lower totals leave a
-            portion Unallocated.
-          </DialogDescription>
+          <DialogTitle>
+            {mtNode("financial.automaticAllocation", {
+              value: editing ? mt("financial.edit") : mt("financial.new"),
+            })}
+          </DialogTitle>
+          <DialogDescription>{mt("financial.configuredRule")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           {isFactory && (
             <div className="space-y-1">
-              <Label>Source</Label>
+              <Label>{mt("financial.source")}</Label>
               <Select
                 value={form.sourceKind}
                 disabled={editing}
                 onValueChange={(v) => setForm({ ...initialForm(), sourceKind: v as FormState["sourceKind"] })}
               >
-                <SelectTrigger aria-label="Source">
+                <SelectTrigger aria-label={mt("financial.source")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="VOUCHER_ENTRY">Posted expense ledger account</SelectItem>
-                  <SelectItem value="FACTORY_DAYBOOK">Standalone Factory expense</SelectItem>
+                  <SelectItem value="VOUCHER_ENTRY">{mt("financial.postedExpenseLedger")}</SelectItem>
+                  <SelectItem value="FACTORY_DAYBOOK">{mt("financial.standaloneFactory")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -104,42 +108,42 @@ export function CostCenterAutomationRuleDialog({
           {form.sourceKind === "VOUCHER_ENTRY" ? (
             <>
               <div className="space-y-1">
-                <Label>Expense Ledger Account</Label>
+                <Label>{mt("financial.expenseLedgerAccount")}</Label>
                 <UnifiedAccountPicker
                   options={(accountData?.accounts || []).map((a) => ({ value: String(a.id), name: a.name }))}
                   value={form.ledgerAccountId}
                   onChange={(v) => setForm((p) => ({ ...p, ledgerAccountId: v }))}
-                  placeholder={"Choose an expense account"}
+                  placeholder={mt("financial.chooseExpenseAccount")}
                   disabled={editing || accountsLoading}
                 />
               </div>
               <div className="space-y-1">
-                <Label>Source Module</Label>
+                <Label>{mt("financial.sourceModule")}</Label>
                 <Select
                   value={form.sourceModule}
                   disabled={editing}
                   onValueChange={(v) => setForm((p) => ({ ...p, sourceModule: v }))}
                 >
-                  <SelectTrigger aria-label="Source Module">
+                  <SelectTrigger aria-label={mt("financial.sourceModule")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">Any source (fallback)</SelectItem>
-                    <SelectItem value="ERP">ERP only</SelectItem>
-                    <SelectItem value="FACTORY">Factory only</SelectItem>
+                    <SelectItem value="all">{mt("financial.anySourceFallback")}</SelectItem>
+                    <SelectItem value="ERP">{mt("financial.erpOnly")}</SelectItem>
+                    <SelectItem value="FACTORY">{mt("financial.factoryOnly")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </>
           ) : (
             <div className="space-y-1">
-              <Label>Standalone Daybook Expense Type</Label>
+              <Label>{mt("financial.standaloneDaybook")}</Label>
               <Select
                 value={form.factoryTxType}
                 disabled={editing}
                 onValueChange={(v) => setForm((p) => ({ ...p, factoryTxType: v }))}
               >
-                <SelectTrigger aria-label="Standalone Daybook Expense Type">
+                <SelectTrigger aria-label={mt("financial.standaloneDaybook")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -153,14 +157,14 @@ export function CostCenterAutomationRuleDialog({
             </div>
           )}
           <div className="space-y-2">
-            <Label>Assign to Cost Centers</Label>
+            <Label>{mt("financial.assignCostCenters")}</Label>
             {form.splits.map((split, index) => (
               <div key={index} className="flex flex-col sm:flex-row gap-2 items-end rounded-md border p-2">
                 <div className="w-full flex-1">
-                  <Label className="text-xs">Cost Center</Label>
+                  <Label className="text-xs">{mt("financial.costCenter")}</Label>
                   <Select value={split.costCenterId} onValueChange={(v) => editSplit(index, { costCenterId: v })}>
-                    <SelectTrigger aria-label="Cost Center">
-                      <SelectValue placeholder="Select center" />
+                    <SelectTrigger aria-label={mt("financial.costCenter")}>
+                      <SelectValue placeholder={mt("financial.selectCenter")} />
                     </SelectTrigger>
                     <SelectContent>
                       {centers
@@ -174,7 +178,7 @@ export function CostCenterAutomationRuleDialog({
                   </Select>
                 </div>
                 <label className="w-full sm:w-28">
-                  <span className="text-sm font-medium leading-none">Percent</span>
+                  <span className="text-sm font-medium leading-none">{mt("financial.percent")}</span>
                   <Input
                     inputMode="decimal"
                     value={split.percent}
@@ -182,7 +186,7 @@ export function CostCenterAutomationRuleDialog({
                   />
                 </label>
                 <Button
-                  title="Remove split"
+                  title={mt("financial.removeSplit")}
                   size="icon"
                   variant="ghost"
                   onClick={() => setForm((p) => ({ ...p, splits: p.splits.filter((_, i) => i !== index) }))}
@@ -197,19 +201,13 @@ export function CostCenterAutomationRuleDialog({
                 variant="outline"
                 onClick={() => setForm((p) => ({ ...p, splits: [...p.splits, { costCenterId: "", percent: "" }] }))}
               >
-                <Plus className="h-4 w-4 me-1" /> Add Split
+                <Plus className="h-4 w-4 me-1" /> {mt("financial.addSplit")}
               </Button>
-              <span className={"text-sm " + (percentTotal.gt(100) ? "text-destructive" : "text-muted-foreground")}>
-                Allocated {percentTotal.toFixed(4)}% · Unallocated{" "}
-                {percentTotal.gte(0)
-                  ? Decimal.max(new Decimal(0), new Decimal(100).minus(percentTotal)).toFixed(4)
-                  : "—"}
-                %
-              </span>
+              <AllocatedUnallocatedSection percentTotal={percentTotal} />
             </div>
           </div>
           <div className="space-y-1">
-            <Label htmlFor="cost-center-rule-reason">Change Reason</Label>
+            <Label htmlFor="cost-center-rule-reason">{mt("financial.changeReason")}</Label>
             <Input
               id="cost-center-rule-reason"
               maxLength={500}
@@ -220,13 +218,25 @@ export function CostCenterAutomationRuleDialog({
         </div>
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={() => setOpen(false)}>
-            Cancel
+            {mt("financial.cancel")}
           </Button>
           <Button disabled={!valid || save.isPending} onClick={() => save.mutate()}>
-            {save.isPending ? "Saving…" : "Save Automatic Rule"}
+            {save.isPending ? mt("financial.saving") : mt("financial.saveAutomaticRule")}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function AllocatedUnallocatedSection({ percentTotal }: { percentTotal: Decimal }) {
+  const { tNode } = useModuleTranslation(financialCatalog);
+  return (
+    <span className={"text-sm " + (percentTotal.gt(100) ? "text-destructive" : "text-muted-foreground")}>
+      {tNode("financial.allocatedUnallocated", {
+        percentTotal: percentTotal.toFixed(4),
+        value: percentTotal.gte(0) ? Decimal.max(new Decimal(0), new Decimal(100).minus(percentTotal)).toFixed(4) : "—",
+      })}
+    </span>
   );
 }
