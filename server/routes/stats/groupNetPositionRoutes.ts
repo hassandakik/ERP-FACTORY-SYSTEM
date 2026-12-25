@@ -1,3 +1,4 @@
+import { contentDisposition } from "../../lib/contentDisposition";
 import type { Express, Request, Response } from "express";
 import { requireAuth, requireNonPOS, requireRole } from "../../auth";
 import { getClientDate } from "../../lib/dateUtils";
@@ -112,7 +113,7 @@ export function registerGroupNetPositionRoutes(app: Express) {
       }
       const workbook = await produce();
       res.setHeader("Content-Type", XLSX_CONTENT_TYPE);
-      res.setHeader("Content-Disposition", `attachment; filename="${fileName}"`);
+      res.setHeader("Content-Disposition", contentDisposition(fileName));
       res.setHeader("Cache-Control", "no-store");
       return res.send(workbook);
     } catch (error: unknown) {

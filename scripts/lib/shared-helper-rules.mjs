@@ -171,6 +171,14 @@ export const SHARED_HELPER_RULES = [
     use: "onError: saveErrorToast(toast, { title }) from client/src/lib/saveErrorToast.ts",
   },
   {
+    id: "content-disposition",
+    roots: ["server"],
+    homes: ["server/lib/contentDisposition.ts"],
+    // A download header written by hand. A name with Arabic letters makes the reply fail.
+    pattern: /["'`](?:attachment|inline|\$\{\w+\});\s*filename\s*=/g,
+    use: "contentDisposition(fileName) from server/lib/contentDisposition.ts",
+  },
+  {
     id: "print-document",
     roots: ["client/src"],
     homes: ["client/src/lib/printDocument.ts"],

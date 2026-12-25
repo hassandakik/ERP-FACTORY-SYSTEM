@@ -1,3 +1,4 @@
+import { contentDisposition } from "../../lib/contentDisposition";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 import type { Express } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
@@ -134,7 +135,7 @@ export function registerNetProfitExcelRoute(app: Express) {
         logger.error("[NetProfitExcel] audit write failed:", { error: auditErr });
       }
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.setHeader("Content-Disposition", `attachment; filename="NetProfit_${safeCompanyName}_${safePeriod}.xlsx"`);
+      res.setHeader("Content-Disposition", contentDisposition(`NetProfit_${safeCompanyName}_${safePeriod}.xlsx`));
       res.setHeader("Content-Length", xlsBuffer.byteLength);
       res.end(xlsBuffer);
     } catch (error: unknown) {

@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { contentDisposition } from "../../../lib/contentDisposition";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import {
@@ -60,7 +61,7 @@ export function registerBalesExportRoutes(app: Express) {
       const showCostBale = !fCfgBale?.hideAvgCost && !userHideAllCosts;
 
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.setHeader("Content-Disposition", `attachment; filename="bales_export_${date}.xlsx"`);
+      res.setHeader("Content-Disposition", contentDisposition(`bales_export_${date}.xlsx`));
       await streamBalesFullWorkbook(res, conditions, showCostBale);
     } catch (error: unknown) {
       logger.error("Error exporting full bales:", { error: error });
@@ -90,7 +91,7 @@ export function registerBalesExportRoutes(app: Express) {
 
       const dateSuffix = from && to ? `_${from}_to_${to}` : `_all`;
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.setHeader("Content-Disposition", `attachment; filename="stock_register${dateSuffix}.xlsx"`);
+      res.setHeader("Content-Disposition", contentDisposition(`stock_register${dateSuffix}.xlsx`));
       await streamStockRegisterWorkbook(res, conditions);
     } catch (error: unknown) {
       logger.error("Error exporting stock register:", { error: error });

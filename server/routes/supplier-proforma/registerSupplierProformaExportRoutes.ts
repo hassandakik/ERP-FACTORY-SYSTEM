@@ -1,4 +1,5 @@
 // Extracted from ./supplierProformaRoutes.ts
+import { contentDisposition } from "../../lib/contentDisposition";
 import { parseId } from "../../lib/parseId";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -256,7 +257,7 @@ export function registerSupplierProformaExportRoutes(app: Express, requireAuth: 
         // ── Send ──────────────────────────────────────────────────────────────
         const safeRef = (proforma.reference || "proforma").replace(/[^a-zA-Z0-9 \-_]/g, "").trim();
         res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        res.setHeader("Content-Disposition", `attachment; filename="${safeRef}.xlsx"`);
+        res.setHeader("Content-Disposition", contentDisposition(`${safeRef}.xlsx`));
         const buf = Buffer.from(await wb.xlsx.writeBuffer());
         res.end(buf);
       } catch (error: unknown) {

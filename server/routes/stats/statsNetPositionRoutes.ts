@@ -1,3 +1,4 @@
+import { contentDisposition } from "../../lib/contentDisposition";
 import { sendGcLshiMovement } from "./gcLshiMovement";
 import type { Request, Response } from "express";
 import type { Express } from "express";
@@ -68,7 +69,7 @@ async function sendNetPositionExcel(
     logger.error("[NetPositionExcel] audit write failed:", { error: auditErr });
   }
   res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-  res.setHeader("Content-Disposition", `attachment; filename="Net_Position_${dateTag}.xlsx"`);
+  res.setHeader("Content-Disposition", contentDisposition(`Net_Position_${dateTag}.xlsx`));
   res.setHeader("Content-Length", xlsBuffer.byteLength);
   res.end(xlsBuffer);
   return {};

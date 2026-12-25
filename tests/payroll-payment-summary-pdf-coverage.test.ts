@@ -93,7 +93,9 @@ describe("payment summary PDF", () => {
       const res = await pdf(w, { payrollIds: ids });
       expect(res.status).toBe(200);
       expect(res.headers["content-type"]).toBe("application/pdf");
-      expect(res.headers["content-disposition"]).toBe('inline; filename="payment-summary.pdf"');
+      expect(res.headers["content-disposition"]).toBe(
+        "inline; filename=\"payment-summary.pdf\"; filename*=UTF-8''payment-summary.pdf"
+      );
       expect(expectPdf(res.body)).toBe(1);
       expect(res.body.length).toBeGreaterThan(1500);
 

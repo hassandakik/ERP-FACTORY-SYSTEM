@@ -52,7 +52,9 @@ describe("company export archive", () => {
             res.on("end", () => done(null, Buffer.concat(parts)));
           });
         expect(sent.status).toBe(200);
-        expect(sent.headers["content-disposition"]).toBe('attachment; filename="all_companies.zip"');
+        expect(sent.headers["content-disposition"]).toBe(
+          "attachment; filename=\"allcompanies.zip\"; filename*=UTF-8''all%22companies.zip"
+        );
         expect(sent.headers["content-length"]).toBe(String(artifact.sizeBytes));
         const zip = await JSZip.loadAsync(sent.body);
         const name = Object.keys(zip.files).find((file) => file.startsWith("North  South_Export_"));

@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { contentDisposition } from "../../lib/contentDisposition";
 import type { Express } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -102,7 +103,7 @@ export function registerImportTemplateRoutes(app: Express) {
       const buffer = await writeWorkbook(workbook);
 
       // Set headers for download
-      res.setHeader("Content-Disposition", "attachment; filename=PO_Import_Template.xlsx");
+      res.setHeader("Content-Disposition", contentDisposition("PO_Import_Template.xlsx"));
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       res.send(buffer);
     } catch (error: unknown) {

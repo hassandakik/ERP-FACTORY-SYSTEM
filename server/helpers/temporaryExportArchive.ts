@@ -1,3 +1,4 @@
+import { contentDisposition } from "../lib/contentDisposition";
 import fs from "fs";
 import { logger } from "../lib/logger";
 import os from "os";
@@ -122,7 +123,7 @@ export async function streamTemporaryExportArchive(
   if (!stat.isFile() || stat.size <= 0) throw new Error("Export archive is unavailable");
 
   res.setHeader("Content-Type", "application/zip");
-  res.setHeader("Content-Disposition", `attachment; filename="${downloadName.replace(/[\r\n"]/g, "_")}"`);
+  res.setHeader("Content-Disposition", contentDisposition(downloadName));
   res.setHeader("Content-Length", String(stat.size));
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Accel-Buffering", "no");
