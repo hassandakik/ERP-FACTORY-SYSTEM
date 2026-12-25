@@ -15,10 +15,17 @@ const ACCESS_CHECKS =
 
 const OUTAGE = "The database is not answering";
 
-/** Refuse every data statement; `refused()` tells how many the current request met. */
+/**
+ * Refuse every data statement; `refused()` tells how many the current request met.
+ *
+ * A route can answer while its other statements are still on their way. Start
+ * each request with `newRequest()`, which waits for those to finish, so they are
+ * not counted against the next route.
+ */
 export function stopDatabase(w: Pick<FactoryWorld, "client">) {
   const answer = w.client.query.bind(w.client);
   let refused = 0;
+  let running = 0;
   const spy = vi.spyOn(w.client, "query").mockImplementation((...args: unknown[]) => {
     const [first] = args;
     const text = typeof first === "string" ? first : Reflect.get(Object(first), "text");
@@ -26,10 +33,23 @@ export function stopDatabase(w: Pick<FactoryWorld, "client">) {
       refused += 1;
       return Promise.reject(new Error(OUTAGE));
     }
-    return Reflect.apply(answer, w.client, args);
+    const reply: unknown = Reflect.apply(answer, w.client, args);
+    if (reply instanceof Promise) {
+      running += 1;
+      const done = () => {
+        running -= 1;
+      };
+      reply.then(done, done);
+    }
+    return reply;
   });
   return {
-    newRequest: () => {
+    newRequest: async () => {
+      let seen: number;
+      do {
+        seen = refused;
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      } while (running > 0 || refused !== seen);
       refused = 0;
     },
     refused: () => refused,

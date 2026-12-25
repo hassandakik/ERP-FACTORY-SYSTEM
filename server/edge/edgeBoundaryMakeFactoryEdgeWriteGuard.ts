@@ -1,6 +1,5 @@
 // Extracted from ./edgeBoundary.ts
 import type { RequestHandler } from "express";
-import rateLimit from "express-rate-limit";
 import {
   edgeBlocksWrite,
   PHASE9_PRESSING_CONFIRM_ROUTE,
@@ -18,18 +17,8 @@ export function makeFactoryEdgeWriteGuard(
   hasPressingCapture: () => Promise<boolean> = async () => false,
   /** Other approved Phase 9 routes: "METHOD /path" -> its DBA-installed outbox check. */
   routeCaptures: Readonly<Record<string, { installed: () => Promise<boolean>; code: string }>> = {}
-): RequestHandler[] {
-  // Each LAN write runs database authority proofs; bound how often one client
-  // can trigger them. Reads and cloud-mode traffic are not counted.
-  const limiter = rateLimit({
-    windowMs: 60_000,
-    max: 600,
-    standardHeaders: true,
-    legacyHeaders: false,
-    skip: (req) => config.mode !== "lan" || ["GET", "HEAD", "OPTIONS"].includes(req.method.toUpperCase()),
-    handler: (_req, res) => res.status(429).json({ code: "EDGE_WRITE_RATE_LIMITED" }),
-  });
-  const guard: RequestHandler = async (req, res, next) => {
+): RequestHandler {
+  return async (req, res, next) => {
     const path = req.originalUrl.split("?")[0];
     if (edgeBlocksWrite(config, req.method, path)) {
       const code = resolveBoundaryCode(config);
@@ -109,7 +98,6 @@ export function makeFactoryEdgeWriteGuard(
     if (checkWriteOwnershipResult) return checkWriteOwnershipResult.value;
     next();
   };
-  return [limiter, guard];
 }
 
 function isPrimaryWriter(config: EdgeConfiguration) {

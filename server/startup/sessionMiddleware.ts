@@ -22,7 +22,21 @@ import { throttleSessionTouch } from "./sessionTouchThrottle";
 // Held by server/index.ts so the WebSocket upgrade can resolve the same session
 // and learn which company a socket belongs to; see setupWS.
 export function buildSessionMiddleware(): RequestHandler {
-  return session(buildSessionConfig());
+  const { cookie, ...config } = buildSessionConfig();
+  return session({ ...config, cookie: { ...cookie, secure: sessionCookieSecure() } });
+}
+
+/**
+ * Deployed servers always send the session cookie with `Secure`. A development
+ * server and a PC's local copy (desktop app, plain http on 127.0.0.1) use "auto":
+ * the cookie is `Secure` whenever the request came over https, and only a plain
+ * http request, which could never return a secure cookie, gets one without it.
+ */
+export function sessionCookieSecure(): true | "auto" {
+  if (pcLocalReadOnly()) return "auto";
+  const deployed =
+    process.env.NODE_ENV === "production" || !!process.env.REPL_ID || process.env.CAPACITOR_ENABLED === "true";
+  return deployed ? true : "auto";
 }
 
 /** The session options, including the PostgreSQL store when a database is configured. */
@@ -45,11 +59,7 @@ export function buildSessionConfig(): session.SessionOptions {
     saveUninitialized: false,
     rolling: true,
     cookie: {
-      // A PC's local copy is plain http on 127.0.0.1 only (desktop app), so a
-      // secure cookie would never be sent there; everywhere else stays secure.
-      secure:
-        !pcLocalReadOnly() &&
-        (process.env.NODE_ENV === "production" || !!process.env.REPL_ID || process.env.CAPACITOR_ENABLED === "true"),
+      secure: sessionCookieSecure(),
       httpOnly: true,
       maxAge: 24 * 60 * 60 * 1000, // 24 hours
       path: "/",

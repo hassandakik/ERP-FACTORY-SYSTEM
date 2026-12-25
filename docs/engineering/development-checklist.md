@@ -6,6 +6,9 @@ Run these checks before every push to `main` or before opening a pull request.
 
 ## Automated Checks
 
+`npm run preflight` runs the quick checks for the files you changed. The git
+push hook runs it too. The full list is below.
+
 ```bash
 # 1. Repository contracts and static ratchets
 npm run verify:env-docs

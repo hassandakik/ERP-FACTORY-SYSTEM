@@ -11,7 +11,7 @@ const jwks = createRemoteJWKSet(new URL("https://token.actions.githubusercontent
 const workflows = {
   // Nightly audit: records, validates and publishes without a human step. Its
   // `only: publish` dispatch also re-publishes one topic from an earlier run.
-  "Hassan-Merhi/ERP-FACTORY-SYSTEM/.github/workflows/nightly-training-audit.yml@refs/heads/main": ["schedule", "workflow_dispatch", "push"],
+  "hassandakik/ERP-FACTORY-SYSTEM/.github/workflows/nightly-training-audit.yml@refs/heads/main": ["schedule", "workflow_dispatch", "push"],
 };
 const host = "txyfgtsysrceqhoj.private.blob.vercel-storage.com";
 // Superseded recordings are removed after each publication so the store only
@@ -110,7 +110,7 @@ export default { async fetch(request) {
   try {
     const events = workflows[payload.workflow_ref] || [];
     if (String(payload.repository_id) !== "1087409074" ||
-        payload.repository !== "Hassan-Merhi/ERP-FACTORY-SYSTEM" ||
+        payload.repository !== "hassandakik/ERP-FACTORY-SYSTEM" ||
         payload.ref !== "refs/heads/main" || payload.environment !== "training-publication" ||
         !events.includes(payload.event_name)) {
       return Response.json({ error: "publisher not permitted", reason: "workflow, ref, environment or event" }, { status: 403 });
