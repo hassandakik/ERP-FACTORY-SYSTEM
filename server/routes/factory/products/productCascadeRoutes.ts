@@ -22,6 +22,34 @@ import { validateRequest } from "../../../lib/validateRequest";
 import { cascadeUpdateInput } from "./factoryProductRouteSchemas";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
+async function findCodeConflicts(candidate: string, companyId: number, id: number) {
+  const candidateCode = candidate
+    .replace(/[^a-zA-Z0-9]/g, "")
+    .toUpperCase()
+    .substring(0, 50);
+  const [articleConflict] = await db
+    .select({ id: factoryBaleProducts.id })
+    .from(factoryBaleProducts)
+    .where(
+      and(
+        eq(factoryBaleProducts.companyId, companyId),
+        eq(factoryBaleProducts.articleCode, candidate),
+        sql`${factoryBaleProducts.id} != ${id}`
+      )
+    );
+  const [codeConflict] = await db
+    .select({ id: factoryBaleProducts.id })
+    .from(factoryBaleProducts)
+    .where(
+      and(
+        eq(factoryBaleProducts.companyId, companyId),
+        eq(factoryBaleProducts.code, candidateCode),
+        sql`${factoryBaleProducts.id} != ${id}`
+      )
+    );
+  return { articleConflict, codeConflict };
+}
+
 export function registerFactoryProductCascadeRoutes(app: Express) {
   app.post(
     "/api/factory/bale-products/:id/cascade-update",
@@ -136,30 +164,7 @@ export function registerFactoryProductCascadeRoutes(app: Express) {
               const allocateLabelCode = async () => {
                 while (attempts < 200) {
                   const candidate = `${targetPrefix}${String(nextNum).padStart(3, "0")}`;
-                  const candidateCode = candidate
-                    .replace(/[^a-zA-Z0-9]/g, "")
-                    .toUpperCase()
-                    .substring(0, 50);
-                  const [articleConflict] = await db
-                    .select({ id: factoryBaleProducts.id })
-                    .from(factoryBaleProducts)
-                    .where(
-                      and(
-                        eq(factoryBaleProducts.companyId, companyId),
-                        eq(factoryBaleProducts.articleCode, candidate),
-                        sql`${factoryBaleProducts.id} != ${id}`
-                      )
-                    );
-                  const [codeConflict] = await db
-                    .select({ id: factoryBaleProducts.id })
-                    .from(factoryBaleProducts)
-                    .where(
-                      and(
-                        eq(factoryBaleProducts.companyId, companyId),
-                        eq(factoryBaleProducts.code, candidateCode),
-                        sql`${factoryBaleProducts.id} != ${id}`
-                      )
-                    );
+                  const { articleConflict, codeConflict } = await findCodeConflicts(candidate, companyId, id);
                   if (!articleConflict && !codeConflict) {
                     nextArticleCode = candidate;
                     generatedArticleCode = true;

@@ -41,6 +41,18 @@ const markAlertReadInput = {
 } satisfies RequestSchemas;
 const generateAlertsInput = { query: emptyQuery, body: alertWriteBody } satisfies RequestSchemas;
 
+/** Tells whether the company already has an unread alert of that kind for the record. */
+async function unreadAlertLookup(db: AppDb, companyId: number) {
+  const existingAlerts = await db
+    .select()
+    .from(factoryAlerts)
+    .where(and(eq(factoryAlerts.companyId, companyId), eq(factoryAlerts.isRead, false)));
+
+  return (type: string, entityType: string, entityId: number) => {
+    return existingAlerts.some((a) => a.type === type && a.entityType === entityType && a.entityId === entityId);
+  };
+}
+
 export function registerFactoryAlertRoutes(app: Express, requireAuth: AuthMiddleware, db: AppDb) {
   app.get("/api/factory/alerts", requireAuth, async (req: Request, res: Response) => {
     try {
@@ -98,14 +110,7 @@ export function registerFactoryAlertRoutes(app: Express, requireAuth: AuthMiddle
         let newAlertCount = 0;
         const today = getClientDate(req);
 
-        const existingAlerts = await db
-          .select()
-          .from(factoryAlerts)
-          .where(and(eq(factoryAlerts.companyId, companyId), eq(factoryAlerts.isRead, false)));
-
-        const alertExists = (type: string, entityType: string, entityId: number) => {
-          return existingAlerts.some((a) => a.type === type && a.entityType === entityType && a.entityId === entityId);
-        };
+        const alertExists = await unreadAlertLookup(db, companyId);
 
         const requiredDocTypes = await db
           .select()

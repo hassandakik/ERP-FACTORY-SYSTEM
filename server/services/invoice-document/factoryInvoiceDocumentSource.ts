@@ -13,12 +13,7 @@ import {
 import { readFinalizedDispatchInvoiceCharges } from "../factory/finalizedDispatchInvoiceCharges";
 import type { HeaderRow, LineRow, ChargeRow } from "./factoryInvoiceDocumentSourceTypes";
 
-// prettier-ignore
-export async function buildLiveCanonicalInvoiceDocument(
-  orderId: number,
-  companyId: number,
-  executor: DatabaseOrTransaction = db
-): Promise<CanonicalInvoiceDocument | null> {
+async function loadInvoiceHeader(executor: DatabaseOrTransaction, orderId: number, companyId: number) {
   const headerResult = await executor.execute(sql`
     SELECT
       co.id,
@@ -43,7 +38,16 @@ export async function buildLiveCanonicalInvoiceDocument(
     WHERE co.id = ${orderId} AND co.company_id = ${companyId}
     LIMIT 1
   `);
-  const header = resultRows<HeaderRow>(headerResult)[0];
+  return resultRows<HeaderRow>(headerResult)[0];
+}
+
+// prettier-ignore
+export async function buildLiveCanonicalInvoiceDocument(
+  orderId: number,
+  companyId: number,
+  executor: DatabaseOrTransaction = db
+): Promise<CanonicalInvoiceDocument | null> {
+const header = await loadInvoiceHeader(executor, orderId, companyId);
   if (!header) return null;
 
   const lineResult = await executor.execute(sql`

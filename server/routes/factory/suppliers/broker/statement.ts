@@ -24,6 +24,7 @@ import {
 } from "../balance/factorySupplierLedger";
 import { MoneyDecimal, toMoney, type MoneyInput } from "../../../../lib/money";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
+import type { Worksheet } from "exceljs";
 
 /** A statement amount as a number for a worksheet cell. */
 const cell = (value: MoneyInput) => toMoney(value).toNumber();
@@ -58,6 +59,54 @@ function styleBrokerSummaryAmounts(row: import("exceljs").Row, currency: string)
   for (const column of ["C", "D", "E", "F", "G", "H", "I"]) {
     row.getCell(column).numFmt = column === "D" ? "#,##0.00" : moneyFmt;
     row.getCell(column).alignment = { horizontal: "right" };
+  }
+}
+
+function addCurrencySummaryTable(
+  sumWs: Worksheet,
+  data: NonNullable<Awaited<ReturnType<typeof buildBrokerStatement>>>
+) {
+  const sumHdr = sumWs.addRow([
+    "Currency",
+    "Containers",
+    "Gross Value",
+    "Commission",
+    "Freight",
+    "FX Out",
+    "FX In",
+    "Paid",
+    "Net Balance",
+  ]);
+  sumHdr.font = { bold: true, color: { argb: "FFFFFFFF" } };
+  sumHdr.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F3864" } };
+  for (const section of data.currencyLedgers) {
+    const dr = sumWs.addRow([
+      section.currencyCode,
+      section.totalContainers,
+      cell(section.totalValue),
+      cell(section.totalCommission),
+      cell(section.totalFreight),
+      cell(section.totalFxOut),
+      cell(section.totalFxIn),
+      cell(section.totalPaid),
+      cell(section.netBalance),
+    ]);
+    // Colour FX Out red, FX In green for clarity
+    styleBrokerSummaryAmounts(dr, section.currencyCode);
+    const fxOutVal = cell(section.totalFxOut);
+    const fxInVal = cell(section.totalFxIn);
+    const freightVal = cell(section.totalFreight);
+    if (fxOutVal > 0) {
+      dr.getCell("F").font = { color: { argb: "FFCC0000" } };
+    }
+    if (fxInVal > 0) {
+      dr.getCell("G").font = { color: { argb: "FF006600" } };
+    }
+    if (freightVal > 0) {
+      dr.getCell("E").font = { color: { argb: "FFE65100" } };
+    }
+    // Bold the Net Balance
+    dr.getCell("I").font = { bold: true };
   }
 }
 
@@ -115,48 +164,7 @@ export function registerSupplierBrokerStatementRoutes(app: Express) {
         `Generated: ${new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}`,
       ]).font = { italic: true };
       sumWs.addRow([]);
-      const sumHdr = sumWs.addRow([
-        "Currency",
-        "Containers",
-        "Gross Value",
-        "Commission",
-        "Freight",
-        "FX Out",
-        "FX In",
-        "Paid",
-        "Net Balance",
-      ]);
-      sumHdr.font = { bold: true, color: { argb: "FFFFFFFF" } };
-      sumHdr.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F3864" } };
-      for (const section of data.currencyLedgers) {
-        const dr = sumWs.addRow([
-          section.currencyCode,
-          section.totalContainers,
-          cell(section.totalValue),
-          cell(section.totalCommission),
-          cell(section.totalFreight),
-          cell(section.totalFxOut),
-          cell(section.totalFxIn),
-          cell(section.totalPaid),
-          cell(section.netBalance),
-        ]);
-        // Colour FX Out red, FX In green for clarity
-        styleBrokerSummaryAmounts(dr, section.currencyCode);
-        const fxOutVal = cell(section.totalFxOut);
-        const fxInVal = cell(section.totalFxIn);
-        const freightVal = cell(section.totalFreight);
-        if (fxOutVal > 0) {
-          dr.getCell("F").font = { color: { argb: "FFCC0000" } };
-        }
-        if (fxInVal > 0) {
-          dr.getCell("G").font = { color: { argb: "FF006600" } };
-        }
-        if (freightVal > 0) {
-          dr.getCell("E").font = { color: { argb: "FFE65100" } };
-        }
-        // Bold the Net Balance
-        dr.getCell("I").font = { bold: true };
-      }
+      addCurrencySummaryTable(sumWs, data);
       sumWs.columns = [
         { width: 12 },
         { width: 14 },

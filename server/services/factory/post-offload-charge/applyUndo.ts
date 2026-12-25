@@ -23,6 +23,19 @@ import type { FactoryContainer } from "@shared/schema";
 type ComputeRemainingFractionResult = Awaited<ReturnType<typeof computeRemainingFraction>>;
 type LoadCostInputsResult = Awaited<ReturnType<typeof loadCostInputs>>;
 
+async function supplierLockedRateTx(tx: DbTransaction, supplierId: number | null, companyId: number) {
+  // Capture supplier rate after cascade
+  let supplierLockedRateAfter: string | null = null;
+  if (supplierId) {
+    const [supAfter] = await tx
+      .select({ rate: factorySuppliers.currentRawMaterialCostPerKgUsd })
+      .from(factorySuppliers)
+      .where(and(eq(factorySuppliers.id, supplierId), eq(factorySuppliers.companyId, companyId)));
+    supplierLockedRateAfter = supAfter?.rate ?? null;
+  }
+  return supplierLockedRateAfter;
+}
+
 export async function applyPostOffloadChargeUndo({
   params,
   tx,
@@ -177,15 +190,7 @@ export async function applyPostOffloadChargeUndo({
     );
   }
 
-  // Capture supplier rate after cascade
-  let supplierLockedRateAfter: string | null = null;
-  if (supplierId) {
-    const [supAfter] = await tx
-      .select({ rate: factorySuppliers.currentRawMaterialCostPerKgUsd })
-      .from(factorySuppliers)
-      .where(and(eq(factorySuppliers.id, supplierId), eq(factorySuppliers.companyId, companyId)));
-    supplierLockedRateAfter = supAfter?.rate ?? null;
-  }
+  const supplierLockedRateAfter = await supplierLockedRateTx(tx, supplierId, companyId);
 
   // Soft-delete linked voucher
   if (chargeRow.voucherId) {

@@ -4,7 +4,7 @@ import type { Express } from "express";
 import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
 import { writeAuditEvent } from "../../services/audit";
-import { containers, ledgerAccounts, stockItems, voucherEntries, vouchers } from "@shared/schema";
+import { ledgerAccounts, stockItems, vouchers } from "@shared/schema";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
   AUDIT_MAX_ROWS,
@@ -20,6 +20,7 @@ import {
 } from "./registerCompanySoftResetRoutes";
 import { validateRequest } from "../../lib/validateRequest";
 import { companyDataResetInput } from "./companySettingsWriteSchemas";
+import { findPreservedVoucherScopeTx } from "../../services/admin/companyResetScope";
 
 export function registerCompanyDataResetRoutes(app: Express) {
   // Company Data Reset - Delete vouchers (keep OTW container vouchers only) and clear opening balances
@@ -54,41 +55,7 @@ export function registerCompanyDataResetRoutes(app: Express) {
 
         // Start a transaction
         await db.transaction(async (tx) => {
-          // 1. Get OTW container numbers to preserve their Purchase vouchers
-          const otwContainers = await tx
-            .select({ containerNumber: containers.containerNumber })
-            .from(containers)
-            .where(and(eq(containers.companyId, companyId), eq(containers.status, "OTW")));
-
-          const otwContainerNumbers = otwContainers.map((c) => c.containerNumber);
-          logger.info("OTW containers to preserve:", { otwContainerNumbers: otwContainerNumbers });
-
-          // 2. Get inter-company credit account IDs (accounts with "Credit" in name - e.g., "KINSHASA Credit")
-          const interCompanyAccounts = await tx
-            .select({ id: ledgerAccounts.id, name: ledgerAccounts.name })
-            .from(ledgerAccounts)
-            .where(and(eq(ledgerAccounts.companyId, companyId), sql`("ledger_accounts"."name" ILIKE '%Credit%'
-              OR "ledger_accounts"."code" ~* '^(PO-IC-(AR|AP)-|PCT-(AR|AP)-|IC-(AR|AP|TO|FROM)-|SUP-CUTOVER-)'
-              OR right(upper("ledger_accounts"."code"), 7) = '_CREDIT'
-              OR "ledger_accounts"."account_type" = 'Intercompany'
-              OR EXISTS (SELECT 1 FROM audit_log a WHERE a.company_id = ${companyId}
-                 AND a.record_id = ${ledgerAccounts.id} AND a.table_name = 'ledger_accounts'
-                 AND a.action = 'update' AND a.changes->'name'->>'old' ILIKE '%Credit%'))`));
-          const interCompanyAccountIds = new Set(interCompanyAccounts.map((a) => a.id));
-          logger.info("Inter-company credit accounts to preserve", {
-            accounts: interCompanyAccounts.map((a) => a.name),
-          });
-
-          // 3. Get voucher IDs that have entries involving inter-company credit accounts
-          const interCompanyAccountIdArray = [...interCompanyAccountIds];
-          const interCompanyVoucherEntries =
-            interCompanyAccountIdArray.length > 0
-              ? await tx
-                  .select({ voucherId: voucherEntries.voucherId })
-                  .from(voucherEntries)
-                  .where(inArray(voucherEntries.ledgerAccountId, interCompanyAccountIdArray))
-              : [];
-          const interCompanyVoucherIds = new Set(interCompanyVoucherEntries.map((e) => e.voucherId));
+          const { interCompanyVoucherIds, otwContainerNumbers } = await findPreservedVoucherScopeTx(tx, companyId);
           logger.info("Vouchers involving inter-company accounts to preserve", { count: interCompanyVoucherIds.size });
 
           // 4. Get the company's live vouchers. Vouchers that were already deleted

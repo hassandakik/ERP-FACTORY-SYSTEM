@@ -44,11 +44,9 @@ export interface ToggleContext {
   evidenceActor: { userId?: string; username?: string; reason: string };
 }
 
-export async function prepareVoucherStockToggle(tx: DbTransaction, context: ToggleContext) {
-  const { voucher, willBeOptional, evidenceRevision, occurredAt, evidenceActor } = context;
-  const companyId = voucher.companyId;
-  const deltas: Decimal[] = [];
-  const movement = async (params: {
+/** Posts the canonical stock movement of one toggled line, keyed by the evidence revision. */
+function toggleMovementPoster(tx: DbTransaction, context: ToggleContext) {
+  return async (params: {
     stockItemId: number;
     kind: "transfer" | "adjustment";
     quantity: Decimal;
@@ -61,25 +59,32 @@ export async function prepareVoucherStockToggle(tx: DbTransaction, context: Togg
     await postStockMovementTx(
       tx,
       {
-        companyId,
+        companyId: context.voucher.companyId,
         stockItemId: params.stockItemId,
         kind: params.kind,
         quantity: params.quantity.abs().toString(),
         unitCost: (params.unitCost.isNegative() ? new MoneyDecimal(0) : params.unitCost).toString(),
         fromLocationId: params.fromLocationId,
         toLocationId: params.toLocationId,
-        occurredAt,
+        occurredAt: context.occurredAt,
         source: {
           sourceType: params.sourceType,
-          sourceId: String(voucher.id),
-          idempotencyKey: `voucher-optional:rev${evidenceRevision}:${params.keySuffix}`,
+          sourceId: String(context.voucher.id),
+          idempotencyKey: `voucher-optional:rev${context.evidenceRevision}:${params.keySuffix}`,
         },
-        actor: evidenceActor,
+        actor: context.evidenceActor,
         allowNegativeStock: true,
       },
       canonicalStockMovementAdapter
     );
   };
+}
+
+export async function prepareVoucherStockToggle(tx: DbTransaction, context: ToggleContext) {
+  const { voucher, willBeOptional } = context;
+  const companyId = voucher.companyId;
+  const deltas: Decimal[] = [];
+  const movement = toggleMovementPoster(tx, context);
   const rateOf = (value: Decimal, quantity: Decimal) =>
     quantity.isZero() ? new MoneyDecimal(0) : value.dividedBy(quantity.abs());
 

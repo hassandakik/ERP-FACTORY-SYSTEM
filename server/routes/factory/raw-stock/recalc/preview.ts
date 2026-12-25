@@ -24,8 +24,8 @@ import { mixBatchesPreviewInput, recalcApplyInput } from "../rawStockWriteRouteS
 import {
   getRawStockRecalcPreview,
   applyRawStockRecalc,
+  fingerprintContainers,
   loadRecalcFingerprintInputs,
-  computeRecalcFingerprint,
   getAffectedMixBatchesPreview,
 } from "../../../../services/factory/raw-stock-recalc";
 import { logAudit } from "../../../helpers/auditHelpers";
@@ -131,11 +131,7 @@ export function registerRawStockRecalcPreviewRoutes(app: Express) {
           // old cost) so the token is bound to the exact calculation the admin saw,
           // not merely the numeric outcome.
           const buildFingerprintIndex = async () => {
-            const fingerprintByContainer: Record<number, string> = {};
-            for (const id of parsedIds) {
-              const inputs = await loadRecalcFingerprintInputs(companyId, id);
-              if (inputs) fingerprintByContainer[id] = computeRecalcFingerprint(inputs);
-            }
+            const fingerprintByContainer = await fingerprintContainers(companyId, parsedIds);
             const tokenPayload: RecalcTokenPayload = {
               companyId,
               containerIds: parsedIds,

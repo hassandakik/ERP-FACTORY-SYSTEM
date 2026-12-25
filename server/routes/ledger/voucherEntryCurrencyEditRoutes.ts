@@ -1,10 +1,9 @@
 import { editVoucherEntryInput, editAmounts } from "./voucherEditAmounts";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { assertStoredPairedCashOwnershipTx } from "../../services/retail/sackPairedCashPostingGuard";
 import type { Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { and, eq } from "drizzle-orm";
-import { db, type DbTransaction } from "../../db";
+import { db } from "../../db";
 import {
   assertNotIntercompanyTransferLeg,
   sendIntercompanyTransferLegRefusal,
@@ -15,15 +14,12 @@ import { voucherEntries, vouchers } from "@shared/schema";
 import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
 import { normalizeVoucherEntryAmounts } from "../../services/accounting/currencyAmounts";
 import { autoReallocateLoansAccounts } from "../../lib/transporterAllocation";
-import { writeAuditEvent } from "../../services/audit";
-import {
-  assertStoredVoucherLinesValidTx,
-  replacementErrorStatus,
-} from "../../services/accounting/voucher/voucherEntryReplacement";
-import { syncStockAdjustmentInventoryTx } from "../../services/accounting/perpetualInventory/stockAdjustments";
-import { assertVoucherEditableTx, sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
+import { replacementErrorStatus } from "../../services/accounting/voucher/voucherEntryReplacement";
+import { sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
 import { getSessionUserId, getSessionCompanyId } from "../../lib/requestContext";
 import { entryAmountSubmitted } from "./voucherEntryCurrencyEditFields";
+import { updateVoucherEntryNarration } from "../../services/vouchers/voucherEntryNarration";
+import { editVoucherEntryAmounts } from "../../services/vouchers/voucherEntryAmountEdit";
 
 function canEditVoucherDate(role: string, voucherDate: string | Date): boolean {
   if (hasRolePermission(role, "company.privileged")) return true;
@@ -72,30 +68,14 @@ export function registerVoucherEntryCurrencyEditRoutes(app: Express) {
           if (req.body.narration === undefined) {
             return res.status(400).json({ message: "No supported updates supplied" });
           }
-          // Wave 12: a narration-only edit of a posted line is audited in its transaction (it was unaudited).
-          const updated = await db.transaction(async (tx) => {
-            const [written] = await tx
-              .update(voucherEntries)
-              .set({ narration: req.body.narration })
-              .where(eq(voucherEntries.id, id))
-              .returning();
-            await writeAuditEvent(
-              {
-                userId: getSessionUserId(req),
-                username: req.session.username || "unknown",
-                companyId: row.voucher.companyId,
-                action: "update",
-                tableName: "voucher_entries",
-                recordId: id,
-                recordIdentifier: row.voucher.voucherNumber,
-                changes: {
-                  narration: { old: row.entry.narration, new: written?.narration ?? null },
-                  entryRows: { old: [row.entry], new: written ? [written] : [] },
-                },
-              },
-              tx
-            );
-            return written;
+          const updated = await updateVoucherEntryNarration({
+            narration: req.body.narration,
+            previous: row.entry,
+            companyId: row.voucher.companyId,
+            voucherNumber: row.voucher.voucherNumber,
+            userId: getSessionUserId(req),
+            username: req.session.username,
+            id,
           });
           return res.json(updated);
         }
@@ -131,61 +111,15 @@ export function registerVoucherEntryCurrencyEditRoutes(app: Express) {
         const companyId = row.voucher.companyId;
         let updated: typeof voucherEntries.$inferSelect;
         try {
-          updated = await db.transaction(async (tx) => {
-            // Phase 22 (B), G4: an amount edit is open-period only (409 otherwise).
-            await assertVoucherEditableTx(tx, row.voucher.id, { companyId });
-            const [written] = await tx
-              .update(voucherEntries)
-              .set({
-                transactionCurrency: normalized.transactionCurrency,
-                transactionDebitAmount: normalized.transactionDebitAmount,
-                transactionCreditAmount: normalized.transactionCreditAmount,
-                baseDebitAmount: normalized.baseDebitAmount,
-                baseCreditAmount: normalized.baseCreditAmount,
-                historicalExchangeRate: normalized.historicalExchangeRate,
-                rateConvention: normalized.rateConvention,
-                debitAmount: normalized.debitAmount,
-                creditAmount: normalized.creditAmount,
-                narration: req.body.narration ?? row.entry.narration,
-              })
-              .where(eq(voucherEntries.id, id))
-              .returning();
-            // Perpetual inventory (wave 8.3): a stock adjustment voucher carries its inventory line.
-            await syncStockAdjustmentInventoryTx(tx, companyId, row.voucher.id);
-            await assertEditedVoucherPostingTx(tx, row.voucher);
-            // Audit rides the same transaction, so the edit and its record commit together.
-            await writeAuditEvent(
-              {
-                userId: getSessionUserId(req),
-                username: req.session.username || "unknown",
-                companyId,
-                action: "update",
-                tableName: "voucher_entries",
-                recordId: id,
-                recordIdentifier: row.voucher.voucherNumber,
-                changes: {
-                  debitAmount: { old: row.entry.debitAmount, new: written.debitAmount },
-                  creditAmount: { old: row.entry.creditAmount, new: written.creditAmount },
-                  transactionDebitAmount: {
-                    old: row.entry.transactionDebitAmount,
-                    new: written.transactionDebitAmount,
-                  },
-                  transactionCreditAmount: {
-                    old: row.entry.transactionCreditAmount,
-                    new: written.transactionCreditAmount,
-                  },
-                  transactionCurrency: { old: row.entry.transactionCurrency, new: written.transactionCurrency },
-                  historicalExchangeRate: {
-                    old: row.entry.historicalExchangeRate,
-                    new: written.historicalExchangeRate,
-                  },
-                  // Wave 12: the whole line before and after.
-                  entryRows: { old: [row.entry], new: [written] },
-                },
-              },
-              tx
-            );
-            return written;
+          updated = await editVoucherEntryAmounts({
+            voucher: row.voucher,
+            previous: row.entry,
+            narration: req.body.narration,
+            userId: getSessionUserId(req),
+            username: req.session.username,
+            companyId,
+            normalized,
+            id,
           });
         } catch (validationError: unknown) {
           const status = replacementErrorStatus(validationError);
@@ -208,12 +142,4 @@ export function registerVoucherEntryCurrencyEditRoutes(app: Express) {
       return res.status(status).json({ message: getErrorMessage(error) });
     }
   });
-}
-
-async function assertEditedVoucherPostingTx(
-  tx: DbTransaction,
-  voucher: Parameters<typeof assertStoredVoucherLinesValidTx>[1] & { companyId: number }
-) {
-  await assertStoredVoucherLinesValidTx(tx, voucher);
-  await assertStoredPairedCashOwnershipTx(tx, voucher.companyId, voucher.id);
 }

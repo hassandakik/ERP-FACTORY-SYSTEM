@@ -62,6 +62,51 @@ const manualReverseInput = {
   }),
 } satisfies RequestSchemas;
 
+function registerManualBonusReversalRoute(app: Express) {
+  app.post(
+    "/api/factory/production-target-bonuses/checkout/manual-payments/:paymentId/reverse",
+    requireAuth,
+    guard,
+    validateRequest(manualReverseInput),
+    async (req: Request, res: Response) => {
+      if (!allowed(req)) return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
+      const id = company(req),
+        { paymentId } = validatedInput(req, manualReverseInput).params;
+      if (!id) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
+      if (req.body?.confirm !== true) return res.status(400).json({ message: "Confirm a valid manual bonus reversal" });
+      try {
+        const result = await reverseManualProductionBonus(
+          id,
+          paymentId,
+          String(req.body.reversalDate ?? ""),
+          String(req.body.reason ?? ""),
+          actor(req)
+        );
+        return res.json(result);
+      } catch (error) {
+        const translated = translateDatabaseError(error);
+        const status =
+          translated?.statusCode ??
+          errorStatus(
+            error,
+            typeof (error as { status?: unknown })?.status === "number" ? (error as { status: number }).status : 500
+          );
+        logBonusFailure();
+        return res.status(status).json({
+          message:
+            status >= 500
+              ? "Manual reversal failed"
+              : (translated?.message ?? (error instanceof Error ? error.message : "Invalid manual bonus reversal")),
+        });
+
+        function logBonusFailure() {
+          if (status >= 500) logger.error("Manual bonus reversal failed", { error });
+        }
+      }
+    }
+  );
+}
+
 export function registerProductionBonusCheckoutRoutes(app: Express): void {
   // Manually entered payments are separate from calculated daily/weekly awards.
   // They are voucher-backed, company-scoped, audited and reversibly posted.
@@ -134,48 +179,7 @@ export function registerProductionBonusCheckoutRoutes(app: Express): void {
       }
     }
   );
-  app.post(
-    "/api/factory/production-target-bonuses/checkout/manual-payments/:paymentId/reverse",
-    requireAuth,
-    guard,
-    validateRequest(manualReverseInput),
-    async (req: Request, res: Response) => {
-      if (!allowed(req)) return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
-      const id = company(req),
-        { paymentId } = validatedInput(req, manualReverseInput).params;
-      if (!id) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
-      if (req.body?.confirm !== true) return res.status(400).json({ message: "Confirm a valid manual bonus reversal" });
-      try {
-        const result = await reverseManualProductionBonus(
-          id,
-          paymentId,
-          String(req.body.reversalDate ?? ""),
-          String(req.body.reason ?? ""),
-          actor(req)
-        );
-        return res.json(result);
-      } catch (error) {
-        const translated = translateDatabaseError(error);
-        const status =
-          translated?.statusCode ??
-          errorStatus(
-            error,
-            typeof (error as { status?: unknown })?.status === "number" ? (error as { status: number }).status : 500
-          );
-        logBonusFailure();
-        return res.status(status).json({
-          message:
-            status >= 500
-              ? "Manual reversal failed"
-              : (translated?.message ?? (error instanceof Error ? error.message : "Invalid manual bonus reversal")),
-        });
-
-        function logBonusFailure() {
-          if (status >= 500) logger.error("Manual bonus reversal failed", { error });
-        }
-      }
-    }
-  );
+  registerManualBonusReversalRoute(app);
 
   app.get(
     "/api/factory/production-target-bonuses/checkout",

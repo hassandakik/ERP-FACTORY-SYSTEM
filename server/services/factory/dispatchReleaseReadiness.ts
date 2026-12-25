@@ -77,6 +77,42 @@ const signedConstraints = [
 ];
 const finalConstraints = ["factory_dispatch_order_consolidations_final_invoice_ck"];
 const mustExist = (r: Record<string, unknown>) => r.present === true;
+async function findTriggersTx(tx: DbTransaction, triggerDefs: string[][]) {
+  return resultRows(
+    await tx.execute(sql`
+    SELECT check_list.name,check_list.table_name,
+       EXISTS (
+         SELECT 1 FROM pg_trigger t
+         WHERE t.tgrelid=to_regclass('public.'||check_list.table_name)
+           AND t.tgname=check_list.name
+           AND t.tgenabled<>'D'
+       ) AS present
+    FROM (VALUES ${sql.join(
+      triggerDefs.map(([name, table]) => sql`(${name}::text,${table}::text)`),
+      sql`,`
+    )})
+       AS check_list(name,table_name)
+  `)
+  );
+}
+
+async function findColumnsTx(tx: DbTransaction, columns: string[][]) {
+  return resultRows(
+    await tx.execute(sql`
+    SELECT c.table_name,c.column_name,EXISTS (
+      SELECT 1 FROM information_schema.columns i
+      WHERE i.table_schema='public' AND i.table_name=c.table_name
+        AND i.column_name=c.column_name
+    ) AS present
+    FROM (VALUES ${sql.join(
+      columns.map(([table, column]) => sql`(${table}::text,${column}::text)`),
+      sql`,`
+    )})
+      AS c(table_name,column_name)
+  `)
+  );
+}
+
 export async function factoryDispatchReleaseReadinessTx(
   tx: DbTransaction,
   stage: DispatchReleaseStage
@@ -99,40 +135,12 @@ export async function factoryDispatchReleaseReadinessTx(
   );
   indexRequiredTables();
   const triggerDefs = [...commonTriggers, ...(checks ? finalTriggers : [])];
-  const triggerRows = resultRows(
-    await tx.execute(sql`
-    SELECT check_list.name,check_list.table_name,
-       EXISTS (
-         SELECT 1 FROM pg_trigger t
-         WHERE t.tgrelid=to_regclass('public.'||check_list.table_name)
-           AND t.tgname=check_list.name
-           AND t.tgenabled<>'D'
-       ) AS present
-    FROM (VALUES ${sql.join(
-      triggerDefs.map(([name, table]) => sql`(${name}::text,${table}::text)`),
-      sql`,`
-    )})
-       AS check_list(name,table_name)
-  `)
-  );
+  const triggerRows = await findTriggersTx(tx, triggerDefs);
   for (const r of triggerRows) {
     (mustExist(r) ? verified : missing).push("trigger:" + String(r.name));
   }
   const columns = [...signedColumns, ...(checks ? finalColumns : [])];
-  const columnRows = resultRows(
-    await tx.execute(sql`
-    SELECT c.table_name,c.column_name,EXISTS (
-      SELECT 1 FROM information_schema.columns i
-      WHERE i.table_schema='public' AND i.table_name=c.table_name
-        AND i.column_name=c.column_name
-    ) AS present
-    FROM (VALUES ${sql.join(
-      columns.map(([table, column]) => sql`(${table}::text,${column}::text)`),
-      sql`,`
-    )})
-      AS c(table_name,column_name)
-  `)
-  );
+  const columnRows = await findColumnsTx(tx, columns);
   indexRequiredColumns();
   const constraints = [...signedConstraints, ...(checks ? finalConstraints : [])];
   const constraintRows = resultRows(

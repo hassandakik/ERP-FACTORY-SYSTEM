@@ -2,7 +2,7 @@ import type { Express, Request, Response } from "express";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { spContainers, spOffloadCharges, spOffloads, spStockMovements } from "@shared/schema";
 import { requireAuth } from "../../auth";
-import { db } from "../../db";
+import { db, type DbTransaction } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { resultRows } from "../../lib/queryResult";
@@ -46,6 +46,46 @@ import {
   phase8FreshStartImportInput,
   phase8OffloadInput,
 } from "./golden-coast-container-offload/spGoldenCoastContainerOffloadRequestSchemas";
+import type { CentralPostingRequest } from "../../services/accounting/centralPostingEngineHelpers";
+
+/** The movements of an offload already posted by this very request; any other request is refused. */
+async function replayedOffloadMovementsTx(
+  tx: DbTransaction,
+  existingOffload: typeof spOffloads.$inferSelect,
+  selectedCompany: number,
+  postingRequest: CentralPostingRequest
+) {
+  if (!existingOffload.voucherIdStock) {
+    throw new GoldenCoastPhase8RouteError(
+      "Existing offload has no Phase 8 voucher link",
+      "GC_PHASE8_IDEMPOTENCY_CORRUPT",
+      409
+    );
+  }
+  const marker = await tx.execute(sql`
+          SELECT source_id
+          FROM accounting_posting_requests
+          WHERE company_id = ${selectedCompany}
+            AND voucher_id = ${existingOffload.voucherIdStock}
+            AND source_type = ${GOLDEN_COAST_PHASE8_SOURCE_TYPE}
+          LIMIT 2
+        `);
+  const markers = resultRows(marker);
+  const hasContainerAlreadyOffloadedUnder = () =>
+    markers.length !== 1 || String(markers[0].source_id ?? "") !== postingRequest.source.sourceId;
+  if (hasContainerAlreadyOffloadedUnder()) {
+    throw new GoldenCoastPhase8RouteError(
+      "Container is already offloaded under a different request or payload",
+      "GC_PHASE8_IDEMPOTENCY_CONFLICT",
+      409
+    );
+  }
+  return await tx
+    .select()
+    .from(spStockMovements)
+    .where(and(eq(spStockMovements.companyId, selectedCompany), eq(spStockMovements.offloadId, existingOffload.id)))
+    .orderBy(asc(spStockMovements.id));
+}
 
 async function handleOffload(req: Request, res: Response): Promise<void> {
   let companyId: number | null = null;
@@ -81,46 +121,25 @@ async function handleOffload(req: Request, res: Response): Promise<void> {
       const activeOffloads = await tx
         .select()
         .from(spOffloads)
-        .where(and(eq(spOffloads.companyId, selectedCompany), eq(spOffloads.containerId, offloadInput.containerId),
-          sql`NOT EXISTS (SELECT 1 FROM sp_offload_reversals r
-            WHERE r.company_id = ${spOffloads.companyId} AND r.offload_id = ${spOffloads.id})`))
+        .where(
+          and(
+            eq(spOffloads.companyId, selectedCompany),
+            eq(spOffloads.containerId, offloadInput.containerId),
+            sql`NOT EXISTS (SELECT 1 FROM sp_offload_reversals r
+            WHERE r.company_id = ${spOffloads.companyId} AND r.offload_id = ${spOffloads.id})`
+          )
+        )
         .limit(2);
       if (activeOffloads.length > 1) {
-        throw new GoldenCoastPhase8RouteError("Multiple active offloads exist for this container", "GC_PHASE8_IDEMPOTENCY_CORRUPT", 409);
+        throw new GoldenCoastPhase8RouteError(
+          "Multiple active offloads exist for this container",
+          "GC_PHASE8_IDEMPOTENCY_CORRUPT",
+          409
+        );
       }
       const [existingOffload] = activeOffloads;
       if (existingOffload) {
-        if (!existingOffload.voucherIdStock) {
-          throw new GoldenCoastPhase8RouteError(
-            "Existing offload has no Phase 8 voucher link",
-            "GC_PHASE8_IDEMPOTENCY_CORRUPT",
-            409
-          );
-        }
-        const marker = await tx.execute(sql`
-          SELECT source_id
-          FROM accounting_posting_requests
-          WHERE company_id = ${selectedCompany}
-            AND voucher_id = ${existingOffload.voucherIdStock}
-            AND source_type = ${GOLDEN_COAST_PHASE8_SOURCE_TYPE}
-          LIMIT 2
-        `);
-        const markers = resultRows(marker);
-        const hasContainerAlreadyOffloadedUnder = () => markers.length !== 1 || String(markers[0].source_id ?? "") !== postingRequest.source.sourceId;
-        if (hasContainerAlreadyOffloadedUnder()) {
-          throw new GoldenCoastPhase8RouteError(
-            "Container is already offloaded under a different request or payload",
-            "GC_PHASE8_IDEMPOTENCY_CONFLICT",
-            409
-          );
-        }
-        const movements = await tx
-          .select()
-          .from(spStockMovements)
-          .where(
-            and(eq(spStockMovements.companyId, selectedCompany), eq(spStockMovements.offloadId, existingOffload.id))
-          )
-          .orderBy(asc(spStockMovements.id));
+        const movements = await replayedOffloadMovementsTx(tx, existingOffload, selectedCompany, postingRequest);
         return { offload: existingOffload, movements, plan, replayed: true };
       }
 
