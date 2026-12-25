@@ -1,9 +1,6 @@
 import type { Request, Response } from "express";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import {
-  getActiveCompanyPermissionContext,
-  ActiveCompanyPermissionContextError,
-} from "../../services/security/activeCompanyPermissionContext";
+import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { loadErpReportHiddenFields } from "../../services/security/filterReportReadAccess";
 import { hasCompanyFeaturePermissions } from "../../lib/permissionMiddleware";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
@@ -16,6 +13,7 @@ import { withHistoryReadSnapshot } from "../../lib/withHistoryReadSnapshot";
 import { loadAgentOpeningBalance } from "../../services/accounting/balances/loadAgentOpeningBalance";
 import { validateStatementDateRange } from "../../lib/accountStatementExportSafety";
 import { HttpError } from "../../lib/httpError";
+import { replyToPermissionContextError } from "../../lib/permissionContextReply";
 
 export async function sendAgentStatementHistory(
   req: Request,
@@ -69,10 +67,7 @@ export async function sendAgentStatementHistory(
 
 export function sendAgentStatementHistoryError(res: Response, error: unknown): boolean {
   if (sendHistoryCapacityError(res, error)) return true;
-  if (error instanceof ActiveCompanyPermissionContextError) {
-    res.status(error.status).json({ message: error.message, code: error.code });
-    return true;
-  }
+  if (replyToPermissionContextError(res, error)) return true;
   if (error instanceof HttpError) {
     res.status(error.statusCode).json({ message: error.message });
     return true;

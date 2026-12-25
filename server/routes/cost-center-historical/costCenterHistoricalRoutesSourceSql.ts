@@ -3,14 +3,12 @@ import type { Request, Response } from "express";
 import type { PoolClient } from "pg";
 import { z } from "zod";
 import { logger } from "../../lib/logger";
-import {
-  ActiveCompanyPermissionContextError,
-  getActiveCompanyPermissionContext,
-} from "../../services/security/activeCompanyPermissionContext";
+import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { sumMoney, toMoney } from "../../lib/money";
 import { reversalPairSql } from "../cost-center-reporting/costCenterReportingRoutes";
 import { PRIVILEGED_ROLES } from "../../lib/privilegedRoles";
 import { sha256Hex } from "../../lib/sha256";
+import { replyToPermissionContextError } from "../../lib/permissionContextReply";
 
 export type SourceKind = "VOUCHER_ENTRY" | "FACTORY_DAYBOOK";
 
@@ -107,8 +105,7 @@ export async function actor(req: Request, write = false): Promise<Actor> {
 
 export function errorResponse(res: Response, e: unknown) {
   if (e instanceof HistoryError) return res.status(e.status).json({ message: e.message });
-  if (e instanceof ActiveCompanyPermissionContextError)
-    return res.status(e.status).json({ message: e.message, code: e.code });
+  if (replyToPermissionContextError(res, e)) return;
   if (e && typeof e === "object") {
     const code = String((e as { code?: string }).code || "");
     if (code === "42P01")

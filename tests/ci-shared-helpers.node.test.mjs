@@ -30,6 +30,10 @@ const EXAMPLES = {
     'if (!companyId) return res.status(400).json({ message: "No company selected" });',
     "if (!companyId) return sendNoCompanySelected(res);",
   ],
+  "permission-context-reply": [
+    "if (error instanceof ActiveCompanyPermissionContextError)\n  return res.status(error.status).json({ message: error.message, code: error.code });",
+    "if (replyToPermissionContextError(res, error)) return;",
+  ],
   sha256: ['const hash = createHash("sha256").update(text, "utf8").digest("hex");', "const hash = sha256Hex(text);"],
   "route-id": ["function positiveId(value: unknown): number | null {", "const id = positiveId(req.params.id);"],
   "required-value": [
