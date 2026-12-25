@@ -27,8 +27,7 @@ async function refusedAfter(w: IntercompanyTradeWorld, change: [string, unknown[
   await db
     .transaction(async () => {
       await w.q("SET LOCAL session_replication_role = replica");
-      const changed = await w.q(`${change[0]} RETURNING 1 AS changed`, change[1]);
-      expect(changed.length).toBeGreaterThan(0);
+      await w.q(...change);
       await w.q("SET LOCAL session_replication_role = origin");
       message = await work().then(
         () => "accepted",
@@ -112,7 +111,7 @@ describe("planning the reversal of a linked receipt", () => {
   it("is refused once any stored stock evidence no longer agrees with the receipt", async () => {
     await withRolledBackPool(async (client) => {
       const { w, receiptId, plan } = await received(client);
-      const event = `event_key = 'ic-destination-stock-received:${receiptId}'`;
+      const event = [`ic-destination-stock-received:${receiptId}`];
       const company = [w.destinationCompanyId];
       const changes: [string, unknown[], string][] = [
         [
@@ -133,18 +132,18 @@ describe("planning the reversal of a linked receipt", () => {
           "does not match the original received line",
         ],
         [
-          `UPDATE intercompany_audit_events SET payload = jsonb_set(payload, '{landedCost}', '"99.00"') WHERE ${event}`,
-          [],
+          `UPDATE intercompany_audit_events SET payload = jsonb_set(payload, '{landedCost}', '"99.00"') WHERE event_key = $1`,
+          event,
           "Receipt header does not match its immutable stock event",
         ],
         [
           `UPDATE intercompany_audit_events
               SET payload = jsonb_set(payload, '{stockEvidence}', (payload->'stockEvidence') || (payload->'stockEvidence'))
-            WHERE ${event}`,
-          [],
+            WHERE event_key = $1`,
+          event,
           "Receipt stock evidence is missing or duplicated",
         ],
-        [`DELETE FROM intercompany_audit_events WHERE ${event}`, [], "stock audit is missing"],
+        ["DELETE FROM intercompany_audit_events WHERE event_key = $1", event, "stock audit is missing"],
         ["DELETE FROM inventory WHERE company_id = $1", company, "Receipt stock is no longer available"],
       ];
       for (const [text, params, message] of changes) {

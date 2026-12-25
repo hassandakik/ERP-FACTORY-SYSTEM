@@ -78,6 +78,14 @@ const EXPECTED = [
   { month: 6, inwardQty: 0, inwardValue: 0, outwardQty: 4, outwardValue: 20 },
 ];
 
+const completeHistory = (companyId: number) =>
+  new URLSearchParams({
+    history: "complete",
+    historyCompanyId: String(companyId),
+    startDate: "2026-01-01",
+    endDate: "2026-12-31",
+  });
+
 describe("stock by month", () => {
   it("an item's months count receipts at landed cost once, returns, notes and adjustments", () =>
     erp(async (w) => {
@@ -141,7 +149,7 @@ describe("stock in and sales detail", () => {
   it("the complete history lists every stock-in, sale and adjustment row with its count", () =>
     erp(async (w) => {
       const s = await yearOfStock(w);
-      const query = `history=complete&historyCompanyId=${w.companyId}&startDate=2026-01-01&endDate=2026-12-31`;
+      const query = completeHistory(w.companyId);
       const page = await ok(w, "get", `${url}?${query}`);
       const sections = page.items.map((item: { section: string }) => item.section);
       const count = (name: string) => sections.filter((section: string) => section === name).length;
@@ -165,7 +173,7 @@ describe("stock in and sales detail", () => {
         w.locationId,
         w.companyId,
       ]);
-      const query = `history=complete&historyCompanyId=${w.companyId}&startDate=2026-01-01&endDate=2026-12-31`;
+      const query = completeHistory(w.companyId);
       const refused = await seller.get(`${url}?${query}&locationIds=${shop}`);
       expect(refused.status, refused.text).toBe(403);
       expect(refused.body.message).toBe("Stock-flow location is outside your assigned scope");

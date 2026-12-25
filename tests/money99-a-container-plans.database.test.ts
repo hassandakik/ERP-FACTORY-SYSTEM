@@ -209,8 +209,8 @@ describe("the stock allocation table", () => {
         expected_qty: 2,
         product_name: "Bale A",
       });
-      const codes = async (query: Record<string, string>) => {
-        const res = await w.agent.get("/api/factory/v5/stock-allocation").query(query);
+      const codes = async (filters: Record<string, string>) => {
+        const res = await w.agent.get(`/api/factory/v5/stock-allocation?${new URLSearchParams(filters)}`);
         expect(res.status).toBe(200);
         return res.body.rows.map((row: { articleCode: string }) => row.articleCode).sort();
       };

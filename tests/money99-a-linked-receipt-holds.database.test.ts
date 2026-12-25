@@ -52,9 +52,9 @@ describe("a receipt taken back and put back", () => {
         await refusal(w, [`UPDATE vouchers SET total_amount = 99 WHERE id = ${reversal}`, [companyId]], () => restore())
       ).toBe("Suspension journals no longer match the original accounting");
       const payload = (path: string, value: string): [string, unknown[]] => [
-        `UPDATE intercompany_audit_events SET payload = jsonb_set(payload, '${path}', $1::jsonb)
+        `UPDATE intercompany_audit_events SET payload = jsonb_set(payload, $3::text[], $1::jsonb)
           WHERE event_type = 'intercompany-linked-receipt-lifecycle' AND source_company_id = $2`,
-        [value, w.sourceCompanyId],
+        [value, w.sourceCompanyId, path],
       ];
       expect(await refusal(w, payload("{journals}", "[]"), () => restore())).not.toBe("accepted");
       expect(await stockOf(w, companyId)).toEqual([]);

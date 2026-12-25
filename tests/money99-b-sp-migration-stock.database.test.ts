@@ -27,15 +27,12 @@ const run = async (step: "master" | "opening", pair: SpMigrationPair) => {
   return { status: reply.status, body: Object(reply.body) };
 };
 
-const named = async (client: PoolClient, table: "stock_grades" | "stock_categories", companyId: number, name: string) =>
-  Number(
-    (
-      await client.query(`INSERT INTO ${table}(company_id,name,active) VALUES($1,$2,true) RETURNING id`, [
-        companyId,
-        name,
-      ])
-    ).rows[0].id
-  );
+const NAMED = {
+  stock_grades: "INSERT INTO stock_grades(company_id,name,active) VALUES($1,$2,true) RETURNING id",
+  stock_categories: "INSERT INTO stock_categories(company_id,name,active) VALUES($1,$2,true) RETURNING id",
+};
+const named = async (client: PoolClient, table: keyof typeof NAMED, companyId: number, name: string) =>
+  Number((await client.query(NAMED[table], [companyId, name])).rows[0].id);
 
 /** Two source items in stock: one with a grade and category the target already has, one with new ones. */
 const copied = (work: (client: PoolClient, pair: SpMigrationPair, shop: number) => Promise<void>) =>

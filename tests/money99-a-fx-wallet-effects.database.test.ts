@@ -91,17 +91,21 @@ describe("cancelling a payment made from the wallet", () => {
           asOfDate: today(),
         })
       );
-    const operation = (set: string, values: unknown[] = []) =>
+    const storedAsPurchase = () =>
       asStoredEvidence(w, () =>
-        w.q(`UPDATE factory_fx_agent_wallet_operations SET ${set} WHERE voucher_id = $1`, [voucherId, ...values])
+        w.q(
+          `UPDATE factory_fx_agent_wallet_operations
+              SET kind = 'USD_TO_EUR', source_currency = 'USD', target_currency = 'EUR', target_kind = NULL, target_id = NULL
+            WHERE voucher_id = $1`,
+          [voucherId]
+        )
       );
-    return { world, voucherId, cancel, operation };
+    return { world, voucherId, cancel, storedAsPurchase };
   }
-  const voucher = (w: FactoryWorld, id: number, set: Row) =>
-    asStoredEvidence(w, () => {
-      const [[column, value]] = Object.entries(set);
-      return w.q(`UPDATE vouchers SET ${column} = $2 WHERE id = $1`, [id, value]);
-    });
+  const voucher = (w: FactoryWorld, id: number, set: { type: string; deletedAt?: string }) =>
+    asStoredEvidence(w, () =>
+      w.q("UPDATE vouchers SET voucher_type = $2, deleted_at = $3 WHERE id = $1", [id, set.type, set.deletedAt ?? null])
+    );
 
   it("returns the EUR to the wallet once, together with the voucher", async () => {
     await withFactoryWorld(async (w) => {
@@ -120,10 +124,10 @@ describe("cancelling a payment made from the wallet", () => {
   it("is refused when the voucher is no longer an active payment", async () => {
     await withFactoryWorld(async (w) => {
       const { voucherId, cancel } = await paid(w);
-      await voucher(w, voucherId, { voucher_type: "Sales" });
+      await voucher(w, voucherId, { type: "Sales" });
       await expect(cancel()).rejects.toThrow("Linked FX settlement has an unexpected voucher type");
-      await voucher(w, voucherId, { voucher_type: "Payment" });
-      await voucher(w, voucherId, { deleted_at: "2026-01-01" });
+      await voucher(w, voucherId, { type: "Payment" });
+      await voucher(w, voucherId, { type: "Payment", deletedAt: "2026-01-01" });
       await expect(cancel()).rejects.toThrow("FX payment was already cancelled or is missing");
       expect((await ledgerState(w)).settlements).toBe(1);
     });
@@ -131,14 +135,12 @@ describe("cancelling a payment made from the wallet", () => {
 
   it("is refused when the operation is not a payment, or the wallet would no longer match the ledger", async () => {
     await withFactoryWorld(async (w) => {
-      const { world, cancel, operation, voucherId } = await paid(w);
+      const { world, cancel, storedAsPurchase, voucherId } = await paid(w);
       await asStoredEvidence(w, () =>
         w.q("UPDATE ledger_accounts SET opening_balance = 1300 WHERE id = $1", [world.walletLedgerId])
       );
       await expect(cancel()).rejects.toThrow("would leave native EUR and historical USD ledger out of sync");
-      await operation(
-        "kind = 'USD_TO_EUR', source_currency = 'USD', target_currency = 'EUR', target_kind = NULL, target_id = NULL"
-      );
+      await storedAsPurchase();
       await expect(cancel()).rejects.toThrow("FX payment link changed. Reload before cancelling");
       expect(await w.q("SELECT deleted_at FROM vouchers WHERE id = $1", [voucherId])).toEqual([{ deleted_at: null }]);
     });

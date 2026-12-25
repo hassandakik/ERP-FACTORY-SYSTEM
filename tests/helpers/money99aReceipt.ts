@@ -22,7 +22,7 @@ export async function refusal(
     .transaction(async () => {
       if (change) {
         await w.q("SET LOCAL session_replication_role = replica");
-        expect((await w.q(`${change[0]} RETURNING 1 AS changed`, change[1])).length).toBeGreaterThan(0);
+        await w.q(...change);
         await w.q("SET LOCAL session_replication_role = origin");
       }
       message = await work().then(

@@ -75,7 +75,7 @@ describe("bales in stock", () => {
         [w.companyId, nonBale]
       );
       expect(references(await ok(w, "get", "/api/factory/stock-entry/in-stock?groundScan=1"))).toEqual(["B2"]);
-      const here = `articleCode=COAT&locationId=${w.locationId}`;
+      const here = new URLSearchParams({ articleCode: "COAT", locationId: String(w.locationId) });
       const listed = await ok(w, "get", `/api/factory/bale-stock-list?${here}`);
       const promised = listed.map((row: Bale & { blockedByOrder: boolean }) => [
         row.referenceNumber,
@@ -133,16 +133,18 @@ describe("bales in stock", () => {
         name: "Pressers",
         worker_ids: JSON.stringify([s.omar]),
       });
-      const found = async (query: string) => {
-        const url = `/api/factory/bales/stock-entry-history?startDate=${DAY}&endDate=${DAY}&pagination=1&${query}`;
+      const found = async (filter: Record<string, string | number>) => {
+        const filters = new URLSearchParams({ startDate: DAY, endDate: DAY, pagination: "1" });
+        for (const [name, value] of Object.entries(filter)) filters.set(name, String(value));
+        const url = `/api/factory/bales/stock-entry-history?${filters}`;
         const page = await ok(w, "get", url);
         return references(page.items.flatMap((group: { bales: Bale[] }) => group.bales));
       };
-      expect(await found(`workerId=${s.ali}`)).toEqual(["B1", "B2"]);
-      expect(await found(`workerCategoryId=${pressers}`)).toEqual(["B3"]);
-      expect(await found(`productId=${s.boots}`)).toEqual(["B3"]);
-      expect(await found(`categoryId=${s.clothes}`)).toEqual(["B1", "B2"]);
-      expect(await found(`categoryId=${s.clothes},${s.shoes}`)).toEqual(["B1", "B2", "B3"]);
+      expect(await found({ workerId: s.ali })).toEqual(["B1", "B2"]);
+      expect(await found({ workerCategoryId: pressers })).toEqual(["B3"]);
+      expect(await found({ productId: s.boots })).toEqual(["B3"]);
+      expect(await found({ categoryId: s.clothes })).toEqual(["B1", "B2"]);
+      expect(await found({ categoryId: [s.clothes, s.shoes].join(",") })).toEqual(["B1", "B2", "B3"]);
     }));
 });
 

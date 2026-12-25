@@ -109,13 +109,15 @@ describe("the Golden Coast and HADI pair", () => {
     });
 
   it("is not ready while an account is missing or of the wrong type", async () => {
-    const set = (column: "sub_type" | "account_type", value: string | null, id: number) => (client: PoolClient) =>
-      client.query(`UPDATE ledger_accounts SET ${column}=$1 WHERE id=$2`, [value, id]);
-    expect(await blockers(set("sub_type", null, fixture.saleSideAccountId))).toMatch(/gc_sales_cash is missing/);
-    expect(await blockers(set("account_type", "Expense", fixture.saleSideAccountId))).toMatch(
+    const untyped = (id: number) => (client: PoolClient) =>
+      client.query("UPDATE ledger_accounts SET sub_type=NULL WHERE id=$1", [id]);
+    const typed = (type: string, id: number) => (client: PoolClient) =>
+      client.query("UPDATE ledger_accounts SET account_type=$1 WHERE id=$2", [type, id]);
+    expect(await blockers(untyped(fixture.saleSideAccountId))).toMatch(/gc_sales_cash is missing/);
+    expect(await blockers(typed("Expense", fixture.saleSideAccountId))).toMatch(
       /gc_sales_cash has invalid account type Expense/
     );
-    expect(await blockers(set("account_type", "Asset", fixture.goldenCoastHadiIntercompanyAccountId))).toMatch(
+    expect(await blockers(typed("Asset", fixture.goldenCoastHadiIntercompanyAccountId))).toMatch(
       /must have account type Intercompany, not Asset/
     );
   });

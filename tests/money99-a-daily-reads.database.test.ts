@@ -146,11 +146,16 @@ it("a cashier may correct a sale only with a live role, at an assigned shop, ins
             });
           })
         )?.body.code;
-      const role = (set: string) =>
-        w.q(`UPDATE user_company_roles SET ${set} WHERE company_id = $1 AND user_id = $2`, [w.companyId, user]);
-      await role("pos_view_only = true");
+      const role = (viewOnly: boolean, days: number | null) =>
+        w.q(
+          `UPDATE user_company_roles SET pos_view_only = $3, daybook_edit_days = $4,
+                  assigned_location_id = CASE WHEN $3 THEN assigned_location_id END
+            WHERE company_id = $1 AND user_id = $2`,
+          [w.companyId, user, viewOnly, days]
+        );
+      await role(true, null);
       expect(await check()).toBe("POS_SALE_EDIT_ROLE_REVOKED");
-      await role("pos_view_only = false, assigned_location_id = NULL, daybook_edit_days = 5");
+      await role(false, 5);
       await w.q("DELETE FROM user_locations WHERE company_id = $1 AND user_id = $2", [w.companyId, user]);
       expect(await check()).toBe("POS_SALE_EDIT_LOCATION_REVOKED");
       await w.q("UPDATE user_company_roles SET assigned_location_id = $3 WHERE company_id = $1 AND user_id = $2", [
@@ -162,7 +167,7 @@ it("a cashier may correct a sale only with a live role, at an assigned shop, ins
       expect(await check({ voucherDate: "2026-06-01" })).toBe("POS_SALE_EDIT_DATE_LOCKED");
       await w.q("UPDATE vouchers SET optional = true WHERE id = $1", [id]);
       expect(await check()).toBe("POS_SALE_OPTIONAL");
-      await role("daybook_edit_days = 0");
+      await role(false, 0);
       expect(await check()).toBe("POS_SALE_EDIT_WINDOW_DENIED");
     },
     { companyType: "retail" }

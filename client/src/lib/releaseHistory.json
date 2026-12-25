@@ -44,13 +44,13 @@
     ]
   },
   {
-    "version": "3.45.8",
-    "date": "2026-12-24",
-    "changes": [
-      "Worker categories and worker bonuses always use the Factory company. Before, if another company was open in ERP, these Factory pages showed and changed that company's records instead."
-    ]
-  },
-  {
+  "version": "3.45.8",
+  "date": "2026-12-24",
+  "changes": [
+    "Worker categories and worker bonuses always use the Factory company. Before, if another company was open in ERP, these Factory pages showed and changed that company's records instead."
+  ]
+},
+{
     "version": "3.45.7",
     "date": "2026-12-24",
     "changes": [

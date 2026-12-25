@@ -5,6 +5,11 @@ import { closeBooks } from "./helpers/dispatchFlowFixture";
 import { rowInserter } from "./helpers/insertRow";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 
+const COUNTS = {
+  vouchers: "SELECT count(*) AS count FROM vouchers WHERE company_id = $1",
+  sp_prepaid_charges: "SELECT count(*) AS count FROM sp_prepaid_charges WHERE company_id = $1",
+  sp_containers: "SELECT count(*) AS count FROM sp_containers WHERE company_id = $1",
+};
 async function partnerWorld(w: FactoryWorld) {
   const insert = rowInserter(w.one);
   const account = (subType: string, type: string) =>
@@ -38,8 +43,8 @@ async function partnerWorld(w: FactoryWorld) {
       status: "open",
       ...more,
     });
-  const count = async (table: "vouchers" | "sp_prepaid_charges" | "sp_containers") =>
-    (await w.q(`SELECT id FROM ${table} WHERE company_id = $1 AND created_at IS NOT NULL`, [w.companyId])).length;
+  const count = async (table: keyof typeof COUNTS) =>
+    Number((await w.q<{ count: string }>(COUNTS[table], [w.companyId]))[0].count);
   return { insert, otw, clearing, prepaid, deposit, bank, container, count };
 }
 const partner = <T>(work: (w: FactoryWorld, p: Awaited<ReturnType<typeof partnerWorld>>) => Promise<T>) =>
