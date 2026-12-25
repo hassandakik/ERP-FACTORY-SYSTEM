@@ -126,7 +126,7 @@ describe("the WhatsApp picture", () => {
     expect(host.textContent).toContain("Prepaid");
     expect(host.textContent).toContain("Partial");
     expect(host.textContent).toContain("<b>");
-    expect(host.textContent).toContain("USD 2500");
+    expect(host.textContent).toContain("USD 2550");
     expect(host.textContent).toMatch(/Peage\s*-USD 50\s*Cr/);
     expect(host.textContent).toContain("In Transit — 2 Containers (1 Prepaid)");
     expect(host.textContent).toContain("USD 1000 Upcoming Duty");
@@ -142,9 +142,9 @@ describe("the WhatsApp picture", () => {
     expect(host.textContent).not.toContain("Account Balance");
   });
 
-  it("calls a zero balance with manual entries reconciled", async () => {
+  it("calls the account reconciled when the manual entries cover it, as the card does", async () => {
     const host = await picture(
-      { ledgerBalance: 0, openRows: [allocated(1)] },
+      { ledgerBalance: 50, openRows: [allocated(1)] },
       { entries: [{ id: 1, description: "Peage", amount: 50, type: "debit" }] }
     );
     expect(host.textContent).toContain("All containers reconciled by manual entries");

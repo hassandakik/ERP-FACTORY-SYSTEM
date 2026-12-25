@@ -13293,5 +13293,15 @@
     "en": "The .xlsx file could not be read. Open it in Excel, save it as .xlsx and upload it again.",
     "ar": "تعذرت قراءة ملف ‎.xlsx. افتحه في Excel واحفظه بصيغة ‎.xlsx ثم ارفعه من جديد.",
     "fr": "Le fichier .xlsx n'a pas pu être lu. Ouvrez-le dans Excel, enregistrez-le au format .xlsx et importez-le à nouveau."
+  },
+  {
+    "en": "A mix batch cannot be topped up from itself",
+    "ar": "لا يمكن تعبئة دفعة الخلط من نفسها",
+    "fr": "Un lot de mélange ne peut pas être complété à partir de lui-même"
+  },
+  {
+    "en": "The purchase voucher has lines this edit cannot update safely. Reverse it and post it again.",
+    "ar": "يحتوي سند الشراء على أسطر لا يمكن لهذا التعديل تحديثها بأمان. اعكسه ثم رحّله مرة أخرى.",
+    "fr": "La pièce d’achat contient des lignes que cette modification ne peut pas mettre à jour en toute sécurité. Contre-passez-la puis comptabilisez-la à nouveau."
   }
 ]

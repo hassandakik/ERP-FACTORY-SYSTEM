@@ -1,12 +1,25 @@
 [
   {
-    "version": "3.45.9",
+    "version": "3.45.10",
     "date": "2026-12-25",
     "changes": [
       "Saving a voucher for a supplier that has moved to Properties now says so and asks for the Properties supplier, instead of showing a server error.",
       "Editing a linked trade that does not qualify for the change now gives the reason, instead of a server error.",
-      "An Excel file that cannot be read is refused with instructions to save it again, on every import page.",
+      "An Excel import file that cannot be read is refused with instructions to save it again, instead of a server error.",
       "The Android and iOS apps return to the sign-in screen when the session has ended."
+    ]
+  },
+  {
+    "version": "3.45.9",
+    "date": "2026-12-25",
+    "changes": [
+      "Purchase orders: changing the items of an order whose freight is paid by the parent company or your own account now keeps the purchase voucher in balance. Before, every line of the voucher was set to the full total.",
+      "Offloading a container in a foreign currency that has no exchange rate now uses the rate of the offload date, and stops if there is none. Before, its goods were priced as if one unit were one dollar.",
+      "Agent and duty cards: money left over from payments is counted once, so containers still owed no longer disappear, and the WhatsApp picture shows the same balance as the screen.",
+      "Price lists: a price such as 1,250 in an uploaded file is read correctly, a price that cannot be read stops the upload, and moving through the cells with the arrow keys no longer saves prices you did not change.",
+      "Stock transfers: a new item can no longer be added with a negative quantity, it leaves from the location of the transfer, and choosing another destination in the smart transfer clears the old suggestions.",
+      "Dashboard: money paid in advance is no longer added to Total To Pay. Raw material reconciliation: freight you paid yourself is no longer counted as owed to the supplier.",
+      "Whole-number boxes no longer turn 4.5 into 45, a mix batch cannot be topped up from itself, and saving an older container no longer erases its other charges."
     ]
   },
   {

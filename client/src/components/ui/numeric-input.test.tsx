@@ -43,9 +43,12 @@ describe("NumericInput", () => {
     render(<NumericInput aria-label="Count" step="1" min="0" />);
     const count = screen.getByRole("textbox", { name: "Count" });
     expect(count).toHaveAttribute("inputmode", "numeric");
-    expect(count).toHaveAttribute("pattern", "[0-9]*");
+    expect(count).toHaveAttribute("pattern", "[0-9]*\\.?");
     await userEvent.type(count, "-1.5x");
-    expect(count).toHaveValue("15");
+    // The digits after the decimal point are not read as part of the whole number.
+    expect(count).toHaveValue("1.");
+    await userEvent.tab();
+    expect(count).toHaveValue("1");
     await userEvent.type(input, "-2.5");
     expect(input).toHaveValue("-2.5");
   });
@@ -155,6 +158,11 @@ describe("numeric text rules", () => {
     expect(sanitizeNumericText(".5", rules)).toBe("0.5");
     expect(sanitizeNumericText("\u22123", rules)).toBe("-3");
     expect(sanitizeNumericText("1.2.3", rules)).toBe("1.23");
+    const whole = { allowNegative: true, allowDecimal: false };
+    expect(sanitizeNumericText("4.5", whole)).toBe("4.");
+    expect(sanitizeNumericText("4,5", whole)).toBe("4.");
+    expect(sanitizeNumericText("-1,250", whole)).toBe("-1250");
+    expect(sanitizeNumericText("1,250.75", whole)).toBe("1250.");
     expect(sanitizeNumericText("1e5", rules)).toBe("15");
   });
 

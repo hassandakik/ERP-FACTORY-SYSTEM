@@ -128,6 +128,31 @@ describe("Editing a container's money", () => {
     ]);
   });
 
+  it("keeps an older container's charge total that has no lines behind it", async () => {
+    const page = openEdit((api) => api.get(CHARGES, []));
+    const dialog = await editContainer(page, "MSKU-002");
+    const update = within(dialog).getByRole("button", { name: "Update" });
+    await waitFor(() => expect(update).toBeEnabled());
+    await page.user.click(update);
+    expect(await screen.findByText("Container updated.")).toBeInTheDocument();
+    const [sent] = page.sent("PATCH", "/api/factory/containers/:id");
+    expect(Number((sent as { otherCharges: string }).otherCharges)).toBe(50);
+    expect(sent).not.toHaveProperty("otherChargesCurrencyCode");
+    expect(page.sent("POST", SYNC)).toEqual([]);
+  });
+
+  it("sets the total to zero when every stored line is removed", async () => {
+    const page = openEdit((api) =>
+      api.get(CHARGES, [{ id: 1, amount: "50", currencyCode: "EUR", ledgerAccountId: 502, description: "Port" }])
+    );
+    const dialog = await editContainer(page, "MSKU-002");
+    await page.user.click(await within(dialog).findByTestId("button-remove-other-charge-0"));
+    await page.user.click(within(dialog).getByRole("button", { name: "Update" }));
+    expect(await screen.findByText("Container updated.")).toBeInTheDocument();
+    expect(page.sent("PATCH", "/api/factory/containers/:id")).toEqual([expect.objectContaining({ otherCharges: "0" })]);
+    expect(page.sent("POST", SYNC)).toEqual([{ charges: [] }]);
+  });
+
   it("cannot be saved when the stored other charges did not load, so they are not wiped", async () => {
     const page = openEdit((api) => api.get(CHARGES, respond(500, { message: "Database is busy" })));
     const dialog = await editContainer(page, "MSKU-001");

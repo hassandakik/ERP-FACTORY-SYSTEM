@@ -1,4 +1,4 @@
-import { db } from "../db";
+import { db, type DbTransaction } from "../db";
 import { sql } from "drizzle-orm";
 import { toMoney } from "./money";
 
@@ -35,8 +35,16 @@ export async function autoReallocateLoansAccounts(
   }
 }
 
+/** One account's rebuild is all or nothing, and two rebuilds of it never overlap. */
 async function runFifoAllocation(companyId: number, accountId: number): Promise<void> {
-  const entryRows = await db.execute(sql`
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('loans-fifo-allocation'), ${accountId})`);
+    await rebuildAllocationsTx(tx, companyId, accountId);
+  });
+}
+
+async function rebuildAllocationsTx(tx: DbTransaction, companyId: number, accountId: number): Promise<void> {
+  const entryRows = await tx.execute(sql`
     SELECT ve.id, ve.debit_amount, ve.credit_amount
     FROM voucher_entries ve
     JOIN vouchers v ON v.id = ve.voucher_id
@@ -64,7 +72,7 @@ async function runFifoAllocation(companyId: number, accountId: number): Promise<
 
   // Clear existing allocations for all entries in this account
   const allIds = entries.map((e) => e.id);
-  await db.execute(sql`
+  await tx.execute(sql`
     DELETE FROM transporter_payment_allocations
     WHERE company_id = ${companyId}
       AND (
@@ -94,7 +102,7 @@ async function runFifoAllocation(companyId: number, accountId: number): Promise<
   }
 
   for (const a of newAllocations) {
-    await db.execute(sql`
+    await tx.execute(sql`
       INSERT INTO transporter_payment_allocations
         (company_id, debit_entry_id, credit_entry_id, allocated_amount)
       VALUES (${companyId}, ${a.debitId}, ${a.creditId}, ${a.amount})
