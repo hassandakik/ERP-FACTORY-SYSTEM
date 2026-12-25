@@ -8,6 +8,8 @@ import { formatNumber } from "@/lib/formatNumber";
 import { StatusBadge, formatNativePurchase, SalePriceBreakdown, type MarketRow } from "./itemMarketAnalysisParts";
 import type { ItemMarketAnalysisModel } from "./itemMarketAnalysisModel";
 import { ItemMarketAnalysisCompanyRow } from "./ItemMarketAnalysisCompanyRow";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { itemMarketAnalysisCatalog } from "@/i18n/catalog/item-market-analysis";
 
 type MarketGroup = ItemMarketAnalysisModel["visibleGroupedRows"][number];
 type Figures = Pick<
@@ -28,6 +30,7 @@ type Figures = Pick<
 
 /** Imports, purchase, sales, profit and margin cells, shared by item rows and item groups. */
 function MarketFigureCells({ f, m }: { f: Figures; m: ItemMarketAnalysisModel }) {
+  const { t } = useModuleTranslation(itemMarketAnalysisCatalog);
   const mixedCurrency = f.purchaseCurrencies.length > 1;
   return (
     <>
@@ -35,7 +38,7 @@ function MarketFigureCells({ f, m }: { f: Figures; m: ItemMarketAnalysisModel })
       <TableCell className="text-end tabular-nums">{formatNumber(f.importedQty)}</TableCell>
       <TableCell className="text-end tabular-nums">
         {mixedCurrency ? (
-          <span className="text-xs text-muted-foreground">Mixed currencies</span>
+          <span className="text-xs text-muted-foreground">{t("item-market-analysis.mixedCurrencies")}</span>
         ) : (
           formatNativePurchase(
             m.includeOffloadingCost ? f.purchaseValueWithOffloading : f.purchaseValue,
@@ -65,9 +68,10 @@ function MarketFigureCells({ f, m }: { f: Figures; m: ItemMarketAnalysisModel })
 }
 
 function TopProfitCompany({ group, m }: { group: MarketGroup; m: ItemMarketAnalysisModel }) {
+  const { t } = useModuleTranslation(itemMarketAnalysisCatalog);
   const topCompany = m.topProfitCompanyByItem.get(group.itemKey);
   const topProfitClass = "text-success-soft-foreground";
-  if (topCompany?.kind === "equal") return <span className="font-medium">Equal</span>;
+  if (topCompany?.kind === "equal") return <span className="font-medium">{t("item-market-analysis.equal")}</span>;
   if (topCompany?.kind === "winner") {
     return (
       <div>
@@ -78,32 +82,40 @@ function TopProfitCompany({ group, m }: { group: MarketGroup; m: ItemMarketAnaly
       </div>
     );
   }
-  return <span className="text-muted-foreground">None</span>;
+  return <span className="text-muted-foreground">{t("item-market-analysis.none")}</span>;
 }
 
 function CompanyBreakdownHead({ m }: { m: ItemMarketAnalysisModel }) {
+  const { t } = useModuleTranslation(itemMarketAnalysisCatalog);
   return (
     <TableHeader>
       <TableRow>
-        <TableHead>Company</TableHead>
-        <TableHead className="text-end">Imports</TableHead>
-        <TableHead className="text-end">Imported Qty</TableHead>
+        <TableHead>{t("item-market-analysis.company")}</TableHead>
+        <TableHead className="text-end">{t("item-market-analysis.imports")}</TableHead>
+        <TableHead className="text-end">{t("item-market-analysis.importedQty")}</TableHead>
         <TableHead className="text-end">
-          {m.includeOffloadingCost ? "Purchase + Offloading" : "Purchase Value"}
+          {m.includeOffloadingCost
+            ? t("item-market-analysis.purchaseOffloading")
+            : t("item-market-analysis.purchaseValue")}
         </TableHead>
-        <TableHead className="text-end">{m.includeOffloadingCost ? "Avg Cost + Offloading" : "Avg Purchase"}</TableHead>
-        <TableHead className="text-end">Sold Qty</TableHead>
-        <TableHead className="text-end">Avg Sell</TableHead>
-        <TableHead className="text-end">Revenue</TableHead>
-        <TableHead className="text-end">Profit</TableHead>
-        <TableHead className="text-end">Margin</TableHead>
-        <TableHead>Status</TableHead>
+        <TableHead className="text-end">
+          {m.includeOffloadingCost
+            ? t("item-market-analysis.avgCostOffloading")
+            : t("item-market-analysis.avgPurchase")}
+        </TableHead>
+        <TableHead className="text-end">{t("item-market-analysis.soldQty")}</TableHead>
+        <TableHead className="text-end">{t("item-market-analysis.avgSell")}</TableHead>
+        <TableHead className="text-end">{t("item-market-analysis.revenue")}</TableHead>
+        <TableHead className="text-end">{t("item-market-analysis.profit")}</TableHead>
+        <TableHead className="text-end">{t("item-market-analysis.margin")}</TableHead>
+        <TableHead>{t("item-market-analysis.status")}</TableHead>
       </TableRow>
     </TableHeader>
   );
 }
 
 function CompanyBreakdownRows({ group, m }: { group: MarketGroup; m: ItemMarketAnalysisModel }) {
+  const { t } = useModuleTranslation(itemMarketAnalysisCatalog);
   return (
     <>
       {m.selectedCompanyNames.map((company) => {
@@ -115,7 +127,7 @@ function CompanyBreakdownRows({ group, m }: { group: MarketGroup; m: ItemMarketA
                 <div className="font-medium">{company.name}</div>
               </TableCell>
               <TableCell colSpan={10} className="text-center text-xs text-muted-foreground">
-                No import or sales activity for this item code in the selected period.
+                {t("item-market-analysis.noImportSales")}
               </TableCell>
             </TableRow>
           );
@@ -141,6 +153,7 @@ function CompanyBreakdownRows({ group, m }: { group: MarketGroup; m: ItemMarketA
 }
 
 export function MarketGroupRows({ group, m }: { group: MarketGroup; m: ItemMarketAnalysisModel }) {
+  const { tNode } = useModuleTranslation(itemMarketAnalysisCatalog);
   const expanded = m.expandedItemCode === group.itemKey;
 
   return (
@@ -161,7 +174,7 @@ export function MarketGroupRows({ group, m }: { group: MarketGroup; m: ItemMarke
             data-testid={`button-item-market-expand-${group.itemKey}`}
           >
             {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
-            {m.selectedCompanyNames.length} Companies
+            {tNode("item-market-analysis.companies", { count: m.selectedCompanyNames.length })}
           </Button>
         </TableCell>
         <MarketFigureCells f={group} m={m} />
@@ -177,7 +190,9 @@ export function MarketGroupRows({ group, m }: { group: MarketGroup; m: ItemMarke
         <TableRow key={`${group.itemKey}:companies`}>
           <TableCell colSpan={13} className="bg-muted/20 p-0">
             <div className="p-3">
-              <div className="mb-2 text-xs font-medium text-muted-foreground">Company breakdown for {group.name}</div>
+              <div className="mb-2 text-xs font-medium text-muted-foreground">
+                {tNode("item-market-analysis.companyBreakdown", { name: group.name })}
+              </div>
               <div className="overflow-x-auto rounded-md border">
                 <ErpListTable
                   pageKey="market-company-breakdown"

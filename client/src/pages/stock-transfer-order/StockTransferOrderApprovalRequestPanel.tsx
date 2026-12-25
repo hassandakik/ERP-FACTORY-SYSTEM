@@ -12,8 +12,11 @@ import { confirmAction } from "@/components/ConfirmHost";
 import { useStockTransferOrderApprovalRequestState, type Model } from "./useStockTransferOrderApprovalRequestState";
 import { StockTransferOrderRecentApprovalRequests } from "./StockTransferOrderRecentApprovalRequests";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockTransferOrderCatalog } from "@/i18n/catalog/stock-transfer-order";
 
 export function StockTransferOrderApprovalRequestPanel({ model, open }: { model: Model; open: boolean }) {
+  const { t } = useModuleTranslation(stockTransferOrderCatalog);
   const panelState = useStockTransferOrderApprovalRequestState(open, model);
   const { reviewBatchId, setReviewBatchId, config, recent, cancel } = panelState;
   return (
@@ -21,12 +24,9 @@ export function StockTransferOrderApprovalRequestPanel({ model, open }: { model:
       <div className="rounded-lg border p-3 text-sm space-y-1">
         <p className="font-medium flex items-center gap-2">
           <ShieldCheck className="h-4 w-4 text-success-soft-foreground" />
-          One DONE records the full-batch decision for every pending revision in the selected orders
+          {t("stock-transfer-order.oneDoneRecordsFull")}
         </p>
-        <p className="text-xs text-muted-foreground">
-          All source locations are included. This sends one WhatsApp request to the approval group. The decision is
-          recorded once. Stock approval and the final Excel delivery are implemented in Phases 4–5.
-        </p>
+        <p className="text-xs text-muted-foreground">{t("stock-transfer-order.allSourceLocations")}</p>
       </div>
       <ExecutionWarnings state={panelState} />
       <ProviderWarnings state={panelState} />
@@ -52,71 +52,68 @@ export function StockTransferOrderApprovalRequestPanel({ model, open }: { model:
 type ApprovalState = ReturnType<typeof useStockTransferOrderApprovalRequestState>;
 
 function ExecutionWarnings({ state }: { state: ApprovalState }) {
+  const { t } = useModuleTranslation(stockTransferOrderCatalog);
   const { config } = state;
   return (
     <>
-      {config.isError && <p className="text-sm text-destructive">Could not load WhatsApp approval settings.</p>}
+      {config.isError && <p className="text-sm text-destructive">{t("stock-transfer-order.couldNotLoadWhatsapp")}</p>}
       {config.data && !config.data.executionEnabled && (
-        <p className="text-sm text-warning-soft-foreground">Automatic full-batch approvals are paused on the server.</p>
+        <p className="text-sm text-warning-soft-foreground">{t("stock-transfer-order.automaticFullBatch")}</p>
       )}
       {config.data && !config.data.deliveryEnabled && (
-        <p className="text-sm text-warning-soft-foreground">
-          Final Excel delivery is paused. New approval requests are disabled until it is enabled.
-        </p>
+        <p className="text-sm text-warning-soft-foreground">{t("stock-transfer-order.finalExcelDelivery")}</p>
       )}
     </>
   );
 }
 
 function ProviderWarnings({ state }: { state: ApprovalState }) {
+  const { t } = useModuleTranslation(stockTransferOrderCatalog);
   const { config } = state;
   return (
     <>
       {config.data && !config.data.webhookConfigured && (
-        <p className="text-sm text-warning-soft-foreground">
-          Approval webhook token is not configured yet; requests are disabled until the provider and ERP have the same
-          Bearer token.
-        </p>
+        <p className="text-sm text-warning-soft-foreground">{t("stock-transfer-order.approvalWebhookToken")}</p>
       )}
       {config.data && (!config.data.settings.enabled || !config.data.connected) && (
-        <p className="text-sm text-warning-soft-foreground">
-          Enable approval settings and connect the main WhatsApp account in Export Center.
-        </p>
+        <p className="text-sm text-warning-soft-foreground">{t("stock-transfer-order.enableApproval")}</p>
       )}
     </>
   );
 }
 
 function ConnectionWarning({ state }: { state: ApprovalState }) {
+  const { t } = useModuleTranslation(stockTransferOrderCatalog);
   const { config, mainConnection } = state;
   return (
     config.data?.connected &&
     mainConnection.data?.state !== "authorized" && (
       <p className="text-sm text-warning-soft-foreground" data-testid="sto-wa-main-authorization-warning">
         {mainConnection.isFetching
-          ? "Checking main WhatsApp authorization…"
+          ? t("stock-transfer-order.checkingMainWhatsapp")
           : mainConnection.data?.state === "invalidCredentials"
-            ? "Main WhatsApp credentials were rejected (401/403). Update them in Settings → Export Center → Daily Export → WhatsApp Export. POS authorization does not count."
-            : "Main WhatsApp must be authorized before sending an approval request. Check Main WhatsApp in Export Center."}
+            ? t("stock-transfer-order.mainWhatsapp")
+            : t("stock-transfer-order.mainWhatsappMust")}
       </p>
     )
   );
 }
 
 function DestinationSelector({ state }: { state: ApprovalState }) {
+  const { t } = useModuleTranslation(stockTransferOrderCatalog);
   const { destinationId, config, selectDestination } = state;
   return (
     <div className="space-y-2">
-      <Label>Destination (one destination per approval batch)</Label>
+      <Label>{t("stock-transfer-order.destinationOne")}</Label>
       <Select value={destinationId?.toString() || ""} onValueChange={selectDestination}>
         <SelectTrigger data-testid="sto-wa-select-destination">
-          <SelectValue placeholder="Select destination" />
+          <SelectValue placeholder={t("stock-transfer-order.selectDestination")} />
         </SelectTrigger>
         <SelectContent>
           {(config.data?.destinations || []).map((d) => (
             <SelectItem key={d.id} value={String(d.id)}>
               {d.name}
-              {d.chatId && d.enabled ? "" : " — no recipient"}
+              {d.chatId && d.enabled ? "" : ` ${t("stock-transfer-order.noRecipient")}`}
             </SelectItem>
           ))}
         </SelectContent>
@@ -126,25 +123,29 @@ function DestinationSelector({ state }: { state: ApprovalState }) {
 }
 
 function EligibleOrders({ state }: { state: ApprovalState }) {
+  const { t, tNode } = useModuleTranslation(stockTransferOrderCatalog);
   const { destinationId, selectedIds, setSelectedIds, eligible, available, pendingCount, send, toggle } = state;
   return (
     destinationId && (
       <div className="rounded-lg border">
         <div className="p-3 border-b flex items-center justify-between">
-          <div className="font-medium text-sm">Saved orders awaiting revision approval</div>
-          <Button size="icon" variant="ghost" onClick={voidAsync(() => eligible.refetch())} title="Refresh orders">
+          <div className="font-medium text-sm">{t("stock-transfer-order.savedOrdersAwaiting")}</div>
+          <Button
+            size="icon"
+            variant="ghost"
+            onClick={voidAsync(() => eligible.refetch())}
+            title={t("stock-transfer-order.refreshOrders")}
+          >
             <RefreshCw className="h-4 w-4" />
           </Button>
         </div>
         <div className="max-h-64 overflow-y-auto p-3 space-y-2">
           {eligible.isLoading ? (
-            <p className="text-sm text-muted-foreground">Loading orders…</p>
+            <p className="text-sm text-muted-foreground">{t("stock-transfer-order.loadingOrders")}</p>
           ) : eligible.isError ? (
-            <p className="text-sm text-destructive">Could not load orders.</p>
+            <p className="text-sm text-destructive">{t("stock-transfer-order.couldNotLoadOrders")}</p>
           ) : eligible.data?.orders.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No eligible pending Stock Transfer Orders for this destination.
-            </p>
+            <p className="text-sm text-muted-foreground">{t("stock-transfer-order.noEligiblePending")}</p>
           ) : (
             eligible.data?.orders.map((order) => (
               <label key={order.transferId} className="flex items-center gap-3 rounded-md border p-2.5">
@@ -154,8 +155,10 @@ function EligibleOrders({ state }: { state: ApprovalState }) {
                   onCheckedChange={(checked) => toggle(order.transferId, checked === true)}
                 />
                 <span className="flex-1 text-sm font-medium">{order.voucherNumber}</span>
-                <span className="text-xs text-muted-foreground">{order.pendingRevisions} revisions</span>
-                {order.reserved && <Badge variant="secondary">Already in batch</Badge>}
+                <span className="text-xs text-muted-foreground">
+                  {tNode("stock-transfer-order.revisions", { pendingRevisions: order.pendingRevisions })}
+                </span>
+                {order.reserved && <Badge variant="secondary">{t("stock-transfer-order.alreadyBatch")}</Badge>}
               </label>
             ))
           )}
@@ -167,11 +170,9 @@ function EligibleOrders({ state }: { state: ApprovalState }) {
             onClick={() => setSelectedIds(available.map((o) => o.transferId))}
             disabled={!available.length || send.isPending}
           >
-            Select all eligible
+            {t("stock-transfer-order.selectAllEligible")}
           </Button>
-          <span>
-            {selectedIds.length} orders · {pendingCount} pending revisions
-          </span>
+          <span>{tNode("stock-transfer-order.ordersPending", { count: selectedIds.length, pendingCount })}</span>
         </div>
       </div>
     )
@@ -179,17 +180,15 @@ function EligibleOrders({ state }: { state: ApprovalState }) {
 }
 
 function LegacyEnrollment({ state }: { state: ApprovalState }) {
+  const { t, tNode } = useModuleTranslation(stockTransferOrderCatalog);
   const { destinationId, legacyIds, setLegacyIds, config, legacy, enrollLegacy } = state;
   return (
     config.data?.canConfigure &&
     destinationId &&
     (legacy.data?.orders.length || 0) > 0 && (
       <div className="rounded-lg border p-3 space-y-2">
-        <p className="font-medium text-sm">Older saved Stock Transfer Orders</p>
-        <p className="text-xs text-muted-foreground">
-          Orders created before this workflow need one-time admin enrollment. Only previously saved orders identified as
-          Stock Transfer Orders appear here. This changes an order classification only — not its stock or accounting.
-        </p>
+        <p className="font-medium text-sm">{t("stock-transfer-order.olderSavedStock")}</p>
+        <p className="text-xs text-muted-foreground">{t("stock-transfer-order.ordersCreatedBefore")}</p>
         <div className="max-h-40 overflow-y-auto space-y-1">
           {legacy.data?.orders.map((order) => (
             <label key={order.transferId} className="flex gap-2 items-center text-sm rounded border p-2">
@@ -201,7 +200,10 @@ function LegacyEnrollment({ state }: { state: ApprovalState }) {
                   )
                 }
               />
-              {order.voucherNumber} · {order.pendingRevisions} revisions
+              {tNode("stock-transfer-order.revisionsLabel", {
+                voucherNumber: order.voucherNumber,
+                pendingRevisions: order.pendingRevisions,
+              })}
             </label>
           ))}
         </div>
@@ -220,7 +222,7 @@ function LegacyEnrollment({ state }: { state: ApprovalState }) {
           })}
         >
           {enrollLegacy.isPending ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : null}
-          Enable {legacyIds.length} older orders
+          {tNode("stock-transfer-order.enableOlderOrders", { count: legacyIds.length })}
         </Button>
       </div>
     )
@@ -228,6 +230,7 @@ function LegacyEnrollment({ state }: { state: ApprovalState }) {
 }
 
 function RequestButton({ state }: { state: ApprovalState }) {
+  const { tNode } = useModuleTranslation(stockTransferOrderCatalog);
   const { destinationId, selectedIds, result, config, mainConnection, send } = state;
   return (
     <Button
@@ -248,19 +251,24 @@ function RequestButton({ state }: { state: ApprovalState }) {
       data-testid="sto-wa-send-approval-request"
     >
       {send.isPending ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <ShieldCheck className="h-4 w-4 me-2" />}
-      Request WhatsApp Approval — {selectedIds.length} Order{selectedIds.length === 1 ? "" : "s"}
+      {tNode("stock-transfer-order.requestWhatsapp", { count: selectedIds.length })}
     </Button>
   );
 }
 
 function RequestResult({ state }: { state: ApprovalState }) {
+  const { t, tNode } = useModuleTranslation(stockTransferOrderCatalog);
   const { setSelectedIds, result, setResult } = state;
   return (
     result && (
       <div className="rounded-md border p-3 space-y-2">
         {result.uncertain && <AlertTriangle className="h-4 w-4 text-warning-soft-foreground" />}
         <p className="text-sm font-medium">{result.message}</p>
-        {result.batchKey && <p className="font-mono text-xs break-all">Batch: {result.batchKey}</p>}
+        {result.batchKey && (
+          <p className="font-mono text-xs break-all">
+            {tNode("stock-transfer-order.batch", { batchKey: result.batchKey })}
+          </p>
+        )}
         <Button
           variant="outline"
           size="sm"
@@ -269,7 +277,7 @@ function RequestResult({ state }: { state: ApprovalState }) {
             setSelectedIds([]);
           }}
         >
-          Start another request
+          {t("stock-transfer-order.startAnotherRequest")}
         </Button>
       </div>
     )

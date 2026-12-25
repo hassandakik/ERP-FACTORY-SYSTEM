@@ -16,6 +16,8 @@ import type { FactoryMixBatch, FactoryMixBatchSource } from "@shared/schema";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { apiGet } from "@/lib/api/request";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { batchDetailCatalog, batchDetailText as t } from "@/i18n/catalog/batch-detail";
 
 interface BatchBaleRow {
   bale: {
@@ -93,10 +95,10 @@ export function useBatchDetailState({ batchId, onBack, onDeleted }: BatchDetailP
       void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
       void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path, batchId] });
       setEditOpen(false);
-      toast({ title: "Saved", description: "Batch updated successfully" });
+      toast({ title: t("batch-detail.saved"), description: t("batch-detail.batchUpdated") });
     },
     onError: (err: ClientErrorLike) => {
-      toast({ title: "Update failed", description: err.message, variant: "destructive" });
+      toast({ title: t("batch-detail.updateFailed"), description: err.message, variant: "destructive" });
     },
   });
 
@@ -112,12 +114,12 @@ export function useBatchDetailState({ batchId, onBack, onDeleted }: BatchDetailP
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/unlinked"] });
-      toast({ title: "Deleted", description: "Batch deleted. Bales have been unlinked and are preserved." });
+      toast({ title: t("batch-detail.deleted"), description: t("batch-detail.batchDeletedBales") });
       setDeleteOpen(false);
       (onDeleted || onBack)();
     },
     onError: (err: ClientErrorLike) => {
-      toast({ title: "Delete failed", description: err.message, variant: "destructive" });
+      toast({ title: t("batch-detail.deleteFailed"), description: err.message, variant: "destructive" });
     },
   });
 
@@ -143,6 +145,7 @@ export function useBatchDetailState({ batchId, onBack, onDeleted }: BatchDetailP
 }
 
 export function BatchDetailCardSources({ sources }: Pick<ReturnType<typeof useBatchDetailState>, "sources">) {
+  const { t } = useModuleTranslation(batchDetailCatalog);
   const displayAmount = useDisplayUsdFormatter();
   const costPerKgText = (value: number | string) => displayAmount(value, 4);
   return (
@@ -150,24 +153,24 @@ export function BatchDetailCardSources({ sources }: Pick<ReturnType<typeof useBa
       <CardHeader>
         <div className="flex items-center gap-3 flex-wrap">
           <Scale className="h-5 w-5 text-muted-foreground" />
-          <CardTitle>Sources</CardTitle>
+          <CardTitle>{t("batch-detail.sources")}</CardTitle>
         </div>
       </CardHeader>
       <CardContent>
         {(sources || []).length === 0 ? (
           <div className="text-center py-8 text-muted-foreground">
             <Scale className="h-10 w-10 mx-auto mb-2 opacity-30" />
-            <p className="text-sm">No sources recorded</p>
+            <p className="text-sm">{t("batch-detail.noSourcesRecorded")}</p>
           </div>
         ) : (
           <div className="border rounded-md overflow-auto">
             <Table mobileLayout="cards">
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>
-                  <TableHead>Source</TableHead>
-                  <TableHead className="text-end">Weight (kg)</TableHead>
+                  <TableHead>{t("batch-detail.source")}</TableHead>
+                  <TableHead className="text-end">{t("batch-detail.weightKg")}</TableHead>
                   <TableHead className="text-end">Cost/kg</TableHead>
-                  <TableHead className="text-end">Total Cost</TableHead>
+                  <TableHead className="text-end">{t("batch-detail.totalCost")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -175,9 +178,9 @@ export function BatchDetailCardSources({ sources }: Pick<ReturnType<typeof useBa
                   <TableRow key={source.id} data-testid={`row-source-${source.id}`}>
                     <TableCell className="font-medium">
                       {source.containerId
-                        ? `Container #${source.containerId}`
+                        ? t("batch-detail.container", { containerId: String(source.containerId) })
                         : source.sourceBatchId
-                          ? `Batch #${source.sourceBatchId}`
+                          ? t("batch-detail.batchLabel", { sourceBatchId: String(source.sourceBatchId) })
                           : "-"}
                     </TableCell>
                     <TableCell className="text-end font-mono">{formatNumber(parseFloat(source.weightKg))}</TableCell>
