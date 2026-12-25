@@ -1,4 +1,4 @@
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 /**
  * CreateUnitDialog — extracted sub-component, built on FormDialog.
  *
@@ -50,7 +50,7 @@ export function CreateUnitDialog({
       void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
       onClose();
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   return (

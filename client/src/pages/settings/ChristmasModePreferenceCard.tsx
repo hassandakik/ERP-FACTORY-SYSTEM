@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { Snowflake } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
@@ -49,12 +50,7 @@ export function ChristmasModePreferenceCard() {
                       ? "You'll see the festive effects when the Developer master switch is on."
                       : "Your account will no longer display Christmas decorations.",
                   }),
-                onError: (error) =>
-                  toast({
-                    title: "Couldn't update Christmas Mode",
-                    description: error.message,
-                    variant: "destructive",
-                  }),
+                onError: saveErrorToast(toast, { title: "Couldn't update Christmas Mode" }),
               })
             }
           />

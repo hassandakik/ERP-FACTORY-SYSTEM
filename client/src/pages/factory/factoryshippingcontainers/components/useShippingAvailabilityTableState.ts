@@ -1,5 +1,5 @@
 // Extracted from ./ShippingAvailabilityTable.tsx
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -79,7 +79,7 @@ export function useShippingAvailabilityTableState() {
       setAdding(false);
       toast({ title: "Row added" });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Failed to add", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Failed to add" }),
   });
 
   const saveMutation = useMutation({
@@ -89,7 +89,7 @@ export function useShippingAvailabilityTableState() {
       setEditing(null);
       toast({ title: "Row saved" });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Failed to save", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Failed to save" }),
   });
 
   const archiveMutation = useMutation({
@@ -104,8 +104,7 @@ export function useShippingAvailabilityTableState() {
         toast({ title: "Availability row restored" });
       }
     },
-    onError: (e: ClientErrorLike) =>
-      toast({ title: "Failed to update archive", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Failed to update archive" }),
   });
 
   const deleteMutation = useMutation({
@@ -114,8 +113,7 @@ export function useShippingAvailabilityTableState() {
       void queryClient.invalidateQueries({ queryKey: [AVAIL_KEY] });
       toast({ title: "Row deleted" });
     },
-    onError: (e: ClientErrorLike) =>
-      toast({ title: "Failed to delete", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Failed to delete" }),
   });
 
   function startEdit(row: AvailRow) {

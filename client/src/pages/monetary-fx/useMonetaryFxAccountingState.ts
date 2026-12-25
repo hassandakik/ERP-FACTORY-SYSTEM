@@ -1,4 +1,5 @@
 // Extracted from ./MonetaryFxAccounting.tsx
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { defined } from "@shared/defined";
 import { useMemo, useState } from "react";
 import { useLocation } from "wouter";
@@ -72,8 +73,7 @@ export function useMonetaryFxAccountingState() {
       await qc.invalidateQueries({ queryKey: ["/api/accounting/monetary-fx/realized"] });
       await qc.invalidateQueries({ queryKey: ["/api/accounting/monetary-fx/cash-bank"] });
     },
-    onError: (err: Error) =>
-      toast({ title: "FX recognition refused", description: err.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "FX recognition refused" }),
   });
   return {
     voucher,

@@ -1,4 +1,5 @@
 // Extracted from ./ContainerFormDialog.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
@@ -177,10 +178,7 @@ export function useContainerFormDialogState({
       resetForm();
       onClose();
     },
-    onError: (err: Error) => {
-      if ((err as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Update failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const handleSubmit = () => {

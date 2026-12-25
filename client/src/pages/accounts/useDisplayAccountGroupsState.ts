@@ -1,4 +1,5 @@
 // Extracted from ./DisplayAccountGroups.tsx
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { defined } from "@shared/defined";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -119,8 +120,7 @@ export function useDisplayAccountGroupsState() {
       await queryClient.invalidateQueries({ queryKey: [layoutUrl] });
       toast({ title: t("accounts.accountOrderSavedAll") });
     },
-    onError: (error: Error) =>
-      toast({ title: t("accounts.unableSaveOrder"), description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: t("accounts.unableSaveOrder") }),
   });
 
   const createGroup = () => {

@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryPendingInvoiceVerifyModel.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useMutation } from "@tanstack/react-query";
 import { keyStartsWith, queryClient } from "@/lib/queryClient";
@@ -67,10 +68,7 @@ export function useFactoryPendingInvoiceVerifyMutations({
       void queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path, orderId] });
       toast({ title: "Charge removed" });
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Delete failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   const finalizeMutation = useMutation({
@@ -83,10 +81,7 @@ export function useFactoryPendingInvoiceVerifyMutations({
       toast({ title: "Invoice finalized", description: "Invoice has been created successfully" });
       navigate(`/factory/sales/invoices/${orderId}`);
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Finalize failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Finalize failed" }),
   });
 
   const forceSyncMutation = useMutation({
@@ -99,10 +94,7 @@ export function useFactoryPendingInvoiceVerifyMutations({
       void queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path, orderId, "verification"] });
       setShowFixBalesDialog(false);
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Fix failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Fix failed" }),
   });
 
   const recoverBalesMutation = useMutation({
@@ -124,10 +116,7 @@ export function useFactoryPendingInvoiceVerifyMutations({
       setShowRecoverDialog(false);
       setRecoverInput("");
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Recovery failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Recovery failed" }),
   });
 
   const autoRecoverMutation = useMutation({
@@ -147,10 +136,7 @@ export function useFactoryPendingInvoiceVerifyMutations({
       void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       setShowRecoverDialog(false);
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Auto-recover failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Auto-recover failed" }),
   });
 
   const applyProformaMutation = useMutation({
@@ -174,10 +160,7 @@ export function useFactoryPendingInvoiceVerifyMutations({
       setShowProformaDialog(false);
       setSelectedProformaId("");
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Update failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const applySellingPricesMutation = useMutation({
@@ -189,10 +172,7 @@ export function useFactoryPendingInvoiceVerifyMutations({
       toast({ title: "Selling Prices Applied", description: repricedBalesDescription(data) });
       void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Update failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const fetchFinalizePreview = async () => {

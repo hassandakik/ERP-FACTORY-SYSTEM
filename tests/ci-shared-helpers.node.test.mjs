@@ -45,6 +45,10 @@ const EXAMPLES = {
   "is-record": ["function isRecord(value: unknown): value is Row {", "if (isRecord(value)) return;"],
   "display-format": ["const fmt = (n: number) => n.toFixed(2);", "const { formatMoney } = useFormatters();"],
   "stat-card": ["export function KpiCard({ label }: Props) {", "return <StatCard title={title} />;"],
+  "save-error-toast": [
+    'onError: (e: Error) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),',
+    'onError: saveErrorToast(toast, { title: "Save failed" }),',
+  ],
   "print-document": ["popup.print();", "printDocument(html);"],
   "old-alias": ['import { KPICard } from "@/components/KPICard";', 'import { StatCard } from "@/components/StatCard";'],
 };

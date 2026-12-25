@@ -1,4 +1,4 @@
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { settingsApi } from "@/api/settingsApi";
@@ -19,9 +19,7 @@ function useSessionMutations(toast: ReturnType<typeof useToast>["toast"]) {
       void queryClient.invalidateQueries({ queryKey: ["/api/sessions"] });
       toast({ title: "Session revoked" });
     },
-    onError: (err: ClientErrorLike) => {
-      toast({ title: "Failed to revoke session", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Failed to revoke session" }),
   });
 
   const revokeAllMutation = useMutation({
@@ -32,9 +30,7 @@ function useSessionMutations(toast: ReturnType<typeof useToast>["toast"]) {
       void queryClient.invalidateQueries({ queryKey: ["/api/sessions"] });
       toast({ title: "All other sessions signed out" });
     },
-    onError: (err: ClientErrorLike) => {
-      toast({ title: "Failed to sign out sessions", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Failed to sign out sessions" }),
   });
   return { revokeMutation, revokeAllMutation };
 }

@@ -1,4 +1,5 @@
 // Extracted from ./LocationWhatsappScheduleDialogView.tsx
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { releaseDebtEnglish } from "@/i18n/finalCloseoutTranslations";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -116,9 +117,7 @@ export function useLocationWhatsappScheduleState(
       });
       setOpen(false);
     },
-    onError: (error: Error) => {
-      toast({ title: "Schedule save failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Schedule save failed" }),
   });
   return {
     recordChanges,

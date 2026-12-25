@@ -1,4 +1,5 @@
 // Extracted from ./ProductionWorkerLinkControl.tsx
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMemo, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { evenSplitBales, isValidBaleTarget } from "@shared/factoryProductionTargetSplit";
@@ -164,9 +165,7 @@ export function useProductionWorkerLinkControlState({
       refreshLinkedProduction();
       toast({ title: tr("workerLinkSaved") });
     },
-    onError: (error: Error) => {
-      toast({ title: tr("workerLinkFailed"), description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: tr("workerLinkFailed") }),
   });
 
   const unlinkMutation = useMutation({
@@ -201,9 +200,7 @@ export function useProductionWorkerLinkControlState({
       refreshLinkedProduction();
       toast({ title: tr("workerUnlinked") });
     },
-    onError: (error: Error) => {
-      toast({ title: tr("workerLinkFailed"), description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: tr("workerLinkFailed") }),
   });
 
   const busy = linkMutation.isPending || unlinkMutation.isPending;

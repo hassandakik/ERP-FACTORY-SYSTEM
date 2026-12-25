@@ -1,5 +1,5 @@
 // Extracted from ./BarcodeManager.tsx
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -246,10 +246,7 @@ function useDeleteBarcode(
       void queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
       toast({ title: t("barcode-manager.importedBarcodes", { count: String(data.count) }) });
     },
-    onError: (error: ClientErrorLike) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: t("barcode-manager.importFailed"), description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("barcode-manager.importFailed") }),
   });
 
   const addBarcode = useMutation({
@@ -261,10 +258,7 @@ function useDeleteBarcode(
       toast({ title: t("barcode-manager.barcodeAdded") });
       setManualBarcode("");
     },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast({ title: t("barcode-manager.errorAddingBarcode"), description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("barcode-manager.errorAddingBarcode") }),
   });
 
   const deleteBarcode = useMutation({

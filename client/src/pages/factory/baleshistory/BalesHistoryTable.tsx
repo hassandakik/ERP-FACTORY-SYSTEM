@@ -10,7 +10,6 @@ import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { WeightEditBale } from "@/components/BaleWeightEditDialog";
 import type { UseMutationResult } from "@tanstack/react-query";
-import type { ClientErrorLike } from "@/lib/clientError";
 
 export function BalesHistoryTable({
   filtered,
@@ -70,7 +69,7 @@ export function BalesHistoryTable({
   startEditName: (baleId: number, currentName: string) => void;
   toggleGroup: (key: string) => void;
   toggleSelect: (id: number) => void;
-  updateStatus: UseMutationResult<Response, ClientErrorLike, { id: number; status: string }, unknown>;
+  updateStatus: UseMutationResult<Response, Error, { id: number; status: string }, unknown>;
   wrapAdminAction: (fn: () => void, label?: string) => void;
 }) {
   return (

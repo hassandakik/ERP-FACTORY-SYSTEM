@@ -1,4 +1,5 @@
 // Extracted from ./useFactorySuppliersModel.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { getQueryFn } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -121,7 +122,7 @@ export function useFactorySuppliersDataModel() {
       return response.json() as Promise<BulkFxPreview>;
     },
     onSuccess: setBulkFxPreview,
-    onError: (error: Error) => toast({ title: "Preview failed", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Preview failed" }),
   });
 
   const bulkFxMutation = useMutation({
@@ -141,8 +142,7 @@ export function useFactorySuppliersDataModel() {
       refreshSuppliers();
       toast({ title: "Bulk FX Settlement recorded" });
     },
-    onError: (error: Error) =>
-      toast({ title: "Settlement failed", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Settlement failed" }),
   });
   return {
     AdminDialog,

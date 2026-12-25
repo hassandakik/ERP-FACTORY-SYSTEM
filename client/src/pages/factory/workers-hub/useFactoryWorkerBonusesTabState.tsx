@@ -1,5 +1,5 @@
 // Extracted from ./FactoryWorkerBonusesTab.tsx to keep that module under the source-size cap.
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -138,7 +138,7 @@ export function useFactoryWorkerBonusesTabState() {
       setAddForm({ workerId: "", bonusDate: today(), amount: "", notes: "" });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-bonuses"] });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const payMutation = useMutation({
@@ -163,7 +163,7 @@ export function useFactoryWorkerBonusesTabState() {
       setPayForm({ cashAccountId: "", paidDate: today() });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-bonuses"] });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const deleteMutation = useMutation({
@@ -180,7 +180,7 @@ export function useFactoryWorkerBonusesTabState() {
       setDeleteConfirm(null);
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-bonuses"] });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
   return {
     bonusesFailed,

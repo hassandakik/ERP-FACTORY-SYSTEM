@@ -1,4 +1,5 @@
 // Extracted from ./useAdvancesModel.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { assertRecordChange } from "../utils";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -118,10 +119,7 @@ export function useAdvancesMutations({
       toast({ title: "Reconciliation complete", description: data.message });
       setReconcileOpen(false);
     },
-    onError: (err: Error) => {
-      if (err?._handledGlobally) return;
-      toast({ title: "Reconcile failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Reconcile failed" }),
   });
 
   const createMutation = useMutation({
@@ -150,10 +148,7 @@ export function useAdvancesMutations({
         repaymentType: "salary_deduction",
       });
     },
-    onError: (err: Error) => {
-      if (err?._handledGlobally) return;
-      toast({ title: "Save failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const deleteMutation = useMutation({
@@ -172,10 +167,7 @@ export function useAdvancesMutations({
       toast({ title: "Advance deleted" });
       setDeleteTarget(null);
     },
-    onError: (err: Error) => {
-      if (err?._handledGlobally) return;
-      toast({ title: "Delete failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   const reverseMutation = useMutation({
@@ -225,10 +217,7 @@ export function useAdvancesMutations({
         notes: "",
       });
     },
-    onError: (err: Error) => {
-      if (err?._handledGlobally) return;
-      toast({ title: "Save failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const bulkUpdateCashAccountMutation = useMutation({

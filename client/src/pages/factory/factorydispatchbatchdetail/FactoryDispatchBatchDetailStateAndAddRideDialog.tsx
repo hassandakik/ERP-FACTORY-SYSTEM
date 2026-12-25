@@ -1,8 +1,8 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useAuditScans } from "./useAuditScans";
 // Extracted from ./useFactoryDispatchBatchDetailState.tsx
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { visibleTabInterval } from "@/lib/queryPolicies";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -112,8 +112,7 @@ export function useFactoryDispatchBatchDetailState() {
       setRideForm({ truckPlate: "", driverName: "", destination: "", notes: "" });
       if (d.id) navigate(`/factory/dispatch-batches/${batchId}/rides/${d.id}/scan`);
     },
-    onError: (err: ClientErrorLike) =>
-      toast({ title: "Save failed", description: err.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const cancelMutation = useMutation({
@@ -127,8 +126,7 @@ export function useFactoryDispatchBatchDetailState() {
       toast({ title: "Batch cancelled", description: "All bales have been returned to stock." });
       setCancelOpen(false);
     },
-    onError: (err: ClientErrorLike) =>
-      toast({ title: "Cancel failed", description: err.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Cancel failed" }),
   });
 
   const generateMutation = useMutation({
@@ -149,8 +147,7 @@ export function useFactoryDispatchBatchDetailState() {
       setPreviewOpen(false);
       void refetch();
     },
-    onError: (err: ClientErrorLike) =>
-      toast({ title: "Generation failed", description: err.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Generation failed" }),
   });
 
   const reopenRideMutation = useMutation({
@@ -164,8 +161,7 @@ export function useFactoryDispatchBatchDetailState() {
       setReopenRideId(null);
       setReopenReason("");
     },
-    onError: (err: ClientErrorLike) =>
-      toast({ title: "Update failed", description: err.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
   return {
     addRideMutation,

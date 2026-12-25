@@ -1,6 +1,6 @@
 // Extracted from ./usePosImportModel.ts to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { defined } from "@shared/defined";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -150,14 +150,7 @@ export function usePosImportState() {
         }),
       });
     },
-    onError: (error: ClientErrorLike) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({
-        title: t("pos.usePosImportState.parseError"),
-        description: error.message,
-        variant: "destructive",
-      });
-    },
+    onError: saveErrorToast(toast, { title: t("pos.usePosImportState.parseError") }),
   });
 
   const validateMutation = useMutation({
@@ -185,14 +178,7 @@ export function usePosImportState() {
         }, 100);
       }
     },
-    onError: (error: ClientErrorLike) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({
-        title: t("pos.usePosImportState.validationError"),
-        description: error.message,
-        variant: "destructive",
-      });
-    },
+    onError: saveErrorToast(toast, { title: t("pos.usePosImportState.validationError") }),
   });
 
   const handlePrint = useReactToPrint({
@@ -236,14 +222,7 @@ export function usePosImportState() {
       setShowPrintDialog(true);
       refreshImportIdentity();
     },
-    onError: (error: ClientErrorLike) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({
-        title: t("pos.usePosImportState.importError"),
-        description: error.message,
-        variant: "destructive",
-      });
-    },
+    onError: saveErrorToast(toast, { title: t("pos.usePosImportState.importError") }),
   });
   return {
     applicableExchangeRate,

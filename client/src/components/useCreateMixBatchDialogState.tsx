@@ -1,4 +1,5 @@
 // Extracted from ./CreateMixBatchDialog.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -145,10 +146,7 @@ export function useCreateMixBatchDialogState({ open, onOpenChange, onCreated }: 
         ) : undefined,
       });
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Save failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const topUpMutation = useMutation({
@@ -200,10 +198,7 @@ export function useCreateMixBatchDialogState({ open, onOpenChange, onCreated }: 
         description: `${formatNumber(selectedSources.reduce((s, x) => s + x.weightKg, 0))} kg added to ${batchCode}`,
       });
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Update failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const { handleSourceIdChange, handleAddSource } = buildCreateMixBatchDialogSourceHandlers({

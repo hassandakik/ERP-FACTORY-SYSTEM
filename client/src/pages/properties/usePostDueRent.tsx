@@ -1,5 +1,5 @@
 // Extracted from ./usePropertyRentalPageState.tsx
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { usePropertyRentalPageUiState } from "./usePropertyRentalPageUiState";
@@ -26,9 +26,7 @@ export function usePostDueRent(apiBase: string, toast: ReturnType<typeof useProp
       void queryClient.invalidateQueries({ queryKey: [apiBase + "/payments/scheduled"] });
       void queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
     },
-    onError: (e: ClientErrorLike) => {
-      toast({ title: "Could not post due accruals", description: e.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Could not post due accruals" }),
   });
   return postDue;
 }
@@ -40,6 +38,6 @@ export function useRunMonthlyRent(apiBase: string, toast: ReturnType<typeof useP
       toast({ title: "Monthly ledger updated" });
       void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
     },
-    onError: (e) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 }

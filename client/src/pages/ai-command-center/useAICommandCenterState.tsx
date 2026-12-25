@@ -1,5 +1,5 @@
 // Extracted from ./AICommandCenter.tsx to keep that module under the source-size cap.
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { apiGet } from "@/lib/api/request";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -145,14 +145,13 @@ export function useAICommandCenterState() {
       refreshTasks();
       toast({ title: "Task created", description: `Plan ready — ${task.plan?.steps?.length ?? 0} step(s) generated` });
     },
-    onError: (e: ClientErrorLike) =>
-      toast({ title: "Failed to create task", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Failed to create task" }),
   });
 
   const runTask = useMutation({
     mutationFn: (taskId: number) => apiRequest("POST", `/api/ai-agent/tasks/${taskId}/run`, {}),
     onSuccess: refreshTasks,
-    onError: (e: ClientErrorLike) => toast({ title: "Run failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Run failed" }),
   });
 
   const cancelTask = useMutation({
@@ -166,8 +165,7 @@ export function useAICommandCenterState() {
       refreshTasks();
       toast({ title: "Approved", description: "Action approved and continuing task" });
     },
-    onError: (e: ClientErrorLike) =>
-      toast({ title: "Approval failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Approval failed" }),
   });
 
   const rejectAction = useMutation({

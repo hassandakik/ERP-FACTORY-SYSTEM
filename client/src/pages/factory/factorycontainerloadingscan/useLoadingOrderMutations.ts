@@ -4,6 +4,7 @@
  * loading note. Extracted verbatim from useFactoryContainerLoadingScanModel;
  * the hooks run in the same order at the same call site.
  */
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation } from "@tanstack/react-query";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { queryClient, keyStartsWith } from "@/lib/queryClient";
@@ -70,14 +71,7 @@ export function useLoadingOrderMutations({
       setBaleToDelete(null);
       toast({ title: "Bale removed" });
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({
-        title: "Remove failed",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
+    onError: saveErrorToast(toast, { title: "Remove failed" }),
   });
 
   const emptyContainerMutation = useMutation({
@@ -120,14 +114,7 @@ export function useLoadingOrderMutations({
       });
       setTimeout(() => scannerRef.current?.focus(), 100);
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({
-        title: tr("couldNotEmptyContainer"),
-        description: error.message,
-        variant: "destructive",
-      });
-    },
+    onError: saveErrorToast(toast, { title: tr("couldNotEmptyContainer") }),
   });
 
   const bulkImportMutation = useMutation({
@@ -183,10 +170,7 @@ export function useLoadingOrderMutations({
       });
       setTimeout(() => scannerRef.current?.focus(), 100);
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Import failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Import failed" }),
   });
 
   const finalizeMutation = useMutation({
@@ -270,10 +254,7 @@ export function useLoadingOrderMutations({
       );
       toast({ title: "Note saved" });
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Failed to save note", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Failed to save note" }),
   });
 
   return {

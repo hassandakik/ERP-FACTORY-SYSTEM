@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation } from "@tanstack/react-query";
 import { AlertTriangle, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -41,10 +42,7 @@ export function BulkDeleteDialog({ open, selectedIds, onClose, onDeleted }: Bulk
         description: `${data.deleted} container${data.deleted !== 1 ? "s" : ""} and all linked data removed successfully.`,
       });
     },
-    onError: (err: Error) => {
-      if ((err as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Delete Failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Delete Failed" }),
   });
 
   return (
@@ -125,10 +123,7 @@ export function ReverseOffloadDialog({ container, onClose }: ReverseOffloadDialo
           "Container is back to its previous status. Raw stock, accounting vouchers, and daybook entries have all been removed.",
       });
     },
-    onError: (err: Error) => {
-      if ((err as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Reversal failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Reversal failed" }),
   });
 
   return (

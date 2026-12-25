@@ -1,4 +1,5 @@
 // Extracted from ./FactoryFxAgentWalletCard.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { defined } from "@shared/defined";
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -157,8 +158,7 @@ export function useFactoryFxAgentWalletCardState({
       setUsdAmount("");
       setEurAmount("");
     },
-    onError: (err: Error) =>
-      toast({ title: "FX transaction refused", description: err.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "FX transaction refused" }),
   });
   return {
     accountId,

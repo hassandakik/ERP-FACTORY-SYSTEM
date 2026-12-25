@@ -8,9 +8,7 @@ export interface WorkerDetailTabSettings {
   workersTabAttendanceEnabled?: boolean;
 }
 
-export function isHandledGlobally(error: unknown): boolean {
-  return typeof error === "object" && error !== null && "_handledGlobally" in error && Boolean(error._handledGlobally);
-}
+export { isHandledGlobally } from "@/lib/saveErrorToast";
 
 export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);

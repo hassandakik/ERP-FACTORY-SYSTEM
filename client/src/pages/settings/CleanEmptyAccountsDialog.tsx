@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { searchAny } from "@shared/searchNormalization";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -56,9 +57,7 @@ export function CleanEmptyAccountsDialog({ open, onOpenChange, companyId }: Clea
         description: `${data.deleted} account(s) deleted${data.skipped > 0 ? `, ${data.skipped} skipped (not empty)` : ""}`,
       });
     },
-    onError: (err: Error) => {
-      toast({ title: "Delete failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   const filtered = emptyAccounts.filter((a) => searchAny(filter, a.name, a.code));

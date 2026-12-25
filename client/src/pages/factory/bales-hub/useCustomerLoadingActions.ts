@@ -1,4 +1,5 @@
 // Extracted from ./useCustomerLoadingState.ts
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { apiRequest } from "@/lib/queryClient";
 import type { ColumnKey, CustomerLoadingProduct } from "./customerLoadingTypes";
@@ -97,8 +98,7 @@ export function useCustomerLoadingActions({
           : "The proforma was created successfully.",
       });
     },
-    onError: (error: Error) =>
-      toast({ title: "Failed to create proforma", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Failed to create proforma" }),
   });
 
   const summary = loadingQuery.data?.summary;

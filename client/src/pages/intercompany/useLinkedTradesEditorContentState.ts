@@ -1,4 +1,5 @@
 // Extracted from ./LinkedTradesEditor.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -140,7 +141,7 @@ export function useLinkedTradesEditorContentState({
       void queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/linked-trades/" + selected, companyId) });
       void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
     },
-    onError: (e: Error) => toast({ title: "Edit refused", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Edit refused" }),
   });
   const previewMutation = useMutation({
     mutationFn: async () => {
@@ -159,7 +160,7 @@ export function useLinkedTradesEditorContentState({
         description: "Review and confirm these amounts; they are not posted yet.",
       });
     },
-    onError: (e: Error) => toast({ title: "Allocation not available", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Allocation not available" }),
   });
   const confirmMutation = useMutation({
     mutationFn: async () => {
@@ -199,7 +200,7 @@ export function useLinkedTradesEditorContentState({
           ),
       });
     },
-    onError: (e: Error) => toast({ title: "Confirmation refused", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Confirmation refused" }),
   });
   const reallocateMutation = useMutation({
     mutationFn: async () => {
@@ -225,7 +226,7 @@ export function useLinkedTradesEditorContentState({
       });
       invalidateLinkedTradeLists(companyId);
     },
-    onError: (e: Error) => toast({ title: "Redistribution refused", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Redistribution refused" }),
   });
   const grantMutation = useMutation({
     mutationFn: async () => {
@@ -239,7 +240,7 @@ export function useLinkedTradesEditorContentState({
       return response.json();
     },
     onSuccess: () => toast({ title: "Shared Charge Editor permission granted" }),
-    onError: (e: Error) => toast({ title: "Permission not granted", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Permission not granted" }),
   });
   const trades = physicalContainerId ? activeScopedTrades : (list.data?.trades ?? []);
   const editTrades = trades;

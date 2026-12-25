@@ -1,5 +1,5 @@
 // Extracted from ./ProductionRawStockHelpers.tsx
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -50,7 +50,7 @@ export function useSupplierCategoriesData(open: { open: boolean; onClose: () => 
       setNewCatName("");
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/supplier-categories"] });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const renameMutation = useRecordChangeMutation({
@@ -69,7 +69,7 @@ export function useSupplierCategoriesData(open: { open: boolean; onClose: () => 
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/supplier-categories"] });
       void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const deleteMutation = useRecordChangeMutation({
@@ -87,7 +87,7 @@ export function useSupplierCategoriesData(open: { open: boolean; onClose: () => 
       void queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
       void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   const assignMutation = useRecordChangeMutation({
@@ -105,7 +105,7 @@ export function useSupplierCategoriesData(open: { open: boolean; onClose: () => 
       void queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
       void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
   return {
     newCatName,

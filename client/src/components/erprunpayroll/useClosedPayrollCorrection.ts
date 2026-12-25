@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useState } from "react";
 import { z } from "zod";
@@ -73,8 +74,7 @@ export function useClosedPayrollCorrection(run: PayrollRun, cashAccounts: Ledger
         description: r.changed ? t("payroll.currentPeriod", { delta: String(r.delta) }) : t("payroll.noVoucherCreated"),
       });
     },
-    onError: (e: Error) =>
-      toast({ title: t("payroll.correctionFailed"), description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: t("payroll.correctionFailed") }),
   });
   const startReview = () => {
     setReview(run);

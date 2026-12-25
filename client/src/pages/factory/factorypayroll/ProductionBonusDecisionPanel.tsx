@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { Check, Loader2, Target, X } from "lucide-react";
@@ -107,8 +108,7 @@ export function ProductionBonusDecisionPanel({
       onChanged?.(result);
       toast({ title: variables.decision === "APPROVED" ? "Production bonus approved" : "Production bonus rejected" });
     },
-    onError: (mutationError: Error) =>
-      toast({ title: "Production bonus update failed", description: mutationError.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Production bonus update failed" }),
   });
 
   if (isLoading) {

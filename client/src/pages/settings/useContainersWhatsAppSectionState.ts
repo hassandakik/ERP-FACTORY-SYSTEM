@@ -1,5 +1,5 @@
 // Extracted from ./ContainersWhatsAppSection.tsx
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -40,13 +40,13 @@ export function useContainersWhatsAppSectionState() {
       void queryClient.invalidateQueries({ queryKey: ["/api/git/containers-wa-settings"] });
       toast({ title: "Containers WhatsApp settings saved." });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const testSendMutation = useMutation({
     mutationFn: () => apiRequest("POST", "/api/git/send-containers-whatsapp", {}),
     onSuccess: () => toast({ title: "Sent", description: "Container report (PDF) sent to the configured group." }),
-    onError: (e: ClientErrorLike) => toast({ title: "Send failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Send failed" }),
   });
   return {
     toast,

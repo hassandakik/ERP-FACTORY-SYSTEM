@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { resolvePaymentLogVisibility, includeHistoricalPayments } from "./rentalPaymentVisibility";
 
 // Extracted from ./PropertyRentalPage.tsx to keep that module under the source-size cap.
@@ -146,8 +147,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
       void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
       setRenameGroup(null);
     },
-    onError: (e: ClientErrorLike) =>
-      toast({ title: "Could not rename location group", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Could not rename location group" }),
   });
 
   const editableUnitInGroup = (groupUnits: Unit[]) =>
