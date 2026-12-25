@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { contentDisposition } from "../../../lib/contentDisposition";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -13,7 +14,7 @@ import { factoryShippingContainerRows, factoryShippingContainerDocuments } from 
 import { eq } from "drizzle-orm";
 import path from "path";
 import fs from "fs";
-import { getCompanyId, safeDownloadName, scrUpload } from "./_helpers";
+import { getCompanyId, scrUpload } from "./_helpers";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import * as schemas from "./shippingContainerRouteSchemas";
 import { registerShippingContainerDocumentListRoute } from "./registerShippingContainerDocumentListRoute";
@@ -154,7 +155,7 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
       res.setHeader("Content-Type", ct);
       const isInline = ct.startsWith("image/") || ct === "application/pdf";
       const disposition = isInline ? "inline" : "attachment";
-      res.setHeader("Content-Disposition", `${disposition}; filename="${safeDownloadName(docRow.originalName)}"`);
+      res.setHeader("Content-Disposition", contentDisposition(docRow.originalName, disposition));
       res.send(buffer);
     } catch (error: unknown) {
       logger.error("Error serving document:", { error: error });
@@ -281,7 +282,7 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
 
       const buffer = Buffer.from(row.shippingInvoiceFileData, "base64");
       if (row.shippingInvoiceFileType) res.setHeader("Content-Type", row.shippingInvoiceFileType);
-      res.setHeader("Content-Disposition", `inline; filename="${safeDownloadName(row.shippingInvoiceOriginalName)}"`);
+      res.setHeader("Content-Disposition", contentDisposition(row.shippingInvoiceOriginalName, "inline"));
       res.send(buffer);
     } catch (error: unknown) {
       logger.error("Error serving shipping invoice:", { error: error });

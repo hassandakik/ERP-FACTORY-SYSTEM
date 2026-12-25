@@ -44,7 +44,9 @@ async function downloaded(change: Partial<UniversalExcelWorkbookSpec>, companyId
       res.on("data", (chunk: Buffer) => chunks.push(chunk));
       res.on("end", () => done(null, Buffer.concat(chunks)));
     });
-  expect(response.headers["content-disposition"]).toBe('attachment; filename="Stock.xlsx"');
+  expect(response.headers["content-disposition"]).toBe(
+    "attachment; filename=\"Stock.xlsx\"; filename*=UTF-8''Stock.xlsx"
+  );
   return readBack(response.body);
 }
 

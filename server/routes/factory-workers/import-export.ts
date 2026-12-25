@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { contentDisposition } from "../../lib/contentDisposition";
 import type { Express, Request, Response } from "express";
 import type { AppDb, AuthMiddleware } from "../shared/routeBoundaryTypes";
 import { validateRequest } from "../../lib/validateRequest";
@@ -170,7 +171,7 @@ export function registerFactoryWorkerImportExportRoutes(app: Express, requireAut
       });
       const xlsBuffer = Buffer.from(await wb.xlsx.writeBuffer());
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.setHeader("Content-Disposition", 'attachment; filename="worker_import_template.xlsx"');
+      res.setHeader("Content-Disposition", contentDisposition("worker_import_template.xlsx"));
       res.setHeader("Content-Length", xlsBuffer.byteLength);
       res.end(xlsBuffer);
     } catch (error: unknown) {

@@ -1,3 +1,4 @@
+import { contentDisposition } from "../../lib/contentDisposition";
 import fs from "node:fs";
 import path from "node:path";
 import { registerMachineAttendanceRoutes } from "./machineAttendanceRoutes";
@@ -152,7 +153,7 @@ export function registerFactoryAttendanceRoutes(app: Express, requireAuth: Reque
 
       const doc = new PDFDocument({ margin: 40, size: "A4" });
       res.setHeader("Content-Type", "application/pdf");
-      res.setHeader("Content-Disposition", `attachment; filename="attendance-${date}.pdf"`);
+      res.setHeader("Content-Disposition", contentDisposition(`attendance-${date}.pdf`));
       doc.pipe(res);
 
       // Title

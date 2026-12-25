@@ -1,3 +1,4 @@
+import { contentDisposition } from "../../lib/contentDisposition";
 import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWorkbookStyle";
 import { loadCompanyExcelAppearance } from "../../services/excelAppearanceSettings";
 import { parseId } from "../../lib/parseId";
@@ -281,7 +282,7 @@ export function registerContainerDocumentsRoutes(app: Express) {
       const buffer = await writeWorkbook(workbook);
 
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.setHeader("Content-Disposition", `attachment; filename="containers_export_${getClientDate(req)}.xlsx"`);
+      res.setHeader("Content-Disposition", contentDisposition(`containers_export_${getClientDate(req)}.xlsx`));
       res.send(buffer);
     } catch (error: unknown) {
       logger.error("Container export-all error:", { error: error });

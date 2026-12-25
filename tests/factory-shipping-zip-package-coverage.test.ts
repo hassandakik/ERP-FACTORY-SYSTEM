@@ -149,7 +149,9 @@ describe("shipping ZIP package success", () => {
       const res = await binary(w.agent.get(zipUrl(rowId, `invoice_excel,statement_pdf,doc_${stored},doc_${cached}`)));
       expect(res.status).toBe(200);
       expect(res.headers["content-type"]).toBe("application/zip");
-      expect(res.headers["content-disposition"]).toBe('attachment; filename="MSCU1234567_Zip_Client_Lusaka.zip"');
+      expect(res.headers["content-disposition"]).toBe(
+        "attachment; filename=\"MSCU1234567_Zip_Client_Lusaka.zip\"; filename*=UTF-8''MSCU1234567_Zip_Client_Lusaka.zip"
+      );
       const body = res.body as Buffer;
       expect(body.subarray(0, 2).toString()).toBe("PK");
       const text = body.toString("latin1");

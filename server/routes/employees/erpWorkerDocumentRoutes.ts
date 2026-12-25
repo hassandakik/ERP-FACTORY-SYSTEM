@@ -1,3 +1,4 @@
+import { contentDisposition } from "../../lib/contentDisposition";
 import type { Express } from "express";
 import { and, desc, eq } from "drizzle-orm";
 
@@ -139,7 +140,7 @@ export function registerErpWorkerDocumentRoutes(app: Express): void {
       const base64Data = doc.fileData.split(",").pop() || doc.fileData;
       const buffer = Buffer.from(base64Data, "base64");
       res.set("Content-Type", doc.fileType);
-      res.set("Content-Disposition", `attachment; filename="${doc.fileName}"`);
+      res.set("Content-Disposition", contentDisposition(doc.fileName));
       res.send(buffer);
     } catch (error: unknown) {
       sendHttpError(res, error);

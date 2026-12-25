@@ -1,4 +1,5 @@
 /** Complete, company-scoped Retail sale-history export. Never export a capped search result. */
+import { contentDisposition } from "../../lib/contentDisposition";
 import { requireRetailLocationScope } from "./retailLocationAccess";
 import type { Express } from "express";
 import type { z } from "zod";
@@ -167,7 +168,7 @@ export function registerRetailSalesHistoryExport(app: Express): void {
       const rows = await loadExportRows(built.conditions, headers, timeZone);
       if (!rows) return res.status(413).json({ message: TOO_MANY_ROWS });
       res.setHeader("Content-Type", "text/csv; charset=utf-8");
-      res.setHeader("Content-Disposition", 'attachment; filename="retail-sales-history.csv"');
+      res.setHeader("Content-Disposition", contentDisposition("retail-sales-history.csv"));
       return res.send(toCsv(rows, CSV_COLUMNS));
     } catch (error) {
       return res.status(400).json({ message: getErrorMessage(error) });

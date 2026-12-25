@@ -164,7 +164,9 @@ describe("payroll preview Excel export", () => {
         .buffer(true)
         .parse(binary);
       expect(res.status).toBe(200);
-      expect(res.headers["content-disposition"]).toBe('attachment; filename="Payroll_2026-06-01_2026-06-30.xlsx"');
+      expect(res.headers["content-disposition"]).toBe(
+        "attachment; filename=\"Payroll_2026-06-01_2026-06-30.xlsx\"; filename*=UTF-8''Payroll_2026-06-01_2026-06-30.xlsx"
+      );
       const wb = new ExcelJS.Workbook();
       await wb.xlsx.load(res.body as ExcelJS.Buffer);
       const ws = defined(wb.getWorksheet("Payroll"), '"Payroll" worksheet');
