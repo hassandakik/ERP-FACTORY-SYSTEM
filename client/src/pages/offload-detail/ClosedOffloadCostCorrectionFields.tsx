@@ -1,6 +1,8 @@
 import { FormSelectField, FormTextField } from "@/components/form-dialog/FormDialogFields";
 import type { OffloadDetailData } from "./OffloadDetailChargeRow";
 import type { ClosedOffloadCostCorrectionState } from "./useClosedOffloadCostCorrection";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { offloadDetailCatalog } from "@/i18n/catalog/offload-detail";
 
 type FieldsProps = {
   form: ClosedOffloadCostCorrectionState["form"];
@@ -10,12 +12,13 @@ type FieldsProps = {
 
 /** Original voucher, corrected amount and per-location verified quantities for a landed cost correction. */
 export function ClosedOffloadCostCorrectionFields({ form, data, stock }: FieldsProps) {
+  const { t, tNode } = useModuleTranslation(offloadDetailCatalog);
   return (
     <>
       <FormSelectField
         control={form.control}
         name="voucher"
-        label="Original charge voucher"
+        label={t("offload-detail.originalCharge")}
         required
         options={data.charges.map((c) => ({ value: String(c.id), label: `${c.number} — USD ${c.amount}` }))}
         onValueChange={(value) => {
@@ -26,7 +29,7 @@ export function ClosedOffloadCostCorrectionFields({ form, data, stock }: FieldsP
       <FormTextField
         control={form.control}
         name="amount"
-        label="Correct charge (USD)"
+        label={t("offload-detail.correctChargeUsd")}
         required
         inputProps={{ inputMode: "decimal" }}
         onValueChange={() => form.setValue("reviewed", false)}
@@ -39,13 +42,17 @@ export function ClosedOffloadCostCorrectionFields({ form, data, stock }: FieldsP
               <div>
                 {r.code} {r.name}
                 <p className="text-muted-foreground">
-                  {r.locationName} · Received {r.received} · Stock {r.available}
+                  {tNode("offload-detail.receivedStock", {
+                    locationName: r.locationName,
+                    received: r.received,
+                    available: r.available,
+                  })}
                 </p>
               </div>
               <FormTextField
                 control={form.control}
                 name={`quantities.${key}`}
-                label="Verified remaining units"
+                label={t("offload-detail.verifiedRemaining")}
                 inputProps={{ inputMode: "decimal", placeholder: "0" }}
                 onValueChange={() => form.setValue("reviewed", false)}
               />

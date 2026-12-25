@@ -12,6 +12,8 @@ import { exportContainerWithoutCost } from "./containerDetailExports";
 import { useContainerDetailDataState } from "./useContainerDetailDataState";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { containersCatalog } from "@/i18n/catalog/containers";
 export const saleFormSchema = z.object({
   customerId: z.string().min(1, "Customer is required"),
   commission: z
@@ -25,12 +27,17 @@ export function useContainerDetailMutations(
   idProp: { id?: string; forceErp?: boolean }["id"],
   forceErp: { id?: string; forceErp?: boolean }["forceErp"]
 ) {
+  const { t } = useModuleTranslation(containersCatalog);
   const d = useContainerDetailDataState(idProp, forceErp);
 
   const handleExportContainer = async () => {
     const { utils, writeFile } = await import("@/lib/excelHelper");
     if (!navigator.onLine) {
-      d.toast({ title: "Not available offline", description: "Exports require a connection", variant: "destructive" });
+      d.toast({
+        title: t("containers.notAvailableOffline"),
+        description: t("containers.exportsRequire"),
+        variant: "destructive",
+      });
       return;
     }
     try {
@@ -45,9 +52,13 @@ export function useContainerDetailMutations(
       utils.book_append_sheet(workbook, worksheet, "Container Items");
       await writeFile(workbook, exportFileName(`container ${data.container.containerNumber}`, "xlsx"));
 
-      d.toast({ title: "Export successful", description: "Container data downloaded as Excel" });
+      d.toast({ title: t("containers.exportSuccessful"), description: t("containers.containerData") });
     } catch (error) {
-      d.toast({ title: "Export failed", description: getErrorDetails(error).message, variant: "destructive" });
+      d.toast({
+        title: t("containers.exportFailed"),
+        description: getErrorDetails(error).message,
+        variant: "destructive",
+      });
     }
   };
 
@@ -82,16 +93,13 @@ export function useContainerDetailMutations(
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [`/api/containers/${d.containerId}`] });
       void queryClient.invalidateQueries({ queryKey: ["/api/containers/active", d.selectedCompany?.id] });
-      d.toast({
-        title: "Purchase Order Deleted",
-        description: "The purchase order and associated data have been removed",
-      });
+      d.toast({ title: t("containers.purchaseOrderDeleted"), description: t("containers.purchaseOrder") });
     },
     onError: (error: ClientErrorLike) => {
       if (error?._handledGlobally) return;
       d.toast({
-        title: "Deletion Failed",
-        description: error.message || "Failed to delete purchase order",
+        title: t("containers.deletionFailed"),
+        description: error.message || t("containers.failedDeletePurchase"),
         variant: "destructive",
       });
     },
@@ -105,17 +113,14 @@ export function useContainerDetailMutations(
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["/api/containers/active", d.selectedCompany?.id] });
-      d.toast({
-        title: "Container Deleted",
-        description: "The container and all associated data have been removed",
-      });
+      d.toast({ title: t("containers.containerDeleted"), description: t("containers.containerAll") });
       d.setLocation(d.selectedCompany?.companyType === "properties" ? "/properties/containers" : "/containers");
     },
     onError: (error: ClientErrorLike) => {
       if (error?._handledGlobally) return;
       d.toast({
-        title: "Deletion Failed",
-        description: error.message || "Failed to delete container",
+        title: t("containers.deletionFailed"),
+        description: error.message || t("containers.failedDelete"),
         variant: "destructive",
       });
     },
@@ -130,16 +135,13 @@ export function useContainerDetailMutations(
     },
     onSuccess: (data) => {
       void queryClient.invalidateQueries({ queryKey: [`/api/containers/${d.containerId}`] });
-      d.toast({
-        title: "Voucher Synced",
-        description: data.message || "Purchase voucher amounts updated successfully",
-      });
+      d.toast({ title: t("containers.voucherSynced"), description: data.message || t("containers.purchaseVoucher") });
     },
     onError: (error: ClientErrorLike) => {
       if (error?._handledGlobally) return;
       d.toast({
-        title: "Sync Failed",
-        description: error.message || "Failed to sync voucher amounts",
+        title: t("containers.syncFailed"),
+        description: error.message || t("containers.failedSyncVoucher"),
         variant: "destructive",
       });
     },

@@ -1,0 +1,10 @@
+{
+  "supplier-proformas.checkExcelColumns": "تأكد من أن ملف إكسل يحتوي على الأعمدة: Barcode، Item Name، Qty، Weight per Bale، Price per Bale",
+  "supplier-proformas.exportFailed": "فشل التصدير",
+  "supplier-proformas.importComplete": "اكتمل الاستيراد",
+  "supplier-proformas.importError": "خطأ في الاستيراد",
+  "supplier-proformas.linesImported": "تم استيراد {imported} بند",
+  "supplier-proformas.noDataFound": "لم يتم العثور على بيانات",
+  "supplier-proformas.parseError": "خطأ في قراءة الملف",
+  "supplier-proformas.pleaseTryAgain": "يرجى المحاولة مرة أخرى."
+}

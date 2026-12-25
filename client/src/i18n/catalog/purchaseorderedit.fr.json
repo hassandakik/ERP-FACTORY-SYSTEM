@@ -1,0 +1,16 @@
+{
+  "purchaseorderedit.discount": "Remise",
+  "purchaseorderedit.documentCharges": "Frais de documents",
+  "purchaseorderedit.freight": "Fret",
+  "purchaseorderedit.freightOtherCharges": "Fret et autres frais",
+  "purchaseorderedit.fumigation": "Fumigation",
+  "purchaseorderedit.grandTotal": "Total général :",
+  "purchaseorderedit.itemsCharges": "Articles ({priceSymbol}{itemsTotal}) + frais ({priceSymbol}{chargesTotal})",
+  "purchaseorderedit.linkedFreightPayer": "Le payeur du fret lié est protégé.",
+  "purchaseorderedit.otherCharges": "Autres frais",
+  "purchaseorderedit.ownAccount": "Compte propre",
+  "purchaseorderedit.parentCo": "Société mère",
+  "purchaseorderedit.supplier": "Par fournisseur",
+  "purchaseorderedit.supplierEffective": "Par fournisseur — créancier effectif.",
+  "purchaseorderedit.surcharge": "Surtaxe"
+}

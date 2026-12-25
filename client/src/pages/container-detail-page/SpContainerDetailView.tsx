@@ -1,3 +1,4 @@
+import type { SpContainerDetail } from "@/pages/containers/types";
 import { ErrorState } from "@/components/ui/page-state";
 import { FreshStartPoEditor } from "./FreshStartPoEditor";
 import { FRESH_START_OTW_SOURCE_NAME } from "@shared/goldenCoastOtwSource";
@@ -21,8 +22,11 @@ import { SpContainerDetailItemsTable } from "./SpContainerDetailItemsTable";
 import { SpContainerDetailCostSummary } from "./SpContainerDetailCostSummary";
 import { SpContainerPrepaidChargesCard } from "./SpContainerPrepaidChargesCard";
 import { SpContainerOffloadChargesTable } from "./SpContainerOffloadChargesTable";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { containerDetailPageCatalog } from "@/i18n/catalog/container-detail-page";
 
 export function SpContainerDetailView() {
+  const { t } = useModuleTranslation(containerDetailPageCatalog);
   const {
     editForm,
     editMutation,
@@ -110,10 +114,13 @@ export function SpContainerDetailView() {
         sheet.getColumn(4).numFmt = excelNumberFormat("decimal");
         await writeFile(book, exportFileName(fileSubject + " no cost", "xlsx"));
       }
-      toast({ title: "Export successful", description: "Container data downloaded as Excel" });
+      toast({
+        title: t("container-detail-page.exportSuccessful"),
+        description: t("container-detail-page.containerData"),
+      });
     } catch (error) {
       toast({
-        title: "Export failed",
+        title: t("container-detail-page.exportFailed"),
         description: error instanceof Error ? error.message : String(error),
         variant: "destructive",
       });
@@ -143,7 +150,9 @@ export function SpContainerDetailView() {
         />
         {/* Purchase order layout matches the ERP container view. Article codes remain in storage, not the table. */}
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Purchase Orders</h3>
+          <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+            {t("container-detail-page.purchaseOrders")}
+          </h3>
           {recordChanges.allowed && isEditableFreshStart(spc) && <FreshStartPoEditor key={spc.id} invoice={spc} />}
         </div>
         <SpContainerDetailItemsTable
@@ -167,22 +176,14 @@ export function SpContainerDetailView() {
 
         {/* Offload Summary */}
         {spc.status === "offloaded" && spc.offload && (
-          <Card>
-            <CardHeader className="px-4 pt-4 pb-2">
-              <CardTitle className="text-sm">
-                Offload Summary
-                <span className="ms-2 font-normal text-muted-foreground text-xs">{spc.offload.offloadDate}</span>
-              </CardTitle>
-            </CardHeader>
-            <SpContainerOffloadChargesTable spc={spc} />
-          </Card>
+          <OffloadSummaryCard spc={spc} offloadDate={spc.offload.offloadDate} />
         )}
 
         {/* Notes */}
         {spc.notes && (
           <Card>
             <CardHeader className="px-4 pt-4 pb-2">
-              <CardTitle className="text-sm">Notes</CardTitle>
+              <CardTitle className="text-sm">{t("container-detail-page.notes")}</CardTitle>
             </CardHeader>
             <CardContent className="px-4 pb-4">
               <p className="text-sm text-muted-foreground whitespace-pre-wrap">{spc.notes}</p>
@@ -214,6 +215,22 @@ export function SpContainerDetailView() {
   );
 }
 
+function OffloadSummaryCard({ spc, offloadDate }: { spc: SpContainerDetail; offloadDate: string }) {
+  const { tNode } = useModuleTranslation(containerDetailPageCatalog);
+  return (
+    <Card>
+      <CardHeader className="px-4 pt-4 pb-2">
+        <CardTitle className="text-sm">
+          {tNode("container-detail-page.offloadSummary", {
+            offloadDate: <span className="ms-2 font-normal text-muted-foreground text-xs">{offloadDate}</span>,
+          })}
+        </CardTitle>
+      </CardHeader>
+      <SpContainerOffloadChargesTable spc={spc} />
+    </Card>
+  );
+}
+
 function SpInvoiceChargeTable({
   invoiceCharges,
   chargesTotal,
@@ -223,6 +240,7 @@ function SpInvoiceChargeTable({
   chargesTotal: number;
   scope: string;
 }) {
+  const { t } = useModuleTranslation(containerDetailPageCatalog);
   const menus = useStockReportColumnMenus(
     invoiceCharges,
     [
@@ -234,13 +252,13 @@ function SpInvoiceChargeTable({
   );
   return (
     <div className="rounded-lg border bg-card overflow-hidden">
-      <div className="bg-muted/40 px-4 py-3 text-sm font-semibold">Extra Charges</div>
+      <div className="bg-muted/40 px-4 py-3 text-sm font-semibold">{t("container-detail-page.extraCharges")}</div>
       <StockReportColumnControls menus={menus} allSurfaces />
       <Table mobileLayout="cards">
         <TableHeader>
           <TableRow>
-            <TableHead>Misc Type</TableHead>
-            <TableHead className="text-end">Amount</TableHead>
+            <TableHead>{t("container-detail-page.miscType")}</TableHead>
+            <TableHead className="text-end">{t("container-detail-page.amount")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -253,12 +271,12 @@ function SpInvoiceChargeTable({
           {menus.filteredRows.length === 0 && (
             <TableRow>
               <TableCell colSpan={2} className="text-center text-muted-foreground">
-                No matching charges
+                {t("container-detail-page.noMatchingCharges")}
               </TableCell>
             </TableRow>
           )}
           <TableRow className="bg-muted/20 font-semibold">
-            <TableCell>Total Charges</TableCell>
+            <TableCell>{t("container-detail-page.totalCharges")}</TableCell>
             <TableCell className="text-end tabular-nums">{fmt2(chargesTotal)}</TableCell>
           </TableRow>
         </TableBody>

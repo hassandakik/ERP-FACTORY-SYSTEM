@@ -12,9 +12,12 @@ import { ContainerErpPurchaseOrders } from "./ContainerErpPurchaseOrders";
 import { ContainerErpHeader } from "./ContainerErpHeader";
 import { ContainerSoldCard, LinkedReceivedCostCard } from "./ContainerDetailErpSections";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { containersCatalog } from "@/i18n/catalog/containers";
 
 export type Model = ReturnType<typeof useContainerDetailModel>;
 export function ContainerDetailErpView({ model }: { model: Model }) {
+  const { t, tNode } = useModuleTranslation(containersCatalog);
   const m = useContainerDetailErpViewModel({ model });
   // Defensive guard: by this point isSupplierPartner is false (handled above) and the
   // earlier `!containerData && !isSupplierPartner` check already returned if missing,
@@ -40,7 +43,8 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
           {m.formatAmount(v.itemsTotal)}
         </p>
         <p className="text-xs text-muted-foreground">
-          {v.pos.reduce((sum: number, po) => sum + po.items.length, 0)} items in {v.pos.length} PO(s)
+          {v.pos.reduce((sum: number, po) => sum + po.items.length, 0)}{" "}
+          {tNode("containers.itemsPoS", { count: v.pos.length })}
         </p>
       </div>
 
@@ -51,7 +55,7 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
         </p>
         {v.chargesTotal > 0 && (
           <p className="text-xs text-muted-foreground">
-            Including {m.formatAmount(Math.abs(v.chargesTotal))} in charges
+            {tNode("containers.includingCharges", { abs: m.formatAmount(Math.abs(v.chargesTotal)) })}
           </p>
         )}
       </div>
@@ -66,14 +70,16 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
       {renderContainerSummary()}
 
       <div className="space-y-1">
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide px-0.5">Purchase Orders</h2>
+        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide px-0.5">
+          {t("containers.purchaseOrders")}
+        </h2>
       </div>
       <ContainerErpPurchaseOrders m={m} v={v} />
 
       {v.charges.length > 0 && <ContainerErpChargesTable m={m} v={v} />}
 
       <div className="rounded-lg border bg-card p-4 space-y-2">
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Summary</p>
+        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{t("containers.summary")}</p>
         <div className="space-y-1.5 text-sm">
           <div className="flex justify-between">
             <span className="text-muted-foreground">{uiLabel("itemsTotal")}</span>
@@ -81,7 +87,7 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
           </div>
           {v.chargesTotal !== 0 && (
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Charges Total</span>
+              <span className="text-muted-foreground">{t("containers.chargesTotal")}</span>
               <span className="tabular-nums font-medium">{m.formatAmount(v.chargesTotal)}</span>
             </div>
           )}
@@ -105,15 +111,7 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
         <LinkedContainerChargePanel containerId={Number(m.containerId)} />
       )}
 
-      {m.isPropertiesContainer && m.linkedTrade && (
-        <p className="text-sm text-muted-foreground">
-          For shared invoices or linked receipt management,{" "}
-          <Link href="/properties/intercompany-lifecycle" className="underline">
-            open intercompany management
-          </Link>
-          .
-        </p>
-      )}
+      {m.isPropertiesContainer && m.linkedTrade && <SharedInvoicesLinkedNote />}
 
       {!m.isPropertiesContainer && (
         <OffloadDialog
@@ -144,6 +142,21 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
   );
 }
 
+function SharedInvoicesLinkedNote() {
+  const { t, tNode } = useModuleTranslation(containersCatalog);
+  return (
+    <p className="text-sm text-muted-foreground">
+      {tNode("containers.sharedInvoicesLinked", {
+        link: (
+          <Link href="/properties/intercompany-lifecycle" className="underline">
+            {t("containers.openIntercompany")}
+          </Link>
+        ),
+      })}
+    </p>
+  );
+}
+
 function ContainerErpChargesTable({
   m,
   v,
@@ -151,6 +164,7 @@ function ContainerErpChargesTable({
   m: ReturnType<typeof useContainerDetailErpViewModel>;
   v: ReturnType<typeof deriveContainerErpView>;
 }) {
+  const { t } = useModuleTranslation(containersCatalog);
   const menus = useStockReportColumnMenus<{ chargeType: string; amount: string }>(
     v.charges,
     [
@@ -163,14 +177,14 @@ function ContainerErpChargesTable({
   return (
     <div className="rounded-lg border bg-card overflow-x-auto">
       <div className="px-4 py-3 bg-muted/40 border-b">
-        <p className="text-sm font-semibold">Extra Charges</p>
+        <p className="text-sm font-semibold">{t("containers.extraCharges")}</p>
       </div>
       <StockReportColumnControls menus={menus} allSurfaces />
       <MobileCardsTable className="w-full text-sm min-w-[360px]">
         <thead>
           <tr className="border-b">
             <th className="text-start px-4 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-              Misc Type
+              {t("containers.miscType")}
             </th>
             <th className="text-end px-4 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
               {uiLabel("amount")}
@@ -189,7 +203,7 @@ function ContainerErpChargesTable({
           {menus.filteredRows.length === 0 && (
             <tr>
               <td colSpan={2} className="text-center text-muted-foreground py-3">
-                No matching charges
+                {t("containers.noMatchingCharges")}
               </td>
             </tr>
           )}

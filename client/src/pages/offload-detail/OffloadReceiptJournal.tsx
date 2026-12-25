@@ -6,6 +6,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyDataKey, frontendQueryPolicies } from "@/lib/frontendDataArchitecture";
 import { DataTable } from "@/components/ui/data-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { offloadDetailCatalog } from "@/i18n/catalog/offload-detail";
 
 type JournalEntry = {
   id: number;
@@ -16,6 +18,7 @@ type JournalEntry = {
 
 /** Read the existing journal with the same company-scoped endpoint as Daybook. */
 export function OffloadReceiptJournal({ companyId, journalId }: { companyId: number; journalId: number }) {
+  const { t } = useModuleTranslation(offloadDetailCatalog);
   const { selectedCompany } = useCompany();
   const [open, setOpen] = useState(false);
   const sameCompany = companyId === selectedCompany?.id;
@@ -34,7 +37,7 @@ export function OffloadReceiptJournal({ companyId, journalId }: { companyId: num
       {open && isError && <p role="status">{uiLabel("journalNotAvailable")}</p>}
       {open && data && (
         <DataTable
-          aria-label="Offload accounting journal"
+          aria-label={t("offload-detail.offloadAccounting")}
           rows={data}
           rowKey={(entry) => entry.id}
           columns={[

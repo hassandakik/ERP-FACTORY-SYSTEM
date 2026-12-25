@@ -12,6 +12,8 @@ import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/use
 import type { OffloadItem } from "./OffloadDetailChargeRow";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { OffloadGrandSummary, OffloadChargeSummaryRows } from "./OffloadSummaryRows";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { offloadDetailCatalog } from "@/i18n/catalog/offload-detail";
 
 const offloadItemColumns = defineLoadedTableColumns(
   ["item", "quantity"] as const,
@@ -60,6 +62,7 @@ export function OffloadDetailItemsAndCharges({
   displayOffloadTotal: number;
   navigate: ReturnType<typeof useOffloadDetailData>["navigate"];
 }) {
+  const { t, tNode } = useModuleTranslation(offloadDetailCatalog);
   const formatAmount = useCompactDisplayUsdFormatter();
   const itemHeaders = useLoadedTableColumnMenus(
     sortedItems,
@@ -77,15 +80,17 @@ export function OffloadDetailItemsAndCharges({
           {itemHeaders.active && (
             <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <span>
-                Showing {itemHeaders.filteredRows.length} of {sortedItems.length} posted items. Offload quantities and
-                financial totals remain the full posted receipt.
+                {tNode("offload-detail.showingPostedItems", {
+                  count: itemHeaders.filteredRows.length,
+                  count2: sortedItems.length,
+                })}
               </span>
               <button type="button" className="underline" onClick={itemHeaders.clear}>
                 {uiLabel("clearColumnFilters")}
               </button>
             </div>
           )}
-          <div className="mb-2 flex flex-wrap gap-1 sm:hidden" aria-label="Offload item column filters">
+          <div className="mb-2 flex flex-wrap gap-1 sm:hidden" aria-label={t("offload-detail.offloadItemColumn")}>
             {offloadItemColumns.fields.map((field) => itemHeaders.render(field, "mobile"))}
           </div>
           <div className="border rounded-md overflow-x-auto">
@@ -140,8 +145,11 @@ export function OffloadDetailItemsAndCharges({
             <div>
               <p className="text-muted-foreground">{uiLabel("totalBales")}</p>
               <p className="font-medium font-mono">
-                {formatNumber(Number(offload.netTotalBales ?? offload.totalBales))} net /{" "}
-                {formatNumber(Number(offload.totalBales))} {copy.offloadedUnit}
+                {tNode("offload-detail.net", {
+                  netTotalBales: formatNumber(Number(offload.netTotalBales ?? offload.totalBales)),
+                  totalBales: formatNumber(Number(offload.totalBales)),
+                  offloadedUnit: copy.offloadedUnit,
+                })}
               </p>
             </div>
           </div>
@@ -150,17 +158,7 @@ export function OffloadDetailItemsAndCharges({
 
       {/* Unified Import Charges — all PO freight + landing charges in one table */}
       <div>
-        <div className="flex items-center gap-2 mb-2">
-          <p className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
-            {uiLabel("importCharges")}
-          </p>
-          {live?.hasVouchers && (
-            <Badge variant="outline" className="text-xs gap-1">
-              <Zap className="w-3 h-3" />
-              Landing charges from live vouchers
-            </Badge>
-          )}
-        </div>
+        <LandingChargesLiveSection live={live} />
         <div className="border rounded-md overflow-x-auto">
           <MobileCardsTable className="w-full text-sm">
             <thead>
@@ -224,11 +222,11 @@ export function OffloadDetailItemsAndCharges({
               {displayAddlCharges > 0 && !live?.localRows && (
                 <tr className="border-b">
                   <td className="p-3 ps-5 flex items-center gap-1">
-                    Additional Charges
+                    {t("offload-detail.additionalCharges")}
                     {live?.hasVouchers && (
                       <Badge variant="outline" className="text-[11px] px-1 py-0 gap-0.5">
                         <Zap className="w-2.5 h-2.5" />
-                        live
+                        {t("offload-detail.live")}
                       </Badge>
                     )}
                   </td>
@@ -243,5 +241,20 @@ export function OffloadDetailItemsAndCharges({
 
       <OffloadGrandSummary {...{ offload, copy, itemsTotal, navigate }} />
     </>
+  );
+}
+
+function LandingChargesLiveSection({ live }: { live: ReturnType<typeof useOffloadDetailTotals>["live"] }) {
+  const { t } = useModuleTranslation(offloadDetailCatalog);
+  return (
+    <div className="flex items-center gap-2 mb-2">
+      <p className="text-sm font-medium text-muted-foreground uppercase tracking-wide">{uiLabel("importCharges")}</p>
+      {live?.hasVouchers && (
+        <Badge variant="outline" className="text-xs gap-1">
+          <Zap className="w-3 h-3" />
+          {t("offload-detail.landingChargesLive")}
+        </Badge>
+      )}
+    </div>
   );
 }

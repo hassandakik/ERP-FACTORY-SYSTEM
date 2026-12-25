@@ -5,6 +5,8 @@ import { MultiFilterSelect, withDivider } from "./MultiFilterSelect";
 import { EtaDateFilter } from "./EtaDateFilter";
 import { cn } from "@/lib/utils";
 import { Col, countGitContainerFilters, type FilterBarProps } from "./FilterBarParts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { gitContainersCatalog } from "@/i18n/catalog/git-containers";
 export { countGitContainerFilters } from "./FilterBarParts";
 
 export function FilterBar({
@@ -48,6 +50,7 @@ export function FilterBar({
   clearFilters,
   onApply,
 }: FilterBarProps) {
+  const { t, tNode } = useModuleTranslation(gitContainersCatalog);
   const inSheet = variant === "sheet";
   if (!showFilters && !inSheet) return null;
 
@@ -71,7 +74,7 @@ export function FilterBar({
   return (
     <>
       <section
-        aria-label="Advanced container filters"
+        aria-label={t("git-containers.advancedContainer")}
         id="otw-filter-panel"
         data-testid="otw-advanced-filter-panel"
         className={cn(
@@ -82,17 +85,9 @@ export function FilterBar({
       >
         {!inSheet && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 px-4 py-3">
-            <div className="flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-300">
-                <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <div>
-                <h2 className="text-sm font-semibold">Advanced Filters</h2>
-                <p className="text-xs text-muted-foreground">All filters, organized in one place</p>
-              </div>
-            </div>
+            <AdvancedFiltersSection />
             <span className="rounded-full bg-violet-500/10 px-2.5 py-1 text-xs font-medium text-violet-700 dark:text-violet-300">
-              {activeCount} active
+              {tNode("git-containers.active", { activeCount })}
             </span>
           </div>
         )}
@@ -103,13 +98,17 @@ export function FilterBar({
               inSheet ? "grid-cols-1 min-[420px]:grid-cols-2" : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
             )}
           >
-            <Col label="Company" className="w-full">
+            <Col label={t("git-containers.company")} className="w-full">
               <Select value={companyFilter} onValueChange={setCompanyFilter}>
-                <SelectTrigger aria-label="Company" className={sx} data-testid="select-filter-company">
-                  <SelectValue placeholder="All" />
+                <SelectTrigger
+                  aria-label={t("git-containers.company")}
+                  className={sx}
+                  data-testid="select-filter-company"
+                >
+                  <SelectValue placeholder={t("git-containers.all")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">All Companies</SelectItem>
+                  <SelectItem value="ALL">{t("git-containers.allCompanies")}</SelectItem>
                   {companies.map((c) => (
                     <SelectItem key={c} value={c}>
                       {c}
@@ -118,9 +117,9 @@ export function FilterBar({
                 </SelectContent>
               </Select>
             </Col>
-            <Col label="Container #" className="w-full">
+            <Col label={t("git-containers.container")} className="w-full">
               <MultiFilterSelect
-                label="Container #"
+                label={t("git-containers.container")}
                 allLabel="All Containers"
                 options={containerNumbers.map((n) => ({ label: n, value: n }))}
                 selected={containerFilters}
@@ -129,9 +128,9 @@ export function FilterBar({
                 searchable
               />
             </Col>
-            <Col label="Supplier" className="w-full">
+            <Col label={t("git-containers.supplier")} className="w-full">
               <MultiFilterSelect
-                label="Supplier"
+                label={t("git-containers.supplier")}
                 allLabel="All Suppliers"
                 options={suppliers.map((s) => ({ label: s, value: s }))}
                 selected={supplierFilters}
@@ -139,9 +138,9 @@ export function FilterBar({
                 testId="multi-filter-supplier"
               />
             </Col>
-            <Col label="Transporter" className="w-full">
+            <Col label={t("git-containers.transporter")} className="w-full">
               <MultiFilterSelect
-                label="Transporter"
+                label={t("git-containers.transporter")}
                 allLabel="All Transporters"
                 options={withDivider([{ label: "No Transporter", value: "NO_TRANSPORTER" }], transporters)}
                 selected={transporterFilters}
@@ -149,9 +148,9 @@ export function FilterBar({
                 testId="multi-filter-transporter"
               />
             </Col>
-            <Col label="Agent" className="w-full">
+            <Col label={t("git-containers.agent")} className="w-full">
               <MultiFilterSelect
-                label="Agent"
+                label={t("git-containers.agent")}
                 allLabel="All Agents"
                 options={withDivider([{ label: "No Agent", value: "NO_AGENT" }], agents)}
                 selected={agentFilters}
@@ -159,9 +158,9 @@ export function FilterBar({
                 testId="multi-filter-agent"
               />
             </Col>
-            <Col label="Truck" className="w-full">
+            <Col label={t("git-containers.truck")} className="w-full">
               <MultiFilterSelect
-                label="Truck"
+                label={t("git-containers.truck")}
                 allLabel="All Trucks"
                 options={withDivider(
                   [
@@ -175,9 +174,9 @@ export function FilterBar({
                 testId="multi-filter-truck"
               />
             </Col>
-            <Col label="Location" className="w-full">
+            <Col label={t("git-containers.location")} className="w-full">
               <MultiFilterSelect
-                label="Location"
+                label={t("git-containers.location")}
                 allLabel="All Locations"
                 options={withDivider(
                   [
@@ -191,40 +190,48 @@ export function FilterBar({
                 testId="multi-filter-location"
               />
             </Col>
-            <Col label="Docs" className="w-full">
+            <Col label={t("git-containers.docs")} className="w-full">
               <Select value={docsFilter} onValueChange={setDocsFilter}>
-                <SelectTrigger aria-label="Docs" className={sx} data-testid="select-filter-docs">
-                  <SelectValue placeholder="All" />
+                <SelectTrigger aria-label={t("git-containers.docs")} className={sx} data-testid="select-filter-docs">
+                  <SelectValue placeholder={t("git-containers.all")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">All</SelectItem>
-                  <SelectItem value="MISSING">Missing</SelectItem>
-                  <SelectItem value="RECEIVED">Received</SelectItem>
+                  <SelectItem value="ALL">{t("git-containers.all")}</SelectItem>
+                  <SelectItem value="MISSING">{t("git-containers.missing")}</SelectItem>
+                  <SelectItem value="RECEIVED">{t("git-containers.received")}</SelectItem>
                 </SelectContent>
               </Select>
             </Col>
-            <Col label="Delayed" className="w-full">
+            <Col label={t("git-containers.delayed")} className="w-full">
               <Select value={delayedFilter} onValueChange={setDelayedFilter}>
-                <SelectTrigger aria-label="Delayed" className={sx} data-testid="select-filter-delayed">
-                  <SelectValue placeholder="All" />
+                <SelectTrigger
+                  aria-label={t("git-containers.delayed")}
+                  className={sx}
+                  data-testid="select-filter-delayed"
+                >
+                  <SelectValue placeholder={t("git-containers.all")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">All</SelectItem>
-                  <SelectItem value="YES">ETA Passed</SelectItem>
-                  <SelectItem value="OVERDUE">Offload Overdue</SelectItem>
-                  <SelectItem value="NO">Not Delayed</SelectItem>
+                  <SelectItem value="ALL">{t("git-containers.all")}</SelectItem>
+                  <SelectItem value="YES">{t("git-containers.etaPassed")}</SelectItem>
+                  <SelectItem value="OVERDUE">{t("git-containers.offloadOverdue")}</SelectItem>
+                  <SelectItem value="NO">{t("git-containers.notDelayed")}</SelectItem>
                 </SelectContent>
               </Select>
             </Col>
-            <Col label="Freight" className="w-full">
+            <Col label={t("git-containers.freight")} className="w-full">
               <Select value={freightFilter} onValueChange={setFreightFilter}>
-                <SelectTrigger aria-label="Freight" className={sx} data-testid="select-filter-freight">
-                  <SelectValue placeholder="All" />
+                <SelectTrigger
+                  aria-label={t("git-containers.freight")}
+                  className={sx}
+                  data-testid="select-filter-freight"
+                >
+                  <SelectValue placeholder={t("git-containers.all")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">All</SelectItem>
-                  <SelectItem value="HAS_FREIGHT">Paid</SelectItem>
-                  <SelectItem value="NO_FREIGHT">Unpaid</SelectItem>
+                  <SelectItem value="ALL">{t("git-containers.all")}</SelectItem>
+                  <SelectItem value="HAS_FREIGHT">{t("git-containers.paid")}</SelectItem>
+                  <SelectItem value="NO_FREIGHT">{t("git-containers.unpaid")}</SelectItem>
                 </SelectContent>
               </Select>
             </Col>
@@ -237,27 +244,27 @@ export function FilterBar({
                 testId="select-filter-eta"
               />
             </Col>
-            <Col label="Notes" className="w-full">
+            <Col label={t("git-containers.notes")} className="w-full">
               <Select value={notesFilter} onValueChange={setNotesFilter}>
-                <SelectTrigger aria-label="Notes" className={sx} data-testid="select-filter-notes">
-                  <SelectValue placeholder="All" />
+                <SelectTrigger aria-label={t("git-containers.notes")} className={sx} data-testid="select-filter-notes">
+                  <SelectValue placeholder={t("git-containers.all")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">All</SelectItem>
-                  <SelectItem value="WITH">With Notes</SelectItem>
-                  <SelectItem value="WITHOUT">No Notes</SelectItem>
+                  <SelectItem value="ALL">{t("git-containers.all")}</SelectItem>
+                  <SelectItem value="WITH">{t("git-containers.withNotes")}</SelectItem>
+                  <SelectItem value="WITHOUT">{t("git-containers.noNotes")}</SelectItem>
                 </SelectContent>
               </Select>
             </Col>
-            <Col label="Sort" className="w-full">
+            <Col label={t("git-containers.sort")} className="w-full">
               <Select value={sortOrder} onValueChange={setSortOrder}>
-                <SelectTrigger aria-label="Sort" className={sx} data-testid="select-filter-sort">
+                <SelectTrigger aria-label={t("git-containers.sort")} className={sx} data-testid="select-filter-sort">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="DEFAULT">Default (Company + Shop)</SelectItem>
-                  <SelectItem value="ETA_ASC">ETA — Earliest First</SelectItem>
-                  <SelectItem value="ETA_DESC">ETA — Latest First</SelectItem>
+                  <SelectItem value="DEFAULT">{t("git-containers.defaultCompanyShop")}</SelectItem>
+                  <SelectItem value="ETA_ASC">{t("git-containers.etaEarliestFirst")}</SelectItem>
+                  <SelectItem value="ETA_DESC">{t("git-containers.etaLatestFirst")}</SelectItem>
                 </SelectContent>
               </Select>
             </Col>
@@ -265,7 +272,7 @@ export function FilterBar({
         </div>
         {!inSheet && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 px-4 py-3">
-            <span className="text-xs text-muted-foreground">Changes update the table automatically.</span>
+            <span className="text-xs text-muted-foreground">{t("git-containers.changesUpdateTable")}</span>
             <div className="flex items-center gap-2">
               <Button
                 type="button"
@@ -275,23 +282,43 @@ export function FilterBar({
                 onClick={clearFilters}
                 data-testid="button-reset-filters"
               >
-                <X className="me-1 h-3.5 w-3.5" /> Clear all
+                <X className="me-1 h-3.5 w-3.5" /> {t("git-containers.clearAll")}
               </Button>
-              {onApply && (
-                <Button
-                  type="button"
-                  size="sm"
-                  className="bg-violet-600 text-white hover:bg-violet-700"
-                  onClick={onApply}
-                  data-testid="otw-filters-apply"
-                >
-                  Done
-                </Button>
-              )}
+              {onApply && <DoneButton onApply={onApply} />}
             </div>
           </div>
         )}
       </section>
     </>
+  );
+}
+
+function AdvancedFiltersSection() {
+  const { t } = useModuleTranslation(gitContainersCatalog);
+  return (
+    <div className="flex items-center gap-2">
+      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-300">
+        <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+      </span>
+      <div>
+        <h2 className="text-sm font-semibold">{t("git-containers.advancedFilters")}</h2>
+        <p className="text-xs text-muted-foreground">{t("git-containers.allFiltersOrganized")}</p>
+      </div>
+    </div>
+  );
+}
+
+function DoneButton({ onApply }: { onApply: FilterBarProps["onApply"] }) {
+  const { t } = useModuleTranslation(gitContainersCatalog);
+  return (
+    <Button
+      type="button"
+      size="sm"
+      className="bg-violet-600 text-white hover:bg-violet-700"
+      onClick={onApply}
+      data-testid="otw-filters-apply"
+    >
+      {t("git-containers.done")}
+    </Button>
   );
 }
