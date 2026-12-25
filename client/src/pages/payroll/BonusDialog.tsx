@@ -10,6 +10,8 @@ import { BonusDialogBalesTab } from "./BonusDialogBalesTab";
 import { BonusDialogTabsContent, type BonusDialogProps } from "./BonusDialogTabsContent";
 export type { BonusDialogProps } from "./BonusDialogTabsContent";
 import { LabelledInput } from "@/components/ui/labelled-input";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 export function BonusDialog({
   open,
@@ -49,17 +51,13 @@ export function BonusDialog({
   locations,
   allCompanyLocations,
 }: BonusDialogProps) {
+  const { t } = useModuleTranslation(payrollCatalog);
   const { formatAmount } = useCurrencyContext();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent data-testid="dialog-bonus" className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Calculate Bonus</DialogTitle>
-          <DialogDescription>
-            {selectedEmployee?.firstName} {selectedEmployee?.lastName}
-          </DialogDescription>
-        </DialogHeader>
+        <CalculateBonusDialogHeader selectedEmployee={selectedEmployee} />
 
         <Tabs
           value={bonusTab}
@@ -68,14 +66,14 @@ export function BonusDialog({
             setBonusSalesPreview(null);
           }}
         >
-          <TabsList className="w-full" aria-label="Bonus calculation method">
+          <TabsList className="w-full" aria-label={t("payroll.bonusCalculation")}>
             <TabsTrigger value="sales" data-testid="tab-sales-bonus">
               <Percent className="h-4 w-4 me-1" />
-              Sales %
+              {t("payroll.sales")}
             </TabsTrigger>
             <TabsTrigger value="bales" data-testid="tab-bales-bonus">
               <Package className="h-4 w-4 me-1" />
-              Bales / Units
+              {t("payroll.balesUnits")}
             </TabsTrigger>
           </TabsList>
 
@@ -123,7 +121,7 @@ export function BonusDialog({
 
         <div className="space-y-3">
           <LabelledInput
-            label="Date"
+            label={t("payroll.date")}
             wrapperClassName="space-y-1"
             type="date"
             value={bonusDate}
@@ -131,12 +129,12 @@ export function BonusDialog({
             data-testid="input-bonus-date"
           />
           <div className="space-y-1">
-            <Label>Notes (Optional)</Label>
+            <Label>{t("payroll.notesOptional")}</Label>
             <Textarea
-              placeholder="Reason for bonus..."
+              placeholder={t("payroll.reasonBonus")}
               value={bonusNotes}
               onChange={(e) => setBonusNotes(e.target.value)}
-              aria-label="Notes (Optional)"
+              aria-label={t("payroll.notesOptional")}
               data-testid="input-bonus-notes"
             />
           </div>
@@ -144,7 +142,7 @@ export function BonusDialog({
 
         <div className="flex justify-end gap-2 flex-wrap">
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)} data-testid="button-cancel-bonus">
-            Cancel
+            {t("payroll.cancel")}
           </Button>
           <Button
             type="button"
@@ -158,7 +156,7 @@ export function BonusDialog({
             data-testid="button-save-bonus-to-bulk"
           >
             <Save className="h-4 w-4 me-2" />
-            Save to Bulk
+            {t("payroll.saveBulk")}
           </Button>
           <Button
             type="button"
@@ -179,5 +177,17 @@ export function BonusDialog({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function CalculateBonusDialogHeader({ selectedEmployee }: { selectedEmployee: BonusDialogProps["selectedEmployee"] }) {
+  const { t } = useModuleTranslation(payrollCatalog);
+  return (
+    <DialogHeader>
+      <DialogTitle>{t("payroll.calculateBonus")}</DialogTitle>
+      <DialogDescription>
+        {selectedEmployee?.firstName} {selectedEmployee?.lastName}
+      </DialogDescription>
+    </DialogHeader>
   );
 }

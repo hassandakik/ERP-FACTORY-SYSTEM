@@ -4,6 +4,8 @@ import { SelectGroup, SelectItem, SelectLabel } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import type { PayrollCompanyLocation, PayrollLocation } from "./payrollContracts";
 import { encodeLocationOption } from "./payrollUtils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 /**
  * Selling locations by company. The company is part of each value so sales are
@@ -17,10 +19,11 @@ export function SellingLocationOptions({
   locations: PayrollLocation[];
   allCompanyLocations: PayrollCompanyLocation[];
 }) {
+  const { t } = useModuleTranslation(payrollCatalog);
   return (
     <>
       <SelectGroup>
-        <SelectLabel>This Company</SelectLabel>
+        <SelectLabel>{t("payroll.companyLabel")}</SelectLabel>
         {locations.map((loc) => (
           <SelectItem key={loc.id} value={encodeLocationOption(loc.id, loc.companyId)}>
             {loc.name}
@@ -29,7 +32,7 @@ export function SellingLocationOptions({
       </SelectGroup>
       {allCompanyLocations.length > 0 && (
         <SelectGroup>
-          <SelectLabel>Other Companies</SelectLabel>
+          <SelectLabel>{t("payroll.otherCompanies")}</SelectLabel>
           {allCompanyLocations.map((loc) => (
             <SelectItem key={`oc-${loc.companyId}-${loc.id}`} value={encodeLocationOption(loc.id, loc.companyId)}>
               {loc.name} ({loc.companyName})
@@ -55,6 +58,7 @@ export function PayAmountInput({
   className: string;
   testId: string;
 }) {
+  const { t } = useModuleTranslation(payrollCatalog);
   const negative = parseFloat(amount || "0") < 0;
   return (
     <div className="flex items-center gap-1.5">
@@ -63,7 +67,7 @@ export function PayAmountInput({
         value={amount || "0"}
         onChange={(event) => onAmount(event.target.value)}
         className={cn("w-28 text-end font-mono", className, negative && "border-destructive")}
-        aria-label={`Pay amount for ${name}`}
+        aria-label={t("payroll.payAmount", { name: String(name) })}
         data-testid={testId}
       />
       {negative && <AlertCircle className="h-3.5 w-3.5 shrink-0 text-destructive" />}

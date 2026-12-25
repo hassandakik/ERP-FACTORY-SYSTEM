@@ -11,6 +11,8 @@ import {
   FormTextField,
 } from "@/components/form-dialog/FormDialogFields";
 import { numberText, optionalText, requiredChoice, requiredText } from "@/components/form-dialog/formSchemas";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 export const workerDeductionSchema = z.object({
   workerId: requiredChoice(),
@@ -42,13 +44,14 @@ export function AddWorkerDeductionDialog({
   isPending,
   onSubmit,
 }: AddWorkerDeductionDialogProps) {
+  const { t } = useModuleTranslation(payrollCatalog);
   return (
     <FormDialog
       open={open}
       onOpenChange={onOpenChange}
       form={form}
-      title="Add Worker Deduction"
-      description="Record a deduction from a worker's salary."
+      title={t("payroll.addWorkerDeduction")}
+      description={t("payroll.recordDeduction")}
       resetValues={emptyWorkerDeduction}
       onSubmit={onSubmit}
       pending={isPending}
@@ -61,16 +64,16 @@ export function AddWorkerDeductionDialog({
       <FormSelectField
         control={form.control}
         name="workerId"
-        label="Worker"
+        label={t("payroll.worker")}
         required
         testId="select-deduction-worker"
-        placeholder="Select worker"
+        placeholder={t("payroll.selectWorker")}
         options={workerStaff.map((w) => ({ value: String(w.id), label: `${w.firstName} ${w.lastName}` }))}
       />
       <FormNumberField
         control={form.control}
         name="amount"
-        label="Amount"
+        label={t("payroll.amount")}
         required
         testId="input-deduction-amount"
         inputProps={{ step: "0.01", min: "0.01", placeholder: "0.00" }}
@@ -78,7 +81,7 @@ export function AddWorkerDeductionDialog({
       <FormTextField
         control={form.control}
         name="deductionDate"
-        label="Date"
+        label={t("payroll.date")}
         required
         testId="input-deduction-date"
         inputProps={{ type: "date" }}
@@ -86,7 +89,7 @@ export function AddWorkerDeductionDialog({
       <FormTextareaField
         control={form.control}
         name="reason"
-        label="Reason (Optional)"
+        label={t("payroll.reasonOptional")}
         testId="textarea-deduction-reason"
         textareaProps={{ placeholder: "e.g. Damage, absence, etc." }}
       />

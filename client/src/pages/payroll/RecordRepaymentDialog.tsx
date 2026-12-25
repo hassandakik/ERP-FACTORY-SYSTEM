@@ -7,6 +7,8 @@ import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { FormNumberField, FormTextField } from "@/components/form-dialog/FormDialogFields";
 import { type SalaryAdvance } from "./payrollSchemas";
 import type { useAdvancesTabState } from "./useAdvancesTabState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 export function RecordRepaymentDialog({
   deductionDialogOpen,
@@ -21,13 +23,14 @@ export function RecordRepaymentDialog({
   deductionForm: ReturnType<typeof useAdvancesTabState>["deductionForm"];
   deductionMutation: UseMutationResult<Response, Error, { deductionAmount: string; payrollMonth: string }, unknown>;
 }) {
+  const { t, tNode } = useModuleTranslation(payrollCatalog);
   return (
     <FormDialog
       open={deductionDialogOpen}
       onOpenChange={setDeductionDialogOpen}
       form={deductionForm}
-      title="Record Repayment"
-      description={<>Manually record a repayment for {selectedAdvance?.employeeName}.</>}
+      title={t("payroll.recordRepayment")}
+      description={<>{tNode("payroll.manuallyRecord", { employeeName: selectedAdvance?.employeeName })}</>}
       resetValues={() => ({
         deductionAmount: selectedAdvance?.remainingBalance ?? "",
         payrollMonth: toIsoLocalDate(new Date()).slice(0, 7),
@@ -42,7 +45,7 @@ export function RecordRepaymentDialog({
       <FormNumberField
         control={deductionForm.control}
         name="deductionAmount"
-        label="Repayment Amount"
+        label={t("payroll.repaymentAmount")}
         required
         testId="input-repayment-amount"
         inputProps={{ step: "0.01" }}
@@ -50,7 +53,7 @@ export function RecordRepaymentDialog({
       <FormTextField
         control={deductionForm.control}
         name="payrollMonth"
-        label="Reference Month (YYYY-MM)"
+        label={t("payroll.referenceMonthYyyyMm")}
         required
         testId="input-repayment-month"
         inputProps={{ type: "month" }}

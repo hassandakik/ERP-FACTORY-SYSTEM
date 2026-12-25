@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import type { WorkerRecordsController } from "./useWorkerRecords";
 import type { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 export function EditWorkerDialog({
   recordChanges,
@@ -25,13 +27,17 @@ export function EditWorkerDialog({
   editWorkerForm: WorkerRecordsController["editWorkerForm"];
   updateWorkerMutation: WorkerRecordsController["updateWorkerMutation"];
 }) {
+  const { t, tNode } = useModuleTranslation(payrollCatalog);
   return (
     <Dialog open={editWorkerDialogOpen} onOpenChange={setEditWorkerDialogOpen}>
       <DialogContent data-testid="dialog-edit-worker">
         <DialogHeader>
-          <DialogTitle>Edit Worker</DialogTitle>
+          <DialogTitle>{t("payroll.editWorker")}</DialogTitle>
           <DialogDescription>
-            Update worker information for {selectedWorkerForEdit?.firstName} {selectedWorkerForEdit?.lastName}
+            {tNode("payroll.updateWorkerInformation", {
+              firstName: selectedWorkerForEdit?.firstName,
+              lastName: selectedWorkerForEdit?.lastName,
+            })}
           </DialogDescription>
         </DialogHeader>
 
@@ -54,7 +60,7 @@ export function EditWorkerDialog({
               name="code"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Worker Code</FormLabel>
+                  <FormLabel>{t("payroll.workerCode")}</FormLabel>
                   <FormControl>
                     <Input {...field} data-testid="input-edit-worker-code" />
                   </FormControl>
@@ -68,7 +74,9 @@ export function EditWorkerDialog({
               name="monthlySalary"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Monthly Salary ({editWorkerForm.watch("salaryCurrency") ?? "USD"})</FormLabel>
+                  <FormLabel>
+                    {tNode("payroll.monthlySalaryLabel", { watch: editWorkerForm.watch("salaryCurrency") ?? "USD" })}
+                  </FormLabel>
                   <SalaryCurrencySelector
                     currency={editWorkerForm.watch("salaryCurrency") ?? "USD"}
                     rate={editWorkerForm.watch("salaryExchangeRate")}
@@ -92,7 +100,7 @@ export function EditWorkerDialog({
               name="department"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Department (Optional)</FormLabel>
+                  <FormLabel>{t("payroll.departmentOptional")}</FormLabel>
                   <FormControl>
                     <Input {...field} data-testid="input-edit-worker-department" />
                   </FormControl>
@@ -113,24 +121,17 @@ export function EditWorkerDialog({
                       data-testid="checkbox-edit-worker-active"
                     />
                   </FormControl>
-                  <FormLabel className="mt-0!">Active</FormLabel>
+                  <FormLabel className="mt-0!">{t("payroll.active")}</FormLabel>
                   <FormMessage />
                 </FormItem>
               )}
             />
 
             <div className="flex justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setEditWorkerDialogOpen(false)}
-                data-testid="button-cancel-edit-worker"
-              >
-                Cancel
-              </Button>
+              <CancelButton setEditWorkerDialogOpen={setEditWorkerDialogOpen} />
               {recordChanges.allowed && (
                 <Button type="submit" disabled={updateWorkerMutation.isPending} data-testid="button-submit-edit-worker">
-                  {updateWorkerMutation.isPending ? "Updating..." : "Update Worker"}
+                  {updateWorkerMutation.isPending ? t("payroll.updating") : t("payroll.updateWorker")}
                 </Button>
               )}
             </div>
@@ -141,7 +142,26 @@ export function EditWorkerDialog({
   );
 }
 
+function CancelButton({
+  setEditWorkerDialogOpen,
+}: {
+  setEditWorkerDialogOpen: WorkerRecordsController["setEditWorkerDialogOpen"];
+}) {
+  const { t } = useModuleTranslation(payrollCatalog);
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      onClick={() => setEditWorkerDialogOpen(false)}
+      data-testid="button-cancel-edit-worker"
+    >
+      {t("payroll.cancel")}
+    </Button>
+  );
+}
+
 function EditWorkerNameFields({ editWorkerForm }: { editWorkerForm: WorkerRecordsController["editWorkerForm"] }) {
+  const { t } = useModuleTranslation(payrollCatalog);
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <FormField
@@ -149,7 +169,7 @@ function EditWorkerNameFields({ editWorkerForm }: { editWorkerForm: WorkerRecord
         name="firstName"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>First Name</FormLabel>
+            <FormLabel>{t("payroll.firstName")}</FormLabel>
             <FormControl>
               <Input {...field} data-testid="input-edit-worker-firstname" />
             </FormControl>
@@ -162,7 +182,7 @@ function EditWorkerNameFields({ editWorkerForm }: { editWorkerForm: WorkerRecord
         name="lastName"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Last Name</FormLabel>
+            <FormLabel>{t("payroll.lastName")}</FormLabel>
             <FormControl>
               <Input {...field} data-testid="input-edit-worker-lastname" />
             </FormControl>
