@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import type { SQL } from "drizzle-orm";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -27,6 +28,71 @@ import {
 } from "./registerBaleBatchCreationRoutes";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
+import { sendBoundedList } from "../../../lib/sqlListPage";
+
+function pressingBatchList(scope: SQL | undefined) {
+  return {
+    count: () => db.$count(factoryPressingBatches, scope),
+    rows: async (limit: number, offset: number) => {
+      const batches = await db
+        .select({
+          id: factoryPressingBatches.id,
+          companyId: factoryPressingBatches.companyId,
+          mixBatchId: factoryPressingBatches.mixBatchId,
+          productId: factoryPressingBatches.productId,
+          expectedCount: factoryPressingBatches.expectedCount,
+          status: factoryPressingBatches.status,
+          notes: factoryPressingBatches.notes,
+          createdBy: factoryPressingBatches.createdBy,
+          finalizedAt: factoryPressingBatches.finalizedAt,
+          finalizedLocationId: factoryPressingBatches.finalizedLocationId,
+          createdAt: factoryPressingBatches.createdAt,
+          productName: factoryBaleProducts.name,
+          productCode: factoryBaleProducts.code,
+          articleCode: factoryBaleProducts.articleCode,
+        })
+        .from(factoryPressingBatches)
+        .leftJoin(factoryBaleProducts, eq(factoryPressingBatches.productId, factoryBaleProducts.id))
+        .where(scope)
+        .orderBy(desc(factoryPressingBatches.createdAt), desc(factoryPressingBatches.id))
+        .limit(limit)
+        .offset(offset);
+
+      // One query for every batch's bales, grouped in memory. The previous
+      // implementation issued a `SELECT` per pressing batch inside Promise.all,
+      // an N+1 pattern: a company with many open batches paid one round-trip
+      // per batch on every list load.
+      const batchIds = batches.map((batch) => batch.id);
+      const balesForBatches =
+        batchIds.length > 0
+          ? await db
+              .select()
+              .from(factoryBales)
+              .where(inArray(factoryBales.pressingBatchId, batchIds))
+              .orderBy(factoryBales.referenceNumber)
+          : [];
+
+      const balesByBatchId = new Map<number, typeof balesForBatches>();
+      for (const bale of balesForBatches) {
+        if (bale.pressingBatchId == null) continue;
+        const existing = balesByBatchId.get(bale.pressingBatchId);
+        if (existing) {
+          existing.push(bale);
+        } else {
+          balesByBatchId.set(bale.pressingBatchId, [bale]);
+        }
+      }
+
+      return batches.map((batch) => {
+        const balesForBatch = balesByBatchId.get(batch.id) ?? [];
+        const pendingCount = balesForBatch.filter((b) => b.status === "PENDING_PRESSING").length;
+        const finalizedCount = balesForBatch.filter((b) => b.status === "IN_STOCK").length;
+
+        return { ...batch, pendingCount, finalizedCount, bales: balesForBatch };
+      });
+    },
+  };
+}
 
 export function registerBalesPressingRoutes(app: Express) {
   registerFactoryMixBatchRoutes(app);
@@ -139,62 +205,8 @@ export function registerBalesPressingRoutes(app: Express) {
       const companyId = resolveActiveCompanyId(req);
       if (!companyId) return sendNoCompanySelected(res);
 
-      const batches = await db
-        .select({
-          id: factoryPressingBatches.id,
-          companyId: factoryPressingBatches.companyId,
-          mixBatchId: factoryPressingBatches.mixBatchId,
-          productId: factoryPressingBatches.productId,
-          expectedCount: factoryPressingBatches.expectedCount,
-          status: factoryPressingBatches.status,
-          notes: factoryPressingBatches.notes,
-          createdBy: factoryPressingBatches.createdBy,
-          finalizedAt: factoryPressingBatches.finalizedAt,
-          finalizedLocationId: factoryPressingBatches.finalizedLocationId,
-          createdAt: factoryPressingBatches.createdAt,
-          productName: factoryBaleProducts.name,
-          productCode: factoryBaleProducts.code,
-          articleCode: factoryBaleProducts.articleCode,
-        })
-        .from(factoryPressingBatches)
-        .leftJoin(factoryBaleProducts, eq(factoryPressingBatches.productId, factoryBaleProducts.id))
-        .where(eq(factoryPressingBatches.companyId, companyId))
-        .orderBy(desc(factoryPressingBatches.createdAt));
-
-      // One query for every batch's bales, grouped in memory. The previous
-      // implementation issued a `SELECT` per pressing batch inside Promise.all,
-      // an N+1 pattern: a company with many open batches paid one round-trip
-      // per batch on every list load.
-      const batchIds = batches.map((batch) => batch.id);
-      const balesForBatches =
-        batchIds.length > 0
-          ? await db
-              .select()
-              .from(factoryBales)
-              .where(inArray(factoryBales.pressingBatchId, batchIds))
-              .orderBy(factoryBales.referenceNumber)
-          : [];
-
-      const balesByBatchId = new Map<number, typeof balesForBatches>();
-      for (const bale of balesForBatches) {
-        if (bale.pressingBatchId == null) continue;
-        const existing = balesByBatchId.get(bale.pressingBatchId);
-        if (existing) {
-          existing.push(bale);
-        } else {
-          balesByBatchId.set(bale.pressingBatchId, [bale]);
-        }
-      }
-
-      const enriched = batches.map((batch) => {
-        const balesForBatch = balesByBatchId.get(batch.id) ?? [];
-        const pendingCount = balesForBatch.filter((b) => b.status === "PENDING_PRESSING").length;
-        const finalizedCount = balesForBatch.filter((b) => b.status === "IN_STOCK").length;
-
-        return { ...batch, pendingCount, finalizedCount, bales: balesForBatch };
-      });
-
-      res.json(enriched);
+      const scope = eq(factoryPressingBatches.companyId, companyId);
+      await sendBoundedList(req, res, pressingBatchList(scope));
     } catch (error: unknown) {
       logger.error("Error fetching pressing batches:", { error: error });
       sendHttpError(res, error);

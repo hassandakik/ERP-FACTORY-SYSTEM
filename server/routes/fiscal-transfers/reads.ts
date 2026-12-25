@@ -34,6 +34,7 @@ import {
   type TransferListContext,
 } from "./stockTransferListRows";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { readVoucherEditVersionForClient } from "../../services/accounting/voucher/voucherEditVersion";
 
 async function listStockTransfers(req: Request, res: Response) {
   try {
@@ -106,6 +107,8 @@ export function registerStockTransferReadRoutes(app: Express) {
       }
 
       const access = await getActiveCompanyPermissionContext(req);
+      // Read first: a write during this read makes the edit stale instead of silently lost.
+      const editVersion = await readVoucherEditVersionForClient(voucherId, access.companyId);
       const transfer = await storage.getStockTransferByVoucherId(voucherId);
       if (!transfer) return res.status(404).json({ message: posDaybookTransferText.notFound });
       const [voucher] = await db
@@ -116,7 +119,7 @@ export function registerStockTransferReadRoutes(app: Express) {
       if (!voucher) return res.status(404).json({ message: posDaybookTransferText.notFound });
       if (!hasRolePermission(access.role, "pos.terminal")) {
         const detail = await readChargeLifecycleDetail(req, transfer.id, voucherId, access.role, access.userId);
-        return res.json({ ...transfer, ...detail });
+        return res.json({ ...transfer, ...detail, editVersion });
       }
       const scope = await getPosTransferScope(access, voucherId);
       if (!scope) return res.status(404).json({ message: posDaybookTransferText.notFound });
@@ -127,6 +130,7 @@ export function registerStockTransferReadRoutes(app: Express) {
         destinationLocationId: transfer.destinationLocationId,
         notes: transfer.notes,
         inventoryApplied: transfer.inventoryApplied,
+        editVersion,
         items: posTransferVisibleItems(transfer.items, scope).map((item) => ({
           id: item.id,
           stockItemId: item.stockItemId,

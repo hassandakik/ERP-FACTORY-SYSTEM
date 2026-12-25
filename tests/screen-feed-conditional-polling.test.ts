@@ -6,6 +6,7 @@ import { defined } from "@shared/defined";
 vi.mock("../server/auth", () => ({
   requireAuth: (_req: Request, _res: Response, next: NextFunction) => next(),
   requireLogin: (_req: Request, _res: Response, next: NextFunction) => next(),
+  requireRole: () => (_req: Request, _res: Response, next: NextFunction) => next(),
 }));
 
 vi.mock("../server/lib/permissionMiddleware", () => ({

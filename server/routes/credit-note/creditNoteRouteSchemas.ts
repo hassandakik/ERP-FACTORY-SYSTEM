@@ -50,5 +50,7 @@ export const updateCreditNoteInput = {
     // Ignored on edit: the handler keeps the stored voucher's type. Callers that
     // reuse the create payload (tests/erp-writers-engine.test.ts) send it.
     noteType: z.unknown().optional(),
+    // The editVersion of GET /api/credit-notes/:id the edit was made against.
+    expectedVersion: z.string().optional(),
   }),
 } satisfies RequestSchemas;

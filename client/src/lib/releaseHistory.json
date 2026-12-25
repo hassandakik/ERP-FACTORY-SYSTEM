@@ -1,5 +1,17 @@
 [
   {
+    "version": "3.48.0",
+    "date": "2026-12-25",
+    "changes": [
+      "If two people edit the same credit or debit note, stock transfer or purchase order, the second save is refused with a clear message instead of overwriting the first.",
+      "Uploading, renaming or deleting files, running supplier profit analysis, and changing Supplier Partner prepaid charges or item aliases now require the right role.",
+      "Five more tables are kept separate per company inside the database itself.",
+      "Sales history, payroll runs, stock movement reports, raw stock and product detail do far less database work and should open faster as records grow.",
+      "Long lists such as supplier payments, containers and waste dispatches no longer load without limit, and records with the same date always appear in the same order.",
+      "Very long chats show the latest 5,000 messages."
+    ]
+  },
+  {
     "version": "3.47.1",
     "date": "2026-12-25",
     "changes": [

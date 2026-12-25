@@ -38,6 +38,8 @@ export const updatePurchaseOrderInput = {
     // Checked against the locked rate of a native-Kwacha PO (purchaseOrderZmwEdit).
     exchangeRate: looseNumber.nullable().optional(),
     items: z.array(purchaseOrderItem).nullable().optional(),
+    // The editVersion of GET /api/purchase-orders/:id the edit was made against.
+    expectedVersion: z.string().optional(),
   }),
 } satisfies RequestSchemas;
 

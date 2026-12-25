@@ -2,7 +2,7 @@ import { errorToast } from "@/lib/errorToast";
 // Extracted from ./useCreditNoteTabState.ts
 import { searchAny } from "@shared/searchNormalization";
 import type { ClientErrorLike } from "@/lib/clientError";
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, type RefObject } from "react";
 import { format } from "date-fns";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -11,6 +11,23 @@ import { nextCreditNoteRowKey } from "./CreditNoteTabTypes";
 import type { useCreditNoteFormState } from "./useCreditNoteFormState";
 import { API } from "@/lib/api/endpoints";
 import { vouchersText, vouchersText as t } from "@/i18n/catalog/vouchers";
+import { expectedVersionField } from "@/lib/voucherEditVersion";
+import { useSaveErrorText } from "@/hooks/use-save-error-text";
+
+function useHighlightedItemInView(itemListRef: RefObject<HTMLElement | null>, highlightedIndex: number) {
+  useEffect(() => {
+    const list = itemListRef.current;
+    if (!list) return;
+    const highlighted = list.querySelector(`[data-index="${highlightedIndex}"]`) as HTMLElement | null;
+    if (!highlighted) return;
+    const itemTop = highlighted.offsetTop;
+    const itemBottom = itemTop + highlighted.offsetHeight;
+    const visibleTop = list.scrollTop;
+    const visibleBottom = visibleTop + list.clientHeight;
+    if (itemTop < visibleTop) list.scrollTop = itemTop;
+    else if (itemBottom > visibleBottom) list.scrollTop = itemBottom - list.clientHeight;
+  }, [highlightedIndex, itemListRef]);
+}
 
 export function useCreditNoteCartActions({
   locationInventory,
@@ -91,18 +108,7 @@ export function useCreditNoteCartActions({
     setHighlightedIndex(0);
   }, [searchTerm, selectedLocationId, setHighlightedIndex]);
 
-  useEffect(() => {
-    const list = itemListRef.current;
-    if (!list) return;
-    const highlighted = list.querySelector(`[data-index="${highlightedIndex}"]`) as HTMLElement | null;
-    if (!highlighted) return;
-    const itemTop = highlighted.offsetTop;
-    const itemBottom = itemTop + highlighted.offsetHeight;
-    const visibleTop = list.scrollTop;
-    const visibleBottom = visibleTop + list.clientHeight;
-    if (itemTop < visibleTop) list.scrollTop = itemTop;
-    else if (itemBottom > visibleBottom) list.scrollTop = itemBottom - list.clientHeight;
-  }, [highlightedIndex, itemListRef]);
+  useHighlightedItemInView(itemListRef, highlightedIndex);
 
   const createCreditNoteMutation = useMutation({
     mutationFn: async (data: {
@@ -137,6 +143,7 @@ export function useCreditNoteCartActions({
     },
   });
 
+  const saveErrorText = useSaveErrorText();
   const updateCreditNoteMutation = useMutation({
     mutationFn: async (data: {
       voucherDate: string;
@@ -151,7 +158,10 @@ export function useCreditNoteCartActions({
         inventoryCost: string;
       }>;
     }) => {
-      const response = await apiRequest("PATCH", `/api/credit-notes/${editingVoucherId}`, data);
+      const response = await apiRequest("PATCH", `/api/credit-notes/${editingVoucherId}`, {
+        ...data,
+        ...expectedVersionField(editingVoucherId),
+      });
       return response.json();
     },
     onSuccess: (data) => {
@@ -164,7 +174,7 @@ export function useCreditNoteCartActions({
     },
     onError: (error: ClientErrorLike) => {
       if (error?._handledGlobally) return;
-      toast(errorToast(t("vouchers.updateFailed"), error.message || t("vouchers.failedUpdateCredit")));
+      toast(errorToast(t("vouchers.updateFailed"), saveErrorText(error, t("vouchers.failedUpdateCredit"))));
     },
   });
 

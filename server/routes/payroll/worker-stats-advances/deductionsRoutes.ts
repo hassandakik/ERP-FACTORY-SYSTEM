@@ -1,3 +1,4 @@
+import { workerDeductionList } from "../../../services/payroll/workerPayLists";
 import { parseId } from "../../../lib/parseId";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import type { Express, Request, Response } from "express";
@@ -176,12 +177,11 @@ function registerFactoryDeductions(app: Express) {
       if (!companyId) return sendNoCompanySelected(res);
       const workerId = parseId(req.params.id);
       if (workerId === null) return res.status(400).json({ message: "Invalid id" });
-      const deductions = await db
-        .select()
-        .from(factoryWorkerDeductions)
-        .where(and(eq(factoryWorkerDeductions.companyId, companyId), eq(factoryWorkerDeductions.workerId, workerId)))
-        .orderBy(desc(factoryWorkerDeductions.createdAt));
-      res.json(deductions);
+      const scope = and(
+        eq(factoryWorkerDeductions.companyId, companyId),
+        eq(factoryWorkerDeductions.workerId, workerId)
+      );
+      await sendBoundedList(req, res, workerDeductionList(scope));
     } catch (error: unknown) {
       sendHttpError(res, error);
     }

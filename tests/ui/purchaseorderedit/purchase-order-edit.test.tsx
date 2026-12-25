@@ -63,6 +63,22 @@ describe("an ordinary purchase order", () => {
     expect(screen.getByText("Purchase Order Updated")).toBeInTheDocument();
   });
 
+  it("sends the version it loaded and explains a save refused as stale", async () => {
+    const stale = { code: "STALE_DOCUMENT", message: "Someone else saved this document after you opened it." };
+    const page = await openPurchaseOrder(purchaseOrder({ editVersion: "po-70-loaded" }), {
+      api: (api) => api.patch(PO, respond(409, stale)),
+    });
+    fill(screen.getByLabelText("Freight"), "150");
+    await page.user.click(save());
+    expect(
+      await screen.findByText(
+        "Someone else saved this document after you opened it. Reload it to see their changes, then make your edit again."
+      )
+    ).toBeInTheDocument();
+    expect(page.sent("PATCH", PO)[0]).toMatchObject({ freight: "150", expectedVersion: "po-70-loaded" });
+    expect(page.path()).toBe("/purchase-orders/70/edit");
+  });
+
   it("picks an item with the arrows, or with the mouse, and moves on with Tab", async () => {
     const page = await openPurchaseOrder();
     const first = screen.getByTestId("input-item-name-0");

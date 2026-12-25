@@ -2,7 +2,8 @@
 import { stockTransferChargeText } from "@/i18n/catalog/stock-transfer-charges";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
-import type { ExistingStockTransfer, ExistingVoucherHeader } from "../stocktransferorder/types";
+import { saveStockTransferEdit } from "@/lib/stockTransferEdit";
+import type { ExistingStockTransfer, ExistingVoucherHeader, OrderItem } from "../stocktransferorder/types";
 import {
   newTransferChargeRequest,
   transferChargeLifecycleRequest,
@@ -25,6 +26,15 @@ export interface StockTransferOrderSaveResult {
   voucher?: { id?: number };
 }
 
+export function transferOrderLine(item: OrderItem) {
+  return {
+    stockItemId: item.stockItemId,
+    sourceLocationId: item.sourceLocationId,
+    quantity: item.quantity,
+    rate: item.rate,
+  };
+}
+
 async function updateExistingTransfer(
   editVoucherId: number,
   transfer: ExistingStockTransfer,
@@ -36,25 +46,24 @@ async function updateExistingTransfer(
     transfer.notes?.trim() ||
     existingVoucher?.description?.trim() ||
     `Stock Transfer Order - ${data.orderItems.length} items`;
-  await apiRequest("PATCH", `${API.vouchers.root.path}/${editVoucherId}`, {
-    voucherDate: data.voucherDate,
-    description: persistedDescription,
-    ...(data.optional ? { optional: true } : {}),
-  });
-  const response = await apiRequest("PUT", `${API.stockTransfers.root.path}/${transfer.id}`, {
-    destinationLocationId: data.destinationLocationId,
-    notes: persistedDescription,
-    items: data.orderItems.map((item) => ({
-      stockItemId: item.stockItemId,
-      sourceLocationId: item.sourceLocationId,
-      quantity: item.quantity,
-      rate: item.rate,
-    })),
+  const saved = await saveStockTransferEdit<StockTransferOrderSaveResult>(apiRequest, {
+    voucherId: editVoucherId,
+    transferId: transfer.id,
+    header: {
+      voucherDate: data.voucherDate,
+      description: persistedDescription,
+      ...(data.optional ? { optional: true } : {}),
+    },
+    lines: {
+      destinationLocationId: data.destinationLocationId,
+      notes: persistedDescription,
+      items: data.orderItems.map(transferOrderLine),
+    },
   });
   if (isFinalizingTransfer) {
     await apiRequest("POST", `${API.vouchers.root.path}/${editVoucherId}/finalize`, {});
   }
-  return response.json();
+  return saved;
 }
 
 async function createTransfer(data: ChargeOrderForm, chargeRequest: ReturnType<typeof newTransferChargeRequest>) {

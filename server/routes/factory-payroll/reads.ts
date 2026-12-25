@@ -5,6 +5,7 @@
  * APPROVED/PAID payrolls are read-only historical records and are never given
  * newly-created bonus proposals retroactively.
  */
+import type { SQL } from "drizzle-orm";
 import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import type { Database } from "../../db";
 import type { Express, Request, Response, RequestHandler } from "express";
@@ -21,6 +22,7 @@ import {
 
 import { refreshDraftPayrollBonuses } from "../../services/payroll/refreshDraftPayrollBonuses";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { sendBoundedList } from "../../lib/sqlListPage";
 
 const emptyTotals = () => ({
   approved: 0,
@@ -48,19 +50,10 @@ function payrollBonusSummary<T extends Pick<FactoryPayroll, "bonuses" | "netSala
   };
 }
 
-export function registerFactoryPayrollReadRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
-  app.get("/api/factory/payroll", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const { companyId, startDate, endDate, status } = req.query;
-      if (!companyId) return res.status(400).json({ message: "companyId is required" });
-
-      const companyIdNum = parseInt(companyId as string, 10);
-      if (isNaN(companyIdNum)) return res.status(400).json({ message: "Invalid companyId" });
-      const conditions = [eq(factoryPayrolls.companyId, companyIdNum)];
-      if (startDate) conditions.push(gte(factoryPayrolls.periodStart, startDate as string));
-      if (endDate) conditions.push(lte(factoryPayrolls.periodEnd, endDate as string));
-      if (status) conditions.push(eq(factoryPayrolls.status, status as string));
-
+function payrollList(db: Database, companyIdNum: number, scope: SQL | undefined) {
+  return {
+    count: () => db.$count(factoryPayrolls, scope),
+    rows: async (limit: number, offset: number) => {
       const results = await db
         .select({
           payroll: factoryPayrolls,
@@ -72,8 +65,10 @@ export function registerFactoryPayrollReadRoutes(app: Express, requireAuth: Requ
         })
         .from(factoryPayrolls)
         .leftJoin(factoryWorkers, eq(factoryPayrolls.workerId, factoryWorkers.id))
-        .where(and(...conditions))
-        .orderBy(asc(factoryWorkers.fullName), desc(factoryPayrolls.periodStart));
+        .where(scope)
+        .orderBy(asc(factoryWorkers.fullName), desc(factoryPayrolls.periodStart), desc(factoryPayrolls.id))
+        .limit(limit)
+        .offset(offset);
 
       await refreshDraftPayrollBonuses(
         db,
@@ -83,7 +78,7 @@ export function registerFactoryPayrollReadRoutes(app: Express, requireAuth: Requ
 
       const payrollIds = results.map((row) => row.payroll.id);
       const readStates = await getPayrollBonusReadState(db, companyIdNum, payrollIds);
-      const formatted = results.map((r) => {
+      return results.map((r) => {
         const state = readStates.get(r.payroll.id);
         const payroll = { ...r.payroll, ...state?.payroll };
         const production = state?.production ?? emptyTotals();
@@ -105,8 +100,25 @@ export function registerFactoryPayrollReadRoutes(app: Express, requireAuth: Requ
           otherBonuses: Math.max(0, totalBonuses - production.approved).toFixed(2),
         };
       });
+    },
+  };
+}
 
-      res.json(formatted);
+export function registerFactoryPayrollReadRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
+  app.get("/api/factory/payroll", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const { companyId, startDate, endDate, status } = req.query;
+      if (!companyId) return res.status(400).json({ message: "companyId is required" });
+
+      const companyIdNum = parseInt(companyId as string, 10);
+      if (isNaN(companyIdNum)) return res.status(400).json({ message: "Invalid companyId" });
+      const conditions = [eq(factoryPayrolls.companyId, companyIdNum)];
+      if (startDate) conditions.push(gte(factoryPayrolls.periodStart, startDate as string));
+      if (endDate) conditions.push(lte(factoryPayrolls.periodEnd, endDate as string));
+      if (status) conditions.push(eq(factoryPayrolls.status, status as string));
+
+      const scope = and(...conditions);
+      await sendBoundedList(req, res, payrollList(db, companyIdNum, scope));
     } catch (error: unknown) {
       logger.error("Error fetching payroll", { error });
       sendHttpError(res, error);

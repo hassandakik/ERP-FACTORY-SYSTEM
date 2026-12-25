@@ -54,7 +54,7 @@ describe("refusals", () => {
       for (const call of calls) {
         const res = await call();
         expect(res.status).toBe(403);
-        expect(res.body.message).toMatch(/Only Admin, Owner or Developer/);
+        expect(res.body.code).toBe("ROLE_FORBIDDEN");
       }
     }));
 

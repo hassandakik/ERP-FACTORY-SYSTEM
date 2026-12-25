@@ -9,7 +9,6 @@ import { HttpError } from "../server/lib/httpError";
 import {
   baleItemCoder,
   baleItemCodes,
-  groupBy,
   markInventoryShortfalls,
   stockItemDemand,
   transferCandidate,
@@ -17,6 +16,7 @@ import {
   type TransferCandidate,
   type TransferRowContext,
 } from "../server/services/factory/factoryRefTransferValidationRows";
+import { groupBy } from "../server/lib/groupBy";
 
 type Bale = Parameters<ReturnType<typeof baleItemCoder>>[0] & {
   id: number;

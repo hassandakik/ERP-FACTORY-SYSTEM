@@ -7,10 +7,27 @@ import {
   factoryRawMaterialAdjustments,
   factorySuppliers,
 } from "@shared/schema";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type Decimal from "decimal.js";
 import { ZERO, amountOrZero, drawDown } from "./rawStockReceiptRoutesTypes";
 import type { loadRawStockSupplierMap } from "./loadRawStockSupplierMap";
+
+/** Names of the adjusted suppliers that have no received-stock row to take the name from. */
+async function loadAdjustedSupplierNames(
+  companyId: number,
+  adjustments: (typeof factoryRawMaterialAdjustments.$inferSelect)[],
+  supplierMap: Map<string, SupplierStock>
+): Promise<Map<number, string>> {
+  const missing = adjustments.flatMap(({ type, supplierId }) =>
+    type !== "DEDUCT" && supplierId && !supplierMap.has(`supplier-${supplierId}`) ? [supplierId] : []
+  );
+  if (missing.length === 0) return new Map();
+  const suppliers = await db
+    .select({ id: factorySuppliers.id, name: factorySuppliers.name })
+    .from(factorySuppliers)
+    .where(and(inArray(factorySuppliers.id, [...new Set(missing)]), eq(factorySuppliers.companyId, companyId)));
+  return new Map(suppliers.map((supplier) => [supplier.id, supplier.name]));
+}
 
 export async function mergeRawStockAdjustments({
   companyId,
@@ -29,6 +46,8 @@ export async function mergeRawStockAdjustments({
       and(eq(factoryRawMaterialAdjustments.companyId, companyId), isNull(factoryRawMaterialAdjustments.deletedAt))
     );
 
+  const supplierNames = await loadAdjustedSupplierNames(companyId, adjustments, supplierMap);
+
   for (const adj of adjustments) {
     if (adj.type === "DEDUCT") continue; // DEDUCT is history-only; receivedKg on rows already reduced
     const kg = amountOrZero(adj.kg);
@@ -45,12 +64,7 @@ export async function mergeRawStockAdjustments({
       if (anyEntry) {
         supplierName = anyEntry.supplierName;
       } else {
-        const [sup] = await db
-          .select({ name: factorySuppliers.name })
-          .from(factorySuppliers)
-          .where(and(eq(factorySuppliers.id, adj.supplierId), eq(factorySuppliers.companyId, companyId)))
-          .limit(1);
-        supplierName = sup?.name || `Supplier #${adj.supplierId}`;
+        supplierName = supplierNames.get(adj.supplierId) || `Supplier #${adj.supplierId}`;
       }
     } else {
       // Standalone manual material (no supplier)

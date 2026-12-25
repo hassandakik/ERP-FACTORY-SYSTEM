@@ -134,3 +134,19 @@ export async function sendBoundedList<T>(
   }
   return sendLegacyListPage(res, rows, { limit: ceiling });
 }
+
+/**
+ * For a list whose screen adds the rows up (payroll, advances, bonuses): a
+ * caller that sends no paging parameter gets every row, because a total over a
+ * cut list would be wrong money. It therefore still counts as unbounded in
+ * npm run audit:unbounded-lists until the server returns the totals.
+ */
+export async function sendCompleteList<T>(
+  req: { query: Query; path?: string },
+  res: Response,
+  query: BoundedListQuery<T>
+) {
+  if (wantsListPagination(req.query)) return sendBoundedList(req, res, query);
+  const rows = await query.rows(Number.MAX_SAFE_INTEGER, 0);
+  return sendLegacyListPage(res, rows, { limit: rows.length, hasMore: false });
+}

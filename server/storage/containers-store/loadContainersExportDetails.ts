@@ -5,6 +5,7 @@
  */
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "../../db";
+import { groupBy } from "../../lib/groupBy";
 import * as schema from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 
@@ -22,16 +23,6 @@ export interface ContainersExportDetails {
   offloadItemsByOffload: Map<number, OffloadItem[]>;
   locationNames: Map<number, string>;
   stockItems: Map<number, { code: string | null; name: string | null }>;
-}
-
-function groupBy<T, K>(rows: T[], key: (row: T) => K): Map<K, T[]> {
-  const groups = new Map<K, T[]>();
-  for (const row of rows) {
-    const list = groups.get(key(row));
-    if (list) list.push(row);
-    else groups.set(key(row), [row]);
-  }
-  return groups;
 }
 
 export async function loadContainersExportDetails(

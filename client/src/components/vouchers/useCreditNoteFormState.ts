@@ -1,4 +1,5 @@
 // Extracted from ./useCreditNoteTabState.ts
+import { useEditSourceQuery } from "@/hooks/use-edit-source-query";
 import { defined } from "@shared/defined";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -8,6 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useCompany } from "@/contexts/CompanyContext";
+import { rememberHydratedVoucherVersion } from "@/lib/voucherEditVersion";
 import {
   creditNoteSchema,
   type CreditNoteData,
@@ -55,7 +57,7 @@ export function useCreditNoteFormState(editVoucherId: CreditNoteTabProps["editVo
     enabled: selectedLocationId > 0,
   });
 
-  const { data: editData, isLoading: editLoading } = useQuery<CreditNoteData>({
+  const { data: editData, isLoading: editLoading } = useEditSourceQuery<CreditNoteData>({
     queryKey: editVoucherId ? [`/api/credit-notes/${editVoucherId}`] : [],
     enabled: !!editVoucherId,
   });
@@ -102,21 +104,20 @@ export function useCreditNoteFormState(editVoucherId: CreditNoteTabProps["editVo
   });
   const savedNoteRate = Number(editData?.voucher?.exchangeRate);
   const datedNoteRate = Number(datedZmwRate?.rate);
-  const resolveEditModeFiniteSaved = () => isEditMode
-    ? Number.isFinite(savedNoteRate) && savedNoteRate > 0
-      ? savedNoteRate
-      : null
-    : !isFetchingNoteRate && datedZmwRate && Number.isFinite(datedNoteRate) && datedNoteRate > 0
-      ? datedNoteRate
-      : null;
-  const noteRate =
-    noteCurrency === "ZMW"
-      ? resolveEditModeFiniteSaved()
-      : null;
+  const resolveEditModeFiniteSaved = () =>
+    isEditMode
+      ? Number.isFinite(savedNoteRate) && savedNoteRate > 0
+        ? savedNoteRate
+        : null
+      : !isFetchingNoteRate && datedZmwRate && Number.isFinite(datedNoteRate) && datedNoteRate > 0
+        ? datedNoteRate
+        : null;
+  const noteRate = noteCurrency === "ZMW" ? resolveEditModeFiniteSaved() : null;
   useEffect(() => {
     if (editData && editVoucherId && !isEditMode) {
       setIsEditMode(true);
       setEditingVoucherId(editVoucherId);
+      rememberHydratedVoucherVersion({ id: editVoucherId, editVersion: editData.editVersion });
 
       form.reset({
         noteType: editData.voucher.voucherType as "Credit Note" | "Debit Note",

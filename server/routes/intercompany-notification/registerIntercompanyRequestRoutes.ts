@@ -1,4 +1,5 @@
 // Extracted from ./intercompanyNotificationRoutes.ts to keep that module under the source-size cap.
+import type { SQL } from "drizzle-orm";
 import type { Express } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
@@ -17,12 +18,55 @@ import { registerIntercompanyApprovalRoutes } from "./registerIntercompanyApprov
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendBoundedList } from "../../lib/sqlListPage";
 
 const dismissRequestInput = {
   params: z.strictObject({ id: stringParam }),
   query: emptyQuery,
   body: z.strictObject({ note: z.string().nullable().optional() }).optional(),
 } satisfies RequestSchemas;
+
+function paymentRequestList(scope: SQL | undefined) {
+  return {
+    count: () => db.$count(intercompanyPaymentRequests, scope),
+    rows: async (limit: number, offset: number) => {
+      const requestRows = await db
+        .select()
+        .from(intercompanyPaymentRequests)
+        .where(scope)
+        .orderBy(desc(intercompanyPaymentRequests.createdAt), desc(intercompanyPaymentRequests.id))
+        .limit(limit)
+        .offset(offset);
+
+      // Enrich with company names, link info
+      const allLinks = await db.select().from(intercompanyAccountLinks);
+      const allCompanies = await db.select({ id: companies.id, name: companies.name }).from(companies);
+      const allAccounts = await db
+        .select({ id: ledgerAccounts.id, name: ledgerAccounts.name, companyId: ledgerAccounts.companyId })
+        .from(ledgerAccounts);
+      const allUsers = await db.select({ id: users.id, username: users.username }).from(users);
+
+      const linkMap = new Map(allLinks.map((l) => [l.id, l]));
+      const companyMap = new Map(allCompanies.map((c) => [c.id, c.name]));
+      const accountMap = new Map(allAccounts.map((a) => [a.id, { name: a.name, companyId: a.companyId }]));
+      const userMap = new Map(allUsers.map((u) => [u.id, u.username]));
+
+      return requestRows.map((r) => {
+        const link = linkMap.get(r.linkId);
+        return {
+          ...r,
+          fromCompanyName: companyMap.get(r.fromCompanyId) ?? "Unknown",
+          destCompanyName: link ? (companyMap.get(link.destCompanyId) ?? "Unknown") : "Unknown",
+          destCompanyId: link?.destCompanyId,
+          linkDestLedgerAccountId: link?.destLedgerAccountId,
+          linkDestLedgerName: link ? (accountMap.get(link.destLedgerAccountId)?.name ?? "Unknown") : "Unknown",
+          approvedByUsername: r.approvedByUserId ? (userMap.get(r.approvedByUserId) ?? r.approvedByUserId) : null,
+          chosenAccountName: r.destLedgerAccountId ? (accountMap.get(r.destLedgerAccountId)?.name ?? null) : null,
+        };
+      });
+    },
+  };
+}
 
 export function registerIntercompanyRequestRoutes(app: Express) {
   // ── GET /api/intercompany-requests ──────────────────────────────────────────
@@ -60,45 +104,11 @@ export function registerIntercompanyRequestRoutes(app: Express) {
 
       if (linkIds.length === 0) return res.json([]);
 
-      const requestRows = await db
-        .select()
-        .from(intercompanyPaymentRequests)
-        .where(
-          and(
-            inArray(intercompanyPaymentRequests.linkId, linkIds),
-            ...(statusFilter ? [eq(intercompanyPaymentRequests.status, statusFilter)] : [])
-          )
-        )
-        .orderBy(desc(intercompanyPaymentRequests.createdAt));
-
-      // Enrich with company names, link info
-      const allLinks = await db.select().from(intercompanyAccountLinks);
-      const allCompanies = await db.select({ id: companies.id, name: companies.name }).from(companies);
-      const allAccounts = await db
-        .select({ id: ledgerAccounts.id, name: ledgerAccounts.name, companyId: ledgerAccounts.companyId })
-        .from(ledgerAccounts);
-      const allUsers = await db.select({ id: users.id, username: users.username }).from(users);
-
-      const linkMap = new Map(allLinks.map((l) => [l.id, l]));
-      const companyMap = new Map(allCompanies.map((c) => [c.id, c.name]));
-      const accountMap = new Map(allAccounts.map((a) => [a.id, { name: a.name, companyId: a.companyId }]));
-      const userMap = new Map(allUsers.map((u) => [u.id, u.username]));
-
-      const enriched = requestRows.map((r) => {
-        const link = linkMap.get(r.linkId);
-        return {
-          ...r,
-          fromCompanyName: companyMap.get(r.fromCompanyId) ?? "Unknown",
-          destCompanyName: link ? (companyMap.get(link.destCompanyId) ?? "Unknown") : "Unknown",
-          destCompanyId: link?.destCompanyId,
-          linkDestLedgerAccountId: link?.destLedgerAccountId,
-          linkDestLedgerName: link ? (accountMap.get(link.destLedgerAccountId)?.name ?? "Unknown") : "Unknown",
-          approvedByUsername: r.approvedByUserId ? (userMap.get(r.approvedByUserId) ?? r.approvedByUserId) : null,
-          chosenAccountName: r.destLedgerAccountId ? (accountMap.get(r.destLedgerAccountId)?.name ?? null) : null,
-        };
-      });
-
-      res.json(enriched);
+      const scope = and(
+        inArray(intercompanyPaymentRequests.linkId, linkIds),
+        ...(statusFilter ? [eq(intercompanyPaymentRequests.status, statusFilter)] : [])
+      );
+      await sendBoundedList(req, res, paymentRequestList(scope));
     } catch (err: unknown) {
       sendHttpError(res, err);
     }

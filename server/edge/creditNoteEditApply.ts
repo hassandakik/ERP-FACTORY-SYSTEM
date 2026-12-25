@@ -130,8 +130,7 @@ async function apply(client: Queryable, event: Phase9CreditNoteEditEvent, contex
   };
   try {
     await updateCreditNoteTx(tx, event.companyId, voucherId, input, {
-      userId: event.actorUserId,
-      username: p.actorUsername,
+      actor: { userId: event.actorUserId, username: p.actorUsername },
     });
   } catch (error) {
     refusal(error);

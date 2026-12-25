@@ -9,7 +9,7 @@
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { db } from "../../db";
-import { requireAuth } from "../../auth";
+import { requireAuth, requireRole } from "../../auth";
 import { containerTrackingEvents } from "../../../shared/schema";
 import { eq, desc } from "drizzle-orm";
 import {
@@ -24,7 +24,7 @@ import { isEnabled as isCmaPublicEnabled } from "../../lib/trackingProviders/cma
 import { isConfigured as is17trackConfigured } from "../../lib/trackingProviders/seventeenTrackProvider";
 import { isScraperAvailable } from "../../lib/parcelsAppScraper";
 import { isHttpScraperAvailable } from "../../lib/httpTrackingScraper";
-import { isPrivilegedRole } from "../../lib/privilegedRoles";
+import { PRIVILEGED_ROLE_LIST } from "../../lib/privilegedRoles";
 import { emptyBody, stringIdParams, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 
 // Every write route below answers 410 (tracking automation is disabled) and reads no input.
@@ -32,18 +32,11 @@ import { emptyBody, stringIdParams, validateRequest, type RequestSchemas } from 
 const disabledActionInput = { body: emptyBody } satisfies RequestSchemas;
 const disabledContainerActionInput = { params: stringIdParams, body: emptyBody } satisfies RequestSchemas;
 
-function requireAllowedRole(req: Request, res: Response): boolean {
-  if (!isPrivilegedRole(req.user?.role)) {
-    res.status(403).json({ message: "Insufficient permissions" });
-    return false;
-  }
-  return true;
-}
+const requireTrackingAdmin = requireRole(...PRIVILEGED_ROLE_LIST);
 
 export function registerContainerTrackingRoutes(app: Express) {
   // GET /api/container-tracking/:id/progress — live progress for in-flight Track Now
-  app.get("/api/container-tracking/:id/progress", requireAuth, (req: Request, res: Response) => {
-    if (!requireAllowedRole(req, res)) return;
+  app.get("/api/container-tracking/:id/progress", requireAuth, requireTrackingAdmin, (req: Request, res: Response) => {
     const id = parseInt(req.params.id, 10);
     if (isNaN(id)) {
       res.status(400).json([]);
@@ -53,9 +46,7 @@ export function registerContainerTrackingRoutes(app: Express) {
   });
 
   // GET /api/container-tracking/status — provider config (no keys exposed)
-  app.get("/api/container-tracking/status", requireAuth, async (req: Request, res: Response) => {
-    if (!requireAllowedRole(req, res)) return;
-
+  app.get("/api/container-tracking/status", requireAuth, requireTrackingAdmin, async (req: Request, res: Response) => {
     const maerskConfigured = isMaerskConfigured();
     const maerskPublicEnabled = isMaerskPublicEnabled();
     const cmaPublicEnabled = isCmaPublicEnabled();
@@ -129,9 +120,9 @@ export function registerContainerTrackingRoutes(app: Express) {
   app.post(
     "/api/container-tracking/test-connection",
     requireAuth,
+    requireTrackingAdmin,
     validateRequest(disabledActionInput),
     async (req: Request, res: Response) => {
-      if (!requireAllowedRole(req, res)) return;
       return res.status(410).json({
         message:
           "Automated container tracking is disabled. Update container tracking fields manually or by Excel import.",
@@ -143,9 +134,9 @@ export function registerContainerTrackingRoutes(app: Express) {
   app.post(
     "/api/container-tracking/:id/track-now",
     requireAuth,
+    requireTrackingAdmin,
     validateRequest(disabledContainerActionInput),
     async (req: Request, res: Response) => {
-      if (!requireAllowedRole(req, res)) return;
       return res.status(410).json({
         message:
           "Automated container tracking is disabled. Update container tracking fields manually or by Excel import.",
@@ -154,35 +145,38 @@ export function registerContainerTrackingRoutes(app: Express) {
   );
 
   // GET /api/container-tracking/:id/events — list recent tracking events
-  app.get("/api/container-tracking/:id/events", requireAuth, async (req: Request, res: Response) => {
-    if (!requireAllowedRole(req, res)) return;
+  app.get(
+    "/api/container-tracking/:id/events",
+    requireAuth,
+    requireTrackingAdmin,
+    async (req: Request, res: Response) => {
+      const containerId = parseInt(req.params.id, 10);
+      if (isNaN(containerId)) {
+        res.status(400).json({ message: "Invalid container ID" });
+        return;
+      }
 
-    const containerId = parseInt(req.params.id, 10);
-    if (isNaN(containerId)) {
-      res.status(400).json({ message: "Invalid container ID" });
-      return;
+      try {
+        const events = await db
+          .select()
+          .from(containerTrackingEvents)
+          .where(eq(containerTrackingEvents.containerId, containerId))
+          .orderBy(desc(containerTrackingEvents.eventTime))
+          .limit(100);
+        res.json(events);
+      } catch (err: unknown) {
+        res.status(500).json({ message: getErrorMessage(err) ?? "Failed to load events" });
+      }
     }
-
-    try {
-      const events = await db
-        .select()
-        .from(containerTrackingEvents)
-        .where(eq(containerTrackingEvents.containerId, containerId))
-        .orderBy(desc(containerTrackingEvents.eventTime))
-        .limit(100);
-      res.json(events);
-    } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) ?? "Failed to load events" });
-    }
-  });
+  );
 
   // POST /api/container-tracking/bulk-settings
   app.post(
     "/api/container-tracking/bulk-settings",
     requireAuth,
+    requireTrackingAdmin,
     validateRequest(disabledActionInput),
     async (req: Request, res: Response) => {
-      if (!requireAllowedRole(req, res)) return;
       return res.status(410).json({
         message:
           "Automated container tracking is disabled. Update container tracking fields manually or by Excel import.",
@@ -191,8 +185,7 @@ export function registerContainerTrackingRoutes(app: Express) {
   );
 
   // GET /api/container-tracking/bulk-progress — live progress of the current bulk run
-  app.get("/api/container-tracking/bulk-progress", requireAuth, (req: Request, res: Response) => {
-    if (!requireAllowedRole(req, res)) return;
+  app.get("/api/container-tracking/bulk-progress", requireAuth, requireTrackingAdmin, (req: Request, res: Response) => {
     res.json(getBulkProgress());
   });
 
@@ -200,9 +193,9 @@ export function registerContainerTrackingRoutes(app: Express) {
   app.post(
     "/api/container-tracking/bulk-track-now",
     requireAuth,
+    requireTrackingAdmin,
     validateRequest(disabledActionInput),
     async (req: Request, res: Response) => {
-      if (!requireAllowedRole(req, res)) return;
       return res.status(410).json({
         message:
           "Automated container tracking is disabled. Update container tracking fields manually or by Excel import.",
@@ -217,9 +210,9 @@ export function registerContainerTrackingRoutes(app: Express) {
   app.post(
     "/api/container-tracking/:id/debug-eta",
     requireAuth,
+    requireTrackingAdmin,
     validateRequest(disabledContainerActionInput),
     async (req: Request, res: Response) => {
-      if (!requireAllowedRole(req, res)) return;
       return res.status(410).json({
         message:
           "Automated container tracking is disabled. Update container tracking fields manually or by Excel import.",
@@ -231,9 +224,9 @@ export function registerContainerTrackingRoutes(app: Express) {
   app.patch(
     "/api/container-tracking/:id/settings",
     requireAuth,
+    requireTrackingAdmin,
     validateRequest(disabledContainerActionInput),
     async (req: Request, res: Response) => {
-      if (!requireAllowedRole(req, res)) return;
       return res.status(410).json({
         message:
           "Automated container tracking is disabled. Update container tracking fields manually or by Excel import.",

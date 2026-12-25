@@ -1,11 +1,22 @@
 // Extracted from ./locationInventoryStorage.ts
-import { eq, and, isNull, asc, sql } from "drizzle-orm";
+import { eq, and, inArray, isNull, asc, sql } from "drizzle-orm";
 import { db, pool, type DatabaseOrTransaction } from "../../db";
 import * as schema from "@shared/schema";
 
 export async function getLocationById(id: number): Promise<schema.Location | undefined> {
   const [location] = await db.select().from(schema.locations).where(eq(schema.locations.id, id));
   return location;
+}
+
+/** Names of the given locations in one query; empty ids are skipped and unknown ids have no entry. */
+export async function getLocationNamesByIds(ids: Iterable<number | null | undefined>): Promise<Map<number, string>> {
+  const wanted = [...new Set([...ids].filter((id): id is number => Boolean(id)))];
+  if (wanted.length === 0) return new Map();
+  const rows = await db
+    .select({ id: schema.locations.id, name: schema.locations.name })
+    .from(schema.locations)
+    .where(inArray(schema.locations.id, wanted));
+  return new Map(rows.map((row) => [row.id, row.name]));
 }
 
 export async function createLocation(

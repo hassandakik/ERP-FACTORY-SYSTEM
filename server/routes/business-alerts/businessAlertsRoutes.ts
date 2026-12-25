@@ -1,8 +1,8 @@
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { pool } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
-import { isPrivilegedRole } from "../../lib/privilegedRoles";
+import { PRIVILEGED_ROLE_LIST } from "../../lib/privilegedRoles";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { runAlertChecks } from "./businessAlertsRoutesHelpers";
@@ -17,6 +17,23 @@ const alertActionInput = {
   query: emptyQuery,
   body: emptyBody,
 } satisfies RequestSchemas;
+
+async function reopenBusinessAlert(req: Request, res: Response) {
+  try {
+    const companyId = req.session.currentCompanyId;
+    if (!companyId) return sendNoCompanySelected(res);
+    const id = parseInt(req.params.id);
+    await pool.query(
+      `UPDATE business_alerts
+         SET status = 'open', dismissed_by = NULL, resolved_at = NULL
+         WHERE id = $1 AND company_id = $2`,
+      [id, companyId]
+    );
+    res.json({ ok: true });
+  } catch (e: unknown) {
+    sendHttpError(res, e);
+  }
+}
 
 // ── Route registration ─────────────────────────────────────────────────────────
 export function registerBusinessAlertRoutes(app: Express) {
@@ -67,19 +84,22 @@ export function registerBusinessAlertRoutes(app: Express) {
   });
 
   // POST /api/business-alerts/run-checks — trigger checks manually
-  app.post("/api/business-alerts/run-checks", requireAuth, validateRequest(runChecksInput), async (req, res) => {
-    try {
-      if (!isPrivilegedRole(req.session.currentRole)) {
-        return res.status(403).json({ message: "Access denied" });
+  app.post(
+    "/api/business-alerts/run-checks",
+    requireAuth,
+    requireRole(...PRIVILEGED_ROLE_LIST),
+    validateRequest(runChecksInput),
+    async (req, res) => {
+      try {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return sendNoCompanySelected(res);
+        await runAlertChecks(companyId);
+        res.json({ ok: true, message: "Alert checks completed" });
+      } catch (e: unknown) {
+        sendHttpError(res, e);
       }
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return sendNoCompanySelected(res);
-      await runAlertChecks(companyId);
-      res.json({ ok: true, message: "Alert checks completed" });
-    } catch (e: unknown) {
-      sendHttpError(res, e);
     }
-  });
+  );
 
   // POST /api/business-alerts/:id/dismiss
   app.post(
@@ -131,24 +151,11 @@ export function registerBusinessAlertRoutes(app: Express) {
   );
 
   // POST /api/business-alerts/:id/reopen
-  app.post("/api/business-alerts/:id/reopen", requireAuth, validateRequest(alertActionInput), async (req, res) => {
-    try {
-      const role = req.session.currentRole ?? "";
-      if (!["Admin", "Developer"].includes(role)) {
-        return res.status(403).json({ message: "Access denied" });
-      }
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return sendNoCompanySelected(res);
-      const id = parseInt(req.params.id);
-      await pool.query(
-        `UPDATE business_alerts
-         SET status = 'open', dismissed_by = NULL, resolved_at = NULL
-         WHERE id = $1 AND company_id = $2`,
-        [id, companyId]
-      );
-      res.json({ ok: true });
-    } catch (e: unknown) {
-      sendHttpError(res, e);
-    }
-  });
+  app.post(
+    "/api/business-alerts/:id/reopen",
+    requireAuth,
+    requireRole("Admin"),
+    validateRequest(alertActionInput),
+    (req, res) => reopenBusinessAlert(req, res)
+  );
 }

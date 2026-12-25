@@ -3,12 +3,12 @@ import {
   transferLocations,
   baleItemCoder,
   baleItemCodes,
-  groupBy,
   transferCandidate,
   stockItemDemand,
   markInventoryShortfalls,
   type TransferCandidate,
 } from "../server/services/factory/factoryRefTransferValidationRows";
+import { groupBy } from "../server/lib/groupBy";
 
 const bale = {
   id: 1,

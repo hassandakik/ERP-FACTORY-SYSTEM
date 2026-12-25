@@ -2,8 +2,9 @@
 import { matchesSavedCharges } from "./stockTransferChargeGuards";
 import { orderShape } from "./stockTransferChargeActions";
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { rememberHydratedVoucherVersion } from "@/lib/voucherEditVersion";
 import { useEffect } from "react";
-import type { ExistingStockTransfer, OrderItem } from "../stocktransferorder/types";
+import type { ExistingStockTransfer, ExistingStockTransferItem, OrderItem } from "../stocktransferorder/types";
 import type { StockTransferCharge } from "./stockTransferCharges";
 import type { useStockTransferOrderQueries } from "./useStockTransferOrderQueries";
 
@@ -40,6 +41,26 @@ export function savedChargesForEditing(transfer: ExistingStockTransfer): StockTr
     debitAccountId: String(charge.debitAccountId),
     creditAccountId: String(charge.creditAccountId),
   }));
+}
+
+function toOrderItem(
+  item: ExistingStockTransferItem,
+  locations: DraftEffectsInput["locations"],
+  stockItems: DraftEffectsInput["stockItems"]
+): OrderItem {
+  const sourceLocation = locations.find((location) => location.id === item.sourceLocationId);
+  const stockItem = stockItems.find((candidate) => candidate.id === item.stockItemId);
+  return {
+    stockItemId: item.stockItemId,
+    stockItemName: stockItem?.name || "",
+    stockItemCode: stockItem?.code || "",
+    uom: stockItem?.uom || "",
+    sourceLocationId: item.sourceLocationId ?? 0,
+    sourceLocationName: sourceLocation?.name || "",
+    quantity: parseFloat(String(item.quantity)) || 0,
+    availableQty: parseFloat(String(item.quantity)) || 0,
+    rate: parseFloat(String(item.rate ?? 0)) || 0,
+  };
 }
 
 /** Load the transfer being edited into the form once its locations and items are known. */
@@ -85,25 +106,12 @@ function useEditTransferPreload({
       );
       setSelectedLocationIds(sourceLocationIds);
 
-      const preloaded: OrderItem[] = existingTransfer.items.map((item) => {
-        const sourceLocation = locations.find((location) => location.id === item.sourceLocationId);
-        const stockItem = stockItems.find((candidate) => candidate.id === item.stockItemId);
-        return {
-          stockItemId: item.stockItemId,
-          stockItemName: stockItem?.name || "",
-          stockItemCode: stockItem?.code || "",
-          uom: stockItem?.uom || "",
-          sourceLocationId: item.sourceLocationId ?? 0,
-          sourceLocationName: sourceLocation?.name || "",
-          quantity: parseFloat(String(item.quantity)) || 0,
-          availableQty: parseFloat(String(item.quantity)) || 0,
-          rate: parseFloat(String(item.rate ?? 0)) || 0,
-        };
-      });
-      setOrderItems(preloaded);
+      setOrderItems(existingTransfer.items.map((item) => toOrderItem(item, locations, stockItems)));
     }
 
     if (existingTransfer.charges) setCharges(savedChargesForEditing(existingTransfer));
+    // The date and state follow the voucher as it is refetched; the lines stay as loaded here.
+    rememberHydratedVoucherVersion({ id: editVoucherId, editVersion: existingTransfer.editVersion });
     setEditDataLoaded(true);
   }, [
     editVoucherId,

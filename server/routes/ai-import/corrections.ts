@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import type { SQL } from "drizzle-orm";
 import type { Express } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
@@ -14,6 +15,21 @@ import { aiCorrectionMemory } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { apiError } from "@shared/i18n/serverMessages";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { sendBoundedList } from "../../lib/sqlListPage";
+
+function correctionList(scope: SQL | undefined) {
+  return {
+    rows: (limit: number, offset: number) =>
+      db
+        .select()
+        .from(aiCorrectionMemory)
+        .where(scope)
+        .orderBy(aiCorrectionMemory.memoryType, aiCorrectionMemory.rawValue, aiCorrectionMemory.id)
+        .limit(limit)
+        .offset(offset),
+    count: () => db.$count(aiCorrectionMemory, scope),
+  };
+}
 
 export function registerAiImportCorrectionRoutes(app: Express) {
   // GET /api/ai-import/corrections
@@ -26,17 +42,10 @@ export function registerAiImportCorrectionRoutes(app: Express) {
 
       const memoryTypeFilter = req.query.memoryType as string | undefined;
 
-      const rows = await db
-        .select()
-        .from(aiCorrectionMemory)
-        .where(
-          memoryTypeFilter
-            ? and(eq(aiCorrectionMemory.companyId, companyId), eq(aiCorrectionMemory.memoryType, memoryTypeFilter))
-            : eq(aiCorrectionMemory.companyId, companyId)
-        )
-        .orderBy(aiCorrectionMemory.memoryType, aiCorrectionMemory.rawValue);
-
-      res.json(rows);
+      const scope = memoryTypeFilter
+        ? and(eq(aiCorrectionMemory.companyId, companyId), eq(aiCorrectionMemory.memoryType, memoryTypeFilter))
+        : eq(aiCorrectionMemory.companyId, companyId);
+      await sendBoundedList(req, res, correctionList(scope));
     } catch (error: unknown) {
       sendHttpError(res, error);
     }

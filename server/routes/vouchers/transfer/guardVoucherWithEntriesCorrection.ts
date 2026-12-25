@@ -1,6 +1,7 @@
 // Extracted from ./with-entries.ts
 import { db } from "../../../db";
 import { assertVoucherEditableTx } from "../../../services/accounting/voucherCorrection";
+import type { EditVersionCheck } from "../../../services/accounting/voucher/assertEditVersion";
 import { moveSalesVoucherInventoryLocation } from "./salesLocationInventoryEvidence";
 import {
   assertSaleRedateAllowed,
@@ -16,6 +17,7 @@ export interface VoucherWithEntriesCorrectionInput {
   voucher: VoucherWithEntriesHeaderEdit;
   /** Recorded on the sales location move. */
   username: string | undefined;
+  expectedVersion: string | undefined;
 }
 
 /**
@@ -28,7 +30,9 @@ export async function guardVoucherWithEntriesCorrection({
   voucher,
   id,
   username,
-}: VoucherWithEntriesCorrectionInput): Promise<void> {
+  expectedVersion,
+}: VoucherWithEntriesCorrectionInput): Promise<{ versionCheck: EditVersionCheck | undefined }> {
+  const versionCheck: EditVersionCheck = { expectedVersion, route: "PUT /api/vouchers/:id/with-entries" };
   const oldLocationId = existingVoucher.locationId;
   const newLocationId = voucher.locationId !== undefined ? voucher.locationId : oldLocationId;
   const locationChanged = oldLocationId !== newLocationId;
@@ -39,6 +43,7 @@ export async function guardVoucherWithEntriesCorrection({
     assertVoucherEditableTx(tx, id, {
       companyId: existingVoucher.companyId,
       newVoucherDate: voucher.voucherDate ?? null,
+      versionCheck,
     })
   );
 
@@ -67,5 +72,9 @@ export async function guardVoucherWithEntriesCorrection({
         reason: `Move sales voucher ${existingVoucher.voucherNumber} from location ${oldLocationId} to ${newLocationId}`,
       });
     });
+    // The move itself may have changed the version, so it is not checked again.
+    return { versionCheck: undefined };
   }
+  // Without a version there is nothing left to check (it was logged above).
+  return { versionCheck: expectedVersion === undefined ? undefined : versionCheck };
 }

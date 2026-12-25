@@ -14136,6 +14136,22 @@
       "reason": "Rewrites each existing company-scope policy so the session scope is evaluated once per query (performance programme Phase 3). Nothing comes from request data: the input is the database's own policy catalog, rewritten by a literal pattern and replacement; no policy is added, removed or widened."
     },
     {
+      "id": "9b5bfb0346048a102410",
+      "path": "migrations/0112_company_scope_scan_sorting_and_grant_tables.sql",
+      "kind": "plpgsql-execute",
+      "context": "<sql>",
+      "classification": "catalog-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "format('CREATE POLICY %I ON public.%I USING (%s) WITH CHECK (%s)', target.table_name || '_company_scope_policy', target.table_name, expression, expression)",
+          "source": "table_name and company_type come from the literal VALUES list of five tables in the same block; expression is built there from literal text and company_type, which is 'integer' or 'text'.",
+          "validation": "Policy and table names are quoted with %I. The %s expression is a literal in the migration whose only variable part is one of the two literal type names; no table data, catalog text or request input reaches it."
+        }
+      ],
+      "reason": "Creates the standard evaluate-once company-scope policy on five named tables. Every part of the statement is a literal in the migration."
+    },
+    {
       "id": "2235d82e336ab60b384b",
       "path": "tests/hmd-connector-automation-store.database.test.ts",
       "kind": "query-text",

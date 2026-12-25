@@ -1,4 +1,5 @@
 // Extracted from ./factorySheetsRoutes.ts to keep that module under the source-size cap.
+import type { SQL } from "drizzle-orm";
 import { parseId } from "../../../lib/parseId";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import type { Express } from "express";
@@ -19,6 +20,7 @@ import { z } from "zod";
 import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { registerFactorySheetImportRoutes } from "./registerFactorySheetImportRoutes";
 import { getSessionCompanyId } from "../../../lib/requestContext";
+import { sendBoundedList } from "../../../lib/sqlListPage";
 
 // No client page calls these routes today.
 const createSheetInput = {
@@ -39,17 +41,27 @@ const updateSheetInput = {
   }),
 } satisfies RequestSchemas;
 
+function sheetList(scope: SQL | undefined) {
+  return {
+    rows: (limit: number, offset: number) =>
+      db
+        .select()
+        .from(factorySheets)
+        .where(scope)
+        .orderBy(asc(factorySheets.orderIndex), asc(factorySheets.id))
+        .limit(limit)
+        .offset(offset),
+    count: () => db.$count(factorySheets, scope),
+  };
+}
+
 export function registerFactorySheetsRoutes(app: Express) {
   // ── List all sheets for current company ───────────────────────────────────
   app.get("/api/factory/sheets", requireAuth, async (req, res) => {
     try {
       const companyId = getSessionCompanyId(req);
-      const sheets = await db
-        .select()
-        .from(factorySheets)
-        .where(eq(factorySheets.companyId, companyId))
-        .orderBy(asc(factorySheets.orderIndex), asc(factorySheets.id));
-      res.json(sheets);
+      const scope = eq(factorySheets.companyId, companyId);
+      await sendBoundedList(req, res, sheetList(scope));
     } catch (err: unknown) {
       sendHttpError(res, err);
     }
