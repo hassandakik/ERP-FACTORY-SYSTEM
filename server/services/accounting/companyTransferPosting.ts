@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../lib/sha256";
 import Decimal from "decimal.js";
 import type { VoucherEntryInsertFields } from "./account/accountingTypes";
 import { normalizeVoucherEntryAmounts } from "./currencyAmounts";
@@ -69,7 +69,7 @@ function fingerprint(input: {
   nativeAmount?: string;
   historicalExchangeRate?: string;
 }): string {
-  return createHash("sha256").update(JSON.stringify(input)).digest("hex");
+  return sha256Hex(JSON.stringify(input));
 }
 
 export function buildCompanyTransferPostingRequest(

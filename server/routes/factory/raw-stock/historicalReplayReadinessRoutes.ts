@@ -1,4 +1,5 @@
-import crypto from "crypto";
+import { sha256Hex } from "../../../lib/sha256";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import type { Express, Request, Response } from "express";
 import { requireAuth, requireRole } from "../../../auth";
 import { pool } from "../../../db";
@@ -29,7 +30,7 @@ import {
 } from "./historicalReplayReadinessRoutesHelpers";
 
 function sha256(value: string): string {
-  return crypto.createHash("sha256").update(value).digest("hex");
+  return sha256Hex(value);
 }
 
 function disabledSchemaReadiness(error: unknown): HistoricalReplaySchemaReadiness {
@@ -82,7 +83,7 @@ async function latestReplayForCompany(companyId: number): Promise<LatestReplayRo
 export function registerHistoricalReplayPhase8ReadinessRoutes(app: Express): void {
   app.get(READINESS_PATH, requireAuth, requireRole(...ADMIN_ROLES), async (req: Request, res: Response) => {
     const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
 
     try {
       const [schema, preview] = await Promise.all([
@@ -132,7 +133,7 @@ export function registerHistoricalReplayPhase8ReadinessRoutes(app: Express): voi
   app.post(APPLY_PATH, requireAuth, async (req: Request, res: Response, next) => {
     const { companyId, isPrepare, confirmationToken } = parseReplayRequest(req);
     const userId = sessionUserId(req);
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
 
     let schema: HistoricalReplaySchemaReadiness;
     try {

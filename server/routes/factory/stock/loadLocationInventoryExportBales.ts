@@ -1,4 +1,5 @@
 // Extracted from ./locationInventoryExportRoutes.ts
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import type { Request, Response } from "express";
 import { getExportPriceVisibility } from "../../../helpers/exportVisibility";
 import { db } from "../../../db";
@@ -8,7 +9,7 @@ import { eq, and, inArray, isNull, not } from "drizzle-orm";
 
 export async function loadLocationInventoryExportBales(req: Request, res: Response) {
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   const [fCfgAll] = await db
     .select({ hideAvgCost: factorySettings.hideAvgCost, hideSellingPrice: factorySettings.hideSellingPrice })

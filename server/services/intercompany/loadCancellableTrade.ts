@@ -1,5 +1,5 @@
 // Extracted from ./cancel.ts
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../lib/sha256";
 import { assertTradeAccess, postingDay, rejectEdit, type EditIdentity, validateRequestKey } from "./tradeSync";
 
 export type CancelIntercompanyTradeInput = {
@@ -15,21 +15,19 @@ export type CancelIntercompanyTradeInput = {
 };
 
 export function cancellationFingerprint(input: CancelIntercompanyTradeInput) {
-  return createHash("sha256")
-    .update(
-      JSON.stringify({
-        tradeId: input.tradeId,
-        expectedVersion: input.expectedVersion,
-        requestKey: input.requestKey,
-        postingDate: input.postingDate,
-        reason: input.reason.trim(),
-        cancellationEvidence: input.cancellationEvidence.trim(),
-        sharedChargeDecision: input.sharedChargeDecision,
-        confirmGoodsNotReceived: input.confirmGoodsNotReceived,
-        confirmNoRealCashReversal: input.confirmNoRealCashReversal,
-      })
-    )
-    .digest("hex");
+  return sha256Hex(
+    JSON.stringify({
+      tradeId: input.tradeId,
+      expectedVersion: input.expectedVersion,
+      requestKey: input.requestKey,
+      postingDate: input.postingDate,
+      reason: input.reason.trim(),
+      cancellationEvidence: input.cancellationEvidence.trim(),
+      sharedChargeDecision: input.sharedChargeDecision,
+      confirmGoodsNotReceived: input.confirmGoodsNotReceived,
+      confirmNoRealCashReversal: input.confirmNoRealCashReversal,
+    })
+  );
 }
 
 export function validateHistoricalOrOrdinaryCancellation(input: CancelIntercompanyTradeInput, actor: EditIdentity) {

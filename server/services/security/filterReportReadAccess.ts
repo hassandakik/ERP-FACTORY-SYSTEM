@@ -1,3 +1,4 @@
+import { replyToPermissionContextError } from "../../lib/permissionContextReply";
 import type { Request, Response } from "express";
 import { eq } from "drizzle-orm";
 import { users, userCompanyRoles } from "@shared/schema";
@@ -8,7 +9,6 @@ import { hasCompanyFeaturePermissions } from "../../lib/permissionMiddleware";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import {
   getActiveCompanyPermissionContext,
-  ActiveCompanyPermissionContextError,
   type ActiveCompanyPermissionContext,
 } from "./activeCompanyPermissionContext";
 import { chooseActiveCompanyRole } from "./activeCompanyPermissionPolicy";
@@ -70,9 +70,8 @@ export async function requireErpFinancialReportAccess(
     }
     return context;
   } catch (error) {
-    if (error instanceof ActiveCompanyPermissionContextError)
-      res.status(error.status).json({ message: error.message, code: error.code });
-    else res.status(503).json({ message: "Report authorization is temporarily unavailable." });
+    if (!replyToPermissionContextError(res, error))
+      res.status(503).json({ message: "Report authorization is temporarily unavailable." });
     return null;
   }
 }

@@ -1,3 +1,4 @@
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { workerAdvanceList } from "../../../services/payroll/workerPayLists";
 import { advanceList } from "../../../services/payroll/workerPayLists";
 import { findLedgerAccountByRoleName } from "../../../services/accounting/ledgerRoleIdentity";
@@ -48,7 +49,7 @@ export function registerWorkerAdvancesRoutes(app: Express) {
   app.get("/api/factory/advance-repayments", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.query.companyId ? parseOptionalId(req.query.companyId) : getFactoryCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const conditions = [eq(factoryAdvanceRepayments.companyId, companyId)];
       const workerId = req.query.workerId ? parseOptionalId(req.query.workerId) : null;
@@ -104,7 +105,7 @@ export function registerWorkerAdvancesRoutes(app: Express) {
   app.get("/api/factory/advances", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.query.companyId ? parseOptionalId(req.query.companyId) : getFactoryCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const conditions = [eq(factoryWorkerAdvances.companyId, companyId)];
       const workerId = req.query.workerId ? parseOptionalId(req.query.workerId) : null;
@@ -127,7 +128,7 @@ export function registerWorkerAdvancesRoutes(app: Express) {
   app.get("/api/factory/workers/:id/advances", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.query.companyId ? parseOptionalId(req.query.companyId) : getFactoryCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const workerId = parseId(req.params.id);
       if (workerId === null) return res.status(400).json({ message: "Invalid id" });
 
@@ -147,7 +148,7 @@ export function registerWorkerAdvancesRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.body.companyId || getFactoryCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const workerId = validatedInput(req, createWorkerAdvanceInput).params.id;
 
         const amount = parseMoneyInput(req.body.amount)?.toDecimalPlaces(2) ?? null;

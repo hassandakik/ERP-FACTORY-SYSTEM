@@ -1,6 +1,6 @@
 // Extracted from ./RentalPaymentsLog.tsx
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { getRentalModulePolicy } from "@/pages/properties/config/rentalModulePolicy";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -190,8 +190,8 @@ export function useRentalPaymentsLogState({
       toast({ title: "Payment deleted", description: "The payment and its accounting entry have been removed." });
       setDeleteTarget(null);
     },
-    onError: (e: ClientErrorLike) => {
-      toast({ title: "Delete failed", description: e.message, variant: "destructive" });
+    onError: (error: Error) => {
+      saveErrorToast(toast, { title: "Delete failed" })(error);
       setDeleteTarget(null);
     },
   });

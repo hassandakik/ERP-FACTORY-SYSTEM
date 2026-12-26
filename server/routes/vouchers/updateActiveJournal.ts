@@ -1,3 +1,4 @@
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { journalEditScope } from "./journalEditScope";
 import { closedPeriodJournalCorrectionTx } from "../../services/vouchers/closedPeriodJournalCorrectionTx";
 import { journalWhatsAppPrompt } from "./journalWhatsAppPrompt";
@@ -30,7 +31,7 @@ export async function updateActiveJournal(req: Request, res: Response, next: Nex
     return;
   }
   if (!companyId) {
-    res.status(400).json({ message: "No company selected" });
+    sendNoCompanySelected(res);
     return;
   }
 

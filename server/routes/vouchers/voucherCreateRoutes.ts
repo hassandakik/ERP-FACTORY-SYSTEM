@@ -1,3 +1,4 @@
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { voucherWithEntriesCreateInput } from "./voucherWithEntriesCreateInput";
 import { saveStandaloneVoucher } from "./saveStandaloneVoucher";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
@@ -58,7 +59,7 @@ export function registerVoucherCreateRoutes(app: Express) {
       // always the session's.
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       if (req.body.companyId != null && Number(req.body.companyId) !== companyId) {
         return res.status(403).json({ message: "Vouchers can only be created in the selected company" });

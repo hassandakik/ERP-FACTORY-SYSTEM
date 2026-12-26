@@ -1,4 +1,5 @@
 // Extracted from ./AiValidationPage.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useCallback, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -187,9 +188,7 @@ export function useAiValidationPageState() {
     onSuccess: (data) => {
       setResult(data);
     },
-    onError: (err: Error) => {
-      toast({ title: "Validation failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Validation failed" }),
   });
 
   const downloadCleaned = () => {

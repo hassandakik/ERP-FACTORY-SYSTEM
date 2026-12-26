@@ -1,3 +1,4 @@
+import { replyToPermissionContextError } from "../../lib/permissionContextReply";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, NextFunction, Request, Response } from "express";
 import { and, desc, eq } from "drizzle-orm";
@@ -8,10 +9,7 @@ import { db } from "../../db";
 import { requireAuth } from "../../auth";
 import { logger } from "../../lib/logger";
 import { emptyQuery, idParams, positiveIntParam, validateRequest, validatedInput } from "../../lib/validateRequest";
-import {
-  ActiveCompanyPermissionContextError,
-  getActiveCompanyPermissionContext,
-} from "../../services/security/activeCompanyPermissionContext";
+import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import {
   createTenantDatabaseScope,
   getDatabaseScopeRuntimeContext,
@@ -101,8 +99,7 @@ async function rentalDocumentUpload(req: Request, res: Response, next: NextFunct
 }
 
 function fail(res: Response, error: unknown) {
-  if (error instanceof ActiveCompanyPermissionContextError)
-    return res.status(error.status).json({ message: error.message, code: error.code });
+  if (replyToPermissionContextError(res, error)) return;
   // Never log file bytes or the SQL parameters holding them.
   logger.error("Rental document operation failed");
   return res.status(500).json({ message: "Document operation failed. Please try again." });

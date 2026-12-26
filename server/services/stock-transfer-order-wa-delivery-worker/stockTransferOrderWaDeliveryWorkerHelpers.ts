@@ -1,5 +1,6 @@
 // Extracted from ./stockTransferOrderWaDeliveryWorker.ts
-import { createHash, randomUUID } from "node:crypto";
+import { sha256Hex } from "../../lib/sha256";
+import { randomUUID } from "node:crypto";
 import { pool } from "../../db";
 import { createNoCostExcel } from "../stockTransferNoCostWorkbook";
 import {
@@ -69,7 +70,7 @@ export async function approvedWorkbook(companyId: number, batchId: number): Prom
   }
   if (row.workbook_bytes) {
     const bytes = Buffer.from(row.workbook_bytes);
-    const hash = createHash("sha256").update(bytes).digest("hex");
+    const hash = sha256Hex(bytes);
     if (!row.workbook_sha256 || !row.filename || hash !== row.workbook_sha256) {
       throw new Error("Previously rendered approved Excel checksum mismatch.");
     }
@@ -86,7 +87,7 @@ export async function approvedWorkbook(companyId: number, batchId: number): Prom
   if (!Buffer.isBuffer(rendered) || !rendered.length || rendered.length > 15 * 1024 * 1024) {
     throw new Error("Approved Excel file failed size validation.");
   }
-  const hash = createHash("sha256").update(rendered).digest("hex");
+  const hash = sha256Hex(rendered);
   const filename = approvedFileName(snapshot.destinationName, snapshot.transferDate, snapshot.batchKey);
   // The first renderer wins. Other workers re-read identical persisted bytes.
   const stored = await pool.query<WorkbookRow>(
@@ -113,7 +114,7 @@ export async function approvedWorkbook(companyId: number, batchId: number): Prom
   if (!persisted || persisted.status !== "approved" || !persisted.workbook_bytes ||
       !persisted.workbook_sha256 || !persisted.filename) return null;
   const buf = Buffer.from(persisted.workbook_bytes);
-  if (createHash("sha256").update(buf).digest("hex") !== persisted.workbook_sha256) {
+  if (sha256Hex(buf) !== persisted.workbook_sha256) {
     throw new Error("Concurrent approved Excel checksum mismatch.");
   }
   return { buffer: buf, hash: persisted.workbook_sha256, filename: persisted.filename };

@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import type { Express } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
@@ -30,7 +31,7 @@ export function registerStockItemImportRoutes(app: Express) {
     async (req, res) => {
       try {
         if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const { items } = req.body;
@@ -109,7 +110,7 @@ export function registerStockItemImportRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { rows } = req.body as { rows: { itemCode: string; barcode: string }[] };
         const hasRowsMustBeNon = () => !Array.isArray(rows) || rows.length === 0;
         if (hasRowsMustBeNon()) return res.status(400).json({ message: "rows must be a non-empty array" });

@@ -1,4 +1,5 @@
 // Extracted from ./baleTransferRoutes.ts
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import type { Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -44,7 +45,7 @@ export function registerBaleTransferCreateRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { sourceLocationId, destinationLocationId, transferDate, notes, items } = req.body;
 
@@ -158,7 +159,7 @@ export function registerBaleTransferCreateRoutes(app: Express) {
   app.get("/api/bale-transfers/:id", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const transferId = parseInt(req.params.id);
       if (isNaN(transferId)) return res.status(400).json({ message: "Invalid transfer ID" });
 

@@ -1,3 +1,4 @@
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import type { Express, NextFunction, Request, Response } from "express";
 import { sendBaleMirrorMovementRefusal } from "../../services/accounting/perpetualInventory/cutoverRefusal";
 import { eq } from "drizzle-orm";
@@ -81,7 +82,7 @@ export function registerExactStockTransferEditRoute(app: Express): void {
     async (req: Request, res: Response, next: NextFunction) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const voucherId = Number(req.params.id);
         const hasInvalidVoucherId = () => !Number.isInteger(voucherId) || voucherId <= 0;
         if (hasInvalidVoucherId()) {

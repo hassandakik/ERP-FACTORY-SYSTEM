@@ -1,3 +1,4 @@
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
 /**
  * factoryWorkerRoutes: FactoryWorkerList endpoints.
@@ -23,7 +24,7 @@ export function registerFactoryWorkerListRoutes(app: Express, requireAuth: Reque
   app.get("/api/factory/workers/with-balances", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.query.companyId ? parseOptionalId(req.query.companyId) : getFactoryCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const workers = await db
         .select()
@@ -81,7 +82,7 @@ export function registerFactoryWorkerListRoutes(app: Express, requireAuth: Reque
       const resolveCompanyId = () =>
         req.query.companyId ? parseOptionalId(req.query.companyId) : getFactoryCompanyId(req);
       const companyId = resolveCompanyId();
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const { active, search, position, department } = req.query;
 
       const conditions = [eq(factoryWorkers.companyId, companyId)];
@@ -209,7 +210,7 @@ export function registerFactoryWorkerListRoutes(app: Express, requireAuth: Reque
   app.get("/api/factory/workers/nationalities", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.query.companyId ? parseOptionalId(req.query.companyId) : getFactoryCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const rows = await db
         .selectDistinct({ nationality: factoryWorkers.nationality })
         .from(factoryWorkers)
@@ -232,7 +233,7 @@ export function registerFactoryWorkerListRoutes(app: Express, requireAuth: Reque
   app.get("/api/factory/workers/document-counts", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.query.companyId ? parseOptionalId(req.query.companyId) : getFactoryCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const rows = await db
         .select({
           workerId: factoryWorkerDocuments.workerId,

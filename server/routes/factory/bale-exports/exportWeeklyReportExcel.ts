@@ -1,4 +1,5 @@
 // Extracted from ./weekly-report.ts
+import { sendWorkbook } from "../../../excelHelper";
 import type { Request, Response } from "express";
 import { weeklyReportStep } from "./weeklyReportStep";
 import { computeWeeklyReportBalances } from "./computeWeeklyReportBalances";
@@ -182,11 +183,8 @@ export async function exportWeeklyReportExcel(req: Request, res: Response) {
       row++; // blank gap between weeks
     }
 
-    const xlsBuffer3 = Buffer.from(await wb.xlsx.writeBuffer());
-    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-    res.setHeader("Content-Disposition", `attachment; filename="weekly-production-report.xlsx"`);
-    res.setHeader("Content-Length", xlsBuffer3.byteLength);
-    return { done: true as const, value: res.end(xlsBuffer3) };
+    await sendWorkbook(res, wb, "weekly-production-report.xlsx");
+    return { done: true as const, value: res };
   }
   return {
     done: false as const,

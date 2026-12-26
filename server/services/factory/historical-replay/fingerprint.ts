@@ -1,3 +1,4 @@
+import { sha256Hex } from "../../../lib/sha256";
 import crypto from "crypto";
 import {
   REPLAY_ALGORITHM_VERSION,
@@ -182,10 +183,7 @@ export async function loadReplayAuthoritativeInputDigest(
 
   const payload = { companyId, counts, tableDigests };
   return {
-    digest: crypto
-      .createHash("sha256")
-      .update(JSON.stringify(canonicalize(payload)))
-      .digest("hex"),
+    digest: sha256Hex(JSON.stringify(canonicalize(payload))),
     counts,
   };
 }
@@ -272,8 +270,5 @@ export function computeReplayFingerprint(
       })),
   };
 
-  return crypto
-    .createHash("sha256")
-    .update(JSON.stringify(canonicalize(payload)))
-    .digest("hex");
+  return sha256Hex(JSON.stringify(canonicalize(payload)));
 }

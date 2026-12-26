@@ -1,3 +1,4 @@
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { factoryOperationalLocationPolicy } from "../../../services/factory/operationalLocationPolicy";
 import { operationalLocationAllowed, BEIRUT_PORT_ONLY_MESSAGE } from "@shared/factoryOperationalLocation";
 /**
@@ -55,7 +56,7 @@ export function registerDispatchBaleScanRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const rideId = validatedInput(req, scanBaleInput).params.id;
 
         const { barcode } = req.body;
@@ -240,7 +241,7 @@ export function registerDispatchBaleScanRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { params, body } = validatedInput(req, removeScanInput);
         const scanId = params.id;
         const reason = body?.reason;

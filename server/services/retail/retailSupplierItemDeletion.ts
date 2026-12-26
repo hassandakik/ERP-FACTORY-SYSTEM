@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../lib/sha256";
 import Decimal from "decimal.js";
 import { and, eq, isNull } from "drizzle-orm";
 import {
@@ -91,7 +91,7 @@ async function loadDeletionPlan(tx: DbTransaction, companyId: number, variantId:
     invoiceTotalBefore: fullNative.toFixed(6),
     invoiceTotalAfter: fullNative.minus(native).toFixed(6),
   };
-  return { ...plan, confirmationHash: createHash("sha256").update(JSON.stringify(plan)).digest("hex") };
+  return { ...plan, confirmationHash: sha256Hex(JSON.stringify(plan)) };
   function reconcilePosting() {
     const currency = String(data.currency);
     const rate = new Decimal(String(data.exchangeRate));

@@ -1,4 +1,5 @@
 // Extracted from ./balesCrudRoutes.ts to keep that module under the source-size cap.
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
 import { db } from "../../../db";
@@ -44,7 +45,7 @@ export function registerBaleStatusRoute(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseId(req.params.id);
         if (id === null) return res.status(400).json({ message: "Invalid id" });

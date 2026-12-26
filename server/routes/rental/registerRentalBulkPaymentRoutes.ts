@@ -1,4 +1,5 @@
 // Extracted from ./rentalPaymentsAccrualRoutes.ts to keep that module under the source-size cap.
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -35,7 +36,7 @@ export function registerRentalBulkPaymentRoutes(
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         // New callers send { items } so the shared accounting middleware can
         // attach clientRequestId; retain array+header compatibility for old callers.

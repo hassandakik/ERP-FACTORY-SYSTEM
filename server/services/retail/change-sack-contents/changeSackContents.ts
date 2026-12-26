@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../../lib/sha256";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { companies, locations, retailStockOperations } from "@shared/schema";
@@ -55,7 +55,7 @@ const metadataSchema = z
     exchangeRate: z.string(),
   })
   .passthrough();
-const digest = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
+const digest = (value: unknown) => sha256Hex(JSON.stringify(value));
 
 function sackContentsPreview(meta: z.infer<typeof metadataSchema>, rows: SackContentLine[]) {
   const base =

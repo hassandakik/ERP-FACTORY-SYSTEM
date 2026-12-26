@@ -1,3 +1,5 @@
+import { contentDisposition } from "../../../lib/contentDisposition";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import {
   layoutHistoryTable,
   pageLayout,
@@ -23,7 +25,7 @@ export function registerBaleStockEntryHistoryPdfRoute(app: Express) {
     try {
       const resolveCompanyId = () => req.session.factoryCompanyId || req.session.currentCompanyId;
       const companyId = resolveCompanyId();
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const isPrivileged = readRole(req);
 
       const { startDate, endDate, workerId, productId, locationId, status, search, includeUnassigned } =
@@ -132,7 +134,7 @@ export function registerBaleStockEntryHistoryPdfRoute(app: Express) {
       res.setHeader("Content-Type", "application/pdf");
       res.setHeader(
         "Content-Disposition",
-        `attachment; filename="stock-entry-history-${effectiveStart}-to-${effectiveEnd}.pdf"`
+        contentDisposition(`stock-entry-history-${effectiveStart}-to-${effectiveEnd}.pdf`)
       );
       doc.pipe(res);
       const fmtN = (v: string | number | null | undefined, dec = 3) =>

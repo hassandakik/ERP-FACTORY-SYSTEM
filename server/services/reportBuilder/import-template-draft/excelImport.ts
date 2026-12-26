@@ -1,5 +1,5 @@
+import { sha256Hex } from "../../../lib/sha256";
 import JSZip from "jszip";
-import { createHash } from "node:crypto";
 import { templateDefinitionSchema, type TemplateDefinition } from "@shared/reportBuilder/templateDefinition";
 import { readBoundedWorkbookZip } from "../automation-grant/importZip";
 import { inspectPackage, relationships, tableRanges, type Relationship } from "../automation-grant/importPackage";
@@ -214,6 +214,6 @@ export async function prepareWorkbookImport(input: Buffer): Promise<PreparedWork
     definition,
     layoutBytes,
     inspection,
-    sha256: createHash("sha256").update(layoutBytes).digest("hex"),
+    sha256: sha256Hex(layoutBytes),
   };
 }

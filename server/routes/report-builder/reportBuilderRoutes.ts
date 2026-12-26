@@ -1,3 +1,4 @@
+import { contentDisposition } from "../../lib/contentDisposition";
 import express, { type Express } from "express";
 import { requireAuth } from "../../auth";
 import { validateRequest, emptyQuery } from "../../lib/validateRequest";
@@ -235,7 +236,7 @@ function registerReportArtifactRoutes(app: Express) {
       const file = await downloadGeneratedReport(input, grant, await reportApiStore());
       res.set({
         "Content-Type": file.contentType,
-        "Content-Disposition": 'attachment; filename="' + file.filename + '"',
+        "Content-Disposition": contentDisposition(file.filename),
         "X-Report-Sha256": file.sha256,
         "Cache-Control": file.cacheControl,
       });

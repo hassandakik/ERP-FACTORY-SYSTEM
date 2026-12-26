@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { evaluateExtraItemPrice, useExtraItemAccess } from "./useContainerExtraItemPolicy";
 
 /**
@@ -121,8 +122,7 @@ export function ContainerExtraItemsDialog({
       setPriceInput("");
       setSearch("");
     },
-    onError: (error: Error) =>
-      toast({ title: "Could not save extra item", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Could not save extra item" }),
   });
   const remove = useMutation({
     mutationFn: async (articleCode: string) => {
@@ -132,8 +132,7 @@ export function ContainerExtraItemsDialog({
       refresh();
       toast({ title: "Extra item removed from this container" });
     },
-    onError: (error: Error) =>
-      toast({ title: "Could not remove item", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Could not remove item" }),
   });
   if (!authorized || !orderId || !customerId || !editable) return null;
 

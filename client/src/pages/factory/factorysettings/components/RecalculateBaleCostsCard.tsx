@@ -1,4 +1,4 @@
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 /**
  * RecalculateBaleCostsCard — extracted sub-component.
  *
@@ -24,9 +24,7 @@ export function RecalculateBaleCostsCard() {
       setResult(data);
       toast({ title: "Done", description: data.message });
     },
-    onError: (error: ClientErrorLike) => {
-      toast({ title: "Failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Failed" }),
   });
 
   return (

@@ -6,6 +6,7 @@
  * price_used, not price-list estimates or invoice totals. No mutation or
  * accounting valuation is performed here.
  */
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import type { Express, Request, Response } from "express";
 import { requireAuth } from "../../../auth";
 import { resultRows } from "../../../lib/queryResult";
@@ -29,7 +30,7 @@ export function registerFactoryStockQueryReportRoutes(app: Express) {
       const companyId = Number(resolveSessionFactoryCompanyId());
       const hasCompanySelected = () => !Number.isSafeInteger(companyId) || companyId <= 0;
       if (hasCompanySelected()) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       const resolveQuery = () => req.query.from ?? "";
       const from = String(resolveQuery());

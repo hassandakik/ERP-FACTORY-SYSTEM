@@ -1,4 +1,5 @@
 // Extracted from ./statement-excel.ts
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import type { Request, Response } from "express";
 import { db } from "../../../db";
 import { customerOrders, customers } from "@shared/schema";
@@ -7,7 +8,7 @@ import { buildFactoryCustomerStatement } from "./statementRows";
 
 export async function loadCustomerStatementExcelRows(req: Request, res: Response) {
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
   const customerId = parseInt(req.params.id);
   if (isNaN(customerId))
     return { done: true as const, value: res.status(400).json({ message: "Invalid customer ID" }) };

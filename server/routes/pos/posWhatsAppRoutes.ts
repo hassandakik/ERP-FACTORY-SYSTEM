@@ -1,3 +1,4 @@
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { type Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -23,7 +24,7 @@ export function registerPosWhatsAppRoutes(app: Express): void {
   app.post("/api/pos/send-shift-report", requireAuth, validateRequest(sendShiftReportInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const userId = getSessionUserId(req);
 

@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { contentDisposition } from "../../../lib/contentDisposition";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -43,7 +44,7 @@ export function registerFactoryWeeklyReportExportRoutes(app: Express) {
         const PDFDocument = (await import("pdfkit")).default;
         const doc = new PDFDocument({ margin: 30, size: "A4", layout: "landscape" });
         res.setHeader("Content-Type", "application/pdf");
-        res.setHeader("Content-Disposition", `attachment; filename="weekly-production-report.pdf"`);
+        res.setHeader("Content-Disposition", contentDisposition("weekly-production-report.pdf"));
         doc.pipe(res);
 
         const pageW = doc.page.width - 60;

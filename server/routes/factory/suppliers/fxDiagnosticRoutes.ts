@@ -14,6 +14,7 @@
  * data (and especially the repair action) is financial and must not be
  * exposed to ordinary factory users.
  */
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import type { Express, Request, Response } from "express";
 import { requireSessionUserId } from "../../../lib/sessionUser";
 import { getErrorMessage } from "../../../lib/httpHandlers";
@@ -93,7 +94,7 @@ export function registerFactoryFxDiagnosticRoutes(app: Express) {
       try {
         const resolveCompanyId = () => req.session.factoryCompanyId || req.session.currentCompanyId;
         const companyId = resolveCompanyId();
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const resolveSourceidfxRateToUsdconfirmconfir = () => req.body || {};
         const { source, id, fxRateToUsd, confirm, confirmationToken } = resolveSourceidfxRateToUsdconfirmconfir();
         const parsedId = parseInt(id);

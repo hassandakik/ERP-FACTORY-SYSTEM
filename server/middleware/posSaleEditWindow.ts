@@ -1,3 +1,4 @@
+import { replyToPermissionContextError } from "../lib/permissionContextReply";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { NextFunction, Request, Response } from "express";
 import { and, eq, isNull } from "drizzle-orm";
@@ -5,10 +6,7 @@ import { userLocations, vouchers } from "@shared/schema";
 import { db } from "../db";
 import { canModifyDate } from "../auth";
 import { companyBusinessDate } from "../services/accounting/companyBusinessDate";
-import {
-  ActiveCompanyPermissionContextError,
-  getActiveCompanyPermissionContext,
-} from "../services/security/activeCompanyPermissionContext";
+import { getActiveCompanyPermissionContext } from "../services/security/activeCompanyPermissionContext";
 import { posDaybookEditEligibility, posDaybookEditMessages } from "@shared/posDaybookEditPolicy";
 
 declare global {
@@ -123,10 +121,7 @@ export async function requirePosSaleEditWindow(req: Request, res: Response, next
     req.posDaybookEditAuthorization = { editDays: context.daybookEditDays, businessDate };
     next();
   } catch (error) {
-    if (error instanceof ActiveCompanyPermissionContextError) {
-      res.status(error.status).json({ code: error.code, message: error.message });
-      return;
-    }
+    if (replyToPermissionContextError(res, error)) return;
     next(error);
   }
 }

@@ -1,3 +1,4 @@
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { attachUpdatedEmployeeBalances } from "./loadUpdatedEmployeeBalances";
 /**
  * payrollRoutes: PayrollEmployeeDeposit endpoints.
@@ -37,7 +38,7 @@ export function registerPayrollEmployeeDepositRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const { employeeId, amount, date, notes } = req.body;
@@ -148,7 +149,7 @@ export function registerPayrollEmployeeDepositRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const { deposits, date, notes } = req.body;

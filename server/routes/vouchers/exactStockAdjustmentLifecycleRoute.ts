@@ -1,3 +1,4 @@
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import type { Express, NextFunction, Request, Response } from "express";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
@@ -55,7 +56,7 @@ export function registerExactStockAdjustmentLifecycleRoutes(app: Express): void 
     async (req: Request, res: Response, next: NextFunction) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const voucherId = Number(req.params.id);
         if (!Number.isInteger(voucherId) || voucherId <= 0) {
           return res.status(400).json({ message: "Invalid voucher ID" });
@@ -147,7 +148,7 @@ export function registerExactStockAdjustmentLifecycleRoutes(app: Express): void 
       const voucherId = Number(req.params.id);
       if (!Number.isInteger(voucherId) || voucherId <= 0) return next();
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const [candidate] = await db.select().from(vouchers).where(eq(vouchers.id, voucherId)).limit(1);
       if (!candidate) return next();

@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { postPropertiesWorkbook } from "./postPropertiesWorkbook";
 import { usePropertiesStockReview } from "./usePropertiesStockReview";
 import { useEffect, useRef, useState } from "react";
@@ -111,12 +112,7 @@ export function usePropertiesIntercompanyPOImportState() {
         description: [parsed.containers.length, copy.container.toLowerCase()].join(" "),
       });
     },
-    onError: (error: Error) =>
-      toast({
-        title: copy.failure,
-        description: error.message,
-        variant: "destructive",
-      }),
+    onError: saveErrorToast(toast, { title: copy.failure }),
   });
 
   const importMutation = useMutation({
@@ -157,12 +153,7 @@ export function usePropertiesIntercompanyPOImportState() {
       ]);
       toast({ title: copy.imported, description: copy.completeMessage });
     },
-    onError: (error: Error) =>
-      toast({
-        title: copy.failure,
-        description: error.message,
-        variant: "destructive",
-      }),
+    onError: saveErrorToast(toast, { title: copy.failure }),
   });
 
   const changeFile = (next: File | null) => {
