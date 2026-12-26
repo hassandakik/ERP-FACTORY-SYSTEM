@@ -520,7 +520,7 @@
   "payroll.zmwKwacha": "ZMW — Kwacha",
   "payroll.cashAccountLabel": "Cash account",
   "payroll.all": "All",
-  "payroll.printTotalWorkers": "Total — workers: {count}",
+  "payroll.printTotalWorkers": "Total — {count} worker(s)",
   "payroll.printNotes": "Notes:",
   "payroll.printDate": "Date: {date}",
   "payroll.printTotal": "Total: {amount}"

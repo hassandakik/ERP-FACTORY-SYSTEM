@@ -1248,5 +1248,5 @@
   "factory-loading.wasteProduct": "Product",
   "factory-loading.wasteWeight": "Weight (kg)",
   "factory-loading.wasteCost": "Cost Written Off",
-  "factory-loading.wasteTotalBales": "TOTAL — bales: {count}"
+  "factory-loading.wasteTotalBales": "TOTAL — {count} bale(s)"
 }

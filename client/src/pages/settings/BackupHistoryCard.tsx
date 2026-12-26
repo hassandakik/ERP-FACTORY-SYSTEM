@@ -1,4 +1,4 @@
-import { CodeLabel } from "@/components/CodeLabel";
+import { renderCode } from "@/components/CodeLabel";
 import { ChevronDown, ChevronRight, RefreshCw } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { RunRow } from "./BackupRunRow";
@@ -61,7 +61,7 @@ export function BackupHistoryCard({
                   className={`px-2.5 py-1 rounded-sm text-xs font-medium transition-colors ${historyFilter === f ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover-elevate"}`}
                   data-testid={`filter-history-${f}`}
                 >
-                  <CodeLabel code={f} />
+                  {renderCode(f)}
                 </button>
               ))}
             </div>

@@ -32,16 +32,9 @@ const statusLabels: Record<string, string> = {
   },
 };
 
-/** Number, title and details of one ticket in the list. */
-function TicketRowBadges({ ticket }: { ticket: Ticket }) {
-  return (
-    <span className="flex shrink-0 flex-wrap items-center gap-2 text-xs">
-      <span className="rounded bg-muted px-2 py-1">{statusLabels[ticket.status] ?? ticket.status}</span>
-      <span className="rounded border px-2 py-1">{ticketsText(`tickets.priorityOption.${ticket.priority}`)}</span>
-    </span>
-  );
-}
+const priorityLabel = (ticket: Ticket) => ticketsText(`tickets.priorityOption.${ticket.priority}`);
 
+/** Number, title and details of one ticket in the list. */
 function TicketRowSummary({ ticket, names }: { ticket: Ticket; names: Map<string, string> }) {
   const { t: mt, tNode: mtNode } = useModuleTranslation(ticketsCatalog);
   return (
@@ -248,7 +241,10 @@ export default function TicketManagement({ sourceMode = "erp" }: { sourceMode?: 
                 }}
               >
                 <TicketRowSummary ticket={t} names={names} />
-                <TicketRowBadges ticket={t} />
+                <span className="flex shrink-0 flex-wrap items-center gap-2 text-xs">
+                  <span className="rounded bg-muted px-2 py-1">{statusLabels[t.status] ?? t.status}</span>
+                  <span className="rounded border px-2 py-1">{priorityLabel(t)}</span>
+                </span>
               </button>
             ))}
           </div>

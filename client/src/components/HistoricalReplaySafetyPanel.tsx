@@ -1,4 +1,4 @@
-import { CodeLabel, codeLabel } from "@/components/CodeLabel";
+import { codeLabel, renderCode } from "@/components/CodeLabel";
 import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import { AlertTriangle, CheckCircle2, RefreshCw, ShieldAlert } from "lucide-react";
@@ -202,7 +202,7 @@ export function HistoricalReplaySafetyPanel() {
                                 (basisEvidenceByAdjustment[row.adjustmentId] ?? "").trim().length < 20
                               }
                               onClick={voidAsync(async () => {
-                                const readable = codeLabel(basis);
+                                const readable = codeLabel(basis).toLowerCase();
                                 if (
                                   !(await confirmAction({
                                     title: t("inventory-repair.classifyAdjustmentAs", {
@@ -219,7 +219,7 @@ export function HistoricalReplaySafetyPanel() {
                                 });
                               })}
                             >
-                              <CodeLabel code={basis} />
+                              {renderCode(basis)}
                             </Button>
                           ))}
                         </div>
