@@ -1,5 +1,16 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, serial, integer, boolean, timestamp, uniqueIndex, index } from "drizzle-orm/pg-core";
+import {
+  pgTable,
+  text,
+  varchar,
+  serial,
+  integer,
+  boolean,
+  timestamp,
+  uniqueIndex,
+  index,
+  primaryKey,
+} from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { PASSWORD_TOO_SHORT_MESSAGE, isPasswordTooShort } from "../passwordPolicy";
@@ -254,6 +265,18 @@ export const directMessages = pgTable(
     senderIdx: index("direct_messages_sender_idx").on(t.senderId),
     receiverIdx: index("direct_messages_receiver_idx").on(t.receiverId),
   })
+);
+
+/** The newest message each person has cleared from their own view of a conversation. */
+export const directMessageClears = pgTable(
+  "direct_message_clears",
+  {
+    userId: varchar("user_id").notNull(),
+    partnerId: varchar("partner_id").notNull(),
+    clearedThroughId: integer("cleared_through_id").notNull(),
+    clearedAt: timestamp("cleared_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ name: "direct_message_clears_pkey", columns: [t.userId, t.partnerId] })]
 );
 
 export const insertDirectMessageSchema = createInsertSchema(directMessages)

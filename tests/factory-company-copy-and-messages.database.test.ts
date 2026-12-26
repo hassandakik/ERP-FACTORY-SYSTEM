@@ -307,7 +307,7 @@ describe("supervisor approval and container documents", () => {
 });
 
 describe("staff messages", () => {
-  it("shows typing, counts unread messages, marks them read and clears a conversation for both", () =>
+  it("shows typing, counts unread messages, marks them read and clears a conversation for one person at a time", () =>
     withFactoryWorld(async (w) => {
       const friend = await w.agentFor("Manager");
       const [{ id: friendId }] = await w.q<{ id: string }>(
@@ -340,5 +340,26 @@ describe("staff messages", () => {
       expect(JSON.stringify(await talk())).toContain("Truck is here");
       expect((await friend.delete(`/api/chat/messages/${w.userId}`)).status).toBe(200);
       expect(JSON.stringify(await talk())).not.toContain("Truck is here");
+
+      const mine = async () => (await w.agent.get(`/api/chat/conversations/${friendId}`)).body;
+      const stored = async () =>
+        (await w.q(`SELECT id FROM direct_messages WHERE sender_id = $1 AND receiver_id = $2`, [w.userId, friendId]))
+          .length;
+      expect(JSON.stringify(await mine())).toContain("Truck is here");
+      expect(await stored()).toBe(1);
+
+      expect((await send({ receiverId: friendId, message: "Second truck" })).status).toBe(200);
+      expect(JSON.stringify(await talk())).toContain("Second truck");
+      expect(JSON.stringify(await talk())).not.toContain("Truck is here");
+      expect(await unread()).toBe(1);
+
+      expect((await w.agent.delete(`/api/chat/messages/${friendId}`)).status).toBe(200);
+      expect(await mine()).toEqual([]);
+      expect(JSON.stringify(await talk())).toContain("Second truck");
+      expect(await stored()).toBe(1);
+
+      expect((await friend.delete(`/api/chat/messages/${w.userId}`)).status).toBe(200);
+      expect(await unread()).toBe(0);
+      expect(await stored()).toBe(0);
     }));
 });

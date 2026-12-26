@@ -69,7 +69,7 @@ export function classifyPermission(req: Pick<Request, "path" | "method">): SpPer
   // classified before the generic sales rule below: the path contains "sales",
   // which would otherwise grant it to any sales-entry user via sp_sales_create.
   if (path === "/golden-coast/equity-sales-cash-settlement" && method === "POST") return "sp_owner_withdrawal";
-  const resolveExportResult = resolveExport(path);
+  const resolveExportResult = resolveExport(path, method);
   if (resolveExportResult !== undefined) return resolveExportResult;
   if ((path === "/offload" || path === "/golden-coast/phase8/offload") && method === "POST") return "sp_offload";
   if (path.includes("container") && method !== "GET") return "sp_container_manage";
@@ -235,12 +235,17 @@ export function registerSpAccessControl(app: SpMiddlewareMount): void {
   });
 }
 
-function resolveExport(path: string) {
+/** Finalising a profit split changes the books, so seeing the reports is not enough for it. */
+function profitSplitPermission(method: string): SpPermission {
+  return READ_METHODS.has(method) ? "sp_reports" : remainingPathPermission(method);
+}
+
+function resolveExport(path: string, method: string) {
+  if (path.includes("profit-splits")) return profitSplitPermission(method);
   if (
     path.includes("/report/") ||
     path.includes("/export") ||
     path.includes("reconciliation") ||
-    path.includes("profit-splits") ||
     path.includes("profit-correction")
   )
     return "sp_reports";

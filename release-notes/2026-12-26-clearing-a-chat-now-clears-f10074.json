@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2026-12-26T08:24:51.006Z",
+  "changes": [
+    "Clearing a chat now clears it only for you; the other person keeps their copy. A person who may only see Supplier Partner reports can no longer finalise a profit split."
+  ]
+}
