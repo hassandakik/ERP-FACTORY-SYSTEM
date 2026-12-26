@@ -4,10 +4,10 @@ import { PassThrough } from "stream";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   containsArabic,
+  createArabicLayout,
   drawCompanyLogo,
   pdfBytes,
   registerArabicFont,
-  shapeArabic,
   streamPdf,
 } from "../server/lib/pdfDocument";
 
@@ -61,10 +61,38 @@ describe("shared PDF helpers", () => {
     expect(registerArabicFont(doc)).toBe(false);
   });
 
-  it("shapes Arabic text and leaves other text alone", () => {
-    expect(registerArabicFont(new PDFDocument())).toBe(true);
+  /** Each piece drawn, from left to right on each line. */
+  function drawn(text: string, width = 400, align = "right") {
+    const doc = new PDFDocument();
+    expect(registerArabicFont(doc)).toBe(true);
+    const calls = vi.spyOn(doc, "text");
+    const layout = createArabicLayout(doc);
+    const height = layout(text, width, align, { x: 50, y: 100 });
+    expect(layout(text, width, align)).toBe(height);
+    const pieces = calls.mock.calls.map((call: unknown[]) => ({
+      text: String(call[0]),
+      x: Number(call[1]),
+      y: Number(call[2]),
+    }));
+    return { height, pieces: pieces.filter((piece) => piece.text.trim()).sort((a, b) => a.y - b.y || a.x - b.x) };
+  }
+
+  it("passes Arabic words on as typed, with the first word on the right", () => {
     expect([containsArabic("محمد"), containsArabic("Ali 12")]).toEqual([true, false]);
-    expect(shapeArabic("محمد")).not.toBe("محمد");
-    expect(shapeArabic("")).toBe("");
+    const { pieces } = drawn("محمد علي");
+    expect(pieces.map((piece) => piece.text)).toEqual(["علي", "محمد"]);
+    expect(pieces[1].x).toBeLessThan(450);
+  });
+
+  it("follows the direction of the first letter in mixed text", () => {
+    expect(drawn("Paid محمد", 400, "left").pieces.map((piece) => piece.text.trim())).toEqual(["Paid", "محمد"]);
+    expect(drawn("محمد Paid").pieces.map((piece) => piece.text.trim())).toEqual(["Paid", "محمد"]);
+  });
+
+  it("wraps long text from the first word down", () => {
+    const one = drawn("محمد").height;
+    const { height, pieces } = drawn("محمد علي", 25);
+    expect(height).toBe(one * 2);
+    expect(pieces.map((piece) => piece.text)).toEqual(["محمد", "علي"]);
   });
 });

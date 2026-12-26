@@ -102,8 +102,7 @@ export function registerFactoryCustomerStatementPdfRoutes(app: Express) {
       y += 34;
 
       // ── Customer info line ──
-      doc.fillColor("#000000").font("Helvetica").fontSize(9).text("Customer:  ", MARGIN, y, { continued: true });
-      writeStatementCustomerLegalName({ customer, custHasArabicFont, doc });
+      writeStatementCustomerLegalName({ customer, custHasArabicFont, doc, x: MARGIN, y, width: CONTENT_W });
       y += 14;
       // ── Period / filter info ──
       const matchesParamDestFilter = () => dateFromParam || dateToParam || destFilterParam;
