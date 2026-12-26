@@ -2,15 +2,13 @@ import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import { REPORT_OUTPUT_LIMITS } from "@shared/reportBuilder/generationCommands";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { REPORT_STORAGE_UNAVAILABLE_CODE } from "@shared/reportBuilder/pilotRoles";
+import { shellText } from "@/i18n/catalog/shell";
 
-/** Shown instead of the panel's generic failure when the server has no private report storage. */
-export const REPORT_STORAGE_UNAVAILABLE_MESSAGE =
-  "Report storage is not set up on the server yet, so workbooks cannot be imported and reports cannot be generated, previewed or downloaded. An administrator needs to add the private storage disk and encryption key.";
-
-/** The message to show for a failed request: the storage notice, or the panel's own failure text. */
+/** The message to show for a failed request: a notice in the user's language when the server has
+ * no private report storage, otherwise the panel's own failure text. */
 export function panelFailureMessage(error: unknown, failureMessage: string): string {
   const code = (error as { code?: unknown } | null)?.code;
-  return code === REPORT_STORAGE_UNAVAILABLE_CODE ? REPORT_STORAGE_UNAVAILABLE_MESSAGE : failureMessage;
+  return code === REPORT_STORAGE_UNAVAILABLE_CODE ? shellText("shell.reportStorageUnavailable") : failureMessage;
 }
 
 export interface PanelWork {

@@ -9,7 +9,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 
 import { ReportBuilderNavLink, useReportBuilderNavItems } from "@/components/sidebar/ReportBuilderNavLink";
-import { panelFailureMessage, REPORT_STORAGE_UNAVAILABLE_MESSAGE } from "@/components/report-builder/reportPanelWork";
+import { panelFailureMessage } from "@/components/report-builder/reportPanelWork";
 import { REPORT_STORAGE_UNAVAILABLE_CODE } from "@shared/reportBuilder/pilotRoles";
 import { sessionKeys } from "@/lib/queryKeys";
 
@@ -56,7 +56,7 @@ describe("Report Builder navigation link", () => {
 describe("Report Builder storage notice", () => {
   it("explains missing private storage", () => {
     const error = Object.assign(Error("Workbook import failed"), { code: REPORT_STORAGE_UNAVAILABLE_CODE });
-    expect(panelFailureMessage(error, "Request failed")).toBe(REPORT_STORAGE_UNAVAILABLE_MESSAGE);
+    expect(panelFailureMessage(error, "Request failed")).toMatch(/^Report storage is not set up on the server yet/);
   });
 
   it("keeps the panel's own message for any other failure", () => {

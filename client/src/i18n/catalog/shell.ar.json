@@ -356,5 +356,6 @@
   "shell.yourChangesHaveBeen": "تم حفظ تغييراتك.",
   "shell.errorHelp": "كيفية حل هذا الخطأ",
   "shell.errorReason": "السبب: {reason}",
-  "shell.reportBuilder": "منشئ التقارير"
+  "shell.reportBuilder": "منشئ التقارير",
+  "shell.reportStorageUnavailable": "لم يتم إعداد تخزين التقارير على الخادم بعد، لذلك لا يمكن استيراد المصنفات ولا إنشاء التقارير أو معاينتها أو تنزيلها. يجب على المسؤول إضافة قرص التخزين الخاص ومفتاح التشفير."
 }

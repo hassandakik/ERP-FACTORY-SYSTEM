@@ -356,5 +356,6 @@
   "shell.yourChangesHaveBeen": "Vos modifications ont été enregistrées.",
   "shell.errorHelp": "Comment corriger cette erreur",
   "shell.errorReason": "Raison : {reason}",
-  "shell.reportBuilder": "Générateur de rapports"
+  "shell.reportBuilder": "Générateur de rapports",
+  "shell.reportStorageUnavailable": "Le stockage des rapports n’est pas encore configuré sur le serveur : les classeurs ne peuvent pas être importés et les rapports ne peuvent pas être générés, prévisualisés ou téléchargés. Un administrateur doit ajouter le disque de stockage privé et la clé de chiffrement."
 }
