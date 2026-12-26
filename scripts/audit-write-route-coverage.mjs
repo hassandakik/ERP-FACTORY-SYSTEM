@@ -114,10 +114,10 @@ const VOUCHER_POSTING_CALL =
 // item merge, bulk merge and unmerge inventory writes into inventory services;
 // a route calling one rewrites inventory rows just the same.
 // So do the admin stock repairs (services/inventory/admin-stock-repair) and the
-// dispatch invoice settlement, which marks the loaded factory bales sold
-// (services/factory/dispatch-batches/settleDispatchInvoiceTx).
+// dispatch invoice transaction, which marks the loaded factory bales sold
+// (generateDispatchInvoiceTx, through settleDispatchInvoiceTx).
 const INVENTORY_SERVICE_WRITE_CALL =
-  /\b(?:mergeInventoryItemRowsTx|restoreInventoryRowsTx|bulkMergeStockItems|applyRebuiltInventory|repairCorruptedInventory|resetOrphanedNegativeStock|settleDispatchInvoiceTx)\s*\(/;
+  /\b(?:mergeInventoryItemRowsTx|restoreInventoryRowsTx|bulkMergeStockItems|applyRebuiltInventory|repairCorruptedInventory|resetOrphanedNegativeStock|generateDispatchInvoiceTx)\s*\(/;
 
 // A file that imports a shared single-statement writer writes its table just as
 // much as when the statement was its own.
