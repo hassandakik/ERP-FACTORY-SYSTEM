@@ -205,8 +205,14 @@ describe("dual workstation printer routing", () => {
   });
   it("falls back automatically for a confirmed agent rejection and excludes submitted paper", async () => {
     const { deps, send } = harness();
-    send.mockImplementationOnce(async request => { request.beforeSend?.(); })
-      .mockImplementationOnce(async request => { request.beforeSend?.(); throw new SafeAgentRejection("offline"); });
+    send
+      .mockImplementationOnce(async (request) => {
+        request.beforeSend?.();
+      })
+      .mockImplementationOnce(async (request) => {
+        request.beforeSend?.();
+        throw new SafeAgentRejection("offline");
+      });
     const result = await executeDirectLabelJobs(jobs, deps);
     expect(result.sent).toEqual([jobs[0]]);
     expect(result.pending).toEqual([jobs[1]]);
@@ -217,7 +223,8 @@ describe("dual workstation printer routing", () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     routeBaleLabelJobs(jobs, { toast: vi.fn(() => ({ id: "test", dismiss: vi.fn(), update: vi.fn() })) });
     expect(open).not.toHaveBeenCalled();
-    setLabelBannerCompanyScope(2, 2, false); open.mockRestore();
+    setLabelBannerCompanyScope(2, 2, false);
+    open.mockRestore();
   });
   it("sends PNG arrays to the agent without PDF conversion or popups", async () => {
     const client = await import("./hmdPrintAgentClient");
@@ -229,18 +236,25 @@ describe("dual workstation printer routing", () => {
       vi.spyOn(client, "getAgentPair").mockReturnValue(pair);
       vi.spyOn(client, "validateAgentPrinters").mockResolvedValue(undefined);
       vi.spyOn(helpers, "ensureLabelDesignSlotsForPrint").mockResolvedValue(undefined);
-      const raster = vi.spyOn(renderer, "buildBaleLabelRasterPages").mockImplementation(async html => [html]);
+      const raster = vi.spyOn(renderer, "buildBaleLabelRasterPages").mockImplementation(async (html) => [html]);
       const pdf = vi.spyOn(renderer, "buildBaleLabelPdf");
       const send = vi.spyOn(client, "submitAgentJob").mockImplementation(async (_, __, ___, ____, start) => start());
       const open = vi.spyOn(window, "open").mockReturnValue(null);
       const toast = vi.fn(() => ({ id: "test", dismiss: vi.fn(), update: vi.fn() }));
       routeBaleLabelJobs(jobs, { toast });
-      await vi.waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Labels sent to assigned printers" })));
-      expect(send.mock.calls.map(call => call.slice(1, 4))).toEqual([["HP", "A4", ["paper"]], ["Zebra", "sticker", ["sticker"]]]);
+      await vi.waitFor(() =>
+        expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Labels sent to assigned printers" }))
+      );
+      expect(send.mock.calls.map((call) => call.slice(1, 4))).toEqual([
+        ["HP", "A4", ["paper"]],
+        ["Zebra", "sticker", ["sticker"]],
+      ]);
       expect(raster).toHaveBeenCalledTimes(2);
       expect(pdf).not.toHaveBeenCalled();
       expect(open).not.toHaveBeenCalled();
-    } finally { vi.restoreAllMocks(); }
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
   it("prints nothing through the agent when its printers change while the labels are prepared", async () => {
     const client = await import("./hmdPrintAgentClient");

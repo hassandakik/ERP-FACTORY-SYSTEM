@@ -86,18 +86,22 @@ function showBlockedFallbacks(scope: Scope, notify: Toast): void {
   if (!state.batches.length) return;
   notify({
     title: "Print popups blocked",
-    description: state.batches.length + " batch(es) waiting for manual fallback. No stock or scan assignment will be recreated.",
+    description:
+      state.batches.length + " batch(es) waiting for manual fallback. No stock or scan assignment will be recreated.",
     variant: "destructive",
     duration: 60000,
     action: (
-      <ToastAction altText="Open remaining print windows" onClick={() => {
-        if (scope !== labelBannerCompanyScope() || scope.transitioning || state !== blockedFallbacks) return;
-        const batch = state.batches.shift();
-        if (!batch) return;
-        const blocked = openBrowserJobs(batch.jobs, notify, null, batch.manual);
-        if (blocked.length) state.batches.unshift({ jobs: blocked, manual: batch.manual });
-        showBlockedFallbacks(scope, notify);
-      }}>
+      <ToastAction
+        altText="Open remaining print windows"
+        onClick={() => {
+          if (scope !== labelBannerCompanyScope() || scope.transitioning || state !== blockedFallbacks) return;
+          const batch = state.batches.shift();
+          if (!batch) return;
+          const blocked = openBrowserJobs(batch.jobs, notify, null, batch.manual);
+          if (blocked.length) state.batches.unshift({ jobs: blocked, manual: batch.manual });
+          showBlockedFallbacks(scope, notify);
+        }}
+      >
         Open print fallback
       </ToastAction>
     ),
@@ -139,9 +143,7 @@ export function routeBaleLabelJobs(jobs: LabelPrintJob[], options: PrintOptions 
   const engine = workstationPrintEngine(assertCurrent);
   const prepare = () => engine.prepare(jobs);
   const finish = async (prepared: PromiseSettledResult<() => Promise<DirectResult>>) => {
-    const result = prepared.status === "fulfilled"
-      ? await prepared.value()
-      : directLabelFailure(jobs, prepared.reason);
+    const result = prepared.status === "fulfilled" ? await prepared.value() : directLabelFailure(jobs, prepared.reason);
     try {
       assertCurrent();
     } catch {

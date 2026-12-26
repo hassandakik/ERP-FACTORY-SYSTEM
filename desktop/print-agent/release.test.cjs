@@ -67,3 +67,17 @@ test('publishing checks trust, immutable installer bytes and manifest order', t 
   assert.equal(fs.readdirSync(live).length,2);
   assert.throws(()=>publish(dir,live,key),/newer/);
 });
+
+test('the installer contains every module the agent loads', () => {
+  const files = require('./electron-builder.config.cjs').files;
+  const seen = new Set();
+  const visit = name => {
+    if (seen.has(name)) return;
+    seen.add(name);
+    assert.ok(files.includes('print-agent/' + name), name + ' is missing from the installer');
+    const source = fs.readFileSync(path.join(__dirname, name), 'utf8');
+    for (const [, next] of source.matchAll(/require\(['"]\.\/([\w-]+\.cjs)['"]\)/g)) visit(next);
+  };
+  visit('main.cjs');
+  assert.ok(seen.size > 4);
+});

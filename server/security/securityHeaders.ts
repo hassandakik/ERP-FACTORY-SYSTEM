@@ -49,7 +49,9 @@ export function buildSecurityHeaderOptions(
         styleSrc: ["'self'", "'unsafe-inline'"],
         fontSrc: ["'self'", "data:"],
         imgSrc: ["'self'", "data:", "blob:", "https:"],
-        connectSrc: isProduction ? ["'self'", "https:", "wss:", PRINT_AGENT_ORIGIN] : ["'self'", "http:", "https:", "ws:", "wss:"],
+        connectSrc: isProduction
+          ? ["'self'", "https:", "wss:", PRINT_AGENT_ORIGIN]
+          : ["'self'", "http:", "https:", "ws:", "wss:"],
         workerSrc: ["'self'", "blob:"],
         mediaSrc: ["'self'", "blob:", "data:"],
         manifestSrc: ["'self'"],

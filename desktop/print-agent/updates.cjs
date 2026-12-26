@@ -19,6 +19,30 @@ async function boundedDownload(url,max,fetcher=fetch){
   for await(const c of r.body){size+=c.length;if(size>max)throw Error('Update exceeds size limit.');chunks.push(Buffer.from(c));}
   return Buffer.concat(chunks);
 }
+const sha256=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
+async function refuseRepeatedHandoff(dir,m){
+  let last;
+  try { last=JSON.parse(await fs.readFile(path.join(dir,'handoff.json'),'utf8')); }
+  catch(e) { if(e.code!=='ENOENT')throw e; }
+  if(last && last.to===m.version && last.from===VERSION)
+    throw Error('The previous update did not finish. Check Windows installation before retrying manually.');
+}
+async function alreadyStaged(staged,m){
+  if(!staged || staged.m.sha256!==m.sha256 || staged.m.version!==m.version)return false;
+  const previous=await fs.readFile(staged.file).catch(()=>null);
+  return !!previous && sha256(previous)===m.sha256;
+}
+async function storeInstaller(dir,m,bytes){
+  if(sha256(bytes)!==m.sha256)throw Error('Update content hash mismatch.');
+  await fs.mkdir(dir,{recursive:true});
+  const file=path.join(dir,'HMD-Print-Agent-'+m.version+'.exe');
+  const temp=file+'.'+crypto.randomUUID()+'.tmp';
+  try {
+    await fs.writeFile(temp,bytes,{mode:0o600,flag:'wx'});
+    await fs.rename(temp,file);
+  } finally { await fs.rm(temp,{force:true}); }
+  return file;
+}
 function createUpdater({publicKey,dir,isIdle,beginUpdate=()=>isIdle(),cancelUpdate=()=>{},quit,isPackaged,platform=process.platform,fetcher=fetch,launch=spawn}){
   let checking=false,applying=false,staged=null;
   async function check(){
@@ -32,25 +56,9 @@ function createUpdater({publicKey,dir,isIdle,beginUpdate=()=>isIdle(),cancelUpda
         return false;
       }
       const m=verifyManifest(manifest,publicKey);
-      const receipt=path.join(dir,'handoff.json');
-      let last;
-      try { last=JSON.parse(await fs.readFile(receipt,'utf8')); }
-      catch(e) { if(e.code!=='ENOENT')throw e; }
-      if(last && last.to===m.version && last.from===VERSION)
-        throw Error('The previous update did not finish. Check Windows installation before retrying manually.');
-      if(staged && staged.m.sha256===m.sha256 && staged.m.version===m.version){
-        const previous=await fs.readFile(staged.file).catch(()=>null);
-        if(previous && crypto.createHash('sha256').update(previous).digest('hex')===m.sha256)return true;
-      }
-      const bytes=await boundedDownload(m.url,200*1024*1024,fetcher);
-      if(crypto.createHash('sha256').update(bytes).digest('hex')!==m.sha256)throw Error('Update content hash mismatch.');
-      await fs.mkdir(dir,{recursive:true});
-      const file=path.join(dir,'HMD-Print-Agent-'+m.version+'.exe');
-      const temp=file+'.'+crypto.randomUUID()+'.tmp';
-      try {
-        await fs.writeFile(temp,bytes,{mode:0o600,flag:'wx'});
-        await fs.rename(temp,file);
-      } finally { await fs.rm(temp,{force:true}); }
+      await refuseRepeatedHandoff(dir,m);
+      if(await alreadyStaged(staged,m))return true;
+      const file=await storeInstaller(dir,m,await boundedDownload(m.url,200*1024*1024,fetcher));
       staged={file,m};
       return true;
     }finally{checking=false;}

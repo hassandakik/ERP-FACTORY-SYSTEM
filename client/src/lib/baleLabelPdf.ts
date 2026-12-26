@@ -4,7 +4,12 @@ import { LABEL_PRINT_MM, type PixelPrintFormat } from "./zebraPrint";
 import { cacheLabelArtwork, getCachedLabelArtwork } from "./baleLabelArtwork";
 import { buildLabelPdfPages, buildOpaquePngLabelPdf, type LabelPdfPage, type PixelBox } from "./baleLabelRasterPdf";
 import { analyzeHybridBarcode, buildHybridA4Page } from "./baleLabelHybridPdf";
-import { encodeNativeStickerPage, isNativeStickerZpl, MAX_NATIVE_STICKER_PAGES, NATIVE_STICKER_DOTS } from "./nativeStickerZpl";
+import {
+  encodeNativeStickerPage,
+  isNativeStickerZpl,
+  MAX_NATIVE_STICKER_PAGES,
+  NATIVE_STICKER_DOTS,
+} from "./nativeStickerZpl";
 import { cacheBarcodePng, getCachedBarcodePng } from "./baleLabelBarcodeAssets";
 
 const RASTER_DPI = 300;
@@ -21,7 +26,11 @@ function embeddedImage(image: HTMLImageElement): string {
   if (/^data:image\/(?:png|jpe?g);base64,/i.test(source)) return source;
   const isLogo = image.classList.contains("brand-artwork");
   const isBarcode = image.hasAttribute("data-print-barcode");
-  const cached = isLogo ? getCachedLabelArtwork(source, "embed") : isBarcode ? getCachedBarcodePng(source, image.naturalWidth, image.naturalHeight) : undefined;
+  const cached = isLogo
+    ? getCachedLabelArtwork(source, "embed")
+    : isBarcode
+      ? getCachedBarcodePng(source, image.naturalWidth, image.naturalHeight)
+      : undefined;
   if (cached) return cached;
   const canvas = document.createElement("canvas");
   canvas.width = image.naturalWidth;
@@ -41,32 +50,52 @@ function embeddedImage(image: HTMLImageElement): string {
 }
 
 function pixelBox(page: HTMLElement, element: Element, width: number, height: number): PixelBox {
-  const rect = page.getBoundingClientRect(), b = element.getBoundingClientRect();
-  const sx = width / rect.width, sy = height / rect.height;
-  return { x: Math.round((b.left - rect.left) * sx), y: Math.round((b.top - rect.top) * sy),
-    w: Math.round(b.width * sx), h: Math.round(b.height * sy) };
+  const rect = page.getBoundingClientRect(),
+    b = element.getBoundingClientRect();
+  const sx = width / rect.width,
+    sy = height / rect.height;
+  return {
+    x: Math.round((b.left - rect.left) * sx),
+    y: Math.round((b.top - rect.top) * sy),
+    w: Math.round(b.width * sx),
+    h: Math.round(b.height * sy),
+  };
 }
 
 /** Native Chromium layout inside a self-contained SVG, not the partial CSS
  * emulation in html2canvas. Grid, container units, fitted fonts and object-fit
  * are handled by the same browser engine as the manual print document. */
 export async function rasterizeBaleLabelPage(
-  page: HTMLElement, width: number, height: number, nativeDots?: { width: number; height: number }
+  page: HTMLElement,
+  width: number,
+  height: number,
+  nativeDots?: { width: number; height: number }
 ): Promise<HTMLCanvasElement> {
   const doc = page.ownerDocument;
   const rect = page.getBoundingClientRect();
-  if (Math.abs(rect.width - width * CSS_DPI / 25.4) > 2 ||
-      Math.abs(rect.height - height * CSS_DPI / 25.4) > 2) {
+  if (Math.abs(rect.width - (width * CSS_DPI) / 25.4) > 2 || Math.abs(rect.height - (height * CSS_DPI) / 25.4) > 2) {
     throw new Error("Unexpected label dimensions; use browser print fallback.");
   }
-  const pixelWidth = nativeDots?.width ?? Math.round(width * RASTER_DPI / 25.4);
-  const pixelHeight = nativeDots?.height ?? Math.round(height * RASTER_DPI / 25.4);
+  const pixelWidth = nativeDots?.width ?? Math.round((width * RASTER_DPI) / 25.4);
+  const pixelHeight = nativeDots?.height ?? Math.round((height * RASTER_DPI) / 25.4);
   const wrapper = doc.createElementNS(XHTML, "div");
-  wrapper.setAttribute("style", "width:" + rect.width + "px;height:" + rect.height + "px;margin:0;padding:0;overflow:hidden;background:white;color:black;");
+  wrapper.setAttribute(
+    "style",
+    "width:" +
+      rect.width +
+      "px;height:" +
+      rect.height +
+      "px;margin:0;padding:0;overflow:hidden;background:white;color:black;"
+  );
   wrapper.className = doc.body.className;
   const css = doc.createElementNS(XHTML, "style");
-  css.textContent = Array.from(doc.querySelectorAll("style"), style => style.textContent).join("\n") +
-    "\n.print-page{width:" + rect.width + "px!important;height:" + rect.height + "px!important;margin:0!important;}";
+  css.textContent =
+    Array.from(doc.querySelectorAll("style"), (style) => style.textContent).join("\n") +
+    "\n.print-page{width:" +
+    rect.width +
+    "px!important;height:" +
+    rect.height +
+    "px!important;margin:0!important;}";
   wrapper.appendChild(css);
   const clone = page.cloneNode(true) as HTMLElement;
   wrapper.appendChild(clone);
@@ -83,15 +112,33 @@ export async function rasterizeBaleLabelPage(
     }
     images[i].setAttribute("src", data);
   }
-  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + pixelWidth + '" height="' + pixelHeight +
-    '" viewBox="0 0 ' + rect.width + ' ' + rect.height + '"><foreignObject x="0" y="0" width="' +
-    rect.width + '" height="' + rect.height + '">' + new XMLSerializer().serializeToString(wrapper) +
-    '</foreignObject></svg>';
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="' +
+    pixelWidth +
+    '" height="' +
+    pixelHeight +
+    '" viewBox="0 0 ' +
+    rect.width +
+    " " +
+    rect.height +
+    '"><foreignObject x="0" y="0" width="' +
+    rect.width +
+    '" height="' +
+    rect.height +
+    '">' +
+    new XMLSerializer().serializeToString(wrapper) +
+    "</foreignObject></svg>";
   const rendered = new Image();
   await new Promise<void>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("Label rendering timed out.")), 20000);
-    rendered.onload = () => { clearTimeout(timer); resolve(); };
-    rendered.onerror = () => { clearTimeout(timer); reject(new Error("Label rendering failed.")); };
+    rendered.onload = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    rendered.onerror = () => {
+      clearTimeout(timer);
+      reject(new Error("Label rendering failed."));
+    };
     rendered.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
   });
   const canvas = document.createElement("canvas");
@@ -140,7 +187,9 @@ export async function rasterizeBaleLabelPage(
 
 /** Prepare the exact same hidden document for all output formats. */
 async function withPreparedPages<T>(
-  html: string, format: PixelPrintFormat, assertCurrent: () => void,
+  html: string,
+  format: PixelPrintFormat,
+  assertCurrent: () => void,
   run: (pages: HTMLElement[], width: number, height: number) => Promise<T>
 ): Promise<T> {
   assertCurrent();
@@ -148,12 +197,19 @@ async function withPreparedPages<T>(
   const frame = document.createElement("iframe");
   frame.setAttribute("aria-hidden", "true");
   frame.setAttribute("sandbox", "allow-same-origin");
-  frame.style.cssText = "position:fixed;left:-10000px;top:0;pointer-events:none;border:0;width:" + width + "mm;height:" + height + "mm;";
+  frame.style.cssText =
+    "position:fixed;left:-10000px;top:0;pointer-events:none;border:0;width:" + width + "mm;height:" + height + "mm;";
   try {
     const loaded = new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error("Label document did not load.")), 20000);
-      frame.onload = () => { clearTimeout(timer); resolve(); };
-      frame.onerror = () => { clearTimeout(timer); reject(new Error("Label document could not load.")); };
+      frame.onload = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      frame.onerror = () => {
+        clearTimeout(timer);
+        reject(new Error("Label document could not load."));
+      };
     });
     frame.srcdoc = html;
     document.body.append(frame);
@@ -165,13 +221,15 @@ async function withPreparedPages<T>(
     const pages = Array.from(doc.querySelectorAll<HTMLElement>(".print-page"));
     if (!pages.length) throw new Error("No labels to print.");
     return await run(pages, width, height);
-  } finally { frame.remove(); }
+  } finally {
+    frame.remove();
+  }
 }
 
 async function encodeOpaqueCanvas(canvas: HTMLCanvasElement): Promise<Uint8Array> {
   const blob = await new Promise<Blob>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("Label page encoding timed out.")), 20000);
-    canvas.toBlob(value => {
+    canvas.toBlob((value) => {
       clearTimeout(timer);
       if (value) resolve(value);
       else reject(new Error("Could not encode label page."));
@@ -181,17 +239,27 @@ async function encodeOpaqueCanvas(canvas: HTMLCanvasElement): Promise<Uint8Array
 }
 async function encodeFullRaster(canvas: HTMLCanvasElement): Promise<Uint8Array> {
   const opaque = document.createElement("canvas");
-  opaque.width = canvas.width; opaque.height = canvas.height;
+  opaque.width = canvas.width;
+  opaque.height = canvas.height;
   try {
     const output = opaque.getContext("2d", { alpha: false });
     if (!output) throw new Error("Label encoding canvas is unavailable.");
     output.drawImage(canvas, 0, 0);
-    canvas.width = 0; canvas.height = 0;
+    canvas.width = 0;
+    canvas.height = 0;
     return await encodeOpaqueCanvas(opaque);
-  } finally { opaque.width = 0; opaque.height = 0; }
+  } finally {
+    opaque.width = 0;
+    opaque.height = 0;
+  }
 }
 
-async function encodeFullRasterPages(pages: HTMLElement[], width: number, height: number, assertCurrent: () => void): Promise<Uint8Array[]> {
+async function encodeFullRasterPages(
+  pages: HTMLElement[],
+  width: number,
+  height: number,
+  assertCurrent: () => void
+): Promise<Uint8Array[]> {
   const pngs: Uint8Array[] = [];
   for (const page of pages) {
     assertCurrent();
@@ -199,23 +267,36 @@ async function encodeFullRasterPages(pages: HTMLElement[], width: number, height
     try {
       assertCurrent();
       pngs.push(await encodeFullRaster(canvas));
-    } finally { canvas.width = 0; canvas.height = 0; }
+    } finally {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
   }
   assertCurrent();
   return pngs;
 }
 
 /** One base64 PNG per label page, for the HMD Print Agent. Same pixels as the PDF path. */
-export async function buildBaleLabelRasterPages(html: string, format: PixelPrintFormat, assertCurrent: () => void): Promise<string[]> {
+export async function buildBaleLabelRasterPages(
+  html: string,
+  format: PixelPrintFormat,
+  assertCurrent: () => void
+): Promise<string[]> {
   return withPreparedPages(html, format, assertCurrent, async (pages, width, height) =>
-    (await encodeFullRasterPages(pages, width, height, assertCurrent)).map(bytes => {
+    (await encodeFullRasterPages(pages, width, height, assertCurrent)).map((bytes) => {
       const parts: string[] = [];
       for (let i = 0; i < bytes.length; i += 32768) parts.push(String.fromCharCode(...bytes.subarray(i, i + 32768)));
       return btoa(parts.join(""));
-    }));
+    })
+  );
 }
 
-async function buildFullRasterPdf(pages: HTMLElement[], width: number, height: number, assertCurrent: () => void): Promise<string> {
+async function buildFullRasterPdf(
+  pages: HTMLElement[],
+  width: number,
+  height: number,
+  assertCurrent: () => void
+): Promise<string> {
   const pngs = await encodeFullRasterPages(pages, width, height, assertCurrent);
   const fastPdf = buildOpaquePngLabelPdf(pngs, width, height);
   if (fastPdf) return fastPdf;
@@ -224,8 +305,10 @@ async function buildFullRasterPdf(pages: HTMLElement[], width: number, height: n
   for (const [index, bytes] of pngs.entries()) {
     assertCurrent();
     if (index) pdf.addPage([width, height], orientation);
-    if (Math.abs(pdf.internal.pageSize.getWidth() - width) > 0.05 ||
-        Math.abs(pdf.internal.pageSize.getHeight() - height) > 0.05)
+    if (
+      Math.abs(pdf.internal.pageSize.getWidth() - width) > 0.05 ||
+      Math.abs(pdf.internal.pageSize.getHeight() - height) > 0.05
+    )
       throw new Error("Invalid PDF paper size; use browser print fallback.");
     pdf.addImage(bytes, "PNG", 0, 0, width, height, undefined, "FAST");
   }
@@ -237,7 +320,11 @@ async function buildFullRasterPdf(pages: HTMLElement[], width: number, height: n
 }
 
 async function buildHybridPaperPdf(
-  pages: HTMLElement[], width: number, height: number, assertCurrent: () => void, requireHybrid: boolean
+  pages: HTMLElement[],
+  width: number,
+  height: number,
+  assertCurrent: () => void,
+  requireHybrid: boolean
 ): Promise<string | null> {
   const output: LabelPdfPage[] = [];
   for (const page of pages) {
@@ -245,16 +332,28 @@ async function buildHybridPaperPdf(
     const canvas = await rasterizeBaleLabelPage(page, width, height);
     try {
       const barcodes = page.querySelectorAll("[data-print-barcode]");
-      const hybrid = barcodes.length === 1 && page.classList.contains("a4-page")
-        ? await buildHybridA4Page(canvas, pixelBox(page, barcodes[0], canvas.width, canvas.height), encodeOpaqueCanvas)
-        : null;
+      const hybrid =
+        barcodes.length === 1 && page.classList.contains("a4-page")
+          ? await buildHybridA4Page(
+              canvas,
+              pixelBox(page, barcodes[0], canvas.width, canvas.height),
+              encodeOpaqueCanvas
+            )
+          : null;
       assertCurrent();
       if (!hybrid && requireHybrid) return null;
-      output.push(hybrid ?? {
-        pixelWidth: canvas.width, pixelHeight: canvas.height, bars: [],
-        images: [{ x: 0, y: 0, w: canvas.width, h: canvas.height, png: await encodeFullRaster(canvas) }],
-      });
-    } finally { canvas.width = 0; canvas.height = 0; }
+      output.push(
+        hybrid ?? {
+          pixelWidth: canvas.width,
+          pixelHeight: canvas.height,
+          bars: [],
+          images: [{ x: 0, y: 0, w: canvas.width, h: canvas.height, png: await encodeFullRaster(canvas) }],
+        }
+      );
+    } finally {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
   }
   assertCurrent();
   return buildLabelPdfPages(output, width, height);
@@ -264,15 +363,22 @@ async function buildHybridPaperPdf(
  * hybrid PDF: vector barcode, cropped native 300-DPI tiles for every other
  * pixel. Fall back before submission if any output conversion is unsupported. */
 export async function buildBaleLabelPdf(
-  html: string, format: PixelPrintFormat, assertCurrent: () => void, options: { hybridA4?: boolean; requireHybridA4?: boolean } = {}
+  html: string,
+  format: PixelPrintFormat,
+  assertCurrent: () => void,
+  options: { hybridA4?: boolean; requireHybridA4?: boolean } = {}
 ): Promise<string> {
   return withPreparedPages(html, format, assertCurrent, async (pages, width, height) => {
     if (format === "A4" && options.hybridA4) {
       try {
         const pdf = await buildHybridPaperPdf(pages, width, height, assertCurrent, !!options.requireHybridA4);
         if (pdf) return pdf;
-      } catch (error) { assertCurrent(); if (options.requireHybridA4) throw error; }
-      if (options.requireHybridA4) throw new Error("This A4 label cannot use the vector barcode path; no test was sent.");
+      } catch (error) {
+        assertCurrent();
+        if (options.requireHybridA4) throw error;
+      }
+      if (options.requireHybridA4)
+        throw new Error("This A4 label cannot use the vector barcode path; no test was sent.");
     }
     return buildFullRasterPdf(pages, width, height, assertCurrent);
   });
@@ -292,12 +398,22 @@ export async function buildNativeStickerZpl(html: string, assertCurrent: () => v
         try {
           const data = canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data;
           const barcode = page.querySelectorAll("[data-print-barcode]");
-          if (!data || barcode.length !== 1 || !analyzeHybridBarcode(
-            new Uint32Array(data.buffer, data.byteOffset, data.byteLength / 4),
-            canvas.width, canvas.height, pixelBox(page, barcode[0], canvas.width, canvas.height)
-          )) return null;
+          if (
+            !data ||
+            barcode.length !== 1 ||
+            !analyzeHybridBarcode(
+              new Uint32Array(data.buffer, data.byteOffset, data.byteLength / 4),
+              canvas.width,
+              canvas.height,
+              pixelBox(page, barcode[0], canvas.width, canvas.height)
+            )
+          )
+            return null;
           commands.push(encodeNativeStickerPage(data, canvas.width, canvas.height));
-        } finally { canvas.width = 0; canvas.height = 0; }
+        } finally {
+          canvas.width = 0;
+          canvas.height = 0;
+        }
       }
       assertCurrent();
       const batch = commands.join("");

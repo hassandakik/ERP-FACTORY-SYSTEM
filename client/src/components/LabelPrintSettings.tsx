@@ -139,18 +139,12 @@ function LabelPrintSettingsDialog({ close }: { close: () => void }) {
               <SelectTrigger aria-label={t("printing.printMode")} data-testid="select-print-mode">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="BROWSER">{t("printing.browserPrintDefault")}</SelectItem>
-                <SelectItem value="HMD_AGENT">{t("printing.hmdAgentMode")}</SelectItem>
-                <SelectItem value="QZ_DUAL">{t("printing.automaticDualPrinter")}</SelectItem>
-                <SelectItem value="ZEBRA_RAW">{t("printing.zebraRawZplVia")}</SelectItem>
-              </SelectContent>
+              <PrintModeOptions />
             </Select>
             <LabelsPrintThroughNote mode={mode} />
           </div>
 
-          {mode === "HMD_AGENT" && <HmdPrintAgentSettings paperFormat={paperFormat} />}
-          {mode === "QZ_DUAL" && <WorkstationPrinterSettings paperFormat={paperFormat} />}
+          <AssignedPrinterSettings mode={mode} paperFormat={paperFormat} />
 
           {mode === "ZEBRA_RAW" && (
             <>
@@ -207,6 +201,24 @@ function LabelPrintSettingsDialog({ close }: { close: () => void }) {
       </DialogContent>
     </Dialog>
   );
+}
+
+function PrintModeOptions() {
+  const { t } = useModuleTranslation(printingCatalog);
+  return (
+    <SelectContent>
+      <SelectItem value="BROWSER">{t("printing.browserPrintDefault")}</SelectItem>
+      <SelectItem value="HMD_AGENT">{t("printing.hmdAgentMode")}</SelectItem>
+      <SelectItem value="QZ_DUAL">{t("printing.automaticDualPrinter")}</SelectItem>
+      <SelectItem value="ZEBRA_RAW">{t("printing.zebraRawZplVia")}</SelectItem>
+    </SelectContent>
+  );
+}
+
+function AssignedPrinterSettings({ mode, paperFormat }: { mode: PrintMode; paperFormat: PaperFormat }) {
+  if (mode === "HMD_AGENT") return <HmdPrintAgentSettings paperFormat={paperFormat} />;
+  if (mode === "QZ_DUAL") return <WorkstationPrinterSettings paperFormat={paperFormat} />;
+  return null;
 }
 
 function LabelsPrintThroughNote({ mode }: { mode: PrintMode }) {
