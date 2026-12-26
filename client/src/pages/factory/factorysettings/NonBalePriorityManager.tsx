@@ -20,7 +20,8 @@ import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySetupCatalog } from "@/i18n/catalog/factory-setup";
 import { DoubleStickerColorSelection, type LabelColorOption } from "./DoubleStickerColorSelection";
-import { doubleStickerSelection, stickerCopiesForProduct, type DoubleStickerColor } from "@shared/doubleStickerSelection";
+import { doubleStickerSelection, stickerCopiesForProduct } from "@shared/doubleStickerSelection";
+import type { DoubleStickerColor } from "@shared/doubleStickerSelection";
 
 type Product = {
   id: number;
@@ -179,12 +180,7 @@ function CompanySelectionManager({ companyId }: { companyId: number | null }) {
             <MaxWeightField maxKg={maxKg} setMaxKg={setMaxKg} />
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={!canEdit}
-              onClick={() => change(products.map((i) => i.id))}
-            >
+            <Button size="sm" variant="outline" disabled={!canEdit} onClick={() => change(products.map((i) => i.id))}>
               {t("factory-setup.selectAll")}
             </Button>
             <Button
@@ -231,12 +227,15 @@ function CompanySelectionManager({ companyId }: { companyId: number | null }) {
                   <span className="flex-1 text-sm">
                     {item.name} <span className="text-muted-foreground">({item.articleCode || item.code})</span>
                     {isDouble && item.labelDesignColor && (
-                      <span className="ml-2 text-xs text-muted-foreground">
-                        {data?.labelColors?.find((color) => color.slug === item.labelDesignColor)?.label ?? item.labelDesignColor}
+                      <span className="ms-2 text-xs text-muted-foreground">
+                        {data?.labelColors?.find((color) => color.slug === item.labelDesignColor)?.label ??
+                          item.labelDesignColor}
                       </span>
                     )}
                     {isDouble && stickerCopiesForProduct(rules, item) === 2 && (
-                      <span className="ml-2 text-xs text-muted-foreground">{t("factory-setup.doubleStickerTwoCopies")}</span>
+                      <span className="ms-2 text-xs text-muted-foreground">
+                        {t("factory-setup.doubleStickerTwoCopies")}
+                      </span>
                     )}
                   </span>
                   <span className="text-sm">{item.weightKg ?? "—"} KG</span>

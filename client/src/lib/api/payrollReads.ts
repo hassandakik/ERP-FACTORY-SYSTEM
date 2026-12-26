@@ -4,6 +4,7 @@
  * moving them onto the shared `apiGet` pipeline is a separate change because
  * that pipeline adds headers and throws on 401.
  */
+import { throwIfResNotOk } from "@/lib/queryClientGetQueryFn";
 import { isRecord } from "@shared/typeGuards";
 import { readCompleteHistory } from "@/lib/readCompleteHistory";
 
@@ -73,7 +74,7 @@ export async function fetchPayrollSalesSummary<T>(
     `/api/payroll/sales-summary?locationId=${locationId}&startDate=${range.start}&endDate=${range.end}${sourceParam}`,
     { credentials: "include" }
   );
-  if (!res.ok) throw new Error(await res.text());
+  await throwIfResNotOk(res);
   return (await res.json()) as T;
 }
 

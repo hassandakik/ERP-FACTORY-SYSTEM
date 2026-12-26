@@ -28,7 +28,7 @@
   "company-transfer.leaveAllUncheckedEvery": "(tout décoché = tous les comptes de caisse)",
   "company-transfer.missingFields": "Champs manquants",
   "company-transfer.moveABalanceFrom": "Déplacer un solde d’une société à une autre. Le montant est retiré de la source et ajouté à la destination.",
-  "company-transfer.newRule": "Nouvelle règle",
+  "company-transfer.newRule": "Ajouter une règle",
   "company-transfer.noAccountsFound": "Aucun compte trouvé",
   "company-transfer.noRules": "Aucune règle",
   "company-transfer.note": "Note",

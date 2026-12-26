@@ -253,7 +253,7 @@
   "factory-loading.createFirstDispatch": "Créer la première expédition",
   "factory-loading.createNewLoading": "Créer un nouveau chargement",
   "factory-loading.createProformaForRemaining": "Créer une proforma pour le reste",
-  "factory-loading.createTransporter": "Créer un transporteur",
+  "factory-loading.createTransporter": "Ajouter un transporteur",
   "factory-loading.created": "Créé",
   "factory-loading.created2": "Créée le {split}",
   "factory-loading.createdBy": "Créée le {createdAt} par {createdByUsername}",

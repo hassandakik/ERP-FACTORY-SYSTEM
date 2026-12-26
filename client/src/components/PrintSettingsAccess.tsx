@@ -92,7 +92,6 @@ function PrintSettingsAccessSession({
     <>
       <Button
         variant="outline"
-        size="sm"
         data-testid="button-label-print-settings"
         disabled={!available || checking}
         onClick={voidAsync(requestAccess)}

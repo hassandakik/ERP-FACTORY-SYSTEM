@@ -59,7 +59,7 @@
   "transaction-journal.purchase": "Achat",
   "transaction-journal.receipt": "Encaissement",
   "transaction-journal.refresh": "Actualiser",
-  "transaction-journal.resetFilters": "Réinitialiser les filtres",
+  "transaction-journal.resetFilters": "Effacer les filtres",
   "transaction-journal.retry": "Réessayer",
   "transaction-journal.sales": "Ventes",
   "transaction-journal.search": "Rechercher",

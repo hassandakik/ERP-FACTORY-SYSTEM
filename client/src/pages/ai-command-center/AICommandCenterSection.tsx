@@ -288,7 +288,7 @@ function CompletedTaskBanner({ setActiveTaskId }: { setActiveTaskId: Dispatch<Se
         variant="ghost"
         onClick={() => setActiveTaskId(null)}
         data-testid="button-clear-task"
-        className="text-xs gap-1 text-muted-foreground"
+        className="gap-1 text-muted-foreground"
       >
         <RotateCcw className="h-3.5 w-3.5" />
         {t("ai-command-center.newTask")}

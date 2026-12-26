@@ -168,7 +168,7 @@
   "analytics.quantity": "الكمية",
   "analytics.reconciliationOnly": "للتسوية فقط؛ لا يُخصم المخزون والمصروفات المرحّلة مرتين.",
   "analytics.recordedLocalReceiptCharges": "رسوم الاستلام المحلية المسجلة",
-  "analytics.retry": "إعادة المحاولة",
+  "analytics.retry": "حاول مرة أخرى",
   "analytics.salaryAdvancesRecoveredThrough": "سلف الرواتب المستردة عبر الاستقطاعات",
   "analytics.sale": "بيع",
   "analytics.sales": "المبيعات: {value}",

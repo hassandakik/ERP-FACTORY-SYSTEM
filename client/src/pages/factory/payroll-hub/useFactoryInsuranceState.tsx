@@ -111,7 +111,7 @@ export function useFactoryInsuranceState() {
       void queryClient.invalidateQueries({ queryKey: ["/api/insurance/members"] });
       toast({ title: t("factory-payroll.statusUpdated") });
     },
-    onError: saveErrorToast(toast, { title: t("factory-payroll.failed") }),
+    onError: saveErrorToast(toast, { title: t("factory-payroll.updateFailed") }),
   });
 
   const deleteMutation = useMutation({

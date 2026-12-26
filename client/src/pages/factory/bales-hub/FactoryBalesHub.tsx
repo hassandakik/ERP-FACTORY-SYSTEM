@@ -137,7 +137,7 @@ function FactoryBalesTabs({ visibleTabs }: { visibleTabs: readonly BalesTab[] })
         )}
         {show("barcode") && (
           <TabsContent value="barcode" className="mt-0 flex-1 overflow-auto">
-            <BarcodeLookup />
+            <BarcodeLookup embedded />
           </TabsContent>
         )}
         {show("products") && (

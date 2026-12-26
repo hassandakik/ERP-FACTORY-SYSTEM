@@ -1,4 +1,4 @@
-import { ArrowLeft, Building2 } from "lucide-react";
+import { Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FACTORY_MOBILE_ACTION_BAR_CLEARANCE, FactoryMobileActionBar } from "@/components/ui/factory-mobile";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,16 +11,7 @@ import { useFactoryContainerCreateState } from "./useFactoryContainerCreateState
 import { FactoryContainerCreateCardSection } from "./FactoryContainerCreateCardSection";
 import { FactoryContainerCreateCard } from "./FactoryContainerCreateCard";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factoryContainersCatalog, factoryContainersText } from "@/i18n/catalog/factory-containers";
-
-const BACK_BUTTON = {
-  variant: "ghost",
-  size: "icon",
-  get "aria-label"() {
-    return factoryContainersText("factory-containers.back");
-  },
-  "data-testid": "button-back",
-} as const;
+import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";
 
 export default function FactoryContainerCreate() {
   const { t, tNode } = useModuleTranslation(factoryContainersCatalog);
@@ -55,17 +46,11 @@ export default function FactoryContainerCreate() {
 
   return (
     <div className={`mx-auto max-w-2xl space-y-6 ${FACTORY_MOBILE_ACTION_BAR_CLEARANCE} sm:p-6`}>
-      <div className="flex items-center gap-3">
-        <Button {...BACK_BUTTON} onClick={() => navigate("/factory/containers")}>
-          <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
-        </Button>
-        <div>
-          <PageHeader
-            title={t("factory-containers.addFactoryContainer")}
-            subtitle={t("factory-containers.trackANewIncoming")}
-          />
-        </div>
-      </div>
+      <PageHeader
+        title={t("factory-containers.addFactoryContainer")}
+        subtitle={t("factory-containers.trackANewIncoming")}
+        onBack={() => navigate("/factory/containers")}
+      />
 
       <Card>
         <CardHeader className="pb-3">

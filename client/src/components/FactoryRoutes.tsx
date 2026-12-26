@@ -32,7 +32,6 @@ import {
   BalanceRepair,
   BaleProducts,
   BaleStockEntry,
-  BalesHistory,
   FactoryAccounts,
   CostCenters,
   FactoryBaleProductAllMonths,
@@ -123,14 +122,17 @@ interface FactoryRoutesProps {
   factoryDefaultPage: string;
 }
 
+const BalesHistoryRedirect = () => <Redirect replace to="/factory/bales-hub?tab=history" />;
+
 export function FactoryRoutes({ user, myAccess, factoryDefaultPage }: FactoryRoutesProps) {
   const isDeveloper = hasRolePermission(user?.role, "system.developer");
   const isAdminOrDev = hasRolePermission(user?.role, "company.admin") || isDeveloper;
   const isAdminOwnerOrDev = canAccessCompany(user, isDeveloper);
-  const renderRoute = () => (hasRolePermission(user?.role, "company.admin") || hasRolePermission(user?.role, "company.owner")) &&
-  !myAccess?.hiddenCostFields?.includes("hide_tab_stockentry_production_targets") && (
-    <Route path="/factory/production-bonuses" component={FactoryProductionBonuses} />
-  );
+  const renderRoute = () =>
+    (hasRolePermission(user?.role, "company.admin") || hasRolePermission(user?.role, "company.owner")) &&
+    !myAccess?.hiddenCostFields?.includes("hide_tab_stockentry_production_targets") && (
+      <Route path="/factory/production-bonuses" component={FactoryProductionBonuses} />
+    );
   return (
     <Switch>
       <Route path="/factory/tickets/new">{() => <TicketManagement sourceMode="factory" />}</Route>
@@ -163,7 +165,7 @@ export function FactoryRoutes({ user, myAccess, factoryDefaultPage }: FactoryRou
       </Route>
       {renderRoute()}
       <Route path="/factory/stock-entry" component={BaleStockEntry} />
-      <Route path="/factory/bales-history" component={BalesHistory} />
+      <Route path="/factory/bales-history" component={BalesHistoryRedirect} />
       <Route path="/factory/bales-hub" component={FactoryBalesHub} />
       <Route path="/factory/reprint-labels" component={FactoryReprintLabels} />
       <Route path="/factory/location-inventory" component={FactoryLocationInventory} />

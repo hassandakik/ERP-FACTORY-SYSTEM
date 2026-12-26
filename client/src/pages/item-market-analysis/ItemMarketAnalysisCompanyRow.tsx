@@ -30,7 +30,7 @@ export function ItemMarketAnalysisCompanyRow({
           <Button
             variant="ghost"
             size="sm"
-            className="h-8 gap-1.5 px-2"
+            className="gap-1.5 px-2"
             onClick={() => m.setExpandedSalePriceKey(salePriceExpanded ? null : salePriceKey)}
           >
             {salePriceExpanded ? (

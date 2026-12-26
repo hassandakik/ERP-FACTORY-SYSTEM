@@ -90,7 +90,7 @@
   "location-inventory.couldNotSendThe": "Impossible d’envoyer le rapport de stock.",
   "location-inventory.country": "Pays",
   "location-inventory.create": "Créer",
-  "location-inventory.createLocation": "Créer un emplacement",
+  "location-inventory.createLocation": "Ajouter un emplacement",
   "location-inventory.custom": "Personnalisé",
   "location-inventory.date": "Date",
   "location-inventory.days": "Jours",

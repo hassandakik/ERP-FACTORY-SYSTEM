@@ -179,7 +179,7 @@
   "settings-preferences.removeRateDated": "حذف سعر {currencyCode} بتاريخ {effectiveDate}",
   "settings-preferences.removeThisExchangeRate": "حذف سعر الصرف هذا؟",
   "settings-preferences.resume": "استئناف",
-  "settings-preferences.retry": "إعادة المحاولة",
+  "settings-preferences.retry": "حاول مرة أخرى",
   "settings-preferences.santaFlyover": "تحليق سانتا",
   "settings-preferences.save": "حفظ",
   "settings-preferences.saveChanges": "حفظ التغييرات",

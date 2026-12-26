@@ -88,7 +88,7 @@
   "settings-users.couldNotUpdateReport": "Impossible de mettre à jour l’accès au générateur de rapports",
   "settings-users.createALoginAccount": "Créez un compte de connexion. Vous pourrez configurer les autorisations ensuite.",
   "settings-users.createAndEditVouchers": "Créer et modifier des pièces",
-  "settings-users.createUser": "Créer un utilisateur",
+  "settings-users.createUser": "Ajouter un utilisateur",
   "settings-users.createVoucher": "Créer une pièce",
   "settings-users.creating": "Création…",
   "settings-users.custom": "Personnalisé · {customCount} {value}",

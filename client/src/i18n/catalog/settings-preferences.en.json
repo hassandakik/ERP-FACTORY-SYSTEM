@@ -179,7 +179,7 @@
   "settings-preferences.removeRateDated": "Remove {currencyCode} rate dated {effectiveDate}",
   "settings-preferences.removeThisExchangeRate": "Remove this exchange rate?",
   "settings-preferences.resume": "Resume",
-  "settings-preferences.retry": "Retry",
+  "settings-preferences.retry": "Try again",
   "settings-preferences.santaFlyover": "Santa flyover",
   "settings-preferences.save": "Save",
   "settings-preferences.saveChanges": "Save changes",

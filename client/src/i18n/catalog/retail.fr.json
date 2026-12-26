@@ -1403,7 +1403,7 @@
   "retail.youCanUploadUp": "Vous pouvez importer jusqu’à {MAX_VARIANT_IMAGES} images par variante.",
   "retail.youNeedRetailAnalytics": "Vous devez avoir les droits d’analyse, de coût et de marge Détail pour voir la rentabilité des sacs.",
   "retail.openingDate": "Date d’ouverture",
-  "retail.newProduct": "Nouveau produit",
-  "retail.newVariant": "Nouvelle variante",
+  "retail.newProduct": "Ajouter un produit",
+  "retail.newVariant": "Ajouter une variante",
   "retail.existingVariantRestock": "Variante existante — réapprovisionnement"
 }

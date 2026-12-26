@@ -1,5 +1,6 @@
 import { TabsList, PillTabButton } from "@/components/ui/tabs";
-import { Suspense } from "react";
+import { lazy, Suspense } from "react";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { History, RefreshCw } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 
@@ -18,6 +19,28 @@ import { ErrorState } from "@/components/ui/page-state";
 import { queryClient } from "@/lib/queryClient";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryRawCatalog, factoryRawText } from "@/i18n/catalog/factory-raw";
+
+const HistoricalReplaySafetyPanel = lazy(() =>
+  import("@/components/HistoricalReplaySafetyPanel").then((module) => ({
+    default: module.HistoricalReplaySafetyPanel,
+  }))
+);
+const HistoricalReplayNetEffectPanel = lazy(() =>
+  import("@/components/HistoricalReplayNetEffectPanel").then((module) => ({
+    default: module.HistoricalReplayNetEffectPanel,
+  }))
+);
+
+function HistoricalReplayPanels() {
+  return (
+    <ErrorBoundary resetKey="historical-replay-preview">
+      <Suspense fallback={null}>
+        <HistoricalReplaySafetyPanel />
+        <HistoricalReplayNetEffectPanel />
+      </Suspense>
+    </ErrorBoundary>
+  );
+}
 
 const tabs = [
   {
@@ -130,8 +153,8 @@ export default function RawStockRecalculate() {
           <RefreshCw className="h-3.5 w-3.5" /> {mt("factory-raw.refresh")}
         </Button>
       </PageHeader>
+      <HistoricalReplayPanels />
 
-      {/* Tabs */}
       <TabsList className="w-max max-w-full" aria-label={mt("factory-raw.rawStockRecalculation")}>
         {tabs.map((t) => (
           <PillTabButton key={t.id} selected={activeTab === t.id} onClick={() => setActiveTab(t.id)}>

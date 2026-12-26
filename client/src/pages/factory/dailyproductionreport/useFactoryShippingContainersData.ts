@@ -128,7 +128,7 @@ export function useFactoryShippingContainersData({
       void queryClient.invalidateQueries({ queryKey: [LIST_KEY] });
       toast({ title: t("factory-production.markedAsDone") });
     },
-    onError: saveErrorToast(toast, { title: t("factory-production.failed") }),
+    onError: saveErrorToast(toast, { title: t("factory-production.updateFailed") }),
   });
 
   const restoreMutation = useRecordChangeMutation({
@@ -137,7 +137,7 @@ export function useFactoryShippingContainersData({
       void queryClient.invalidateQueries({ queryKey: [LIST_KEY] });
       toast({ title: t("factory-production.restoredToActive") });
     },
-    onError: saveErrorToast(toast, { title: t("factory-production.failed") }),
+    onError: saveErrorToast(toast, { title: t("factory-production.updateFailed") }),
   });
 
   const deleteRowMutation = useRecordChangeMutation({

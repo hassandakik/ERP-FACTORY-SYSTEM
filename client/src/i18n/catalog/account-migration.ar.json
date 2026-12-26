@@ -56,7 +56,7 @@
   "account-migration.properties": "العقارات",
   "account-migration.remove": "إزالة {name}",
   "account-migration.renamed": "أُعيدت التسمية",
-  "account-migration.retry": "إعادة المحاولة",
+  "account-migration.retry": "حاول مرة أخرى",
   "account-migration.retryLoading": "إعادة محاولة تحميل عمليات النقل",
   "account-migration.returnAccountAfter": "أعد حسابًا بعد ترحيل معاملات في الشركة المؤقتة. تبقى هذه القائمة متاحة بعد مغادرة الصفحة.",
   "account-migration.returnAccountS": "إعادة {count} حساب إلى",

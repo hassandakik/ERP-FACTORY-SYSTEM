@@ -65,7 +65,7 @@ export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
       <CardHeader className="border-b border-border px-4 pb-3 pt-4 sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 flex-wrap items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-warning-soft text-warning-soft-foreground">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <Boxes className="h-5 w-5" />
             </div>
             <CardTitle className="text-base font-bold tracking-tight sm:text-lg">
@@ -74,7 +74,7 @@ export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
             {!summaryLoading && (
               <Badge
                 variant="outline"
-                className="border-warning-soft-border bg-warning-soft px-2.5 py-1 text-xs font-semibold text-warning-soft-foreground"
+                className="border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary"
               >
                 {tNode("factory-raw.balesProducts", { bales: summaryTotals.bales, total: summaryPagination.total })}
               </Badge>
@@ -86,13 +86,11 @@ export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
               value={search}
               onValueChange={setSearch}
               wrapperClassName="min-w-0 flex-1 sm:w-56 sm:flex-none"
-              className="h-9 rounded-lg border-border bg-muted text-xs focus-visible:ring-orange-500"
+              className="h-9 rounded-lg border-border bg-muted text-xs"
               data-testid="input-search-bales"
             />
             <Button
               variant="default"
-              size="sm"
-              className="h-9 rounded-lg bg-orange-600 px-4 text-xs font-semibold text-white shadow-sm hover:bg-orange-700 dark:bg-orange-600 dark:hover:bg-orange-500"
               disabled={summaryTotals.bales === 0 || selectAllMutation.isPending}
               onClick={() => selectAllMutation.mutate()}
               data-testid="button-select-all-waste"
@@ -176,11 +174,7 @@ function WasteBaleGroupRow({
   const renderWasteDispatchViewingAmount = () => (
     <TableRow
       className={
-        allSelected
-          ? "bg-orange-100/70 dark:bg-orange-500/15"
-          : partiallySelected
-            ? "bg-orange-50/70 dark:bg-orange-500/10"
-            : "transition-colors hover:bg-orange-50/60 dark:hover:bg-slate-800/80"
+        allSelected ? "bg-primary/10" : partiallySelected ? "bg-primary/5" : "transition-colors hover:bg-primary/5"
       }
     >
       <TableCell className="px-3 py-2">
@@ -266,7 +260,7 @@ function WasteBaleDetailRow({
 }: Pick<WasteDispatchModel, "selected" | "toggleBale"> & { bale: WasteBale }) {
   return (
     <TableRow
-      className={`cursor-pointer text-xs transition-colors ${selected.has(bale.id) ? "bg-orange-100/70 dark:bg-orange-500/15" : "bg-slate-50/80 hover:bg-warning-soft dark:bg-slate-800/50 dark:hover:bg-slate-800"}`}
+      className={`cursor-pointer text-xs transition-colors ${selected.has(bale.id) ? "bg-primary/10" : "bg-slate-50/80 hover:bg-primary/10 dark:bg-slate-800/50 dark:hover:bg-slate-800"}`}
       onClick={() => toggleBale(bale)}
       data-testid={`row-bale-${bale.id}`}
     >

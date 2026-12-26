@@ -106,7 +106,7 @@
   "properties.rentLedgerUpdatedNo": "تم تحديث دفتر الإيجار. لم يتم نقل أي نقد.",
   "properties.rentPaymentHistory": "سجل دفعات الإيجار ({count})",
   "properties.resetFailed": "فشلت إعادة الضبط",
-  "properties.retry": "إعادة المحاولة",
+  "properties.retry": "حاول مرة أخرى",
   "properties.reverseAccrualPosts": "عكس هذا الاستحقاق (قيد: مدين إيجار مستحق الدفع / دائن مصروف الإيجار)",
   "properties.reversePaymentS": "سيؤدي هذا إلى عكس {count} دفعة بإجمالي ${guaranteeAppliedTotal}. هل أنت متأكد؟",
   "properties.reversing": "جارٍ العكس…",

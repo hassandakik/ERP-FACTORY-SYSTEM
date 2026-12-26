@@ -319,11 +319,7 @@ export function useFactorySheetsAndSacksState({ embedded = false }: EmbeddablePa
 function AddItemButton({ setShowAddDialog }: { setShowAddDialog: Dispatch<SetStateAction<boolean>> }) {
   const { t } = useModuleTranslation(factoryStockCatalog);
   return (
-    <Button
-      onClick={() => setShowAddDialog(true)}
-      data-testid="button-add-item"
-      className="h-10 rounded-xl bg-blue-600 px-5 font-semibold text-white shadow-md shadow-indigo-600/20 hover:bg-blue-700 "
-    >
+    <Button onClick={() => setShowAddDialog(true)} data-testid="button-add-item">
       <Plus className="me-2 h-4 w-4" /> {t("factory-stock.addItem")}
     </Button>
   );

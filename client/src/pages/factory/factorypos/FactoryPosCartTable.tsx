@@ -141,7 +141,7 @@ function AddExpenseButton({ model }: Pick<Parameters<typeof ExpenseDeductions>[0
       variant="outline"
       size="sm"
       onClick={model.addExpenseRow}
-      className="rounded-xl border-warning-soft-border text-warning-soft-foreground hover:border-warning hover:bg-warning-soft"
+      className="border-warning-soft-border text-warning-soft-foreground hover:border-warning hover:bg-warning-soft"
       data-testid="button-add-deduction"
     >
       <Plus className="h-3.5 w-3.5 me-1" />
@@ -247,7 +247,7 @@ export function FactoryPosCartTable({ model }: { model: FactoryPosModel }) {
       </div>
 
       {/* Total Section */}
-      <div className="space-y-3 border-t border-warning-soft-border bg-orange-500/5 p-4">
+      <div className="space-y-3 border-t border-border bg-primary/5 p-4">
         {/* Summary row */}
         <div className="flex flex-col sm:flex-row sm:justify-end items-stretch sm:items-center gap-2 sm:gap-6 sm:max-w-lg ms-auto">
           <div className="flex items-center justify-between sm:justify-start gap-2 text-sm flex-wrap">
@@ -269,7 +269,7 @@ export function FactoryPosCartTable({ model }: { model: FactoryPosModel }) {
           <div className="flex items-center justify-between sm:justify-start gap-2">
             <span className="text-lg font-medium">{t("factory-sales.total2")}</span>
             <span
-              className="rounded-xl bg-orange-600 px-4 py-2 font-mono text-xl font-bold tabular-nums text-white shadow-sm dark:bg-orange-500 sm:text-2xl"
+              className="rounded-md bg-primary px-4 py-2 font-mono text-xl font-bold tabular-nums text-primary-foreground sm:text-2xl"
               data-testid="text-grand-total"
             >
               {ccPrefix}

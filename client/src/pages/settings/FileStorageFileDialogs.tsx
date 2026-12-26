@@ -50,7 +50,7 @@ function useFileMutation<Variables>(
     },
     onError: (e: ClientErrorLike) => {
       if (!e?._handledGlobally)
-        toast({ title: t("settings-exports.failed"), description: e.message, variant: "destructive" });
+        toast({ title: t("settings-exports.updateFailed"), description: e.message, variant: "destructive" });
     },
   });
 }

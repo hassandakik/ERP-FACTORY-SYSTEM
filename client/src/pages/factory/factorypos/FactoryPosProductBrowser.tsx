@@ -47,7 +47,7 @@ export function FactoryPosProductBrowser({ model }: { model: FactoryPosModel }) 
                   model.setHighlightedIndex(0);
                 }}
                 onKeyDown={model.handleSearchKeyDown}
-                className="rounded-xl border-border/70 bg-background/60 ps-9 focus-visible:ring-orange-500/50"
+                className="ps-9"
                 autoFocus
                 data-testid="input-product-search"
               />
@@ -58,7 +58,7 @@ export function FactoryPosProductBrowser({ model }: { model: FactoryPosModel }) 
         <div className="min-h-[190px] max-h-(--workspace-side-list-max-height) flex-1 overflow-y-auto p-3">
           {!model.locationId ? (
             <div className="flex min-h-40 flex-col items-center justify-center gap-3 rounded-xl border border-warning-soft-border bg-warning-soft text-muted-foreground">
-              <Package className="h-9 w-9 text-orange-500/70" />
+              <Package className="h-9 w-9 text-primary/70" />
               <span className="text-sm">{t("factory-sales.selectALocationFirst")}</span>
             </div>
           ) : model.invLoading ? (

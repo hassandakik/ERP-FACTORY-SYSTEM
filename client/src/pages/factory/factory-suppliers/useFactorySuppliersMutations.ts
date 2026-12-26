@@ -187,7 +187,7 @@ export function useFactorySuppliersMutations({
           : t("factory-suppliers.brokerFlagRemoved"),
       });
     },
-    onError: saveErrorToast(toast, { title: t("factory-suppliers.failed") }),
+    onError: saveErrorToast(toast, { title: t("factory-suppliers.failedToUpdateSupplier") }),
   });
 
   const { moveContainerMutation, assignContainersMutation, updateObCommissionMutation } =

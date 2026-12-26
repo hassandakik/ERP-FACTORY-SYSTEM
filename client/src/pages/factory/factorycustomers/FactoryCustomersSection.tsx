@@ -119,7 +119,7 @@ export function FactoryCustomersSection({
                     onClick={() => navigate(`/factory/invoicing?tab=proformas&customerId=${customer.id}`)}
                     title={t("factory-sales.viewProformas")}
                     aria-label={t("factory-sales.viewProformasFor", { legalName: String(customer.legalName) })}
-                    className="h-9 w-9 rounded-xl border border-border/60 hover:border-blue-400/60 hover:text-blue-500"
+                    className="h-9 w-9"
                     data-testid={`button-proformas-customer-${customer.id}`}
                   >
                     <FileText className="h-4 w-4" />
@@ -133,7 +133,7 @@ export function FactoryCustomersSection({
                     aria-label={
                       recordChanges.reason ?? t("factory-sales.edit3", { legalName: String(customer.legalName) })
                     }
-                    className="h-9 w-9 rounded-xl border border-border/60 hover:border-blue-400/60 hover:text-blue-500"
+                    className="h-9 w-9"
                     data-testid={`button-edit-customer-${customer.id}`}
                   >
                     <Pencil className="h-4 w-4" />
@@ -148,7 +148,7 @@ export function FactoryCustomersSection({
                     aria-label={
                       recordChanges.reason ?? t("factory-sales.delete2", { legalName: String(customer.legalName) })
                     }
-                    className="h-9 w-9 rounded-xl border border-destructive/20 text-destructive hover:border-destructive/50 hover:bg-destructive/10"
+                    className="h-9 w-9 border-destructive/20 text-destructive hover:border-destructive/50 hover:bg-destructive/10"
                     data-testid={`button-delete-customer-${customer.id}`}
                   >
                     <Trash2 className="h-4 w-4" />
@@ -205,12 +205,7 @@ export function FactoryCustomersSection2({
     <div className="flex flex-wrap items-center gap-2">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-9 gap-2 rounded-xl"
-            data-testid="button-customer-balance-filter"
-          >
+          <Button variant="outline" className="gap-2" data-testid="button-customer-balance-filter">
             <SlidersHorizontal className="h-4 w-4" /> {t("factory-sales.filters")}{" "}
             <ChevronDown className="h-3.5 w-3.5" />
           </Button>
@@ -245,7 +240,7 @@ export function FactoryCustomersSection2({
       </DropdownMenu>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm" className="h-9 gap-2 rounded-xl" data-testid="button-customer-columns">
+          <Button variant="outline" className="gap-2" data-testid="button-customer-columns">
             <Columns3 className="h-4 w-4" /> {t("factory-sales.columns2")} <ChevronDown className="h-3.5 w-3.5" />
           </Button>
         </DropdownMenuTrigger>
@@ -271,15 +266,14 @@ export function FactoryCustomersSection2({
       </DropdownMenu>
       <ExportButton
         kind="csv"
-        size="sm"
-        className="h-9 rounded-xl"
+        size="default"
         onClick={exportVisibleCustomers}
         data-testid="button-export-customers"
       />
       <Button
         variant="outline"
         size="icon"
-        className="h-9 w-9 rounded-xl"
+        className="h-9 w-9"
         onClick={() => void refetchCustomers()}
         title={t("factory-sales.refreshCustomers")}
         aria-label={t("factory-sales.refreshCustomers")}

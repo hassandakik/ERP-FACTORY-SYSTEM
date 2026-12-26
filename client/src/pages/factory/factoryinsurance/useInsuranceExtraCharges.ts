@@ -108,7 +108,7 @@ export function useInsuranceExtraCharges(recordChanges: ExistingRecordChangeAcce
       setForm(emptyExtraChargeForm());
       toast({ title: t("factory-staff.extraChargePosted"), description: t("factory-staff.voucherCreatedAndVisible") });
     },
-    onError: saveErrorToast(toast, { title: t("factory-staff.failed") }),
+    onError: saveErrorToast(toast, { title: t("factory-staff.saveFailed") }),
   });
 
   return {

@@ -108,9 +108,7 @@ export default function BaleProductImages() {
       className={`min-w-0 shrink-0 flex-col md:w-72 md:border-e ${showList ? "flex border-b md:border-b-0" : "hidden md:flex"}`}
     >
       <div className="border-b p-3 sm:p-4">
-        <h2 className="mb-3 text-lg font-semibold" data-testid="text-product-list-title">
-          {t("factory-setup.baleProducts")}
-        </h2>
+        <PageHeader title={t("factory-setup.productImages")} />
         <SearchField
           value={search}
           onValueChange={setSearch}
@@ -240,7 +238,7 @@ export default function BaleProductImages() {
             {/* Header */}
             <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-4">
               <div className="min-w-0">
-                <PageHeader title={selectedProduct.name} />
+                <h2 className="wrap-break-word text-lg font-semibold">{selectedProduct.name}</h2>
                 <p className="mt-1 wrap-break-word text-sm text-muted-foreground">
                   {tNode("factory-setup.articleCode", {
                     articleCode: <span className="font-mono font-medium">{selectedProduct.articleCode}</span>,

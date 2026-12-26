@@ -88,7 +88,7 @@
   "settings-users.couldNotUpdateReport": "تعذّر تحديث الوصول إلى منشئ التقارير",
   "settings-users.createALoginAccount": "أنشئ حساب دخول. يمكنك تهيئة الصلاحيات بعد الإنشاء.",
   "settings-users.createAndEditVouchers": "إنشاء السندات وتعديلها",
-  "settings-users.createUser": "إنشاء مستخدم",
+  "settings-users.createUser": "إضافة مستخدم",
   "settings-users.createVoucher": "إنشاء سند",
   "settings-users.creating": "جارٍ الإنشاء…",
   "settings-users.custom": "مخصص · {customCount} {value}",

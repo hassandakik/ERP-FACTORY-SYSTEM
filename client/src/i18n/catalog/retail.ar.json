@@ -666,7 +666,7 @@
   "retail.retailInventoryCatalog.productInventoryColumnFilters": "عوامل تصفية أعمدة مخزون المنتجات",
   "retail.retailInventoryCatalog.products": "المنتجات",
   "retail.retailInventoryCatalog.reprintLabel": "إعادة طباعة الملصق",
-  "retail.retailInventoryCatalog.retry": "إعادة المحاولة",
+  "retail.retailInventoryCatalog.retry": "حاول مرة أخرى",
   "retail.retailInventoryCatalog.selectCurrentPage": "تحديد الصفحة الحالية",
   "retail.retailInventoryCatalog.selectVariantsOf": "تحديد متغيرات {name}",
   "retail.retailInventoryCatalog.units": "{qty} وحدة",
@@ -1174,7 +1174,7 @@
   "retail.sackIntakeSections.noFactoryReservationsAreAvailable": "لا توجد حجوزات مصنع متاحة.",
   "retail.sackIntakeSections.previous": "السابق",
   "retail.sackIntakeSections.reservedFactoryBale": "بالة محجوزة من المصنع",
-  "retail.sackIntakeSections.retry": "إعادة المحاولة",
+  "retail.sackIntakeSections.retry": "حاول مرة أخرى",
   "retail.sackIntakeSections.savedSacks": "الأكياس المحفوظة",
   "retail.sackIntakeSections.selectAReservation": "اختر حجزًا",
   "retail.sackIntakeSections.supplierReceivingUsd": "المورد: {supplierName} · موقع الاستلام: {locationName} · USD {totalCost}",
@@ -1403,7 +1403,7 @@
   "retail.youCanUploadUp": "يمكنك رفع حتى {MAX_VARIANT_IMAGES} صور لكل متغير.",
   "retail.youNeedRetailAnalytics": "تحتاج إلى أذونات تحليلات التجزئة والتكلفة والربح لعرض ربحية الأكياس.",
   "retail.openingDate": "تاريخ الافتتاح",
-  "retail.newProduct": "منتج جديد",
-  "retail.newVariant": "متغير جديد",
+  "retail.newProduct": "إضافة منتج",
+  "retail.newVariant": "إضافة متغير",
   "retail.existingVariantRestock": "متغير موجود — إعادة تخزين"
 }

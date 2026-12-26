@@ -28,7 +28,7 @@
   "company-transfer.leaveAllUncheckedEvery": "(leave all unchecked = every cash account)",
   "company-transfer.missingFields": "Missing fields",
   "company-transfer.moveABalanceFrom": "Move a balance from one company to another. The amount is removed from the source and added to the destination.",
-  "company-transfer.newRule": "New rule",
+  "company-transfer.newRule": "Add rule",
   "company-transfer.noAccountsFound": "No accounts found",
   "company-transfer.noRules": "No rules",
   "company-transfer.note": "Note",

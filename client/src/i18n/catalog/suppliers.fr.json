@@ -80,7 +80,7 @@
   "suppliers.ref": "Réf.",
   "suppliers.reference": "Référence",
   "suppliers.referenceOnly": "Pour information seulement",
-  "suppliers.resetFilters": "Réinitialiser les filtres",
+  "suppliers.resetFilters": "Effacer les filtres",
   "suppliers.results_one": "{txCount} résultat",
   "suppliers.results_other": "{txCount} résultats",
   "suppliers.searchSuppliers": "Rechercher des fournisseurs...",

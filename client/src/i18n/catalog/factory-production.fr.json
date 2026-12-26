@@ -490,7 +490,6 @@
   "factory-production.factoryOverview": "Vue d’ensemble de l’usine",
   "factory-production.factoryProductionSummary": "Résumé de la production de l’usine",
   "factory-production.factorySettingsCouldNot": "Impossible de charger les paramètres de l’usine",
-  "factory-production.failed": "Échec",
   "factory-production.failedToFetch": "Échec du chargement",
   "factory-production.failedToFetchAvailable": "Échec du chargement du stock disponible",
   "factory-production.failedToFetchContainers": "Échec du chargement des conteneurs",

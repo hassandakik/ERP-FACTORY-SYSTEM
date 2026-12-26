@@ -72,7 +72,7 @@
   "poimport.containersSupplierIdentitiesTo": "{count} conteneurs · {supplierCount} identités de fournisseurs à transférer · total fournisseurs signé USD {signedSupplierTotal}.",
   "poimport.correctionChainReviewRequired": "(révision de la chaîne de corrections requise)",
   "poimport.createSeparately": "Créer séparément",
-  "poimport.createSupplier": "Créer un fournisseur",
+  "poimport.createSupplier": "Ajouter un fournisseur",
   "poimport.creditPairEvidence": "Justificatifs de la paire de crédit",
   "poimport.currencyHistoricalFxReview": "Révision devise / change historique",
   "poimport.currentErpParentCurrent": "Société mère ERP actuelle : {parentCompanyId} · Société mère Properties actuelle : {parentCompanyId2} · Société mère globale visible : {globalParentId}",

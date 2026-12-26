@@ -239,7 +239,7 @@ export function MixBatchList({
                           size="sm"
                           onClick={() => setShowAllMixBatches(!showAllMixBatches)}
                           data-testid="button-toggle-show-all-batches"
-                          className="text-xs text-muted-foreground"
+                          className="text-muted-foreground"
                         >
                           {showAllMixBatches
                             ? t("factory-raw.showLess")

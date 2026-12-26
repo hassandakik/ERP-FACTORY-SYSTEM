@@ -172,7 +172,6 @@ export const FactoryOpeningBalanceEdit = lazy(
   () => import("@/pages/factory/opening-balance-edit/FactoryOpeningBalanceEdit")
 );
 export const BaleStockEntry = lazy(() => import("@/pages/factory/bale-stock-entry/BaleStockEntry"));
-export const BalesHistory = lazy(() => import("@/pages/factory/baleshistory/BalesHistory"));
 export const FactoryBaleProductHistory = lazy(() =>
   import("@/pages/factory/FactoryBaleProductHistory").then((m) => ({
     default: m.FactoryBaleProductHistory,

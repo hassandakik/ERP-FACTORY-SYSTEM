@@ -14,7 +14,7 @@ export function WasteBaleSummaryRow({
 }: Pick<WasteDispatchModel, "summaryTotals"> & { totalProducts: number }) {
   const { tNode } = useModuleTranslation(factoryRawCatalog);
   return (
-    <TableRow className="border-t-2 border-warning-soft-border bg-warning-soft font-bold">
+    <TableRow className="border-t-2 border-primary/20 bg-primary/10 font-bold">
       <TableCell className="px-3 py-2" />
       <TableCell className="px-3 py-2 text-xs" colSpan={2}>
         {tNode("factory-raw.totalProducts", { count: Number(totalProducts), totalProducts })}

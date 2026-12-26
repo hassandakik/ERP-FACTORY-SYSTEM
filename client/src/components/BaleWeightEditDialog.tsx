@@ -56,7 +56,7 @@ function WeightEditForm({ bale, onClose, onSuccess }: WeightEditProps) {
       onClose();
       onSuccess();
     },
-    onError: saveErrorToast(toast, { title: t("baleproducts.failed") }),
+    onError: saveErrorToast(toast, { title: t("baleproducts.updateFailed") }),
   });
 
   return (

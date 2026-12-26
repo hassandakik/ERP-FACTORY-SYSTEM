@@ -51,7 +51,7 @@
   "settings-system.companyType": "Type de société",
   "settings-system.companyUpdated": "Société mise à jour.",
   "settings-system.created": "Créé",
-  "settings-system.createNewCompany": "Créer une société",
+  "settings-system.createNewCompany": "Ajouter une société",
   "settings-system.deleteAccounts": "Supprimer {count} comptes",
   "settings-system.deleteCompany": "Supprimer la société",
   "settings-system.deleteCompany2": "Supprimer la société",

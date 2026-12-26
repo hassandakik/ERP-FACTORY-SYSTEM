@@ -187,7 +187,6 @@ export function SupplierDetailDialog(props: SupplierDetailDialogProps) {
                 key={f}
                 variant={dateFilter === f ? "default" : "outline"}
                 size="sm"
-                className="text-xs"
                 onClick={() => onDateFilterChange(f)}
                 data-testid={`button-date-filter-${f}`}
               >

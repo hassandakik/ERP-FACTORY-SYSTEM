@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-26T21:04:52.733Z",
+  "changes": [
+    "Buttons, page headers and wording now follow one standard look on every page. The orange buttons in Factory POS and on Save Voucher are blue. Sidebar highlighting, several phone layouts and unclear error messages are also fixed."
+  ]
+}
