@@ -9,6 +9,10 @@ export const REPORT_PILOT_ROLES: readonly string[] = ["Developer", "Admin"];
  */
 export const REPORT_BUILDER_USE_PERMISSION = "reports.builder.use";
 
+/** Error code the server returns when private report storage (disk and key) is
+ * not configured, so the page can say so instead of a generic failure. */
+export const REPORT_STORAGE_UNAVAILABLE_CODE = "STORAGE_UNAVAILABLE";
+
 export function isReportPilotRole(role: string | null | undefined): boolean {
   return !!role && REPORT_PILOT_ROLES.includes(role);
 }

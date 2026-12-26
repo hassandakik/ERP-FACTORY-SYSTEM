@@ -1,6 +1,15 @@
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import { REPORT_OUTPUT_LIMITS } from "@shared/reportBuilder/generationCommands";
 import { downloadBlob } from "@/lib/downloadBlob";
+import { REPORT_STORAGE_UNAVAILABLE_CODE } from "@shared/reportBuilder/pilotRoles";
+import { shellText } from "@/i18n/catalog/shell";
+
+/** The message to show for a failed request: a notice in the user's language when the server has
+ * no private report storage, otherwise the panel's own failure text. */
+export function panelFailureMessage(error: unknown, failureMessage: string): string {
+  const code = (error as { code?: unknown } | null)?.code;
+  return code === REPORT_STORAGE_UNAVAILABLE_CODE ? shellText("shell.reportStorageUnavailable") : failureMessage;
+}
 
 export interface PanelWork {
   busy: boolean;
@@ -8,7 +17,7 @@ export interface PanelWork {
   setError: (message: string) => void;
   /** False once the panel unmounts; stale async responses must not update state. */
   alive: MutableRefObject<boolean>;
-  /** Runs one request at a time (busy lock); failures surface only `failureMessage`. */
+  /** Runs one request at a time (busy lock); failures surface `failureMessage`, or the storage notice. */
   run: (work: () => Promise<void>) => Promise<void>;
 }
 
@@ -30,8 +39,8 @@ export function usePanelWork(disabled: boolean, failureMessage: string): PanelWo
     setError("");
     try {
       await work();
-    } catch {
-      if (alive.current) setError(failureMessage);
+    } catch (failure) {
+      if (alive.current) setError(panelFailureMessage(failure, failureMessage));
     } finally {
       locked.current = false;
       if (alive.current) setBusy(false);

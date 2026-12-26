@@ -23,12 +23,19 @@ import { registerUserFeatureOverrideRoutes } from "./registerUserFeatureOverride
 import { assignedType } from "../../services/security/customUserTypes";
 import { loadVisibleErpPageKeys } from "../../services/security/personalAccessReads";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { checkPilotCompany } from "../../services/reportBuilder/report-grant/reportGrant";
+import { isReportPilotRole } from "@shared/reportBuilder/pilotRoles";
 
 /** GET /api/my-erp-pages' answer for the session company and role; GET /api/bootstrap reuses it. */
 export async function loadMyErpPages(companyId: number, role: string, userId: string) {
   const hiddenErpCostFields = await storage.getErpUserHiddenCostFields(userId);
   if (hasRolePermission(role, "system.admin")) {
-    return { pageKeys: [...FEATURE_KEYS], fullAccess: true, hiddenErpCostFields: [] };
+    return {
+      pageKeys: [...FEATURE_KEYS],
+      fullAccess: true,
+      hiddenErpCostFields: [],
+      ...(await reportBuilderMarker(companyId, role, userId)),
+    };
   }
   const visiblePageKeys = await loadVisibleErpPageKeys(companyId, role, userId);
   const assignment = hasRolePermission(role, "company.normal_user") ? await assignedType(db, companyId, userId) : null;
@@ -47,6 +54,14 @@ export async function loadMyErpPages(companyId: number, role: string, userId: st
     ...(customRoutePaths === undefined ? {} : { customRoutePaths }),
     ...(pageActionSignatures === undefined ? {} : { pageActionSignatures }),
   };
+}
+
+/** Present only when the user can open the Report Builder here (master switch,
+ * per-user permission, unrestricted Admin/Developer role); drives its menu link. */
+async function reportBuilderMarker(companyId: number, role: string, userId: string) {
+  if (!isReportPilotRole(role)) return {};
+  const available = await checkPilotCompany(userId, companyId).catch(() => false);
+  return available ? { reportBuilderAvailable: true as const } : {};
 }
 
 function strictReadMarker(strict: true | undefined) {

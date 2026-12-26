@@ -249,6 +249,44 @@ describe("Report Builder API (real app, rolled-back database)", () => {
     });
   });
 
+  it("marks the ERP page access answer only when this user can open the Report Builder", async () => {
+    await withFactoryWorld(async (world) => {
+      const marked = async () => (await world.agent.get("/api/my-erp-pages")).body.reportBuilderAvailable;
+      await asPilot(world);
+      expect(await marked()).toBe(true);
+      await setReportAccess(world, false);
+      expect(await marked()).toBeUndefined();
+      await setReportAccess(world, true);
+      await world.setRole("Manager");
+      expect(await marked()).toBeUndefined();
+      await world.setRole("Admin");
+      expect(await marked()).toBe(true);
+      delete process.env.REPORT_BUILDER_ENABLED;
+      expect(await marked()).toBeUndefined();
+    });
+  });
+
+  it("reports missing private storage with its own code instead of a generic failure", async () => {
+    await withFactoryWorld(async (world) => {
+      await asPilot(world);
+      const root = process.env.REPORT_BUILDER_STORAGE_ROOT;
+      delete process.env.REPORT_BUILDER_STORAGE_ROOT;
+      try {
+        const res = await world.agent
+          .post("/api/report-builder/templates/import?name=No%20storage")
+          .set("Content-Type", "application/octet-stream")
+          .send(Buffer.from("PK\u0003\u0004 any bytes"));
+        expect(res.status).toBe(503);
+        expect(res.body.code).toBe("STORAGE_UNAVAILABLE");
+        expect(JSON.stringify(res.body)).not.toContain("Private");
+      } finally {
+        process.env.REPORT_BUILDER_STORAGE_ROOT = root;
+      }
+      const listed = await call(world, "templates/list", {});
+      expect(listed.body.items ?? listed.body).toHaveLength(0);
+    });
+  });
+
   it("generates a preview and downloads the identical encrypted-at-rest artifact", async () => {
     await withFactoryWorld(async (world) => {
       await asPilot(world);
