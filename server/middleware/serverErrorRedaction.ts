@@ -15,7 +15,7 @@
  */
 import type { NextFunction, Request, Response } from "express";
 import { isRecord } from "@shared/typeGuards";
-import { isExplainedBody } from "../lib/explainedError";
+import { isExplainedText } from "../lib/explainedError";
 import { resolveActiveCompanyId } from "../routes/helpers/resolveActiveCompanyId";
 import { logger } from "../lib/logger";
 import { recordRefusedRequest } from "../lib/refusedRequests";
@@ -53,7 +53,8 @@ const holdsSqlText = (body: unknown): boolean =>
 function safeErrorBody(req: RequestWithId, status: number, body: unknown): unknown {
   if (status !== 500 && !holdsSqlText(body)) return body;
   const { requestId } = req;
-  if (isExplainedBody(body)) return { ...(body as Body), ...(requestId ? { requestId } : {}) };
+  if (isRecord(body) && isExplainedText(body.message ?? body.error))
+    return { ...body, ...(requestId ? { requestId } : {}) };
   const { body: safe, leaked } = redactServerErrorBody(body, requestId);
   if (leaked && Object.keys(leaked).length && leaked.message !== SERVER_ERROR_MESSAGE) {
     logger.error("Redacted error response", {

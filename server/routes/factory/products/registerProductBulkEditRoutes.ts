@@ -2,7 +2,7 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
-import { sendHttpError } from "../../../lib/httpHandlers";
+import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -41,7 +41,7 @@ export function registerProductBulkEditRoutes(app: Express) {
         res.json(updated);
       } catch (error: unknown) {
         logger.error("Error deleting factory bale product:", { error: error });
-        sendHttpError(res, error);
+        res.status(500).json({ message: getErrorMessage(error) });
       }
     }
   );
@@ -69,7 +69,7 @@ export function registerProductBulkEditRoutes(app: Express) {
 
         res.json({ updated: ids.length });
       } catch (error: unknown) {
-        sendHttpError(res, error);
+        res.status(500).json({ message: getErrorMessage(error) });
       }
     }
   );
@@ -114,7 +114,7 @@ export function registerProductBulkEditRoutes(app: Express) {
         res.json({ total: products.length, matches });
       } catch (error: unknown) {
         logger.error("Error previewing bulk rename:", { error: error });
-        sendHttpError(res, error);
+        res.status(500).json({ message: getErrorMessage(error) });
       }
     }
   );
@@ -140,15 +140,10 @@ export function registerProductBulkEditRoutes(app: Express) {
             const scope = and(eq(factoryBaleProducts.id, item.id), eq(factoryBaleProducts.companyId, companyId));
             const [existing] = await tx.select().from(factoryBaleProducts).where(scope).for("update");
             if (!existing) return undefined;
-            const [product] = await tx
-              .update(factoryBaleProducts)
-              .set({ name: item.newName, updatedAt: new Date() })
-              .where(scope)
-              .returning();
+            const [product] = await tx.update(factoryBaleProducts)
+              .set({ name: item.newName, updatedAt: new Date() }).where(scope).returning();
             if (product && product.name !== existing.name) {
-              await tx
-                .update(factoryBales)
-                .set({ productName: product.name, updatedAt: new Date() })
+              await tx.update(factoryBales).set({ productName: product.name, updatedAt: new Date() })
                 .where(editableProductBalesScope(product.id, companyId));
               await syncLinkedBaleProductName(tx, product, product.name);
             }
@@ -160,7 +155,7 @@ export function registerProductBulkEditRoutes(app: Express) {
         res.json({ updated });
       } catch (error: unknown) {
         logger.error("Error applying bulk rename:", { error: error });
-        sendHttpError(res, error);
+        res.status(500).json({ message: getErrorMessage(error) });
       }
     }
   );

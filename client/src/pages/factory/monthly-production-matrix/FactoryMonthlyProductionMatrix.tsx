@@ -83,7 +83,7 @@ export default function FactoryMonthlyProductionMatrix(props: EmbeddablePageProp
   } = useFactoryMonthlyProductionMatrixState(props);
   const renderFactoryMonthlyProductionMatrixSection = () =>
     error ? (
-      <ErrorText as="div" className="rounded-lg border p-8 text-center text-destructive">
+      <ErrorText className="rounded-lg border p-8 text-center text-destructive">
         {t("monthlyProduction.loadError")}{" "}
         <Button variant="outline" size="sm" onClick={() => void refetch()}>
           {t("monthlyProduction.retry")}

@@ -1,8 +1,7 @@
 // Extracted from ./recordOrderBaleScan.ts
 import { customerOrderBaleRemovals, factoryBales } from "@shared/schema";
-import { errorFacts } from "@shared/errorFacts";
 import { and, eq, or, sql } from "drizzle-orm";
-import { explainUnavailableBale } from "../../../../services/factory/baleWhereabouts";
+import { alreadyInThisOrder, explainUnavailableBale } from "../../../../services/factory/baleWhereabouts";
 import type { BaleScanContext, BaleScanStop, BaleScanTx, ScannedLoadingBale } from "./orderBaleScanTypes";
 
 /** Finds and locks the scanned bale, refusing one that is not free to load. */
@@ -132,10 +131,7 @@ export async function lockScannedBaleTx(
         value: {
           ok: false,
           httpStatus: 400,
-          body: {
-            message: `Bale ${reservedBale.referenceNumber || scanCode} is already in this order`,
-            facts: errorFacts({ bale: reservedBale.referenceNumber || scanCode, order: orderId }),
-          },
+          body: alreadyInThisOrder(reservedBale, scanCode, orderId),
         },
       };
     }

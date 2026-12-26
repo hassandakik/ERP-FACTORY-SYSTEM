@@ -4,7 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
-import { errorFacts } from "@shared/errorFacts";
+import { refusalBody } from "../../../lib/httpError";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
@@ -154,11 +154,7 @@ export function registerFactoryCustomerCrudRoutes(app: Express) {
             .select()
             .from(customers)
             .where(and(eq(customers.code, req.body.code), eq(customers.companyId, companyId)));
-          if (dup)
-            return res.status(400).json({
-              message: "Customer code already exists",
-              facts: errorFacts({ code: req.body.code, usedBy: dup.legalName }),
-            });
+          if (dup) return res.status(400).json(refusalBody("Customer code already exists", { code: req.body.code }));
         }
 
         const parsed = insertCustomerSchema.partial().omit({ companyId: true }).parse(req.body);

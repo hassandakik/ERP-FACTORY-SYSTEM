@@ -162,7 +162,7 @@ export function TabAgentDuty() {
           <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
           <div>
             <div className="font-semibold">Failed to load Agent / Duty data</div>
-            <ErrorText as="div" className="text-xs mt-0.5 text-destructive-soft-foreground">
+            <ErrorText className="text-xs mt-0.5 text-destructive-soft-foreground">
               {(error as Error)?.message ?? "Network or server error."}
             </ErrorText>
           </div>

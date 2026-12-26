@@ -3,7 +3,7 @@ import { centralizedSupplierErrorResponse } from "./centralizedSupplierError";
 import { closedPeriodErrorResponse } from "./closedPeriodError";
 import type { ErrorFact } from "@shared/errorFacts";
 import { duplicateRefusal, linkRefusal, requiredColumnRefusal, type DatabaseRefusal } from "./databaseRefusal";
-import { isExplainedError, markExplained } from "./explainedError";
+import { explainedMessage } from "./explainedError";
 import { HttpError } from "./httpError";
 import { logger } from "./logger";
 import { PostingValidationError } from "../services/accounting/postingValidationError";
@@ -52,7 +52,7 @@ export function getErrorMessage(error: unknown): string {
     logger.error("Database refused a request", { module: "db", action: "failedQuery", error });
     return translateDatabaseError(error)?.message ?? DATABASE_FAILURE_MESSAGE;
   }
-  return error instanceof Error ? error.message : "Unexpected server error";
+  return error instanceof Error ? explainedMessage(error) : "Unexpected server error";
 }
 
 // Legacy route registrars still call this helper as a global. Keep one shared
@@ -87,8 +87,7 @@ export function errorBody(error: unknown): {
   const refusal = databaseGuardResponse(error);
   if (refusal) return refusal.body;
   if (error instanceof HttpError) return httpErrorBody(error);
-  const body = { message: getErrorMessage(error) };
-  return isExplainedError(error) ? markExplained(body) : body;
+  return { message: getErrorMessage(error) };
 }
 
 /** The message of an HttpError with its code, params and facts, leaving out the ones it does not have. */

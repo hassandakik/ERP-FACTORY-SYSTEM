@@ -99,10 +99,7 @@ export default function FactoryLoadingDispatchReport() {
           </div>
         )}
         {query.isError && (
-          <ErrorText
-            as="div"
-            className="rounded-xl border border-destructive-soft-border bg-destructive-soft p-4 text-sm text-destructive-soft-foreground"
-          >
+          <ErrorText className="rounded-xl border border-destructive-soft-border bg-destructive-soft p-4 text-sm text-destructive-soft-foreground">
             {query.error instanceof Error ? query.error.message : "Unable to load dispatch report"}
             <Button size="sm" variant="outline" className="ms-2" onClick={() => void query.refetch()}>
               Retry

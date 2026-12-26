@@ -111,7 +111,7 @@ export function ChristmasModeSettingsCard() {
       </CardHeader>
       <CardContent className="space-y-5">
         {configQuery.isError ? (
-          <ErrorText as="div" role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">
+          <ErrorText role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">
             Could not load Christmas Mode access settings.
             <Button type="button" variant="outline" size="sm" onClick={() => void configQuery.refetch()}>
               Retry

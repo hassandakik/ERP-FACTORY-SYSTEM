@@ -67,7 +67,7 @@ export function FactoryMonthlyProductionWorkers() {
       ) : isLoading ? (
         <p className="rounded-lg border p-8 text-muted-foreground">Loading worker production…</p>
       ) : error ? (
-        <ErrorText as="div" className="rounded-lg border p-8 text-destructive">
+        <ErrorText className="rounded-lg border p-8 text-destructive">
           {error instanceof Error ? error.message : "Unable to load workers."}
           <Button variant="outline" size="sm" className="ms-3" onClick={() => void refetch()}>
             Retry

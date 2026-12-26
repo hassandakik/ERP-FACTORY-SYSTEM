@@ -124,7 +124,6 @@ export function PosStockTransferImportDialog({ model }: { model: StockTransferFo
           )}
           {errors.length > 0 && (
             <ErrorText
-              as="div"
               role="alert"
               className="max-h-48 overflow-y-auto text-sm text-destructive space-y-1"
               data-testid="pos-transfer-import-errors"

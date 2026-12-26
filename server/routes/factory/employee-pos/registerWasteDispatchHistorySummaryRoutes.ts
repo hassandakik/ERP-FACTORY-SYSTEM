@@ -3,7 +3,7 @@ import type { Express, Request } from "express";
 import { sql } from "drizzle-orm";
 import { requireAuth } from "../../../auth";
 import { db } from "../../../db";
-import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
+import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { resultRows } from "../../../lib/queryResult";
 
@@ -42,8 +42,7 @@ export function registerWasteDispatchHistorySummaryRoutes(app: Express) {
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const startDate = String(req.query.startDate || "");
       const endDate = String(req.query.endDate || "");
-      const hasInvalidHistoryUseYyyy = () =>
-        (startDate && !validHistoryDate(startDate)) || (endDate && !validHistoryDate(endDate));
+      const hasInvalidHistoryUseYyyy = () => (startDate && !validHistoryDate(startDate)) || (endDate && !validHistoryDate(endDate));
       if (hasInvalidHistoryUseYyyy()) {
         return res.status(400).json({ message: "Invalid history date. Use YYYY-MM-DD." });
       }
@@ -118,7 +117,7 @@ export function registerWasteDispatchHistorySummaryRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Error fetching optimized waste dispatch history", { error: getErrorMessage(error) });
-      sendHttpError(res, error);
+      res.status(500).json({ message: getErrorMessage(error) });
     }
   });
 
@@ -169,7 +168,7 @@ export function registerWasteDispatchHistorySummaryRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Error fetching waste dispatch history details", { error: getErrorMessage(error) });
-      sendHttpError(res, error);
+      res.status(500).json({ message: getErrorMessage(error) });
     }
   });
 }

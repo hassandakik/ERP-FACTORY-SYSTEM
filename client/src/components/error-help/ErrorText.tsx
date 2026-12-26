@@ -8,10 +8,10 @@ import type { HTMLAttributes } from "react";
 import { ErrorHelpButton } from "./ErrorHelpButton";
 
 interface ErrorTextProps extends HTMLAttributes<HTMLElement> {
-  as?: "p" | "div" | "span" | "section";
+  as?: "div" | "span" | "section";
 }
 
-export function ErrorText({ as: Tag = "p", children, ...props }: ErrorTextProps) {
+export function ErrorText({ as: Tag = "div", children, ...props }: ErrorTextProps) {
   return (
     <Tag {...props}>
       {children}

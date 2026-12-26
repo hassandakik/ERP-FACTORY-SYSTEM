@@ -9,7 +9,7 @@ import {
 // Extracted from ./registerBaleBarcodeLookupRoute.ts
 
 import type { Express, Request, Response } from "express";
-import { sendHttpError } from "../../../lib/httpHandlers";
+import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
 import { db } from "../../../db";
@@ -160,21 +160,17 @@ export function registerBaleStockEntryHistoryPdfRoute(app: Express) {
         // group summary row
         doc.rect(40, y, pageW, 14).fill(GROUP_BG);
         doc.fillColor("#000000").font("Helvetica-Bold").fontSize(7.5);
-        const resolveDocStockEntryCol = () =>
-          doc.text(g.stockEntryDate || "—", colX[0] + 2, y + 3, { width: colW[0] - 4 });
+        const resolveDocStockEntryCol = () => doc.text(g.stockEntryDate || "—", colX[0] + 2, y + 3, { width: colW[0] - 4 });
         resolveDocStockEntryCol();
-        const resolveDocLocationNameCol = () =>
-          doc.text(g.locationName || "—", colX[1] + 2, y + 3, { width: colW[1] - 4 });
+        const resolveDocLocationNameCol = () => doc.text(g.locationName || "—", colX[1] + 2, y + 3, { width: colW[1] - 4 });
         resolveDocLocationNameCol();
-        const resolveDocWorkerNameUnassigned = () =>
-          doc.text(g.workerName || "Unassigned", colX[2] + 2, y + 3, { width: colW[2] - 4 });
+        const resolveDocWorkerNameUnassigned = () => doc.text(g.workerName || "Unassigned", colX[2] + 2, y + 3, { width: colW[2] - 4 });
         resolveDocWorkerNameUnassigned();
-        const resolveArticleCode = () => (g.articleCode ? `(${g.articleCode})` : "");
+        const resolveArticleCode = () => g.articleCode ? `(${g.articleCode})` : "";
         const prodLabel = [g.productName, resolveArticleCode()].filter(Boolean).join(" ");
         const resolveDocProdLabelCol = () => doc.text(prodLabel || "—", colX[3] + 2, y + 3, { width: colW[3] - 4 });
         resolveDocProdLabelCol();
-        const resolveDocBaleCountCol = () =>
-          doc.text(String(g.baleCount || 0), colX[4] + 2, y + 3, { width: colW[4] - 4, align: "right" });
+        const resolveDocBaleCountCol = () => doc.text(String(g.baleCount || 0), colX[4] + 2, y + 3, { width: colW[4] - 4, align: "right" });
         resolveDocBaleCountCol();
         doc.text(fmtN(g.totalWeight, 3), colX[5] + 2, y + 3, { width: colW[5] - 4, align: "right" });
         doc.text(fmtN(g.avgWeight, 3), colX[6] + 2, y + 3, { width: colW[6] - 4, align: "right" });
@@ -197,8 +193,7 @@ export function registerBaleStockEntryHistoryPdfRoute(app: Express) {
           doc.font("Helvetica").fontSize(7);
           doc.fillColor("#333333");
           // Reference number in mono-style slot (Date col)
-          const resolveDocReferenceColWidth = () =>
-            doc.text(b.referenceNumber || "—", colX[0] + 5, y + 3, { width: colW[0] - 7 });
+          const resolveDocReferenceColWidth = () => doc.text(b.referenceNumber || "—", colX[0] + 5, y + 3, { width: colW[0] - 7 });
           resolveDocReferenceColWidth();
           // Location (same as group, skip repeat)
           doc.text("", colX[1] + 2, y + 3, { width: colW[1] - 4 });
@@ -229,7 +224,7 @@ export function registerBaleStockEntryHistoryPdfRoute(app: Express) {
       doc.end();
     } catch (error: unknown) {
       logger.error("Error exporting stock entry history PDF:", { error: error });
-      sendHttpError(res, error);
+      res.status(500).json({ message: getErrorMessage(error) });
     }
   });
 }

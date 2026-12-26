@@ -80,7 +80,7 @@ export function POSContainerTrackingPosContainerMobileList({
       {isLoading ? (
         Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-32 w-full rounded-xl" />)
       ) : isError ? (
-        <ErrorText as="div" role="alert" className="rounded-xl border p-5 text-sm text-destructive">
+        <ErrorText role="alert" className="rounded-xl border p-5 text-sm text-destructive">
           {dt("cannotLoadContainers")} {error instanceof Error ? error.message : dt("pleaseRetry")}
         </ErrorText>
       ) : visibleContainers.length === 0 ? (

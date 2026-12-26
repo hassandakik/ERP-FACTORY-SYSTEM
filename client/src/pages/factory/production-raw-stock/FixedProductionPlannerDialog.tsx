@@ -180,11 +180,7 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
             />
           )}
           {model.planQuery.isError || model.otwQuery.isError || model.categoryQuery.isError || model.snapshotError ? (
-            <ErrorText
-              as="div"
-              role="alert"
-              className="rounded-md border border-destructive p-3 text-sm text-destructive"
-            >
+            <ErrorText role="alert" className="rounded-md border border-destructive p-3 text-sm text-destructive">
               {model.tr("loadError")}
             </ErrorText>
           ) : null}

@@ -6,7 +6,7 @@
  * behaviour is unchanged.
  */
 import type { Express } from "express";
-import { HttpError, sendHttpError } from "../../lib/httpHandlers";
+import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { eq, and, or, sql, inArray, isNull } from "drizzle-orm";
 import { db } from "../../db";
@@ -56,92 +56,48 @@ export function registerBaleLookupRoutes(app: Express) {
         if (!normalizedRef) return res.status(400).json({ message: "Reference number is required" });
         const result = await db.transaction(async (tx) => {
           await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${companyId})`);
-          const labelMatches = await tx
-            .select()
-            .from(baleLabelPrints)
-            .where(
-              and(
-                eq(baleLabelPrints.companyId, companyId),
-                sql`regexp_replace(lower(coalesce(${baleLabelPrints.referenceNumber}::text, '')), '[^[:alnum:]]+', '', 'g') = ${normalizedRef}`
-              )
-            )
-            .limit(2)
-            .for("update");
-          const directMatches = await tx
-            .select()
-            .from(factoryBales)
-            .where(
-              and(
-                eq(factoryBales.companyId, companyId),
-                sql`regexp_replace(lower(coalesce(${factoryBales.referenceNumber}::text, '')), '[^[:alnum:]]+', '', 'g') = ${normalizedRef}`
-              )
-            )
-            .limit(2)
-            .for("update");
-          const ambiguous = {
-            status: 409,
-            body: {
-              message: "Conflicting bale references; reconcile the label link before changing the product.",
-              code: "AMBIGUOUS_REFERENCE",
-            },
-          };
+          const labelMatches = await tx.select().from(baleLabelPrints).where(and(
+            eq(baleLabelPrints.companyId, companyId),
+            sql`regexp_replace(lower(coalesce(${baleLabelPrints.referenceNumber}::text, '')), '[^[:alnum:]]+', '', 'g') = ${normalizedRef}`
+          )).limit(2).for("update");
+          const directMatches = await tx.select().from(factoryBales).where(and(
+            eq(factoryBales.companyId, companyId),
+            sql`regexp_replace(lower(coalesce(${factoryBales.referenceNumber}::text, '')), '[^[:alnum:]]+', '', 'g') = ${normalizedRef}`
+          )).limit(2).for("update");
+          const ambiguous = { status: 409, body: { message: "Conflicting bale references; reconcile the label link before changing the product.", code: "AMBIGUOUS_REFERENCE" } };
           const matchesLabelMatchesDirect = () => labelMatches.length > 1 || directMatches.length > 1;
           if (matchesLabelMatchesDirect()) return ambiguous;
           const label = labelMatches[0];
           let bale = directMatches[0];
           if (label?.productionBaleId != null) {
-            const [linked] = await tx
-              .select()
-              .from(factoryBales)
-              .where(and(eq(factoryBales.companyId, companyId), eq(factoryBales.id, label.productionBaleId)))
-              .limit(1)
-              .for("update");
+            const [linked] = await tx.select().from(factoryBales).where(and(
+              eq(factoryBales.companyId, companyId), eq(factoryBales.id, label.productionBaleId)
+            )).limit(1).for("update");
             if (linked) {
               if (conflictingBale(bale, linked, normalizedRef)) return ambiguous;
               bale = linked;
             }
           }
           if (!bale) return { status: 404, body: { message: "Bale not found for this reference" } };
-          if (bale.status === "LOST")
-            return { status: 409, body: { message: "Recover the lost bale before changing its product." } };
+          if (bale.status === "LOST") return { status: 409, body: { message: "Recover the lost bale before changing its product." } };
           // Never modify the product of a bale already assigned to a live
           // loading or a posted sale; release/correct that order first.
-          const orders = await tx
-            .select({ status: customerOrders.status })
+          const orders = await tx.select({ status: customerOrders.status })
             .from(customerOrderBales)
             .innerJoin(customerOrders, eq(customerOrders.id, customerOrderBales.orderId))
-            .where(
-              and(
-                eq(customerOrders.companyId, companyId),
-                isNull(customerOrders.deletedAt),
-                or(
-                  eq(customerOrderBales.baleId, bale.id),
-                  sql`regexp_replace(lower(coalesce(${customerOrderBales.baleReference}::text, '')), '[^[:alnum:]]+', '', 'g') = ${normalizedRef}`
-                )
-              )
-            );
+            .where(and(
+              eq(customerOrders.companyId, companyId), isNull(customerOrders.deletedAt),
+              or(eq(customerOrderBales.baleId, bale.id),
+                sql`regexp_replace(lower(coalesce(${customerOrderBales.baleReference}::text, '')), '[^[:alnum:]]+', '', 'g') = ${normalizedRef}`)
+            ));
           if (orders.some((order) => order.status !== "CANCELLED")) {
-            return {
-              status: 409,
-              body: {
-                message:
-                  "This bale is linked to an active or locked order. Release or correct the order before changing its product.",
-              },
-            };
+            return { status: 409, body: { message: "This bale is linked to an active or locked order. Release or correct the order before changing its product." } };
           }
 
-          const [newProduct] = await tx
-            .select()
-            .from(factoryBaleProducts)
-            .where(
-              and(
-                eq(factoryBaleProducts.id, newProductId),
-                eq(factoryBaleProducts.companyId, companyId),
-                eq(factoryBaleProducts.active, true),
-                isNull(factoryBaleProducts.deletedAt)
-              )
-            )
-            .limit(1);
+          const [newProduct] = await tx.select().from(factoryBaleProducts).where(and(
+            eq(factoryBaleProducts.id, newProductId), eq(factoryBaleProducts.companyId, companyId),
+            eq(factoryBaleProducts.active, true), isNull(factoryBaleProducts.deletedAt)
+          )).limit(1);
           if (!newProduct) return { status: 404, body: { message: "Active target product not found" } };
           const resolveNewArticleCode = () => newProduct.articleCode || newProduct.code;
           const newArticleCode = resolveNewArticleCode();
@@ -150,105 +106,51 @@ export function registerBaleLookupRoutes(app: Express) {
 
           // Repair a missing or dangling label link as well as its catalogue ID.
           // Do not retarget another valid physical bale or another reference.
-          const linkedLabels = await tx
-            .select()
-            .from(baleLabelPrints)
-            .where(and(eq(baleLabelPrints.companyId, companyId), eq(baleLabelPrints.productionBaleId, bale.id)))
-            .for("update");
-          if (
-            linkedLabels.some((row) => row.referenceNumber.toLowerCase().replace(/[^a-z0-9]+/g, "") !== normalizedRef)
-          )
-            return ambiguous;
-          const labels = [...new Map([...linkedLabels, ...labelMatches].map((row) => [row.id, row])).values()];
-          const [updated] = await tx
-            .update(factoryBales)
-            .set({
-              productId: newProduct.id,
-              articleCode: newArticleCode,
-              baleCode: newBaleCode,
-              productName: newProductName,
-              updatedAt: new Date(),
-            })
-            .where(and(eq(factoryBales.id, bale.id), eq(factoryBales.companyId, companyId)))
-            .returning({
-              id: factoryBales.id,
-              productId: factoryBales.productId,
-              articleCode: factoryBales.articleCode,
-              productName: factoryBales.productName,
-            });
+          const linkedLabels = await tx.select().from(baleLabelPrints).where(and(
+            eq(baleLabelPrints.companyId, companyId), eq(baleLabelPrints.productionBaleId, bale.id)
+          )).for("update");
+          if (linkedLabels.some((row) => row.referenceNumber.toLowerCase().replace(/[^a-z0-9]+/g, "") !== normalizedRef)) return ambiguous;
+          const labels = [...new Map([...linkedLabels, ...labelMatches].map(row => [row.id, row])).values()];
+          const [updated] = await tx.update(factoryBales).set({
+            productId: newProduct.id, articleCode: newArticleCode, baleCode: newBaleCode,
+            productName: newProductName, updatedAt: new Date(),
+          }).where(and(eq(factoryBales.id, bale.id), eq(factoryBales.companyId, companyId))).returning({
+            id: factoryBales.id, productId: factoryBales.productId, articleCode: factoryBales.articleCode,
+            productName: factoryBales.productName,
+          });
           verifyBaleUpdate(updated, newProduct.id, newArticleCode, newProductName);
           if (labels.length) {
-            const updatedLabels = await tx
-              .update(baleLabelPrints)
-              .set({
-                productionBaleId: bale.id,
-                articleCode: newArticleCode,
-                productId: newProduct.id,
-              })
-              .where(
-                and(
-                  eq(baleLabelPrints.companyId, companyId),
-                  inArray(
-                    baleLabelPrints.id,
-                    labels.map((row) => row.id)
-                  )
-                )
-              )
-              .returning({
-                id: baleLabelPrints.id,
-                productionBaleId: baleLabelPrints.productionBaleId,
-                productId: baleLabelPrints.productId,
-                articleCode: baleLabelPrints.articleCode,
-              });
-            const hasLinkedLabelProductUpdate = () =>
-              updatedLabels.length !== labels.length ||
-              updatedLabels.some(
-                (row) =>
-                  row.productionBaleId !== bale.id ||
-                  row.productId !== newProduct.id ||
-                  row.articleCode !== newArticleCode
-              );
-            if (hasLinkedLabelProductUpdate()) throw new HttpError(409, "Linked label product update did not persist");
+            const updatedLabels = await tx.update(baleLabelPrints).set({
+              productionBaleId: bale.id, articleCode: newArticleCode, productId: newProduct.id,
+            }).where(and(eq(baleLabelPrints.companyId, companyId), inArray(baleLabelPrints.id, labels.map(row => row.id))))
+              .returning({ id: baleLabelPrints.id, productionBaleId: baleLabelPrints.productionBaleId,
+                productId: baleLabelPrints.productId, articleCode: baleLabelPrints.articleCode });
+            const hasLinkedLabelProductUpdate = () => updatedLabels.length !== labels.length || updatedLabels.some(row =>
+              row.productionBaleId !== bale.id || row.productId !== newProduct.id || row.articleCode !== newArticleCode);
+            if (hasLinkedLabelProductUpdate())
+              throw new Error("Linked label product update did not persist");
           }
           const buildWriteAuditEventInput = (): Parameters<typeof writeAuditEvent>[0] => ({
             userId: String(req.session.userId ?? "unknown"),
             username: req.session.username || "unknown",
-            companyId,
-            action: "update",
-            tableName: "factory_bales",
-            recordId: bale.id,
+            companyId, action: "update", tableName: "factory_bales", recordId: bale.id,
             recordIdentifier: bale.referenceNumber || referenceNumber,
             changes: {
               productId: { old: bale.productId, new: newProduct.id },
               articleCode: { old: bale.articleCode, new: newArticleCode },
               productName: { old: bale.productName, new: newProductName },
               baleCode: { old: bale.baleCode, new: newBaleCode },
-              linkedLabels: {
-                old: labels.map((row) => ({
-                  id: row.id,
-                  productId: row.productId,
-                  articleCode: row.articleCode,
-                  productionBaleId: row.productionBaleId,
-                })),
-                new: labels.map((row) => ({
-                  id: row.id,
-                  productId: newProduct.id,
-                  articleCode: newArticleCode,
-                  productionBaleId: bale.id,
-                })),
-              },
+              linkedLabels: { old: labels.map(row => ({ id: row.id, productId: row.productId, articleCode: row.articleCode, productionBaleId: row.productionBaleId })),
+                new: labels.map(row => ({ id: row.id, productId: newProduct.id, articleCode: newArticleCode, productionBaleId: bale.id })) },
             },
           });
           await writeAuditEvent(buildWriteAuditEventInput(), tx);
-          return {
-            status: 200,
-            body: { message: "Bale and linked product changed", newArticleCode, newProductName, baleId: bale.id },
-          };
+          return { status: 200, body: { message: "Bale and linked product changed", newArticleCode, newProductName, baleId: bale.id } };
         });
         res.status(result.status).json(result.body);
       } catch (error: unknown) {
         logger.error("Error changing bale product:", { error });
-        sendHttpError(res, error);
+        res.status(500).json({ message: getErrorMessage(error) });
       }
     }
   );

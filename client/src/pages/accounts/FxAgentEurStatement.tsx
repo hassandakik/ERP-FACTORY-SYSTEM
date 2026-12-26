@@ -79,7 +79,7 @@ export function FxAgentEurStatement(props: {
   if (isPending) return <Skeleton className="h-44 w-full" />;
   if (error)
     return (
-      <ErrorText as="div" role="alert" className="rounded-lg border border-destructive/40 p-4 text-sm text-destructive">
+      <ErrorText role="alert" className="rounded-lg border border-destructive/40 p-4 text-sm text-destructive">
         {error.message}
       </ErrorText>
     );

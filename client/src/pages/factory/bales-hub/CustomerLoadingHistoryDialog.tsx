@@ -44,9 +44,7 @@ export function CustomerLoadingHistoryDialog({
               <Loader2 className="h-6 w-6 animate-spin" />
             </div>
           ) : isError ? (
-            <ErrorText as="div" className="text-sm text-destructive">
-              {error?.message}
-            </ErrorText>
+            <ErrorText className="text-sm text-destructive">{error?.message}</ErrorText>
           ) : data?.history.length ? (
             <MobileCardsTable className="w-full min-w-[760px] text-sm">
               <thead className="bg-muted">

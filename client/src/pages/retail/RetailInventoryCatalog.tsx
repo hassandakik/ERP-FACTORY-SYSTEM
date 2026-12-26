@@ -69,7 +69,7 @@ export function RetailInventoryCatalog({ state, view }: { state: State; view: "g
     state.catalogPending || state.catalogFailed || state.bulkSelecting || !state.products.length;
   const renderCatalogTable = () =>
     state.catalogFailed ? (
-      <ErrorText as="div" role="alert" className="rounded-xl border p-6 text-sm text-destructive">
+      <ErrorText role="alert" className="rounded-xl border p-6 text-sm text-destructive">
         {t("retail.retailInventoryCatalog.couldNotLoadProducts")}{" "}
         <Button variant="outline" onClick={state.refreshInventory}>
           {t("retail.retailInventoryCatalog.retry")}

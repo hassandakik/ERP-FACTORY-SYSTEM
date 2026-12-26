@@ -2,7 +2,7 @@ import { orderDetailFields } from "./orderDetailFields";
 import { maskReportFields } from "../../../../services/security/factoryReportFieldPolicy";
 import { requireFactoryReportReadAccess } from "../../../../services/security/factoryReportReadAccess";
 // Extracted from ./orderCrudRoutes.ts to keep that module under the source-size cap.
-import { sendHttpError } from "../../../../lib/httpHandlers";
+import { getErrorMessage } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { parseId } from "../../../../lib/parseId";
 import type { Express, Request, Response } from "express";
@@ -109,19 +109,17 @@ export function registerOrderDetailRoutes(app: Express) {
           };
         });
         const planKind = await getLoadingPlanKind(db, companyId, id);
-        const resolveProformaLines = () =>
-          usesLiveMasterProforma(order.status, planKind)
-            ? originalProformaLines
-            : mergeNewProformaArticles(
-                savedProformaLines,
-                originalProformaLines,
-                planKind === "continuation" && !["VERIFIED", "FINALIZED", "CANCELLED"].includes(order.status),
-                order.createdAt as Date | string | null
-              );
+        const resolveProformaLines = () => usesLiveMasterProforma(order.status, planKind)
+          ? originalProformaLines
+          : mergeNewProformaArticles(
+              savedProformaLines,
+              originalProformaLines,
+              planKind === "continuation" && !["VERIFIED", "FINALIZED", "CANCELLED"].includes(order.status),
+              order.createdAt as Date | string | null
+            );
         const proformaLines = resolveProformaLines();
         const capacity = await loadCapacity(continuationProforma, companyId, orderProformaId, id);
-        const resolveRemainingAllocations = () =>
-          capacity ? allocateRemainingProformaLines(proformaLines, capacity) : [];
+        const resolveRemainingAllocations = () => capacity ? allocateRemainingProformaLines(proformaLines, capacity) : [];
         const remainingAllocations = resolveRemainingAllocations();
         proformaRemainingLines = remainingAllocations.map(({ line, remainingQty }) => ({
           id: line.id,
@@ -201,7 +199,7 @@ export function registerOrderDetailRoutes(app: Express) {
       res.json(buildMaskReportFieldsOrderResponse());
     } catch (error: unknown) {
       logger.error("Error fetching customer order:", { error: error });
-      sendHttpError(res, error);
+      res.status(500).json({ message: getErrorMessage(error) });
     }
   });
 
@@ -226,7 +224,7 @@ function registerOrderUpdate(app: Express) {
         if (updated.length === 0) return res.status(404).json({ message: "Order not found" });
         res.json({ success: true });
       } catch (error: unknown) {
-        sendHttpError(res, error);
+        res.status(500).json({ message: getErrorMessage(error) });
       }
     }
   );

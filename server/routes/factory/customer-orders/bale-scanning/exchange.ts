@@ -7,9 +7,8 @@
 import type { SQL } from "drizzle-orm";
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
-import { errorFacts } from "@shared/errorFacts";
 import { HttpError, sendHttpError } from "../../../../lib/httpHandlers";
-import { unavailableBaleError } from "../../../../services/factory/baleWhereabouts";
+import { exchangeNotAllowed, unavailableBaleError } from "../../../../services/factory/baleWhereabouts";
 import { logger } from "../../../../lib/logger";
 import { parseId } from "../../../../lib/parseId";
 import { db } from "../../../../db";
@@ -90,11 +89,7 @@ export function registerOrderBaleExchangeRoutes(app: Express) {
             .where(and(eq(customerOrders.id, orderId), eq(customerOrders.companyId, companyId)));
           if (!order) throw new HttpError(404, `Order #${orderId} was not found in this company`);
           if (!["FINALIZED", "VERIFIED"].includes(order.status)) {
-            throw HttpError.about(
-              400,
-              `Bales can only be exchanged on a FINALIZED or VERIFIED order. Order #${orderId} is ${order.status}.`,
-              errorFacts({ order: orderId, invoice: order.invoiceNumber, status: order.status })
-            );
+            throw exchangeNotAllowed(order);
           }
 
           // All capacity-changing writers use the same ordering: proforma lock

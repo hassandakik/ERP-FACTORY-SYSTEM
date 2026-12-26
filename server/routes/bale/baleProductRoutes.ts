@@ -7,7 +7,7 @@ import { readProductCode, resolveCategory, parseArticle } from "./baleProductImp
  * behaviour is unchanged.
  */
 import type { Express } from "express";
-import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
+import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -49,7 +49,7 @@ export function registerBaleProductRoutes(app: Express) {
       res.json(barcodes);
     } catch (error: unknown) {
       logger.error("Error fetching pending barcodes:", { error: error });
-      sendHttpError(res, error);
+      res.status(500).json({ message: getErrorMessage(error) });
     }
   });
 
@@ -66,7 +66,7 @@ export function registerBaleProductRoutes(app: Express) {
       res.json(barcode);
     } catch (error: unknown) {
       logger.error("Error fetching pending barcode:", { error: error });
-      sendHttpError(res, error);
+      res.status(500).json({ message: getErrorMessage(error) });
     }
   });
 
@@ -200,7 +200,7 @@ export function registerBaleProductRoutes(app: Express) {
 
             if (!articleCode) continue;
             const resolveName = () => row.name || row.Name || row.product_name || "";
-            const name = resolveName() as string;
+            const name = (resolveName()) as string;
             if (!name) continue;
 
             const categoryName = resolveCategory(row);
@@ -232,8 +232,7 @@ export function registerBaleProductRoutes(app: Express) {
               .from(baleProducts)
               .where(and(eq(baleProducts.articleCode, articleCode), eq(baleProducts.companyId, companyId)));
             if (existing) {
-              const resolveWeightPerBaleKg = () =>
-                weightPerBaleKg ? String(weightPerBaleKg) : existing.weightPerBaleKg;
+              const resolveWeightPerBaleKg = () => weightPerBaleKg ? String(weightPerBaleKg) : existing.weightPerBaleKg;
               const resolveDescription = () => description || existing.description;
               await tx
                 .update(baleProducts)

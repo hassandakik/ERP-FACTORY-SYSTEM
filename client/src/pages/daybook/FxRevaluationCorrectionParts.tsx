@@ -163,7 +163,7 @@ export function FxCorrectionPreviewPanel({
         </p>
       )}
       {preview.blockers.length > 0 && (
-        <ErrorText as="div" role="alert" className="space-y-1 text-destructive">
+        <ErrorText role="alert" className="space-y-1 text-destructive">
           {preview.blockers.map((blocker, index) => (
             <p key={index}>{blocker}</p>
           ))}

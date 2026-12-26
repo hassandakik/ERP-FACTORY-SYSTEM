@@ -46,7 +46,7 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
             ))}
           </div>
         ) : periodExpensesError || !report ? (
-          <ErrorText as="div" className="text-sm text-destructive py-6 text-center" role="alert">
+          <ErrorText className="text-sm text-destructive py-6 text-center" role="alert">
             {t("analytics.couldNotLoadExpenses")}
           </ErrorText>
         ) : (

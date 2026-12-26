@@ -5,8 +5,8 @@
  * Many services refuse with a plain `throw new Error("...")`, which a route
  * answers as a 500. In production the text of a 500 is replaced by a generic
  * message (middleware/serverErrorRedaction.ts), so the reason never reached the
- * user. A reply built from an error that passes this test is marked, and the
- * guard leaves its text alone. The status does not change: offline and
+ * user. `getErrorMessage` remembers the text of an error that passes
+ * this test, and the guard leaves that text alone. The status does not change: offline and
  * accounting clients read a 500 as "not decided yet".
  *
  * New code should throw HttpError, which needs none of this.
@@ -31,14 +31,19 @@ export function isExplainedError(error: unknown): error is Error {
   return thrownByThisApp(error.stack);
 }
 
-const explainedBodies = new WeakSet<object>();
+/** Latest explained reasons. The reply guard only sees text, not the error it came from. */
+const explainedTexts = new Set<string>();
+const REMEMBERED = 500;
 
-/** Marks a reply body whose message may be shown even on a 500. Returns the same body. */
-export function markExplained<T extends object>(body: T): T {
-  explainedBodies.add(body);
-  return body;
+/** The error's message; when it was written for the user, the reply guard will let it through. */
+export function explainedMessage(error: Error): string {
+  if (isExplainedError(error)) {
+    explainedTexts.delete(error.message);
+    explainedTexts.add(error.message);
+    const [oldest] = explainedTexts;
+    if (explainedTexts.size > REMEMBERED && oldest !== undefined) explainedTexts.delete(oldest);
+  }
+  return error.message;
 }
 
-export function isExplainedBody(body: unknown): boolean {
-  return typeof body === "object" && body !== null && explainedBodies.has(body);
-}
+export const isExplainedText = (text: unknown): boolean => typeof text === "string" && explainedTexts.has(text);

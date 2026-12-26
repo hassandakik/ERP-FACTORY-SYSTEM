@@ -69,13 +69,13 @@ export function RetailSupplierReceiptDetail({
         </div>
       </div>
       {!receipt.movementsMatch && (
-        <ErrorText as="div" role="alert" className="flex items-center gap-2 text-sm text-destructive">
+        <ErrorText role="alert" className="flex items-center gap-2 text-sm text-destructive">
           <AlertTriangle className="h-4 w-4" />
           {t("retail.retailSupplierImportHistory.stockMovementsDoNotReconcileWith")}
         </ErrorText>
       )}
       {!receipt.barcodesMatch && (
-        <ErrorText as="div" role="alert" className="flex items-center gap-2 text-sm text-destructive">
+        <ErrorText role="alert" className="flex items-center gap-2 text-sm text-destructive">
           <AlertTriangle className="h-4 w-4" />
           {t("retail.retailSupplierImportHistory.oneOrMoreVariantBarcodesHave")}
         </ErrorText>

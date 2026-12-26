@@ -226,9 +226,7 @@ export function registerDispatchBaleScanRoutes(app: Express) {
           msg.includes("cancelled") ||
           msg.includes("dispatched") ||
           msg.includes("invoiced");
-        res
-          .status(getErrorMessage(err) === BEIRUT_PORT_ONLY_MESSAGE ? 403 : is400 ? 400 : 500)
-          .json({ message: getErrorMessage(err) });
+        res.status(is400 ? 400 : 500).json({ message: getErrorMessage(err) });
       }
     }
   );

@@ -6,7 +6,7 @@
  */
 import { errorFacts, type ErrorFact } from "@shared/errorFacts";
 import { sql, type SQL } from "drizzle-orm";
-import { HttpError } from "../../lib/httpError";
+import { HttpError, refusalBody } from "../../lib/httpError";
 import { firstRow } from "../../lib/queryResult";
 
 interface QueryRunner {
@@ -109,4 +109,45 @@ export async function unavailableBaleError(
 ): Promise<HttpError> {
   const { message, facts } = await explainUnavailableBale(runner, companyId, reference);
   return HttpError.about(statusCode, message, facts);
+}
+
+/** A bale scanned twice into the same order. */
+export function alreadyInThisOrder(
+  bale: { referenceNumber: string | null; articleCode?: string | null },
+  scanned: string,
+  order: number
+) {
+  const reference = bale.referenceNumber || scanned;
+  return refusalBody(`Bale ${reference} is already in this order`, {
+    bale: reference,
+    article: bale.articleCode,
+    order,
+  });
+}
+
+/** Bales can be exchanged only before the order leaves. */
+export function exchangeNotAllowed(order: { id: number; status: string; invoiceNumber?: string | null }): HttpError {
+  return HttpError.about(
+    400,
+    `Bales can only be exchanged on a FINALIZED or VERIFIED order. Order #${order.id} is ${order.status}.`,
+    errorFacts({ order: order.id, invoice: order.invoiceNumber, status: order.status })
+  );
+}
+
+/** Names the bales that already belong to a mix batch, and which batch. */
+export function linkedToMixBatch(bales: { reference: string; mixBatchCode: string | null }[]) {
+  const shown = bales.slice(0, 10).map((bale) => `${bale.reference} (${bale.mixBatchCode ?? "deleted batch"})`);
+  const rest = bales.length > shown.length ? ` and ${bales.length - shown.length} more` : "";
+  return refusalBody(`${bales.length} bale(s) are already linked to a mix batch: ${shown.join(", ")}${rest}`, {
+    bale: bales.map((bale) => bale.reference).join(", "),
+  });
+}
+
+export function selectedBalesMissing(selected: number[], found: { id: number }[]) {
+  const known = new Set(found.map((bale) => bale.id));
+  const missing = selected.filter((id) => !known.has(id));
+  const ids = missing.slice(0, 10).join(", ");
+  return {
+    message: `${missing.length} of the selected bales no longer exist in this company (id ${ids}). Refresh the list and select again.`,
+  };
 }

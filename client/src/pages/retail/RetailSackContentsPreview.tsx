@@ -79,7 +79,7 @@ export function SpreadsheetContents({ view }: { view: SackContentsView }) {
 function InvalidRows({ rows }: { rows: SackContentsView["invalid"] }) {
   const { tNode } = useModuleTranslation(retailCatalog);
   return (
-    <ErrorText as="div" role="alert" className="text-sm text-destructive max-h-40 overflow-auto">
+    <ErrorText role="alert" className="text-sm text-destructive max-h-40 overflow-auto">
       {rows.map((r) => (
         <p key={r.rowNumber}>
           {tNode("retail.retailSackContentsPreview.excelRow", {

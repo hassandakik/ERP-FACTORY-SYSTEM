@@ -205,11 +205,7 @@ export function RetailCustomerPicker({
         </div>
       )}
       {customersQuery.isError && (
-        <ErrorText
-          as="div"
-          role="alert"
-          className="flex items-center justify-between gap-2 p-2 text-xs text-destructive"
-        >
+        <ErrorText role="alert" className="flex items-center justify-between gap-2 p-2 text-xs text-destructive">
           {t("pos.retailCustomerPicker.customerSearchFailed")}
           <Button
             type="button"

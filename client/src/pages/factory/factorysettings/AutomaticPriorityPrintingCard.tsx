@@ -64,7 +64,7 @@ export function AutomaticPriorityPrintingCard() {
   const enabled = data?.enabled === true;
   const renderButton = () =>
     isError ? (
-      <ErrorText as="div" className="flex items-center justify-between gap-2 text-sm text-destructive" role="alert">
+      <ErrorText className="flex items-center justify-between gap-2 text-sm text-destructive" role="alert">
         <span>Unable to read the current setting. No changes are allowed until it loads.</span>
         <Button variant="outline" size="sm" onClick={() => void refetch()}>
           Retry

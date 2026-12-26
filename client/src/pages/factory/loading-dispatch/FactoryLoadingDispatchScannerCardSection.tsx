@@ -217,10 +217,7 @@ export function FactoryLoadingDispatchScannerCardSection({
 function renderError(isError: boolean, error: Error | null) {
   return (
     isError && (
-      <ErrorText
-        as="div"
-        className="rounded-lg border border-destructive-soft-border bg-destructive-soft p-3 text-sm text-destructive-soft-foreground"
-      >
+      <ErrorText className="rounded-lg border border-destructive-soft-border bg-destructive-soft p-3 text-sm text-destructive-soft-foreground">
         {error instanceof Error ? error.message : "Unable to fetch scans"}
       </ErrorText>
     )

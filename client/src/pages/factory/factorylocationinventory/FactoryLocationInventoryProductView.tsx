@@ -195,7 +195,7 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
 
       {/* Main card — toolbar + table */}
       {inventory.bookInventoryError ? (
-        <ErrorText as="div" className="rounded-md border border-destructive/30 p-4 text-sm" role="alert">
+        <ErrorText className="rounded-md border border-destructive/30 p-4 text-sm" role="alert">
           Owned inventory could not be loaded.{" "}
           <Button variant="outline" size="sm" onClick={() => void inventory.refetchBookInventory()}>
             Retry

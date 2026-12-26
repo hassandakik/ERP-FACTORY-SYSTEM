@@ -174,7 +174,7 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
           )}
           {uploadProgress && <p className="text-xs text-muted-foreground">{uploadProgress}</p>}
           {postingError && (
-            <ErrorText as="div" role="alert" className="space-y-2 rounded-md border border-destructive/40 p-3 text-sm">
+            <ErrorText role="alert" className="space-y-2 rounded-md border border-destructive/40 p-3 text-sm">
               <div className="flex items-center gap-2 text-destructive">
                 <AlertTriangle className="h-4 w-4" />
                 <strong>

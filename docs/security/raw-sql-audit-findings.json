@@ -6326,7 +6326,7 @@
       "findingId": "RSQL-0270",
       "id": "a79e60fc2087381ea886",
       "path": "server/routes/factory-workers/lists.ts",
-      "line": 155,
+      "line": 154,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "registerFactoryWorkerListRoutes",
@@ -6344,7 +6344,7 @@
       "findingId": "RSQL-0271",
       "id": "ad49ef1678e3b6fb1d21",
       "path": "server/routes/factory/customer-orders/bale-scanning/lockScannedBaleTx.ts",
-      "line": 78,
+      "line": 77,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "lockScannedBaleTx",
@@ -6362,7 +6362,7 @@
       "findingId": "RSQL-0272",
       "id": "794511a1f96ae7b28b1d",
       "path": "server/routes/factory/customer-orders/bale-scanning/lockScannedBaleTx.ts",
-      "line": 84,
+      "line": 83,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "lockScannedBaleTx",
@@ -7030,13 +7030,13 @@
       "context": "findGroundScanByReference",
       "dynamicInputs": [
         {
-          "expression": "groundScanReferenceKeySql(\"reference_number\")",
-          "source": "server/routes/factory/ground-scan/factoryGroundScanQueries.ts:22-24 groundScanReferenceKeySql(column) called with the literal \"reference_number\" at this site",
-          "validation": "Parameter type is the literal union \"reference_number\" | \"g.reference_number\" and this site passes the string literal \"reference_number\"; the helper body interpolates only module constants groundScanFormatMarks/groundScanTrimCharacters (:19-20), which are fixed String.raw literals"
+          "expression": "groundScanReferenceKeySql(\"s.reference_number\")",
+          "source": "server/routes/factory/ground-scan/factoryGroundScanQueries.ts:22-24 groundScanReferenceKeySql(column) called with the literal \"s.reference_number\" at this site",
+          "validation": "Parameter type is the literal union \"g.reference_number\" | \"s.reference_number\" and this site passes the string literal \"s.reference_number\"; the helper body interpolates only module constants groundScanFormatMarks/groundScanTrimCharacters (:19-20), which are fixed String.raw literals"
         }
       ],
       "userControlled": "no",
-      "validation": "Parameter type is the literal union \"reference_number\" | \"g.reference_number\" and this site passes the string literal \"reference_number\"; the helper body interpolates only module constants groundScanFormatMarks/groundScanTrimCharacters (:19-20), which are fixed String.raw literals",
+      "validation": "Parameter type is the literal union \"g.reference_number\" | \"s.reference_number\" and this site passes the string literal \"s.reference_number\"; the helper body interpolates only module constants groundScanFormatMarks/groundScanTrimCharacters (:19-20), which are fixed String.raw literals",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",

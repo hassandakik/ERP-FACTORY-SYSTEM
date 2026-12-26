@@ -10,7 +10,7 @@
  * `facts` (optional) name the records the error is about; the error help panel
  * lists them. Build them with `errorFacts({ bale: "B-1001" })`.
  */
-import type { ErrorFact } from "@shared/errorFacts";
+import { errorFacts, type ErrorFact } from "@shared/errorFacts";
 import { formatServerMessage, type ServerMessageCode } from "@shared/i18n/serverMessages";
 
 export class HttpError extends Error {
@@ -34,4 +34,9 @@ export class HttpError extends Error {
   static coded(statusCode: number, code: ServerMessageCode, params?: Record<string, string | number>): HttpError {
     return new HttpError(statusCode, formatServerMessage(code, "en", params), code, params);
   }
+}
+
+/** The same as a reply body: `res.status(409).json(refusalBody("Barcode already exists", { barcode }))`. */
+export function refusalBody(message: string, facts: Parameters<typeof errorFacts>[0]) {
+  return { message, facts: errorFacts(facts) };
 }

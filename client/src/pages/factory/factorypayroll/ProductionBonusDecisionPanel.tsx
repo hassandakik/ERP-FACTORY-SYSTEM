@@ -121,7 +121,7 @@ export function ProductionBonusDecisionPanel({
   }
   if (isError) {
     return (
-      <ErrorText as="div" className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive">
+      <ErrorText className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive">
         {(error as Error)?.message || "Could not load production bonuses"}
       </ErrorText>
     );

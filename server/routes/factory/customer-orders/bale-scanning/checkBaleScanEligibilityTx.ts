@@ -1,9 +1,8 @@
 // Extracted from ./recordOrderBaleScan.ts
 import { normalizeLoadingArticleCode } from "./proformaScanPolicy";
 import { resolvePriorityScanArticleTarget } from "../priority-scan-queue/priorityScanQueue";
-import { errorFacts } from "@shared/errorFacts";
 import { sql } from "drizzle-orm";
-import { explainUnavailableBale } from "../../../../services/factory/baleWhereabouts";
+import { alreadyInThisOrder, explainUnavailableBale } from "../../../../services/factory/baleWhereabouts";
 import { firstRow } from "../../../../lib/queryResult";
 import type { BaleScanContext, BaleScanStop, BaleScanTx, ScannedLoadingBale } from "./orderBaleScanTypes";
 
@@ -45,19 +44,7 @@ export async function checkBaleScanEligibilityTx(
     if (Number(crossOrderDupRow.order_id) === orderId) {
       return {
         done: true as const,
-        value: {
-          ok: false,
-          httpStatus: 400,
-          body: {
-            message: `Bale ${bale.referenceNumber || scanCode} is already in this order`,
-            facts: errorFacts({
-              bale: bale.referenceNumber || scanCode,
-              article: bale.articleCode,
-              order: orderId,
-              status: String(crossOrderDupRow.status ?? ""),
-            }),
-          },
-        },
+        value: { ok: false, httpStatus: 400, body: alreadyInThisOrder(bale, scanCode, orderId) },
       };
     }
     return {

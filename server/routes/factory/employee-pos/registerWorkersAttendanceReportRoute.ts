@@ -1,5 +1,5 @@
 // Extracted from ./employeeAttendanceRoutes.ts to keep that module under the source-size cap.
-import { sendHttpError } from "../../../lib/httpHandlers";
+import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import type { Express, Request, Response } from "express";
 import { requireAuth } from "../../../auth";
@@ -36,15 +36,14 @@ export function registerWorkersAttendanceReportRoute(app: Express) {
       } else {
         const requestedYear = req.query.year;
         const requestedMonth = req.query.month;
-        const hasInvalidYearMonth = () =>
-          (requestedYear !== undefined && (typeof requestedYear !== "string" || !/^\d{4}$/.test(requestedYear))) ||
-          (requestedMonth !== undefined && (typeof requestedMonth !== "string" || !/^\d{1,2}$/.test(requestedMonth)));
+        const hasInvalidYearMonth = () => (requestedYear !== undefined && (typeof requestedYear !== "string" || !/^\d{4}$/.test(requestedYear))) ||
+        (requestedMonth !== undefined && (typeof requestedMonth !== "string" || !/^\d{1,2}$/.test(requestedMonth)));
         if (hasInvalidYearMonth()) {
           return res.status(400).json({ message: "Invalid year or month" });
         }
-        const resolveYear = () => (requestedYear === undefined ? new Date().getFullYear() : Number(requestedYear));
+        const resolveYear = () => requestedYear === undefined ? new Date().getFullYear() : Number(requestedYear);
         const year = resolveYear();
-        const resolveMonth = () => (requestedMonth === undefined ? new Date().getMonth() + 1 : Number(requestedMonth));
+        const resolveMonth = () => requestedMonth === undefined ? new Date().getMonth() + 1 : Number(requestedMonth);
         const month = resolveMonth();
         if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
           return res.status(400).json({ message: "Invalid year or month" });
@@ -129,7 +128,7 @@ export function registerWorkersAttendanceReportRoute(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Attendance report error:", { error: error });
-      sendHttpError(res, error);
+      res.status(500).json({ message: getErrorMessage(error) });
     }
   });
 }

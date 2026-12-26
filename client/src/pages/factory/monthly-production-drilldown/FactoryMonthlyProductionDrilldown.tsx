@@ -102,7 +102,7 @@ export function FactoryMonthlyProductionBales() {
 function MonthlyProductionError({ state }: { state: ReturnType<typeof useFactoryMonthlyProductionBalesState> }) {
   const { error, refetch } = state;
   return (
-    <ErrorText as="div" className="rounded-lg border p-8 text-destructive">
+    <ErrorText className="rounded-lg border p-8 text-destructive">
       {error instanceof Error ? error.message : "Unable to load bales."}
       <Button variant="outline" size="sm" className="ms-3" onClick={() => void refetch()}>
         {uiLabel("retry")}

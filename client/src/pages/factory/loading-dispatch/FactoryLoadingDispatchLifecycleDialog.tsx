@@ -70,7 +70,6 @@ export function FactoryLoadingDispatchLifecycleDialog({
         )}
         {preview.isError && (
           <ErrorText
-            as="div"
             role="alert"
             className="rounded-lg border border-destructive-soft-border p-3 text-sm text-destructive-soft-foreground"
           >

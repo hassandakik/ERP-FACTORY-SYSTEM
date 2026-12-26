@@ -2,7 +2,7 @@ import type { Express, Request, Response } from "express";
 import { companyIdFor, positiveInt } from "./container-plan-request";
 import { pool } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { sendHttpError } from "../../../lib/httpHandlers";
+import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { MAX_CONTAINER_CAPACITY, normalizeContainerCapacity } from "@shared/containerPlanner";
 import { buildContainerOptimizationPlan, type ContainerOptimizationPlan } from "@shared/containerOptimizer";
@@ -96,7 +96,7 @@ export function registerV5ContainerPlanOptimizerRoutes(app: Express): void {
         });
       } catch (error: unknown) {
         logger.error("[V5] container plan optimizer preview error", { error });
-        return sendHttpError(res, error);
+        return res.status(500).json({ message: getErrorMessage(error) });
       }
     }
   );
@@ -191,12 +191,11 @@ export function registerV5ContainerPlanOptimizerRoutes(app: Express): void {
           companyId,
         ]);
         for (const container of suggestion.containers) {
-          const resolveLabel = () =>
-            container.customerName
-              ? `${container.label} · ${container.customerName}`
-              : container.kind === "SINGLE_PRODUCT"
-                ? `${container.label} · ${container.lines[0]?.productName ?? "Single product"}`
-                : `${container.label} · Mixed`;
+          const resolveLabel = () => container.customerName
+            ? `${container.label} · ${container.customerName}`
+            : container.kind === "SINGLE_PRODUCT"
+              ? `${container.label} · ${container.lines[0]?.productName ?? "Single product"}`
+              : `${container.label} · Mixed`;
           const label = resolveLabel();
 
           const inserted = await client.query<{ id: number }>(
@@ -252,7 +251,7 @@ export function registerV5ContainerPlanOptimizerRoutes(app: Express): void {
       } catch (error: unknown) {
         await client.query("ROLLBACK").catch(() => undefined);
         logger.error("[V5] container plan optimizer apply error", { error });
-        return sendHttpError(res, error);
+        return res.status(500).json({ message: getErrorMessage(error) });
       } finally {
         client.release();
       }

@@ -5,6 +5,7 @@
  * voucher number). Filled by the app's fetch wrapper (lib/clientObservability),
  * so it covers every screen. Nothing is stored or sent anywhere.
  */
+import { API } from "@/lib/api/endpoints";
 import { readErrorFacts, type ErrorFact, type ErrorFactKey } from "@shared/errorFacts";
 import { localizeApiErrorMessage } from "@shared/i18n/serverMessages";
 import { isRecord } from "@shared/typeGuards";
@@ -118,6 +119,19 @@ export async function rememberApiError(
     requestId: response.headers.get("X-Request-Id") ?? undefined,
   };
   publish([entry, ...errors].slice(0, LIMIT));
+}
+
+/** Called for every response the app receives; keeps the refused API ones. */
+export function rememberRefusedResponse(
+  response: Response,
+  path: string | undefined,
+  input: RequestInfo | URL,
+  init: RequestInit | undefined
+): void {
+  // The sign-in check answers 401 to every visitor who is not signed in.
+  if (response.ok || !path?.startsWith("/api/") || path === API.auth.me.path) return;
+  const method = init?.method ?? (input instanceof Request ? input.method : "GET");
+  void rememberApiError(response.clone(), { method, path, body: init?.body });
 }
 
 /** The refused request behind a message shown at `shownAt`, if one can be told. */

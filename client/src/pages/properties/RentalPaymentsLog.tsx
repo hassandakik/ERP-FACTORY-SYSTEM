@@ -158,7 +158,7 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
       {columnRuleControls}
 
       {paymentsError && (
-        <ErrorText as="div" className="rounded-md border border-destructive p-3 text-sm text-destructive" role="alert">
+        <ErrorText className="rounded-md border border-destructive p-3 text-sm text-destructive" role="alert">
           Could not retrieve the complete payment history. Totals are unavailable; no accounting data has been changed.
         </ErrorText>
       )}

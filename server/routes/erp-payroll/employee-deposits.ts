@@ -6,7 +6,7 @@ import { attachUpdatedEmployeeBalances } from "./loadUpdatedEmployeeBalances";
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { sendHttpError } from "../../lib/httpHandlers";
+import { getErrorMessage } from "../../lib/httpHandlers";
 import { eq, and } from "drizzle-orm";
 import { db } from "../../db";
 import { parseMoneyInput, sumMoney, toMoney } from "../../lib/money";
@@ -133,7 +133,7 @@ export function registerPayrollEmployeeDepositRoutes(app: Express) {
           employee: updatedDepositEmployee || employee,
         });
       } catch (error: unknown) {
-        sendHttpError(res, error);
+        res.status(500).json({ message: getErrorMessage(error) });
       }
     }
   );
@@ -196,8 +196,7 @@ export function registerPayrollEmployeeDepositRoutes(app: Express) {
         for (const d of postable) {
           const resolveGrp = () => (bulkDepEmpGroupMap.get(d.employee.id) || "").trim() || "__default__";
           const grp = resolveGrp();
-          const resolveBulkDepGroupGrp = () =>
-            bulkDepByGroup.set(grp, (bulkDepByGroup.get(grp) ?? toMoney(0)).plus(d.amount));
+          const resolveBulkDepGroupGrp = () => bulkDepByGroup.set(grp, (bulkDepByGroup.get(grp) ?? toMoney(0)).plus(d.amount));
           resolveBulkDepGroupGrp();
         }
         const bulkDepFreshAccounts = await storage.getAllLedgerAccounts(companyId);
@@ -216,8 +215,7 @@ export function registerPayrollEmployeeDepositRoutes(app: Express) {
               active: true,
             });
           }
-          const resolveNarration = () =>
-            isDefault ? `Bulk salary deposit - ${postable.length} employees` : `Salary expense - ${grp}`;
+          const resolveNarration = () => isDefault ? `Bulk salary deposit - ${postable.length} employees` : `Salary expense - ${grp}`;
           bulkDepGroupDebits.push({
             ledgerAccountId: expAccount.id,
             debit: grpTotal,
@@ -275,7 +273,7 @@ export function registerPayrollEmployeeDepositRoutes(app: Express) {
           totalAmount,
         });
       } catch (error: unknown) {
-        sendHttpError(res, error);
+        res.status(500).json({ message: getErrorMessage(error) });
       }
     }
   );

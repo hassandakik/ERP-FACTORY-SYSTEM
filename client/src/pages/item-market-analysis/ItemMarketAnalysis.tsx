@@ -150,10 +150,7 @@ export default function ItemMarketAnalysis() {
       <CompanySummaries model={m} />
 
       {m.isError && (
-        <ErrorText
-          as="div"
-          className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
-        >
+        <ErrorText className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
           {m.error?.message || t("item-market-analysis.failedLoadItemMarket")}
         </ErrorText>
       )}
