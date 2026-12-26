@@ -79,15 +79,16 @@ function lineOf(source, index) {
   return line;
 }
 
-function patternsFor(table, camel) {
-  return [
-    new RegExp(String.raw`\.(?:insert|update|delete)\(\s*(?:schema\.)?${camel}\s*\)`, "g"),
-    // Upper or lower case, never mixed: "Update factory_bales" is a comment.
-    new RegExp(
-      String.raw`\b(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM|insert\s+into|update|delete\s+from)\s+(?:public\.)?"?${table}"?(?![\w])`,
-      "g"
-    ),
-  ];
+const DRIZZLE_WRITE = /\.(?:insert|update|delete)\(\s*(?:schema\.)?(\w+)\s*\)/g;
+// Upper or lower case, never mixed: "Update factory_bales" is a comment.
+const SQL_WRITE =
+  /\b(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM|insert\s+into|update|delete\s+from)\s+(?:public\.)?"?(\w+)"?/g;
+
+/** Where the source writes the table, through Drizzle or in SQL. */
+function writeIndexes(source, table, camel) {
+  const drizzle = [...source.matchAll(DRIZZLE_WRITE)].filter((match) => match[1] === camel);
+  const sql = [...source.matchAll(SQL_WRITE)].filter((match) => match[1] === table);
+  return [...drizzle, ...sql].map((match) => match.index);
 }
 
 /** Every direct write site: { table, file, line }. */
@@ -98,10 +99,8 @@ export function findDirectWriters() {
     const source = fs.readFileSync(absolute, "utf8");
     for (const [table, { camel, owners }] of Object.entries(OWNED_TABLES)) {
       if (owners.includes(file)) continue;
-      for (const pattern of patternsFor(table, camel)) {
-        for (const match of source.matchAll(pattern)) {
-          sites.push({ table, file, line: lineOf(source, match.index) });
-        }
+      for (const index of writeIndexes(source, table, camel)) {
+        sites.push({ table, file, line: lineOf(source, index) });
       }
     }
   }
