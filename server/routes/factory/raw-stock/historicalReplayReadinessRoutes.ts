@@ -258,7 +258,8 @@ export function registerHistoricalReplayPhase8ReadinessRoutes(app: Express): voi
           code: "HISTORICAL_REPLAY_APPLY_AUTHORIZATION_INVALID",
         });
       }
-      const hasHistoricalReplayApplyAuthorization = () => verified.companyId !== companyId ||
+      const hasHistoricalReplayApplyAuthorization = () =>
+        verified.companyId !== companyId ||
         verified.userId !== userId ||
         verified.releaseId !== control.releaseId ||
         verified.algorithmVersion !== REPLAY_ALGORITHM_VERSION ||

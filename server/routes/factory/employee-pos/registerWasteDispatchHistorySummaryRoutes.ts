@@ -42,7 +42,8 @@ export function registerWasteDispatchHistorySummaryRoutes(app: Express) {
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const startDate = String(req.query.startDate || "");
       const endDate = String(req.query.endDate || "");
-      const hasInvalidHistoryUseYyyy = () => (startDate && !validHistoryDate(startDate)) || (endDate && !validHistoryDate(endDate));
+      const hasInvalidHistoryUseYyyy = () =>
+        (startDate && !validHistoryDate(startDate)) || (endDate && !validHistoryDate(endDate));
       if (hasInvalidHistoryUseYyyy()) {
         return res.status(400).json({ message: "Invalid history date. Use YYYY-MM-DD." });
       }

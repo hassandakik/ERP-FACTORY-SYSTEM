@@ -18,6 +18,7 @@ import {
 } from "@/lib/zebraPrint";
 import { buildZplTestLabel } from "@/lib/zplBuilder";
 import { voidAsync } from "@/lib/voidAsync";
+import { HmdPrintAgentSettings } from "./HmdPrintAgentSettings";
 import { PrintSettingsAccess } from "./PrintSettingsAccess";
 import { WorkstationPrinterSettings } from "./WorkstationPrinterSettings";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -138,16 +139,12 @@ function LabelPrintSettingsDialog({ close }: { close: () => void }) {
               <SelectTrigger aria-label={t("printing.printMode")} data-testid="select-print-mode">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="BROWSER">{t("printing.browserPrintDefault")}</SelectItem>
-                <SelectItem value="QZ_DUAL">{t("printing.automaticDualPrinter")}</SelectItem>
-                <SelectItem value="ZEBRA_RAW">{t("printing.zebraRawZplVia")}</SelectItem>
-              </SelectContent>
+              <PrintModeOptions />
             </Select>
             <LabelsPrintThroughNote mode={mode} />
           </div>
 
-          {mode === "QZ_DUAL" && <WorkstationPrinterSettings paperFormat={paperFormat} />}
+          <AssignedPrinterSettings mode={mode} paperFormat={paperFormat} />
 
           {mode === "ZEBRA_RAW" && (
             <>
@@ -206,13 +203,31 @@ function LabelPrintSettingsDialog({ close }: { close: () => void }) {
   );
 }
 
+function PrintModeOptions() {
+  const { t } = useModuleTranslation(printingCatalog);
+  return (
+    <SelectContent>
+      <SelectItem value="BROWSER">{t("printing.browserPrintDefault")}</SelectItem>
+      <SelectItem value="HMD_AGENT">{t("printing.hmdAgentMode")}</SelectItem>
+      <SelectItem value="QZ_DUAL">{t("printing.automaticDualPrinter")}</SelectItem>
+      <SelectItem value="ZEBRA_RAW">{t("printing.zebraRawZplVia")}</SelectItem>
+    </SelectContent>
+  );
+}
+
+function AssignedPrinterSettings({ mode, paperFormat }: { mode: PrintMode; paperFormat: PaperFormat }) {
+  if (mode === "HMD_AGENT") return <HmdPrintAgentSettings paperFormat={paperFormat} />;
+  if (mode === "QZ_DUAL") return <WorkstationPrinterSettings paperFormat={paperFormat} />;
+  return null;
+}
+
 function LabelsPrintThroughNote({ mode }: { mode: PrintMode }) {
   const { t } = useModuleTranslation(printingCatalog);
   return (
     <p className="text-xs text-muted-foreground">
       {mode === "BROWSER"
         ? t("printing.labelsPrintThrough")
-        : mode === "QZ_DUAL"
+        : mode === "QZ_DUAL" || mode === "HMD_AGENT"
           ? t("printing.sendPaperSticker")
           : t("printing.unbrandedNonPriority")}
     </p>

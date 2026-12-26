@@ -167,29 +167,29 @@ export function buildCompanyTransferPostingRequest(
       : {}),
   });
   const resolveRequest = () => ({
-      voucher: {
-        companyId: input.companyId,
-        voucherNumber: input.voucherNumber,
-        voucherType: input.voucherType,
-        voucherDate: input.voucherDate,
-        description,
-        totalAmount: amount,
-        optional: false,
-        ...(isZmw ? { currency: "ZMW", exchangeRate: String(input.historicalExchangeRate) } : {}),
-      },
-      entries,
-      source: {
-        sourceType: input.sourceType,
-        sourceId: `${clientRequestId}:${input.sourceSide}`,
-        // ZMW retries reuse one stable key; a changed amount/rate is then
-        // a fingerprint conflict, never a second intercompany posting.
-        // Legacy USD/CFA identities retain their exact original format.
-        idempotencyKey: isZmw
-          ? `${input.sourceType}:${clientRequestId}:${input.sourceSide}:ZMW`
-          : `${input.sourceType}:${clientRequestId}:${input.sourceSide}:${payloadFingerprint.slice(0, 32)}`,
-      },
-      actor: input.actor,
-    });
+    voucher: {
+      companyId: input.companyId,
+      voucherNumber: input.voucherNumber,
+      voucherType: input.voucherType,
+      voucherDate: input.voucherDate,
+      description,
+      totalAmount: amount,
+      optional: false,
+      ...(isZmw ? { currency: "ZMW", exchangeRate: String(input.historicalExchangeRate) } : {}),
+    },
+    entries,
+    source: {
+      sourceType: input.sourceType,
+      sourceId: `${clientRequestId}:${input.sourceSide}`,
+      // ZMW retries reuse one stable key; a changed amount/rate is then
+      // a fingerprint conflict, never a second intercompany posting.
+      // Legacy USD/CFA identities retain their exact original format.
+      idempotencyKey: isZmw
+        ? `${input.sourceType}:${clientRequestId}:${input.sourceSide}:ZMW`
+        : `${input.sourceType}:${clientRequestId}:${input.sourceSide}:${payloadFingerprint.slice(0, 32)}`,
+    },
+    actor: input.actor,
+  });
   return {
     clientRequestId,
     amount,

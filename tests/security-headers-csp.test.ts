@@ -38,6 +38,8 @@ describe("security headers CSP", () => {
     expect(cspDirective(csp, "frame-src")).toBe("frame-src 'self' blob:");
     expect(cspDirective(csp, "upgrade-insecure-requests")).toBe("upgrade-insecure-requests");
     expect(cspDirective(csp, "media-src")).toBe("media-src 'self' blob: data:");
+    // The one plain-HTTP address is the print agent on the same PC.
+    expect(cspDirective(csp, "connect-src")).toBe("connect-src 'self' https: wss: http://127.0.0.1:17843");
     expect(cspDirective(csp, "report-uri")).toBe("report-uri /api/csp-report");
     // One policy, enforced: no second report-only copy to drift from it.
     expect(response.headers["content-security-policy-report-only"]).toBeUndefined();

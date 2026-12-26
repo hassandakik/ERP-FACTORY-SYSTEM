@@ -70,9 +70,7 @@ function usePaymentsLogCopy({
   const copyFullHistory = async () => {
     if (!canCopyFullHistory || rentAndCashBalance === null || depositBalance === null) return;
     try {
-      await navigator.clipboard.writeText(
-        liveRentalLedgerHistoryTsv(payments, rentAndCashBalance, depositBalance)
-      );
+      await navigator.clipboard.writeText(liveRentalLedgerHistoryTsv(payments, rentAndCashBalance, depositBalance));
       toast({
         title: "Full history copied",
         description: "Paste into Excel to see all recorded rows and the posted rental income and guarantee balances.",
@@ -224,13 +222,13 @@ export function useRentalPaymentsLogState({
   const SectionIcon = RENTAL_SECTION_DEFINITIONS.payments.icon;
   // Full-history export is available only to the verified historical reporting company.
   const copyIsFull = isFullHistory;
-  const resolveCopyAllowed = () => !isLoading &&
+  const resolveCopyAllowed = () =>
+    !isLoading &&
     !paymentsError &&
     filtered.length > 0 &&
     clipboardIsUsd &&
     (!isFullHistory || (reconciliationReady && fullHistoryIsUsd));
-  const copyAllowed =
-    resolveCopyAllowed();
+  const copyAllowed = resolveCopyAllowed();
   const header = (
     <PaymentsLogHeader
       isPropertiesPayments={isPropertiesPayments}
@@ -277,4 +275,3 @@ export function useRentalPaymentsLogState({
     header,
   };
 }
-

@@ -8,7 +8,11 @@ import { assertTransactionCompanyScope } from "../../security/transactionCompany
 import { pendingSackLineSchema } from "../retail-sack-custody/retailPendingSackService";
 import { allocateRetailSackCost } from "../retail-sack-custody/retailSackCostAllocation.mjs";
 import { applySackContentChange } from "./retailSackContentChanges.mjs";
-import { validateSackCatalogTx, validateSackContentMediaTx, type SackContentLine } from "../retail-sack-custody/validateSackContentsTx";
+import {
+  validateSackCatalogTx,
+  validateSackContentMediaTx,
+  type SackContentLine,
+} from "../retail-sack-custody/validateSackContentsTx";
 import { lockSackReceiptNamespaceTx } from "../retail-sack-custody/retailSackReceiptReferenceGuard";
 
 const newLine = pendingSackLineSchema

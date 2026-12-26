@@ -229,9 +229,10 @@ export function registerWhatsAppRecipientRoutes(app: Express) {
       if (!s?.instanceId || !s?.apiToken) {
         return res.status(400).json({ message: "POS WhatsApp credentials not configured" });
       }
-      const chats = req.query.includeContacts === "true"
-        ? await fetchGreenApiRecipientDirectory(s.instanceId, s.apiToken)
-        : await fetchGreenApiChats(s.instanceId, s.apiToken);
+      const chats =
+        req.query.includeContacts === "true"
+          ? await fetchGreenApiRecipientDirectory(s.instanceId, s.apiToken)
+          : await fetchGreenApiChats(s.instanceId, s.apiToken);
       res.json(chats);
     } catch (err: unknown) {
       res.status(500).json({ message: getErrorMessage(err) });

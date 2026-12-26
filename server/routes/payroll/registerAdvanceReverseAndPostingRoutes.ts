@@ -195,7 +195,11 @@ export function registerAdvanceReverseAndPostingRoutes(app: Express) {
             return { posted: 0, skipped: 0 };
           }
 
-          let advancesAccount: { id: number } | undefined = await findLedgerAccountByRoleName(tx, companyId, "Factory Worker Advances");
+          let advancesAccount: { id: number } | undefined = await findLedgerAccountByRoleName(
+            tx,
+            companyId,
+            "Factory Worker Advances"
+          );
 
           if (!advancesAccount) {
             const maxCodeResult = await tx

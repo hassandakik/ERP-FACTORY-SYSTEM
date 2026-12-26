@@ -103,7 +103,8 @@ export function registerRawStockPartialOffloadScanRoutes(app: Express) {
             .status(400)
             .json({ code: "INVALID_TOKEN", message: "Invalid or tampered token — re-run the scan first." });
         }
-        const hasInvalidToken = () => tokenPayload.companyId !== companyId || tokenPayload.kind !== "partial-offload-fix";
+        const hasInvalidToken = () =>
+          tokenPayload.companyId !== companyId || tokenPayload.kind !== "partial-offload-fix";
         if (hasInvalidToken()) {
           return res.status(400).json({ code: "INVALID_TOKEN", message: "Token does not match this request." });
         }
@@ -139,7 +140,9 @@ export function registerRawStockPartialOffloadScanRoutes(app: Express) {
           return res.status(500).json({ message: err.message, code: "REPAIR_TOKEN_MISCONFIGURED" });
         }
         logger.error("[partial-offload-scan apply] error:", { error: err });
-        const buildMessageMessageErrFailedResponse = () => ({ message: getErrorMessage(err) || "Failed to apply partial-offload fix" });
+        const buildMessageMessageErrFailedResponse = () => ({
+          message: getErrorMessage(err) || "Failed to apply partial-offload fix",
+        });
         res.status(500).json(buildMessageMessageErrFailedResponse());
       }
     }

@@ -43,7 +43,11 @@ export async function readSharedRetailCatalog(companyId: number, exposeQuantity 
     const quantity = Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, Number(available_quantity) || 0));
     const hasPhoto = Boolean(catalogPhotoId(photo));
     return {
-      variant, name, category, color, size,
+      variant,
+      name,
+      category,
+      color,
+      size,
       available: quantity > 0,
       ...(exposeQuantity ? { availableQuantity: quantity } : {}),
       hasPhoto,

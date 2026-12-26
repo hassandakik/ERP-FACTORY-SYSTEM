@@ -38,8 +38,7 @@ export async function bulkImportStep({ req, res }: { req: Request; res: Response
     .from(customerOrders)
     .where(and(eq(customerOrders.id, orderId), eq(customerOrders.companyId, companyId)));
   const hasOrderFound = () => !order || order.deletedAt;
-  if (hasOrderFound())
-    return { done: true as const, value: res.status(404).json({ message: "Order not found" }) };
+  if (hasOrderFound()) return { done: true as const, value: res.status(404).json({ message: "Order not found" }) };
   if (!["DRAFT", "LOADING", "PENDING_VERIFICATION"].includes(order.status)) {
     return {
       done: true as const,
@@ -58,7 +57,8 @@ export async function bulkImportStep({ req, res }: { req: Request; res: Response
         .json({ message: "Cannot add bales to a V5 order that is already in PENDING_VERIFICATION" }),
     };
   }
-  const matchesOrderLocationIdOperational = () => order.locationId != null && !operationalLocationAllowed(locationPolicy, order.locationId);
+  const matchesOrderLocationIdOperational = () =>
+    order.locationId != null && !operationalLocationAllowed(locationPolicy, order.locationId);
   if (matchesOrderLocationIdOperational()) {
     return { done: true as const, value: res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE }) };
   }

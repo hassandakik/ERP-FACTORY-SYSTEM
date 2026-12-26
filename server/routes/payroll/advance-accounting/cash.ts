@@ -161,7 +161,11 @@ export function registerAdvanceCashRoutes(app: Express) {
         const requestSourceId = erpRequestSourceId(req);
         await db.transaction(async (tx) => {
           // Resolve or auto-create the contra "Factory Advance Adjustments" account
-          let adjAccount: { id: number } | undefined = await findLedgerAccountByRoleName(tx, companyId, "Factory Advance Adjustments");
+          let adjAccount: { id: number } | undefined = await findLedgerAccountByRoleName(
+            tx,
+            companyId,
+            "Factory Advance Adjustments"
+          );
           if (!adjAccount) {
             const maxCodeResult = await tx
               .select({ maxCode: sql<number | null>`MAX(CAST(code AS INTEGER))` })

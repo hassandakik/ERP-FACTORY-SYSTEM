@@ -1,0 +1,23 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
+const {verifyManifest}=require('./updates.cjs');
+test('offline vault verifies its own backup and signs only matching installer bytes',async()=>{
+ const html=fs.readFileSync(path.join(__dirname,'HMD-Signing-Setup.html'),'utf8');
+ const script=html.split('<script>')[1].split('</script>')[0];
+ const sandbox={crypto:crypto.webcrypto,TextEncoder,atob,btoa,document:{getElementById:()=>({})}};
+ const {generate,openVault,signFile}=vm.runInNewContext(script+'\n;({generate,openVault,signFile})',sandbox);
+ const password=crypto.randomUUID();
+ const v=JSON.parse(JSON.stringify(await generate(password)));
+ assert(!JSON.stringify(v).includes(password));
+ await assert.rejects(openVault(v,'wrong'));
+ await assert.rejects(openVault({...v,pub:v.pub+'x'},password));
+ const pair=await openVault(v,password);
+ assert.equal(pair.key.extractable,false);
+ const pub=crypto.createPublicKey({key:Buffer.from(v.pub,'base64'),format:'der',type:'spki'});
+ const data=Buffer.alloc(1100000);data.write('MZ');
+ const file=new File([data],'HMD-Print-Agent-1.0.3.exe');
+ await assert.rejects(signFile(pair,file,'bad'));
+ const m=await signFile(pair,file,crypto.createHash('sha256').update(data).digest('hex'));
+ assert.equal(verifyManifest(m,pub,'1.0.2').version,'1.0.3');
+});

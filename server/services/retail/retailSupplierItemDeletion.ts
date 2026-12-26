@@ -1,7 +1,14 @@
 import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { and, eq, isNull } from "drizzle-orm";
-import { retailProductVariants, retailVariantInventory, retailStockMovements, retailStockOperations, vouchers, voucherEntries } from "@shared/schema";
+import {
+  retailProductVariants,
+  retailVariantInventory,
+  retailStockMovements,
+  retailStockOperations,
+  vouchers,
+  voucherEntries,
+} from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { db, type DbTransaction } from "../../db";
 import { assertVoucherEditableTx } from "../accounting/voucherCorrection";
@@ -24,9 +31,19 @@ function positiveId(value: unknown): number {
 async function loadDeletionPlan(tx: DbTransaction, companyId: number, variantId: number) {
   const received = await lockReceivedItem(tx, companyId, variantId);
   const { variant, movement, quantity, locationId } = received;
-  const { stock, operationId, data, supplierId, originalVoucherId } = await verifyReceipt(tx, companyId, variantId, received);
+  const { stock, operationId, data, supplierId, originalVoucherId } = await verifyReceipt(
+    tx,
+    companyId,
+    variantId,
+    received
+  );
   const { original } = await lockOriginalVoucher(tx, companyId, originalVoucherId, operationId, locationId);
-  const { supplierEntry, inventoryEntry, inventoryAccountId } = await loadPurchaseEntries(tx, companyId, originalVoucherId, supplierId);
+  const { supplierEntry, inventoryEntry, inventoryAccountId } = await loadPurchaseEntries(
+    tx,
+    companyId,
+    originalVoucherId,
+    supplierId
+  );
   const { currency, rate, fullNative, fullBase } = reconcilePosting();
   const unitCost = new Decimal(String(movement.metadata.invoiceUnitCost));
   const native = unitCost.times(quantity);
@@ -39,10 +56,16 @@ async function loadDeletionPlan(tx: DbTransaction, companyId: number, variantId:
       new Decimal(stock.averageCost).times(quantity).toDecimalPlaces(2).eq(base.toDecimalPlaces(2)),
     "Original purchase cost no longer reconciles to the inventory"
   );
-  check(fullNative.minus(native).gt(0), "The remaining invoice must stay positive; a zero-total invoice requires a dedicated void");
+  check(
+    fullNative.minus(native).gt(0),
+    "The remaining invoice must stay positive; a zero-total invoice requires a dedicated void"
+  );
   await assertVoucherEditableTx(tx, originalVoucherId, { companyId });
   // Refuse fractional-cent credits rather than accumulating rounding differences across invoice lines.
-  check(native.eq(native.toDecimalPlaces(2)) && base.eq(base.toDecimalPlaces(2)), "This purchase requires a manual fractional-cent supplier credit");
+  check(
+    native.eq(native.toDecimalPlaces(2)) && base.eq(base.toDecimalPlaces(2)),
+    "This purchase requires a manual fractional-cent supplier credit"
+  );
   const [supplier] = await tx
     .select({ name: companyScopedSuppliers.legalName })
     .from(companyScopedSuppliers)
@@ -111,7 +134,12 @@ export async function previewRetailSupplierItemDeletion(companyId: number, varia
 
 /** Atomically reduce the original invoice\'s supplier and inventory lines,
  * remove stock, retain historical evidence, and hide the item from active catalogue/POS. */
-export async function deleteRetailSupplierItem(companyId: number, variantId: number, confirmationHash: string, actor: { userId: string; username?: string | null }) {
+export async function deleteRetailSupplierItem(
+  companyId: number,
+  variantId: number,
+  confirmationHash: string,
+  actor: { userId: string; username?: string | null }
+) {
   return db.transaction(async (tx) => {
     const plan = await loadDeletionPlan(tx, companyId, variantId);
     check(plan.confirmationHash === confirmationHash, "Item or supplier credit changed; reopen the deletion preview");
@@ -177,15 +205,27 @@ async function lockReceivedItem(tx: DbTransaction, companyId: number, variantId:
     .limit(2);
   const movement = movements[0];
   check(
-    movements.length === 1 && movement?.movementType === "receive" && movement.referenceType === "supplier_purchase" && Number(movement.quantityBefore) === 0,
+    movements.length === 1 &&
+      movement?.movementType === "receive" &&
+      movement.referenceType === "supplier_purchase" &&
+      Number(movement.quantityBefore) === 0,
     "Deletion with supplier credit is only available for untouched supplier-imported items. Sales, transfers, restocks or adjustments require review."
   );
   const quantity = Number(movement.quantityDelta);
-  check(Number.isSafeInteger(quantity) && quantity > 0 && Number(movement.quantityAfter) === quantity, "Original stock receipt quantity is invalid");
+  check(
+    Number.isSafeInteger(quantity) && quantity > 0 && Number(movement.quantityAfter) === quantity,
+    "Original stock receipt quantity is invalid"
+  );
   const locationId = movement.locationId;
   return { variant, stocks, movement, quantity, locationId };
 }
-async function lockOriginalVoucher(tx: DbTransaction, companyId: number, originalVoucherId: number, operationId: number, locationId: number) {
+async function lockOriginalVoucher(
+  tx: DbTransaction,
+  companyId: number,
+  originalVoucherId: number,
+  operationId: number,
+  locationId: number
+) {
   const [original] = await tx
     .select()
     .from(vouchers)
@@ -204,11 +244,22 @@ async function lockOriginalVoucher(tx: DbTransaction, companyId: number, origina
   const [reversed] = await tx
     .select({ id: vouchers.id })
     .from(vouchers)
-    .where(and(eq(vouchers.companyId, companyId), eq(vouchers.reversalOfVoucherId, originalVoucherId), isNull(vouchers.deletedAt)));
+    .where(
+      and(
+        eq(vouchers.companyId, companyId),
+        eq(vouchers.reversalOfVoucherId, originalVoucherId),
+        isNull(vouchers.deletedAt)
+      )
+    );
   check(!reversed, "Original purchase was already reversed");
   return { original };
 }
-async function loadPurchaseEntries(tx: DbTransaction, companyId: number, originalVoucherId: number, supplierId: number) {
+async function loadPurchaseEntries(
+  tx: DbTransaction,
+  companyId: number,
+  originalVoucherId: number,
+  supplierId: number
+) {
   const entries = await tx
     .select()
     .from(voucherEntries)
@@ -216,14 +267,24 @@ async function loadPurchaseEntries(tx: DbTransaction, companyId: number, origina
   const supplierEntry = entries.find((row) => row.supplierId === supplierId);
   const inventoryEntry = entries.find((row) => row.ledgerAccountId && !row.supplierId);
   const inventoryAccountId = inventoryEntry?.ledgerAccountId;
-  check(entries.length === 2 && supplierEntry && inventoryEntry && inventoryAccountId, "Original supplier and inventory posting could not be verified");
+  check(
+    entries.length === 2 && supplierEntry && inventoryEntry && inventoryAccountId,
+    "Original supplier and inventory posting could not be verified"
+  );
   return { supplierEntry, inventoryEntry, inventoryAccountId };
 }
-async function verifyReceipt(tx: DbTransaction, companyId: number, variantId: number, received: Awaited<ReturnType<typeof lockReceivedItem>>) {
+async function verifyReceipt(
+  tx: DbTransaction,
+  companyId: number,
+  variantId: number,
+  received: Awaited<ReturnType<typeof lockReceivedItem>>
+) {
   const { stocks, locationId, quantity, movement, variant } = received;
   const stock = stocks.find((row) => row.locationId === locationId);
   check(
-    stock && Number(stock.quantity) === quantity && stocks.every((row) => row.locationId === locationId || Number(row.quantity) === 0),
+    stock &&
+      Number(stock.quantity) === quantity &&
+      stocks.every((row) => row.locationId === locationId || Number(row.quantity) === 0),
     "The complete original quantity must still be at the receiving location"
   );
   const operationId = positiveId(movement.referenceId);
@@ -232,7 +293,11 @@ async function verifyReceipt(tx: DbTransaction, companyId: number, variantId: nu
     .select()
     .from(retailStockOperations)
     .where(
-      and(eq(retailStockOperations.companyId, companyId), eq(retailStockOperations.id, operationId), eq(retailStockOperations.operationType, "supplier_purchase"))
+      and(
+        eq(retailStockOperations.companyId, companyId),
+        eq(retailStockOperations.id, operationId),
+        eq(retailStockOperations.operationType, "supplier_purchase")
+      )
     )
     .for("update");
   check(receipt, "Original supplier receipt is missing");

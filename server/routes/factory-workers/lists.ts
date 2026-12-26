@@ -78,7 +78,8 @@ export function registerFactoryWorkerListRoutes(app: Express, requireAuth: Reque
   // GET /api/factory/workers - List workers
   app.get("/api/factory/workers", requireAuth, async (req: Request, res: Response) => {
     try {
-      const resolveCompanyId = () => req.query.companyId ? parseOptionalId(req.query.companyId) : getFactoryCompanyId(req);
+      const resolveCompanyId = () =>
+        req.query.companyId ? parseOptionalId(req.query.companyId) : getFactoryCompanyId(req);
       const companyId = resolveCompanyId();
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const { active, search, position, department } = req.query;
@@ -168,7 +169,8 @@ export function registerFactoryWorkerListRoutes(app: Express, requireAuth: Reque
             .select({ count: sql<number>`count(*)::int` })
             .from(factoryWorkers)
             .where(and(...conditions));
-          const resolveListPaginationHeadersCount = () => setListPaginationHeaders(res, countRows[0]?.count ?? 0, pagination);
+          const resolveListPaginationHeadersCount = () =>
+            setListPaginationHeaders(res, countRows[0]?.count ?? 0, pagination);
           resolveListPaginationHeadersCount();
         }
         res.set("Cache-Control", "private, max-age=120");

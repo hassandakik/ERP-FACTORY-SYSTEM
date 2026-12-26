@@ -128,7 +128,8 @@ function registerPriorityScanOrderConfigRoutes(app: Express) {
               proformaId: order.proformaIdUsed,
               currentOrderId: orderId,
             });
-            const matchesSnapshotRequestedTotalQty = () => snapshot && snapshot.requestedTotalQty > 0 && snapshot.remainingTotalQty <= 0;
+            const matchesSnapshotRequestedTotalQty = () =>
+              snapshot && snapshot.requestedTotalQty > 0 && snapshot.remainingTotalQty <= 0;
             if (matchesSnapshotRequestedTotalQty()) {
               throw new PriorityScanConfigError(
                 409,

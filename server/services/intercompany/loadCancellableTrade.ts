@@ -32,7 +32,7 @@ export function cancellationFingerprint(input: CancelIntercompanyTradeInput) {
     .digest("hex");
 }
 
-export function validateHistoricalOrOrdinaryCancellation(input:CancelIntercompanyTradeInput,actor:EditIdentity){
+export function validateHistoricalOrOrdinaryCancellation(input: CancelIntercompanyTradeInput, actor: EditIdentity) {
   postingDay(input.postingDate);
   validateRequestKey(input.requestKey);
   if (
@@ -60,7 +60,7 @@ export function validateHistoricalOrOrdinaryCancellation(input:CancelIntercompan
 }
 
 export async function loadCancellableTrade(input: CancelIntercompanyTradeInput, actor: EditIdentity) {
-  validateHistoricalOrOrdinaryCancellation(input,actor);
+  validateHistoricalOrOrdinaryCancellation(input, actor);
   const fingerprint = cancellationFingerprint(input);
   const trade = await assertTradeAccess(input.tradeId, actor);
   return { fingerprint, trade };

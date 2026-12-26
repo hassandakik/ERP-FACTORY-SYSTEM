@@ -24,9 +24,13 @@ export function decodeRefSacReceipt(changes: unknown, digest: string): RefSacRec
   const result = receiptSchema.safeParse(changes);
   if (!result.success) throw new Error("Invalid REF SAC generation audit receipt");
   if (result.data.requestDigest.new !== digest) {
-    throw new HttpError(409, "This batch request has already been used with different values. Check existing REF SACs before starting a new batch.");
+    throw new HttpError(
+      409,
+      "This batch request has already been used with different values. Check existing REF SACs before starting a new batch."
+    );
   }
   const references = result.data.items.new.map((item) => item.referenceNumber);
-  if (new Set(references).size !== references.length) throw new Error("Duplicate references in REF SAC generation receipt");
+  if (new Set(references).size !== references.length)
+    throw new Error("Duplicate references in REF SAC generation receipt");
   return { references, createdCount: references.length, replayed: true };
 }

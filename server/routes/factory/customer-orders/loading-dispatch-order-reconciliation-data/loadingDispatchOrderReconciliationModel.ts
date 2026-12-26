@@ -43,8 +43,7 @@ export function calculateOrderDispatchReconciliation(input: OrderReconciliationI
   const financialMap = new Map<string, OrderFinancialTripEvidence>();
   for (const f of input.financials) {
     const matchesFinancialHasDispatchId = () => financialMap.has(f.dispatchId) || !tripMap.has(f.dispatchId);
-    if (matchesFinancialHasDispatchId())
-      issues.add("Unexpected or repeated financial trip record");
+    if (matchesFinancialHasDispatchId()) issues.add("Unexpected or repeated financial trip record");
     financialMap.set(f.dispatchId, f);
   }
   const postingIds: string[] = [];
@@ -57,7 +56,7 @@ export function calculateOrderDispatchReconciliation(input: OrderReconciliationI
     const { financialBales, signedMap } = indexSignedBales(f, postingIds, issues, billedBaleIds, scansForTrip);
     compareSignedScans(scansForTrip, signedMap, loaded, issues);
     checkGoodsSubtotal(f, financialBales, issues);
-    const resolveErpPoFileStatus = () => f?.exportedAt ? "GENERATED_NOT_CONFIRMED_IMPORTED" : "NOT_GENERATED";
+    const resolveErpPoFileStatus = () => (f?.exportedAt ? "GENERATED_NOT_CONFIRMED_IMPORTED" : "NOT_GENERATED");
     const resolveFinancialStatus = () => f?.status ?? "MISSING";
     const resolveFinancialId = () => f?.financialId ?? null;
     const resolvePostingId = () => f?.postingId ?? null;
