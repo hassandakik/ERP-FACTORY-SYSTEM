@@ -85,8 +85,9 @@ describe("Supplier Partner POS", () => {
 
   it("does not fall back to the partner book when Golden Coast cannot be checked", async () => {
     const page = openPartnerPos(respond(503, { message: "Accounting setup is unavailable" }));
+    // The failed readiness read is announced shortly after loading; the refused save then replaces that notice.
+    expect(await screen.findByText("Some data could not be loaded")).toBeInTheDocument();
     await sellTwoRice(page);
-    // The readiness read announces the same reason first; the refused save is the notice that replaces it.
     expect(await screen.findByText("Save failed")).toBeInTheDocument();
     expect(screen.getByText("Accounting setup is unavailable")).toBeInTheDocument();
     expect(page.writes()).toEqual([]);
