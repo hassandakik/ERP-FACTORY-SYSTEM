@@ -1,7 +1,13 @@
 /**
  * payrollCoreRoutes: PayrollPaymentSummaryPdf endpoints.
  */
-import { containsArabic, drawCompanyLogo, pdfBytes, registerArabicFont, shapeArabic } from "../../../lib/pdfDocument";
+import {
+  containsArabic,
+  createArabicLayout,
+  drawCompanyLogo,
+  pdfBytes,
+  registerArabicFont,
+} from "../../../lib/pdfDocument";
 import { contentDisposition } from "../../../lib/contentDisposition";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
@@ -53,6 +59,7 @@ export function registerPayrollPaymentSummaryPdfRoutes(app: Express) {
         const doc = new PDFDocument({ margin: 40, size: "A4" });
         const hasArabicFont = registerArabicFont(doc);
         const bytes = pdfBytes(doc);
+        const arabicLayout = createArabicLayout(doc);
 
         const renderText = (
           text: string,
@@ -62,11 +69,9 @@ export function registerPayrollPaymentSummaryPdfRoutes(app: Express) {
           align: "left" | "right" | "center",
           size = 8
         ) => {
-          const arabic = hasArabicFont && containsArabic(text);
-          doc
-            .font(arabic ? "Arabic" : "Helvetica")
-            .fontSize(size)
-            .text(arabic ? shapeArabic(text) : text, x, y, { width, align: arabic ? "right" : align });
+          doc.fontSize(size);
+          if (hasArabicFont && containsArabic(text)) arabicLayout(text, width, "right", { x, y });
+          else doc.font("Helvetica").text(text, x, y, { width, align });
         };
 
         if (drawCompanyLogo(doc)) doc.moveDown(0.5);
