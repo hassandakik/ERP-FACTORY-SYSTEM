@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { sha256Hex } from "../../../lib/sha256";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import type { Express, Request, Response } from "express";
@@ -82,7 +83,7 @@ async function latestReplayForCompany(companyId: number): Promise<LatestReplayRo
  */
 export function registerHistoricalReplayPhase8ReadinessRoutes(app: Express): void {
   app.get(READINESS_PATH, requireAuth, requireRole(...ADMIN_ROLES), async (req: Request, res: Response) => {
-    const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+    const companyId = resolveActiveCompanyId(req);
     if (!companyId) return sendNoCompanySelected(res);
 
     try {
@@ -287,7 +288,7 @@ export function registerHistoricalReplayPhase8ReadinessRoutes(app: Express): voi
 function parseReplayRequest(req: Request) {
   const confirmationToken = typeof req.body?.confirmationToken === "string" ? req.body.confirmationToken : "";
   const isPrepare = confirmationToken.length === 0;
-  const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+  const companyId = resolveActiveCompanyId(req);
   return { companyId, isPrepare, confirmationToken };
 }
 

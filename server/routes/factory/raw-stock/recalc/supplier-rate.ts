@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 import type { Express, Request, Response } from "express";
 import { requireSessionUserId } from "../../../../lib/sessionUser";
@@ -48,7 +49,7 @@ export function registerRawStockSupplierRateRoutes(app: Express) {
     requireRole(...ADMIN_ROLES),
     validateRequest(supplierRateRecomputeInput),
     async (req: Request, res: Response) => {
-      const resolveCompanyId = () => req.session.factoryCompanyId || req.session.currentCompanyId;
+      const resolveCompanyId = () => resolveActiveCompanyId(req);
       const companyId = resolveCompanyId();
       if (!companyId) return sendNoCompanySelected(res);
       const { supplierId, dryRun } = req.body;

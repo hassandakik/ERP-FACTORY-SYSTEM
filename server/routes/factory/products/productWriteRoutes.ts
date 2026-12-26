@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
@@ -26,7 +27,7 @@ export function registerFactoryProductWriteRoutes(app: Express) {
     validateRequest(createFactoryProductInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
 
         const callerRole = req.user?.role || "";
@@ -61,7 +62,7 @@ export function registerFactoryProductWriteRoutes(app: Express) {
     validateRequest(updateFactoryProductInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseId(req.params.id);

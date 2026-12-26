@@ -1,4 +1,5 @@
 // Extracted from ./registerDaybookCostEditRoute.ts
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Request, Response } from "express";
 import { db } from "../../../db";
 import { factoryDaybookEntries } from "@shared/schema";
@@ -8,7 +9,7 @@ import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export async function parseDaybookCostEditRequest(req: Request, res: Response) {
   const session = req.session;
-  const companyId = session.factoryCompanyId || session.currentCompanyId;
+  const companyId = resolveActiveCompanyId(req);
   if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
   const userId = session.userId ?? null;
 
