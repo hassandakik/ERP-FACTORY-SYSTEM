@@ -2,6 +2,6 @@
   "bump": "patch",
   "created": "2026-12-25T22:57:43.909Z",
   "changes": [
-    "Internal clean-up: 118 source files now follow the standard code layout, ready to use the shared versions."
+    "Internal clean-up: more than 100 source files now follow the standard code layout, ready to use the shared versions."
   ]
 }
