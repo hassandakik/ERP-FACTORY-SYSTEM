@@ -7797,6 +7797,20 @@
       "status": "false-positive",
       "rationale": "suspendChargeJournals asserts each accounting date open once, for the distinct voucher dates of a single transfer's charge journals (the original posting and its corrections), before archiving them.",
       "falsePositiveReason": "The loop iterates the distinct dates of one transfer's charge journals, already locked by the preceding SELECT ... FOR UPDATE, not an unbounded row set. Each iteration calls the erp_assert_accounting_date_open guard, which must raise for a closed date; it is not a read whose results could be preloaded, and its count is bounded by that transfer's posting cycle."
+    },
+    {
+      "id": "P6D-d27ed1e0c08c",
+      "reviewedAt": "2026-12-26",
+      "rationale": "Each product of a bulk rename is committed on its own, so a failure keeps the renames already made. The queries are unchanged; the file was only reformatted.",
+      "status": "transaction-order-dependency",
+      "orderingDependency": "Each transaction holds the lock on one product while it renames the product and its bales. One transaction for the whole list would hold every product lock until the last bale update."
+    },
+    {
+      "id": "P6D-7f86e5f7f1a3",
+      "reviewedAt": "2026-12-26",
+      "rationale": "A rename compares the locked product's current name with the new one to decide whether its bales must be updated.",
+      "status": "transaction-order-dependency",
+      "orderingDependency": "The FOR UPDATE read must come before the update of the same product in the same transaction. A name read before the loop could be out of date."
     }
   ]
 }

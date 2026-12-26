@@ -1,6 +1,5 @@
 // Extracted from ./finalized-returns.ts
 import { z } from "zod";
-import type { DbTransaction } from "../../../../db";
 import { emptyQuery, type RequestSchemas } from "../../../../lib/validateRequest";
 import { perKgRatesChangedTx } from "../../../../services/factory/customer-orders/perKgRateDrift";
 
@@ -37,8 +36,8 @@ export const fail = (reason: string): never => {
 };
 
 /** A finalized sale is not repriced when its proforma's per-kg rate or mode changed after invoicing. */
-export async function assertPerKgRatesUnchangedTx(tx: DbTransaction, proformaId: number, oid: number) {
-  if (await perKgRatesChangedTx(tx, proformaId, oid)) {
+export async function assertPerKgRatesUnchangedTx(...order: Parameters<typeof perKgRatesChangedTx>) {
+  if (await perKgRatesChangedTx(...order)) {
     fail("The finalized per-kg rate changed after invoicing. Restore the original rate or use a credit note");
   }
 }
