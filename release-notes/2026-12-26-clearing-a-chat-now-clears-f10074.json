@@ -2,6 +2,10 @@
   "bump": "minor",
   "created": "2026-12-26T08:24:51.006Z",
   "changes": [
-    "Clearing a chat now clears it only for you; the other person keeps their copy. A person who may only see Supplier Partner reports can no longer finalise a profit split."
+    "Clearing a chat now clears it only for you; the other person keeps their copy. A person who may only see Supplier Partner reports can no longer finalise a profit split.",
+    "Product photos on the shop and catalogue screens load much faster.",
+    "Shop till users can no longer open stored files or supplier profit checks.",
+    "Changing a product's Arabic name now updates every open loading, even when another loading is already locked.",
+    "Agent balances in the container tracking report no longer count deleted vouchers."
   ]
 }
