@@ -1,3 +1,4 @@
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { findLedgerAccountByRoleName } from "../../services/accounting/ledgerRoleIdentity";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { getErrorMessage } from "../../lib/httpHandlers";
@@ -54,7 +55,7 @@ function registerAdvanceCashAccountRoutes(app: Express) {
           return res.status(403).json({ message: "Only Admin or Owner can update advance cash accounts" });
         }
         const companyId = getFactoryCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { advanceIds, cashAccountId: rawCashAccountId } = req.body;
         if (!Array.isArray(advanceIds) || advanceIds.length === 0) {

@@ -1,3 +1,4 @@
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 import { factoryOperationalLocationPolicy } from "../../../../services/factory/operationalLocationPolicy";
 // Extracted from ./bulk-import.ts: a stage of bulk-import.
 import { parseId } from "../../../../lib/parseId";
@@ -11,7 +12,7 @@ import { operationalLocationAllowed, BEIRUT_PORT_ONLY_MESSAGE } from "@shared/fa
 
 export async function bulkImportStep({ req, res }: { req: Request; res: Response }) {
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   const orderId = parseId(req.params.id);
   if (orderId === null) return { done: true as const, value: res.status(400).json({ message: "Invalid id" }) };

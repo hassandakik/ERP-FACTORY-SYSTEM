@@ -1,5 +1,5 @@
 // Extracted from ./baleRecost.ts to keep that module under the source-size cap.
-import crypto from "node:crypto";
+import { sha256Hex } from "../../../lib/sha256";
 import type Decimal from "decimal.js";
 import type { DbTransaction } from "../../../db";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
@@ -220,10 +220,7 @@ export async function planBaleRecostTx(tx: DbTransaction, companyId: number): Pr
     finishedChange: finishedChange.toDecimalPlaces(2).toFixed(2),
     total: wipChange.toDecimalPlaces(2).plus(finishedChange.toDecimalPlaces(2)).toFixed(2),
   };
-  const planHash = crypto
-    .createHash("sha256")
-    .update(JSON.stringify({ companyId, mixes, bales: baleLines, unvalued, totals }))
-    .digest("hex");
+  const planHash = sha256Hex(JSON.stringify({ companyId, mixes, bales: baleLines, unvalued, totals }));
   return {
     companyId,
     date,

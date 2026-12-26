@@ -1,4 +1,5 @@
 // Extracted from ./units-read.ts
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import type { Request, Response } from "express";
 import { getCompanyId } from "../shared";
 import { getClientDate } from "../../../lib/dateUtils";
@@ -12,7 +13,7 @@ import { loadRentalPaymentTotals } from "./loadRentalPaymentTotals";
 
 export async function listRentalUnits(req: Request, res: Response, module: RentalModule) {
   const companyId = getCompanyId(req);
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
   const resolveUnitType = () => (req.query.unitType as string) || "WAREHOUSE";
   const unitType = resolveUnitType();
   // Read only (accounting audit wave 18 A): this page load no longer creates

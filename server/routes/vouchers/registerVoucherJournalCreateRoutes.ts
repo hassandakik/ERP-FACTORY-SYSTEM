@@ -1,4 +1,5 @@
 // Extracted from ./voucherJournalRoutes.ts to keep that module under the source-size cap.
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import type { Express } from "express";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
@@ -78,7 +79,7 @@ export function registerVoucherJournalCreateRoutes(app: Express) {
           companyId: _cid,
         });
         if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const {

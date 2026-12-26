@@ -4,6 +4,7 @@
  * Stock-adjustment listing/create/update and waste-dispatch CRUD. Extracted
  * from fiscalTransferRoutes.ts as a sub-registrar; behaviour is unchanged.
  */
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import type { Express } from "express";
 import { z } from "zod";
 import { getErrorMessage } from "../../lib/httpHandlers";
@@ -65,7 +66,7 @@ export function registerStockAdjustmentWasteRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { locationId, dispatchDate, notes, items } = req.body;
 
@@ -180,7 +181,7 @@ export function registerStockAdjustmentWasteRoutes(app: Express) {
       try {
         const id = parseInt(validatedInput(req, deleteWasteDispatchInput).params.id);
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const [dispatch] = await db
           .select()

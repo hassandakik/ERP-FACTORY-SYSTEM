@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { findLedgerAccountByRoleName } from "../../../services/accounting/ledgerRoleIdentity";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
@@ -58,7 +59,7 @@ export function registerAdvanceBulkRepayRoutes(app: Express) {
       try {
         const resolveCompanyId = () => req.body.companyId || getFactoryCompanyId(req);
         const companyId = resolveCompanyId();
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const workerId = validatedInput(req, bulkRepayInput).params.id;
         const resolveCashAccountId = () => (req.body.cashAccountId ? parseInt(req.body.cashAccountId) : null);
         const cashAccountId = resolveCashAccountId();

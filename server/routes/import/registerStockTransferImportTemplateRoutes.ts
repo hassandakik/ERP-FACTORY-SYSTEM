@@ -1,4 +1,5 @@
 // Extracted from ./stockTransferImportRoutes.ts to keep that module under the source-size cap.
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import type { Express } from "express";
 import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -127,7 +128,7 @@ export function registerStockTransferImportTemplateRoutes(app: Express) {
     async (req, res) => {
       try {
         if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         if (!req.file) {

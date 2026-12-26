@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../lib/sha256";
 import type { WeeklyFlatBonusProposal, WeeklyFlatWorkerProposal } from "@shared/productionTargetBonusWeeklyCalculation";
 
 /** Stable, company-bound canonical snapshot for a reviewed week. */
@@ -46,5 +46,5 @@ function canonicalJson(value: unknown): string {
   return JSON.stringify(value) ?? "null";
 }
 export function weeklyBonusReviewToken(snapshot: unknown): string {
-  return createHash("sha256").update(canonicalJson(snapshot)).digest("hex");
+  return sha256Hex(canonicalJson(snapshot));
 }

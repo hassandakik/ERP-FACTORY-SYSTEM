@@ -5,6 +5,7 @@
  * the optional stock group and the newly created item always belong to the active
  * company. Item creation plus initial overrides commit or roll back together.
  */
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import type { Express, Request, Response, RequestHandler } from "express";
 import { pool } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
@@ -38,7 +39,7 @@ export function registerSupplierProfitAddStockItemRoutes(app: Express, requireAu
     validateRequest(addStockItemInput),
     async (req: Request, res: Response) => {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const {
         code,

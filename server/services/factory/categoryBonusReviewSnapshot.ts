@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../lib/sha256";
 import type { CategoryBonusDayProposal } from "@shared/productionTargetBonusCategoryCalculation";
 
 /** Frozen, deterministic review source: no mutable account, user preferences,
@@ -33,5 +33,5 @@ export function categoryReviewSnapshotPayload(version: string, worker: CategoryB
 }
 
 export function categoryReviewSnapshotToken(payload: ReturnType<typeof categoryReviewSnapshotPayload>): string {
-  return createHash("sha256").update(JSON.stringify(payload), "utf8").digest("hex");
+  return sha256Hex(JSON.stringify(payload));
 }

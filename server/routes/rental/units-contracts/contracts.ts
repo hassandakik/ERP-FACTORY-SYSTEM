@@ -1,3 +1,4 @@
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { assertLinkableCompany } from "./assertLinkableCompany";
 /**
  * rentalUnitsContractsRoutes: RentalContract endpoints.
@@ -44,7 +45,7 @@ export function registerRentalContractRoutes(app: Express, ctx: RentalRoutesCont
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const data = insertPropertyContractSchema.parse({ ...req.body, companyId });
         await assertLinkableCompany(req, companyId, data.linkedCompanyId);
 
@@ -121,7 +122,7 @@ export function registerRentalContractRoutes(app: Express, ctx: RentalRoutesCont
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const {
           params: { id },
           body: { newAmount, effectiveFrom },
@@ -194,7 +195,7 @@ export function registerRentalContractRoutes(app: Express, ctx: RentalRoutesCont
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const {
           params: { id },
           body: { tenantName, startDate, guaranteeAmount, guaranteePeriod, isInternal, linkedCompanyId },

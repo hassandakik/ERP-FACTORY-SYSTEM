@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
@@ -30,7 +31,7 @@ export function registerFactoryFinancialSnapshotRoutes(app: Express) {
   app.get("/api/factory/financial-snapshot", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       // Cents, rounded half away from zero as Postgres numeric rounds.
       const round2 = (n: Decimal) => n.toDecimalPlaces(2).toNumber();

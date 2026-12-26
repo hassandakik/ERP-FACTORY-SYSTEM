@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { SearchField } from "@/components/ui/search-field";
 import { useState, useRef, useCallback } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -18,7 +19,6 @@ import { voidAsync } from "@/lib/voidAsync";
 import { type BaleProduct } from "./BaleProduct";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySetupCatalog, factorySetupText } from "@/i18n/catalog/factory-setup";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 const IMAGE_FILE_INPUT = {
   type: "file",

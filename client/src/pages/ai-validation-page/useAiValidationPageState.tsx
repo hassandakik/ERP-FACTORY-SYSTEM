@@ -1,4 +1,5 @@
 // Extracted from ./AiValidationPage.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useCallback, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -9,7 +10,6 @@ import { FileSpreadsheet, Upload, X } from "lucide-react";
 import { activationProps } from "@/lib/keyboardActivation";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { aiValidationPageCatalog, aiValidationPageText } from "@/i18n/catalog/ai-validation-page";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 

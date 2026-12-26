@@ -1,3 +1,4 @@
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import type { Express, NextFunction, Request, Response } from "express";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -53,7 +54,7 @@ export function registerAdminPostUpdateStockTransferRevisionRoute(app: Express) 
     async (req: Request, res: Response, next: NextFunction) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const transferId = Number(req.params.transferId);
         if (!Number.isInteger(transferId) || transferId <= 0) {
           return res.status(400).json({ message: "Transfer ID is required" });

@@ -1,3 +1,4 @@
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import {
   payrollPaymentRate,
   payrollPaymentLines,
@@ -59,7 +60,7 @@ export function registerPayrollWorkerPaymentRoutes(app: Express) {
   app.post("/api/payroll/pay-worker", requireAuth, requireNonPOS, validateRequest(payWorkerInput), async (req, res) => {
     try {
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const { employeeId, amount, bankAccountId, date, notes } = req.body;
@@ -139,7 +140,7 @@ export function registerPayrollWorkerPaymentRoutes(app: Express) {
     async (req, res) => {
       try {
         if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
         const { payments, paymentAccountType, paymentAccountId, bankAccountId, date, notes } = req.body;
         // Support both old (bankAccountId) and new (paymentAccountType/paymentAccountId) parameters

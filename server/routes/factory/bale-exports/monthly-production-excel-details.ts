@@ -2,6 +2,7 @@
  * Read-only bulk bale records for a self-contained Monthly Production XLSX.
  * Paged to keep JSON payloads bounded; company/page authorization is mandatory.
  */
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { requireAuth } from "../../../auth";
@@ -33,7 +34,7 @@ export function registerFactoryMonthlyProductionExcelDetailRoutes(app: Express):
   app.get("/api/factory/monthly-production-matrix/export-bales", requireAuth, async (req: Request, res: Response) => {
     const companyId = Number(req.session.factoryCompanyId || req.session.currentCompanyId);
     if (!Number.isSafeInteger(companyId) || companyId <= 0) {
-      return res.status(400).json({ message: "No company selected" });
+      return sendNoCompanySelected(res);
     }
     const access = await authorizeFactoryPageAccess(req, "factory/monthly-production-matrix");
     if (!access.allowed) return sendFactoryAccessDenied(res, access);

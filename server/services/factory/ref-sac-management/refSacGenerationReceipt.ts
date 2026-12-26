@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../../lib/sha256";
 import { z } from "zod";
 import { decimalUnits, formatDecimalUnits, type RefSacDraft, type RefSacReceipt } from "@shared/factoryRefSacContracts";
 import { HttpError } from "../../../lib/httpError";
@@ -12,7 +12,7 @@ export function refSacGenerationDigest(sacks: readonly RefSacDraft[]): string {
     formatDecimalUnits(decimalUnits(sack.weightKg, 3), 3),
     formatDecimalUnits(decimalUnits(sack.sellingPrice, 2), 2),
   ]);
-  return createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
+  return sha256Hex(JSON.stringify(canonical));
 }
 
 const receiptSchema = z.object({

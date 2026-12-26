@@ -1,3 +1,4 @@
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { findLedgerAccountByRoleName } from "../../../services/accounting/ledgerRoleIdentity";
 import Decimal from "decimal.js";
 /**
@@ -52,7 +53,7 @@ export function registerAdvanceCashRoutes(app: Express) {
   app.get("/api/factory/cash-account-balance/:id", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.query.companyId ? parseOptionalId(req.query.companyId) : getFactoryCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const accountId = parseId(req.params.id);
       if (accountId === null) return res.status(400).json({ message: "Invalid id" });
 
@@ -141,7 +142,7 @@ export function registerAdvanceCashRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.body.companyId || getFactoryCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { cashAccountId: rawAcctId, amount: rawAmount, direction, date, narration } = req.body;
         const cashAccountId = parseInt(rawAcctId);

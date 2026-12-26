@@ -1,3 +1,4 @@
+import { sha256Hex } from "../../../lib/sha256";
 import crypto from "crypto";
 import { pool } from "../../../db";
 import { currentAuditActor } from "../../audit/auditActorContext";
@@ -169,21 +170,17 @@ export async function replayPostOffloadHistoricalCosts(
     );
     const supplierName = supplierNameResult.rows[0]?.name || `Supplier ${supplierId}`;
     const baleIds = replayBaleIdsForScope(normalizedScope, includeFinalizedBales);
-    const tokenHash = crypto
-      .createHash("sha256")
-      .update(
-        [
-          "post-offload-historical-replay",
-          companyId,
-          supplierId,
-          containerId,
-          chargeId ?? "none",
-          mutationAction,
-          crypto.randomUUID(),
-        ].join(":"),
-        "utf8"
-      )
-      .digest("hex");
+    const tokenHash = sha256Hex(
+      [
+        "post-offload-historical-replay",
+        companyId,
+        supplierId,
+        containerId,
+        chargeId ?? "none",
+        mutationAction,
+        crypto.randomUUID(),
+      ].join(":")
+    );
 
     let undoLogCreated = false;
     const result = await applyHistoricalCostReplay({

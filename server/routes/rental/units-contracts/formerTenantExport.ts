@@ -1,7 +1,8 @@
+import { sendWorkbook } from "../../../excelHelper";
 import type { Response } from "express";
 import { formerStatementTables, type FormerRentalStatement } from "@shared/formerRentalStatement";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
-import { buildSafeFilename, contentDisposition } from "../../../lib/contentDisposition";
+import { buildSafeFilename } from "../../../lib/contentDisposition";
 
 export async function sendFormerRentalWorkbook(res: Response, statement: FormerRentalStatement) {
   const ExcelJS = (await import("exceljs")).default;
@@ -18,14 +19,9 @@ export async function sendFormerRentalWorkbook(res: Response, statement: FormerR
     return { name: sheet.name, headerRow: 2 };
   });
   styleUniversalFinancialWorkbook(workbook, formats);
-  const bytes = Buffer.from(await workbook.xlsx.writeBuffer());
   const filename = buildSafeFilename(
     ["Former tenant", statement.tenant.tenantName, String(statement.tenant.contractId)],
     "xlsx"
   );
-  res.setHeader("Cache-Control", "private, no-store");
-  res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-  res.setHeader("Content-Disposition", contentDisposition(filename));
-  res.setHeader("Content-Length", bytes.byteLength);
-  res.end(bytes);
+  await sendWorkbook(res, workbook, filename);
 }

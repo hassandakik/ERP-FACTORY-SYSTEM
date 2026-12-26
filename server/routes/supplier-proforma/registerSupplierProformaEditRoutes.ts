@@ -1,4 +1,5 @@
 // Extracted from ./supplierProformaRoutes.ts to keep that module under the source-size cap.
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { parseId } from "../../lib/parseId";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logAudit } from "../helpers/_helpers";
@@ -75,7 +76,7 @@ export function registerSupplierProformaEditRoutes(app: Express, requireAuth: Re
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const proformaId = parseId(req.params.proformaId);
         if (proformaId === null) return res.status(400).json({ message: "Invalid id" });
         const { reference, notes, destinationCompanyId } = req.body;
@@ -118,7 +119,7 @@ export function registerSupplierProformaEditRoutes(app: Express, requireAuth: Re
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const proformaId = parseId(req.params.proformaId);
         if (proformaId === null) return res.status(400).json({ message: "Invalid id" });
         // Lines are removed only once the proforma is confirmed to belong to the
@@ -162,7 +163,7 @@ export function registerSupplierProformaEditRoutes(app: Express, requireAuth: Re
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const proformaId = parseId(req.params.proformaId);
         if (proformaId === null) return res.status(400).json({ message: "Invalid id" });
         const [proforma] = await db
@@ -197,7 +198,7 @@ export function registerSupplierProformaEditRoutes(app: Express, requireAuth: Re
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const lineId = parseId(req.params.lineId);
         if (lineId === null) return res.status(400).json({ message: "Invalid id" });
         const [line] = await db.select().from(supplierProformaLines).where(eq(supplierProformaLines.id, lineId));
@@ -233,7 +234,7 @@ export function registerSupplierProformaEditRoutes(app: Express, requireAuth: Re
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const lineId = parseId(req.params.lineId);
         if (lineId === null) return res.status(400).json({ message: "Invalid id" });
         const [line] = await db.select().from(supplierProformaLines).where(eq(supplierProformaLines.id, lineId));

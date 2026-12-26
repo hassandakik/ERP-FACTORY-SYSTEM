@@ -1,4 +1,5 @@
 // Extracted from ./finalized-returns.ts
+import { replyToPermissionContextError } from "../../../../lib/permissionContextReply";
 import type { Express, Request, Response } from "express";
 import { registerFinalizedReturnImportPreview } from "./finalized-return-import-preview";
 import { and, eq, sql } from "drizzle-orm";
@@ -11,10 +12,7 @@ import {
   COMPLETE_HISTORY_ROW_LIMIT,
 } from "../../../../lib/completeHistorySnapshot";
 import { withHistoryReadSnapshot } from "../../../../lib/withHistoryReadSnapshot";
-import {
-  getActiveCompanyPermissionContext,
-  ActiveCompanyPermissionContextError,
-} from "../../../../services/security/activeCompanyPermissionContext";
+import { getActiveCompanyPermissionContext } from "../../../../services/security/activeCompanyPermissionContext";
 import { logger } from "../../../../lib/logger";
 import { getErrorMessage } from "../../../../lib/httpHandlers";
 import { customerOrders } from "@shared/schema";
@@ -182,8 +180,7 @@ export function registerFinalizedReturnReadRoutes(app: Express) {
       return res.json((await read(500)).rows);
     } catch (error) {
       if (sendHistoryCapacityError(res, error)) return;
-      if (error instanceof ActiveCompanyPermissionContextError)
-        return res.status(error.status).json({ message: error.message, code: error.code });
+      if (replyToPermissionContextError(res, error)) return;
       logger.error("finalized loading returns history", { error });
       return res.status(500).json({ message: getErrorMessage(error) });
     }

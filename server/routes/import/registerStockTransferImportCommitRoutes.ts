@@ -1,4 +1,5 @@
 // Extracted from ./registerStockTransferImportTemplateRoutes.ts
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import type { Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -62,7 +63,7 @@ export function registerStockTransferImportCommitRoutes(app: Express) {
     validateRequest(importTransferInput),
     async (req, res) => {
       try {
-        if (!req.session.currentCompanyId) return res.status(400).json({ message: "No company selected" });
+        if (!req.session.currentCompanyId) return sendNoCompanySelected(res);
 
         const { sourceLocationId, destinationLocationId, transferDate, items, notes } = req.body;
         const hasMissingRequiredFields = () =>

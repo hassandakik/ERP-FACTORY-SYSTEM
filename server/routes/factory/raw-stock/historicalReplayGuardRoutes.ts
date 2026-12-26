@@ -1,3 +1,4 @@
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import type { Express } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -41,7 +42,7 @@ function parsePositiveIntegerIds(value: unknown): number[] | null {
 export function registerHistoricalReplayPhase6GuardRoutes(app: Express): void {
   app.get(PREVIEW_PATH, requireAuth, requireRole(...ADMIN_ROLES), async (req, res) => {
     const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
     try {
       const preview = await previewHistoricalCostReplayWithExecutor(pool as ReplayQueryExecutor, companyId);
       const [currentNetPosition, balanceBase] = await Promise.all([
@@ -72,7 +73,7 @@ export function registerHistoricalReplayPhase6GuardRoutes(app: Express): void {
     validateRequest(adjustmentValuationBasisInput),
     async (req, res) => {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const adjustmentId = Number(req.params.id);
       const valuationBasis = String(req.body?.valuationBasis || "").toUpperCase();
       const basisEvidence = typeof req.body?.basisEvidence === "string" ? req.body.basisEvidence.trim() : "";
@@ -212,7 +213,7 @@ export function registerHistoricalReplayPhase6GuardRoutes(app: Express): void {
     }
 
     const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
 
     try {
       const preview = await previewHistoricalCostReplayWithExecutor(pool as ReplayQueryExecutor, companyId);

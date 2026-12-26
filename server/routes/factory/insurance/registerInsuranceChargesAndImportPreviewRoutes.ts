@@ -1,4 +1,5 @@
 // Extracted from ./factoryInsuranceRoutes.ts to keep that module under the source-size cap.
+import { contentDisposition } from "../../../lib/contentDisposition";
 import type { SQL } from "drizzle-orm";
 import type { Express, Request, Response } from "express";
 import { logger } from "../../../lib/logger";
@@ -153,7 +154,7 @@ export function registerInsuranceChargesAndImportPreviewRoutes(app: Express) {
       try {
         const buffer = await writeWorkbook(createInsuranceImportTemplate());
         res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        res.setHeader("Content-Disposition", 'attachment; filename="Insurance_Import_Template.xlsx"');
+        res.setHeader("Content-Disposition", contentDisposition("Insurance_Import_Template.xlsx"));
         res.setHeader("Cache-Control", "no-store, max-age=0");
         res.setHeader("Pragma", "no-cache");
         return res.send(buffer);

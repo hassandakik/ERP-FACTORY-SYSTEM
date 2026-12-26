@@ -1,4 +1,5 @@
 // Extracted from ./wasteDispatchBandwidthRoutes.ts
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import type { Express, Request } from "express";
 import { sql } from "drizzle-orm";
 import { requireAuth } from "../../../auth";
@@ -39,7 +40,7 @@ export function registerWasteDispatchHistorySummaryRoutes(app: Express) {
   app.get("/api/factory/waste-dispatch/history-summary", requireAuth, async (req, res) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const startDate = String(req.query.startDate || "");
       const endDate = String(req.query.endDate || "");
       const hasInvalidHistoryUseYyyy = () =>
@@ -126,7 +127,7 @@ export function registerWasteDispatchHistorySummaryRoutes(app: Express) {
   app.get("/api/factory/waste-dispatch/history/:id/bales", requireAuth, async (req, res) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const dispatchId = Number(req.params.id);
       if (!Number.isFinite(dispatchId) || dispatchId < 1) {

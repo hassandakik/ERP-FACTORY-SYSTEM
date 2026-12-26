@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { db } from "../../../db";
 import type { Express } from "express";
 import { getErrorMessage, HttpError } from "../../../lib/httpHandlers";
@@ -47,7 +48,7 @@ export function registerStockItemEditRoutes(app: Express) {
         }
 
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         // Validate numeric fields if provided
         if (req.body.quantity !== undefined) {
@@ -111,7 +112,7 @@ export function registerStockItemEditRoutes(app: Express) {
           return res.status(400).json({ message: "Invalid item ID" });
         }
         if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
         // Validate numeric fields if provided
         if (req.body.quantity !== undefined) {

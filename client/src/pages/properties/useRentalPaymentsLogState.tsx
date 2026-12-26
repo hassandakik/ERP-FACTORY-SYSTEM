@@ -1,4 +1,5 @@
 // Extracted from ./RentalPaymentsLog.tsx
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { getRentalModulePolicy } from "@/pages/properties/config/rentalModulePolicy";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -21,7 +22,6 @@ import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRule
 import { rentalPaymentsLogColumns } from "./rentalPaymentsLogColumns";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { propertiesCatalog, propertiesText } from "@/i18n/catalog/properties";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 function usePaymentsLogColumnRules(
   rows: PaymentRow[],

@@ -1,3 +1,4 @@
+import { writeWorkbookBuffer } from "../../lib/exportWorker/workbookWorker";
 import ExcelJS from "exceljs";
 import type { RefSacStockReport } from "@shared/factoryRefSacReports";
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
@@ -193,5 +194,5 @@ export async function buildRefSacReportWorkbook(report: RefSacStockReport): Prom
   notes.getColumn(2).alignment = { wrapText: true };
   styles.push({ name: notes.name, headerRow: 1 });
   styleFactoryOperationalWorkbook(workbook, styles);
-  return Buffer.from(await workbook.xlsx.writeBuffer());
+  return writeWorkbookBuffer(workbook);
 }

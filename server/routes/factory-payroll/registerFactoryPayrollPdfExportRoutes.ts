@@ -1,4 +1,5 @@
 // Extracted from ./exports.ts
+import { contentDisposition } from "../../lib/contentDisposition";
 import type { Database } from "../../db";
 import type { Express, Request, Response, RequestHandler } from "express";
 import { validateRequest } from "../../lib/validateRequest";
@@ -82,7 +83,7 @@ export function registerFactoryPayrollPdfExportRoutes(app: Express, requireAuth:
 
         const doc = new PDFDocument({ margin: 30, size: "A4", layout: "landscape" });
         res.setHeader("Content-Type", "application/pdf");
-        res.setHeader("Content-Disposition", `attachment; filename=payroll_${startDate}_${endDate}.pdf`);
+        res.setHeader("Content-Disposition", contentDisposition(`payroll_${startDate}_${endDate}.pdf`));
         await auditExport(req, companyId, "PDF", startDate, endDate);
         doc.pipe(res);
 
