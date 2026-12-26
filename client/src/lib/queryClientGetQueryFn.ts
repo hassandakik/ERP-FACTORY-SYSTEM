@@ -2,7 +2,7 @@
 import { CreateOnlyActionNotAvailableError, isCreateOnlyClientWriteBlocked } from "./createOnlyRequestGuard";
 import { isPermissionDenial, requestPermissionRevalidation } from "./permissionRevalidation";
 import type { ClientErrorLike } from "@/lib/clientError";
-import { getErrorDetails } from "@shared/errorUtils";
+import { withReadDeadline } from "./readDeadline";
 import { localizeApiErrorMessage } from "@shared/i18n/serverMessages";
 import { getInterfaceLanguage } from "@/i18n/interfaceLanguageStore";
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
@@ -207,32 +207,17 @@ export async function readApiJson(
   // access, and the global rewrite caused avoidable 403s.
   const requestUrl = url;
   const readScope = isCompanyOwnedApiRead(requestUrl.split("?")[0]) ? captureCompanyReadSnapshot() : null;
-  if (readScope) assertCompanyReadSnapshot(readScope);
-
-  // Apply a 5-minute hard timeout so queries never hang indefinitely.
-  // We race the caller's own signal (query cancellation) against our timeout.
-  const controller = new AbortController();
-  let timedOut = false;
-  const timeoutId = setTimeout(() => {
-    timedOut = true;
-    controller.abort();
-  }, 300000);
-
-  // Forward query-level cancellation (e.g. component unmount) into our controller
-  querySignal?.addEventListener("abort", () => controller.abort(), { once: true });
-
-  try {
+  return withReadDeadline(requestUrl, querySignal, async (signal) => {
+    if (readScope) assertCompanyReadSnapshot(readScope);
     // Capacitor: resolve to absolute URL when VITE_API_BASE_URL is set; no-op on web.
     const _apiUrl =
       _CAPACITOR_API_BASE && requestUrl.startsWith("/") ? `${_CAPACITOR_API_BASE}${requestUrl}` : requestUrl;
     const res = await fetch(_apiUrl, {
       credentials: "include",
       cache,
-      signal: controller.signal,
+      signal,
       headers: { ...headers, "X-Client-Date": getAppDate() },
     });
-
-    clearTimeout(timeoutId);
 
     if (unauthorizedBehavior === "returnNull" && res.status === 401) {
       return null;
@@ -244,13 +229,7 @@ export async function readApiJson(
     // selected company changed. Never commit that body to a Query cache.
     if (readScope) assertCompanyReadSnapshot(readScope);
     return body;
-  } catch (error) {
-    clearTimeout(timeoutId);
-    if (timedOut && getErrorDetails(error).name === "AbortError") {
-      throw new Error(`Request timed out after 30 seconds: GET ${requestUrl}`, { cause: error });
-    }
-    throw error;
-  }
+  });
 }
 
 // ── Global query error handler ────────────────────────────────────────────
