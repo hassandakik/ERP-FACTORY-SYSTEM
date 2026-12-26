@@ -48,9 +48,11 @@ the first file edit, and refuse a push that skips the hook. This is set up in
 for changes made through the GitHub website or API; only required checks on
 `main` can stop those.
 
-The owner can bypass the hook once, for a work-in-progress branch that is not
-`main`:
+The owner can skip the remaining full preflight once, for a work-in-progress branch that is not
+`main`. This override cannot skip the fast changed-file and release-note guard:
 
 ```bash
 SKIP_TSC_CHECK=1 git push
 ```
+
+The fast guard compares committed application source against the actual merge-base, rejects new files above 300 lines and growth of already oversized files, and uses the existing changed-function debt rules and per-PR release-note test.

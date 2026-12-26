@@ -12,6 +12,8 @@ Use `patch` for fixes and maintenance, `minor` for new features and `major` for 
 
 When this folder gets long, run `npm run release:fold` on an up-to-date branch and open a pull request with only that change. It moves the merged notes into `client/src/lib/releaseHistory.json` and keeps their numbers.
 
+The mandatory local `npm run guard:agent` validates the note before push even when hosted CI is deferred. The hourly read-only Repository Maintenance audit detects merged PRs with missing or invalid notes; review and reconcile each by PR number before adding a backfill. Do not add a duplicate note or change a version already assigned.
+
 ## Automatic protection without CI
 
 The build also replays main's first-parent landing order from the fixed
