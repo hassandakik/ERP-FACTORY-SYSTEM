@@ -81,15 +81,42 @@ const tabs = [
   },
 ];
 
+function RecalculateScopeOptions({ rawStock }: { rawStock: ReturnType<typeof useRawStockRecalculate> }) {
+  const { t: mt } = useModuleTranslation(factoryRawCatalog);
+  const {
+    includeCompletedBatches,
+    setIncludeCompletedBatches,
+    includeHistoricalContainers,
+    setIncludeHistoricalContainers,
+  } = rawStock;
+  return (
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+      <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer select-none">
+        <Checkbox
+          checked={includeCompletedBatches}
+          onCheckedChange={(v) => setIncludeCompletedBatches(v === true)}
+          data-testid="checkbox-include-completed-batches"
+        />
+        {mt("factory-raw.alsoRewriteCompletedMix")}
+      </label>
+      <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer select-none">
+        <Checkbox
+          checked={includeHistoricalContainers}
+          onCheckedChange={(v) => setIncludeHistoricalContainers(v === true)}
+          data-testid="checkbox-include-historical"
+        />
+        <History className="h-3 w-3" />
+        {mt("factory-raw.includeClosedCompletedContaine")}
+      </label>
+    </div>
+  );
+}
+
 export default function RawStockRecalculate() {
   const { t: mt } = useModuleTranslation(factoryRawCatalog);
   const rawStock = useRawStockRecalculate();
   const {
     AdminDialog,
-    includeCompletedBatches,
-    setIncludeCompletedBatches,
-    includeHistoricalContainers,
-    setIncludeHistoricalContainers,
     detailBatchId,
     setDetailBatchId,
     activeTab,
@@ -136,25 +163,7 @@ export default function RawStockRecalculate() {
           <RefreshCw className="h-3.5 w-3.5" /> {mt("factory-raw.refresh")}
         </Button>
       </PageHeader>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-        <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer select-none">
-          <Checkbox
-            checked={includeCompletedBatches}
-            onCheckedChange={(v) => setIncludeCompletedBatches(v === true)}
-            data-testid="checkbox-include-completed-batches"
-          />
-          {mt("factory-raw.alsoRewriteCompletedMix")}
-        </label>
-        <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer select-none">
-          <Checkbox
-            checked={includeHistoricalContainers}
-            onCheckedChange={(v) => setIncludeHistoricalContainers(v === true)}
-            data-testid="checkbox-include-historical"
-          />
-          <History className="h-3 w-3" />
-          {mt("factory-raw.includeClosedCompletedContaine")}
-        </label>
-      </div>
+      <RecalculateScopeOptions rawStock={rawStock} />
       <HistoricalReplayPanels />
 
       <TabsList className="w-max max-w-full" aria-label={mt("factory-raw.rawStockRecalculation")}>
