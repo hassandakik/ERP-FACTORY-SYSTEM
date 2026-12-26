@@ -13,6 +13,7 @@ import {
 } from "@/components/AppSidebar";
 import { useErpPrimaryDestinations } from "@/components/ErpMobileBottomNav";
 import { NAV_COLOR, type NavItem } from "@/components/sidebar/sidebarPrimitives";
+import { useReportBuilderNavItems } from "@/components/sidebar/ReportBuilderNavLink";
 import { useConnectivity } from "@/contexts/ConnectivityContext";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
@@ -66,6 +67,15 @@ function normalisePath(href: string) {
   return href.split(/[?#]/)[0] || "/";
 }
 
+/** Report Builder, Settings and IC Links for the phone menu's Settings group, each only when allowed. */
+function administrationItems(isItemVisible: (item: NavItem) => boolean, reportBuilderItems: NavItem[]): NavItem[] {
+  const candidates: NavItem[] = [
+    { title: "Settings", url: "/settings", icon: Settings },
+    { title: "IC Links", url: "/intercompany-links", icon: ArrowRight },
+  ];
+  return [...reportBuilderItems, ...candidates.filter((item) => isItemVisible({ ...item, icon: Settings }))];
+}
+
 /**
  * The ERP phone page menu behind the bottom navigation's **More** button: every page the user can
  * open that the bottom navigation does not already show, grouped under clear headings. It closes
@@ -80,6 +90,7 @@ export function ErpMobileNavSheet({ user, open, onOpenChange }: ErpMobileNavShee
   const { isItemVisible, sections: visibleSections } = useErpVisibleSections(user);
   const primaryHrefs = useErpPrimaryDestinations(user);
   const currentRole = user?.currentRole ?? user?.role ?? "";
+  const reportBuilderItems = useReportBuilderNavItems(currentRole, selectedCompany?.id);
 
   const { data: chatUnread } = useQuery<{ count: number }>({
     queryKey: companyQueryKey("/api/chat/unread-count", selectedCompany?.id),
@@ -137,12 +148,7 @@ export function ErpMobileNavSheet({ user, open, onOpenChange }: ErpMobileNavShee
       account.push({ title: "My Settings", url: "/my-settings", icon: KeyRound });
     }
     account.push({ title: "IC Requests", url: "/intercompany-requests", icon: ArrowRight });
-    if (isItemVisible({ title: "Settings", url: "/settings", icon: Settings })) {
-      account.push({ title: "Settings", url: "/settings", icon: Settings });
-    }
-    if (isItemVisible({ title: "IC Links", url: "/intercompany-links", icon: Settings })) {
-      account.push({ title: "IC Links", url: "/intercompany-links", icon: ArrowRight });
-    }
+    account.push(...administrationItems(isItemVisible, reportBuilderItems));
     pushGroup("Settings", NAV_COLOR.utility, account);
 
     return result.filter((group) => group.items.length > 0);
@@ -150,6 +156,7 @@ export function ErpMobileNavSheet({ user, open, onOpenChange }: ErpMobileNavShee
     chatUnread?.count,
     conflictCount,
     currentRole,
+    reportBuilderItems,
     isItemVisible,
     visibleSections,
     primaryHrefs,

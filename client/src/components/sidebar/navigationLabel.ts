@@ -15,6 +15,7 @@ const SHARED_KEYS: readonly ShellMessageKey[] = [
   "shell.icRequests",
   "shell.intelSettings",
   "shell.mySettings",
+  "shell.reportBuilder",
   "shell.settings",
   "shell.spreadsheet",
   "shell.suppliers",

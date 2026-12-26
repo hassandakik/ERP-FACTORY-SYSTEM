@@ -1,0 +1,8 @@
+{
+  "bump": "minor",
+  "created": "2026-12-26T07:36:39.040Z",
+  "changes": [
+    "Report Builder now has a link in the ERP sidebar and phone menu for people whose Report Builder access is turned on.",
+    "When report storage is not set up on the server, Report Builder now says so instead of showing a general request failure."
+  ]
+}

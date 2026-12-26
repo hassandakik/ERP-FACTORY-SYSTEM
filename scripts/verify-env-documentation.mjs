@@ -23,6 +23,7 @@ const ENV_EXAMPLES = [
   join(ROOT, "docs", "operations", "remote-support.env.example"),
   join(ROOT, "docs", "observability", "render-logging.env.example"),
   join(ROOT, "docs", "operations", "whatsapp.env.example"),
+  join(ROOT, "docs", "operations", "connector-staging.env.example"),
 ];
 
 /**
