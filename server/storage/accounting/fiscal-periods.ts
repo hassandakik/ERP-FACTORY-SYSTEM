@@ -19,6 +19,7 @@ import {
   incomeExpenseBalanceThroughTx,
   type IncomeExpenseBalanceRow,
 } from "./fiscal-periods-helpers";
+import { insertVoucherEntriesTx } from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
 export { FiscalPeriodCloseError, reopenFiscalPeriod, getFiscalPeriodClosures } from "./fiscal-periods-helpers";
 
 /**
@@ -115,18 +116,17 @@ export async function closeFiscalPeriod(
     );
 
     if (lines.length > 0) {
-      await tx.insert(schema.voucherEntries).values(
-        lines.map((line) => ({
-          voucherId: closingVoucher.id,
-          ledgerAccountId: line.accountId,
-          debitAmount: line.debit.toFixed(2),
-          creditAmount: line.credit.toFixed(2),
-          narration:
-            line.accountId === retainedEarningsAccountId
-              ? `${netIncome.isNegative() ? "Net Loss" : "Net Income"} for period ending ${periodEndDate}`
-              : `Close ${line.accountName} for period ending ${periodEndDate}`,
-        }))
-      );
+      const closingEntries = lines.map((line) => ({
+        voucherId: closingVoucher.id,
+        ledgerAccountId: line.accountId,
+        debitAmount: line.debit.toFixed(2),
+        creditAmount: line.credit.toFixed(2),
+        narration:
+          line.accountId === retainedEarningsAccountId
+            ? `${netIncome.isNegative() ? "Net Loss" : "Net Income"} for period ending ${periodEndDate}`
+            : `Close ${line.accountName} for period ending ${periodEndDate}`,
+      }));
+      await insertVoucherEntriesTx(tx, closingEntries);
     }
 
     // Openings are left in place (wave 12): the closing line already includes

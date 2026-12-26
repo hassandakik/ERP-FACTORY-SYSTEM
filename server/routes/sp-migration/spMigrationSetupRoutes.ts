@@ -14,6 +14,7 @@ import { pn, getCompanyRow } from "./_helpers";
 import { parseMoneyInput, toMoney } from "../../lib/money";
 import { registerSpMigrationGcAccountRoutes } from "./registerSpMigrationGcAccountRoutes";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { insertCopiedLineTx } from "../../services/accounting/voucher-entry-writes/voucherEntryRepairWrites";
 
 // The handlers keep their own "... is required" checks, so every field is optional here.
 const createSpCompanyInput = {
@@ -164,16 +165,16 @@ export function registerSpMigrationSetupRoutes(app: Express) {
           ).rows;
           const voucherId = pn(vRow.id);
 
+          const line = { voucherId, narration: narration ?? "Opening cash balance" };
           // Dr selected Cash/Bank account
-          await tx.execute(sql`
-        INSERT INTO voucher_entries (voucher_id, ledger_account_id, debit_amount, credit_amount, narration)
-        VALUES (${voucherId}, ${cashId}, ${amtStr}, '0.00', ${narration ?? "Opening cash balance"})
-      `);
+          await insertCopiedLineTx(tx, { ...line, ledgerAccountId: cashId, debitAmount: amtStr, creditAmount: "0.00" });
           // Cr SP-OPNBAL
-          await tx.execute(sql`
-        INSERT INTO voucher_entries (voucher_id, ledger_account_id, debit_amount, credit_amount, narration)
-        VALUES (${voucherId}, ${opnBalId}, '0.00', ${amtStr}, ${narration ?? "Opening cash balance"})
-      `);
+          await insertCopiedLineTx(tx, {
+            ...line,
+            ledgerAccountId: opnBalId,
+            debitAmount: "0.00",
+            creditAmount: amtStr,
+          });
           return voucherId;
         });
 

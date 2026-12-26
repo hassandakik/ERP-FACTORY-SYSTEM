@@ -17,7 +17,7 @@ import {
   vouchers,
   propertiesPurchasingEnrollments,
 } from "@shared/schema";
-import { and, asc, eq, inArray, like, isNull } from "drizzle-orm";
+import { and, asc, eq, like, isNull } from "drizzle-orm";
 import { ledgerPostingLeafCondition } from "../../services/accounting/postableLedgerAccountPolicy";
 import { calcPoAmountsExact, syncIntercoParentVoucher } from "./containerHelpers";
 import { runWithVerifiedPoParentScope } from "../../services/security/parentCompanyPostingScope";
@@ -35,6 +35,11 @@ import { parentFreightOptions } from "./accounting/costingParentFreight";
 import { poParentFreight } from "./purchaseOrderParentFreight";
 import { highestPoSequence } from "./purchaseOrderNumberSequence";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import {
+  deleteVoucherEntriesTx,
+  insertVoucherEntriesTx,
+  updateVoucherEntryTx,
+} from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
 
 export function registerPurchaseOrderFreightRoutes(app: Express) {
   app.get("/api/purchase-orders/next-po-number", requireAuth, requireNonPOS, async (req, res) => {
@@ -200,30 +205,20 @@ export function registerPurchaseOrderFreightRoutes(app: Express) {
                 actor: { userId: req.session.userId, username: req.session.username },
               },
               async () => {
-                if (toDeleteIds.length > 0)
-                  await tx.delete(voucherEntries).where(inArray(voucherEntries.id, toDeleteIds));
+                if (toDeleteIds.length > 0) await deleteVoucherEntriesTx(tx, toDeleteIds);
                 if (purchasesEntryId !== null)
-                  await tx
-                    .update(voucherEntries)
-                    .set(usdLineAmounts(poGrossTotal.toFixed(2), 0))
-                    .where(eq(voucherEntries.id, purchasesEntryId));
+                  await updateVoucherEntryTx(tx, purchasesEntryId, usdLineAmounts(poGrossTotal.toFixed(2), 0));
                 if (mainCrEntryId !== null)
-                  await tx
-                    .update(voucherEntries)
-                    .set(usdLineAmounts(0, poSupplierTotal.toFixed(2)))
-                    .where(eq(voucherEntries.id, mainCrEntryId));
+                  await updateVoucherEntryTx(tx, mainCrEntryId, usdLineAmounts(0, poSupplierTotal.toFixed(2)));
                 const _syncBtnFreightNarration = `Freight - ${po.poNumber}${poContainerRow?.containerNumber ? ` (${poContainerRow.containerNumber})` : ""}`;
                 if (freightCrEntryId !== null) {
-                  await tx
-                    .update(voucherEntries)
-                    .set({
-                      ...usdLineAmounts(0, poFreightAmt.toFixed(2)),
-                      ledgerAccountId: freightParentAcctId,
-                      narration: _syncBtnFreightNarration,
-                    })
-                    .where(eq(voucherEntries.id, freightCrEntryId));
+                  await updateVoucherEntryTx(tx, freightCrEntryId, {
+                    ...usdLineAmounts(0, poFreightAmt.toFixed(2)),
+                    ledgerAccountId: freightParentAcctId,
+                    narration: _syncBtnFreightNarration,
+                  });
                 } else {
-                  await tx.insert(voucherEntries).values({
+                  await insertVoucherEntriesTx(tx, {
                     voucherId: poVoucherId,
                     ledgerAccountId: freightParentAcctId,
                     ...usdLineAmounts(0, poFreightAmt.toFixed(2)),

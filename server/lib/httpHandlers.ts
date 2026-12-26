@@ -43,6 +43,8 @@ function isFailedQuery(error: unknown): boolean {
   return error instanceof Error && error.message.startsWith("Failed query:");
 }
 
+const UNEXPECTED_FAILURE_MESSAGE = "Unexpected server error";
+
 export function getErrorMessage(error: unknown): string {
   // A database guard's reason sits under Drizzle's "Failed query" wrapper;
   // surface the reason instead of the SQL text.
@@ -53,7 +55,7 @@ export function getErrorMessage(error: unknown): string {
     logger.error("Database refused a request", { module: "db", action: "failedQuery", error });
     return translateDatabaseError(error)?.message ?? DATABASE_FAILURE_MESSAGE;
   }
-  return error instanceof Error ? explainedMessage(error) : "Unexpected server error";
+  return error instanceof Error ? explainedMessage(error) : UNEXPECTED_FAILURE_MESSAGE;
 }
 
 // Legacy route registrars still call this helper as a global. Keep one shared
@@ -88,7 +90,7 @@ export function errorBody(error: unknown): {
   const refusal = databaseGuardResponse(error);
   if (refusal) return refusal.body;
   if (error instanceof HttpError) return httpErrorBody(error);
-  return { message: getErrorMessage(error) };
+  return { message: getErrorMessage(error) || UNEXPECTED_FAILURE_MESSAGE };
 }
 
 /** The message of an HttpError with its code, params and facts, leaving out the ones it does not have. */

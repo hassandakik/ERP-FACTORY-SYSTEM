@@ -1,6 +1,6 @@
 import type { RecalcFingerprintInputs } from "../../../../services/factory/raw-stock-recalc/cost-math";
 import type { Request, Response } from "express";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { computeRecalcFingerprint } from "../../../../services/factory/raw-stock-recalc";
 import { ExpiredRepairTokenError } from "../../../../services/factory/repairToken";
@@ -9,7 +9,7 @@ import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId"
 
 export function logApplyFailure(err: unknown, res: Response) {
   logger.error("[raw-stock recalc apply] error:", { error: err });
-  res.status(500).json({ message: getErrorMessage(err) || "Failed to apply recalculation" });
+  sendHttpError(res, err);
 }
 
 export function hasStaleFingerprint(tokenFingerprint: string, freshFingerprint: string | undefined) {

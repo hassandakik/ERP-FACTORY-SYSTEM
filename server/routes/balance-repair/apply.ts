@@ -10,7 +10,6 @@ import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-import { voucherEntries } from "../../../shared/schema";
 import { sql } from "drizzle-orm";
 
 import { ApplySnapshot, findOrCreateLedgerAccount } from "./_helpers";
@@ -22,6 +21,7 @@ import { repairLedgerDrift } from "./repairLedgerDrift";
 import { repairMissingVoucherEntries } from "./repairMissingVoucherEntries";
 import { repairOrphanedTransferSides } from "./repairOrphanedTransferSides";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { insertVoucherEntryIdsTx } from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
 
 const applyInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
@@ -130,34 +130,28 @@ export function registerBalanceRepairApplyRoutes(app: Express) {
                 let inserted: { id: number }[];
                 if (isShop) {
                   // Debit: expense, Credit: cash
-                  inserted = await tx
-                    .insert(voucherEntries)
-                    .values([
-                      {
-                        voucherId: vid,
-                        ledgerAccountId: incomeOrExpenseId,
-                        debitAmount: amtStr,
-                        creditAmount: "0",
-                        narration,
-                      },
-                      { voucherId: vid, ledgerAccountId: cashAccId, debitAmount: "0", creditAmount: amtStr, narration },
-                    ])
-                    .returning({ id: voucherEntries.id });
+                  inserted = await insertVoucherEntryIdsTx(tx, [
+                    {
+                      voucherId: vid,
+                      ledgerAccountId: incomeOrExpenseId,
+                      debitAmount: amtStr,
+                      creditAmount: "0",
+                      narration,
+                    },
+                    { voucherId: vid, ledgerAccountId: cashAccId, debitAmount: "0", creditAmount: amtStr, narration },
+                  ]);
                 } else {
                   // Debit: cash, Credit: income
-                  inserted = await tx
-                    .insert(voucherEntries)
-                    .values([
-                      { voucherId: vid, ledgerAccountId: cashAccId, debitAmount: amtStr, creditAmount: "0", narration },
-                      {
-                        voucherId: vid,
-                        ledgerAccountId: incomeOrExpenseId,
-                        debitAmount: "0",
-                        creditAmount: amtStr,
-                        narration,
-                      },
-                    ])
-                    .returning({ id: voucherEntries.id });
+                  inserted = await insertVoucherEntryIdsTx(tx, [
+                    { voucherId: vid, ledgerAccountId: cashAccId, debitAmount: amtStr, creditAmount: "0", narration },
+                    {
+                      voucherId: vid,
+                      ledgerAccountId: incomeOrExpenseId,
+                      debitAmount: "0",
+                      creditAmount: amtStr,
+                      narration,
+                    },
+                  ]);
                 }
                 snapshot.voucherEntriesAdded.push(...inserted.map((r) => r.id));
               }

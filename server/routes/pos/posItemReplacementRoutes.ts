@@ -3,7 +3,7 @@ import { type Express, type Request, type Response } from "express";
 import { z } from "zod";
 import { requireAuth } from "../../auth";
 import { pool } from "../../db";
-import { getErrorMessage, errorStatus } from "../../lib/httpHandlers";
+import { getErrorMessage, errorStatus, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { storage } from "../../storage";
 import { applyPosItemReplacements, listPosItemReplacementCandidates } from "../../services/pos/itemReplacementService";
@@ -171,7 +171,7 @@ export function registerPosItemReplacementRoutes(app: Express): void {
       if (message.includes("Voucher not found") || message.includes("Inventory not found")) {
         return res.status(404).json({ message });
       }
-      return res.status(500).json({ message });
+      return sendHttpError(res, error);
     }
   });
 }

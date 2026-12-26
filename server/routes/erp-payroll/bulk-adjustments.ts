@@ -15,7 +15,7 @@ import { defined } from "@shared/defined";
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { eq, and } from "drizzle-orm";
 import { db } from "../../db";
 import { storage } from "../../storage";
@@ -165,7 +165,7 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
           totalAmount,
         });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

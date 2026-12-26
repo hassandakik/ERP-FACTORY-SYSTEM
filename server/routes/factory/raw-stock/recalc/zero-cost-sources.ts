@@ -7,7 +7,7 @@
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { requireSessionUserId } from "../../../../lib/sessionUser";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { requireAuth, requireRole } from "../../../../auth";
 import { validateRequest } from "../../../../lib/validateRequest";
@@ -46,9 +46,7 @@ export function registerRawStockZeroCostSourceRoutes(app: Express) {
         res.json(rows);
       } catch (err: unknown) {
         logger.error("[raw-stock recalc zero-cost-sources] error:", { error: err });
-        res
-          .status(500)
-          .json({ message: getErrorMessage(err) || "Failed to compute zero-cost mix-batch-source preview" });
+        sendHttpError(res, err);
       }
     }
   );
@@ -161,7 +159,7 @@ export function registerRawStockZeroCostSourceRoutes(app: Express) {
           return res.status(500).json({ message: err.message, code: "REPAIR_TOKEN_MISCONFIGURED" });
         }
         logger.error("[raw-stock recalc zero-cost-sources apply] error:", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) || "Failed to apply zero-cost source fix" });
+        sendHttpError(res, err);
       }
     }
   );

@@ -9,7 +9,7 @@ import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factory
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
 import { requireAuth } from "../../../auth";
@@ -214,7 +214,7 @@ export function registerFactoryLocationInventoryExportRoutes(app: Express) {
       await sendWorkbook(res, workbook, `inventory_all_locations_${dateStr}.xlsx`);
     } catch (error: unknown) {
       logger.error("Error exporting all-locations inventory Excel:", { error: error });
-      if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
+      if (!res.headersSent) sendHttpError(res, error);
     }
   });
 }

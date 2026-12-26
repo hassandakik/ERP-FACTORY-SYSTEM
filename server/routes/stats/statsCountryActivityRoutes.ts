@@ -1,5 +1,5 @@
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { pool } from "../../db";
 import { requireAuth } from "../../auth";
@@ -165,7 +165,7 @@ export function registerStatsCountryActivityRoutes(app: Express) {
       );
     } catch (err: unknown) {
       logger.error("GET /api/stats/country-activity error:", { error: err });
-      res.status(500).json({ message: getErrorMessage(err) || "Failed to fetch country activity" });
+      sendHttpError(res, err);
     }
   });
 }

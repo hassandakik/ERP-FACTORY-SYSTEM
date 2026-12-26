@@ -8,13 +8,14 @@ import { db, type DbTransaction } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth, requireRole } from "../../auth";
 import { writeAuditEvent } from "../../services/audit";
-import { accountingPostingRequests, fiscalPeriodClosures, voucherEntries, vouchers } from "@shared/schema";
+import { accountingPostingRequests, fiscalPeriodClosures, vouchers } from "@shared/schema";
 import { and, eq, inArray } from "drizzle-orm";
 import { validateRequest } from "../../lib/validateRequest";
 import { canonicalId } from "../../lib/canonicalId";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { resetCompanyDataInput, setParentCompanyInput } from "./companySettingsWriteSchemas";
 import { closedBooksResetRefusal } from "./companyResetGuards";
+import { deleteLinesOfVouchersTx } from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
 export { closedBooksResetRefusal, softResetMarker } from "./companyResetGuards";
 
 // ── Wave 9 (ledger safety) ───────────────────────────────────────────────────
@@ -152,11 +153,7 @@ export function registerCompanySoftResetRoutes(app: Express) {
               .returning({ id: accountingPostingRequests.id });
             deletedPostingRequestCount += postingRequests.length;
             // Then the lines, then the vouchers (respecting foreign keys).
-            const entries = await tx
-              .delete(voucherEntries)
-              .where(inArray(voucherEntries.voucherId, ids))
-              .returning({ id: voucherEntries.id });
-            deletedEntryCount += entries.length;
+            deletedEntryCount += await deleteLinesOfVouchersTx(tx, ids);
             await tx.delete(vouchers).where(and(eq(vouchers.companyId, companyId), inArray(vouchers.id, ids)));
           }
 

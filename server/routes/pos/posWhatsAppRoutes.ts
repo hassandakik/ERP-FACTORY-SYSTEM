@@ -1,6 +1,6 @@
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { type Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
@@ -134,7 +134,7 @@ export function registerPosWhatsAppRoutes(app: Express): void {
         error: getErrorMessage(error) ?? error,
       });
       logger.error("[/api/pos/send-shift-report]", buildErrorInput());
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

@@ -7,7 +7,7 @@
  */
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { eq, and, or, sql, inArray, isNull } from "drizzle-orm";
 import { db } from "../../db";
@@ -249,7 +249,7 @@ export function registerBaleLookupRoutes(app: Express) {
         res.status(result.status).json(result.body);
       } catch (error: unknown) {
         logger.error("Error changing bale product:", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

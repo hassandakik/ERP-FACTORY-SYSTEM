@@ -5,7 +5,7 @@
  */
 import multer from "multer";
 import type { NextFunction, Request, Response } from "express";
-import { FILE_SIZE_LIMITS, sizeLimitLabel, spreadsheetImportLimitBytes } from "@shared/fileSizePolicy";
+import { sizeLimitLabel, spreadsheetImportLimitBytes } from "@shared/fileSizePolicy";
 import path from "path";
 import fs from "fs";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
@@ -61,11 +61,6 @@ const workerStorage = multer.diskStorage({
     const ext = path.extname(file.originalname);
     cb(null, `${Date.now()}-${Math.random().toString(36).slice(2)}${ext}`);
   },
-});
-
-export const workerUpload = multer({
-  storage: workerStorage,
-  limits: { fileSize: FILE_SIZE_LIMITS.image, files: 1 },
 });
 
 /** Excel worker imports remain on disk, with a session-scoped 50 / 100 MB limit. */

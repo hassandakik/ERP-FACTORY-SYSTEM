@@ -1,6 +1,6 @@
 import { auditItemUpdate } from "./purchaseOrderItemAudit";
 import type { Request } from "express";
-import { eq, and, inArray } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 
 import { containers, containerCharges, vouchers, voucherEntries } from "@shared/schema";
 
@@ -17,6 +17,10 @@ import { purchaseOrderItemsUpdateStep } from "./purchaseOrderItemsUpdateStep";
 import { planEditedPurchaseVoucher } from "./editedPurchaseVoucherLines";
 import { rewritePurchaseOrderItems } from "./rewritePurchaseOrderItems";
 import { defined } from "@shared/defined";
+import {
+  deleteVoucherEntriesTx,
+  updateVoucherEntryTx,
+} from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
 
 type PurchaseOrderRecord = NonNullable<Awaited<ReturnType<typeof storage.getPurchaseOrderById>>>;
 
@@ -219,16 +223,13 @@ async function resyncEditedPurchaseVoucherTx(
     .set({ totalAmount: cents(plan.total) })
     .where(eq(vouchers.id, voucherId));
   if (plan.deletedIds.length > 0) {
-    await tx.delete(voucherEntries).where(inArray(voucherEntries.id, plan.deletedIds));
+    await deleteVoucherEntriesTx(tx, plan.deletedIds);
   }
   for (const line of plan.updates) {
-    await tx
-      .update(voucherEntries)
-      .set({
-        ...usdLineAmounts(cents(line.debit), cents(line.credit)),
-        ...(line.ledgerAccountId ? { ledgerAccountId: line.ledgerAccountId } : {}),
-      })
-      .where(eq(voucherEntries.id, line.id));
+    await updateVoucherEntryTx(tx, line.id, {
+      ...usdLineAmounts(cents(line.debit), cents(line.credit)),
+      ...(line.ledgerAccountId ? { ledgerAccountId: line.ledgerAccountId } : {}),
+    });
   }
 }
 

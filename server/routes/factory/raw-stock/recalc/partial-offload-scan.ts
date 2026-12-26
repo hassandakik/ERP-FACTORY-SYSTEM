@@ -7,7 +7,7 @@
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { requireAuth, requireRole } from "../../../../auth";
 import { validateRequest } from "../../../../lib/validateRequest";
@@ -54,7 +54,7 @@ export function registerRawStockPartialOffloadScanRoutes(app: Express) {
         res.json({ affected, skippedFx, totalScanned: rows.length });
       } catch (err: unknown) {
         logger.error("[partial-offload-scan] error:", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) || "Failed to scan partial offload containers" });
+        sendHttpError(res, err);
       }
     }
   );
@@ -142,10 +142,7 @@ export function registerRawStockPartialOffloadScanRoutes(app: Express) {
           return res.status(500).json({ message: err.message, code: "REPAIR_TOKEN_MISCONFIGURED" });
         }
         logger.error("[partial-offload-scan apply] error:", { error: err });
-        const buildMessageMessageErrFailedResponse = () => ({
-          message: getErrorMessage(err) || "Failed to apply partial-offload fix",
-        });
-        res.status(500).json(buildMessageMessageErrFailedResponse());
+        sendHttpError(res, err);
       }
     }
   );
