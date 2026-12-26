@@ -62,22 +62,9 @@ function pixelBox(page: HTMLElement, element: Element, width: number, height: nu
   };
 }
 
-/** Native Chromium layout inside a self-contained SVG, not the partial CSS
- * emulation in html2canvas. Grid, container units, fitted fonts and object-fit
- * are handled by the same browser engine as the manual print document. */
-export async function rasterizeBaleLabelPage(
-  page: HTMLElement,
-  width: number,
-  height: number,
-  nativeDots?: { width: number; height: number }
-): Promise<HTMLCanvasElement> {
+/** The page and its styles as one self-contained SVG document. */
+function labelPageSvg(page: HTMLElement, rect: DOMRect, pixelWidth: number, pixelHeight: number): string {
   const doc = page.ownerDocument;
-  const rect = page.getBoundingClientRect();
-  if (Math.abs(rect.width - (width * CSS_DPI) / 25.4) > 2 || Math.abs(rect.height - (height * CSS_DPI) / 25.4) > 2) {
-    throw new Error("Unexpected label dimensions; use browser print fallback.");
-  }
-  const pixelWidth = nativeDots?.width ?? Math.round((width * RASTER_DPI) / 25.4);
-  const pixelHeight = nativeDots?.height ?? Math.round((height * RASTER_DPI) / 25.4);
   const wrapper = doc.createElementNS(XHTML, "div");
   wrapper.setAttribute(
     "style",
@@ -112,7 +99,7 @@ export async function rasterizeBaleLabelPage(
     }
     images[i].setAttribute("src", data);
   }
-  const svg =
+  return (
     '<svg xmlns="http://www.w3.org/2000/svg" width="' +
     pixelWidth +
     '" height="' +
@@ -127,7 +114,11 @@ export async function rasterizeBaleLabelPage(
     rect.height +
     '">' +
     new XMLSerializer().serializeToString(wrapper) +
-    "</foreignObject></svg>";
+    "</foreignObject></svg>"
+  );
+}
+
+async function loadSvgImage(svg: string): Promise<HTMLImageElement> {
   const rendered = new Image();
   await new Promise<void>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("Label rendering timed out.")), 20000);
@@ -141,6 +132,25 @@ export async function rasterizeBaleLabelPage(
     };
     rendered.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
   });
+  return rendered;
+}
+
+/** Native Chromium layout inside a self-contained SVG, not the partial CSS
+ * emulation in html2canvas. Grid, container units, fitted fonts and object-fit
+ * are handled by the same browser engine as the manual print document. */
+export async function rasterizeBaleLabelPage(
+  page: HTMLElement,
+  width: number,
+  height: number,
+  nativeDots?: { width: number; height: number }
+): Promise<HTMLCanvasElement> {
+  const rect = page.getBoundingClientRect();
+  if (Math.abs(rect.width - (width * CSS_DPI) / 25.4) > 2 || Math.abs(rect.height - (height * CSS_DPI) / 25.4) > 2) {
+    throw new Error("Unexpected label dimensions; use browser print fallback.");
+  }
+  const pixelWidth = nativeDots?.width ?? Math.round((width * RASTER_DPI) / 25.4);
+  const pixelHeight = nativeDots?.height ?? Math.round((height * RASTER_DPI) / 25.4);
+  const rendered = await loadSvgImage(labelPageSvg(page, rect, pixelWidth, pixelHeight));
   const canvas = document.createElement("canvas");
   canvas.width = pixelWidth;
   canvas.height = pixelHeight;
