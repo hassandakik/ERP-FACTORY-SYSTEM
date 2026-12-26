@@ -29,6 +29,7 @@ export default async function setup(project) {
     const owner = new Client({ connectionString: env.DATABASE_URL });
     await owner.connect();
     try {
+      if (created.includes("hmd_ci_staging")) await owner.query("DROP DATABASE hmd_ci_staging WITH (FORCE)");
       if (created.includes("hmd_ci_modules")) await owner.query("DROP DATABASE hmd_ci_modules WITH (FORCE)");
       if (created.includes("hmd_ci_periodic")) await owner.query("DROP DATABASE hmd_ci_periodic WITH (FORCE)");
       if (created.includes("hmd_ci_linked")) await owner.query("DROP DATABASE hmd_ci_linked WITH (FORCE)");
@@ -62,10 +63,14 @@ export default async function setup(project) {
       created.push("hmd_ci_periodic");
       await provisioner.query("CREATE DATABASE hmd_ci_modules TEMPLATE hmd_backend_ci");
       created.push("hmd_ci_modules");
+      // The hosted test service refuses a database that holds any company but its own.
+      await provisioner.query("CREATE DATABASE hmd_ci_staging TEMPLATE hmd_backend_ci");
+      created.push("hmd_ci_staging");
       for (const [suite, name] of Object.entries({
         "linked-receipt-reversal": "hmd_ci_linked",
         "periodic-reversal": "hmd_ci_periodic",
         modules: "hmd_ci_modules",
+        staging: "hmd_ci_staging",
       })) {
         const isolated = new URL(url.href);
         isolated.pathname = "/" + name;

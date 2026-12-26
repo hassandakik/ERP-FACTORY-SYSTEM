@@ -51,6 +51,7 @@ export function createPilot(config: IsolatedHostConfig, stage: PilotStage) {
   return Object.freeze({
     handler,
     toolCount: host.toolCount,
+    administration: host.administration,
     stop,
     snapshot: () => Object.freeze({ stage, ...scope, ...counts, stopped }),
     close: () => {

@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2026-12-26T08:16:53.240Z",
+  "changes": [
+    "The AI connector has a separate read-only test service with made-up data, so it can be tried from Claude and ChatGPT without touching the live ERP. It is off until the owner creates it."
+  ]
+}
