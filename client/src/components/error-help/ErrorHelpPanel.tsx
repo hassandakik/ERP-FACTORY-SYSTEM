@@ -85,10 +85,12 @@ export function ErrorHelpPanel({ text, error, shownAt }: ErrorHelpPanelProps) {
 
   return (
     <div className="space-y-3 text-start text-sm" data-testid="error-help-panel">
-      <section>
-        <h4 className="font-semibold">{t("errorHelp.happened")}</h4>
-        <p className="wrap-break-word">{description.message}</p>
-      </section>
+      {!text.includes(description.message) && (
+        <section>
+          <h4 className="font-semibold">{t("errorHelp.happened")}</h4>
+          <p className="wrap-break-word">{description.message}</p>
+        </section>
+      )}
       <Facts title={t("errorHelp.records")} facts={description.facts} />
       <Facts title={t("errorHelp.sent")} facts={description.submitted} />
       <section>
