@@ -107,4 +107,20 @@ describe("uploaded pictures survive a deploy", () => {
       expect(await storedCount(w)).toBe(0);
     });
   });
+
+  it("still serves a picture left on a kept disk, and nothing outside its folder", async () => {
+    await withFactoryWorld(async (w) => {
+      const directory = path.join(process.cwd(), "uploads", "bale-photos");
+      const name = `${w.tag}-legacy.png`;
+      fs.mkdirSync(directory, { recursive: true });
+      fs.writeFileSync(path.join(directory, name), PNG);
+      try {
+        await expectPicture(w, `/api/factory/uploads/bale-photos/${name}`);
+        const outside = await w.agent.get("/api/factory/uploads/bale-photos/..%2F..%2Fpackage.json");
+        expect([400, 404]).toContain(outside.status);
+      } finally {
+        fs.rmSync(path.join(directory, name), { force: true });
+      }
+    });
+  });
 });

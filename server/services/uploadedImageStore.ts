@@ -70,7 +70,7 @@ export async function sendUploadedImage(
     .limit(1);
   if (image) return res.setHeader("Content-Type", image.mimeType).send(image.content);
   const legacyPath = legacyDiskPath(folder, fileName);
-  if (legacyPath) return res.sendFile(legacyPath);
+  if (legacyPath) return res.type(path.extname(legacyPath)).send(await fs.promises.readFile(legacyPath));
   return res.status(404).json({ message: "File not found" });
 }
 
@@ -78,9 +78,15 @@ function ownImage(companyId: number, folder: UploadedImageFolder, fileName: stri
   return and(eq(uploadedImages.companyId, companyId), eq(uploadedImages.storageKey, `${folder}/${fileName}`));
 }
 
-/** The picture's path when it is a plain file name that exists on disk, else null. */
+/**
+ * The path of a picture still on disk, else null. The name is taken from the
+ * folder's own listing, never from the request, so it cannot lead elsewhere.
+ */
 function legacyDiskPath(folder: UploadedImageFolder, fileName: string): string | null {
-  if (!fileName || fileName.startsWith(".") || path.basename(fileName) !== fileName) return null;
-  const filePath = path.resolve(process.cwd(), "uploads", folder, fileName);
-  return fs.existsSync(filePath) ? filePath : null;
+  const directory = path.join(process.cwd(), "uploads", folder);
+  if (!fs.existsSync(directory)) return null;
+  const listed = fs
+    .readdirSync(directory, { withFileTypes: true })
+    .find((entry) => entry.isFile() && !entry.name.startsWith(".") && entry.name === fileName);
+  return listed ? path.join(directory, listed.name) : null;
 }
