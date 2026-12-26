@@ -81,7 +81,7 @@ async function signIn(page, [username, password, companyCode]) {
 async function settle(page) {
   await page.waitForNetworkIdle({ idleTime: 250, concurrency: 2, timeout: 5000 }).catch(() => undefined);
   await page
-    .waitForFunction(() => !document.querySelector('[aria-busy="true"], .animate-spin'), { timeout: 3000 })
+    .waitForFunction(() => !document.querySelector('[aria-busy="true"], .animate-spin'), { timeout: 3000, polling: 100 })
     .catch(() => undefined);
   await new Promise((resolve) => setTimeout(resolve, 120));
 }
@@ -119,8 +119,10 @@ async function openPage(context, data) {
   await page.setViewport({ width: 1440, height: 900 });
   await page.setRequestInterception(true);
   page.on("request", (request) => {
-    // Live event streams stay open, and a session may hold only six connections: pages would wait on each other.
-    const skip = ["image", "font", "media", "eventsource"].includes(request.resourceType());
+    // Screen sharing keeps connections open, and a session may hold only six: pages would wait on each other.
+    const skip =
+      ["image", "font", "media", "eventsource"].includes(request.resourceType()) ||
+      new URL(request.url()).pathname.startsWith("/api/screen-feed/");
     (skip ? request.abort() : request.continue()).catch(() => undefined);
   });
   page.on("response", async (response) => {
@@ -204,7 +206,14 @@ const selected = groups.filter((group) => !WORKSPACES.length || WORKSPACES.inclu
 const browser = await puppeteer.launch({
   headless: true,
   executablePath: process.env.ERP_AUDIT_CHROME_PATH || undefined,
-  args: ["--no-sandbox", "--disable-setuid-sandbox"],
+  args: [
+    "--no-sandbox",
+    "--disable-setuid-sandbox",
+    // Pages are read side by side; the browser would pause the ones in the background.
+    "--disable-renderer-backgrounding",
+    "--disable-background-timer-throttling",
+    "--disable-backgrounding-occluded-windows",
+  ],
 });
 const outcomes = [];
 try {
