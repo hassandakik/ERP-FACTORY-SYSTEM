@@ -1,4 +1,5 @@
 // Extracted from ./FactoryCustomerStatementSection.tsx
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Download, Save, Upload } from "lucide-react";
@@ -39,48 +40,50 @@ export function FactoryCustomerPriceListTab({
   | "selectPriceDestination"
   | "setNewDestination"
 >) {
-  const renderDownload = () => <div className="flex flex-wrap items-center gap-2">
-    <Button
-      variant="outline"
-      size="sm"
-      onClick={voidAsync(handlePriceListTemplateDownload)}
-      data-testid="button-download-pricelist-template"
-    >
-      <Download className="h-4 w-4 me-2" /> Download Template
-    </Button>
-    {recordChanges.allowed && (
-      <>
-        <input
-          type="file"
-          accept=".xlsx,.xls,.csv"
-          ref={fileInputRef}
-          onChange={handleExcelUpload}
-          className="hidden"
-          {...labelled("Upload Excel", "input-upload-pricelist")}
-        />
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => fileInputRef.current?.click()}
-          disabled={!priceDestination || savePricesMutation.isPending || deletePriceMutation.isPending}
-          data-testid="button-upload-excel-pricelist"
-        >
-          <Upload className="h-4 w-4 me-2" /> Upload Excel
-        </Button>
-      </>
-    )}
-    {recordChanges.allowed && hasPriceEdits && (
+  const renderDownload = () => (
+    <div className="flex flex-wrap items-center gap-2">
       <Button
+        variant="outline"
         size="sm"
-        onClick={handleSavePrices}
-        disabled={!priceDestination || savePricesMutation.isPending || deletePriceMutation.isPending}
-        data-testid="button-save-pricelist"
+        onClick={voidAsync(handlePriceListTemplateDownload)}
+        data-testid="button-download-pricelist-template"
       >
-        <Save className="h-4 w-4 me-2" />
-        {savePricesMutation.isPending ? "Saving…" : "Save"}
+        <Download className="h-4 w-4 me-2" /> Download Template
       </Button>
-    )}
-  </div>;
+      {recordChanges.allowed && (
+        <>
+          <input
+            type="file"
+            accept=".xlsx,.xls,.csv"
+            ref={fileInputRef}
+            onChange={handleExcelUpload}
+            className="hidden"
+            {...labelled("Upload Excel", "input-upload-pricelist")}
+          />
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={!priceDestination || savePricesMutation.isPending || deletePriceMutation.isPending}
+            data-testid="button-upload-excel-pricelist"
+          >
+            <Upload className="h-4 w-4 me-2" /> Upload Excel
+          </Button>
+        </>
+      )}
+      {recordChanges.allowed && hasPriceEdits && (
+        <Button
+          size="sm"
+          onClick={handleSavePrices}
+          disabled={!priceDestination || savePricesMutation.isPending || deletePriceMutation.isPending}
+          data-testid="button-save-pricelist"
+        >
+          <Save className="h-4 w-4 me-2" />
+          {savePricesMutation.isPending ? "Saving…" : "Save"}
+        </Button>
+      )}
+    </div>
+  );
   return (
     <div className="mb-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -154,9 +157,9 @@ export function FactoryCustomerPriceListTab({
           </div>
         )}
         {priceDestinationsQuery.isError && (
-          <p role="alert" className="w-full text-xs text-destructive">
+          <ErrorText role="alert" className="w-full text-xs text-destructive">
             Failed to load customer destinations. Please refresh and retry.
-          </p>
+          </ErrorText>
         )}
         {priceDestination === LEGACY_PRICE_DESTINATION ? (
           <p className="w-full text-xs text-warning-soft-foreground">

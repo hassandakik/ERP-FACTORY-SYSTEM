@@ -1,4 +1,5 @@
 // Extracted from ./MixIntegrityAuditResults.tsx
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { Button } from "@/components/ui/button";
 import { Loader2, ShieldCheck } from "lucide-react";
 import type { MixPhase7MonitorStatus } from "@/pages/factory/production-raw-stock/useMixIntegrityAuditState";
@@ -53,10 +54,10 @@ export function MixIntegrityMonitorStatus({
               : "Awaiting the first successful scan to establish a historical baseline."}
           </p>
           {phase7Monitor.stale && (
-            <p role="alert" className="text-xs font-semibold text-destructive">
+            <ErrorText role="alert" className="text-xs font-semibold text-destructive">
               Last successful scan is over 48 hours old. Monitoring findings may be outdated; review Factory Alerts and
               server logs.
-            </p>
+            </ErrorText>
           )}
           {phase7Monitor.summary && (
             <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">

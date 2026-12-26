@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -91,9 +92,9 @@ export function RetailSackFactoryReconciliation({
           {query.isLoading ? (
             <p className="text-sm">{t("retail.retailSackFactoryReconciliation.checkingOriginalJournalVouchers")}</p>
           ) : query.isError ? (
-            <p role="alert" className="text-sm text-destructive">
+            <ErrorText role="alert" className="text-sm text-destructive">
               {query.error.message}
-            </p>
+            </ErrorText>
           ) : (
             data && (
               <>

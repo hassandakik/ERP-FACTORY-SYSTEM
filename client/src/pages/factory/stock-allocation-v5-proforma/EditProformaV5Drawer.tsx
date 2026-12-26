@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -78,7 +79,9 @@ export default function EditProformaV5Drawer(props: Props) {
       ) : m.proformaQuery.isError ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-5 text-center" role="alert">
           <AlertTriangle className="h-6 w-6 text-destructive" />
-          <p className="text-sm text-destructive">Could not load this proforma: {m.proformaQuery.error.message}</p>
+          <ErrorText className="text-sm text-destructive">
+            Could not load this proforma: {m.proformaQuery.error.message}
+          </ErrorText>
           <Button variant="outline" onClick={voidAsync(() => m.proformaQuery.refetch())}>
             Retry
           </Button>

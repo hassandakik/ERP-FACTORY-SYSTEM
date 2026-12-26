@@ -7,11 +7,18 @@
  * this guard rewrites every 500 JSON body: the internal fields are logged with
  * the request id and replaced by a generic message the user can quote
  * (requestId). Other fields (for example `code`) pass through untouched.
- * Deliberate 4xx/502/503 answers are left alone. Outside production the body is
+ * A refusal written for the user keeps its text (lib/explainedError.ts), with
+ * the request id added. Deliberate 4xx/502/503 answers are left alone, unless
+ * their text is a failed SQL query. Every error answer is also counted for the
+ * administrator's list of frequent errors (lib/refusedRequests.ts). Outside production the body is
  * unchanged so developers and tests still see the real message.
  */
 import type { NextFunction, Request, Response } from "express";
+import { isRecord } from "@shared/typeGuards";
+import { isExplainedText } from "../lib/explainedError";
+import { resolveActiveCompanyId } from "../routes/helpers/resolveActiveCompanyId";
 import { logger } from "../lib/logger";
+import { recordRefusedRequest } from "../lib/refusedRequests";
 
 /** requestLogger assigns the id it logs and returns as X-Request-Id. */
 interface RequestWithId extends Request {
@@ -39,27 +46,42 @@ export function redactServerErrorBody(
   return { body: { ...safe, message: SERVER_ERROR_MESSAGE, ...(requestId ? { requestId } : {}) }, leaked };
 }
 
+const holdsSqlText = (body: unknown): boolean =>
+  isRecord(body) && [body.message, body.error].some((text) => typeof text === "string" && /^Failed query:/.test(text));
+
+/** The body to send: internal text removed, the request id added to a 500. */
+function safeErrorBody(req: RequestWithId, status: number, body: unknown): unknown {
+  if (status !== 500 && !holdsSqlText(body)) return body;
+  const { requestId } = req;
+  if (isRecord(body) && isExplainedText(body.message ?? body.error))
+    return { ...body, ...(requestId ? { requestId } : {}) };
+  const { body: safe, leaked } = redactServerErrorBody(body, requestId);
+  if (leaked && Object.keys(leaked).length && leaked.message !== SERVER_ERROR_MESSAGE) {
+    logger.error("Redacted error response", {
+      module: "server",
+      action: "serverErrorRedaction",
+      requestId,
+      method: req.method,
+      path: req.path,
+      status,
+      error: leaked,
+    });
+  }
+  return safe;
+}
+
 export function serverErrorRedaction(options: { enabled?: boolean } = {}) {
   const enabled = options.enabled ?? process.env.NODE_ENV === "production";
   return function redactServerErrors(req: Request, res: Response, next: NextFunction): void {
-    if (!enabled) return next();
     const json = res.json.bind(res);
     res.json = (body?: unknown) => {
-      if (res.statusCode !== 500) return json(body);
-      const taggedRequest: RequestWithId = req;
-      const requestId = taggedRequest.requestId;
-      const { body: safe, leaked } = redactServerErrorBody(body, requestId);
-      if (leaked && Object.keys(leaked).length && leaked.message !== SERVER_ERROR_MESSAGE) {
-        logger.error("Redacted 500 response", {
-          module: "server",
-          action: "serverErrorRedaction",
-          requestId,
-          method: req.method,
-          path: req.path,
-          error: leaked,
-        });
+      if (res.statusCode < 400) return json(body);
+      const sent = enabled ? safeErrorBody(req, res.statusCode, body) : body;
+      if (isRecord(sent)) {
+        const companyId = req.session ? resolveActiveCompanyId(req) : null;
+        recordRefusedRequest({ companyId, status: res.statusCode, message: sent.message ?? sent.error });
       }
-      return json(safe);
+      return json(sent);
     };
     next();
   };

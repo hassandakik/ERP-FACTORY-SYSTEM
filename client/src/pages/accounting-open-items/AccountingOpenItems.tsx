@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
@@ -198,9 +199,9 @@ export default function AccountingOpenItems() {
       </Card>
       {query.isLoading && ready && <p className="text-sm text-muted-foreground">Loading entries…</p>}
       {query.isError && (
-        <p className="text-sm text-destructive" role="alert">
+        <ErrorText className="text-sm text-destructive" role="alert">
           {(query.error as Error).message}
-        </p>
+        </ErrorText>
       )}
       {!ready && (
         <p className="text-sm text-muted-foreground">

@@ -80,5 +80,7 @@
   "shell.unreadText": "{count} غير مقروء",
   "shell.updateAvailable": "يتوفر تحديث",
   "shell.userTypeDoesNot": "نوع المستخدم لديك لا يسمح بهذه الصفحة. اختر صفحة مسموحًا بها أو تواصل مع المسؤول.",
-  "shell.working": "جارٍ العمل..."
+  "shell.working": "جارٍ العمل...",
+  "shell.errorHelp": "كيفية حل هذا الخطأ",
+  "shell.errorReason": "السبب: {reason}"
 }

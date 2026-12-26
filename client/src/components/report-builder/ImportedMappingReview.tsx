@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -166,9 +167,9 @@ export function ImportedMappingReview({ definition, sheet, sectionKey, disabled,
         </>
       )}
       {error && (
-        <p role="alert" className="text-destructive">
+        <ErrorText role="alert" className="text-destructive">
           {error}
-        </p>
+        </ErrorText>
       )}
       <CompleteReviewControl definition={definition} apply={apply} />
     </fieldset>

@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { LifecycleReceipt, NormalizeAccounts, DeleteLinkedOrders } from "./LifecycleActions";
 import { PageHeader } from "@/components/PageHeader";
 import { Card, CardContent } from "@/components/ui/card";
@@ -71,10 +72,10 @@ export function IntercompanyLifecycleContent(props: { physicalContainerId?: numb
               keeps the external supplier purchase, bank movements and original-pair credit history.
             </p>
             {activeTrade.pendingSharedAllocation && (
-              <p role="alert" className="text-destructive">
+              <ErrorText role="alert" className="text-destructive">
                 A confirmed shared invoice still allocates cost to this container. A dedicated Shared Charge Editor must
                 first redistribute that amount to other active linked containers while preserving the invoice total.
-              </p>
+              </ErrorText>
             )}
             {activeTrade.hasSharedInvoices && !activeTrade.pendingSharedAllocation && (
               <label className="flex items-center gap-2 text-sm">

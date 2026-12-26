@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import type {
@@ -200,9 +201,9 @@ export function ReportPreviewPanel(props: ReportPreviewPanelProps) {
       <RunFollowUpPanels run={run} adapter={adapter} deliveryAdapter={deliveryAdapter} disabled={disabled || busy} />
       {busy && <p role="status">{t("report-builder.processingReport")}</p>}
       {error && (
-        <p role="alert" className="text-destructive">
+        <ErrorText role="alert" className="text-destructive">
           {error}
-        </p>
+        </ErrorText>
       )}
     </section>
   );

@@ -1,6 +1,6 @@
 // Extracted from ./factoryStatusBuilderRoutes.ts
 import { parseId, parseOptionalId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import type { Express } from "express";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -51,7 +51,7 @@ export function registerStatusBuilderMetricRoutes(app: Express) {
           .returning();
         res.json(updated);
       } catch (err: unknown) {
-        res.status(500).json({ error: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -71,7 +71,7 @@ export function registerStatusBuilderMetricRoutes(app: Express) {
         .orderBy(asc(statusMetrics.sortOrder));
       res.json(metrics);
     } catch (err: unknown) {
-      res.status(500).json({ error: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -99,7 +99,7 @@ export function registerStatusBuilderMetricRoutes(app: Express) {
         .returning();
       res.json(metric);
     } catch (err: unknown) {
-      res.status(500).json({ error: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -134,7 +134,7 @@ export function registerStatusBuilderMetricRoutes(app: Express) {
         if (!updated) return res.status(404).json({ message: "Not found" });
         res.json(updated);
       } catch (err: unknown) {
-        res.status(500).json({ error: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -155,7 +155,7 @@ export function registerStatusBuilderMetricRoutes(app: Express) {
         await db.delete(statusMetrics).where(eq(statusMetrics.id, id));
         res.json({ success: true });
       } catch (err: unknown) {
-        res.status(500).json({ error: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -216,7 +216,7 @@ export function registerStatusBuilderMetricRoutes(app: Express) {
       const values = await db.select().from(statusMetricValues).where(eq(statusMetricValues.runId, run.id));
       res.json({ run, values });
     } catch (err: unknown) {
-      res.status(500).json({ error: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 }

@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/PageHeader";
@@ -98,9 +99,9 @@ export default function FiscalCloseReview() {
         <p className="text-sm text-muted-foreground">Reading posted voucher and account evidence…</p>
       )}
       {readiness.isError && (
-        <p className="text-sm text-destructive" role="alert">
+        <ErrorText className="text-sm text-destructive" role="alert">
           {(readiness.error as Error).message}
-        </p>
+        </ErrorText>
       )}
       {data && tab === "readiness" && (
         <Card>
@@ -188,9 +189,9 @@ export default function FiscalCloseReview() {
               Shows stored approval/close/reopen audit events for this company only (latest 250).
             </p>
             {audit.isError && (
-              <p role="alert" className="text-sm text-destructive">
+              <ErrorText role="alert" className="text-sm text-destructive">
                 {(audit.error as Error).message}
-              </p>
+              </ErrorText>
             )}
             <div className="max-h-[540px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
               <MobileCardsTable className="w-full text-sm">

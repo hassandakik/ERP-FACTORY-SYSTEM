@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { saveErrorToast } from "@/lib/saveErrorToast";
 import { Boxes, Coins, MapPin, Pencil } from "lucide-react";
 import { useState } from "react";
@@ -97,9 +98,9 @@ export function RetailInventoryOverview(props: {
         </span>
       </div>
       {props.failed && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {t("retail.retailInventoryOverview.inventorySummaryUnavailableUseRefreshTo")}
-        </p>
+        </ErrorText>
       )}
       {renderRetailInventoryOverviewDiv(metrics, props.loading)}
       {renderRenameOrDeleteLocation({

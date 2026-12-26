@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { factoryApiRequest } from "@/lib/factoryApi";
@@ -283,9 +284,9 @@ export default function FactoryMixOptimizer() {
       {optimizeMutation.isError && (
         <Card>
           <CardContent className="py-8 text-center">
-            <p className="text-destructive-soft-foreground" data-testid="text-error">
+            <ErrorText className="text-destructive-soft-foreground" data-testid="text-error">
               {optimizeMutation.error?.message || "Failed to optimize mix"}
-            </p>
+            </ErrorText>
           </CardContent>
         </Card>
       )}

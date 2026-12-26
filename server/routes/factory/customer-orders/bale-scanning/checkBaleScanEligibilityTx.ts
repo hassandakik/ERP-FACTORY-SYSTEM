@@ -2,6 +2,7 @@
 import { normalizeLoadingArticleCode } from "./proformaScanPolicy";
 import { resolvePriorityScanArticleTarget } from "../priority-scan-queue/priorityScanQueue";
 import { sql } from "drizzle-orm";
+import { alreadyInThisOrder, explainUnavailableBale } from "../../../../services/factory/baleWhereabouts";
 import { firstRow } from "../../../../lib/queryResult";
 import type { BaleScanContext, BaleScanStop, BaleScanTx, ScannedLoadingBale } from "./orderBaleScanTypes";
 
@@ -43,20 +44,15 @@ export async function checkBaleScanEligibilityTx(
     if (Number(crossOrderDupRow.order_id) === orderId) {
       return {
         done: true as const,
-        value: { ok: false, httpStatus: 400, body: { message: "Bale already added to this order" } },
+        value: { ok: false, httpStatus: 400, body: alreadyInThisOrder(bale, scanCode, orderId) },
       };
     }
-    const orderRef = crossOrderDupRow.invoice_number
-      ? `invoice ${crossOrderDupRow.invoice_number}`
-      : `loading #${crossOrderDupRow.order_id}`;
     return {
       done: true as const,
       value: {
         ok: false,
         httpStatus: 400,
-        body: {
-          message: `Bale ${bale.referenceNumber || scanCode} is already in ${orderRef} (${crossOrderDupRow.status}). Remove it from that order first.`,
-        },
+        body: await explainUnavailableBale(tx, companyId, bale.referenceNumber || scanCode),
       },
     };
   }
@@ -74,9 +70,10 @@ export async function checkBaleScanEligibilityTx(
       ? await resolvePriorityScanArticleTarget(tx, companyId, effectiveArticleCode)
       : null;
     if (!authoritativeTarget || authoritativeTarget.orderId !== orderId) {
-      const resolveMessage = () => authoritativeTarget
-              ? `Priority Scan routing changed to Loading #${authoritativeTarget.orderId}. Routing again.`
-              : "This reference is no longer required by an active Priority Scan loading.";
+      const resolveMessage = () =>
+        authoritativeTarget
+          ? `Priority Scan routing changed to Loading #${authoritativeTarget.orderId}. Routing again.`
+          : "This reference is no longer required by an active Priority Scan loading.";
       return {
         done: true as const,
         value: {

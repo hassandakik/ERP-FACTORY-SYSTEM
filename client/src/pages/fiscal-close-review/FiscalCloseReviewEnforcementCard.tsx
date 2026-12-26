@@ -1,4 +1,5 @@
 // Extracted from ./FiscalCloseReview.tsx to keep that module under the source-size cap.
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,7 +24,9 @@ export function FiscalCloseReviewEnforcementCard({
         <CardTitle>Reviewed-close enforcement (Owner only)</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        {policy.isError && <p className="text-destructive text-sm">{(policy.error as Error).message}</p>}
+        {policy.isError && (
+          <ErrorText className="text-destructive text-sm">{(policy.error as Error).message}</ErrorText>
+        )}
         {policy.data && (
           <>
             <p className="font-medium text-sm">
@@ -89,9 +92,9 @@ export function FiscalCloseReviewRecordedClosesCard({
       </CardHeader>
       <CardContent className="space-y-2">
         {history.isError && (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorText role="alert" className="text-sm text-destructive">
             {(history.error as Error).message}
-          </p>
+          </ErrorText>
         )}
         <div className="max-h-[540px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
           <MobileCardsTable className="w-full text-sm">

@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -55,9 +56,9 @@ export default function TicketNotificationSettings({ onClose }: { onClose: () =>
       </p>
       {query.isLoading && <p role="status">{t("tickets.ticketNotificationSettings.loadingSettings")}</p>}
       {query.isError && (
-        <p role="alert" className="text-destructive">
+        <ErrorText role="alert" className="text-destructive">
           {t("tickets.ticketNotificationSettings.couldNotLoadSettings")}
-        </p>
+        </ErrorText>
       )}
       {current && (
         <form
@@ -111,9 +112,9 @@ export default function TicketNotificationSettings({ onClose }: { onClose: () =>
             {t("tickets.ticketNotificationSettings.emailRequiresAConfiguredTicketSmtp")}
           </p>
           {error && (
-            <p role="alert" className="text-sm text-destructive">
+            <ErrorText role="alert" className="text-sm text-destructive">
               {error}
-            </p>
+            </ErrorText>
           )}
           <Button type="submit" disabled={save.isPending}>
             {save.isPending ? "Saving..." : "Save notification preferences"}

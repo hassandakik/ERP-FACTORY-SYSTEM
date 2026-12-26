@@ -1,4 +1,5 @@
 // Extracted from ./FactoryLoadingDispatchLifecycle.tsx to keep that module under the source-size cap.
+import { ErrorText } from "@/components/error-help/ErrorText";
 import {
   CheckCircle2,
   ClipboardCheck,
@@ -58,29 +59,33 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
   | "showHistory"
   | "status"
 > & { compact?: boolean }) {
-  const renderHistory = () => <Button
-    size="sm"
-    variant="outline"
-    className={compact ? "w-full justify-start" : undefined}
-    onClick={() => setShowHistory((v) => !v)}
-    data-testid="button-dispatch-audit-history"
-  >
-    <History className="me-1.5 h-4 w-4" />{" "}
-    {showHistory ? "Hide history" : compact ? "Trip history" : "Closure & audit history"}
-  </Button>;
-  const renderLockKeyhole = () => <Button
-    size="sm"
-    className={compact ? "w-full justify-start" : undefined}
-    variant={compact ? "outline" : "default"}
-    onClick={() => {
-      setDiscrepancyReason("");
-      setCloseOpen(true);
-      void queryClient.invalidateQueries({ queryKey: companyQueryKey(previewUrl, companyId) });
-    }}
-    data-testid="button-end-dispatch"
-  >
-    <LockKeyhole className="me-1.5 h-4 w-4" /> End Dispatch
-  </Button>;
+  const renderHistory = () => (
+    <Button
+      size="sm"
+      variant="outline"
+      className={compact ? "w-full justify-start" : undefined}
+      onClick={() => setShowHistory((v) => !v)}
+      data-testid="button-dispatch-audit-history"
+    >
+      <History className="me-1.5 h-4 w-4" />{" "}
+      {showHistory ? "Hide history" : compact ? "Trip history" : "Closure & audit history"}
+    </Button>
+  );
+  const renderLockKeyhole = () => (
+    <Button
+      size="sm"
+      className={compact ? "w-full justify-start" : undefined}
+      variant={compact ? "outline" : "default"}
+      onClick={() => {
+        setDiscrepancyReason("");
+        setCloseOpen(true);
+        void queryClient.invalidateQueries({ queryKey: companyQueryKey(previewUrl, companyId) });
+      }}
+      data-testid="button-end-dispatch"
+    >
+      <LockKeyhole className="me-1.5 h-4 w-4" /> End Dispatch
+    </Button>
+  );
   return (
     <Card
       className={
@@ -94,9 +99,7 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
         {renderDispatchStatus(compact, status)}
         {renderClosureSummary(compact, status, latest, formatDisplayDateTime)}
         <div className={compact ? "flex flex-col gap-2" : "flex flex-wrap items-center gap-2"}>
-          {canClose && (
-            renderLockKeyhole()
-          )}
+          {canClose && renderLockKeyhole()}
           {status === "CLOSED" && capabilities["dispatch.reopen"] && (
             <Button
               size="sm"
@@ -120,7 +123,7 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
               </p>
             )}
             {history.isError && (
-              <p className="text-xs text-destructive-soft-foreground">{errorMessage(history.error)}</p>
+              <ErrorText className="text-xs text-destructive-soft-foreground">{errorMessage(history.error)}</ErrorText>
             )}
             {!history.isLoading && closures.length === 0 && (
               <p className="text-xs text-muted-foreground">No closures yet. This trip is still open.</p>

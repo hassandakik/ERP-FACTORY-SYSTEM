@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -103,9 +104,9 @@ export function PropertiesCreditHandoverPanel({ erpCompanyId }: { erpCompanyId: 
         {status.isFetching ? "Reviewing accounts…" : "Preview / check credit handover"}
       </Button>
       {status.error && (
-        <p role="alert" className="text-destructive">
+        <ErrorText role="alert" className="text-destructive">
           {status.error.message}
-        </p>
+        </ErrorText>
       )}
       {result ? (
         <p>
@@ -126,9 +127,9 @@ export function PropertiesCreditHandoverPanel({ erpCompanyId }: { erpCompanyId: 
         )
       )}
       {commit.error && (
-        <p role="alert" className="text-destructive">
+        <ErrorText role="alert" className="text-destructive">
           {commit.error.message}. Check status before any retry.
-        </p>
+        </ErrorText>
       )}
     </section>
   );

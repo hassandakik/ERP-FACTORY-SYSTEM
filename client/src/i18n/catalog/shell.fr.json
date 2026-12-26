@@ -80,5 +80,7 @@
   "shell.unreadText": "{count} non lus",
   "shell.updateAvailable": "Mise à jour disponible",
   "shell.userTypeDoesNot": "Votre type d’utilisateur n’autorise pas cette page. Choisissez une page autorisée ou contactez votre administrateur.",
-  "shell.working": "Traitement..."
+  "shell.working": "Traitement...",
+  "shell.errorHelp": "Comment corriger cette erreur",
+  "shell.errorReason": "Raison : {reason}"
 }

@@ -3,6 +3,7 @@
  * Rules apply only to newly posted eligible expenses. Source amounts are never
  * changed and unallocated portions remain visible.
  */
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useMemo, useState } from "react";
 import Decimal from "decimal.js";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -191,9 +192,9 @@ export function CostCenterAutomationRules({ baseUrl, centers }: { baseUrl: strin
       )}
       {rulesLoading && <p className="text-sm text-muted-foreground">{t("financial.loadingAutomatic")}</p>}
       {isError && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {requestError(error)}
-        </p>
+        </ErrorText>
       )}
       {!rulesLoading && !isError && !grouped.length && (
         <p className="text-sm text-muted-foreground">{t("financial.noAutomaticRules")}</p>

@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { Link2, Loader2, Unlink2, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -141,9 +142,9 @@ export function ProductionWorkerLinkControl({
                   {tr("unlinkSplitAllocated")}: {allocatedTotal / 100} / {unlinkTarget}
                 </div>
                 {!validSplit && (
-                  <p className="text-xs text-destructive" role="alert">
+                  <ErrorText className="text-xs text-destructive" role="alert">
                     {tr("unlinkSplitWholeBales")}
-                  </p>
+                  </ErrorText>
                 )}
               </div>
             )}
@@ -166,52 +167,54 @@ export function ProductionWorkerLinkControl({
       </>
     );
   }
-  const renderSelectTrigger = () => <div className="flex flex-wrap items-center gap-1.5">
-        <Select
-          value={partnerSelectValue}
-          onValueChange={(value) => {
-            const partnerId = Number(value);
-            if (!Number.isInteger(partnerId) || selectedPartnerIds.includes(partnerId)) return;
-            setSelectedPartnerIds((current) => [...current, partnerId].slice(0, remainingSlots));
-            setPartnerSelectValue("");
-          }}
+  const renderSelectTrigger = () => (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <Select
+        value={partnerSelectValue}
+        onValueChange={(value) => {
+          const partnerId = Number(value);
+          if (!Number.isInteger(partnerId) || selectedPartnerIds.includes(partnerId)) return;
+          setSelectedPartnerIds((current) => [...current, partnerId].slice(0, remainingSlots));
+          setPartnerSelectValue("");
+        }}
+      >
+        <SelectTrigger
+          className="h-7 min-w-[150px] text-xs"
+          disabled={disabled || busy || selectedPartnerIds.length >= remainingSlots || partnerOptions.length === 0}
+          data-testid={`select-link-partner-${row.personId}`}
         >
-          <SelectTrigger
-            className="h-7 min-w-[150px] text-xs"
-            disabled={disabled || busy || selectedPartnerIds.length >= remainingSlots || partnerOptions.length === 0}
-            data-testid={`select-link-partner-${row.personId}`}
-          >
-            <SelectValue placeholder={tr("chooseWorker")} />
-          </SelectTrigger>
-          <SelectContent>
-            {partnerOptions.map((candidate) => (
-              <SelectItem key={candidate.personId} value={String(candidate.personId)}>
-                <span dir="auto">{candidate.name}</span>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Button
-          type="button"
-          size="sm"
-          className="h-7 px-2 text-xs"
-          disabled={disabled || busy || selectedPartnerIds.length === 0}
-          onClick={() => linkMutation.mutate(selectedPartnerIds)}
-          data-testid={`button-save-worker-links-${row.personId}`}
-        >
-          {linkMutation.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : tr("link")}
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-7 px-2 text-xs"
-          disabled={disabled || busy}
-          onClick={resetSelection}
-        >
-          {tr("cancel")}
-        </Button>
-      </div>;
+          <SelectValue placeholder={tr("chooseWorker")} />
+        </SelectTrigger>
+        <SelectContent>
+          {partnerOptions.map((candidate) => (
+            <SelectItem key={candidate.personId} value={String(candidate.personId)}>
+              <span dir="auto">{candidate.name}</span>
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <Button
+        type="button"
+        size="sm"
+        className="h-7 px-2 text-xs"
+        disabled={disabled || busy || selectedPartnerIds.length === 0}
+        onClick={() => linkMutation.mutate(selectedPartnerIds)}
+        data-testid={`button-save-worker-links-${row.personId}`}
+      >
+        {linkMutation.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : tr("link")}
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="h-7 px-2 text-xs"
+        disabled={disabled || busy}
+        onClick={resetSelection}
+      >
+        {tr("cancel")}
+      </Button>
+    </div>
+  );
   return (
     <div className="space-y-1.5">
       {selectedPartners.length > 0 && (

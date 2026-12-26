@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -78,50 +79,50 @@ export function FactoryRefSacReportPanel(props: Props) {
     }
   }
   if (!companyId) return null;
-  const renderExportButton = () => <section
-    className="min-w-0 space-y-4 rounded-2xl border bg-card p-4 shadow-sm"
-    aria-label="Independent REF SAC stock report"
-    data-testid="factory-ref-sac-report"
-  >
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <h3 className="text-lg font-semibold">Master Bales &amp; REF SAC Stock</h3>
-        <p className="text-sm text-muted-foreground">
-          Independent stock, shown separately from ordinary factory bales.
+  const renderExportButton = () => (
+    <section
+      className="min-w-0 space-y-4 rounded-2xl border bg-card p-4 shadow-sm"
+      aria-label="Independent REF SAC stock report"
+      data-testid="factory-ref-sac-report"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 className="text-lg font-semibold">Master Bales &amp; REF SAC Stock</h3>
+          <p className="text-sm text-muted-foreground">
+            Independent stock, shown separately from ordinary factory bales.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={query.isFetching || invalidDates}
+            onClick={() => void query.refetch()}
+          >
+            Refresh
+          </Button>
+          <ExportButton
+            size="sm"
+            busy={exporting}
+            disabled={!report || query.isFetching || query.isError || invalidDates}
+            onClick={() => void exportReport()}
+          />
+        </div>
+      </div>
+      {invalidDates ? (
+        <p role="alert" className="text-sm">
+          Select a valid sales date range.
         </p>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={query.isFetching || invalidDates}
-          onClick={() => void query.refetch()}
-        >
-          Refresh
-        </Button>
-        <ExportButton
-          size="sm"
-          busy={exporting}
-          disabled={!report || query.isFetching || query.isError || invalidDates}
-          onClick={() => void exportReport()}
-        />
-      </div>
-    </div>
-    {invalidDates ? (
-      <p role="alert" className="text-sm">
-        Select a valid sales date range.
-      </p>
-    ) : query.isError ? (
-      <p role="alert" className="text-sm text-destructive">
-        {query.error instanceof Error ? query.error.message : "Unable to load the REF SAC report."}
-      </p>
-    ) : (
-      renderQueryStatus(query, report, params)
-    )}
-  </section>;
-  return (
-    renderExportButton()
+      ) : query.isError ? (
+        <ErrorText role="alert" className="text-sm text-destructive">
+          {query.error instanceof Error ? query.error.message : "Unable to load the REF SAC report."}
+        </ErrorText>
+      ) : (
+        renderQueryStatus(query, report, params)
+      )}
+    </section>
   );
+  return renderExportButton();
 }
 function renderQueryStatus(
   query: import("@tanstack/react-query").UseQueryResult<RefSacStockReport, Error>,

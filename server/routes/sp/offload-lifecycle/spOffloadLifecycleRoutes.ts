@@ -3,7 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { spContainers, spOffloadCharges, spStockMovements } from "@shared/schema";
 import { requireAuth, requireRole } from "../../../auth";
 import { db, type RawQueryRow, type DbTransaction } from "../../../db";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { adjustSpInventoryAtomic, respondToSpInventoryIntegrityError } from "../../../services/sp/spInventoryIntegrity";
 import {
   appendSpLifecycleNote,
@@ -283,7 +283,7 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
         if (respondToSpLifecycleError(res, error)) return;
         if (respondKnownError(res, error)) return;
         if (respondToSpInventoryIntegrityError(res, error)) return;
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -314,7 +314,7 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
         },
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

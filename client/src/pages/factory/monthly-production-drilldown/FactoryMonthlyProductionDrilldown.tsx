@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { Package } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
@@ -101,7 +102,7 @@ export function FactoryMonthlyProductionBales() {
 function MonthlyProductionError({ state }: { state: ReturnType<typeof useFactoryMonthlyProductionBalesState> }) {
   const { error, refetch } = state;
   return (
-    <div className="rounded-lg border p-8 text-destructive">
+    <ErrorText className="rounded-lg border p-8 text-destructive">
       {error instanceof Error ? error.message : "Unable to load bales."}
       <Button variant="outline" size="sm" className="ms-3" onClick={() => void refetch()}>
         {uiLabel("retry")}
@@ -111,7 +112,7 @@ function MonthlyProductionError({ state }: { state: ReturnType<typeof useFactory
           {uiLabel("clearColumnFilters")}
         </Button>
       )}
-    </div>
+    </ErrorText>
   );
 }
 

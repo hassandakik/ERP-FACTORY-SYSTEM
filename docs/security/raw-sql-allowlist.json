@@ -6801,7 +6801,7 @@
       "reason": "Exercises the zero-value supplier receipt daybook CTE with literal conditions and bound company/date values. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "7f6a7d0b8564c304d663",
+      "id": "6308a83d8b95bc1aded9",
       "path": "server/routes/factory/ground-scan/factoryGroundScanQueries.ts",
       "kind": "query-text",
       "context": "findGroundScanByReference",
@@ -6809,9 +6809,9 @@
       "userControlled": "no",
       "dynamicInputs": [
         {
-          "expression": "groundScanReferenceKeySql(\"reference_number\")",
-          "source": "server/routes/factory/ground-scan/factoryGroundScanQueries.ts:22-24 groundScanReferenceKeySql(column) called with the literal \"reference_number\" at this site",
-          "validation": "Parameter type is the literal union \"reference_number\" | \"g.reference_number\" and this site passes the string literal \"reference_number\"; the helper body interpolates only module constants groundScanFormatMarks/groundScanTrimCharacters (:19-20), which are fixed String.raw literals"
+          "expression": "groundScanReferenceKeySql(\"s.reference_number\")",
+          "source": "server/routes/factory/ground-scan/factoryGroundScanQueries.ts:22-24 groundScanReferenceKeySql(column) called with the literal \"s.reference_number\" at this site",
+          "validation": "Parameter type is the literal union \"g.reference_number\" | \"s.reference_number\" and this site passes the string literal \"s.reference_number\"; the helper body interpolates only module constants groundScanFormatMarks/groundScanTrimCharacters (:19-20), which are fixed String.raw literals"
         }
       ],
       "reason": "Only the code-owned reference-key expression is interpolated; companyId, the user-supplied reference and locVal are bound as $1/$2/$3, and the locVal branch only selects between the literals \"location_id IS NULL\" and \"location_id=$3\"."

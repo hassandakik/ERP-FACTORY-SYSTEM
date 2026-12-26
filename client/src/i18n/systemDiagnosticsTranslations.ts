@@ -2,6 +2,10 @@ import type { ApplicationLanguage } from "@shared/applicationLanguageContract";
 
 const copy = {
   en: {
+    frequentErrors: "Most frequent errors",
+    frequentErrorsNote:
+      "Errors shown to this company's users since the server last started. Names and numbers are hidden.",
+    frequentErrorsEmpty: "No errors since the server started.",
     title: "System Diagnostics",
     description: "Process-wide health metrics and recent incidents for the selected company. Read-only.",
     open: "Open diagnostics",
@@ -51,6 +55,10 @@ const copy = {
     convergenceReview: "Reconciliation needs review",
   },
   fr: {
+    frequentErrors: "Erreurs les plus fréquentes",
+    frequentErrorsNote:
+      "Erreurs affichées aux utilisateurs de cette société depuis le dernier démarrage du serveur. Noms et numéros sont masqués.",
+    frequentErrorsEmpty: "Aucune erreur depuis le démarrage du serveur.",
     title: "Diagnostic système",
     description: "Indicateurs du processus et incidents récents de la société sélectionnée. Lecture seule.",
     open: "Ouvrir le diagnostic",
@@ -101,6 +109,9 @@ const copy = {
     convergenceReview: "Rapprochement à examiner",
   },
   ar: {
+    frequentErrors: "الأخطاء الأكثر تكرارًا",
+    frequentErrorsNote: "الأخطاء التي ظهرت لمستخدمي هذه الشركة منذ آخر تشغيل للخادم. الأسماء والأرقام مخفية.",
+    frequentErrorsEmpty: "لا توجد أخطاء منذ تشغيل الخادم.",
     title: "تشخيص النظام",
     description: "مؤشرات صحة عملية الخادم والحوادث الأخيرة للشركة المحددة. للقراءة فقط.",
     open: "فتح التشخيص",

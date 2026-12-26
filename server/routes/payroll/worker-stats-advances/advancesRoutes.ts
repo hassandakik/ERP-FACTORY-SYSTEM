@@ -3,7 +3,7 @@ import { workerAdvanceList } from "../../../services/payroll/workerPayLists";
 import { advanceList } from "../../../services/payroll/workerPayLists";
 import { findLedgerAccountByRoleName } from "../../../services/accounting/ledgerRoleIdentity";
 import { parseId, parseOptionalId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
@@ -97,7 +97,7 @@ export function registerWorkerAdvancesRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Error fetching advance repayments:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -120,7 +120,7 @@ export function registerWorkerAdvancesRoutes(app: Express) {
       await sendCompleteList(req, res, advanceList(scope));
     } catch (error: unknown) {
       logger.error("Error fetching advances:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -136,7 +136,7 @@ export function registerWorkerAdvancesRoutes(app: Express) {
       await sendBoundedList(req, res, workerAdvanceList(scope));
     } catch (error: unknown) {
       logger.error("Error fetching worker advances:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -256,7 +256,7 @@ export function registerWorkerAdvancesRoutes(app: Express) {
         res.json(result);
       } catch (error: unknown) {
         logger.error("Error creating advance:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

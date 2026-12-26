@@ -1,6 +1,7 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { cn } from "@/lib/utils";
 
 const alertVariants = cva(
@@ -21,8 +22,11 @@ const alertVariants = cva(
 const Alert = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement> & VariantProps<typeof alertVariants>
->(({ className, variant, ...props }, ref) => (
-  <div ref={ref} role="alert" className={cn(alertVariants({ variant }), className)} {...props} />
+>(({ className, variant, children, ...props }, ref) => (
+  <div ref={ref} role="alert" className={cn(alertVariants({ variant }), className)} {...props}>
+    {children}
+    {variant === "destructive" && <ErrorHelpButton />}
+  </div>
 ));
 Alert.displayName = "Alert";
 

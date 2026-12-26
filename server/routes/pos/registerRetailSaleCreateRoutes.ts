@@ -8,7 +8,7 @@ import { requireRetailLocationScope } from "./retailLocationAccess";
 import type { Express } from "express";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { errorBody, getErrorMessage } from "../../lib/httpHandlers";
 import { resolveRetailSaleCustomer } from "./retailCheckoutPolicy";
 import { currentUserId, ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
 import {
@@ -153,8 +153,8 @@ export function registerRetailSaleCreateRoutes(app: Express) {
         if (error instanceof RetailApprovalReuseError) {
           return res.status(409).json({ code: "DISCOUNT_APPROVAL_ALREADY_USED", message: getErrorMessage(error) });
         }
-        const message = getErrorMessage(error);
-        res.status(saleErrorStatus(message)).json({ message });
+        const body = errorBody(error);
+        res.status(saleErrorStatus(body.message)).json(body);
       };
       return reportSaleFailure();
     }

@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { BrowseMonthSetNavigation } from "@/components/ui/browse-date-navigation";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -80,13 +81,14 @@ export default function FactoryMonthlyProductionMatrix(props: EmbeddablePageProp
     validMoveRow,
     visibleProducts,
   } = useFactoryMonthlyProductionMatrixState(props);
-  const renderFactoryMonthlyProductionMatrixSection = () => error ? (
-      <div className="rounded-lg border p-8 text-center text-destructive">
+  const renderFactoryMonthlyProductionMatrixSection = () =>
+    error ? (
+      <ErrorText className="rounded-lg border p-8 text-center text-destructive">
         {t("monthlyProduction.loadError")}{" "}
         <Button variant="outline" size="sm" onClick={() => void refetch()}>
           {t("monthlyProduction.retry")}
         </Button>
-      </div>
+      </ErrorText>
     ) : isLoading || !data ? (
       <div className="rounded-lg border p-10 text-center text-muted-foreground">{t("monthlyProduction.loading")}</div>
     ) : !showMobileCards ? (

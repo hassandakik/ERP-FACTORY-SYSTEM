@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 import { useEffect, useState } from "react";
 import { format } from "date-fns";
@@ -153,9 +154,9 @@ export function RetailReceiptFilterFields({
         </div>
       </div>
       {invalidRange && (
-        <p role="alert" className="text-xs text-destructive">
+        <ErrorText role="alert" className="text-xs text-destructive">
           {t("retail.retailReceiptFilterFields.receivedFromMustBeOnOr")}
-        </p>
+        </ErrorText>
       )}
     </div>
   );

@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { UnifiedRentalAccountingCardSection, UnifiedRentalAccountingSection } from "./useUnifiedRentalAccountingState";
@@ -60,9 +61,9 @@ export default function UnifiedRentalAccounting() {
         setId={setId}
       />
       {detail.isError && (
-        <p role="alert" className="text-destructive text-sm">
+        <ErrorText role="alert" className="text-destructive text-sm">
           {(detail.error as Error).message}
-        </p>
+        </ErrorText>
       )}
       {detail.data && (
         <>
@@ -89,9 +90,9 @@ export default function UnifiedRentalAccounting() {
                 {detail.data.asOfDate}
               </p>
               {detail.data.warnings.map((w, i) => (
-                <p role="alert" key={i} className="text-sm text-destructive">
+                <ErrorText role="alert" key={i} className="text-sm text-destructive">
                   {w}
-                </p>
+                </ErrorText>
               ))}
             </CardContent>
           </Card>

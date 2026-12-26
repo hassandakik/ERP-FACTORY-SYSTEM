@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { DataTableToolbar } from "@/components/DataTableToolbar";
@@ -109,7 +110,8 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
       selectedTenant,
       onTenantChange: setSelectedTenant,
     };
-    const renderPropertiesPaymentsPremium = () => <div className="space-y-4" data-testid={`page-${testIdPrefix}-payments-log`}>
+    const renderPropertiesPaymentsPremium = () => (
+      <div className="space-y-4" data-testid={`page-${testIdPrefix}-payments-log`}>
         {header}
         <PropertiesPaymentsPremium
           payments={filtered}
@@ -138,10 +140,9 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
           onClose={() => setDeleteTarget(null)}
           onConfirm={(id) => deleteMutation.mutateAsync(id)}
         />
-      </div>;
-    return (
-      renderPropertiesPaymentsPremium()
+      </div>
     );
+    return renderPropertiesPaymentsPremium();
   }
 
   return (
@@ -157,9 +158,9 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
       {columnRuleControls}
 
       {paymentsError && (
-        <div className="rounded-md border border-destructive p-3 text-sm text-destructive" role="alert">
+        <ErrorText className="rounded-md border border-destructive p-3 text-sm text-destructive" role="alert">
           Could not retrieve the complete payment history. Totals are unavailable; no accounting data has been changed.
-        </div>
+        </ErrorText>
       )}
 
       <PaymentsLogSummary

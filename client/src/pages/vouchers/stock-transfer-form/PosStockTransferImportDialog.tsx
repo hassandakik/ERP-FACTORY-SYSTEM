@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
 import { Download, FileSpreadsheet, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -122,7 +123,7 @@ export function PosStockTransferImportDialog({ model }: { model: StockTransferFo
             </p>
           )}
           {errors.length > 0 && (
-            <div
+            <ErrorText
               role="alert"
               className="max-h-48 overflow-y-auto text-sm text-destructive space-y-1"
               data-testid="pos-transfer-import-errors"
@@ -131,7 +132,7 @@ export function PosStockTransferImportDialog({ model }: { model: StockTransferFo
                 <p key={index}>{error}</p>
               ))}
               <p>Correct the spreadsheet and upload it again. No rows were changed.</p>
-            </div>
+            </ErrorText>
           )}
         </div>
 

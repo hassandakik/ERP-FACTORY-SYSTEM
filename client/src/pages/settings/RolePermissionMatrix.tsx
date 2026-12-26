@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { RoleMatrixStats } from "./RoleMatrixStats";
 import { AlertTriangle, Check, RotateCcw, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -74,77 +75,81 @@ export function RolePermissionMatrix() {
   const { visibleResources, companyMatches, canSave, mutation } = saveState;
   const cellEditing = useRolePermissionMatrixCellEditing({ role, setDraft, visibleResources });
   const { setCell, bulkSet } = cellEditing;
-  const renderDialogDescription = () => <DialogContent className="max-h-[90dvh] max-w-xl overflow-y-auto">
-    <DialogHeader>
-      <DialogTitle>Review shadow permission changes</DialogTitle>
-      <DialogDescription>
-        Company: {selectedCompany?.name} · Role: {role} · Revision: {roles.data?.revision}. Nothing here
-        activates live permissions.
-      </DialogDescription>
-    </DialogHeader>
-    <div className="max-h-56 min-w-0 overflow-auto rounded-lg border p-3 text-sm [overflow-wrap:anywhere]">
-      {changes.map((change) => (
-        <div key={ruleKey(change.resource, change.action)} className="border-b py-2 last:border-0">
-          {change.resource} / {describeAction(change.action)}:{" "}
-          <strong>
-            {saved.get(ruleKey(change.resource, change.action)) ?? "inherit"} → {change.decision}
-          </strong>
-        </div>
-      ))}
-    </div>
-    <p className="text-xs text-muted-foreground">
-      {roles.data?.impactCounts?.[role] ?? 0} company users are currently assigned this role. This is a role
-      impact estimate, not a calculation of effective access or production authorization.
-    </p>
-    <p className="break-words text-sm text-muted-foreground">Reason: {reason}</p>
-    <DialogFooter>
-      <Button variant="outline" onClick={() => setShowReview(false)} disabled={mutation.isPending}>
-        Cancel
-      </Button>
-      <Button
-        disabled={!canSave || mutation.isPending}
-        onClick={() => {
-          if (!roles.data) return;
-          mutation.mutate({ changes, reason: reason.trim(), expectedRevision: roles.data.revision });
-        }}
-      >
-        {mutation.isPending ? (
-          "Saving..."
-        ) : (
-          <>
-            <Check className="me-1 h-4 w-4" /> Save shadow rules
-          </>
-        )}
-      </Button>
-    </DialogFooter>
-  </DialogContent>;
-  const renderButton = () => <div className="space-y-2">
-    <label htmlFor="role-change-reason" className="text-sm font-medium">
-      Reason for permission change (required)
-    </label>
-    <Input
-      id="role-change-reason"
-      value={reason}
-      maxLength={500}
-      onChange={(event) => setReason(event.target.value)}
-      placeholder="Explain the proposed permission changes"
-    />
-    <p className="text-xs text-muted-foreground">
-      Preview before saving. Changes are versioned and audited in shadow storage only.
-    </p>
-    {changes.length > MAX_BATCH && (
-      <p role="alert" className="text-sm text-destructive">
-        Too many changes: save at most 100 per batch.
+  const renderDialogDescription = () => (
+    <DialogContent className="max-h-[90dvh] max-w-xl overflow-y-auto">
+      <DialogHeader>
+        <DialogTitle>Review shadow permission changes</DialogTitle>
+        <DialogDescription>
+          Company: {selectedCompany?.name} · Role: {role} · Revision: {roles.data?.revision}. Nothing here activates
+          live permissions.
+        </DialogDescription>
+      </DialogHeader>
+      <div className="max-h-56 min-w-0 overflow-auto rounded-lg border p-3 text-sm [overflow-wrap:anywhere]">
+        {changes.map((change) => (
+          <div key={ruleKey(change.resource, change.action)} className="border-b py-2 last:border-0">
+            {change.resource} / {describeAction(change.action)}:{" "}
+            <strong>
+              {saved.get(ruleKey(change.resource, change.action)) ?? "inherit"} → {change.decision}
+            </strong>
+          </div>
+        ))}
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {roles.data?.impactCounts?.[role] ?? 0} company users are currently assigned this role. This is a role impact
+        estimate, not a calculation of effective access or production authorization.
       </p>
-    )}
-    <Button
-      className="min-h-11 w-full sm:w-auto"
-      disabled={!canSave || mutation.isPending}
-      onClick={() => setShowReview(true)}
-    >
-      Review {changes.length} changes
-    </Button>
-  </div>;
+      <p className="break-words text-sm text-muted-foreground">Reason: {reason}</p>
+      <DialogFooter>
+        <Button variant="outline" onClick={() => setShowReview(false)} disabled={mutation.isPending}>
+          Cancel
+        </Button>
+        <Button
+          disabled={!canSave || mutation.isPending}
+          onClick={() => {
+            if (!roles.data) return;
+            mutation.mutate({ changes, reason: reason.trim(), expectedRevision: roles.data.revision });
+          }}
+        >
+          {mutation.isPending ? (
+            "Saving..."
+          ) : (
+            <>
+              <Check className="me-1 h-4 w-4" /> Save shadow rules
+            </>
+          )}
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  );
+  const renderButton = () => (
+    <div className="space-y-2">
+      <label htmlFor="role-change-reason" className="text-sm font-medium">
+        Reason for permission change (required)
+      </label>
+      <Input
+        id="role-change-reason"
+        value={reason}
+        maxLength={500}
+        onChange={(event) => setReason(event.target.value)}
+        placeholder="Explain the proposed permission changes"
+      />
+      <p className="text-xs text-muted-foreground">
+        Preview before saving. Changes are versioned and audited in shadow storage only.
+      </p>
+      {changes.length > MAX_BATCH && (
+        <ErrorText role="alert" className="text-sm text-destructive">
+          Too many changes: save at most 100 per batch.
+        </ErrorText>
+      )}
+      <Button
+        className="min-h-11 w-full sm:w-auto"
+        disabled={!canSave || mutation.isPending}
+        onClick={() => setShowReview(true)}
+      >
+        Review {changes.length} changes
+      </Button>
+    </div>
+  );
   return (
     <Card className="min-w-0 border-border shadow-sm">
       <CardHeader className="space-y-2 px-3 sm:px-6">
@@ -160,25 +165,25 @@ export function RolePermissionMatrix() {
       </CardHeader>
       <CardContent className="min-w-0 space-y-4 px-3 sm:px-6">
         {!companyId && (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorText role="alert" className="text-sm text-destructive">
             Select a company before editing permissions.
-          </p>
+          </ErrorText>
         )}
         {catalog.isError && (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorText role="alert" className="text-sm text-destructive">
             {errorText(catalog.error)}
-          </p>
+          </ErrorText>
         )}
         {roles.isError && (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorText role="alert" className="text-sm text-destructive">
             {errorText(roles.error)}. The separate database migration must be reviewed and applied before this editor
             can load.
-          </p>
+          </ErrorText>
         )}
         {roles.data && catalog.data && !companyMatches && (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorText role="alert" className="text-sm text-destructive">
             Active company mismatch. Switch companies again before editing permissions.
-          </p>
+          </ErrorText>
         )}
         {notice && (
           <p role="status" className="rounded-md border p-3 text-sm">
