@@ -9,6 +9,8 @@ import { getAppDate } from "@/lib/queryClient";
 import { apiGet } from "@/lib/api/request";
 import { downloadJson } from "@/lib/downloadBlob";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { suppliersCatalog } from "@/i18n/catalog/suppliers";
 
 export type History = {
   historyDigest: string;
@@ -85,6 +87,7 @@ export function CentralizedSupplierHistoryPanel({
   supplierId: number;
   hideBalances?: boolean;
 }) {
+  const { t, tNode } = useModuleTranslation(suppliersCatalog);
   const { selectedCompany } = useCompany();
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState(0);
@@ -127,41 +130,34 @@ export function CentralizedSupplierHistoryPanel({
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
       >
-        {open ? "Hide original supplier history" : "Original supplier history"}
+        {open ? t("suppliers.hideOriginalSupplierHistory") : t("suppliers.originalSupplierHistory")}
       </Button>
       {open && (
         <>
-          <p className="text-xs text-muted-foreground">
-            Historical evidence only. These archived transactions are not added again to the current Properties ledger.
-          </p>
-          {history.isLoading && <LoadingState title="Loading archive…" />}
+          <p className="text-xs text-muted-foreground">{t("suppliers.historicalEvidenceOnlyThese")}</p>
+          {history.isLoading && <LoadingState title={t("suppliers.loadingArchive")} />}
           {history.isError && (
             <ErrorState
-              title="Historical archive unavailable"
+              title={t("suppliers.historicalArchiveUnavailable")}
               description={history.error.message}
-              actionLabel="Try again"
+              actionLabel={t("suppliers.tryAgain")}
               onAction={() => void history.refetch()}
             />
           )}
-          {history.data?.histories.length === 0 && <EmptyState title="No committed supplier centralization history." />}
+          {history.data?.histories.length === 0 && <EmptyState title={t("suppliers.noCommittedSupplierCentralizat")} />}
           {history.data?.continuityHold && (
             <p className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive [overflow-wrap:anywhere]">
-              Combined statement held: {history.data.continuityHold}. The original archive and ordinary ledger remain
-              available.
+              {tNode("suppliers.combinedStatementHeldThe", { continuityHold: history.data.continuityHold })}
             </p>
           )}
           {history.data?.continuity && (
             <div className="min-w-0 space-y-3 rounded-lg border p-3">
-              <h4 className="text-sm font-semibold">Combined supplier statement (historical USD)</h4>
-              <p className="text-xs">
-                Opening {history.data.continuity.opening} · Closing {history.data.continuity.combinedClosing} · Ledger
-                difference {history.data.continuity.difference}. {history.data.continuity.bridgeRows.length} migration
-                entries replaced by the corresponding original history, for display only.
-              </p>
+              <h4 className="text-sm font-semibold">{t("suppliers.combinedSupplierStatementHisto")}</h4>
+              <ContinuitySummary continuity={history.data.continuity} />
               <div
                 className="max-h-80 min-w-0 overflow-auto"
                 role="region"
-                aria-label="Combined supplier statement"
+                aria-label={t("suppliers.combinedSupplierStatement")}
                 tabIndex={0}
               >
                 <Table mobileLayout="cards">
@@ -179,7 +175,8 @@ export function CentralizedSupplierHistoryPanel({
                       <TableRow key={r.entryId}>
                         <TableCell>{r.bookedDate}</TableCell>
                         <TableCell>
-                          {r.origin === "original-history" ? "Original" : "Properties"} #{r.companyId}
+                          {r.origin === "original-history" ? t("suppliers.original") : t("suppliers.properties")} #
+                          {r.companyId}
                         </TableCell>
                         <TableCell>{r.voucherNumber}</TableCell>
                         <TableCell data-mobile-cell="wide" className="whitespace-normal [overflow-wrap:anywhere]">
@@ -195,7 +192,7 @@ export function CentralizedSupplierHistoryPanel({
               </div>
               <div className="flex min-w-0 flex-wrap gap-2">
                 <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
-                  Previous
+                  {t("suppliers.previous")}
                 </Button>
                 <Button
                   variant="outline"
@@ -203,7 +200,7 @@ export function CentralizedSupplierHistoryPanel({
                   disabled={(page + 1) * 100 >= history.data.continuity.rows.length}
                   onClick={() => setPage((p) => p + 1)}
                 >
-                  Next
+                  {t("suppliers.next")}
                 </Button>
                 <Button
                   variant="outline"
@@ -212,7 +209,7 @@ export function CentralizedSupplierHistoryPanel({
                     downloadJson(history.data?.continuity, `supplier-continuity-${supplierId}-${asOf}.json`)
                   }
                 >
-                  Download reconciled statement
+                  {t("suppliers.downloadReconciledStatement")}
                 </Button>
               </div>
             </div>
@@ -223,5 +220,19 @@ export function CentralizedSupplierHistoryPanel({
         </>
       )}
     </section>
+  );
+}
+
+function ContinuitySummary({ continuity }: { continuity: NonNullable<Response["continuity"]> }) {
+  const { tNode } = useModuleTranslation(suppliersCatalog);
+  return (
+    <p className="text-xs">
+      {tNode("suppliers.openingClosingLedgerDifference", {
+        opening: continuity.opening,
+        combinedClosing: continuity.combinedClosing,
+        difference: continuity.difference,
+        count: continuity.bridgeRows.length,
+      })}
+    </p>
   );
 }

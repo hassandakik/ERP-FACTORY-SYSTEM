@@ -106,13 +106,19 @@ export const supplierService = {
       (supplier) => !listedIds.has(supplier.id)
     );
 
+    const listed = [...suppliers, ...postedHere];
+    const supplierIds = listed.map((supplier) => supplier.id);
+    // Counts and order checks are one query each for the whole list; balances
+    // asked for together are batched by getSupplierBalanceForContext.
+    const [containerCounts, suppliersWithOrders] = await Promise.all([
+      supplierRepository.getContainerCounts(supplierIds, companyId),
+      supplierRepository.getSupplierIdsWithPurchaseOrders(supplierIds, companyId),
+    ]);
+
     return Promise.all(
-      [...suppliers, ...postedHere].map(async (supplier) => {
-        const [containerCount, balanceResult, purchaseOrders] = await Promise.all([
-          supplierRepository.getContainerCount(supplier.id, companyId),
-          getSupplierBalanceForContext(supplier, companyId),
-          supplierRepository.getPurchaseOrders(supplier.id, companyId),
-        ]);
+      listed.map(async (supplier) => {
+        const containerCount = containerCounts.get(supplier.id) ?? 0;
+        const balanceResult = await getSupplierBalanceForContext(supplier, companyId);
 
         return {
           ...supplier,
@@ -123,7 +129,7 @@ export const supplierService = {
           balanceBasis: balanceResult.balanceBasis,
           // True for a supplier owned by another company: only this company's postings are counted.
           postedFromOtherCompany: supplier.companyId !== companyId,
-          hasActivity: containerCount > 0 || balanceResult.hasActivity || purchaseOrders.length > 0,
+          hasActivity: containerCount > 0 || balanceResult.hasActivity || suppliersWithOrders.has(supplier.id),
         };
       })
     );

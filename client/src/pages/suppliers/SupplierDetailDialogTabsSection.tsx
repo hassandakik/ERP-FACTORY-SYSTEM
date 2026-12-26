@@ -11,6 +11,8 @@ import { format } from "date-fns";
 import { voucherTypePillClass } from "@/lib/statusColors";
 import { useSupplierDetailDialogState, type SupplierDetailTab } from "./useSupplierDetailDialogState";
 import { useSupplierOrderMenus, SupplierOrderTable } from "./SupplierOrderTable";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { suppliersCatalog, SuppliersMessage } from "@/i18n/catalog/suppliers";
 
 export function SupplierDetailDialogTabsSection({
   destinationFilter,
@@ -58,6 +60,7 @@ export function SupplierDetailDialogTabsSection({
   | "companyFilter"
   | "dateFilter"
 >) {
+  const { t, tNode } = useModuleTranslation(suppliersCatalog);
   const poHeaders = useSupplierOrderMenus(sortedPOs, supplier, companyFilter, destinationFilter, dateFilter);
   const ledgerRules = useLedgerRules({
     displayedRows,
@@ -70,8 +73,8 @@ export function SupplierDetailDialogTabsSection({
   const shownLedgerRows = ledgerRules.filteredRows;
   const emptyLedgerMessage =
     hidePayments && filteredLedgerRows.length > 0
-      ? "All transactions are payments — toggle off to show them."
-      : "No transactions in this period";
+      ? t("suppliers.allTransactionsArePayments")
+      : t("suppliers.noTransactionsInPeriod");
   function renderSupplierLedger() {
     return (
       <Table wrapperClassName="max-h-[calc(90vh-390px)]" mobileLayout="cards">
@@ -80,7 +83,7 @@ export function SupplierDetailDialogTabsSection({
           {ledgerRules.noMatches ? (
             <TableRow>
               <TableCell colSpan={8} className="text-center py-10 text-sm text-muted-foreground">
-                No transactions match the column filters.
+                {t("suppliers.noTransactionsMatchThe")}
               </TableCell>
             </TableRow>
           ) : displayedRows.length === 0 ? (
@@ -102,13 +105,13 @@ export function SupplierDetailDialogTabsSection({
                       {txn.companyName}
                     </Badge>
                   </TableCell>
-                  <TableCell className="py-2.5">{txn.destinationCompanyName || "Unassigned"}</TableCell>
+                  <TableCell className="py-2.5">{txn.destinationCompanyName || t("suppliers.unassigned")}</TableCell>
                   <TableCell className="py-2.5">
                     <Badge
                       variant="secondary"
                       className={`text-xs ${voucherTypePillClass(isPayment ? "Payment" : txn.voucherType, "")}`}
                     >
-                      {isPayment ? "Payment" : txn.voucherType}
+                      {isPayment ? t("suppliers.payment") : txn.voucherType}
                     </Badge>
                   </TableCell>
                   <TableCell className="py-2.5">
@@ -156,14 +159,14 @@ export function SupplierDetailDialogTabsSection({
       className="flex-1 flex flex-col overflow-hidden min-h-0"
     >
       <div className="px-6 pt-3 pb-0 shrink-0 flex items-center gap-3 flex-wrap">
-        <TabsList className="min-w-0 flex-1" aria-label="Supplier details">
+        <TabsList className="min-w-0 flex-1" aria-label={t("suppliers.supplierDetails")}>
           <TabsTrigger value="transactions" data-testid="tab-transactions">
             <DollarSign className="h-3.5 w-3.5 me-1.5" />
-            Transactions
+            {t("suppliers.transactions")}
           </TabsTrigger>
           <TabsTrigger value="purchase-orders" data-testid="tab-purchase-orders">
             <FileText className="h-3.5 w-3.5 me-1.5" />
-            Purchase Orders {sortedPOs.length > 0 && `(${sortedPOs.length})`}
+            {tNode("suppliers.purchaseOrders", { value: sortedPOs.length > 0 ? `(${sortedPOs.length})` : "" })}
           </TabsTrigger>
         </TabsList>
         {dialogTab === "transactions" && (
@@ -175,7 +178,9 @@ export function SupplierDetailDialogTabsSection({
             data-testid="button-hide-payments"
           >
             <EyeOff className="h-3.5 w-3.5" />
-            {hidePayments ? `Payments hidden (${hiddenCount})` : "Hide Payments"}
+            {hidePayments
+              ? t("suppliers.paymentsHidden", { hiddenCount: String(hiddenCount) })
+              : t("suppliers.hidePayments")}
           </Button>
         )}
       </div>
@@ -189,10 +194,8 @@ export function SupplierDetailDialogTabsSection({
               <DollarSign className="w-5 h-5 text-muted-foreground" />
             </div>
             <div>
-              <p className="text-sm font-medium">No transactions</p>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                No transactions found for the selected company, destination, or date
-              </p>
+              <p className="text-sm font-medium">{t("suppliers.noTransactions")}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{t("suppliers.noTransactionsFoundFor")}</p>
             </div>
           </div>
         ) : (
@@ -232,10 +235,8 @@ export function SupplierDetailDialogTabsSection({
               <FileText className="w-5 h-5 text-muted-foreground" />
             </div>
             <div>
-              <p className="text-sm font-medium">No purchase orders</p>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                No purchase orders found for the selected company, destination, or date
-              </p>
+              <p className="text-sm font-medium">{t("suppliers.noPurchaseOrders")}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{t("suppliers.noPurchaseOrdersFound")}</p>
             </div>
           </div>
         ) : (
@@ -254,11 +255,17 @@ function renderTableHeader(destinationFilter: string) {
         <TableHead className="h-9 text-xs font-semibold">{uiLabel("company")}</TableHead>
         <TableHead className="h-9 text-xs font-semibold">{uiLabel("destination")}</TableHead>
         <TableHead className="h-9 text-xs font-semibold">{uiLabel("type")}</TableHead>
-        <TableHead className="h-9 text-xs font-semibold">Ref</TableHead>
+        <TableHead className="h-9 text-xs font-semibold">
+          <SuppliersMessage k="suppliers.ref" />
+        </TableHead>
         <TableHead className="h-9 text-xs font-semibold text-end">{uiLabel("debit")}</TableHead>
         <TableHead className="h-9 text-xs font-semibold text-end">{uiLabel("credit")}</TableHead>
         <TableHead className="h-9 text-xs font-semibold text-end">
-          {destinationFilter === "all" ? "Balance" : "Net"}
+          {destinationFilter === "all" ? (
+            <SuppliersMessage k="suppliers.balance" />
+          ) : (
+            <SuppliersMessage k="suppliers.net" />
+          )}
         </TableHead>
       </TableRow>
     </TableHeader>
