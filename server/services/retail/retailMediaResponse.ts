@@ -17,7 +17,7 @@ export function retailMediaEtag(input: {
         input.companyId,
         input.fileId,
         input.fileType,
-        input.thumbnail ? "thumb-v1" : "full-v1",
+        input.thumbnail ? "thumb-v2" : "full-v1",
       ])
     )
     .update(input.fileData)

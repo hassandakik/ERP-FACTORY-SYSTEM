@@ -10,9 +10,9 @@ import { logger } from "../../lib/logger";
 import { pool } from "../../db";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
-export function registerSupplierProfitLookupRoutes(app: Express, requireAuth: RequestHandler) {
+export function registerSupplierProfitLookupRoutes(app: Express, officeOnly: RequestHandler[]) {
   // ── GET location groups (master locations with configured price groups) ──
-  app.get("/api/supplier-profit-check/location-groups", requireAuth, async (req: Request, res: Response) => {
+  app.get("/api/supplier-profit-check/location-groups", officeOnly, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return sendNoCompanySelected(res);
@@ -36,7 +36,7 @@ export function registerSupplierProfitLookupRoutes(app: Express, requireAuth: Re
   });
 
   // ── GET OTW containers for a supplier ──
-  app.get("/api/supplier-profit-check/otw-containers", requireAuth, async (req: Request, res: Response) => {
+  app.get("/api/supplier-profit-check/otw-containers", officeOnly, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return sendNoCompanySelected(res);

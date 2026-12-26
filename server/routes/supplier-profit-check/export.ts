@@ -17,10 +17,10 @@ import { registerSupplierProfitInternalExportRoutes } from "./registerSupplierPr
 import { apiError } from "@shared/i18n/serverMessages";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
-export function registerSupplierProfitExportRoutes(app: Express, requireAuth: RequestHandler) {
+export function registerSupplierProfitExportRoutes(app: Express, officeOnly: RequestHandler[]) {
   app.get(
     "/api/supplier-profit-check/proforma/:proformaId/export-supplier",
-    requireAuth,
+    officeOnly,
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
@@ -164,5 +164,5 @@ export function registerSupplierProfitExportRoutes(app: Express, requireAuth: Re
     }
   );
 
-  registerSupplierProfitInternalExportRoutes(app, requireAuth);
+  registerSupplierProfitInternalExportRoutes(app, officeOnly);
 }

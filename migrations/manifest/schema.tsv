@@ -1126,6 +1126,10 @@ column	public.dashboard_payable_accounts.company_id	{"type":"integer","notNull":
 column	public.dashboard_payable_accounts.created_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.dashboard_payable_accounts.display_order	{"type":"integer","notNull":true,"default":"0","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.dashboard_payable_accounts.id	{"type":"integer","notNull":true,"default":"nextval('dashboard_payable_accounts_id_seq'::regclass)","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.direct_message_clears.cleared_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.direct_message_clears.cleared_through_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.direct_message_clears.partner_id	{"type":"character varying","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.direct_message_clears.user_id	{"type":"character varying","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.direct_messages.created_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.direct_messages.file_name	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.direct_messages.file_size	{"type":"integer","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
@@ -6834,6 +6838,7 @@ constraint	public.dashboard_cash_accounts.dashboard_cash_accounts_company_id_fke
 constraint	public.dashboard_cash_accounts.dashboard_cash_accounts_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.dashboard_payable_accounts.dashboard_payable_accounts_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
 constraint	public.dashboard_payable_accounts.dashboard_payable_accounts_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
+constraint	public.direct_message_clears.direct_message_clears_pkey	{"type":"p","def":"PRIMARY KEY (user_id, partner_id)","validated":true}
 constraint	public.direct_messages.direct_messages_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.draft_pos_sale_items.draft_pos_sale_items_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.draft_pos_sale_items.draft_pos_sale_items_stock_item_id_fkey	{"type":"f","def":"FOREIGN KEY (stock_item_id) REFERENCES stock_items(id) ON DELETE CASCADE","validated":true}
@@ -9336,6 +9341,7 @@ index	public.dashboard_cash_accounts_pkey	{"table":"public.dashboard_cash_accoun
 index	public.dashboard_payable_accounts_company_idx	{"table":"public.dashboard_payable_accounts","def":"CREATE INDEX dashboard_payable_accounts_company_idx ON public.dashboard_payable_accounts USING btree (company_id)","valid":true,"constraint":false}
 index	public.dashboard_payable_accounts_pkey	{"table":"public.dashboard_payable_accounts","def":"CREATE UNIQUE INDEX dashboard_payable_accounts_pkey ON public.dashboard_payable_accounts USING btree (id)","valid":true,"constraint":true}
 index	public.daybook_edits_entry_idx	{"table":"public.factory_daybook_entry_edits","def":"CREATE INDEX daybook_edits_entry_idx ON public.factory_daybook_entry_edits USING btree (daybook_entry_id)","valid":true,"constraint":false}
+index	public.direct_message_clears_pkey	{"table":"public.direct_message_clears","def":"CREATE UNIQUE INDEX direct_message_clears_pkey ON public.direct_message_clears USING btree (user_id, partner_id)","valid":true,"constraint":true}
 index	public.direct_messages_pkey	{"table":"public.direct_messages","def":"CREATE UNIQUE INDEX direct_messages_pkey ON public.direct_messages USING btree (id)","valid":true,"constraint":true}
 index	public.direct_messages_receiver_idx	{"table":"public.direct_messages","def":"CREATE INDEX direct_messages_receiver_idx ON public.direct_messages USING btree (receiver_id)","valid":true,"constraint":false}
 index	public.direct_messages_sender_idx	{"table":"public.direct_messages","def":"CREATE INDEX direct_messages_sender_idx ON public.direct_messages USING btree (sender_id)","valid":true,"constraint":false}
@@ -11730,6 +11736,7 @@ table	public.daily_export_runs	{"kind":"r","unlogged":false,"rls":false,"forceRl
 table	public.dashboard_account_selections	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.dashboard_cash_accounts	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.dashboard_payable_accounts	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
+table	public.direct_message_clears	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.direct_messages	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.draft_pos_sale_items	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.draft_pos_sales	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}

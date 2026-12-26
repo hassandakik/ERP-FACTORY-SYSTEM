@@ -185,7 +185,7 @@ export function registerFileRoutes(app: Express) {
     updateStoredFile(req, res)
   );
 
-  app.get("/api/files/:id/download", requireAuth, async (req: Request, res: Response) => {
+  app.get("/api/files/:id/download", requireAuth, requireNonPOS, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return sendNoCompanySelected(res);
@@ -206,7 +206,7 @@ export function registerFileRoutes(app: Express) {
     }
   });
 
-  app.get("/api/files/:id/preview", requireAuth, async (req: Request, res: Response) => {
+  app.get("/api/files/:id/preview", requireAuth, requireNonPOS, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return sendNoCompanySelected(res);

@@ -26,7 +26,7 @@ const updateFolderInput = { params: stringIdParams, query: emptyQuery, body: fol
 export const deleteByIdInput = { params: stringIdParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
 export function registerFileFolderRoutes(app: Express) {
-  app.get("/api/file-folders", requireAuth, async (req: import("express").Request, res) => {
+  app.get("/api/file-folders", requireAuth, requireNonPOS, async (req: import("express").Request, res) => {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return sendNoCompanySelected(res);
@@ -120,7 +120,7 @@ export function registerFileFolderRoutes(app: Express) {
   );
 
   // ── File Storage ─────────────────────────────────────────────
-  app.get("/api/files", requireAuth, async (req: import("express").Request, res) => {
+  app.get("/api/files", requireAuth, requireNonPOS, async (req: import("express").Request, res) => {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return sendNoCompanySelected(res);
