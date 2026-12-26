@@ -26,3 +26,8 @@ export function factoryLocalDateFromInstant(value: string): string | null {
 export function factoryPastCalendarDates(dates: readonly string[], today = factoryLocalDate()): string[] {
   return [...new Set(dates.filter((date) => date < today))];
 }
+
+/** Attendance dates are ISO calendar days. Compare the year as well as the month. */
+export function isCurrentFactoryMonthToDate(date: string, today: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= today.slice(0, 8) + "01" && date <= today;
+}
