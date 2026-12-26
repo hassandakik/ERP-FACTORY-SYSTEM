@@ -63,7 +63,7 @@ assert.match(
 // authorized company memberships, not the caller's requested company filter.
 assert.match(reportAccess, /getAccessibleCompanyIds\(context\.userId\)/, "analytics authorization must resolve company memberships");
 assert.match(reportAccess, /canAccess\(target\.role, "mod_analytics", map\)/, "each company must authorize analytics");
-assert.match(reportAccess, /financial && !reportFinancialFieldsAllowed/, "each company must authorize financial fields");
+assert.match(reportAccess, /financial &&\s+!reportFinancialFieldsAllowed/, "each company must authorize financial fields");
 assert.match(routes, /authorizedWholeCompanyAnalyticsIds\(req, true\)/, "company selection must require financial analytics access");
 assert.match(routes, /\.filter\(\(company\) => accessibleSet\.has\(company\.id\)\)/, "company options must be limited to authorized IDs");
 for (const endpoint of ["/api/dashboard/sales-report-all/summary", "/api/dashboard/sales-report-comparison"]) {
