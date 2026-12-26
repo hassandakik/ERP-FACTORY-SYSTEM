@@ -13,6 +13,7 @@
  */
 import path from "node:path";
 import express from "express";
+import { mountPrintAgentDownloads } from "./startup/printAgentDownloads";
 import { createHttpApp } from "./httpApp";
 import { registerFactoryEdgeBoundary } from "./edge/edgeBoundary";
 import {
@@ -136,6 +137,7 @@ app.use(buildVersionHeader(BUILD_VERSION));
 
 // Built client files are served before the session middleware: asset requests
 // carry the session cookie but must not read or touch the session row.
+mountPrintAgentDownloads(app);
 if (app.get("env") !== "development") serveProductionStaticAssets(app);
 
 // Session middleware (see server/startup/sessionMiddleware.ts)

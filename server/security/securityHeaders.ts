@@ -3,6 +3,9 @@ import helmet, { type HelmetOptions } from "helmet";
 
 import { CSP_REPORT_PATH } from "./contentSecurityPolicy";
 
+/** The optional HMD Print Agent on the same PC; label printing is the only page feature that calls it. */
+const PRINT_AGENT_ORIGIN = "http://127.0.0.1:17843";
+
 /**
  * Build the HTTP security-header policy for the ERP shell.
  *
@@ -46,7 +49,9 @@ export function buildSecurityHeaderOptions(
         styleSrc: ["'self'", "'unsafe-inline'"],
         fontSrc: ["'self'", "data:"],
         imgSrc: ["'self'", "data:", "blob:", "https:"],
-        connectSrc: isProduction ? ["'self'", "https:", "wss:"] : ["'self'", "http:", "https:", "ws:", "wss:"],
+        connectSrc: isProduction
+          ? ["'self'", "https:", "wss:", PRINT_AGENT_ORIGIN]
+          : ["'self'", "http:", "https:", "ws:", "wss:"],
         workerSrc: ["'self'", "blob:"],
         mediaSrc: ["'self'", "blob:", "data:"],
         manifestSrc: ["'self'"],

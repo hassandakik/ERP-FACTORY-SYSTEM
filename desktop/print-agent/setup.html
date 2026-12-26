@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>HMD Print Agent</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f2f6fa;
+      color: #17344b;
+      font:
+        16px/1.48 "Segoe UI",
+        sans-serif;
+    }
+    main {
+      max-width: 720px;
+      padding: 32px 20px;
+      margin: auto;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    strong,
+    button {
+      background: #07645d;
+      color: white;
+      border-radius: 8px;
+      padding: 11px 16px;
+    }
+    h1,
+    h2 {
+      margin: 0;
+      font-size: 23px;
+    }
+    h2 {
+      font-size: 19px;
+    }
+    section {
+      margin: 22px 0;
+      padding: 22px;
+      background: white;
+      border-radius: 14px;
+      border: 1px solid #dbe4eb;
+    }
+    p {
+      margin: 8px 0 16px;
+    }
+    button,
+    select,
+    input {
+      font: inherit;
+    }
+    button {
+      border: none;
+      cursor: pointer;
+      margin: 4px 4px 4px 0;
+      font-weight: 600;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: wait;
+    }
+    .light {
+      background: #e8eff5;
+      color: #17344b;
+    }
+    select,
+    input {
+      width: 100%;
+      padding: 9px;
+      border: 1px solid #a3b6c4;
+      border-radius: 6px;
+      background: white;
+      color: inherit;
+    }
+    label {
+      display: block;
+      margin: 10px 0;
+      font-weight: 600;
+    }
+    output {
+      display: block;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      margin-top: 10px;
+      font-weight: 600;
+    }
+    small {
+      color: #47647a;
+    }
+    #out {
+      font-size: 21px;
+    }
+  </style>
+  <main>
+    <header>
+      <strong>HMD</strong>
+      <div>
+        <h1>Print Agent</h1>
+        <small>Windows workstation · vVERSION_TAG</small>
+      </div>
+    </header>
+    <section>
+      <h2>Test your printers</h2>
+      <p>
+        Print sample labels locally. No ERP login, stock changes or scan
+        assignments. These choices apply only to this test.
+      </p>
+      <label>Paper printer<select id="paper"></select></label>
+      <label>Sticker printer<select id="sticker"></select></label>
+      <button id="refresh" class="light">Refresh printers</button>
+      <button data-format="A4">Print A4</button
+      ><button data-format="sticker">Print sticker</button
+      ><button data-format="A5">Print A5 (2 sheets)</button>
+      <output id="status" role="status"></output>
+      <p>
+        Check the edges, logos, weight and priority letter D. Scan the test
+        barcode below, outside ERP.
+      </p>
+      <label
+        >Barcode check<input
+          id="scan"
+          placeholder="Scan here"
+          autocomplete="off"
+      /></label>
+      <output id="match" role="status"></output>
+      <button id="report" class="light">Save test report</button>
+      <small
+        >Includes printer names and job results. Check the printed labels
+        separately.</small
+      >
+    </section>
+    <section>
+      <h2>Connect to ERP</h2>
+      <p>Use the code in HMD Print Settings on this computer only.</p>
+      <button id="generate">Generate pairing code</button
+      ><button class="light" id="revoke">Disconnect all paired browsers</button
+      ><output id="out" role="status"></output>
+    </section>
+  </main>
+  <script nonce="NONCE_TAG">
+    const el = (id) => document.getElementById(id);
+    const log = [
+      "HMD Print Agent VERSION_TAG",
+      "Printer acceptance is separate from spooler acknowledgment.",
+    ];
+    async function send(action, fields = {}) {
+      const response = await fetch("/setup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ csrf:"NONCE_TAG", action, ...fields }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw Error(data.message);
+      return data;
+    }
+    async function manage(action) {
+      try {
+        const data = await send(action);
+        el("out").textContent = data.code
+          ? data.code + " (expires in 3 minutes)"
+          : data.message;
+      } catch (e) {
+        el("out").textContent = e.message;
+      }
+    }
+    el("generate").onclick = () => manage("code");
+    el("revoke").onclick = () => {
+      if (confirm("Disconnect every paired ERP browser?")) manage("revoke");
+    };
+    function record(message) {
+      el("status").textContent = message;
+      log.push(new Date().toISOString() + " " + message);
+    }
+    async function refresh() {
+      try {
+        const { printers } = await send("printers");
+        for (const name of ["paper", "sticker"]) {
+          const select = el(name),
+            old = select.value;
+          select.replaceChildren(
+            new Option("Choose a printer", ""),
+            ...printers.map((p) => new Option(p.name, p.name)),
+          );
+          if (printers.some((p) => p.name === old)) select.value = old;
+        }
+        record(printers.length + " installed printers found.");
+      } catch (e) {
+        record(e.message);
+      }
+    }
+    el("refresh").onclick = refresh;
+    const buttons = Array.from(document.querySelectorAll("[data-format]"));
+    for (const button of buttons)
+      button.onclick = async () => {
+        const format = button.dataset.format,
+          paper = el("paper").value,
+          sticker = el("sticker").value;
+        if (!paper || !sticker || paper === sticker)
+          return record("Choose two different printers first.");
+        const printer = format === "sticker" ? sticker : paper;
+        if (!confirm("Print " + format + " test on " + printer + "?")) return;
+        buttons.forEach((b) => (b.disabled = true));
+        const start = performance.now(),
+          id = crypto.randomUUID();
+        el("status").textContent = "Sending " + format + "…";
+        try {
+          const job = await send("sample", { format, paper, sticker, id });
+          record(
+            format +
+              " · " +
+              printer +
+              " · " +
+              job.state +
+              " · " +
+              Math.round(performance.now() - start) +
+              " ms\n" +
+              job.message +
+              "\n" +
+              id,
+          );
+        } catch (e) {
+          record(
+            format +
+              " · " +
+              printer +
+              " · " +
+              id +
+              " · " +
+              e.message +
+              " Check the printer queue before retrying.",
+          );
+        } finally {
+          buttons.forEach((b) => (b.disabled = false));
+        }
+      };
+    el("scan").onkeydown = (e) => {
+      if (e.key === "Enter") e.preventDefault();
+    };
+    el("scan").oninput = (e) => {
+      const ok = e.target.value.trim() === "HMDTEST01";
+      el("match").textContent = ok
+        ? "Barcode matched HMDTEST01."
+        : "Waiting for HMDTEST01";
+      if (ok)
+        log.push(new Date().toISOString() + " Barcode input matched HMDTEST01");
+    };
+    el("report").onclick = () => {
+      const a = document.createElement("a");
+      a.download = "HMD-printer-test.txt";
+      a.href = URL.createObjectURL(
+        new Blob([log.join("\n")], { type: "text/plain" }),
+      );
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+    refresh();
+  </script>
+</html>
