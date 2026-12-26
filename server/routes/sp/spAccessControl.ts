@@ -235,13 +235,9 @@ export function registerSpAccessControl(app: SpMiddlewareMount): void {
   });
 }
 
-/** Finalising a profit split changes the books, so seeing the reports is not enough for it. */
-function profitSplitPermission(method: string): SpPermission {
-  return READ_METHODS.has(method) ? "sp_reports" : remainingPathPermission(method);
-}
-
 function resolveExport(path: string, method: string) {
-  if (path.includes("profit-splits")) return profitSplitPermission(method);
+  // Finalising a profit split changes the books, so seeing the reports is not enough for it.
+  if (path.includes("profit-splits")) return READ_METHODS.has(method) ? "sp_reports" : "sp_container_manage";
   if (
     path.includes("/report/") ||
     path.includes("/export") ||
