@@ -40,6 +40,16 @@ export type QualificationProps = {
   setBusy: (busy: boolean) => void;
 };
 
+/** An even pick from 100000 to 999995. A draw above the range is drawn again (`%` would favour low numbers). */
+function newSeed(): number {
+  const draw = new Uint32Array(1);
+  let offset: number;
+  do {
+    offset = crypto.getRandomValues(draw)[0] & 0xfffff;
+  } while (offset >= 899996);
+  return 100000 + offset;
+}
+
 function newSession(printer: string, other: string): Session {
   const scope = labelBannerCompanyScope();
   if (scope.transitioning || scope.companyId === null) throw new Error("Select a company first.");
@@ -48,7 +58,7 @@ function newSession(printer: string, other: string): Session {
     printer,
     other,
     design: NO_LABEL_BRANDING,
-    seed: 100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 899996),
+    seed: newSeed(),
     samples: [],
   };
 }
