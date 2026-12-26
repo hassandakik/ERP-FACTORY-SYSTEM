@@ -1,5 +1,6 @@
 // Extracted from ./accountStatementPdfGenerator.ts
-import bidiFactory from "bidi-js";
+import { COMPANY_LOGO_PATH } from "./companyLogo";
+import { containsArabic, createArabicLayout, pdfBytes, registerArabicFont } from "./pdfDocument";
 import type { buildAccountStatementRows } from "./buildAccountStatementRows";
 import type { loadAccountStatementCompanyInfo } from "./loadAccountStatementCompanyInfo";
 
@@ -7,60 +8,6 @@ import type { loadAccountStatementCompanyInfo } from "./loadAccountStatementComp
 // the rest of that text run. Normalize before measuring and drawing the cell.
 export function statementPdfParticulars(text: string): string {
   return text.replace(/\r\n?/g, "\n").replace(/\t+/g, " ");
-}
-
-/** Reorders each wrapped line, keeping each Arabic word in logical order for PDFKit's fontkit shaper. */
-function createArabicLayout(doc: PDFKit.PDFDocument, isRTL: boolean) {
-  const bidi = bidiFactory();
-  const containsArabic = (text: string) => /\p{Script=Arabic}/u.test(text);
-
-  // Reorder each wrapped line, keeping each Arabic word in logical order
-  // for PDFKit's fontkit shaper. Pre-shaping it would reverse it twice.
-  function arabicLayout(value: string, width: number, align: string, at?: { x: number; y: number }) {
-    doc.font("Arabic");
-    const lineHeight = doc.currentLineHeight(true);
-    let height = 0;
-    function line(raw: string, draw: boolean) {
-      const isolated = raw.replace(/[$€£]\s*[\d,.]+/g, "\u200e$&\u200e");
-      const levels = bidi.getEmbeddingLevels(isolated, isRTL ? "rtl" : "ltr");
-      const visual = bidi.getReorderedString(isolated, levels).replace(/\u200e/g, "");
-      const runs = visual
-        .split(/([\p{Script=Arabic}\p{M}\u200c\u200d]+)/u)
-        .filter(Boolean)
-        .map((part) => (/\p{Letter}/u.test(part) && containsArabic(part) ? Array.from(part).reverse().join("") : part));
-      const size = runs.reduce((sum, part) => sum + doc.widthOfString(part), 0);
-      if (draw && at) {
-        let x = at.x + (align === "right" ? width - size : 0);
-        for (const part of runs) {
-          doc.text(part, x, at.y + height, { lineBreak: false });
-          x += doc.widthOfString(part);
-        }
-      }
-      if (draw) height += lineHeight;
-      return size;
-    }
-    for (const paragraph of value.split("\n")) {
-      let pending = "";
-      for (const word of paragraph.match(/\S+\s*/gu) ?? []) {
-        if (pending && line((pending + word).trimEnd(), false) > width) {
-          line(pending.trimEnd(), true);
-          pending = "";
-        }
-        if (line(word.trimEnd(), false) > width) {
-          for (const char of word) {
-            if (pending && line(pending + char, false) > width) {
-              line(pending, true);
-              pending = "";
-            }
-            pending += char;
-          }
-        } else pending += word;
-      }
-      line(pending.trimEnd(), true);
-    }
-    return height;
-  }
-  return { containsArabic, arabicLayout };
 }
 
 export async function renderAccountStatementPdf({
@@ -95,19 +42,14 @@ export async function renderAccountStatementPdf({
   // ── 6. Build PDF ──
   const PDFDocument = (await import("pdfkit")).default;
   const fs = await import("fs");
-  const pathMod = await import("path");
-
-  const fontDir = pathMod.join(process.cwd(), "server", "fonts");
-  const arabicFontPath = pathMod.join(fontDir, "Amiri-Regular.ttf");
-  const hasArabicFont = fs.existsSync(arabicFontPath);
 
   const doc = new PDFDocument({ margin: 36, size: "A4" });
-  if (hasArabicFont) doc.registerFont("Arabic", arabicFontPath);
+  const hasArabicFont = registerArabicFont(doc);
 
   const boldFont = getBoldFont(isRTL, hasArabicFont);
   const normalFont = getNormalFont(isRTL, hasArabicFont);
 
-  const { containsArabic, arabicLayout } = createArabicLayout(doc, isRTL);
+  const arabicLayout = createArabicLayout(doc, isRTL ? "rtl" : "ltr");
 
   function drawText(value: string, x: number, y: number, width: number, align: "left" | "right", font: string) {
     if (hasArabicFont && containsArabic(value)) {
@@ -144,8 +86,7 @@ export async function renderAccountStatementPdf({
   const HDR_H = 16;
   const MIN_ROW_H = 14;
 
-  const chunks: Buffer[] = [];
-  doc.on("data", (chunk: Buffer) => chunks.push(chunk));
+  const bytes = pdfBytes(doc);
 
   // ── Header block ──
   const headerY = 36;
@@ -198,15 +139,14 @@ export async function renderAccountStatementPdf({
     FONT_SIZE,
     HDR_H,
     MIN_ROW_H,
-    chunks,
+    bytes,
   };
 
   function drawFallbackLogo() {
     if (logoWidth === 0) {
-      const fallbackLogo = pathMod.join(process.cwd(), "server", "hmd-logo.png");
-      if (fs.existsSync(fallbackLogo)) {
+      if (fs.existsSync(COMPANY_LOGO_PATH)) {
         try {
-          doc.image(fallbackLogo, LM, headerY, { height: 44, fit: [70, 44] });
+          doc.image(COMPANY_LOGO_PATH, LM, headerY, { height: 44, fit: [70, 44] });
           logoWidth = 80;
         } catch {
           // Failure here is non-fatal and the surrounding flow continues deliberately.

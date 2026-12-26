@@ -17,6 +17,8 @@ export function releaseGit(root, ...args) {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "ignore"],
     maxBuffer: 32 * 1024 * 1024,
+    timeout: 15000,
+    env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
   }).trim();
 }
 
@@ -28,7 +30,7 @@ function optionalGit(root, ...args) {
   }
 }
 
-export function ensureReleaseGit(root, anchor, floor) {
+export function ensureReleaseGit(root, anchor, floor, buildMode = false) {
   const shallow = optionalGit(root, "rev-parse", "--is-shallow-repository");
   if (!shallow) throw new Error("Release numbering requires a Git checkout with main's history.");
   // Only the era of per-PR notes is required. Deepen in bounded increments
@@ -44,10 +46,11 @@ export function ensureReleaseGit(root, anchor, floor) {
     const remotes = ["origin"];
     if (existsSync(path.join(root, CHECKPOINT))) remotes.push(PUBLIC_REPOSITORY);
     for (const remote of remotes) {
-      for (const depth of [64, 256, 1024, 4096]) {
+      for (const depth of buildMode ? [64] : [64, 256, 1024, 4096]) {
         try {
           execFileSync("git", ["fetch", "--no-tags", `--deepen=${depth}`, remote, head], {
-            cwd: root, stdio: ["ignore", "pipe", "ignore"], timeout: 30000,
+            cwd: root, stdio: ["ignore", "pipe", "ignore"], timeout: buildMode ? 8000 : 30000,
+            env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
           });
         } catch {
           break;
@@ -104,7 +107,7 @@ function previewBase(root, head, anchor) {
   return head;
 }
 
-function applyLanding(root, state, commit, parent, helpers, source) {
+export function applyLanding(root, state, commit, parent, helpers, source) {
   const { HISTORY_FILE, parseNote, numberNotes } = helpers;
   const files = source?.files ?? changedFiles(root, parent, commit.sha);
   const read = source?.read ?? ((file) => releaseGit(root, "show", `${commit.sha}:${file}`));
@@ -140,7 +143,7 @@ function applyLanding(root, state, commit, parent, helpers, source) {
  * immutable). All later main changes are independently numbered even when CI
  * never ran. A rebase/direct-push commit without a PR boundary gets its own
  * patch rather than being silently omitted. */
-export function readReleaseLedger(root, anchor, floor, helpers, requestedRef) {
+export function readReleaseLedger(root, anchor, floor, helpers, requestedRef, buildMode = false) {
   if (!validSha(anchor) || !validSha(floor)) throw new Error("Invalid release ledger anchor or history floor.");
   const adapters = { git: releaseGit, commitInfo, applyLanding };
   if (optionalGit(root, "rev-parse", "--is-shallow-repository") === "true") {
@@ -148,8 +151,9 @@ export function readReleaseLedger(root, anchor, floor, helpers, requestedRef) {
     if (direct) return direct;
   }
   try {
-    ensureReleaseGit(root, anchor, floor);
+    ensureReleaseGit(root, anchor, floor, buildMode);
   } catch (error) {
+    if (buildMode) throw error;
     const recovered = recoverReleaseLedger(root, helpers, requestedRef, adapters);
     if (recovered) return recovered;
     throw error;

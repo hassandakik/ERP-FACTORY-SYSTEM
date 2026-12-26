@@ -1,3 +1,4 @@
+import { solidFill } from "../../../../lib/excelSheet";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
 /**
@@ -58,7 +59,7 @@ function makeSheet(
   const header = ws.getRow(1);
   header.height = 25;
   header.font = { bold: true, color: { argb: "FFFFFFFF" } };
-  header.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF18365C" } };
+  header.fill = solidFill("FF18365C");
   header.alignment = { vertical: "middle", wrapText: true };
   for (let i = 1; i <= headers.length; i++) {
     const cell = header.getCell(i);
@@ -72,7 +73,7 @@ function makeSheet(
   for (let i = 2; i <= ws.rowCount; i++) {
     const row = ws.getRow(i);
     if (i % 2 === 0) {
-      row.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF1F6FC" } };
+      row.fill = solidFill("FFF1F6FC");
     }
     row.alignment = { vertical: "middle" };
   }

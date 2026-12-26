@@ -16,7 +16,6 @@ export function registerFactoryCustomerStatementPdfRoutes(app: Express) {
       const {
         doc,
         custHasArabicFont,
-        custHasAr,
         logoBuffer,
         company,
         customer,
@@ -33,7 +32,6 @@ export function registerFactoryCustomerStatementPdfRoutes(app: Express) {
         fmtBalance,
         closingBalance,
         closingBalanceSide,
-        custShape,
         PAGE_W,
         MARGIN,
         CONTENT_W,
@@ -51,7 +49,7 @@ export function registerFactoryCustomerStatementPdfRoutes(app: Express) {
 
       let y = MARGIN;
 
-      const statementCellHelpers = createStatementCellHelpers({ custHasArabicFont, custHasAr, doc, custShape }, FS);
+      const statementCellHelpers = createStatementCellHelpers({ custHasArabicFont, doc }, FS);
       const { cellRender, cellH } = statementCellHelpers;
 
       // ── Helper: draw table column header (updates y) ──
@@ -104,8 +102,7 @@ export function registerFactoryCustomerStatementPdfRoutes(app: Express) {
       y += 34;
 
       // ── Customer info line ──
-      doc.fillColor("#000000").font("Helvetica").fontSize(9).text("Customer:  ", MARGIN, y, { continued: true });
-      writeStatementCustomerLegalName({ customer, custHasArabicFont, custHasAr, doc, custShape });
+      writeStatementCustomerLegalName({ customer, custHasArabicFont, doc, x: MARGIN, y, width: CONTENT_W });
       y += 14;
       // ── Period / filter info ──
       const matchesParamDestFilter = () => dateFromParam || dateToParam || destFilterParam;

@@ -13,7 +13,6 @@ import {
   MapPin,
   CalendarClock,
   MessageSquareText,
-  LayoutPanelLeft,
   Printer,
   Images,
   Clock,
@@ -119,11 +118,6 @@ const userItems = () => [
 /** Company, appearance and preferences. */
 const generalItems = () => [
   { key: "companies", label: settingsNavigationText("settings-navigation.companies"), icon: Building2 },
-  {
-    key: "floating-widgets",
-    label: settingsNavigationText("settings-navigation.floatingWidgets"),
-    icon: LayoutPanelLeft,
-  },
   {
     key: "appearance-seasonal",
     label: settingsNavigationText("settings-navigation.appearanceSeasonal"),

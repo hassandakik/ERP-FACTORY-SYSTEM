@@ -1,0 +1,22 @@
+# Separate Render service for the read-only connector test. It is not part of
+# the live ERP blueprint and nothing creates it automatically: creating it
+# starts a paid service, so the owner decides. See docs/hmd-connector-staging.md.
+services:
+  - type: web
+    name: hmd-connector-test
+    runtime: docker
+    plan: starter
+    region: oregon
+    branch: main
+    autoDeployTrigger: "off"
+    dockerContext: .
+    dockerfilePath: ./deploy/connector-staging/Dockerfile
+    healthCheckPath: /healthz
+    numInstances: 1
+    envVars:
+      - key: HMD_STAGING_STAFF_PASSWORD
+        generateValue: true
+      - key: HMD_STAGING_ADMIN_PASSWORD
+        generateValue: true
+      - key: HMD_STAGING_CHATGPT_CALLBACK_URL
+        sync: false

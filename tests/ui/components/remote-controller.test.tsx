@@ -219,6 +219,23 @@ function controlling() {
 describe("Typing remotely", () => {
   const capture = () => screen.findByTestId("input-remote-keyboard-capture");
 
+  it("sends a key pressed the moment the field appears", async () => {
+    const pressed = new Promise<void>((done) => {
+      const watcher = new MutationObserver(() => {
+        const field = screen.queryByTestId("input-remote-keyboard-capture");
+        if (!field) return;
+        watcher.disconnect();
+        field.dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true, cancelable: true }));
+        done();
+      });
+      watcher.observe(document, { childList: true, subtree: true });
+    });
+    controlling();
+    await capture();
+    await pressed;
+    await waitFor(() => expect(commandsSent("keyboard")).toEqual([{ type: "insert-text", text: "a" }]));
+  });
+
   it("sends typed text in one batch, special keys on their own, and blocks clipboard use", async () => {
     const page = controlling();
     const field = await capture();

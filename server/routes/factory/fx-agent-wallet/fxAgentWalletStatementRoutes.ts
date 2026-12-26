@@ -1,3 +1,4 @@
+import { solidFill } from "../../../lib/excelSheet";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { contentDisposition } from "../../../lib/contentDisposition";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
@@ -188,7 +189,7 @@ async function xlsx(s: EurStatement): Promise<Buffer> {
   sheet.getCell("A4").value = "Opening EUR: " + money(s.openingEur) + "    Closing EUR: " + money(s.closingEur);
   const head = sheet.addRow(["Date", "Particulars", "Notes / Agreed Rate", "EUR Debit", "EUR Credit", "EUR Balance"]);
   head.font = { bold: true, color: { argb: "FFFFFFFF" } };
-  head.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF183153" } };
+  head.fill = solidFill("FF183153");
   sheet.addRow([s.fromDate || s.activatedOn, "Opening Balance", "", null, null, Number(s.openingEur)]);
   const appendSettlements = () => {
     for (const row of s.rows) {
@@ -221,7 +222,7 @@ async function xlsx(s: EurStatement): Promise<Buffer> {
     Number(s.closingEur),
   ]);
   total.font = { bold: true };
-  total.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEAF0F7" } };
+  total.fill = solidFill("FFEAF0F7");
   for (let n = 6; n <= total.number; n++) {
     for (const col of [4, 5, 6])
       sheet.getRow(n).getCell(col).numFmt = excelNumberFormat("money", {

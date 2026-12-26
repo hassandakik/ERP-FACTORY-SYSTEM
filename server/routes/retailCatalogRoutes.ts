@@ -10,7 +10,8 @@ import { buildCatalogWhere, parseCatalogQuery, positiveInteger, requireRetailCom
 import { readRetailCatalogOverview } from "./retailCatalogOverview";
 import { readInventoryFilterFacets } from "./stock/retailInventoryFilterFacets";
 import { assembleProducts } from "./retailCatalogRoutesAssembleProducts";
-import { retailMediaEtag, retailMediaNotModified, retailMediaThumbnail } from "../services/retail/retailMediaResponse";
+import { retailMediaEtag, retailMediaNotModified } from "../services/retail/retailMediaResponse";
+import { readRetailThumbnail, storedFileVersion, type RetailPhotoRow } from "../services/retail/retailThumbnailCache";
 import { retailCatalogHeaderContract } from "@shared/retailCatalogHeaderFilters";
 import {
   retailCatalogHeaderPredicate,
@@ -41,29 +42,19 @@ async function serveCatalogMedia(req: Request, res: Response) {
     const fileId = positiveInteger(req.params.id);
     if (!fileId) return res.status(404).json({ message: "Image not found" });
 
-    const [file] = await db
-      .select({
-        id: storedFiles.id,
-        fileName: storedFiles.fileName,
-        displayName: storedFiles.displayName,
-        fileType: storedFiles.fileType,
-        fileData: storedFiles.fileData,
-      })
-      .from(storedFiles)
-      .where(and(eq(storedFiles.id, fileId), eq(storedFiles.companyId, companyId)))
-      .limit(1);
-
-    if (!file || !file.fileType?.startsWith("image/")) {
-      return res.status(404).json({ message: "Image not found" });
-    }
+    const file = await findCompanyPhoto(companyId, fileId);
+    if (!file) return res.status(404).json({ message: "Image not found" });
 
     const thumbnail = req.query.size === "thumb";
+    const photo = { companyId, id: fileId, type: file.type, version: file.version };
+    const media = await readPhoto(photo, thumbnail);
+    if (!media) return res.status(404).json({ message: "Image not found" });
     const etag = retailMediaEtag({
       userId: getSessionUserId(req),
       companyId,
       fileId,
-      fileType: file.fileType,
-      fileData: file.fileData,
+      fileType: file.type,
+      fileData: media.fingerprint,
       thumbnail,
     });
     // Authorization and the scoped file lookup MUST precede every 304.
@@ -81,13 +72,9 @@ async function serveCatalogMedia(req: Request, res: Response) {
       return res.status(304).end();
     }
 
-    const original = Buffer.from(file.fileData, "base64");
-    const media = thumbnail
-      ? await retailMediaThumbnail(original, file.fileType)
-      : { bytes: original, type: file.fileType, cacheable: true };
     if (media.cacheable) markCacheable();
     res.setHeader("Content-Type", media.type);
-    res.setHeader("Content-Disposition", contentDisposition(file.displayName || file.fileName, "inline"));
+    res.setHeader("Content-Disposition", contentDisposition(file.name, "inline"));
     res.setHeader("Content-Length", String(media.bytes.length));
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.end(media.bytes);
@@ -95,6 +82,33 @@ async function serveCatalogMedia(req: Request, res: Response) {
   } catch (error: unknown) {
     return sendHttpError(res, error);
   }
+}
+
+/** An image in the company's file store; anything else, or another company's file, is not found. */
+async function findCompanyPhoto(companyId: number, fileId: number) {
+  const [file] = await db
+    .select({
+      fileName: storedFiles.fileName,
+      displayName: storedFiles.displayName,
+      fileType: storedFiles.fileType,
+      version: storedFileVersion,
+    })
+    .from(storedFiles)
+    .where(and(eq(storedFiles.id, fileId), eq(storedFiles.companyId, companyId)))
+    .limit(1);
+  if (!file?.fileType?.startsWith("image/")) return null;
+  return { name: file.displayName || file.fileName, type: file.fileType, version: file.version };
+}
+
+async function readPhoto(photo: RetailPhotoRow, thumbnail: boolean) {
+  if (thumbnail) return readRetailThumbnail(photo);
+  const [file] = await db
+    .select({ data: storedFiles.fileData })
+    .from(storedFiles)
+    .where(and(eq(storedFiles.id, photo.id), eq(storedFiles.companyId, photo.companyId)))
+    .limit(1);
+  if (!file) return null;
+  return { bytes: Buffer.from(file.data, "base64"), type: photo.type, cacheable: true, fingerprint: file.data };
 }
 
 // Location → category → brand browsing. Group the complete filtered catalog on the

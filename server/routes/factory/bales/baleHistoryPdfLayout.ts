@@ -1,8 +1,7 @@
+import { drawCompanyLogo } from "../../../lib/pdfDocument";
 import { normalizeSearchText } from "@shared/searchNormalization";
 import type { Request } from "express";
 import { sql } from "drizzle-orm";
-import path from "path";
-import fs from "fs";
 
 export function layoutHistoryTable(search: string, doc: PDFKit.PDFDocument, subY: number, pageW: number, NAVY: string) {
   if (search)
@@ -41,14 +40,7 @@ export function pageLayout(
   const pageW = 515; // usable width with 40px margin each side
 
   // ── Logo above header ────────────────────────────────────────────────
-  const sehLogoPath = path.join(process.cwd(), "server", "hmd-logo.png");
-  if (fs.existsSync(sehLogoPath)) {
-    try {
-      doc.image(sehLogoPath, (doc.page.width - 200) / 2, 10, { width: 200 });
-    } catch {
-      // Failure here is non-fatal and the surrounding flow continues deliberately.
-    }
-  }
+  drawCompanyLogo(doc, { width: 200, y: 10 });
 
   // ── Header bar ──────────────────────────────────────────────────────
   doc.rect(40, 100, pageW, 44).fill(NAVY);

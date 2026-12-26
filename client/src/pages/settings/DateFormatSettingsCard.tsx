@@ -11,10 +11,40 @@ import { settingsPreferencesCatalog } from "@/i18n/catalog/settings-preferences"
 
 type DateFormatType = "MM/DD/YYYY" | "DD/MM/YYYY";
 
-/**
- * The user's date format. Shared by Settings › Preferences and My Settings, so the same preference
- * has one control and one Save. It writes the same `/api/user-preferences` field as before.
- */
+export function DateFormatField({
+  value,
+  onChange,
+  disabled,
+  compact = false,
+}: {
+  compact?: boolean;
+  value: string;
+  onChange: (format: DateFormatType) => void;
+  disabled: boolean;
+}) {
+  const { t } = useModuleTranslation(settingsPreferencesCatalog);
+  return (
+    <>
+      <Label className={compact ? "sr-only" : undefined} htmlFor="select-date-format">
+        {t("settings-preferences.displayFormat")}
+      </Label>
+      <Select value={value} onValueChange={(value) => onChange(value as DateFormatType)} disabled={disabled}>
+        <SelectTrigger id="select-date-format" data-testid="select-date-format">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="MM/DD/YYYY" data-testid="option-date-format-mmddyyyy">
+            MM/DD/YYYY
+          </SelectItem>
+          <SelectItem value="DD/MM/YYYY" data-testid="option-date-format-ddmmyyyy">
+            DD/MM/YYYY
+          </SelectItem>
+        </SelectContent>
+      </Select>
+    </>
+  );
+}
+
 export function DateFormatSettingsCard() {
   const { t } = useModuleTranslation(settingsPreferencesCatalog);
   const { dateFormat, isLoading } = useDateFormat();
@@ -35,24 +65,11 @@ export function DateFormatSettingsCard() {
         <CardDescription>{t("settings-preferences.chooseHowDatesAre")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-        <Label htmlFor="select-date-format">{t("settings-preferences.displayFormat")}</Label>
-        <Select
+        <DateFormatField
           value={section.draft.dateFormat}
-          onValueChange={(value) => section.update({ dateFormat: value as DateFormatType })}
+          onChange={(dateFormat) => section.update({ dateFormat })}
           disabled={isLoading || section.isSaving}
-        >
-          <SelectTrigger id="select-date-format" data-testid="select-date-format">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="MM/DD/YYYY" data-testid="option-date-format-mmddyyyy">
-              MM/DD/YYYY
-            </SelectItem>
-            <SelectItem value="DD/MM/YYYY" data-testid="option-date-format-ddmmyyyy">
-              DD/MM/YYYY
-            </SelectItem>
-          </SelectContent>
-        </Select>
+        />
         <SectionSaveBar
           isDirty={section.isDirty}
           isSaving={section.isSaving}

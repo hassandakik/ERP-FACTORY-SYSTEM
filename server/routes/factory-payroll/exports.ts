@@ -1,17 +1,15 @@
+import { companyLogoImage, solidFill } from "../../lib/excelSheet";
 import { writeWorkbookBuffer } from "../../lib/exportWorker/workbookWorker";
 import { sendWorkbookBytes } from "../../excelHelper";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 import type { Database } from "../../db";
-import { toArrayBuffer } from "../../lib/bufferCompatibility";
 import type { Express, Request, Response, RequestHandler } from "express";
 import { validateRequest } from "../../lib/validateRequest";
 import { factoryPayrollExportInput } from "./factoryPayrollWriteSchemas";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { eq, and, gte, lte } from "drizzle-orm";
-import path from "path";
-import fs from "fs";
 import ExcelJS from "exceljs";
 import { factoryWorkers, factoryPayrolls, companies } from "@shared/schema";
 import { getProductionBonusTotalsForPayrollIds } from "../../services/payroll/productionBonusPayrollService";
@@ -69,16 +67,7 @@ export function registerFactoryPayrollExportRoutes(app: Express, requireAuth: Re
         );
 
         const workbook = new ExcelJS.Workbook();
-        const logoPath = path.join(process.cwd(), "server", "hmd-logo.png");
-        let logoId: number | null = null;
-        try {
-          if (fs.existsSync(logoPath)) {
-            const buffer = fs.readFileSync(logoPath);
-            logoId = workbook.addImage({ buffer: toArrayBuffer(buffer), extension: "jpeg" });
-          }
-        } catch {
-          // Failure here is non-fatal and the surrounding flow continues deliberately.
-        }
+        const logoId = companyLogoImage(workbook);
 
         function addSheetHeader(sheet: ExcelJS.Worksheet, title: string, numCols: number, logoCenterCol = 0) {
           const logoRow = sheet.addRow([]);
@@ -147,7 +136,7 @@ export function registerFactoryPayrollExportRoutes(app: Express, requireAuth: Re
           ]);
           headerRow.alignment = { horizontal: "center" };
           headerRow.eachCell((cell) => {
-            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F3864" } };
+            cell.fill = solidFill("FF1F3864");
             cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
           });
 
@@ -202,7 +191,7 @@ export function registerFactoryPayrollExportRoutes(app: Express, requireAuth: Re
         const detailsHeaderRow = detailHeaders(detailsSheet);
         detailsHeaderRow.alignment = { horizontal: "center" };
         detailsHeaderRow.eachCell((cell) => {
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F3864" } };
+          cell.fill = solidFill("FF1F3864");
           cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
         });
 

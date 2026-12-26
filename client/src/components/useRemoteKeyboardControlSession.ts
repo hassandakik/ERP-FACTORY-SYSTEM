@@ -1,5 +1,5 @@
 // Extracted from ./RemoteKeyboardControllerOverlayView.tsx
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ApplicationLanguage } from "@shared/applicationLanguageContract";
 import { useRemoteControllerSession } from "@/components/RemoteControllerSessionContext";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
@@ -29,7 +29,8 @@ function useRemoteKeyboardControlState(language: ApplicationLanguage, sessionId:
   const rateGateRef = useRef<RemoteControlRateGate>(createRemoteControlRateGate());
   const t = useCallback((value: string) => translateRemoteSupportPhase6Text(value, language), [language]);
 
-  useEffect(() => {
+  // Before the field can take a key: a later reset would drop what was already typed.
+  useLayoutEffect(() => {
     activeSessionIdRef.current = sessionId;
     commandTailRef.current = Promise.resolve();
     rateGateRef.current = createRemoteControlRateGate();

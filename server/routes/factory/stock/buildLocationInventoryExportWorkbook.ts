@@ -1,3 +1,4 @@
+import { solidFill } from "../../../lib/excelSheet";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./locationInventoryExportRoutes.ts
 import ExcelJS from "exceljs";
@@ -73,7 +74,7 @@ export async function buildLocationInventoryExportWorkbook({
     row.height = 20;
     row.eachCell((cell: ExcelJS.Cell) => {
       cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 11 };
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: argbColor } };
+      cell.fill = solidFill(argbColor);
       cell.alignment = { vertical: "middle", horizontal: "center" };
       cell.border = { bottom: { style: "medium", color: { argb: "FFD0D0D0" } } };
     });
@@ -82,7 +83,7 @@ export async function buildLocationInventoryExportWorkbook({
   const applyDataRow = (row: ExcelJS.Row, isAlt: boolean, altArgb: string) => {
     if (isAlt) {
       row.eachCell({ includeEmpty: false }, (cell: ExcelJS.Cell) => {
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: altArgb } };
+        cell.fill = solidFill(altArgb);
       });
     }
     row.eachCell({ includeEmpty: false }, (cell: ExcelJS.Cell) => {
@@ -162,7 +163,7 @@ export async function buildLocationInventoryExportWorkbook({
     const tr = ws.addRow(td);
     tr.font = { bold: true };
     tr.eachCell({ includeEmpty: false }, (cell: ExcelJS.Cell) => {
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: TOTAL_BG } };
+      cell.fill = solidFill(TOTAL_BG);
     });
     tr.getCell("baleCount").numFmt = INT_FMT;
     tr.getCell("totalWeight").numFmt = NUM_FMT;

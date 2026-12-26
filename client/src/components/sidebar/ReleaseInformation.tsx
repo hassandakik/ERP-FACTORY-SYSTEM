@@ -12,18 +12,22 @@ import { lazyRetry } from "@/lib/lazyRetry";
 import { defineModuleCatalog, useModuleTranslation } from "@/i18n/moduleCatalog";
 import english from "@/i18n/catalog/release.en.json";
 import { readReleaseBuild } from "@/lib/releaseBuild";
+import { useReleaseHistory } from "@/lib/useReleaseHistory";
 
 const releaseCatalog = defineModuleCatalog("release", english, {
   ar: () => import("@/i18n/catalog/release.ar.json"),
   fr: () => import("@/i18n/catalog/release.fr.json"),
 });
 
-const build = readReleaseBuild();
-const currentVersion = build.version;
 const ReleaseHistoryList = lazyRetry(() => import("./ReleaseHistoryList"));
 
 export function ReleaseInformation() {
   const { t } = useModuleTranslation(releaseCatalog);
+  const build = readReleaseBuild();
+  const history = useReleaseHistory(!!build.syncing);
+  const verified = history.data?.[0];
+  const syncing = !!build.syncing && verified?.syncing !== false;
+  const currentVersion = build.syncing ? verified?.version ?? build.version : build.version;
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -33,7 +37,7 @@ export function ReleaseInformation() {
           data-testid="button-release-information"
           aria-label={t("release.versionLabel", { version: currentVersion })}
         >
-          v{currentVersion}
+          v{currentVersion}{syncing ? ` · ${t("release.syncingShort")}` : ""}
         </button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">
@@ -52,6 +56,7 @@ export function ReleaseInformation() {
               <dd className="font-mono">{build.builtAt || t("release.unavailable")}</dd>
             </div>
           </dl>
+          {syncing && <p role="status" className="text-sm text-muted-foreground">{t("release.syncingDescription")}</p>}
           <Suspense fallback={<p role="status">{t("release.loading")}</p>}>
             <ReleaseHistoryList />
           </Suspense>

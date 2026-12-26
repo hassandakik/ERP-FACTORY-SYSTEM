@@ -1,5 +1,5 @@
 import type { Express } from "express";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
 import { sendHttpError } from "../../lib/httpHandlers";
@@ -99,46 +99,7 @@ export function registerReportsContainerTrackingRoutes(app: Express) {
         });
       }
 
-      const agentBalances: Record<string, number> = {};
-      const uniqueAgents = new Set<string>();
-      otwContainers.forEach((container) => {
-        if (container.agent) uniqueAgents.add(container.agent);
-      });
-
-      for (const companyId of companyIds) {
-        const companyLedgerAccounts = await storage.getAllLedgerAccounts(companyId);
-        for (const agent of uniqueAgents) {
-          const agentAccount = companyLedgerAccounts.find(
-            (account) =>
-              (account.name || "").toLowerCase().includes((agent || "").toLowerCase()) ||
-              (agent || "").toLowerCase().includes((account.name || "").toLowerCase())
-          );
-
-          if (!agentAccount) continue;
-
-          const entries = await db
-            .select({
-              debitAmount: voucherEntries.debitAmount,
-              creditAmount: voucherEntries.creditAmount,
-            })
-            .from(voucherEntries)
-            .innerJoin(vouchers, eq(voucherEntries.voucherId, vouchers.id))
-            .where(
-              and(
-                eq(voucherEntries.ledgerAccountId, agentAccount.id),
-                eq(vouchers.companyId, companyId),
-                eq(vouchers.optional, false)
-              )
-            );
-
-          const resolveAgentAccountOpeningBalance = () => (agentAccount.openingBalanceSide === "Cr" ? "Cr" : "Dr");
-          const balance = signedOpeningBalance(agentAccount.openingBalance, resolveAgentAccountOpeningBalance()).plus(
-            debitMinusCredit(entries)
-          );
-          const resolvePlusMoneyAgentBalances = () => plusMoney(agentBalances[agent] || 0, balance);
-          agentBalances[agent] = resolvePlusMoneyAgentBalances();
-        }
-      }
+      const agentBalances = await readAgentBalances(companyIds, otwContainers);
       const byRoute: Record<string, TrackedContainer[]> = {};
       const byAgent: Record<
         string,
@@ -223,6 +184,51 @@ export function registerReportsContainerTrackingRoutes(app: Express) {
       sendHttpError(res, error);
     }
   });
+}
+
+/** What each agent on the road is owed or owes, over the given companies: opening balance plus live vouchers. */
+async function readAgentBalances(companyIds: number[], otwContainers: TrackedContainer[]) {
+  const agentBalances: Record<string, number> = {};
+  const uniqueAgents = new Set<string>();
+  otwContainers.forEach((container) => {
+    if (container.agent) uniqueAgents.add(container.agent);
+  });
+
+  for (const companyId of companyIds) {
+    const companyLedgerAccounts = await storage.getAllLedgerAccounts(companyId);
+    for (const agent of uniqueAgents) {
+      const agentAccount = companyLedgerAccounts.find(
+        (account) =>
+          (account.name || "").toLowerCase().includes((agent || "").toLowerCase()) ||
+          (agent || "").toLowerCase().includes((account.name || "").toLowerCase())
+      );
+
+      if (!agentAccount) continue;
+
+      const entries = await db
+        .select({
+          debitAmount: voucherEntries.debitAmount,
+          creditAmount: voucherEntries.creditAmount,
+        })
+        .from(voucherEntries)
+        .innerJoin(vouchers, eq(voucherEntries.voucherId, vouchers.id))
+        .where(
+          and(
+            eq(voucherEntries.ledgerAccountId, agentAccount.id),
+            eq(vouchers.companyId, companyId),
+            eq(vouchers.optional, false),
+            isNull(vouchers.deletedAt)
+          )
+        );
+
+      const resolveAgentAccountOpeningBalance = () => (agentAccount.openingBalanceSide === "Cr" ? "Cr" : "Dr");
+      const balance = signedOpeningBalance(agentAccount.openingBalance, resolveAgentAccountOpeningBalance()).plus(
+        debitMinusCredit(entries)
+      );
+      agentBalances[agent] = plusMoney(agentBalances[agent] || 0, balance);
+    }
+  }
+  return agentBalances;
 }
 
 function groupByTransporter(otwContainers: TrackedContainer[], offloadedContainers: TrackedContainer[]) {

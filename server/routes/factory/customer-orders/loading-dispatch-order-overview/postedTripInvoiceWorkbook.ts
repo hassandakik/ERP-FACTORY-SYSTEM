@@ -1,3 +1,4 @@
+import { solidFill } from "../../../../lib/excelSheet";
 import type ExcelJS from "exceljs";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { createWorkbook } from "../../../../excelHelper";
@@ -91,7 +92,7 @@ function addCostSummary(ws: ExcelJS.Worksheet, h: InvoiceRow, charges: readonly 
   summaryHead.getCell(amountCol).value = "Amount";
   for (const col of [labelCol, amountCol]) {
     summaryHead.getCell(col).font = { bold: true, color: { argb: white } };
-    summaryHead.getCell(col).fill = { type: "pattern", pattern: "solid", fgColor: { argb: blue } };
+    summaryHead.getCell(col).fill = solidFill(blue);
   }
   rows.forEach(([label, amount], index) => {
     const row = ws.addRow(Array(count).fill(""));
@@ -101,7 +102,7 @@ function addCostSummary(ws: ExcelJS.Worksheet, h: InvoiceRow, charges: readonly 
     if (index === rows.length - 1) {
       for (const col of [labelCol, amountCol]) {
         row.getCell(col).font = { bold: true, color: { argb: white } };
-        row.getCell(col).fill = { type: "pattern", pattern: "solid", fgColor: { argb: blue } };
+        row.getCell(col).fill = solidFill(blue);
       }
     }
   });
@@ -157,7 +158,7 @@ export function buildPostedTripInvoiceWorkbook(
   header.height = 25;
   header.eachCell((cell) => {
     cell.font = { bold: true, color: { argb: white }, size: 10 };
-    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: blue } };
+    cell.fill = solidFill(blue);
     cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
   });
   let totalQty = 0,
@@ -173,7 +174,7 @@ export function buildPostedTripInvoiceWorkbook(
       cell.font = { size: 10 };
       cell.alignment = { vertical: "middle", wrapText: true };
       cell.border = { bottom: { style: "thin", color: { argb: "FFDDDDDD" } } };
-      if (index % 2) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: light } };
+      if (index % 2) cell.fill = solidFill(light);
     });
     row.getCell(5).numFmt = excelNumberFormat("count");
     row.getCell(6).numFmt = excelNumberFormat("weight");
@@ -194,7 +195,7 @@ export function buildPostedTripInvoiceWorkbook(
   totalRow.height = 23;
   totalRow.eachCell((cell) => {
     cell.font = { bold: true, color: { argb: white } };
-    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: blue } };
+    cell.fill = solidFill(blue);
   });
   totalRow.getCell(5).numFmt = excelNumberFormat("count");
   totalRow.getCell(7).numFmt = excelNumberFormat("weight");

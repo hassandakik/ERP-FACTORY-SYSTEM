@@ -362,5 +362,7 @@
   "shell.serverErrorTryAgain": "خطأ في الخادم ({status}). يرجى المحاولة مرة أخرى.",
   "shell.requestFailedStatus": "فشل الطلب ({status})",
   "shell.stockAllocationLoadFailed": "تعذّر تحميل بيانات تخصيص المخزون كاملة",
-  "shell.requestFailed": "فشل الطلب"
+  "shell.requestFailed": "فشل الطلب",
+  "shell.reportBuilder": "منشئ التقارير",
+  "shell.reportStorageUnavailable": "لم يتم إعداد تخزين التقارير على الخادم بعد، لذلك لا يمكن استيراد المصنفات ولا إنشاء التقارير أو معاينتها أو تنزيلها. يجب على المسؤول إضافة قرص التخزين الخاص ومفتاح التشفير."
 }

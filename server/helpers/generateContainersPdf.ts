@@ -3,6 +3,7 @@
  * Dark-themed A3 landscape with company section headers.
  */
 
+import { pdfBytes } from "../lib/pdfDocument";
 import PDFDocument from "pdfkit";
 import { pool } from "../db";
 
@@ -115,135 +116,131 @@ export async function generateContainersPdf(): Promise<ContainersPdfResult> {
 }
 
 // ── PDF renderer ──────────────────────────────────────────────────────────────
-function renderPdf(grouped: { companyName: string; items: Row[] }[], totalRows: number): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ margin: 24, size: "A3", layout: "landscape" });
-    const chunks: Buffer[] = [];
-    doc.on("data", (c: Buffer) => chunks.push(c));
-    doc.on("end", () => resolve(Buffer.concat(chunks)));
-    doc.on("error", reject);
+async function renderPdf(grouped: { companyName: string; items: Row[] }[], totalRows: number): Promise<Buffer> {
+  const doc = new PDFDocument({ margin: 24, size: "A3", layout: "landscape" });
+  const bytes = pdfBytes(doc);
 
-    const MARGIN = 24;
-    const PAGE_W = doc.page.width;
-    const PAGE_H = doc.page.height;
-    const CONTENT_W = PAGE_W - MARGIN * 2;
-    const ROW_H = 18;
-    const HDR_H = 22;
-    const FS_TITLE = 14;
-    const FS_HDR = 9;
-    const FS_ROW = 7.5;
+  const MARGIN = 24;
+  const PAGE_W = doc.page.width;
+  const PAGE_H = doc.page.height;
+  const CONTENT_W = PAGE_W - MARGIN * 2;
+  const ROW_H = 18;
+  const HDR_H = 22;
+  const FS_TITLE = 14;
+  const FS_HDR = 9;
+  const FS_ROW = 7.5;
 
-    // Column definitions — widths in pt; last col fills remainder
-    const cols: { key: string; label: string; w: number; align?: "center" | "left" }[] = [
-      { key: "idx", label: "#", w: 22, align: "center" },
-      { key: "ctr", label: "Container #", w: 100 },
-      { key: "supplier", label: "Supplier", w: 100 },
-      { key: "shop", label: "Shop", w: 85 },
-      { key: "truck", label: "Truck #", w: 80 },
-      { key: "location", label: "Location", w: 115 },
-      { key: "eta", label: "ETA", w: 62, align: "center" },
-      { key: "delayed", label: "Delayed", w: 50, align: "center" },
-      { key: "status", label: "Status", w: 80 },
-      { key: "transporter", label: "Transporter", w: 110 },
-      { key: "agent", label: "Agent", w: 90 },
-      { key: "notes", label: "Notes", w: 0 }, // fill
-    ];
-    const fixedW = cols.slice(0, -1).reduce((s, c) => s + c.w, 0);
-    cols[cols.length - 1].w = Math.max(CONTENT_W - fixedW, 60);
+  // Column definitions — widths in pt; last col fills remainder
+  const cols: { key: string; label: string; w: number; align?: "center" | "left" }[] = [
+    { key: "idx", label: "#", w: 22, align: "center" },
+    { key: "ctr", label: "Container #", w: 100 },
+    { key: "supplier", label: "Supplier", w: 100 },
+    { key: "shop", label: "Shop", w: 85 },
+    { key: "truck", label: "Truck #", w: 80 },
+    { key: "location", label: "Location", w: 115 },
+    { key: "eta", label: "ETA", w: 62, align: "center" },
+    { key: "delayed", label: "Delayed", w: 50, align: "center" },
+    { key: "status", label: "Status", w: 80 },
+    { key: "transporter", label: "Transporter", w: 110 },
+    { key: "agent", label: "Agent", w: 90 },
+    { key: "notes", label: "Notes", w: 0 }, // fill
+  ];
+  const fixedW = cols.slice(0, -1).reduce((s, c) => s + c.w, 0);
+  cols[cols.length - 1].w = Math.max(CONTENT_W - fixedW, 60);
 
-    const now = new Date();
-    const dateStr = now.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "2-digit" });
-    const timeStr = now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
+  const now = new Date();
+  const dateStr = now.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "2-digit" });
+  const timeStr = now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
 
-    // Fill background on every new page
-    function fillBg() {
-      doc.rect(0, 0, PAGE_W, PAGE_H).fill(CLR_BG);
+  // Fill background on every new page
+  function fillBg() {
+    doc.rect(0, 0, PAGE_W, PAGE_H).fill(CLR_BG);
+  }
+  doc.on("pageAdded", fillBg);
+  fillBg();
+
+  let y = MARGIN;
+
+  // Title
+  doc.font("Helvetica-Bold").fontSize(FS_TITLE).fillColor(CLR_TEXT);
+  doc.text(`Containers OTW — ${dateStr} ${timeStr}`, MARGIN, y);
+  y += FS_TITLE + 6;
+  doc.font("Helvetica").fontSize(8).fillColor(CLR_DIM);
+  doc.text(`${totalRows} active container${totalRows !== 1 ? "s" : ""}`, MARGIN, y);
+  y += 16;
+
+  function ensureSpace(needed: number) {
+    if (y + needed > PAGE_H - MARGIN) {
+      doc.addPage();
+      y = MARGIN;
     }
-    doc.on("pageAdded", fillBg);
-    fillBg();
+  }
 
-    let y = MARGIN;
-
-    // Title
-    doc.font("Helvetica-Bold").fontSize(FS_TITLE).fillColor(CLR_TEXT);
-    doc.text(`Containers OTW — ${dateStr} ${timeStr}`, MARGIN, y);
-    y += FS_TITLE + 6;
-    doc.font("Helvetica").fontSize(8).fillColor(CLR_DIM);
-    doc.text(`${totalRows} active container${totalRows !== 1 ? "s" : ""}`, MARGIN, y);
-    y += 16;
-
-    function ensureSpace(needed: number) {
-      if (y + needed > PAGE_H - MARGIN) {
-        doc.addPage();
-        y = MARGIN;
-      }
+  function drawColHeaders() {
+    let x = MARGIN;
+    doc.rect(x, y, CONTENT_W, HDR_H).fill(CLR_COL_HDR);
+    doc.font("Helvetica-Bold").fontSize(FS_HDR).fillColor(CLR_COL_LBL);
+    for (const col of cols) {
+      const align = col.align ?? "left";
+      const tx = align === "center" ? x + col.w / 2 : x + 3;
+      doc.text(col.label, tx, y + (HDR_H - FS_HDR) / 2, {
+        width: col.w - 6,
+        align,
+        lineBreak: false,
+      });
+      x += col.w;
     }
+    y += HDR_H;
+  }
 
-    function drawColHeaders() {
-      let x = MARGIN;
-      doc.rect(x, y, CONTENT_W, HDR_H).fill(CLR_COL_HDR);
-      doc.font("Helvetica-Bold").fontSize(FS_HDR).fillColor(CLR_COL_LBL);
+  drawColHeaders();
+
+  let globalIdx = 0;
+
+  for (const group of grouped) {
+    ensureSpace(HDR_H + ROW_H);
+
+    // Company section header
+    doc.rect(MARGIN, y, CONTENT_W, HDR_H).fill(CLR_HDR_ROW);
+    doc.font("Helvetica-Bold").fontSize(FS_HDR).fillColor("#0f172a");
+    doc.text(group.companyName, MARGIN + 6, y + (HDR_H - FS_HDR) / 2, {
+      width: CONTENT_W - 12,
+      lineBreak: false,
+    });
+    y += HDR_H;
+
+    for (let i = 0; i < group.items.length; i++) {
+      ensureSpace(ROW_H);
+      const row = group.items[i];
+      globalIdx++;
+      const resolveBg = () => (i % 2 === 0 ? CLR_BG : CLR_ROW_ALT);
+      const bg = resolveBg();
+      doc.rect(MARGIN, y, CONTENT_W, ROW_H).fill(bg);
+      const cells: Record<string, string> = getCells(globalIdx, row);
+      let cx = MARGIN;
       for (const col of cols) {
+        const val = cells[col.key] ?? "—";
         const align = col.align ?? "left";
-        const tx = align === "center" ? x + col.w / 2 : x + 3;
-        doc.text(col.label, tx, y + (HDR_H - FS_HDR) / 2, {
+        const isDelay = col.key === "delayed" && row.daysDelayed && row.daysDelayed > 0;
+        const resolveColor = () => (isDelay ? CLR_DELAYED : CLR_TEXT);
+        const color = resolveColor();
+        const tx = align === "center" ? cx + col.w / 2 : cx + 3;
+        doc.font("Helvetica").fontSize(FS_ROW).fillColor(color);
+        doc.text(val, tx, y + (ROW_H - FS_ROW) / 2 + 0.5, {
           width: col.w - 6,
           align,
           lineBreak: false,
+          ellipsis: true,
         });
-        x += col.w;
+        cx += col.w;
       }
-      y += HDR_H;
+
+      y += ROW_H;
     }
+  }
 
-    drawColHeaders();
-
-    let globalIdx = 0;
-
-    for (const group of grouped) {
-      ensureSpace(HDR_H + ROW_H);
-
-      // Company section header
-      doc.rect(MARGIN, y, CONTENT_W, HDR_H).fill(CLR_HDR_ROW);
-      doc.font("Helvetica-Bold").fontSize(FS_HDR).fillColor("#0f172a");
-      doc.text(group.companyName, MARGIN + 6, y + (HDR_H - FS_HDR) / 2, {
-        width: CONTENT_W - 12,
-        lineBreak: false,
-      });
-      y += HDR_H;
-
-      for (let i = 0; i < group.items.length; i++) {
-        ensureSpace(ROW_H);
-        const row = group.items[i];
-        globalIdx++;
-        const resolveBg = () => (i % 2 === 0 ? CLR_BG : CLR_ROW_ALT);
-        const bg = resolveBg();
-        doc.rect(MARGIN, y, CONTENT_W, ROW_H).fill(bg);
-        const cells: Record<string, string> = getCells(globalIdx, row);
-        let cx = MARGIN;
-        for (const col of cols) {
-          const val = cells[col.key] ?? "—";
-          const align = col.align ?? "left";
-          const isDelay = col.key === "delayed" && row.daysDelayed && row.daysDelayed > 0;
-          const resolveColor = () => (isDelay ? CLR_DELAYED : CLR_TEXT);
-          const color = resolveColor();
-          const tx = align === "center" ? cx + col.w / 2 : cx + 3;
-          doc.font("Helvetica").fontSize(FS_ROW).fillColor(color);
-          doc.text(val, tx, y + (ROW_H - FS_ROW) / 2 + 0.5, {
-            width: col.w - 6,
-            align,
-            lineBreak: false,
-            ellipsis: true,
-          });
-          cx += col.w;
-        }
-
-        y += ROW_H;
-      }
-    }
-
-    doc.end();
-  });
+  doc.end();
+  return bytes;
 }
 
 function getCells(globalIdx: number, row: Row) {

@@ -1,9 +1,13 @@
 /** Exactly the ERP PO Import template (first worksheet, exact 13 headers).
  * Do not add decorative title rows above row 1. Importer reads the first sheet.
  */
+import { solidFill } from "../../../../lib/excelSheet";
 import type ExcelJS from "exceljs";
 import { createWorkbook } from "../../../../excelHelper";
-import { TRIP_PO_HEADERS, type TripPoExportResult } from "../loading-dispatch-po-export-model/loadingDispatchPoExportModel";
+import {
+  TRIP_PO_HEADERS,
+  type TripPoExportResult,
+} from "../loading-dispatch-po-export-model/loadingDispatchPoExportModel";
 
 export function buildTripPoImportWorkbook(exportData: TripPoExportResult): ExcelJS.Workbook {
   const wb = createWorkbook();
@@ -14,17 +18,27 @@ export function buildTripPoImportWorkbook(exportData: TripPoExportResult): Excel
   });
   ws.addRow([...TRIP_PO_HEADERS]);
   for (const entry of exportData.rows) {
-    ws.addRow(TRIP_PO_HEADERS.map(key => entry[key]));
+    ws.addRow(TRIP_PO_HEADERS.map((key) => entry[key]));
   }
 
   ws.columns = [
-    { width: 23 }, { width: 27 }, { width: 22 }, { width: 22 },
-    { width: 42 }, { width: 13 }, { width: 14 }, { width: 13 },
-    { width: 14 }, { width: 14 }, { width: 14 }, { width: 14 }, { width: 20 },
+    { width: 23 },
+    { width: 27 },
+    { width: 22 },
+    { width: 22 },
+    { width: 42 },
+    { width: 13 },
+    { width: 14 },
+    { width: 13 },
+    { width: 14 },
+    { width: 14 },
+    { width: 14 },
+    { width: 14 },
+    { width: 20 },
   ];
   const header = ws.getRow(1);
   header.font = { bold: true, color: { argb: "FFFFFFFF" } };
-  header.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF16355E" } };
+  header.fill = solidFill("FF16355E");
   header.height = 25;
   header.alignment = { vertical: "middle" };
   // String identifiers remain strings, including leading zeros; never
@@ -35,7 +49,7 @@ export function buildTripPoImportWorkbook(exportData: TripPoExportResult): Excel
   ws.autoFilter = { from: "A1", to: "M" + Math.max(2, ws.rowCount) };
   for (let i = 2; i <= ws.rowCount; i++) {
     const row = ws.getRow(i);
-    if (i % 2 === 0) row.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF2F6FB" } };
+    if (i % 2 === 0) row.fill = solidFill("FFF2F6FB");
     row.alignment = { vertical: "middle" };
   }
   ws.pageSetup = { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 };

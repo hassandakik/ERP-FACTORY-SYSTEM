@@ -1,4 +1,5 @@
 // Extracted from ./generateStockPdf.ts
+import { pdfBytes } from "../lib/pdfDocument";
 import type { computeStockPdfTotalsAndTitles } from "./computeStockPdfTotalsAndTitles";
 
 export const X_RIGHT = 555;
@@ -25,11 +26,6 @@ export async function createStockPdfDocument(
   const PDFDocument = (await import("pdfkit")).default;
   const doc = new PDFDocument({ size: "A4", margin: 40, autoFirstPage: true });
 
-  const chunks: Buffer[] = [];
-  doc.on("data", (c: Buffer) => chunks.push(c));
-  const pdfReady = new Promise<Buffer>((resolve, reject) => {
-    doc.on("end", () => resolve(Buffer.concat(chunks)));
-    doc.on("error", reject);
-  });
+  const pdfReady = pdfBytes(doc);
   return { X_NUM, COL_RATE_W, COL_VAL_W, X_VAL, X_RATE, HEADER_BAR_H, META_H, COL_HDR_H, doc, pdfReady };
 }

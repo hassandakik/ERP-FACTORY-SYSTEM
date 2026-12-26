@@ -1,10 +1,6 @@
 // Extracted from ./_helpers.ts to keep that module under the source-size cap.
-import { contentDisposition } from "../../lib/contentDisposition";
+import { drawCompanyLogo, streamPdf } from "../../lib/pdfDocument";
 import PDFDocument from "pdfkit";
-import path from "path";
-import fs from "fs";
-
-export const hmdLogo = path.join(process.cwd(), "server", "hmd-logo.png");
 
 /**
  * What the supplier-usage report writers need from the HTTP response: a
@@ -16,14 +12,7 @@ export interface ReportDownloadResponse extends NodeJS.WritableStream {
 }
 
 export function addPdfBranding(doc: PDFKit.PDFDocument) {
-  if (fs.existsSync(hmdLogo)) {
-    try {
-      doc.image(hmdLogo, (doc.page.width - 220) / 2, doc.y, { width: 220 });
-      doc.moveDown(0.4);
-    } catch {
-      // Failure here is non-fatal and the surrounding flow continues deliberately.
-    }
-  }
+  if (drawCompanyLogo(doc)) doc.moveDown(0.4);
   doc.font("Helvetica");
 }
 
@@ -75,9 +64,7 @@ export async function generatePdf(
   hideAllCosts: boolean
 ) {
   const doc = new PDFDocument({ margin: 40, size: "A4", layout: "landscape" });
-  res.setHeader("Content-Type", "application/pdf");
-  res.setHeader("Content-Disposition", contentDisposition(`supplier_usage_report_${startDate}_${endDate}.pdf`));
-  doc.pipe(res);
+  streamPdf(res, doc, `supplier_usage_report_${startDate}_${endDate}.pdf`);
 
   addPdfBranding(doc);
   doc.moveDown(0.3);

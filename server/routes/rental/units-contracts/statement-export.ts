@@ -1,3 +1,4 @@
+import { solidFill } from "../../../lib/excelSheet";
 import { sendWorkbook } from "../../../excelHelper";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
@@ -31,9 +32,9 @@ const MONTH_LABELS = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug"
 const TITLE_FONT = { bold: true, size: 14 };
 const HEADER_FONT = { bold: true, size: 10 };
 const BODY_FONT = { size: 10 };
-const GRAY_FILL: ExcelJS.Fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEEEEEE" } };
-const BLUE_FILL: ExcelJS.Fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1A56DB" } };
-const TOTAL_FILL: ExcelJS.Fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE5E7EB" } };
+const GRAY_FILL: ExcelJS.Fill = solidFill("FFEEEEEE");
+const BLUE_FILL: ExcelJS.Fill = solidFill("FF1A56DB");
+const TOTAL_FILL: ExcelJS.Fill = solidFill("FFE5E7EB");
 
 const fmtNum = (v: unknown) => Number(v || 0);
 

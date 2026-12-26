@@ -1,5 +1,5 @@
+import { streamPdf } from "../../../lib/pdfDocument";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
-import { contentDisposition } from "../../../lib/contentDisposition";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import {
   layoutHistoryTable,
@@ -132,12 +132,7 @@ export function registerBaleStockEntryHistoryPdfRoute(app: Express) {
 
       const PDFDocument = (await import("pdfkit")).default;
       const doc = new PDFDocument({ margin: 40, size: "A4" });
-      res.setHeader("Content-Type", "application/pdf");
-      res.setHeader(
-        "Content-Disposition",
-        contentDisposition(`stock-entry-history-${effectiveStart}-to-${effectiveEnd}.pdf`)
-      );
-      doc.pipe(res);
+      streamPdf(res, doc, `stock-entry-history-${effectiveStart}-to-${effectiveEnd}.pdf`);
       const fmtN = (v: string | number | null | undefined, dec = 3) =>
         Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
       const NAVY = "#1F3864";

@@ -1,3 +1,4 @@
+import { solidFill } from "../lib/excelSheet";
 import { writeWorkbookBuffer } from "../lib/exportWorker/workbookWorker";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 /**
@@ -34,7 +35,7 @@ function addIncomeSheet(wb: Workbook, companies: { id: number; name: string }[],
   const t2 = ws2.getCell(1, 1);
   t2.value = `All Companies — Revenue & Net Profit  |  ${startDate}  →  ${endDate}`;
   t2.font = { bold: true, size: 14, color: { argb: C.WHITE } };
-  t2.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.DARK_BLUE } };
+  t2.fill = solidFill(C.DARK_BLUE);
   t2.alignment = { horizontal: "center", vertical: "middle" };
   ws2.getRow(1).height = 32;
 
@@ -126,7 +127,7 @@ export async function generateAllCompaniesNetPositionExcel(
   const t1 = ws1.getCell(1, 1);
   t1.value = `All Companies — Net Position Snapshot  |  ${startDate}  →  ${endDate}`;
   t1.font = { bold: true, size: 14, color: { argb: C.WHITE } };
-  t1.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.DARK_BLUE } };
+  t1.fill = solidFill(C.DARK_BLUE);
   t1.alignment = { horizontal: "center", vertical: "middle" };
   ws1.getRow(1).height = 32;
 
@@ -189,7 +190,7 @@ export async function generateAllCompaniesNetPositionExcel(
       const tc = wsC.getCell("A1");
       tc.value = `${company.name} — Net Position`;
       tc.font = { bold: true, size: 13, color: { argb: C.WHITE } };
-      tc.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.DARK_BLUE } };
+      tc.fill = solidFill(C.DARK_BLUE);
       tc.alignment = { horizontal: "center", vertical: "middle" };
       wsC.getRow(1).height = 28;
 
@@ -208,7 +209,7 @@ export async function generateAllCompaniesNetPositionExcel(
         const mc = wsC.getCell(dr.number, 1);
         mc.value = m.label;
         mc.font = { bold: true, size: 10 };
-        mc.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.GRAY_BG } };
+        mc.fill = solidFill(C.GRAY_BG);
         plainNum(wsC.getCell(dr.number, 2), m.forUs);
         plainNum(wsC.getCell(dr.number, 3), m.onUs);
         numCell(wsC.getCell(dr.number, 4), m.netPosition);
@@ -226,7 +227,7 @@ export async function generateAllCompaniesNetPositionExcel(
       const mLabel = ws2.getCell(rowNum, 1);
       mLabel.value = companyMonths[0]?.months[mi]?.label ?? "";
       mLabel.font = { bold: true, size: 10 };
-      mLabel.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.GRAY_BG } };
+      mLabel.fill = solidFill(C.GRAY_BG);
 
       for (let ci = 0; ci < companyMonths.length; ci++) {
         const md = companyMonths[ci].months[mi];
@@ -245,7 +246,7 @@ export async function generateAllCompaniesNetPositionExcel(
       const mLabel = ws1.getCell(rowNum, 1);
       mLabel.value = companyMonths[0]?.months[mi]?.label ?? "";
       mLabel.font = { bold: true, size: 10 };
-      mLabel.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.GRAY_BG } };
+      mLabel.fill = solidFill(C.GRAY_BG);
 
       for (let ci = 0; ci < companyMonths.length; ci++) {
         const md = companyMonths[ci].months[mi];

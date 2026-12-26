@@ -1,9 +1,7 @@
+import { companyLogoImage, solidFill } from "../../../lib/excelSheet";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./statement-excel.ts
-import { toArrayBuffer } from "../../../lib/bufferCompatibility";
 import { MoneyDecimal } from "../../../lib/money";
-import path from "path";
-import fs from "fs";
 import type { loadCustomerStatementExcelRows } from "./loadCustomerStatementExcelRows";
 
 export async function buildCustomerStatementWorkbook({
@@ -55,9 +53,9 @@ export async function buildCustomerStatementWorkbook({
     return map[type] || type.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
   };
   const numFmt = excelNumberFormat("money", { currencyCode: "USD" });
-  const navyFill = { type: "pattern" as const, pattern: "solid" as const, fgColor: { argb: "FF1F3864" } };
-  const lightBlueFill = { type: "pattern" as const, pattern: "solid" as const, fgColor: { argb: "FFEFF3FB" } };
-  const greyFill = { type: "pattern" as const, pattern: "solid" as const, fgColor: { argb: "FFF5F5F5" } };
+  const navyFill = solidFill("FF1F3864");
+  const lightBlueFill = solidFill("FFEFF3FB");
+  const greyFill = solidFill("FFF5F5F5");
   const allBorders = {
     top: { style: "thin" as const },
     bottom: { style: "thin" as const },
@@ -79,18 +77,11 @@ export async function buildCustomerStatementWorkbook({
     { key: "note", width: 30 },
   ];
   // Rows 1–5+: Customer info block with Dakzo Systems branding
-  try {
-    const stmtLogo = path.join(process.cwd(), "server", "hmd-logo.png");
-    if (fs.existsSync(stmtLogo)) {
-      const slBuf = fs.readFileSync(stmtLogo);
-      const slId = workbook.addImage({ buffer: toArrayBuffer(slBuf), extension: "jpeg" });
-      const slRow = sheet.addRow([]);
-      slRow.height = 90;
-      sheet.addImage(slId, { tl: { col: 1.9, row: 0 }, ext: { width: 300, height: 90 } });
-      sheet.mergeCells(`A1:G1`);
-    }
-  } catch {
-    // Failure here is non-fatal and the surrounding flow continues deliberately.
+  const logoId = companyLogoImage(workbook);
+  if (logoId !== null) {
+    sheet.addRow([]).height = 90;
+    sheet.addImage(logoId, { tl: { col: 1.9, row: 0 }, ext: { width: 300, height: 90 } });
+    sheet.mergeCells(`A1:G1`);
   }
   const r1 = sheet.addRow(["DAKZO SYSTEMS"]);
   r1.getCell(1).font = { bold: true, size: 14, color: { argb: "FF1F3864" } };
@@ -98,10 +89,9 @@ export async function buildCustomerStatementWorkbook({
   const r2 = sheet.addRow(["Account Statement"]);
   r2.getCell(1).font = { bold: true, size: 11 };
   sheet.mergeCells(`A${r2.number}:G${r2.number}`);
-  const resolveCustomerCustomerLegalName = () => `Customer: ${customer.legalName}   |   Code: ${customer.code || "—"}   |   Phone: ${customer.phone || "—"}`;
-  const r3 = sheet.addRow([
-    resolveCustomerCustomerLegalName(),
-  ]);
+  const resolveCustomerCustomerLegalName = () =>
+    `Customer: ${customer.legalName}   |   Code: ${customer.code || "—"}   |   Phone: ${customer.phone || "—"}`;
+  const r3 = sheet.addRow([resolveCustomerCustomerLegalName()]);
   sheet.mergeCells(`A${r3.number}:G${r3.number}`);
   const r4 = sheet.addRow([
     `Opening Balance: ${openingBalance.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${openingSide}`,

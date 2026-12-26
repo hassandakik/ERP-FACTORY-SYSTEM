@@ -1,4 +1,5 @@
 // Extracted from ./export.ts
+import { solidFill } from "../../lib/excelSheet";
 import { writeWorkbookBuffer } from "../../lib/exportWorker/workbookWorker";
 import { sendWorkbookBytes } from "../../excelHelper";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
@@ -33,7 +34,7 @@ export function numberOrNull(value: unknown): number | null {
 
 export function applyHeader(cell: ExcelJS.Cell) {
   cell.font = { bold: true, color: { argb: WHITE } };
-  cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: GOLD } };
+  cell.fill = solidFill(GOLD);
   cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
 }
 

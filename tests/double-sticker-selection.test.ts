@@ -104,7 +104,9 @@ describe("Double sticker item selection", () => {
       selectedIds: [productId],
       doubleStickerIds: [productId],
     });
-    const stored = await pool.query("SELECT extra_settings FROM factory_settings WHERE company_id = $1", [ctx.companyId]);
+    const stored = await pool.query("SELECT extra_settings FROM factory_settings WHERE company_id = $1", [
+      ctx.companyId,
+    ]);
     expect(stored.rows[0].extra_settings).toMatchObject({
       nonBalePriorityProductIds: [productId],
       doubleStickerProductIds: [productId],
@@ -147,7 +149,9 @@ describe("Double sticker item selection", () => {
     });
     expect(saved.status).toBe(200);
     expect(saved.body.doubleStickerColorSlugs).toEqual(["no-bale"]);
-    expect((await agent.put(URL).send({ doubleStickerIds: [], doubleStickerColorSlugs: ["unknown"] })).status).toBe(400);
+    expect((await agent.put(URL).send({ doubleStickerIds: [], doubleStickerColorSlugs: ["unknown"] })).status).toBe(
+      400
+    );
     expect((await agent.put("/api/factory/settings").send({ doubleStickerColorSlugs: [] })).status).toBe(403);
     const futureId = await addProduct(ctx.companyId, "DBL-FUTURE");
     await pool.query("UPDATE factory_bale_products SET label_design_color = 'no-bale' WHERE id = $1", [futureId]);
@@ -257,13 +261,18 @@ describe("Double sticker item selection", () => {
     expect(Number(nextMirror.rows[0].quantity)).toBe(2);
     expect(Number(nextMirror.rows[0].total_value)).toBe(0);
     expect(
-      (await agent.put(URL).send({ doubleStickerIds: [productId, colorProductId], doubleStickerColorSlugs: ["no-bale"] }))
-        .status
+      (
+        await agent
+          .put(URL)
+          .send({ doubleStickerIds: [productId, colorProductId], doubleStickerColorSlugs: ["no-bale"] })
+      ).status
     ).toBe(200);
     expect((await agent.post("/api/auth/set-company").send({ companyId: otherCompanyId })).status).toBe(200);
     try {
       expect((await agent.get(URL)).body.doubleStickerColorSlugs).toEqual([]);
-      expect((await agent.put(URL).send({ doubleStickerIds: [], doubleStickerColorSlugs: ["no-bale"] })).status).toBe(400);
+      expect((await agent.put(URL).send({ doubleStickerIds: [], doubleStickerColorSlugs: ["no-bale"] })).status).toBe(
+        400
+      );
     } finally {
       expect((await agent.post("/api/auth/set-company").send({ companyId: ctx.companyId })).status).toBe(200);
     }
@@ -274,7 +283,10 @@ describe("Double sticker item selection", () => {
     try {
       for (const role of ["Manager", "Owner"]) {
         await setRole(role);
-        expect((await agent.get(URL)).body.canEdit).toBe(false);
+        // Factory Settings belongs to Admin and Developer, so other roles cannot open the list either.
+        const read = await agent.get(URL);
+        expect(read.status).toBe(403);
+        expect(read.body).toMatchObject({ code: "FACTORY_ROLE_ACCESS_DENIED" });
         expect((await agent.put(URL).send({ doubleStickerIds: [], doubleStickerColorSlugs: [] })).status).toBe(403);
       }
       await setRole("Developer");

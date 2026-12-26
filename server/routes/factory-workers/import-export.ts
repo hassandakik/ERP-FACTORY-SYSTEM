@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { solidFill } from "../../lib/excelSheet";
 import { sendWorkbook } from "../../excelHelper";
 import type { Express, Request, Response } from "express";
 import type { AppDb, AuthMiddleware } from "../shared/routeBoundaryTypes";
@@ -67,7 +68,7 @@ export function registerFactoryWorkerImportExportRoutes(app: Express, requireAut
       const headerRow = sheet.addRow(headers);
       headerRow.font = { bold: true };
       headerRow.eachCell((cell) => {
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "1F4E79" } };
+        cell.fill = solidFill("1F4E79");
         cell.font = { bold: true, color: { argb: "FFFFFF" } };
       });
 
@@ -115,7 +116,7 @@ export function registerFactoryWorkerImportExportRoutes(app: Express, requireAut
       hintRow.eachCell((cell) => {
         if (cell.value) {
           cell.font = { italic: true, color: { argb: "888888" }, size: 9 };
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "F5F5F5" } };
+          cell.fill = solidFill("F5F5F5");
         }
       });
 
@@ -160,7 +161,7 @@ export function registerFactoryWorkerImportExportRoutes(app: Express, requireAut
         "Example row — delete before importing",
       ]);
       exampleRow.eachCell((cell) => {
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFDE7" } };
+        cell.fill = solidFill("FFFDE7");
         cell.font = { italic: true, color: { argb: "5D4037" } };
       });
       // Label in the first cell to make it obvious

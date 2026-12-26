@@ -1,7 +1,7 @@
 // Extracted from ./company-deletion.ts
 import {
   MAX_DERIVED_CONDITIONS,
-  RESTRICTIVE_DELETE_ACTIONS,
+  DEPENDENT_DELETE_ACTIONS,
   RETAINED_TABLES,
   addCondition,
   foreignKeyMatchCondition,
@@ -50,13 +50,7 @@ export function buildDeletionConditions(
   // conventional *_company_id naming pattern.
   collectForeignKeys(foreignKeys, columnsByTable, conditions, queue, rememberNullableReference);
 
-  const childrenByParent = new Map<string, ForeignKey[]>();
-  for (const foreignKey of foreignKeys) {
-    if (!RESTRICTIVE_DELETE_ACTIONS.has(foreignKey.deleteAction)) continue;
-    const children = childrenByParent.get(foreignKey.parentTable) ?? [];
-    children.push(foreignKey);
-    childrenByParent.set(foreignKey.parentTable, children);
-  }
+  const childrenByParent = groupDependentChildren(foreignKeys);
 
   for (let cursor = 0; cursor < queue.length; cursor += 1) {
     const item = queue[cursor];
@@ -80,6 +74,19 @@ export function buildDeletionConditions(
   }
 
   return { conditions, nullableReferences: [...nullableReferences.values()] };
+}
+
+function groupDependentChildren(foreignKeys: ForeignKey[]): Map<string, ForeignKey[]> {
+  const childrenByParent = new Map<string, ForeignKey[]>();
+  for (const foreignKey of foreignKeys) {
+    if (!DEPENDENT_DELETE_ACTIONS.has(foreignKey.deleteAction)) continue;
+    if (RETAINED_TABLES.has(foreignKey.childTable)) continue;
+    const children = childrenByParent.get(foreignKey.parentTable) ?? [];
+    children.push(foreignKey);
+    childrenByParent.set(foreignKey.parentTable, children);
+  }
+
+  return childrenByParent;
 }
 
 function collectForeignKeys(

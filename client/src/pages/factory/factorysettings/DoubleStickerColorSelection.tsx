@@ -36,7 +36,10 @@ export function DoubleStickerColorSelection({ colors, selected, counts, canEdit,
       </div>
       <div className="grid gap-2 sm:grid-cols-2">
         {options.map(({ slug, label, colorHex }) => (
-          <label key={slug === null ? "unassigned" : `color:${slug}`} className="flex items-center gap-2 rounded border p-2 text-sm">
+          <label
+            key={slug === null ? "unassigned" : `color:${slug}`}
+            className="flex items-center gap-2 rounded border p-2 text-sm"
+          >
             <input
               type="checkbox"
               checked={selected.includes(slug)}
@@ -48,7 +51,7 @@ export function DoubleStickerColorSelection({ colors, selected, counts, canEdit,
             {colorHex && (
               <span aria-hidden className="h-4 w-4 shrink-0 rounded border" style={{ backgroundColor: colorHex }} />
             )}
-            <span className="flex-1">{label}</span>
+            <span className="flex-1">{label}</span>{" "}
             <span className="text-muted-foreground">{counts.get(slug) ?? 0}</span>
           </label>
         ))}

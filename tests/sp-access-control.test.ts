@@ -131,6 +131,11 @@ describe("Phase 33E Supplier Partner permission classification", () => {
     expect(classifyPermission({ path: "/setup", method: "GET" })).toBe("sp_setup");
     expect(classifyPermission({ path: "/opening-stock", method: "POST" })).toBe("sp_opening_stock");
     expect(classifyPermission({ path: "/report/daily", method: "GET" })).toBe("sp_reports");
+    expect(classifyPermission({ path: "/profit-splits", method: "GET" })).toBe("sp_reports");
+    expect(classifyPermission({ path: "/profit-splits", method: "POST" })).toBe("sp_container_manage");
+    expect(classifyPermission({ path: "/golden-coast/phase11/profit-splits/monthly-close", method: "POST" })).toBe(
+      "sp_container_manage"
+    );
     expect(classifyPermission({ path: "/sales/12/reverse", method: "POST" })).toBe("sp_sales_reverse");
     expect(classifyPermission({ path: "/offload/12/reverse", method: "POST" })).toBe("sp_offload_reverse");
     expect(classifyPermission({ path: "/offload", method: "POST" })).toBe("sp_offload");

@@ -1,5 +1,5 @@
 {
-  "anchor": "945859754497d953c5a8c4502e70a8c5d27a99c0",
+  "anchor": "bc3d8f1c37950ee9cda71890aa71aec2fb15d1d6",
   "numberedHistoryBlob": "4acb1236961889aa1b55cc4db91693ee53167bcb",
   "pending": {
     "release-notes/2026-12-25-almost-all-screens-are-now-c6dde4.json": "9f4c100062b2f4a3b153d391b5eaa815a192ed60",
@@ -18,6 +18,7 @@
     "release-notes/2026-12-26-factory-intelligence-the-analytical-targets-6bb9c9.json": "908141418f2edba599b146a8b60113c262ec4647",
     "release-notes/2026-12-26-factory-labels-can-print-through-b9fedc.json": "5444b72eb522930802cd0ac8bbf44db310a4749b",
     "release-notes/2026-12-26-factory-owners-can-save-attendance-e4c0d3.json": "7083b0788ed9e37ecbe2e5fdbedf5f213621225e",
+    "release-notes/2026-12-26-historical-release-recovery-and-deploy.json": "51bc115d40041d7c5cc1250b43abb37eef560cc5",
     "release-notes/2026-12-26-internal-clean-up-more-factory-7c671f.json": "c59798c6775b6c0fd9d6c0123a61edcb9d9a2df5",
     "release-notes/2026-12-26-selling-a-container-records-the-037fe6.json": "632939cc47083f55c327685c14e07293fb292f75",
     "release-notes/2026-12-26-strengthened-coding-agent-architecture-checks-86f7bf.json": "ea2f519ff28efcff37867a65450c8fa291f66b09",
@@ -26,6 +27,42 @@
     "release-notes/2026-12-26-the-latest-update-can-go-3247a1.json": "dda7188c3a025de43455aecf4354513767f77517"
   },
   "history": [
+    {
+      "version": "3.56.5",
+      "date": "2026-12-26",
+      "changes": [
+        "Release history: repaired deployment from detached and shallow Git checkouts using verified history and an exact checkpoint, without renumbering existing releases.",
+        "Historical recovery: previously merged changes from December 14–24, 2026 that were not separately announced. The entries below describe changes already merged, not new accounting or stock transactions.",
+        "Maintenance: repaired legacy analytics request handling, retail location dialogs, and related regression and architecture checks.",
+        "Online Retail: commercial invoices create separate named and barcoded physical sacks for each quantity; goods and charges are allocated to the cent, with atomic batch saving and duplicate-invoice protection.",
+        "Global Ledger: authorized ERP, Properties and Supplier Partner users can open accounts and statements across eligible companies without changing the active company.",
+        "Kinshasa Net Position: shows recorded stock and account openings separately from unexplained differences, with dated reconciliation evidence.",
+        "Retail sack imports and saved sacks show recorded Factory production costs for finalized invoices, keeping booked values and identifying catalog fallback prices.",
+        "Factory Production overview hides the experimental and running rate displays while preserving selling, cost and cumulative rates.",
+        "Browser offline workspace: consolidated the opt-in saved-page preparation, snapshot protection, queued-operation review and receipt/identity safeguards. Unsupported legacy work remains subject to supervised review.",
+        "Online Retail WhatsApp order notifications show category, color, size and quantity, attach the catalog photo and link directly to the order in the ERP inbox.",
+        "Online Retail catalog: limits cart quantities to reservation-adjusted stock, rechecks availability at checkout, refreshes quietly, and follows the device's light or dark appearance.",
+        "RAMADAN EUR exchange wallet statements display two decimal places without changing stored precision.",
+        "Factory order verification includes a Trips shortcut with the trip count and links to existing dispatch details.",
+        "POS: saving or clearing the Left Port date on a linked OTW container now respects the active tracking company and shop.",
+        "Maintenance: added targeted accounting idempotency, inventory movement evidence and tenant authorization regression checks.",
+        "Settings: the Pressing Operator access preset is available under Advanced Restrictions, exposing Pressing Scan and Production Targets while protecting other Stock Entry tabs and their APIs.",
+        "Linked periodic offload reversals: verified receipts can return to OTW across ERP companies even when later stock use creates a negative shortage. The original quantity, cost and shortage evidence are preserved; later vouchers and payments are not undone. Related migration and schema guards were corrected.",
+        "Stock Query purchase history excludes containers with active offloads or intercompany receipts, even if their displayed status is stale; a genuine reversal can make the purchase visible again.",
+        "Factory Payroll, employee details, Payroll Payable and current Net Position use authoritative employee ledger balances instead of stale cached amounts.",
+        "Inventory cost reconciliation includes signed linked receipt, hold and restore evidence; the verified difference is included once in Stock Adjustment totals and exports without changing booked inventory.",
+        "MHD proforma Excel exports retain unmatched items using the entered or ERP article code and item name.",
+        "Maintenance: updated the CSV parser to address formula escaping and excessive parsing work on specially crafted input.",
+        "Properties rental reconciliation: income, guarantee and named cash account rows open their corresponding ledger statements.",
+        "Optional transfers: persisted draft charges are distinguished from unsaved edits; item-only changes go through revision review, and confirmed removal of the last unposted charge is recorded under lock.",
+        "Automatic A4 and sticker printing: fitted label rendering retains the full barcode and text, exact stock sizes and 300 DPI; browser printing remains available.",
+        "QZ Tray dual-printer printing: reuses trusted connections, overlaps printer validation and PDF creation, submits paper and sticker jobs concurrently and preserves independent acknowledgement and lossless output.",
+        "Christmas header: keeps the sleigh, snowfall, countdown, fireplace and gift within a compact area that follows the light or dark theme.",
+        "Maintenance: corrected the freight migration registry, tenant context for the rolled-back transfer repair, and transfer-entry schema guard registration to restore deployment safely.",
+        "Stock transfers: landed charges post directly on the original transfer, appear in line rates and totals, and verified historical Kolwezi charges were consolidated without repeating inventory valuation.",
+        "Arabic account statements: corrected PDF Arabic shaping, wrapping, full-height rows, alignment and currency order; repaired the simulator metric identifier."
+      ]
+    },
     {
       "version": "3.56.4",
       "date": "2026-12-26",

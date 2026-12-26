@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { solidFill } from "../../../lib/excelSheet";
 import { contentDisposition } from "../../../lib/contentDisposition";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
@@ -111,10 +112,6 @@ const STOCK_REGISTER_STATUS_COLORS: Record<string, string> = {
   REMOVED: "FFFEE2E2",
   PENDING_PRESSING: "FFFFF9C4",
 };
-
-function solidFill(argb: string) {
-  return { type: "pattern", pattern: "solid", fgColor: { argb } } as const;
-}
 
 /**
  * Stream the stock register (every live bale of the company) the same way:

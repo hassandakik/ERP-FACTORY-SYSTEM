@@ -6,6 +6,16 @@ const IDENTIFIER = /^[a-z_][a-z0-9_]*$/;
 
 const SQL_RELATION_REFERENCE = /\b(?:FROM|JOIN)\s+([a-z_][a-z0-9_]*)\b/gi;
 
+/** Loading bales of an order with a posted dispatch trip or a signed reconciliation (dispatch evidence triggers). */
+const DISPATCH_EVIDENCE_LOCKED = `(
+  EXISTS (SELECT 1 FROM factory_dispatch_trip_financials f WHERE f.order_id=t.order_id AND f.status IN ('POSTED','CONSOLIDATED'))
+  OR EXISTS (SELECT 1 FROM factory_dispatch_order_consolidations c
+    WHERE c.order_id=t.order_id AND c.reconciled_at IS NOT NULL AND c.status IN ('DRAFT','FINALIZED')))`;
+
+/** Lines of an order whose combined dispatch invoice is final (commercial lines trigger). */
+const DISPATCH_INVOICE_FINAL =
+  "EXISTS (SELECT 1 FROM factory_dispatch_order_consolidations c WHERE c.order_id=t.order_id AND c.status='FINALIZED')";
+
 const target = (
   value: Omit<FactoryBilingualSnapshotTarget, "productIdExpression" | "articleCodeExpression"> &
     Partial<Pick<FactoryBilingualSnapshotTarget, "productIdExpression" | "articleCodeExpression">>
@@ -47,6 +57,7 @@ export const FACTORY_BILINGUAL_SNAPSHOT_TARGETS: readonly Readonly<FactoryBiling
       articleCodeExpression: "t.article_code",
       finalizedExpression:
         "EXISTS (SELECT 1 FROM customer_orders o WHERE o.id=t.order_id AND o.status IN ('FINALIZED','INVOICED','COMPLETED','CANCELLED'))",
+      lockedExpression: DISPATCH_INVOICE_FINAL,
     }),
     target({
       table: "customer_order_bales",
@@ -58,6 +69,7 @@ export const FACTORY_BILINGUAL_SNAPSHOT_TARGETS: readonly Readonly<FactoryBiling
         "COALESCE(t.article_code,(SELECT b.article_code FROM factory_bales b WHERE b.id=t.bale_id))",
       finalizedExpression:
         "EXISTS (SELECT 1 FROM customer_orders o WHERE o.id=t.order_id AND o.status IN ('FINALIZED','INVOICED','COMPLETED','CANCELLED'))",
+      lockedExpression: DISPATCH_EVIDENCE_LOCKED,
     }),
     target({
       table: "customer_order_bales_history",
@@ -151,6 +163,7 @@ export function referencedTables(item: FactoryBilingualSnapshotTarget): string[]
     item.productIdExpression,
     item.articleCodeExpression,
     item.finalizedExpression ?? "",
+    item.lockedExpression ?? "",
   ];
 
   for (const expression of expressions) {

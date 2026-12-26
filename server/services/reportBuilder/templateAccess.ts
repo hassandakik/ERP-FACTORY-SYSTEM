@@ -5,7 +5,15 @@ import type { TemplateBinding, TemplateDefinition } from "@shared/reportBuilder/
 
 export class TemplateError extends Error {
   constructor(
-    readonly code: "INVALID_REQUEST" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "ARCHIVED" | "NOT_READY" | "LIMIT",
+    readonly code:
+      | "INVALID_REQUEST"
+      | "FORBIDDEN"
+      | "NOT_FOUND"
+      | "CONFLICT"
+      | "ARCHIVED"
+      | "NOT_READY"
+      | "LIMIT"
+      | "STORAGE_UNAVAILABLE",
     message: string
   ) {
     super(message);

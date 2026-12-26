@@ -10,6 +10,8 @@ export interface FactoryBilingualSnapshotTarget {
   productIdExpression: string;
   articleCodeExpression: string;
   finalizedExpression?: string;
+  /** Rows a database trigger refuses to change; one of them would reject the whole update. */
+  lockedExpression?: string;
 }
 
 export interface FactoryBilingualSnapshotScope {

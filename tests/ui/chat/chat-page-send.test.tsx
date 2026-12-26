@@ -177,7 +177,7 @@ describe("clearing a conversation", () => {
       },
     });
     const dialog = await askToClear(page);
-    expect(dialog).toHaveTextContent("permanently delete all messages with amina");
+    expect(dialog).toHaveTextContent("removes your messages with amina from your chat. amina keeps their copy");
     await page.user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(page.api.callsTo("DELETE", "/api/chat/messages/:userId")).toEqual([]);

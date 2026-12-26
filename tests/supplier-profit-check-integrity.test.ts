@@ -76,7 +76,7 @@ function result(rows: unknown[]) {
 function exportRoutes() {
   const routes = new Map<string, Handler>();
   const app = express();
-  registerSupplierProfitExportRoutes(app, allowAuth);
+  registerSupplierProfitExportRoutes(app, [allowAuth]);
   for (const [key, handlers] of routeChains(app)) {
     const handler = handlers.at(-1);
     if (handler && (key.startsWith("GET ") || key.startsWith("POST "))) routes.set(key, asHandler(handler));

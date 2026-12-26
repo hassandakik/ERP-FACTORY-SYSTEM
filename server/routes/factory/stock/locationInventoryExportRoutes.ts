@@ -1,3 +1,4 @@
+import { solidFill } from "../../../lib/excelSheet";
 import { sendWorkbook } from "../../../excelHelper";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
@@ -179,7 +180,7 @@ export function registerFactoryLocationInventoryExportRoutes(app: Express) {
         const gtr = garbageDetailSheetAll.addRow(gtd);
         gtr.font = { bold: true };
         gtr.eachCell({ includeEmpty: false }, (cell) => {
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: TOTAL_BG_ALL } };
+          cell.fill = solidFill(TOTAL_BG_ALL);
         });
         gtr.getCell("weightKg").numFmt = NUM_FMT;
         if (includeCost) gtr.getCell("totalCost").numFmt = usdMoneyFmt;

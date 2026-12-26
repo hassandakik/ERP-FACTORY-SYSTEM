@@ -1,3 +1,4 @@
+import { solidFill } from "../../../lib/excelSheet";
 import { writeWorkbookBuffer } from "../../../lib/exportWorker/workbookWorker";
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
 import { defined } from "@shared/defined";
@@ -63,7 +64,7 @@ export async function buildWeeklyReportExcelBuffer(companyId: number, period: st
     const tRow = sh.getRow(row);
     tRow.getCell(1).value = `Week of ${_wrFmtDate(monDate)} – ${_wrFmtDate(days[6])}  |  ${wk}`;
     tRow.getCell(1).font = { bold: true, size: 11, color: { argb: "FFFFFFFF" } };
-    tRow.getCell(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: BLUE } };
+    tRow.getCell(1).fill = solidFill(BLUE);
     tRow.getCell(1).alignment = { horizontal: "center", vertical: "middle" };
     sh.mergeCells(row, 1, row, tCols);
     tRow.height = 22;
@@ -81,7 +82,7 @@ export async function buildWeeklyReportExcelBuffer(companyId: number, period: st
       const c = hRow.getCell(ci + 1);
       c.value = h;
       c.font = { bold: true, size: 9, color: { argb: "FFFFFFFF" } };
-      c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: DG } };
+      c.fill = solidFill(DG);
       c.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
       c.border = BA;
     });
@@ -137,8 +138,7 @@ export async function buildWeeklyReportExcelBuffer(companyId: number, period: st
           c.alignment = { horizontal: "right", vertical: "middle" };
           c.numFmt = "#,##0";
         }
-        if (ci >= 3 && ci < 3 + days.length && typeof v === "number")
-          c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: LB } };
+        if (ci >= 3 && ci < 3 + days.length && typeof v === "number") c.fill = solidFill(LB);
       });
       dr.height = 16;
       row++;
@@ -156,7 +156,7 @@ export async function buildWeeklyReportExcelBuffer(companyId: number, period: st
       const c = totRow.getCell(ci + 1);
       c.value = v;
       c.font = { bold: true, size: 9 };
-      c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: TBG } };
+      c.fill = solidFill(TBG);
       c.border = BA;
       if (ci === 0) c.alignment = { vertical: "middle" };
       else {

@@ -1,5 +1,5 @@
 // Extracted from ./exports.ts
-import { contentDisposition } from "../../lib/contentDisposition";
+import { drawCompanyLogo, streamPdf } from "../../lib/pdfDocument";
 import type { Database } from "../../db";
 import type { Express, Request, Response, RequestHandler } from "express";
 import { validateRequest } from "../../lib/validateRequest";
@@ -9,8 +9,6 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { eq, and, gte, lte } from "drizzle-orm";
 import PDFDocument from "pdfkit";
-import path from "path";
-import fs from "fs";
 import { factoryWorkers, factoryPayrolls, companies } from "@shared/schema";
 import { getProductionBonusTotalsForPayrollIds } from "../../services/payroll/productionBonusPayrollService";
 import { getSessionUserId } from "../../lib/requestContext";
@@ -82,20 +80,10 @@ export function registerFactoryPayrollPdfExportRoutes(app: Express, requireAuth:
         );
 
         const doc = new PDFDocument({ margin: 30, size: "A4", layout: "landscape" });
-        res.setHeader("Content-Type", "application/pdf");
-        res.setHeader("Content-Disposition", contentDisposition(`payroll_${startDate}_${endDate}.pdf`));
         await auditExport(req, companyId, "PDF", startDate, endDate);
-        doc.pipe(res);
+        streamPdf(res, doc, `payroll_${startDate}_${endDate}.pdf`);
 
-        const hmdLogoPath = path.join(process.cwd(), "server", "hmd-logo.png");
-        if (fs.existsSync(hmdLogoPath)) {
-          try {
-            doc.image(hmdLogoPath, (doc.page.width - 220) / 2, doc.y, { width: 220 });
-            doc.moveDown(0.5);
-          } catch {
-            // Failure here is non-fatal and the surrounding flow continues deliberately.
-          }
-        }
+        if (drawCompanyLogo(doc)) doc.moveDown(0.5);
         doc
           .fontSize(12)
           .font("Helvetica")

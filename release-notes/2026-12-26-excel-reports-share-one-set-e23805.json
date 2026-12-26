@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-26T08:20:03.701Z",
+  "changes": [
+    "Excel reports share one set of cell colours, logo and column widths. The files look the same."
+  ]
+}

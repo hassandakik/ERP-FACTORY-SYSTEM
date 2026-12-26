@@ -1,16 +1,16 @@
 // Extracted from ./exports.ts
+import { drawCompanyLogo, streamPdf } from "../../../lib/pdfDocument";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getExportPriceVisibility } from "../../../helpers/exportVisibility";
-import { buildSafeFilename, contentDisposition } from "../../../lib/contentDisposition";
+import { buildSafeFilename } from "../../../lib/contentDisposition";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { factoryBaleProducts, customerProformas, customerProformaLines, customers, companies } from "@shared/schema";
 import { eq, and, inArray, isNull } from "drizzle-orm";
-import path from "path";
 import { toMoney } from "../../../lib/money";
 import { apiError } from "@shared/i18n/serverMessages";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
@@ -92,25 +92,14 @@ export function registerProformaPdfExportRoute(app: Express) {
       const fmtKgPdf = (n: number) => (n % 1 === 0 ? String(n) : n.toFixed(2));
 
       const PDFDocument = (await import("pdfkit")).default;
-      const fs = await import("fs");
 
       const doc = new PDFDocument({ margin: 40, size: "A4" });
-      res.setHeader("Content-Type", "application/pdf");
-      res.setHeader("Content-Disposition", contentDisposition(buildSafeFilename(["proforma", proforma.name], "pdf")));
-      doc.pipe(res);
+      streamPdf(res, doc, buildSafeFilename(["proforma", proforma.name], "pdf"));
 
       // ── Header ──
-      const hmdProformaLogo = path.join(process.cwd(), "server", "hmd-logo.png");
       const headerY = 40;
 
-      const logoW = 220;
-      if (fs.existsSync(hmdProformaLogo)) {
-        try {
-          doc.image(hmdProformaLogo, (doc.page.width - logoW) / 2, headerY, { width: logoW });
-        } catch {
-          // Failure here is non-fatal and the surrounding flow continues deliberately.
-        }
-      }
+      drawCompanyLogo(doc, { y: headerY });
       // Title goes below the logo — use doc.y which pdfkit advances after placing the image
       const titleY = Math.max(doc.y, headerY + 10) + 6;
       doc

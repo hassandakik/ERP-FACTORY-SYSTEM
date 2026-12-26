@@ -3,6 +3,7 @@
  *
  * Extracted verbatim from the former single-file factoryInvoiceLoadingRoutes.ts.
  */
+import { solidFill } from "../../../lib/excelSheet";
 import { db } from "../../../db";
 import type { Request } from "express";
 import {
@@ -232,7 +233,7 @@ export async function buildLoadingSummary(invoiceId: number, companyId: number, 
  * live in separate modules.
  */
 export function cellFill(cell: Cell, argb: string) {
-  cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb } };
+  cell.fill = solidFill(argb);
 }
 /** Apply thin borders to all four sides of a cell */
 export function cellBorder(cell: Cell) {

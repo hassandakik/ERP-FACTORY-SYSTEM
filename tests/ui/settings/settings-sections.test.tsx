@@ -41,6 +41,7 @@ describe("Settings sections", () => {
         group.items.filter((item) => !item.href).map((item) => item.key)
       )
     );
+    expect(keys).not.toContain("floating-widgets");
     expect([...new Set(keys)].sort()).toEqual(Object.keys(settingsSectionImports).sort());
   });
 
@@ -77,10 +78,10 @@ describe("Settings sections", () => {
   });
 
   it("loads an open section on demand", async () => {
-    openSection("floating-widgets", access());
-    expect(screen.queryByRole("heading", { name: "Floating Widgets", level: 2 })).not.toBeInTheDocument();
+    openSection("preferences", access());
+    expect(screen.queryByRole("heading", { name: "Preferences", level: 2 })).not.toBeInTheDocument();
     expect(
-      await screen.findByRole("heading", { name: "Floating Widgets", level: 2 }, { timeout: 10_000 })
+      await screen.findByRole("heading", { name: "Preferences", level: 2 }, { timeout: 10_000 })
     ).toBeInTheDocument();
   });
 });

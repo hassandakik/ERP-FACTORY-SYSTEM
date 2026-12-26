@@ -1,4 +1,5 @@
 // Extracted from ./gitImportRoutes.ts to keep that module under the source-size cap.
+import { solidFill } from "../../lib/excelSheet";
 import { sendWorkbook } from "../../excelHelper";
 import { utcToday } from "../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
@@ -52,7 +53,7 @@ export function registerGitImportTemplateRoutes(app: Express) {
         // ── Header row ──────────────────────────────────────────────────────
         const headerRow = ws.addRow(["Container #", "New ETA"]);
         headerRow.eachCell((cell) => {
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "1F4E79" } };
+          cell.fill = solidFill("1F4E79");
           cell.font = { bold: true, color: { argb: "FFFFFF" }, size: 12 };
           cell.alignment = { vertical: "middle", horizontal: "center" };
         });
@@ -64,19 +65,19 @@ export function registerGitImportTemplateRoutes(app: Express) {
           "Enter any date format: 13/06/2026  or  2026-06-13  or  13-06-2026",
         ]);
         hintRow.getCell(1).font = { italic: true, color: { argb: "888888" }, size: 9 };
-        hintRow.getCell(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "F5F5F5" } };
+        hintRow.getCell(1).fill = solidFill("F5F5F5");
         hintRow.getCell(2).font = { italic: true, color: { argb: "888888" }, size: 9 };
-        hintRow.getCell(2).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFDE7" } };
+        hintRow.getCell(2).fill = solidFill("FFFDE7");
 
         // ── Data rows — one per active container ────────────────────────────
         rows.forEach((r, i) => {
           const row = ws.addRow([r.containerNumber, ""]);
           const bg = i % 2 === 0 ? "FFFFFF" : "F0F4FA";
           // Container # cell — grey, locked-looking
-          row.getCell(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: bg } };
+          row.getCell(1).fill = solidFill(bg);
           row.getCell(1).font = { color: { argb: "333333" } };
           // New ETA cell — yellow highlight so user knows to fill it
-          row.getCell(2).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFDE7" } };
+          row.getCell(2).fill = solidFill("FFFDE7");
           row.getCell(2).font = { bold: true };
         });
 
@@ -129,7 +130,7 @@ export function registerGitImportTemplateRoutes(app: Express) {
         // Header row — dark blue
         const headerRow = ws.addRow(headers);
         headerRow.eachCell((cell) => {
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "1F4E79" } };
+          cell.fill = solidFill("1F4E79");
           cell.font = { bold: true, color: { argb: "FFFFFF" }, size: 11 };
           cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
           cell.border = {
@@ -161,7 +162,7 @@ export function registerGitImportTemplateRoutes(app: Express) {
         hintRow.eachCell((cell) => {
           if (cell.value) {
             cell.font = { italic: true, color: { argb: "888888" }, size: 9 };
-            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "F5F5F5" } };
+            cell.fill = solidFill("F5F5F5");
           }
         });
 
@@ -185,7 +186,7 @@ export function registerGitImportTemplateRoutes(app: Express) {
           "ABC SHOP",
         ]);
         ex1.eachCell((cell) => {
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFDE7" } };
+          cell.fill = solidFill("FFFDE7");
           cell.font = { italic: true, color: { argb: "5D4037" } };
         });
 
@@ -209,7 +210,7 @@ export function registerGitImportTemplateRoutes(app: Express) {
           "XYZ STORE",
         ]);
         ex2.eachCell((cell) => {
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFDE7" } };
+          cell.fill = solidFill("FFFDE7");
           cell.font = { italic: true, color: { argb: "5D4037" } };
         });
 

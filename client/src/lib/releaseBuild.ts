@@ -8,7 +8,7 @@
  * version or commit leaves every hashed chunk byte-identical: browsers keep
  * their cached assets and open tabs do not hit missing-chunk reloads.
  */
-export type ReleaseBuild = { version: string; commit: string; builtAt: string };
+export type ReleaseBuild = { version: string; commit: string; builtAt: string; syncing?: boolean; historyCommit?: string };
 
 declare const __DAKZO_RELEASE_VERSION__: string | undefined;
 
@@ -36,6 +36,7 @@ export function readReleaseBuild(): ReleaseBuild {
     version: text(meta?.version) || fallbackVersion || "—",
     commit: text(meta?.commit),
     builtAt: text(meta?.builtAt),
+    ...(meta?.syncing === true ? { syncing: true, historyCommit: text(meta.historyCommit) } : {}),
   };
 }
 
@@ -44,7 +45,7 @@ export function releaseHistoryUrl(build: ReleaseBuild = readReleaseBuild()): str
   return `/release-history.json?v=${encodeURIComponent(build.version)}&b=${encodeURIComponent(build.commit.slice(0, 12))}`;
 }
 
-export type ReleaseHistoryEntry = { version: string; date: string; changes: string[]; buildCommit?: string };
+export type ReleaseHistoryEntry = { version: string; date: string; changes: string[]; buildCommit?: string; installedCommit?: string; syncing?: boolean };
 
 function isReleaseHistory(value: unknown): value is ReleaseHistoryEntry[] {
   return (
@@ -61,14 +62,23 @@ function isReleaseHistory(value: unknown): value is ReleaseHistoryEntry[] {
   );
 }
 
-export async function fetchReleaseHistory(signal?: AbortSignal): Promise<ReleaseHistoryEntry[]> {
-  const build = readReleaseBuild();
+function matchesPendingBuild(first: ReleaseHistoryEntry, build: ReleaseBuild): boolean {
+  // Only this installed code may change its version when verification finishes.
+  return first.installedCommit === build.commit && typeof first.syncing === "boolean" &&
+    /^[a-f0-9]{40}$/.test(first.buildCommit ?? "") &&
+    first.syncing === (first.buildCommit !== build.commit);
+}
+
+function matchesBuild(first: ReleaseHistoryEntry, build: ReleaseBuild): boolean {
+  if (build.syncing) return matchesPendingBuild(first, build);
+  return first.version === build.version && (!build.commit || first.buildCommit === build.commit);
+}
+
+export async function fetchReleaseHistory(signal?: AbortSignal, build = readReleaseBuild()): Promise<ReleaseHistoryEntry[]> {
   const response = await fetch(releaseHistoryUrl(build), { credentials: "omit", cache: "no-store", signal });
   if (!response.ok) throw Object.assign(new Error("release-history-http"), { status: response.status });
   const body: unknown = await response.json();
   if (!isReleaseHistory(body)) throw new Error("release-history-invalid-shape");
-  if (body[0].version !== build.version || (build.commit && body[0].buildCommit !== build.commit)) {
-    throw new Error("release-history-build-mismatch");
-  }
+  if (!matchesBuild(body[0], build)) throw new Error("release-history-build-mismatch");
   return body;
 }

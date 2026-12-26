@@ -1,7 +1,7 @@
 // Extracted from ./preview.ts
+import { companyLogoImage, solidFill } from "../../../lib/excelSheet";
 import { sendWorkbook } from "../../../excelHelper";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
-import { toArrayBuffer } from "../../../lib/bufferCompatibility";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -10,8 +10,6 @@ import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { payrollPreviewExcelInput } from "./payrollCoreSchemas";
 import { eq } from "drizzle-orm";
-import path from "path";
-import fs from "fs";
 import ExcelJS from "exceljs";
 import { companies } from "@shared/schema";
 import { getFactoryCompanyId } from "./_helpers";
@@ -74,16 +72,7 @@ export function registerPayrollPreviewExcelRoutes(app: Express) {
         const ws = wb.addWorksheet("Payroll");
 
         // ── Logo ─────────────────────────────────────────────────────────────
-        const logoPath = path.join(process.cwd(), "server", "hmd-logo.png");
-        let logoId: number | null = null;
-        try {
-          if (fs.existsSync(logoPath)) {
-            const buf = fs.readFileSync(logoPath);
-            logoId = wb.addImage({ buffer: toArrayBuffer(buf), extension: "jpeg" });
-          }
-        } catch {
-          // Failure here is non-fatal and the surrounding flow continues deliberately.
-        }
+        const logoId = companyLogoImage(wb);
 
         const NUM_COLS = 14;
 
@@ -136,7 +125,7 @@ export function registerPayrollPreviewExcelRoutes(app: Express) {
         ]);
         hdr.height = 22;
         hdr.eachCell((cell) => {
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: HDR_BG } };
+          cell.fill = solidFill(HDR_BG);
           cell.font = { bold: true, color: { argb: HDR_FG }, size: 10 };
           cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
           cell.border = {
@@ -182,7 +171,7 @@ export function registerPayrollPreviewExcelRoutes(app: Express) {
           });
           dataRow.height = 18;
           dataRow.eachCell((cell) => {
-            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: bg } };
+            cell.fill = solidFill(bg);
             cell.alignment = { vertical: "middle" };
             cell.border = {
               top: { style: "hair", color: { argb: "FFDDDDDD" } },
@@ -238,7 +227,7 @@ export function registerPayrollPreviewExcelRoutes(app: Express) {
         });
         totRow.height = 22;
         totRow.eachCell((cell) => {
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F3864" } };
+          cell.fill = solidFill("FF1F3864");
           cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 10 };
           cell.alignment = { horizontal: "right", vertical: "middle" };
           cell.border = {

@@ -1,8 +1,6 @@
 // Extracted from ./loading-status.ts
+import { companyLogoImage, solidFill } from "../../../../lib/excelSheet";
 import ExcelJS from "exceljs";
-import { toArrayBuffer } from "../../../../lib/bufferCompatibility";
-import path from "path";
-import fs from "fs";
 import type { loadOrderLoadingStatus } from "./loadOrderLoadingStatus";
 import type { buildLoadingStatusRows } from "./buildLoadingStatusRows";
 
@@ -45,22 +43,15 @@ export async function writeLoadingStatusWorkbook({
   };
 
   const setFill = (cell: ExcelJS.Cell, argb: string) => {
-    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb } };
+    cell.fill = solidFill(argb);
   };
   const merge = (r: number, c1: number, c2: number) => sheet.mergeCells(r, c1, r, c2);
 
   // Logo
   const logoRow = sheet.addRow([]);
   logoRow.height = 110;
-  try {
-    const lp = path.join(process.cwd(), "server", "hmd-logo.png");
-    if (fs.existsSync(lp)) {
-      const lid = workbook.addImage({ buffer: toArrayBuffer(fs.readFileSync(lp)), extension: "jpeg" });
-      sheet.addImage(lid, { tl: { col: 0, row: 0 }, ext: { width: 180, height: 110 } });
-    }
-  } catch {
-    // Failure here is non-fatal and the surrounding flow continues deliberately.
-  }
+  const logoId = companyLogoImage(workbook);
+  if (logoId !== null) sheet.addImage(logoId, { tl: { col: 0, row: 0 }, ext: { width: 180, height: 110 } });
 
   const r1 = sheet.addRow(["DAKZO SYSTEMS"]);
   r1.height = 26;

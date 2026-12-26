@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-26T11:16:38.356Z",
+  "changes": [
+    "Daybook automatically retries stalled account lists and unread message counts once."
+  ]
+}

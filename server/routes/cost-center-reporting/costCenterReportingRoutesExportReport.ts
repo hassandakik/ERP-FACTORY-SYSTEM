@@ -1,4 +1,5 @@
 // Extracted from ./costCenterReportingRoutes.ts
+import { streamPdf } from "../../lib/pdfDocument";
 import { writeWorkbookBuffer } from "../../lib/exportWorker/workbookWorker";
 import { sendWorkbookBytes } from "../../excelHelper";
 import { contentDisposition } from "../../lib/contentDisposition";
@@ -130,9 +131,7 @@ export async function exportReport(res: Response, scope: Scope, filters: Filters
   }
   if (format === "pdf") {
     const pdf = new PDFDocument({ margin: 34, size: "A4", layout: "landscape" });
-    res.setHeader("Content-Type", "application/pdf");
-    res.setHeader("Content-Disposition", contentDisposition(`${name}.pdf`));
-    pdf.pipe(res);
+    streamPdf(res, pdf, `${name}.pdf`);
     const viewTitle: Record<string, string> = {
       summary: "Budget & Expense Report",
       activity: "Activity Report",

@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { propagateFactoryArabicCatalogChange } from "../server/services/bilingual-snapshot/factoryBilingualSnapshotService";
+import { asStoredEvidence } from "./helpers/money99aVoucher";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 
 async function seed(w: FactoryWorld) {
@@ -88,6 +89,46 @@ describe("factory bilingual snapshot propagation", () => {
       );
       expect(names.map((row) => row.ar)).toEqual(["معاطف", "معاطف", "قديم"]);
       expect((await propagateFactoryArabicCatalogChange(w.companyId, coats)).updated).toBe(0);
+    }));
+
+  it("skips the loading bales a posted dispatch trip has locked and still updates the open ones", () =>
+    withFactoryWorld(async (w) => {
+      const { product, bale } = await seed(w);
+      const coats = await product("CT-1", "معاطف");
+      const customer = await w.one(
+        "INSERT INTO customers (company_id, code, legal_name) VALUES ($1,$2,'Buyer') RETURNING id",
+        [w.companyId, w.tag]
+      );
+      const orderWithBale = async (ref: string) => {
+        const order = await w.one(
+          "INSERT INTO customer_orders (company_id, customer_id, order_date) VALUES ($1,$2,'2026-06-01') RETURNING id",
+          [w.companyId, customer]
+        );
+        const line = await w.one(
+          `INSERT INTO customer_order_bales (order_id, bale_id, bale_reference, location_id, price_used, weight, article_code, bale_name_ar)
+           VALUES ($1,$2,$3,$4,1,1,'CT-1','قديم') RETURNING id`,
+          [order, await bale(ref, coats, "CT-1", "قديم"), ref, w.locationId]
+        );
+        return { order, line };
+      };
+      const locked = await orderWithBale("1");
+      const open = await orderWithBale("2");
+      await asStoredEvidence(w, () =>
+        w.q(
+          `INSERT INTO factory_dispatch_trip_financials (company_id, dispatch_id, order_id, status, closure_history_id,
+           snapshot_revision, posting_revision, source_fingerprint, manifest_fingerprint, posted_at)
+         VALUES ($1,1,$2,'POSTED',1,1,1,repeat('a',64),repeat('b',64),now())`,
+          [w.companyId, locked.order]
+        )
+      );
+
+      const result = await propagateFactoryArabicCatalogChange(w.companyId, coats);
+      expect(result.byTable).toMatchObject({ factory_bales: 2, customer_order_bales: 1 });
+      const names = await w.q(
+        "SELECT bale_name_ar AS ar FROM customer_order_bales WHERE id = ANY($1::int[]) ORDER BY id",
+        [[locked.line, open.line]]
+      );
+      expect(names.map((row) => row.ar)).toEqual(["قديم", "معاطف"]);
     }));
 
   it("copies nothing for a product without an Arabic name, a deleted one or one of another company", () =>

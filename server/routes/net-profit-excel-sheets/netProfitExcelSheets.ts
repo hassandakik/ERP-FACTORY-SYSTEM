@@ -1,3 +1,4 @@
+import { solidFill } from "../../lib/excelSheet";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import ExcelJS from "exceljs";
 import { computeStats, fmt, type NetProfitSheetContext } from "./netProfitExcelSheetsComputeStats";
@@ -29,7 +30,7 @@ export function writeSummarySheet(
   const titleCell = ws.getCell(1, 1);
   titleCell.value = `P&L Summary — ${ctx.companyName}`;
   titleCell.font = { bold: true, size: 16, color: { argb: "FFFFFFFF" } };
-  titleCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1E3A5F" } };
+  titleCell.fill = solidFill("FF1E3A5F");
   titleCell.alignment = { horizontal: "center", vertical: "middle" };
   ws.getRow(1).height = 36;
 
@@ -41,11 +42,7 @@ export function writeSummarySheet(
   hdrRow.eachCell((cell: ExcelJS.Cell, col: number) => {
     if (col === 1) return;
     cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
-    cell.fill = {
-      type: "pattern",
-      pattern: "solid",
-      fgColor: { argb: col === totalCol ? "FF1E3A5F" : "FF374151" },
-    };
+    cell.fill = solidFill(col === totalCol ? "FF1E3A5F" : "FF374151");
     cell.alignment = { horizontal: "right" };
   });
   ws.getRow(2).height = 22;
@@ -70,7 +67,7 @@ export function writeSummarySheet(
     const row = ws.addRow(rowData);
     row.eachCell((cell: ExcelJS.Cell) => {
       cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 11 };
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: color } };
+      cell.fill = solidFill(color);
     });
     ws.mergeCells(row.number, 1, row.number, totalCol);
     ws.getRow(row.number).height = 20;
@@ -227,7 +224,6 @@ function styleSummaryCells(
     cell.numFmt = opts.pct ? "0.00%" : numFmt;
     if (opts.bold) cell.font = { bold: true };
     if (opts.colorize) cell.font = { bold: opts.bold, color: { argb: val >= 0 ? "FF16A34A" : "FFDC2626" } };
-    if (opts.highlight)
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: val >= 0 ? "FFD1FAE5" : "FFFEE2E2" } };
+    if (opts.highlight) cell.fill = solidFill(val >= 0 ? "FFD1FAE5" : "FFFEE2E2");
   }
 }

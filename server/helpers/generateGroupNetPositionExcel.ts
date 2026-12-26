@@ -1,3 +1,4 @@
+import { solidFill } from "../lib/excelSheet";
 import { writeWorkbookBuffer } from "../lib/exportWorker/workbookWorker";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
@@ -19,7 +20,7 @@ const amountFormat = excelNumberFormat("money", { currencyCode: "USD" }).replace
 
 function styleHeader(cell: ExcelJS.Cell, fill = COLORS.navy) {
   cell.font = { bold: true, color: { argb: COLORS.white } };
-  cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: fill } };
+  cell.fill = solidFill(fill);
   cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
 }
 
@@ -30,11 +31,7 @@ function styleAmount(cell: ExcelJS.Cell, value: number, emphasize = false) {
   if (emphasize) {
     const positive = value >= 0;
     cell.font = { bold: true, color: { argb: positive ? COLORS.green : COLORS.red } };
-    cell.fill = {
-      type: "pattern",
-      pattern: "solid",
-      fgColor: { argb: positive ? COLORS.lightGreen : COLORS.lightRed },
-    };
+    cell.fill = solidFill(positive ? COLORS.lightGreen : COLORS.lightRed);
   }
 }
 

@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { solidFill } from "../../lib/excelSheet";
 import { sendWorkbook } from "../../excelHelper";
 import type { Express, Request, Response, RequestHandler } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
@@ -75,7 +76,7 @@ export function registerContainerLoadedItemSummaryRoutes(app: Express, requireAu
           const titleRow = sheet.addRow([title]);
           titleRow.height = 30;
           titleRow.getCell(1).font = { bold: true, size: 14, color: { argb: sc.titleFont } };
-          titleRow.getCell(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: sc.titleBg } };
+          titleRow.getCell(1).fill = solidFill(sc.titleBg);
           titleRow.getCell(1).alignment = { vertical: "middle", horizontal: "left" };
           if (numCols > 1) sheet.mergeCells(sheet.rowCount, 1, sheet.rowCount, numCols);
 
@@ -98,7 +99,7 @@ export function registerContainerLoadedItemSummaryRoutes(app: Express, requireAu
           headerRow.height = 24;
           headerRow.eachCell((cell: ExcelJS.Cell) => {
             cell.font = { bold: true, size: 10, color: { argb: sc.headerFont } };
-            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: sectionColor } };
+            cell.fill = solidFill(sectionColor);
             cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
             cell.border = sThin;
           });
@@ -124,7 +125,7 @@ export function registerContainerLoadedItemSummaryRoutes(app: Express, requireAu
               dataRow.eachCell((cell: ExcelJS.Cell) => {
                 cell.border = sThin;
                 cell.alignment = { vertical: "middle" };
-                if (rowBg) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: rowBg } };
+                if (rowBg) cell.fill = solidFill(rowBg);
               });
             }
             sheet.addRow([]);
@@ -139,7 +140,7 @@ export function registerContainerLoadedItemSummaryRoutes(app: Express, requireAu
             const totalRow = sheet.addRow(totalValues);
             totalRow.font = { bold: true, size: 10 };
             totalRow.eachCell((cell: ExcelJS.Cell, colN: number) => {
-              cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: sc.summaryBg } };
+              cell.fill = solidFill(sc.summaryBg);
               cell.border = dblBorder;
               const col = columns[colN - 1];
               if (col?.numFmt) cell.numFmt = col.numFmt;

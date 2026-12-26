@@ -1,4 +1,5 @@
 // Extracted from ./reports.ts to keep that module under the source-size cap.
+import { solidFill } from "../../lib/excelSheet";
 import { sendWorkbook } from "../../excelHelper";
 import type { Express, Request, RequestHandler, Response } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
@@ -102,7 +103,7 @@ export function registerContainerVerificationExportRoutes(app: Express, requireA
         const summarySheet = workbook.addWorksheet("Summary");
         const sumTitleRow = summarySheet.addRow(["Verification Summary"]);
         sumTitleRow.font = { bold: true, size: 16, color: { argb: colors.titleFont } };
-        sumTitleRow.fill = { type: "pattern", pattern: "solid", fgColor: { argb: colors.titleBg } };
+        sumTitleRow.fill = solidFill(colors.titleBg);
         sumTitleRow.height = 36;
         sumTitleRow.alignment = { vertical: "middle", horizontal: "center" };
         summarySheet.mergeCells(1, 1, 1, 3);
@@ -134,7 +135,7 @@ export function registerContainerVerificationExportRoutes(app: Express, requireA
         const sumHeaderRow = summarySheet.addRow([summaryData[0][0], summaryData[0][1]]);
         sumHeaderRow.eachCell((cell) => {
           cell.font = { bold: true, size: 11, color: { argb: colors.headerFont } };
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: colors.headerBg } };
+          cell.fill = solidFill(colors.headerBg);
           cell.border = thinBorder;
           cell.alignment = { horizontal: "center" };
         });
