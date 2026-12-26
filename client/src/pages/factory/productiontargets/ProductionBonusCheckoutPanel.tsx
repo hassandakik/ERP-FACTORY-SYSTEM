@@ -20,6 +20,21 @@ import { ProductionBonusReverseDialog } from "./ProductionBonusReverseDialog";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
+function NoPayableBonusesNotice({ includesWeeklyBonuses }: { includesWeeklyBonuses: boolean }) {
+  const { t: mt } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <div
+      role="status"
+      className="rounded-lg border border-warning-soft-border bg-amber-500/[0.07] px-4 py-3 text-sm text-foreground"
+    >
+      <strong>{mt("factory-production.noPayableDailyBonuses")}</strong>{" "}
+      {includesWeeklyBonuses
+        ? mt("factory-production.theAmountsMarkedBonus")
+        : mt("factory-production.onlyBonusesWithPositive")}
+    </div>
+  );
+}
+
 /** A single checkout: select workers, verify locked amounts, then approve and post. */
 export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
   const { t: mt, tNode: mtNode } = useModuleTranslation(factoryProductionCatalog);
@@ -82,21 +97,7 @@ export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
   } = useProductionBonusCheckoutPanelState(props);
 
   if (!canUse) return null;
-  const resolveManualModeLoadingGroups = () =>
-    !manualMode &&
-    !isLoading &&
-    groups.length > 0 &&
-    payableGroups.length === 0 && (
-      <div
-        role="status"
-        className="rounded-lg border border-warning-soft-border bg-amber-500/[0.07] px-4 py-3 text-sm text-foreground"
-      >
-        <strong>{mt("factory-production.noPayableDailyBonuses")}</strong>{" "}
-        {includesWeeklyBonuses
-          ? mt("factory-production.theAmountsMarkedBonus")
-          : mt("factory-production.onlyBonusesWithPositive")}
-      </div>
-    );
+  const showNoPayableNotice = !manualMode && !isLoading && groups.length > 0 && payableGroups.length === 0;
   return (
     <Card data-testid="production-bonus-checkout" className="overflow-hidden border-border/70 shadow-xs">
       <CardContent className="space-y-5 p-4 sm:p-5">
@@ -177,7 +178,7 @@ export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
           showAll={showAll}
           t={t}
         />
-        {resolveManualModeLoadingGroups()}
+        {showNoPayableNotice && <NoPayableBonusesNotice includesWeeklyBonuses={includesWeeklyBonuses} />}
         <ProductionBonusCheckoutSheet
           from={from}
           to={to}

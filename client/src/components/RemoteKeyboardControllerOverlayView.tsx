@@ -22,6 +22,11 @@ import { useRemoteKeyboardControlSession } from "./useRemoteKeyboardControlSessi
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { panelsCatalog } from "@/i18n/catalog/panels";
 
+function executionStatusKey(status: string) {
+  if (status === "executed") return "panels.executed";
+  return status === "blocked" ? "panels.blocked" : "panels.ignored";
+}
+
 export function RemoteKeyboardControllerOverlay() {
   const { t: mt } = useModuleTranslation(panelsCatalog);
   const remoteKeyboardControlSession = useRemoteKeyboardControlSession();
@@ -123,10 +128,8 @@ export function RemoteKeyboardControllerOverlay() {
   }, [keyboardActive, sessionId, t, setError, setLastResult]);
   if (!target || !session || !portalHost) return null;
 
-  const describeExecution = (status: string) =>
-    status === "executed" ? mt("panels.executed") : status === "blocked" ? mt("panels.blocked") : mt("panels.ignored");
   const statusLabel = lastResult
-    ? translateRemoteSupportPhase5Text(describeExecution(lastResult.status), language)
+    ? translateRemoteSupportPhase5Text(mt(executionStatusKey(lastResult.status)), language)
     : null;
 
   const keyboardCapture = keyboardActive ? (
