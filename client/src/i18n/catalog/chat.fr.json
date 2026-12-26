@@ -240,7 +240,8 @@
   "chat.stockItemCreatedMessage": "Article « {name} » ({code}) créé dans le groupe « {group} ».",
   "chat.stockItemFailedMessage": "Impossible de créer l’article : {error}",
   "chat.priceUpdatedMessage": "Prix mis à jour : « {item} » à {price} pour « {location} ».",
-  "chat.priceCascadedMessage": "Prix mis à jour : « {item} » à {price} pour « {location} » (appliqué aussi aux emplacements liés : {count}).",
+  "chat.priceCascadedMessage_one": "Prix mis à jour : « {item} » à {price} pour « {location} » (appliqué aussi à {count} emplacement lié).",
+  "chat.priceCascadedMessage_other": "Prix mis à jour : « {item} » à {price} pour « {location} » (appliqué aussi à {count} emplacements liés).",
   "chat.priceFailedMessage": "Impossible de mettre à jour le prix : {error}",
   "chat.patchFailedMessage": "Impossible d’appliquer la modification : {error}"
 }

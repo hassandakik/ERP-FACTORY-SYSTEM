@@ -240,7 +240,8 @@
   "chat.stockItemCreatedMessage": "Stock item \"{name}\" ({code}) created successfully in group \"{group}\".",
   "chat.stockItemFailedMessage": "Failed to create stock item: {error}",
   "chat.priceUpdatedMessage": "Price updated: \"{item}\" set to {price} for \"{location}\".",
-  "chat.priceCascadedMessage": "Price updated: \"{item}\" set to {price} for \"{location}\" (also applied to follower locations: {count}).",
+  "chat.priceCascadedMessage_one": "Price updated: \"{item}\" set to {price} for \"{location}\" (cascaded to {count} follower location).",
+  "chat.priceCascadedMessage_other": "Price updated: \"{item}\" set to {price} for \"{location}\" (cascaded to {count} follower locations).",
   "chat.priceFailedMessage": "Failed to update price: {error}",
   "chat.patchFailedMessage": "Failed to apply patch: {error}"
 }

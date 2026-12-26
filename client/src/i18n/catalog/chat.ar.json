@@ -240,7 +240,8 @@
   "chat.stockItemCreatedMessage": "تم إنشاء الصنف \"{name}\" ({code}) في المجموعة \"{group}\" بنجاح.",
   "chat.stockItemFailedMessage": "تعذّر إنشاء الصنف: {error}",
   "chat.priceUpdatedMessage": "تم تحديث السعر: أصبح \"{item}\" بسعر {price} في \"{location}\".",
-  "chat.priceCascadedMessage": "تم تحديث السعر: أصبح \"{item}\" بسعر {price} في \"{location}\" (وطُبّق أيضًا على المواقع التابعة: {count}).",
+  "chat.priceCascadedMessage_one": "تم تحديث السعر: أصبح \"{item}\" بسعر {price} في \"{location}\" (وطُبّق أيضًا على المواقع التابعة: {count}).",
+  "chat.priceCascadedMessage_other": "تم تحديث السعر: أصبح \"{item}\" بسعر {price} في \"{location}\" (وطُبّق أيضًا على المواقع التابعة: {count}).",
   "chat.priceFailedMessage": "تعذّر تحديث السعر: {error}",
   "chat.patchFailedMessage": "تعذّر تطبيق التعديل: {error}"
 }

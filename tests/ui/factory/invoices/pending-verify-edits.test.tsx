@@ -3,11 +3,11 @@
  * bale recovery and exports, each with one exact request (or file) and
  * nothing sent while a required field is missing.
  */
-import { screen,waitFor,within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import { respond } from "../../pageHarness";
 import { serveFile } from "./factoryTestKit";
-import { ORDER,openVerify,orderDetail,verification,verifyAction } from "./pendingVerifyPage";
+import { ORDER, openVerify, orderDetail, verification, verifyAction } from "./pendingVerifyPage";
 
 const downloads = vi.hoisted(() => ({ downloadBlob: vi.fn() }));
 vi.mock("@/lib/downloadBlob", () => downloads);
@@ -168,7 +168,7 @@ describe("Pending invoice verification edits", () => {
     const confirm = screen.getByTestId("button-confirm-recover");
     expect(confirm).toBeDisabled();
     await page.user.type(screen.getByTestId("input-recover-bales"), " R-1 {Enter}{Enter}R-2{Enter}R-9");
-    expect(confirm).toHaveTextContent("Recover 3 Bale(s)");
+    expect(confirm).toHaveTextContent("Recover 3 Bales");
     await page.user.click(confirm);
     expect(await screen.findByText("2 bale(s) recovered")).toBeInTheDocument();
     expect(screen.getByText("Not found: R-9")).toBeInTheDocument();
