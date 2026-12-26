@@ -188,7 +188,7 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
       />
       {/* Supplier list */}
       {!isLoading && supplierRules.controls}
-      <ZeroBalanceNotice count={hiddenZeroCount} onShow={() => setFilter("hideZeroBalance", false)} />
+      <ZeroBalanceNotice count={hiddenZeroCount} onToggle={() => setFilter("hideZeroBalance", false)} />
       {isLoading ? renderSuppliersDiv() : renderSuppliersContent()}
 
       {/* Supplier Details Dialog */}

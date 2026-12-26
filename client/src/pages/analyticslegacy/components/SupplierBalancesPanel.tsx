@@ -1,24 +1,14 @@
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { Truck } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
-import { Button } from "@/components/ui/button";
 import { ZeroBalanceNotice } from "@/pages/suppliers/ZeroBalanceNotice";
 import { suppliersCatalog } from "@/i18n/catalog/suppliers";
-import type { SupplierWithStats } from "@/pages/suppliers/supplierDisplay";
-import type { SupplierWithBalance } from "@/pages/factory/factory-suppliers/factorySupplierTypes";
 import type { AnalyticsLegacyState } from "../useAnalyticsLegacy";
-import {
-  erpSupplierBalanceRows,
-  factorySupplierBalanceRows,
-  supplierBalanceTotal,
-  withoutZeroBalances,
-  type SupplierBalanceRow,
-} from "../supplierBalanceRows";
+import type { SupplierBalanceRow } from "../supplierBalanceRows";
+import { useSupplierBalances } from "../useSupplierBalances";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { analyticsCatalog } from "@/i18n/catalog/analytics";
 
@@ -34,36 +24,18 @@ function balanceColor(value: number | null) {
   return value > 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground";
 }
 
+function supplierAnalyticsResource(factory: boolean, companyType: string | undefined) {
+  if (factory) return "factory.analytics";
+  return companyType === "properties" ? "properties.analytics" : "erp.analytics";
+}
+
 export function SupplierBalancesPanel({ analytics }: { analytics: AnalyticsLegacyState }) {
   const { t } = useModuleTranslation(analyticsCatalog);
   const { t: supplierText } = useModuleTranslation(suppliersCatalog);
-  const [showZero, setShowZero] = useState(false);
-  const { appMode, selectedCompany, modeApiRequest } = analytics;
-  const factory = appMode === "factory";
-  const path = factory ? "/api/factory/suppliers/with-balances" : "/api/suppliers/stats";
-  const {
-    data: suppliers = [],
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery({
-    queryKey: [path, selectedCompany?.id, "analytics-supplier-balances"],
-    queryFn: async () => {
-      const response = await modeApiRequest("GET", factory ? `${path}?includeOtw=false` : path);
-      if (!response.ok) throw new Error("Failed to fetch supplier balances");
-      if (factory) return factorySupplierBalanceRows((await response.json()) as SupplierWithBalance[]);
-      return erpSupplierBalanceRows((await response.json()) as SupplierWithStats[]);
-    },
-    enabled: selectedCompany?.id != null,
-  });
-
-  const properties = !factory && selectedCompany?.companyType === "properties";
-  // A Factory supplier also has a statement balance, so its ledger zero alone does not hide it.
-  const nonZero = factory ? suppliers : withoutZeroBalances(suppliers);
-  const zeroCount = suppliers.length - nonZero.length;
-  const rows = showZero ? suppliers : nonZero;
-  const total = supplierBalanceTotal(suppliers);
-  const resource = factory ? "factory.analytics" : properties ? "properties.analytics" : "erp.analytics";
+  const { factory, isError, isLoading, refetch, rows, showZero, toggleZero, total, zeroCount } =
+    useSupplierBalances(analytics);
+  const { selectedCompany } = analytics;
+  const resource = supplierAnalyticsResource(factory, selectedCompany?.companyType);
   const renderRowsExportMenu = () => (
     <div className="flex flex-wrap items-center justify-between gap-3 -mx-6 px-6 pb-4 mb-4 border-b border-border">
       <SupplierBalancesSection />
@@ -104,19 +76,7 @@ export function SupplierBalancesPanel({ analytics }: { analytics: AnalyticsLegac
     <Card>
       <CardContent className="p-6">
         {renderRowsExportMenu()}
-        {!isError && !showZero && <ZeroBalanceNotice count={zeroCount} onShow={() => setShowZero(true)} />}
-        {!isError && showZero && zeroCount > 0 && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="text-primary"
-            onClick={() => setShowZero(false)}
-            data-testid="button-hide-zero-balances"
-          >
-            {supplierText("suppliers.hideZero")}
-          </Button>
-        )}
+        {!isError && <ZeroBalanceNotice count={zeroCount} shown={showZero} onToggle={toggleZero} />}
         {isError ? (
           <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
         ) : isLoading ? (

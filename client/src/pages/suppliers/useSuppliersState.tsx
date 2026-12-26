@@ -1,18 +1,11 @@
 import { usePositionStatement } from "@/hooks/use-position-statement";
-import { historicalLedgerExportColumns } from "@/lib/historicalLedgerExportColumns";
 // Extracted from ./Suppliers.tsx to keep that module under the source-size cap.
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useDebounce } from "@/hooks/use-debounce";
 import { ensureCompanyForNavigation } from "@/lib/ensureCompanyForNavigation";
 import { useLocation } from "wouter";
-import {
-  erpCanDenialMessage as canDenialMessage,
-  erpReportFileName,
-  exportErpReportRowsExcel,
-  useErpCan as useCan,
-  useErpRecordChangeAccess as useExistingRecordChangeAccess,
-} from "@/erp-core";
+import { useErpRecordChangeAccess as useExistingRecordChangeAccess } from "@/erp-core";
 import { erpCompanyDataKey } from "@/erp-core/erpData";
 import { useToast } from "@/hooks/use-toast";
 import { type Company, useCompany } from "@/contexts/CompanyContext";
@@ -21,8 +14,9 @@ import { intercompanyTradingSetupText } from "@/i18n/intercompanyTradingSetupTra
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import { useSuppliersFilters } from "./useSuppliersFilters";
+import { useSupplierLedgerExport } from "./useSupplierLedgerExport";
 import type { SupplierLedgerRow, SupplierPurchaseOrder, SupplierWithStats } from "./supplierDisplay";
-import { supplierLedgerToExportRows, filterSupplierLedgerForExport, voucherTabForType } from "./ledgerSummaries";
+import { voucherTabForType } from "./ledgerSummaries";
 import type { SupplierDetailTab } from "./SupplierDetailDialog";
 import { supplierBalanceSides, visibleSuppliers } from "./supplierDirectoryRows";
 import { SuppliersSummaryStats } from "./SuppliersSummaryStats";
@@ -61,7 +55,6 @@ export function useSuppliersState() {
     setHidePayments,
   } = useSuppliersFilters(selectedCompany?.id, isProperties);
   const debouncedSearch = useDebounce(searchTerm, 300);
-  const mayExportSupplier = useCan("erp.suppliers", "export", { legacyAllowed: true, featureKey: "exp_excel" });
   // View Only and Create Only roles cannot change existing suppliers.
   const recordChanges = useExistingRecordChangeAccess();
 
@@ -102,6 +95,14 @@ export function useSuppliersState() {
   const { data: unifiedLedger = [], isLoading: ledgerLoading } = useQuery<SupplierLedgerRow[]>({
     queryKey: erpCompanyDataKey(unifiedLedgerUrl, selectedCompany?.id),
     enabled: !!selectedSupplier && selectedCompany?.id != null,
+  });
+
+  const { handleExportToExcel, mayExportSupplier } = useSupplierLedgerExport({
+    selectedSupplier,
+    unifiedLedger,
+    destinationFilter,
+    dateFilter,
+    companyName: selectedCompany?.name,
   });
 
   const purchaseOrdersUrl =
@@ -154,30 +155,6 @@ export function useSuppliersState() {
     await navigateToCompanyRecord(po.companyId, `/containers/${po.containerId}`);
   };
 
-  const handleExportToExcel = async () => {
-    if (!selectedSupplier || unifiedLedger.length === 0) return;
-    if (!mayExportSupplier.allowed) {
-      toast({
-        title: t("suppliers.exportUnavailable"),
-        description: canDenialMessage(mayExportSupplier.reason),
-        variant: "destructive",
-      });
-      return;
-    }
-    const exportRows = filterSupplierLedgerForExport(unifiedLedger, destinationFilter, dateFilter);
-    if (!exportRows.length) {
-      toast({ title: t("suppliers.noTransactionsToExport"), description: t("suppliers.changeTheDestinationOr") });
-      return;
-    }
-    await exportErpReportRowsExcel({
-      rows: supplierLedgerToExportRows(exportRows),
-      ...historicalLedgerExportColumns,
-      sheetName: "Supplier Ledger",
-      fileName: erpReportFileName(`${selectedSupplier.legalName}_Ledger`, "xlsx"),
-      universalDesign: true,
-      companyName: selectedCompany?.name,
-    });
-  };
   return {
     refetch,
     isError,
