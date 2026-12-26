@@ -147,3 +147,86 @@ describe("deleteCompany references", () => {
       expect(await w.exists(target)).toBe(true);
     }));
 });
+
+async function seedRetailProduct(fw: FactoryWorld, companyId: number, code: string) {
+  const product = await fw.one(
+    "INSERT INTO retail_products (company_id, code, name) VALUES ($1, $2, $2) RETURNING id",
+    [companyId, code]
+  );
+  const variant = await fw.one(
+    "INSERT INTO retail_product_variants (company_id, product_id, size, barcode) VALUES ($1, $2, 'M', $3) RETURNING id",
+    [companyId, product, code]
+  );
+  return { product, variant };
+}
+
+async function seedRetailMovement(fw: FactoryWorld, companyId: number, variant: number, code: string) {
+  const location = await fw.one("INSERT INTO locations (company_id, code, name) VALUES ($1, $2, $2) RETURNING id", [
+    companyId,
+    code,
+  ]);
+  return fw.one(
+    `INSERT INTO retail_stock_movements
+       (company_id, variant_id, location_id, movement_type, quantity_delta, quantity_before, quantity_after, event_key, created_by)
+     VALUES ($1, $2, $3, 'receive', 1, 0, 1, $4, $5) RETURNING id`,
+    [companyId, variant, location, code, fw.userId]
+  );
+}
+
+describe("deleteCompany retail cascade dependencies", () => {
+  it("deletes stock movements before variants and products, preserving other companies", () =>
+    withFactoryWorld(async (fw) => {
+      const w = await world(fw);
+      const target = await w.company("R", false);
+      const other = await w.company("O");
+      const owned = await seedRetailProduct(fw, target, w.tag + "R");
+      const unrelated = await seedRetailProduct(fw, other, w.tag + "O");
+      const movement = await seedRetailMovement(fw, target, owned.variant, w.tag + "R");
+      const otherMovement = await seedRetailMovement(fw, other, unrelated.variant, w.tag + "O");
+      await w.voucher(target);
+      await deleteCompany(target, { forceDeleteWithHistory: true, confirmedCompanyCode: w.tag + "R" });
+
+      expect(await w.exists(target)).toBe(false);
+      expect(await w.exists(other)).toBe(true);
+      for (const [table, removed, preserved] of [
+        ["retail_products", owned.product, unrelated.product],
+        ["retail_product_variants", owned.variant, unrelated.variant],
+        ["retail_stock_movements", movement, otherMovement],
+      ] as const) {
+        expect(await w.q(`SELECT id FROM ${table} WHERE id IN ($1, $2)`, [removed, preserved])).toEqual([
+          { id: preserved },
+        ]);
+      }
+    }));
+
+  it("rolls back if cascading from a product would delete another company's variant", () =>
+    withFactoryWorld(async (fw) => {
+      const w = await world(fw);
+      const target = await w.company("R", false);
+      const other = await w.company("O");
+      const owned = await seedRetailProduct(fw, target, w.tag + "R");
+      const external = await fw.one(
+        "INSERT INTO retail_product_variants (company_id, product_id, size, barcode) VALUES ($1, $2, 'L', $3) RETURNING id",
+        [other, owned.product, w.tag + "O"]
+      );
+      expect(await failure(deleteCompany(target))).toMatch(/Company deletion is blocked.*retail_product_variants/);
+      expect(await w.exists(target)).toBe(true);
+      expect(await w.exists(other)).toBe(true);
+      expect(await w.q("SELECT id FROM retail_product_variants WHERE id = $1", [external])).toEqual([{ id: external }]);
+      expect(await w.q("SELECT id FROM retail_products WHERE id = $1", [owned.product])).toEqual([
+        { id: owned.product },
+      ]);
+    }));
+  it("rolls back if another company's stock movement references the target variant", () =>
+    withFactoryWorld(async (fw) => {
+      const w = await world(fw);
+      const target = await w.company("R", false);
+      const other = await w.company("O");
+      const owned = await seedRetailProduct(fw, target, w.tag + "R");
+      const movement = await seedRetailMovement(fw, other, owned.variant, w.tag + "O");
+      expect(await failure(deleteCompany(target))).toMatch(/Company deletion is blocked.*retail_stock_movements/);
+      expect(await w.exists(target)).toBe(true);
+      expect(await w.exists(other)).toBe(true);
+      expect(await w.q("SELECT id FROM retail_stock_movements WHERE id = $1", [movement])).toEqual([{ id: movement }]);
+    }));
+});

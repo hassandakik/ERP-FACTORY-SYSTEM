@@ -2,6 +2,7 @@
   "bump": "patch",
   "created": "2026-12-26T09:02:24.201Z",
   "changes": [
-    "Manage date format and floating widgets together in Settings under Preferences, with one Save button."
+    "Manage date format and floating widgets together in Settings under Preferences, with one Save button.",
+    "Fix permanent deletion of inactive companies with linked retail stock movements."
   ]
 }
