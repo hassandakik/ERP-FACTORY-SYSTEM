@@ -5,14 +5,13 @@ import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { SearchField } from "@/components/ui/search-field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ParentCreditAccountSelect } from "./ParentCreditAccountSelect";
 import { CompaniesTabAlertDialogSection, CompaniesTabSection } from "./useCompaniesTabState";
 import { CompanyTypeField } from "./CompanyTypeField";
 import { useCompaniesTabModel } from "./useCompaniesTabModel";
-import { renderCompanyCards } from "./renderCompanyCards";
+import { CompanyDirectory } from "./CompanyDirectory";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { voidAsync } from "@/lib/voidAsync";
 import { parentCompanyChoices } from "./parentCompanyChoices";
@@ -47,20 +46,15 @@ export function CompaniesTab() {
     isCompaniesError,
     companies,
     companyForm,
-    companySearch,
     companyToDelete,
     createCompanyMutation,
     deleteCompanyMutation,
     editingCompany,
-    handleEditCompany,
     isCompanyDialogOpen,
     isLoadingCompanies,
-    setCompanySearch,
     setCompanyToDelete,
     setDeleteConfirmationCode,
     setForceDeleteWithHistory,
-    setShowInactive,
-    showInactive,
     deleteConfirmationCode,
     forceDeleteWithHistory,
     setEditingCompany,
@@ -85,9 +79,6 @@ export function CompaniesTab() {
             <Building2 className="h-6 w-6" />
             {t("settings-system.companyManagement")}
           </SectionHeading>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            {companies.filter((company) => company.active).length} {t("settings-system.activeCompanies")}
-          </p>
         </div>
         <Dialog
           open={isCompanyDialogOpen}
@@ -245,30 +236,10 @@ export function CompaniesTab() {
           </DialogContent>
         </Dialog>
       </div>
-      <div className="flex flex-wrap items-center gap-4">
-        {companies.length > 3 && (
-          <SearchField
-            placeholder={t("settings-system.searchCompanies")}
-            value={companySearch}
-            onValueChange={setCompanySearch}
-            wrapperClassName="max-w-xs"
-            data-testid="input-company-search"
-          />
-        )}
-
-        <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
-          <Checkbox
-            checked={showInactive}
-            onCheckedChange={(checked) => setShowInactive(checked === true)}
-            data-testid="checkbox-show-inactive-companies"
-          />
-          {t("settings-system.showInactiveCount", { count: companies.filter((company) => !company.active).length })}
-        </label>
-      </div>
       {isLoadingCompanies ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="space-y-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-36 rounded-md border bg-muted/30 animate-pulse" />
+            <div key={i} className="h-16 rounded-lg border bg-muted/30 animate-pulse" />
           ))}
         </div>
       ) : isCompaniesError && companies.length === 0 ? (
@@ -285,17 +256,7 @@ export function CompaniesTab() {
           className="py-20"
         />
       ) : (
-        (() => {
-          return renderCompanyCards({
-            companySearch,
-            companies,
-            showInactive,
-            handleEditCompany,
-            setCompanyToDelete,
-            setDeleteConfirmationCode,
-            setForceDeleteWithHistory,
-          });
-        })()
+        <CompanyDirectory model={tabModel} />
       )}
 
       <CompaniesTabAlertDialogSection

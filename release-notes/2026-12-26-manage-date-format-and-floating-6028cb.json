@@ -3,6 +3,7 @@
   "created": "2026-12-26T09:02:24.201Z",
   "changes": [
     "Manage date format and floating widgets together in Settings under Preferences, with one Save button.",
-    "Fix permanent deletion of inactive companies with linked retail stock movements."
+    "Fix permanent deletion of inactive companies with linked retail stock movements.",
+    "Redesign Company Management with grouped company types, quick filters and clearer edit and inactive-company controls."
   ]
 }
