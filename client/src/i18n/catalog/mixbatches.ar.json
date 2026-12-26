@@ -200,5 +200,6 @@
   "mixbatches.updateFailed": "فشل التحديث",
   "mixbatches.viewOnly": "للعرض فقط",
   "mixbatches.weightKg": "الوزن (كغ)",
-  "mixbatches.costPerKg": "التكلفة/كغ"
+  "mixbatches.costPerKg": "التكلفة/كغ",
+  "mixbatches.supplierNumber": "المورد رقم {id}"
 }

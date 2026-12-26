@@ -167,5 +167,14 @@
   "tickets.ticketAdminDashboard.utcDay": "اليوم (UTC)",
   "tickets.ticketAdminDashboard.created": "المنشأة",
   "tickets.ticketAdminDashboard.currentlyFinalized": "المنتهية حاليًا",
-  "tickets.ticketAdminDashboard.overdueHeading": "متأخرة"
+  "tickets.ticketAdminDashboard.overdueHeading": "متأخرة",
+  "tickets.priorityOption.low": "منخفضة",
+  "tickets.priorityOption.normal": "عادية",
+  "tickets.priorityOption.high": "عالية",
+  "tickets.priorityOption.urgent": "عاجلة",
+  "tickets.statusOption.open": "مفتوحة",
+  "tickets.statusOption.seen": "تمت المشاهدة",
+  "tickets.statusOption.working": "قيد العمل",
+  "tickets.statusOption.finalized": "منتهية",
+  "tickets.statusOption.reopened": "أُعيد فتحها"
 }

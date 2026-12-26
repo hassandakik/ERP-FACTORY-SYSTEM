@@ -27,7 +27,16 @@ function AgentTransitTableHead() {
   return (
     <thead>
       <tr className="border-b border-violet-500/20 bg-muted text-foreground dark:bg-violet-950/60 dark:text-violet-100">
-        {["CONTAINER", "SUPPLIER", "PLATE", "BORDER DATE", "TRANSPORTER", "LOCATION", "DUTY", ""].map((h) => (
+        {[
+          mt("git-mockup.colContainer"),
+          mt("git-mockup.supplier2"),
+          mt("git-mockup.colPlate"),
+          mt("git-mockup.colBorderDate"),
+          mt("git-mockup.transporter2"),
+          mt("git-mockup.location"),
+          mt("git-mockup.colDuty"),
+          "",
+        ].map((h) => (
           <th
             key={h}
             className="px-2.5 py-2.5 text-center text-[10px] font-bold uppercase tracking-wide sm:text-[11px]"

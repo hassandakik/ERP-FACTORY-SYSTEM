@@ -783,5 +783,6 @@
   "factory-staff.workers2_other": "{count} ouvriers",
   "factory-staff.workersRoster": "Liste des ouvriers",
   "factory-staff.workingDays": "Jours ouvrés",
-  "factory-staff.yesterday": "Hier"
+  "factory-staff.yesterday": "Hier",
+  "factory-staff.repayAllAmount": "Tout rembourser {amount}"
 }

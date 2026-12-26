@@ -191,5 +191,9 @@
   "dashboard.whatWe": "ما لنا",
   "dashboard.whatWeOwe": "ما علينا",
   "dashboard.whatWeSpent": "ما أنفقناه",
-  "dashboard.yesterday": "أمس"
+  "dashboard.yesterday": "أمس",
+  "dashboard.fxAccounts": "الحسابات",
+  "dashboard.fxTransactionHistory": "سجل المعاملات",
+  "dashboard.fxExchangeRates": "أسعار الصرف",
+  "dashboard.whatWeHaveMinusOwe": "ما نملكه ناقص ما علينا"
 }

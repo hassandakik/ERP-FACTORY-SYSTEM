@@ -72,13 +72,41 @@ export function CostCenterReports(props: { baseUrl: string; centers: CostCenter[
       <YAxis fontSize={11} width={65} />
       <Tooltip formatter={(v) => formatFixed(String(v))} />
       <Legend />
-      <Line type="monotone" dataKey="Expense" stroke="#2463af" dot={false} strokeWidth={2} />
-      <Line type="monotone" dataKey="Budget" stroke="#c68624" dot={false} strokeWidth={2} />
+      <Line
+        type="monotone"
+        dataKey="Expense"
+        name={t("financial.expenseSeries")}
+        stroke="#2463af"
+        dot={false}
+        strokeWidth={2}
+      />
+      <Line
+        type="monotone"
+        dataKey="Budget"
+        name={t("financial.budget")}
+        stroke="#c68624"
+        dot={false}
+        strokeWidth={2}
+      />
       {totals.unallocatedApplicable && (
-        <Line type="monotone" dataKey="Unallocated" stroke="#b74c55" dot={false} strokeWidth={1} />
+        <Line
+          type="monotone"
+          dataKey="Unallocated"
+          name={t("financial.unallocated2")}
+          stroke="#b74c55"
+          dot={false}
+          strokeWidth={1}
+        />
       )}
       {treatment !== "EXPENSE" && (
-        <Line type="monotone" dataKey="Inventory (separate)" stroke="#72768a" dot={false} strokeWidth={1} />
+        <Line
+          type="monotone"
+          dataKey="Inventory (separate)"
+          name={t("financial.inventorySeparate")}
+          stroke="#72768a"
+          dot={false}
+          strokeWidth={1}
+        />
       )}
     </LineChart>
   );

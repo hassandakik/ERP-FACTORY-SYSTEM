@@ -275,6 +275,7 @@ Working in the codebase: standards, testing, migrations and the quality programm
 | [stock-items-bandwidth-light-callers.md](engineering/stock-items-bandwidth-light-callers.md) | Lightweight stock-item payloads for voucher callers |
 | [system-quality-program.md](engineering/system-quality-program.md) | Type safety, test breadth, documentation state, configuration coherence |
 | [testing.md](engineering/testing.md) | Test tiers and how to run them |
+| [translations.md](engineering/translations.md) | How every screen is translated to Arabic and French, and the checks that enforce it |
 | [unified-date-navigation.md](engineering/unified-date-navigation.md) | Shared browsing-date controls, keyboard rules and migration contract |
 | [unified-date-navigation-phase4-inventory.md](engineering/unified-date-navigation-phase4-inventory.md) | Date control dispositions and intentionally excluded write dates |
 | [database-runtime-role.md](engineering/database-runtime-role.md) | The restricted erp_app database role, row security, and the production switch |

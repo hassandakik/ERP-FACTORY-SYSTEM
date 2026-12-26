@@ -1,3 +1,4 @@
+import { interfaceLocale } from "@/lib/format/formatSettings";
 import { CountryActivityKPI } from "@/components/CountryActivityKPI";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -188,7 +189,7 @@ export default function Dashboard() {
           change={
             isError
               ? t("dashboard.financialSummaryIncomplete")
-              : profitData?.netPositionLabel || "What we have minus what we owe"
+              : profitData?.netPositionLabel || t("dashboard.whatWeHaveMinusOwe")
           }
           changeType={renderDashboardState()}
           icon={TrendingUp}
@@ -236,7 +237,7 @@ export default function Dashboard() {
 function TodayLine() {
   return (
     <p className="text-xs text-muted-foreground tabular-nums">
-      {new Date().toLocaleDateString("en-US", {
+      {new Date().toLocaleDateString(interfaceLocale(), {
         weekday: "long",
         month: "long",
         day: "numeric",

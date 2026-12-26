@@ -107,5 +107,7 @@
   "item-market-analysis.type": "Type",
   "item-market-analysis.visibleItemCodes": "Visible item codes",
   "item-market-analysis.watch": "Watch",
-  "item-market-analysis.workbookExportedUtc": "Workbook exported (UTC)"
+  "item-market-analysis.workbookExportedUtc": "Workbook exported (UTC)",
+  "item-market-analysis.companyCount_one": "{count} Company",
+  "item-market-analysis.companyCount_other": "{count} Companies"
 }

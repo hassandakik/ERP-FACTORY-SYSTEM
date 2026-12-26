@@ -592,5 +592,6 @@
   "factory-containers.wtFromContainer": "Wt from container",
   "factory-containers.yesDelete": "Yes, Delete",
   "factory-containers.youCanEnterA": "You can enter a custom per-bale price in the template or in the import preview.",
-  "factory-containers.yourRoleCannotCreate": "Your role cannot create factory containers."
+  "factory-containers.yourRoleCannotCreate": "Your role cannot create factory containers.",
+  "factory-containers.brokerNumber": "Broker #{id}"
 }

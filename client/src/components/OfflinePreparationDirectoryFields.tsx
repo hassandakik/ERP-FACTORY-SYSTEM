@@ -20,10 +20,10 @@ export function SingleCapturePreparationFields({
     <>
       {(
         [
-          ["containers", "Containers"],
-          ["accounts", "Accounts"],
-          ["parties", "Parties"],
-          ["posCustomers", "POS Customers"],
+          ["containers", t("offline-workspace.directory.containers")],
+          ["accounts", t("offline-workspace.directory.accounts")],
+          ["parties", t("offline-workspace.directory.parties")],
+          ["posCustomers", t("offline-workspace.directory.posCustomers")],
         ] as const
       ).map(([key, label]) => (
         <label className="flex items-center gap-2 text-sm" key={key}>

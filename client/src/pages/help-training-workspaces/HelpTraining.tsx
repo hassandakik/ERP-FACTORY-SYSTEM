@@ -6,6 +6,8 @@ import { SearchField } from "@/components/ui/search-field";
 import { searchAny } from "@shared/searchNormalization";
 import type { TrainingMode, TrainingTopic } from "@/training/trainingCatalog";
 import { usePublishedTrainingMedia } from "@/training/publishedVideos";
+import { useApprovedInterfaceTextTranslator } from "@/hooks/useApprovedInterfaceTextTranslator";
+import { localizeTrainingText, localizeTrainingTopic } from "@/training/localizeTrainingTopic";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { helpTrainingCatalog, helpTrainingText } from "@/i18n/catalog/help-training";
 
@@ -33,7 +35,7 @@ const WORKSPACE: Record<TrainingMode, { label: string; home: string }> = {
 };
 
 export default function HelpTraining({ mode, topics }: Props) {
-  const { t: mt, tNode: mtNode } = useModuleTranslation(helpTrainingCatalog);
+  const { t: mt, tNode: mtNode, language } = useModuleTranslation(helpTrainingCatalog);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All topics");
   const {
@@ -42,7 +44,11 @@ export default function HelpTraining({ mode, topics }: Props) {
     guides: publishedTrainingGuides,
     screenshots: publishedTrainingScreenshots,
   } = usePublishedTrainingMedia();
-  const visible = topics;
+  const translateName = useApprovedInterfaceTextTranslator(language);
+  const visible = useMemo(
+    () => topics.map((topic) => localizeTrainingTopic(topic, language, translateName)),
+    [topics, language, translateName]
+  );
   const filtered = useMemo(() => {
     const term = search.trim();
     return visible.filter((topic) => {
@@ -147,7 +153,9 @@ export default function HelpTraining({ mode, topics }: Props) {
             }
             aria-pressed={category === value}
           >
-            {value === "All topics" ? mt("help-training.allTopics") : value}
+            {value === "All topics"
+              ? mt("help-training.allTopics")
+              : localizeTrainingText(value, language, translateName)}
           </button>
         ))}
       </div>
@@ -183,7 +191,9 @@ export default function HelpTraining({ mode, topics }: Props) {
                 <FileText className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold">{topic.title}</span>
-                  <span className="mt-1 block text-xs text-muted-foreground">{topic.category}</span>
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    {localizeTrainingText(topic.category, language, translateName)}
+                  </span>
                 </div>
                 <ChevronRight className="mt-1 h-3.5 w-3.5 text-muted-foreground rtl:-scale-x-100" />
               </div>
@@ -193,7 +203,9 @@ export default function HelpTraining({ mode, topics }: Props) {
         {active ? (
           <article className="min-w-0 space-y-5 rounded-xl border bg-card p-4 sm:p-6" data-testid="training-article">
             <div>
-              <div className="text-xs font-semibold uppercase tracking-wide text-primary">{active.category}</div>
+              <div className="text-xs font-semibold uppercase tracking-wide text-primary">
+                {localizeTrainingText(active.category, language, translateName)}
+              </div>
               <h2 className="mt-2 text-xl font-bold">{active.title}</h2>
               <p className="mt-2 text-sm text-muted-foreground">{active.description}</p>
             </div>
@@ -204,14 +216,17 @@ export default function HelpTraining({ mode, topics }: Props) {
                 {mt("help-training.stepByStepInstructions")}
               </h3>
               <ol className="mt-3 space-y-3">
-                {(publishedTrainingGuides[active.id] ?? active.steps).map((step, i) => (
-                  <li className="flex items-start gap-3 text-sm" key={i}>
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
-                      {i + 1}
-                    </span>
-                    <span className="pt-0.5">{step}</span>
-                  </li>
-                ))}
+                {/* The steps published with a recording exist in English only. */}
+                {((language === "en" ? publishedTrainingGuides[active.id] : undefined) ?? active.steps).map(
+                  (step, i) => (
+                    <li className="flex items-start gap-3 text-sm" key={i}>
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                        {i + 1}
+                      </span>
+                      <span className="pt-0.5">{step}</span>
+                    </li>
+                  )
+                )}
               </ol>
             </div>
             {active.tabs && active.tabs.length > 0 && (

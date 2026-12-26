@@ -191,5 +191,9 @@
   "dashboard.whatWe": "Ce que nous avons",
   "dashboard.whatWeOwe": "Ce que nous devons",
   "dashboard.whatWeSpent": "Ce que nous avons dépensé",
-  "dashboard.yesterday": "Hier"
+  "dashboard.yesterday": "Hier",
+  "dashboard.fxAccounts": "Comptes",
+  "dashboard.fxTransactionHistory": "Historique des transactions",
+  "dashboard.fxExchangeRates": "Taux de change",
+  "dashboard.whatWeHaveMinusOwe": "Ce que nous avons moins ce que nous devons"
 }

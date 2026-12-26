@@ -107,5 +107,7 @@
   "item-market-analysis.type": "Type",
   "item-market-analysis.visibleItemCodes": "Codes articles visibles",
   "item-market-analysis.watch": "À surveiller",
-  "item-market-analysis.workbookExportedUtc": "Classeur exporté (UTC)"
+  "item-market-analysis.workbookExportedUtc": "Classeur exporté (UTC)",
+  "item-market-analysis.companyCount_one": "{count} société",
+  "item-market-analysis.companyCount_other": "{count} sociétés"
 }

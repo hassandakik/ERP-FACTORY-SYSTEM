@@ -14,6 +14,7 @@ This applies to everyone: people, Claude, Codex, ChatGPT, Copilot. A pull reques
 | --- | --- |
 | Add **one** release note: `npm run release:note -- patch "What changed."` (`minor` for a new feature). Do not pick a version number or edit `releaseHistory.json`; the build does that. | Enforce ERP version and immutable release history |
 | Use the shared helper instead of writing a new one ([list](docs/engineering/shared-helpers.md)). | Shared helper rules |
+| Everything a screen shows must exist in English, Arabic and French ([how](docs/engineering/translations.md)). | Repository Audits (Translation coverage) |
 | Update the tests when you change what a screen or route does. Run the tests for the area you touched. | Frontend Tests, Backend / Database Tests |
 | No `any`, no `@ts-ignore`, no lint warnings. Tests are type-checked too. | Type-check, Lint / Format, Repository Audits |
 | Format the files you changed with Prettier. | Format changed source files |

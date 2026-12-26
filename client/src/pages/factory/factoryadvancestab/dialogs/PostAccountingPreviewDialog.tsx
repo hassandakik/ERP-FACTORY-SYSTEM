@@ -191,7 +191,10 @@ export function PostAccountingPreviewDialog({
                 {t("factory-payroll.posting")}
               </>
             ) : (
-              `Confirm — Post ${fmt(unvouchered?.reduce((sum, advance) => sum + parseFloat(advance.amount || "0"), 0) ?? 0)} (${unvouchered?.length ?? 0} entries)`
+              t("factory-payroll.confirmPostEntries", {
+                total: fmt(unvouchered?.reduce((sum, advance) => sum + parseFloat(advance.amount || "0"), 0) ?? 0),
+                count: unvouchered?.length ?? 0,
+              })
             )}
           </Button>
         </DialogFooter>

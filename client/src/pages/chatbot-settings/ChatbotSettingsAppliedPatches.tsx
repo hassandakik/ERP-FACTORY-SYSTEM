@@ -1,11 +1,12 @@
 // Extracted from ./ChatbotSettingsTabsContentSection.tsx
+import { formatDatePattern } from "@/lib/format/dates";
 import { DataTable } from "@/components/ui/data-table";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { TabsContent } from "@/components/ui/tabs";
 import { Check, FileCode, GitCommit, History, Loader2, RotateCcw } from "lucide-react";
-import { format } from "date-fns";
+
 import { useChatbotSettingsState } from "./useChatbotSettingsState";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -97,7 +98,7 @@ function AppliedPatchesTable({
           id: "applied",
           header: t("chatbot-settings.applied"),
           className: "text-xs text-muted-foreground whitespace-nowrap",
-          cell: (entry) => format(new Date(entry.appliedAt), "MMM d, h:mm a"),
+          cell: (entry) => formatDatePattern(new Date(entry.appliedAt), "MMM d, h:mm a"),
         },
         {
           id: "commit",

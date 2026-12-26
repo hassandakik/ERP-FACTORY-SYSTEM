@@ -1,3 +1,4 @@
+import { interfaceLocale } from "@/lib/format/formatSettings";
 import { labelSet } from "@/i18n/labelSet";
 import { factoryStockText } from "@/i18n/catalog/factory-stock";
 /**
@@ -89,11 +90,16 @@ export function fmtInt(n: string | number | null | undefined) {
 }
 
 export function fmtDate(iso: string) {
-  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  return new Date(iso).toLocaleDateString(interfaceLocale(), { month: "short", day: "numeric", year: "numeric" });
 }
 
 export function fmtDateTime(iso: string) {
-  return new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  return new Date(iso).toLocaleString(interfaceLocale(), {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 export function isoDate(d: Date) {

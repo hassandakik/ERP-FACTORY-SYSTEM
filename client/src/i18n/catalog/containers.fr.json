@@ -46,6 +46,8 @@
   "containers.containerTracking": "Suivi des conteneurs",
   "containers.couldNotDetectColumns": "Colonnes non détectées. Utilisez les en-têtes « barcode » et « price », ou placez les codes-barres en colonne A et les prix en colonne B.",
   "containers.couldNotReadExcelFile": "Impossible de lire le fichier Excel : {message}",
+  "containers.countNotFound": "{count} introuvable(s)",
+  "containers.countNotInContainer": "{count} absent(s) de ce conteneur",
   "containers.currentRate": "Taux actuel",
   "containers.customer": "Client",
   "containers.customerIsRequired": "Le client est requis",
@@ -135,6 +137,7 @@
   "containers.po": "· BC {subName}",
   "containers.previewFailed": "Échec de l'aperçu",
   "containers.price": "prix",
+  "containers.priceImportColumns": "Colonnes : {barcode} et {price} (ou A/B sans en-têtes)",
   "containers.pricesUpdated": "Prix mis à jour",
   "containers.processing": "Traitement...",
   "containers.purchaseOrder": "Le bon de commande et ses données associées ont été supprimés",
@@ -199,5 +202,6 @@
   "containers.view": "Voir",
   "containers.viewOffload": "Voir le déchargement",
   "containers.viewPo": "Voir le BC",
-  "containers.voucherSynced": "Pièce synchronisée"
+  "containers.voucherSynced": "Pièce synchronisée",
+  "containers.unknown": "Inconnu"
 }

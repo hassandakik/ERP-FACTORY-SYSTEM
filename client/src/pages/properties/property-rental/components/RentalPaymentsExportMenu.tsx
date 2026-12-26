@@ -6,7 +6,7 @@ import { rentalPaymentDateLabel } from "@/pages/properties/config/rentalPaymentP
 import { cashCents } from "../paymentsReceiptMath";
 import type { PaymentRow } from "../../RentalPaymentsLogModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { propertyRentalCatalog } from "@/i18n/catalog/property-rental";
+import { propertyRentalCatalog, propertyRentalText } from "@/i18n/catalog/property-rental";
 
 /**
  * The visible payment rows as worksheet rows. Each amount keeps its recorded
@@ -20,7 +20,7 @@ export function rentalPaymentExportRows(rows: readonly PaymentRow[], cashOnly: b
     Unit: p.unitNumber ?? "",
     Location: p.locationGroup ?? "",
     [cashOnly ? "Cash Received" : "Amount"]: cashOnly ? cashCents(p) / 100 : Number(p.amount),
-    Currency: p.currency?.trim() || "Unverified",
+    Currency: p.currency?.trim() || propertyRentalText("property-rental.noCurrencyRecorded"),
     "For Month": `${monthShortName(p.forMonth)} ${p.forYear}`.trim(),
     Notes: p.notes ?? "",
     Voucher: p.voucherId ? `#${p.voucherId}` : "No entry",

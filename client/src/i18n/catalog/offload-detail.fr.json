@@ -78,5 +78,6 @@
   "offload-detail.updateFailed": "Échec de la mise à jour",
   "offload-detail.usd": "{number} — USD {amount}",
   "offload-detail.verifiedRemaining": "Unités restantes vérifiées",
-  "offload-detail.vouchersUpdatedSince": "Pièces modifiées depuis le déchargement"
+  "offload-detail.vouchersUpdatedSince": "Pièces modifiées depuis le déchargement",
+  "offload-detail.accountEntry": "Écriture de compte"
 }

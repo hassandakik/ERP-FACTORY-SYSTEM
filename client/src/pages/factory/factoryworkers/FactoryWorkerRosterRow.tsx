@@ -1,4 +1,5 @@
 // Extracted from ./FactoryWorkersRosterPanelTableBodySection.tsx: one worker row of the roster table.
+import { interfaceLocale } from "@/lib/format/formatSettings";
 import { Info } from "lucide-react";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -49,7 +50,7 @@ export function WorkerRosterSkeletonRow() {
 }
 
 const fmtDate = (s: string) =>
-  new Date(s + "T00:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  new Date(s + "T00:00:00").toLocaleDateString(interfaceLocale(), { month: "short", day: "numeric" });
 
 function DueTodayBreakdown({ due }: { due: WorkerDue }) {
   const { t, tNode } = useModuleTranslation(factoryStaffCatalog);

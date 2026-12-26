@@ -121,8 +121,10 @@ export function FactoryPendingInvoiceVerifyDialog7({ model }: { model: Model }) 
                 >
                   <RefreshCw className={`me-2 h-4 w-4 ${recoverBalesMutation.isPending ? "animate-spin" : ""}`} />
                   {recoverBalesMutation.isPending
-                    ? "Recovering…"
-                    : `Recover ${recoverInput.split("\n").filter((r) => r.trim()).length} Bale(s)`}
+                    ? t("factory-sales.recovering")
+                    : t("factory-sales.recoverBales", {
+                        count: recoverInput.split("\n").filter((r) => r.trim()).length,
+                      })}
                 </Button>
               </div>
             </>

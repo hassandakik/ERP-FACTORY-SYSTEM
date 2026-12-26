@@ -483,5 +483,7 @@
   "accounts.whatsappStatement": "Relevé remis par WhatsApp",
   "accounts.zmwKwacha": "ZMW — Kwacha",
   "accounts.zmwUsd": "ZMW → USD",
-  "accounts.currencyHandoverRow": "{currency} {native} (USD {base}, {lines} lignes)"
+  "accounts.currencyHandoverRow": "{currency} {native} (USD {base}, {lines} lignes)",
+  "accounts.selectAccountEllipsis": "Choisir un compte...",
+  "accounts.accountGroupsLoadFailed": "Impossible de charger les groupes de comptes"
 }

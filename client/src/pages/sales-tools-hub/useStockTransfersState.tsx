@@ -1,3 +1,4 @@
+import { throwIfResNotOk } from "@/lib/queryClientGetQueryFn";
 import type { StockTransferRow } from "./StockTransferRow";
 export type { StockTransferRow } from "./StockTransferRow";
 // Extracted from ./StockTransfers.tsx to keep that module under the source-size cap.
@@ -81,7 +82,7 @@ export function useStockTransfersState({ hideVoucherNotes = false }: StockTransf
     queryKey: erpCompanyDataKey(queryUrl, selectedCompany?.id),
     queryFn: async () => {
       const res = await fetch(queryUrl, { credentials: "include" });
-      if (!res.ok) throw new Error(await res.text());
+      await throwIfResNotOk(res);
       return res.json();
     },
     enabled: selectedCompany?.id != null,
@@ -182,7 +183,7 @@ function useUpdateNotesMutation(
   return useMutation({
     mutationFn: async ({ transferId, notes }: { transferId: number; notes: string }) => {
       const res = await apiRequest("PATCH", `/api/stock-transfers/${transferId}`, { notes });
-      if (!res.ok) throw new Error(await res.text());
+      await throwIfResNotOk(res);
       return res.json();
     },
     onSuccess: () => {

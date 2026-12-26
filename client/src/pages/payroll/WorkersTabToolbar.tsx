@@ -72,7 +72,7 @@ export function WorkersTabToolbar({
                 onClick={() => setStatusFilter(status)}
                 data-testid={`button-worker-filter-${status}`}
               >
-                {status}
+                {t(`payroll.${status}`)}
               </Button>
             ))}
           </div>

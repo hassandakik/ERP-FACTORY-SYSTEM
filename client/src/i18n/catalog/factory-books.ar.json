@@ -505,5 +505,8 @@
   "factory-books.workerPhoto": "صورة عامل",
   "factory-books.workingDays": "أيام العمل",
   "factory-books.writtenOffValue": "القيمة المشطوبة",
-  "factory-books.yes": "نعم"
+  "factory-books.yes": "نعم",
+  "factory-books.fxPaymentDeleted": "تم حذف دفعة الصرف",
+  "factory-books.eurRestoredUsdReversed": "تمت استعادة مبلغ EUR وعكس قيد USD وربح/خسارة الصرف.",
+  "factory-books.factoryOperatingExpense": "مصروف تشغيل المصنع"
 }

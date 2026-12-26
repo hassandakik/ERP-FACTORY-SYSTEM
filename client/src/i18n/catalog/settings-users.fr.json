@@ -402,5 +402,17 @@
   "settings-users.simulation.permission_denied": "Des clés d’autorisation requises sont manquantes.",
   "settings-users.simulation.no_saved_custom_type": "Cet employé n’a pas de type personnalisé enregistré dans cette société. Enregistrez d’abord le type.",
   "settings-users.erpPagesHeading": "Pages ERP",
-  "settings-users.factoryPagesHeading": "Pages Usine"
+  "settings-users.factoryPagesHeading": "Pages Usine",
+  "settings-users.policyRevision": "Révision de la politique",
+  "settings-users.assignedUsers": "Utilisateurs affectés",
+  "settings-users.unsavedChangesCount": "Modifications non enregistrées",
+  "settings-users.maximumPerSave": "Maximum par enregistrement",
+  "settings-users.action.manageSettings": "Gérer les paramètres",
+  "settings-users.action.manageUsers": "Gérer les utilisateurs",
+  "settings-users.action.repair": "Réparer",
+  "settings-users.action.reverse": "Contre-passer",
+  "settings-users.resource.stockImports": "Importations de stock",
+  "settings-users.resource.pos": "PDV",
+  "settings-users.resource.contracts": "Contrats",
+  "settings-users.resource.maintenance": "Maintenance"
 }

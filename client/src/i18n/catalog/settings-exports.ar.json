@@ -233,5 +233,13 @@
   "settings-exports.working": "جارٍ العمل...",
   "settings-exports.xxxxXxxxXxxxXxxx": "xxxx xxxx xxxx xxxx",
   "settings-exports.yourGreenApiInstance": "نسخة Green API لديك في وضع السكون. ادخل إلى {a} وأيقظها — لن تُسلّم الرسائل أثناء السكون.",
-  "settings-exports.yourWhatsappSessionHas": "انتهت جلسة واتساب. اذهب إلى {a} وامسح رمز QR لإعادة الاتصال."
+  "settings-exports.yourWhatsappSessionHas": "انتهت جلسة واتساب. اذهب إلى {a} وامسح رمز QR لإعادة الاتصال.",
+  "settings-exports.sheetDate": "التاريخ",
+  "settings-exports.sheetVoucherNo": "رقم القيد",
+  "settings-exports.sheetType": "النوع",
+  "settings-exports.sheetDescription": "الوصف",
+  "settings-exports.sheetDebit": "مدين",
+  "settings-exports.sheetCredit": "دائن",
+  "settings-exports.sheetBalance": "الرصيد",
+  "settings-exports.sheetTotal": "الإجمالي"
 }

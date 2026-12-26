@@ -355,5 +355,11 @@
   "shell.yourAccountIsSigned": "Your account is signed in, but Factory access is not available for the selected company. Ask your administrator to check the Factory module and your assigned pages, then check access again.",
   "shell.yourChangesHaveBeen": "Your changes have been saved.",
   "shell.errorHelp": "How to fix this error",
-  "shell.errorReason": "Reason: {reason}"
+  "shell.errorReason": "Reason: {reason}",
+  "shell.newVersionReady": "A new version of the app is ready.",
+  "shell.reconnectingToYourSession": "Reconnecting to your session",
+  "shell.notificationsHotkey": "Notifications (F8)",
+  "shell.serverErrorTryAgain": "Server error ({status}). Please try again.",
+  "shell.requestFailedStatus": "Request failed ({status})",
+  "shell.stockAllocationLoadFailed": "Failed to load complete stock allocation data"
 }

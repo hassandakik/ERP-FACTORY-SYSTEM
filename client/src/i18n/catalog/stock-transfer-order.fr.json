@@ -137,6 +137,8 @@
   "stock-transfer-order.inventoryMatrix": "Matrice de stock",
   "stock-transfer-order.item": "Article",
   "stock-transfer-order.items": "{count} articles",
+  "stock-transfer-order.itemsUpdatedCount_one": "{count} article mis à jour",
+  "stock-transfer-order.itemsUpdatedCount_other": "{count} articles mis à jour",
   "stock-transfer-order.iUnderstandAnEarlier": "Je comprends qu’un envoi précédent a pu aboutir et qu’un doublon est possible.",
   "stock-transfer-order.iVerifiedTheExact": "J’ai vérifié que le fichier Excel approuvé est bien dans cette discussion WhatsApp.",
   "stock-transfer-order.keepTheDateDestination": "Gardez la date, la destination et les articles. L’enregistrement met à jour les coûts sans déplacer le stock à nouveau.",
@@ -340,5 +342,6 @@
   "stock-transfer-order.withoutCost": "sans le coût",
   "stock-transfer-order.xlsxXlsSupported": ".xlsx / .xls pris en charge",
   "stock-transfer-order.youCanOnlyAdd": "Vous pouvez ajouter au plus {value} unités. Disponible : {availableQty}, déjà dans la commande : {currentAllocated}",
-  "stock-transfer-order.youHaveAnUnsaved": "Vous avez un brouillon non enregistré. Restaurez-le pour reprendre."
+  "stock-transfer-order.youHaveAnUnsaved": "Vous avez un brouillon non enregistré. Restaurez-le pour reprendre.",
+  "stock-transfer-order.unknown": "Inconnu"
 }

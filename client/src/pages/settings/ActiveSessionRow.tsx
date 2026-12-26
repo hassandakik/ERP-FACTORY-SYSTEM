@@ -1,9 +1,10 @@
 // Extracted from ./ActiveSessionsTab.tsx: one signed-in session with its device, location and revoke button.
+import { formatDatePattern } from "@/lib/format/dates";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Monitor, Smartphone, Globe, LogOut, MapPin, Clock } from "lucide-react";
-import { formatDistanceToNow, format } from "date-fns";
+import { formatDistanceToNow } from "date-fns";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { settingsSessionsCatalog, settingsSessionsText } from "@/i18n/catalog/settings-sessions";
 
@@ -59,7 +60,9 @@ function SessionDetails({ session }: { session: ActiveSession }) {
   const browser = parseBrowser(session.userAgent);
   const os = parseOS(session.userAgent);
   const expiresIn = session.expires ? formatDistanceToNow(new Date(session.expires), { addSuffix: true }) : "unknown";
-  const loginAtFormatted = session.loginAt ? format(new Date(session.loginAt), "MMM d, yyyy 'at' h:mm a") : null;
+  const loginAtFormatted = session.loginAt
+    ? formatDatePattern(new Date(session.loginAt), "MMM d, yyyy 'at' h:mm a")
+    : null;
 
   const location = [session.city, session.country].filter(Boolean).join(", ");
 

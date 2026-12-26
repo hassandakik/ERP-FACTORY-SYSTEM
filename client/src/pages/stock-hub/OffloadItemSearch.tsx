@@ -1,3 +1,4 @@
+import { formatDatePattern } from "@/lib/format/dates";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { SearchField } from "@/components/ui/search-field";
@@ -5,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { Search, Package, Container, Loader2 } from "lucide-react";
-import { format } from "date-fns";
+
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
@@ -87,7 +88,7 @@ export default function OffloadItemSearch() {
             { header: t("stock-hub.container"), value: (row) => row.containerNumber },
             {
               header: t("stock-hub.offloadDate"),
-              value: (row) => (row.offloadDate ? format(new Date(row.offloadDate), "dd MMM yyyy") : ""),
+              value: (row) => (row.offloadDate ? formatDatePattern(new Date(row.offloadDate), "dd MMM yyyy") : ""),
             },
             { header: t("stock-hub.qty"), value: (row) => row.quantity, type: "number" },
             { header: t("stock-hub.priceBl"), value: (row) => row.rate, type: "number" },
@@ -186,7 +187,7 @@ export default function OffloadItemSearch() {
                       <span className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded-sm">{row.containerNumber}</span>
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">
-                      {row.offloadDate ? format(new Date(row.offloadDate), "dd MMM yyyy") : "—"}
+                      {row.offloadDate ? formatDatePattern(new Date(row.offloadDate), "dd MMM yyyy") : "—"}
                     </td>
                     <td className="px-4 py-3 text-end tabular-nums">{fmtQty(row.quantity)}</td>
                     <td className="px-4 py-3 text-end tabular-nums text-muted-foreground">{fmtMoney(row.rate)}</td>
@@ -220,7 +221,7 @@ export default function OffloadItemSearch() {
                 <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted-foreground">
                   <div>
                     <span className="text-foreground font-medium">{t("stock-hub.date")}</span>{" "}
-                    {row.offloadDate ? format(new Date(row.offloadDate), "dd MMM yyyy") : "—"}
+                    {row.offloadDate ? formatDatePattern(new Date(row.offloadDate), "dd MMM yyyy") : "—"}
                   </div>
                   <div>
                     <span className="text-foreground font-medium">{t("stock-hub.qty2")}</span> {fmtQty(row.quantity)} BL

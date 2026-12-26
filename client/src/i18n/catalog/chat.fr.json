@@ -219,5 +219,9 @@
   "chat.youHaveAPending": "Une action en attente n’a pas été confirmée. Effacer la discussion et l’abandonner ?",
   "chat.zmwKwachaK": "ZMW — Kwacha (K)",
   "chat.pendingTransferDrafts_one": "{count} brouillon de transfert en attente — vérifiez-le ci-dessous.",
-  "chat.pendingTransferDrafts_other": "{count} brouillons de transfert en attente — vérifiez-les ci-dessous."
+  "chat.pendingTransferDrafts_other": "{count} brouillons de transfert en attente — vérifiez-les ci-dessous.",
+  "chat.assistant": "Assistant",
+  "chat.you": "Vous",
+  "chat.helpful": "Utile",
+  "chat.notHelpful": "Pas utile"
 }

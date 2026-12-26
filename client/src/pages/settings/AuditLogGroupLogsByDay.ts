@@ -1,4 +1,5 @@
 // Extracted from ./AuditLog.tsx to keep that module under the source-size cap.
+import { interfaceLocale } from "@/lib/format/formatSettings";
 import type { SettingsAuditLogRow } from "./settingsTypes";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
@@ -115,7 +116,7 @@ export function groupLogsByDay(logs: SettingsAuditLogRow[]): DayGroup[] {
     const date = new Date(year, month - 1, day);
     return {
       dateKey,
-      dateLabel: date.toLocaleDateString("en-US", {
+      dateLabel: date.toLocaleDateString(interfaceLocale(), {
         weekday: "long",
         year: "numeric",
         month: "long",

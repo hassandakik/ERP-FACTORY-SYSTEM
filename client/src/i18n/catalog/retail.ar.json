@@ -897,7 +897,7 @@
   "retail.retailSackOffloadDialog.offloadingIsDisabledPendingFullStock": "التفريغ معطّل إلى حين التحقق الكامل من عمليات تحديث المخزون والقيود المحاسبية.",
   "retail.retailSackOffloadDialog.offloadingSelectedSacks": "جارٍ تفريغ الأكياس المحددة…",
   "retail.retailSackOffloadDialog.offloadPieces": "تفريغ {total} قطعة",
-  "retail.retailSackOffloadDialog.piecesSelectedAcrossSack": "تم اختيار {total} قطعة من كيس واحد",
+  "retail.retailSackOffloadDialog.piecesSelectedAcrossSack": "تم اختيار {total} قطعة من {count} كيس",
   "retail.retailSackOffloadDialog.piecesUsdOriginalCost": "{movedQuantity} قطعة · التكلفة الأصلية {movedValue} دولار · {locationName}",
   "retail.retailSackOffloadDialog.reloadAndReviewStock": "إعادة تحميل المخزون ومراجعته",
   "retail.retailSackOffloadDialog.retrySameRequest": "إعادة محاولة الطلب نفسه",
@@ -1405,5 +1405,8 @@
   "retail.openingDate": "تاريخ الافتتاح",
   "retail.newProduct": "منتج جديد",
   "retail.newVariant": "متغير جديد",
-  "retail.existingVariantRestock": "متغير موجود — إعادة تخزين"
+  "retail.existingVariantRestock": "متغير موجود — إعادة تخزين",
+  "retail.direction.cash_in": "نقد وارد",
+  "retail.direction.cash_out": "نقد صادر",
+  "retail.direction.either": "أي منهما"
 }

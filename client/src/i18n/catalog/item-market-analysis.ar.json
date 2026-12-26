@@ -107,5 +107,9 @@
   "item-market-analysis.type": "النوع",
   "item-market-analysis.visibleItemCodes": "رموز الأصناف الظاهرة",
   "item-market-analysis.watch": "مراقبة",
-  "item-market-analysis.workbookExportedUtc": "وقت تصدير الملف (UTC)"
+  "item-market-analysis.workbookExportedUtc": "وقت تصدير الملف (UTC)",
+  "item-market-analysis.companyCount_one": "شركة واحدة",
+  "item-market-analysis.companyCount_other": "{count} شركة",
+  "item-market-analysis.companyCount_two": "شركتان",
+  "item-market-analysis.companyCount_few": "{count} شركات"
 }

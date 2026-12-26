@@ -1,4 +1,5 @@
 // Extracted from ./FactoryMonthlyProductionWorkers.tsx
+import { interfaceLocale } from "@/lib/format/formatSettings";
 import { useMemo, useState } from "react";
 import { formatQuantity } from "@/lib/formatNumber";
 import { useQuery } from "@tanstack/react-query";
@@ -65,7 +66,7 @@ export const monthText = (months: string) =>
     .split(",")
     .map((month) => {
       const [y, m] = month.split("-").map(Number);
-      return new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: "short", year: "numeric" });
+      return new Date(y, m - 1, 1).toLocaleDateString(interfaceLocale(), { month: "short", year: "numeric" });
     })
     .join(", ");
 

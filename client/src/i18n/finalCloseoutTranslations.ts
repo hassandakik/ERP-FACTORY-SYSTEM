@@ -191,10 +191,6 @@ const FINAL_CLOSEOUT_TRANSLATIONS: Record<string, { ar: string; fr: string }> = 
   },
 };
 
-export function releaseDebtEnglish<T extends string>(value: T): T {
-  return value;
-}
-
 export function isFinalCloseoutText(value: string): boolean {
   return Object.prototype.hasOwnProperty.call(FINAL_CLOSEOUT_TRANSLATIONS, value.trim());
 }

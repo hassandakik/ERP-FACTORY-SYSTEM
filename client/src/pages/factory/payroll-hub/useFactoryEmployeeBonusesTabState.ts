@@ -1,4 +1,5 @@
 // Extracted from ./FactoryEmployeeBonusesTab.tsx to keep that module under the source-size cap.
+import { interfaceLocale } from "@/lib/format/formatSettings";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -61,7 +62,12 @@ export function dateLabel(date: string) {
   const [year, month, day] = iso.split("-").map(Number);
   const parsed = new Date(Date.UTC(year, month - 1, day));
   if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== iso) return date;
-  return parsed.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "2-digit", timeZone: "UTC" });
+  return parsed.toLocaleDateString(interfaceLocale(), {
+    year: "numeric",
+    month: "short",
+    day: "2-digit",
+    timeZone: "UTC",
+  });
 }
 
 function csvCell(value: string | number) {

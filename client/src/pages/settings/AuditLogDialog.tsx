@@ -209,7 +209,7 @@ export function AuditLogDialog({ log, onClose }: { log: Record<string, unknown>;
         </DialogHeader>
         <div className="grid grid-cols-[minmax(110px,160px)_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm rounded-md border p-3 bg-muted/30 min-w-0 max-sm:grid-cols-[minmax(0,6.5rem)_minmax(0,1fr)] max-sm:gap-x-3">
           <span className="text-muted-foreground">{t("settings-edit-log.user")}</span>
-          <span className="font-medium wrap-break-word">{String(log.username ?? "Unknown")}</span>
+          <span className="font-medium wrap-break-word">{String(log.username ?? t("settings-edit-log.unknown"))}</span>
           <span className="text-muted-foreground">{t("settings-edit-log.dateTime")}</span>
           <span>{fmtDate(String(log.createdAt ?? ""))}</span>
           <span className="text-muted-foreground">{t("settings-edit-log.company")}</span>

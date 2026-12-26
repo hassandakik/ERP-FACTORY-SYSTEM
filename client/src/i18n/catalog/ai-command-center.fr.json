@@ -44,5 +44,11 @@
   "ai-command-center.taskCreated": "Tâche créée",
   "ai-command-center.tryAgain": "Réessayer",
   "ai-command-center.whenAiPreparesDraft": "Lorsque l’IA prépare une action en brouillon, elle apparaît ici",
-  "ai-command-center.writeInstructionLeft": "Écrivez une instruction à gauche pour commencer"
+  "ai-command-center.writeInstructionLeft": "Écrivez une instruction à gauche pour commencer",
+  "ai-command-center.exampleLowStock": "Affiche tous les articles dont le stock est sous le seuil de réapprovisionnement",
+  "ai-command-center.exampleSupplier": "Trouve le fournisseur ACME et vérifie son solde",
+  "ai-command-center.exampleItemCodes": "Vérifie les codes articles : ITM001, ITM002, ITM999",
+  "ai-command-center.exampleSalesSummary": "Donne le résumé des ventes du jour et les meilleurs articles",
+  "ai-command-center.examplePaymentDraft": "Prépare un brouillon de pièce de paiement de 5 000 $",
+  "ai-command-center.examplePricing": "Vérifie les prix : des articles sont-ils vendus sous leur coût ?"
 }

@@ -196,7 +196,7 @@ function renderProfitDirection() {
 }
 
 function companyCount(count: number) {
-  return count === 1 ? "1 Company" : `${count} Companies`;
+  return itemMarketAnalysisText("item-market-analysis.companyCount", { count });
 }
 
 function ItemPerformanceHeading({

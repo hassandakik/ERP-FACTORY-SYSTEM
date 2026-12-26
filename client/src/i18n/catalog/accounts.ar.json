@@ -483,5 +483,7 @@
   "accounts.whatsappStatement": "تم تسليم الكشف عبر واتساب",
   "accounts.zmwKwacha": "ZMW — كواشا",
   "accounts.zmwUsd": "ZMW ← دولار",
-  "accounts.currencyHandoverRow": "{currency} {native} (USD {base}، {lines} قيود)"
+  "accounts.currencyHandoverRow": "{currency} {native} (USD {base}، {lines} قيود)",
+  "accounts.selectAccountEllipsis": "اختر حسابًا...",
+  "accounts.accountGroupsLoadFailed": "تعذّر تحميل مجموعات الحسابات"
 }

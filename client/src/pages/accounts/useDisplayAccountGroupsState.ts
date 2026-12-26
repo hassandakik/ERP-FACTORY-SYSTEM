@@ -55,7 +55,8 @@ export function useDisplayAccountGroupsState() {
     queryKey: layoutKey,
     queryFn: async () => {
       const r = await fetch(layoutUrl, { credentials: "include" });
-      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || "Cannot load account groups");
+      if (!r.ok)
+        throw new Error((await r.json().catch(() => ({}))).message || accountsText("accounts.accountGroupsLoadFailed"));
       const body = (await r.json()) as Partial<AccountDisplayLayout> | null;
       // A successful response without a nodes list is not a layout. Treating
       // it as an empty editable layout would let Save replace the company-wide

@@ -233,5 +233,13 @@
   "settings-exports.working": "Working...",
   "settings-exports.xxxxXxxxXxxxXxxx": "xxxx xxxx xxxx xxxx",
   "settings-exports.yourGreenApiInstance": "Your Green API instance is in sleep mode. Log in to {a} and wake up your instance — messages won't be delivered while asleep.",
-  "settings-exports.yourWhatsappSessionHas": "Your WhatsApp session has expired. Go to {a} and scan the QR code to reconnect."
+  "settings-exports.yourWhatsappSessionHas": "Your WhatsApp session has expired. Go to {a} and scan the QR code to reconnect.",
+  "settings-exports.sheetDate": "Date",
+  "settings-exports.sheetVoucherNo": "Voucher No.",
+  "settings-exports.sheetType": "Type",
+  "settings-exports.sheetDescription": "Description",
+  "settings-exports.sheetDebit": "Debit",
+  "settings-exports.sheetCredit": "Credit",
+  "settings-exports.sheetBalance": "Balance",
+  "settings-exports.sheetTotal": "TOTAL"
 }

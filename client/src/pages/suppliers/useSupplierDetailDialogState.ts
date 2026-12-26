@@ -1,4 +1,5 @@
 // Extracted from ./SupplierDetailDialog.tsx to keep that module under the source-size cap.
+import { suppliersText } from "@/i18n/catalog/suppliers";
 import type { Company } from "@/contexts/CompanyContext";
 import type { SupplierLedgerRow, SupplierPurchaseOrder, SupplierWithStats } from "./supplierDisplay";
 import {
@@ -101,7 +102,7 @@ export function useSupplierDetailDialogState({
         row.destinationCompanyId,
         row.destinationCompanyName ||
           companies.find((company) => company.id === row.destinationCompanyId)?.name ||
-          "Unknown"
+          suppliersText("suppliers.unknown")
       );
     }
   }

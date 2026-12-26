@@ -624,5 +624,8 @@
   "vouchers.transferSummary_other": "{count} items · {qty} qty",
   "vouchers.uploadXlsxOrCsv": "Upload an .xlsx or .csv spreadsheet.",
   "vouchers.fileExceedsLimit": "File exceeds the {limit} limit.",
-  "vouchers.spreadsheetWithoutWorksheet": "Spreadsheet has no worksheet."
+  "vouchers.spreadsheetWithoutWorksheet": "Spreadsheet has no worksheet.",
+  "vouchers.pleaseCheckAllFields": "Please check all fields",
+  "vouchers.saveVoucherShortcut": "Save Voucher ({keys})",
+  "vouchers.updateVoucherShortcut": "Update Voucher ({keys})"
 }

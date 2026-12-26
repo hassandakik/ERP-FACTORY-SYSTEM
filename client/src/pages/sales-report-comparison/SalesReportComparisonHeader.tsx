@@ -94,7 +94,7 @@ function GroupAndResultFilters({ sc }: { sc: SalesReportComparisonState }) {
       </Select>
 
       <div className="flex rounded-md border overflow-hidden">
-        {(["all", "gaining", "losing"] as ViewFilter[]).map((v) => (
+        {(["all", "gaining", "losing"] as const satisfies readonly ViewFilter[]).map((v) => (
           <button
             key={v}
             onClick={() => sc.setViewFilter(v)}
@@ -103,7 +103,7 @@ function GroupAndResultFilters({ sc }: { sc: SalesReportComparisonState }) {
             }`}
             data-testid={`filter-${v}`}
           >
-            {v}
+            {t(`sales-report.${v}`)}
           </button>
         ))}
       </div>

@@ -73,5 +73,8 @@
   "parties-hub.updated": "Updated",
   "parties-hub.updateFailed": "Update failed",
   "parties-hub.updating": "Updating...",
-  "parties-hub.withBalance": "With Balance"
+  "parties-hub.withBalance": "With Balance",
+  "parties-hub.saleNumber": "Sale #{id}",
+  "parties-hub.returnOfSale": "Return #{id} (sale #{saleId})",
+  "parties-hub.refund": "Refund"
 }

@@ -1,4 +1,5 @@
 // Extracted from ./Containers.tsx
+import { containersText } from "@/i18n/catalog/containers";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useContainerQueries } from "../containers/useContainerQueries";
 import { useContainerFilters } from "../containers/useContainerFilters";
@@ -15,7 +16,7 @@ export function useContainerListHeaders(
 ) {
   const getSupplierName = (supplierId: number) => {
     const supplier = suppliers.find((s) => s.id === supplierId);
-    return supplier ? supplier.legalName : "Unknown";
+    return supplier ? supplier.legalName : containersText("containers.unknown");
   };
   const supplierNames = useMemo(
     () => new Map(suppliers.map((supplier) => [supplier.id, supplier.legalName])),

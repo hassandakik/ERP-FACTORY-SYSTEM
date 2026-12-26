@@ -101,7 +101,7 @@ async function attachPostOffloadImpactPreview(
   const previewResponse = await delegate("POST", `${pathWithoutQuery}/preview`, data);
   if (!previewResponse.ok) {
     const payload = await previewResponse.json().catch(() => null);
-    const error = Object.assign(new Error(payload?.message || "Failed to preview post-offload cost impact"), {
+    const error = Object.assign(new Error(payload?.message || panelsText("panels.offloadCostPreviewFailed")), {
       status: previewResponse.status,
     });
     throw error;

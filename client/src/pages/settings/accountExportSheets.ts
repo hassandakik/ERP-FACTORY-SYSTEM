@@ -1,4 +1,5 @@
 // Extracted from ./useExportAccountsSectionState.ts
+import { settingsExportsText } from "@/i18n/catalog/settings-exports";
 import { formatDatePattern } from "@/lib/format/dates";
 import type { ExcelJS } from "@/lib/excelHelper";
 
@@ -45,13 +46,13 @@ export function addSheetForChunk(
   const ws = wb.addWorksheet(sheetName);
 
   ws.columns = [
-    { header: "Date", key: "date", width: 14 },
-    { header: "Voucher No.", key: "voucherNo", width: 16 },
-    { header: "Type", key: "type", width: 16 },
-    { header: "Description", key: "description", width: 40 },
-    { header: "Debit", key: "debit", width: 14 },
-    { header: "Credit", key: "credit", width: 14 },
-    { header: "Balance", key: "balance", width: 14 },
+    { header: settingsExportsText("settings-exports.sheetDate"), key: "date", width: 14 },
+    { header: settingsExportsText("settings-exports.sheetVoucherNo"), key: "voucherNo", width: 16 },
+    { header: settingsExportsText("settings-exports.sheetType"), key: "type", width: 16 },
+    { header: settingsExportsText("settings-exports.sheetDescription"), key: "description", width: 40 },
+    { header: settingsExportsText("settings-exports.sheetDebit"), key: "debit", width: 14 },
+    { header: settingsExportsText("settings-exports.sheetCredit"), key: "credit", width: 14 },
+    { header: settingsExportsText("settings-exports.sheetBalance"), key: "balance", width: 14 },
   ];
 
   const headerRow = ws.getRow(1);
@@ -81,7 +82,7 @@ export function addSheetForChunk(
       date: "",
       voucherNo: "",
       type: "",
-      description: "TOTAL",
+      description: settingsExportsText("settings-exports.sheetTotal"),
       debit: { formula: `SUM(E2:E${txnsChunk.length + 1})` },
       credit: { formula: `SUM(F2:F${txnsChunk.length + 1})` },
       balance: "",

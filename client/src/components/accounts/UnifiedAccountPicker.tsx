@@ -76,7 +76,7 @@ export function UnifiedAccountPicker(props: UnifiedAccountPickerProps) {
     [props.options, query, props.maxResults]
   );
   const selectedSet = new Set(values);
-  const placeholder = props.placeholder ?? "Select account...";
+  const placeholder = props.placeholder ?? t("accounts.selectAccountEllipsis");
   const label = getLabel(props, values, placeholder, selected);
 
   const changeOpen = (next: boolean) => {

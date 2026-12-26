@@ -73,5 +73,8 @@
   "parties-hub.updated": "تم التحديث",
   "parties-hub.updateFailed": "فشل التحديث",
   "parties-hub.updating": "جارٍ التحديث...",
-  "parties-hub.withBalance": "برصيد"
+  "parties-hub.withBalance": "برصيد",
+  "parties-hub.saleNumber": "بيع رقم {id}",
+  "parties-hub.returnOfSale": "مرتجع رقم {id} (بيع رقم {saleId})",
+  "parties-hub.refund": "استرداد"
 }

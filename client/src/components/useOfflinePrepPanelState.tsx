@@ -29,7 +29,7 @@ import { prepareSelectedStockItemPages } from "@/lib/offline/prepareSelectedStoc
 import { prepareSelectedSalesDetailPages } from "@/lib/offline/prepareSelectedSalesDetailPages";
 import { prepareSelectedSingleCaptures } from "@/lib/offline/prepareSelectedSingleCaptures";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { panelsCatalog, PanelsMessage } from "@/i18n/catalog/panels";
+import { panelsCatalog, PanelsMessage, panelsText } from "@/i18n/catalog/panels";
 
 /** The verified read scope a completed preparation has just established. */
 const verifiedScope = () => defined(getVerifiedOfflineReadScope(), "verified offline read scope");
@@ -203,7 +203,7 @@ function renderBadge() {
 function initialProgress(): PrepProgress {
   return {
     phase: "sw",
-    currentLabel: "Initialising…",
+    currentLabel: panelsText("panels.initialising"),
     totalDatasets: 0,
     completedDatasets: 0,
     failedDatasets: 0,

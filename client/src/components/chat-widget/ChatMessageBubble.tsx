@@ -3,6 +3,8 @@ import { Sparkles, ThumbsUp, ThumbsDown, Cpu } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Button } from "@/components/ui/button";
+import { chatCatalog } from "@/i18n/catalog/chat";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { cn } from "@/lib/utils";
 import { ChatMessage } from "./chatWidgetTypes";
 import { CodeBlock, PROVIDER_LABELS } from "./FileDiffCard";
@@ -22,6 +24,7 @@ export function ChatMessageBubble({
   lastUsedProvider: string | null;
   history: ChatMessage[];
 }) {
+  const { t } = useModuleTranslation(chatCatalog);
   return (
     <div
       className={cn("flex gap-2.5", msg.role === "user" ? "justify-end" : "justify-start")}
@@ -35,7 +38,7 @@ export function ChatMessageBubble({
       <div className="flex flex-col max-w-[83%]">
         <div className={cn("flex items-center gap-1.5 mb-1 px-0.5", msg.role === "user" ? "justify-end" : "")}>
           <span className="text-[11px] text-muted-foreground">
-            {msg.role === "assistant" ? "Assistant" : "You"}
+            {msg.role === "assistant" ? t("chat.assistant") : t("chat.you")}
             {msg.createdAt ? ` · ${formatMsgTime(msg.createdAt)}` : ""}
           </span>
         </div>
@@ -88,7 +91,7 @@ export function ChatMessageBubble({
         {msg.role === "assistant" && (
           <div className="flex items-center gap-1 mt-1 ms-1 flex-wrap">
             <Button
-              aria-label="Helpful"
+              aria-label={t("chat.helpful")}
               variant="ghost"
               size="icon"
               className={cn("h-6 w-6", feedbackGiven[msg.id] === "positive" && "text-success-soft-foreground")}
@@ -99,7 +102,7 @@ export function ChatMessageBubble({
               <ThumbsUp className="h-3 w-3" />
             </Button>
             <Button
-              aria-label="Not helpful"
+              aria-label={t("chat.notHelpful")}
               variant="ghost"
               size="icon"
               className={cn("h-6 w-6", feedbackGiven[msg.id] === "negative" && "text-destructive-soft-foreground")}

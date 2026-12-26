@@ -446,5 +446,6 @@
   "factory-suppliers.yesterday": "Hier",
   "factory-suppliers.youOwe": "Vous devez",
   "factory-suppliers.youOweThisSupplier": "Vous devez à ce fournisseur (équivalent affiché)",
-  "factory-suppliers.zeroBalance": "Solde nul"
+  "factory-suppliers.zeroBalance": "Solde nul",
+  "factory-suppliers.returnReason": "Motif"
 }

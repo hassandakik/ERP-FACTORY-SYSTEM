@@ -200,5 +200,6 @@
   "mixbatches.updateFailed": "Update failed",
   "mixbatches.viewOnly": "View only",
   "mixbatches.weightKg": "Weight (kg)",
-  "mixbatches.costPerKg": "Cost/kg"
+  "mixbatches.costPerKg": "Cost/kg",
+  "mixbatches.supplierNumber": "Supplier #{id}"
 }

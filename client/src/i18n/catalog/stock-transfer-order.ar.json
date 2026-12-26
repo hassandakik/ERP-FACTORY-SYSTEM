@@ -137,6 +137,10 @@
   "stock-transfer-order.inventoryMatrix": "مصفوفة المخزون",
   "stock-transfer-order.item": "الصنف",
   "stock-transfer-order.items": "{count} أصناف",
+  "stock-transfer-order.itemsUpdatedCount_few": "تم تحديث {count} أصناف",
+  "stock-transfer-order.itemsUpdatedCount_one": "تم تحديث صنف واحد",
+  "stock-transfer-order.itemsUpdatedCount_other": "تم تحديث {count} صنفًا",
+  "stock-transfer-order.itemsUpdatedCount_two": "تم تحديث صنفين",
   "stock-transfer-order.iUnderstandAnEarlier": "أدرك أن إرسالًا سابقًا ربما نجح، وأن إعادة المحاولة قد تنتج نسخة مكررة.",
   "stock-transfer-order.iVerifiedTheExact": "تحققت من وجود ملف إكسل المعتمد نفسه في محادثة واتساب هذه.",
   "stock-transfer-order.keepTheDateDestination": "أبقِ التاريخ والوجهة والأصناف كما هي. يحدّث الحفظ التكاليف دون نقل المخزون مرة أخرى.",
@@ -340,5 +344,6 @@
   "stock-transfer-order.withoutCost": "بدون التكلفة",
   "stock-transfer-order.xlsxXlsSupported": "يدعم ‎.xlsx / .xls",
   "stock-transfer-order.youCanOnlyAdd": "يمكنك إضافة {value} وحدة كحد أقصى. المتاح: {availableQty}، الموجود في الطلب: {currentAllocated}",
-  "stock-transfer-order.youHaveAnUnsaved": "لديك مسودة غير محفوظة. استعدها للمتابعة من حيث توقفت."
+  "stock-transfer-order.youHaveAnUnsaved": "لديك مسودة غير محفوظة. استعدها للمتابعة من حيث توقفت.",
+  "stock-transfer-order.unknown": "غير معروف"
 }

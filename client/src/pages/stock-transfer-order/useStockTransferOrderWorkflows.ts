@@ -85,7 +85,9 @@ export function useStockTransferOrderWorkflows({
     setImportPreview([]);
     toast({
       title: t("stock-transfer-order.importApplied"),
-      description: `${importPreview.filter((row) => row.status !== "not_found").length} items updated`,
+      description: t("stock-transfer-order.itemsUpdatedCount", {
+        count: importPreview.filter((row) => row.status !== "not_found").length,
+      }),
     });
   };
 

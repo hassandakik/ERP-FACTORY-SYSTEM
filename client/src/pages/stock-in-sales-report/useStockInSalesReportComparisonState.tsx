@@ -1,7 +1,8 @@
+import { formatDatePattern } from "@/lib/format/dates";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { format, parseISO } from "date-fns";
+import { parseISO } from "date-fns";
 import { getDefaultPeriodValue, type PeriodFilterValue } from "@/components/ui/period-filter";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
@@ -273,7 +274,7 @@ export function useStockInSalesReportComparisonState() {
     if (grouping === "yearly") return row.periodKey;
     if (grouping === "monthly") {
       try {
-        return format(parseISO(`${row.periodKey}-01`), "MMMM yyyy");
+        return formatDatePattern(parseISO(`${row.periodKey}-01`), "MMMM yyyy");
       } catch {
         return row.periodKey;
       }

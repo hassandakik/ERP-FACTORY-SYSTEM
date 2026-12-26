@@ -140,7 +140,7 @@ export function VoucherActionBar({
         onClick={onSave}
         disabled={disabled || saving}
         aria-busy={saving || undefined}
-        title={`${label} (${keys.save})`}
+        title={t(isEditing ? "vouchers.updateVoucherShortcut" : "vouchers.saveVoucherShortcut", { keys: keys.save })}
         aria-keyshortcuts="Control+Enter Meta+Enter"
         className={cn("voucher-save-button", saveClassName)}
         data-voucher-save=""

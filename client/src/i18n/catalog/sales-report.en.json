@@ -160,5 +160,7 @@
   "sales-report.unitProfit": "Unit Profit",
   "sales-report.useTheSelectCompanies": "Use the \"Select Companies\" button above",
   "sales-report.voucher": "Voucher",
-  "sales-report.yearly": "Yearly"
+  "sales-report.yearly": "Yearly",
+  "sales-report.avgPriceOf": "{name} Av Price",
+  "sales-report.profitOf": "{name} Profit"
 }

@@ -72,7 +72,7 @@ export async function fetchAllDaybookEntries(
   const firstResponse = await fetch(actionUrl(baseParams, 1), fetchOptions);
   if (!firstResponse.ok) {
     const body = await firstResponse.json().catch(() => ({}));
-    throw new Error(body?.message || "Failed to load complete daybook data");
+    throw new Error(body?.message || panelsText("panels.daybookLoadFailed"));
   }
 
   const first = (await firstResponse.json()) as DaybookPage;

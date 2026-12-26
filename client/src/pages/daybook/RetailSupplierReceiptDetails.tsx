@@ -128,7 +128,13 @@ function ReceiptLineTable({ receipt }: { receipt: RetailSupplierPurchaseDetail }
       <MobileCardsTable className="w-full min-w-[600px] text-start text-sm">
         <thead className="sticky top-0 bg-muted">
           <tr>
-            {["Photo", "Item / Variant", "Quantity", "Unit cost", "Total cost"].map((label) => (
+            {[
+              daybookText("daybook.photo"),
+              daybookText("daybook.itemVariant"),
+              daybookText("daybook.quantity"),
+              daybookText("daybook.unitCost"),
+              daybookText("daybook.totalCost"),
+            ].map((label) => (
               <th key={label} className="p-2">
                 {label}
               </th>

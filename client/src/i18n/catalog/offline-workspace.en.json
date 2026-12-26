@@ -257,5 +257,9 @@
   "offline.auto.scope": "After this company's encrypted vault is prepared and unlocked, reviewed business reads refresh while the app is open and connected. This does not send offline transactions or switch companies.",
   "offline.auto.title": "Automatic offline data preparation",
   "offline.records.matches": "{count} matching records · showing up to 200",
-  "offline.records.savedAt": "Saved at {cachedAt}"
+  "offline.records.savedAt": "Saved at {cachedAt}",
+  "offline-workspace.directory.containers": "Containers",
+  "offline-workspace.directory.accounts": "Accounts",
+  "offline-workspace.directory.parties": "Parties",
+  "offline-workspace.directory.posCustomers": "POS Customers"
 }

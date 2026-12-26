@@ -1,6 +1,7 @@
 /**
  * Stock On The Way Excel export, extracted from StockOTW.tsx.
  */
+import { formatDatePattern } from "@/lib/format/dates";
 import type { ExcelJS } from "@/lib/excelHelper";
 import { exportFileName } from "@/lib/exportFile";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
@@ -73,7 +74,7 @@ export async function exportStockOtwExcel({
 
   ws.mergeCells(2, 1, 2, COLS);
   const subCell = ws.getCell("A2");
-  subCell.value = `Exported: ${new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}`;
+  subCell.value = `Exported: ${formatDatePattern(new Date(), "dd MMM yyyy")}`;
   subCell.font = { italic: true, size: 10, color: { argb: "6B7280" } };
   subCell.alignment = mid;
   ws.getRow(2).height = 18;

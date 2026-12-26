@@ -402,5 +402,17 @@
   "settings-users.simulation.permission_denied": "Required permission keys are missing.",
   "settings-users.simulation.no_saved_custom_type": "This employee does not have a saved custom type in this company. Save the type first.",
   "settings-users.erpPagesHeading": "ERP Pages",
-  "settings-users.factoryPagesHeading": "Factory Pages"
+  "settings-users.factoryPagesHeading": "Factory Pages",
+  "settings-users.policyRevision": "Policy revision",
+  "settings-users.assignedUsers": "Assigned users",
+  "settings-users.unsavedChangesCount": "Unsaved changes",
+  "settings-users.maximumPerSave": "Maximum per save",
+  "settings-users.action.manageSettings": "Manage Settings",
+  "settings-users.action.manageUsers": "Manage Users",
+  "settings-users.action.repair": "Repair",
+  "settings-users.action.reverse": "Reverse",
+  "settings-users.resource.stockImports": "Stock Imports",
+  "settings-users.resource.pos": "POS",
+  "settings-users.resource.contracts": "Contracts",
+  "settings-users.resource.maintenance": "Maintenance"
 }

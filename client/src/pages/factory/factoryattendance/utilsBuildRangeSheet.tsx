@@ -1,3 +1,4 @@
+import { interfaceLocale } from "@/lib/format/formatSettings";
 import { labelSet } from "@/i18n/labelSet";
 // Extracted from ./utils.tsx to keep that module under the source-size cap.
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
@@ -42,7 +43,7 @@ export function setModeInUrl(mode: ViewMode) {
 
 export function formatDate(dateStr: string) {
   try {
-    return new Date(dateStr + "T00:00:00").toLocaleDateString(undefined, {
+    return new Date(dateStr + "T00:00:00").toLocaleDateString(interfaceLocale(), {
       weekday: "short",
       year: "numeric",
       month: "short",
@@ -134,7 +135,7 @@ export const PERSON_LABELS: Record<
 export function weekLabel(weekDays: WeekDay[]): string {
   const first = weekDays[0].date;
   const last = weekDays[weekDays.length - 1].date;
-  const fmt = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const fmt = (d: Date) => d.toLocaleDateString(interfaceLocale(), { month: "short", day: "numeric" });
   return `${fmt(first)} \u2013 ${fmt(last)}, ${last.getFullYear()}`;
 }
 

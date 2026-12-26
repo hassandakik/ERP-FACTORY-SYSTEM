@@ -18,7 +18,7 @@ export function containerListColumns(supplierNames: ReadonlyMap<number, string>)
     { container: "text", supplier: "text", status: "text", importDate: "date", offloadDate: "date" },
     {
       container: (row: Container) => row.containerNumber || null,
-      supplier: (row: Container) => supplierNames.get(row.supplierId) ?? "Unknown",
+      supplier: (row: Container) => supplierNames.get(row.supplierId) ?? containersText("containers.unknown"),
       status: (row: Container) => row.status || null,
       importDate: (row: Container) => row.importDate || null,
       offloadDate: (row: Container) => row.offloadDate || null,

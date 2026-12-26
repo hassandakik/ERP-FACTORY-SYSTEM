@@ -173,7 +173,7 @@ export function buildSilentImportPreview(
           rawCode: code,
           rawName: name,
           stockItemId: null,
-          stockItemName: name || code || "Unknown",
+          stockItemName: name || code || settingsDataToolsText("settings-data-tools.unknown"),
           currentQty: 0,
           change,
           newQty: Math.max(0, change),

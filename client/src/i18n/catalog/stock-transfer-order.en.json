@@ -137,6 +137,8 @@
   "stock-transfer-order.inventoryMatrix": "Inventory Matrix",
   "stock-transfer-order.item": "Item",
   "stock-transfer-order.items": "{count} items",
+  "stock-transfer-order.itemsUpdatedCount_one": "{count} item updated",
+  "stock-transfer-order.itemsUpdatedCount_other": "{count} items updated",
   "stock-transfer-order.iUnderstandAnEarlier": "I understand an earlier send may have succeeded; retrying may produce a duplicate.",
   "stock-transfer-order.iVerifiedTheExact": "I verified the exact approved Excel is in this WhatsApp chat.",
   "stock-transfer-order.keepTheDateDestination": "Keep the date, destination and items unchanged. Saving updates costs without moving stock again.",
@@ -340,5 +342,6 @@
   "stock-transfer-order.withoutCost": "without cost",
   "stock-transfer-order.xlsxXlsSupported": ".xlsx / .xls supported",
   "stock-transfer-order.youCanOnlyAdd": "You can only add up to {value} more units. Available: {availableQty}, Already in order: {currentAllocated}",
-  "stock-transfer-order.youHaveAnUnsaved": "You have an unsaved draft. Restore it to continue where you left off."
+  "stock-transfer-order.youHaveAnUnsaved": "You have an unsaved draft. Restore it to continue where you left off.",
+  "stock-transfer-order.unknown": "Unknown"
 }

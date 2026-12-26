@@ -1,6 +1,7 @@
 // Extracted from ./StockMovementDialog.tsx
+import { formatDatePattern } from "@/lib/format/dates";
 import { displayIssuedAmount, MovementSalesCells } from "./stockMovementPresentation";
-import { format } from "date-fns";
+
 import { Package } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/page-state";
@@ -136,7 +137,7 @@ export function StockMovementDialogContent({
                   const dispDate = (() => {
                     if (txn.isOpeningBalance) return "";
                     try {
-                      return format(new Date(txn.date), "dd MMM");
+                      return formatDatePattern(new Date(txn.date), "dd MMM");
                     } catch {
                       return txn.date || "";
                     }

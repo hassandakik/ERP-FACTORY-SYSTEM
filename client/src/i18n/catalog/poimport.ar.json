@@ -512,5 +512,9 @@
   "poimport.stockMapping": "ربط الأصناف",
   "poimport.proposedCorrections": "؛ تصحيحات {ids}",
   "poimport.supplierHeading": "المورد",
-  "poimport.containerHeading": "الحاوية"
+  "poimport.containerHeading": "الحاوية",
+  "poimport.eligibleForRehearsal": "مؤهل للتجربة",
+  "poimport.heldContainers": "محتجز",
+  "poimport.totalLandedCostUsd": "إجمالي تكلفة الوصول USD",
+  "poimport.markup2": "هامش الزيادة"
 }

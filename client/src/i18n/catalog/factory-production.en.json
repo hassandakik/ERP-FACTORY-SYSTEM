@@ -1619,5 +1619,14 @@
   "factory-production.youHaveLocallyStored_other": "You have {count} locally stored scans from a previous session",
   "factory-production.yourLocallyStoredScans": "Your locally stored scans have been cleared.",
   "factory-production.yyyyMmDdOr": "YYYY-MM-DD or MM/DD/YYYY",
-  "factory-production.zebraRawIsMonochrome": "Zebra RAW is monochrome; use a color printer to retain the logo panel and priority markings."
+  "factory-production.zebraRawIsMonochrome": "Zebra RAW is monochrome; use a color printer to retain the logo panel and priority markings.",
+  "factory-production.saveDaySchedule": "Save {day} schedule",
+  "factory-production.selectedAccount": "selected account",
+  "factory-production.preparingPressingScanner": "Preparing your pressing scanner…",
+  "factory-production.unknown": "Unknown",
+  "factory-production.expandCategory": "Expand {category}",
+  "factory-production.collapseCategory": "Collapse {category}",
+  "factory-production.mixBatchCount_one": "{count} batch",
+  "factory-production.mixBatchCount_other": "{count} batches",
+  "factory-production.noneCapital": "None"
 }

@@ -46,6 +46,8 @@
   "containers.containerTracking": "تتبع الحاويات",
   "containers.couldNotDetectColumns": "تعذر اكتشاف الأعمدة. استخدم العنوانين \"barcode\" و\"price\"، أو ضع الباركود في العمود A والأسعار في العمود B.",
   "containers.couldNotReadExcelFile": "تعذرت قراءة ملف إكسل: {message}",
+  "containers.countNotFound": "{count} غير موجود",
+  "containers.countNotInContainer": "{count} ليس في هذه الحاوية",
   "containers.currentRate": "السعر الحالي",
   "containers.customer": "العميل",
   "containers.customerIsRequired": "العميل مطلوب",
@@ -135,6 +137,7 @@
   "containers.po": "· أمر الشراء {subName}",
   "containers.previewFailed": "فشلت المعاينة",
   "containers.price": "السعر",
+  "containers.priceImportColumns": "الأعمدة: {barcode} و{price} (أو A/B إن لم توجد عناوين)",
   "containers.pricesUpdated": "تم تحديث الأسعار",
   "containers.processing": "جارٍ التنفيذ...",
   "containers.purchaseOrder": "تم حذف أمر الشراء والبيانات المرتبطة به",
@@ -199,5 +202,6 @@
   "containers.view": "عرض",
   "containers.viewOffload": "عرض التفريغ",
   "containers.viewPo": "عرض أمر الشراء",
-  "containers.voucherSynced": "تمت مزامنة السند"
+  "containers.voucherSynced": "تمت مزامنة السند",
+  "containers.unknown": "غير معروف"
 }

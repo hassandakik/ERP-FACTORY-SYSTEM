@@ -241,7 +241,9 @@ export default function TicketManagement({ sourceMode = "erp" }: { sourceMode?: 
                 <TicketRowSummary ticket={t} names={names} />
                 <span className="flex shrink-0 flex-wrap items-center gap-2 text-xs">
                   <span className="rounded bg-muted px-2 py-1">{statusLabels[t.status] ?? t.status}</span>
-                  <span className="rounded border px-2 py-1">{t.priority}</span>
+                  <span className="rounded border px-2 py-1">
+                    {ticketsText(`tickets.priorityOption.${t.priority}`)}
+                  </span>
                 </span>
               </button>
             ))}

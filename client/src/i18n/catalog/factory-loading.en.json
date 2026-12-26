@@ -1237,5 +1237,8 @@
   "factory-loading.yesGenerateInvoice": "Yes, Generate Invoice",
   "factory-loading.yesMarkAsDone": "Yes, Mark as Done",
   "factory-loading.youCanReviewMissing": "You can review missing bales now. To remove them from Pending Loading, finish all open dispatch trips first.",
-  "factory-loading.youMustPhysicallyVerify": "You must physically verify at least one bale before ending this dispatch."
+  "factory-loading.youMustPhysicallyVerify": "You must physically verify at least one bale before ending this dispatch.",
+  "factory-loading.addBales_one": "Add {count} Bale",
+  "factory-loading.addBales_other": "Add {count} Bales",
+  "factory-loading.importing": "Importing…"
 }

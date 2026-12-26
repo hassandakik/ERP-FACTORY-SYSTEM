@@ -70,7 +70,7 @@ function checkGoldenCoastReady({ isSpCompany, goldenCoast }: PosSaleInput): PosS
   if (isSpCompany && goldenCoast?.phase6 && goldenCoast.readinessBlocked) {
     return refuse(
       posText("pos.usePosCheckout.goldenCoastPosUnavailable"),
-      goldenCoast.blockers?.[0] || "Resolve the Golden Coast accounting setup issue before sales can be posted."
+      goldenCoast.blockers?.[0] || posText("pos.resolveGoldenCoastSetup")
     );
   }
   return null;

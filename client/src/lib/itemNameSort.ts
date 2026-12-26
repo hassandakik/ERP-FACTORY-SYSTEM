@@ -1,10 +1,8 @@
+import { panelsText } from "@/i18n/catalog/panels";
 /** Compare displayed purchase item names A–Z without depending on item insertion order. */
 const itemNameCollator = new Intl.Collator("en", { sensitivity: "base", numeric: true });
 
-export function compareItemNamesAZ(
-  a: string | null | undefined,
-  b: string | null | undefined
-): number {
+export function compareItemNamesAZ(a: string | null | undefined, b: string | null | undefined): number {
   return itemNameCollator.compare((a ?? "").trim(), (b ?? "").trim());
 }
 
@@ -17,5 +15,10 @@ export function poLineDisplayName(item: {
   stockItemName?: string | null;
   stockItemCode?: string | null;
 }): string {
-  return item.itemName?.trim() || item.stockItemName?.trim() || item.stockItemCode?.trim() || "Unnamed item";
+  return (
+    item.itemName?.trim() ||
+    item.stockItemName?.trim() ||
+    item.stockItemCode?.trim() ||
+    panelsText("panels.unnamedItem")
+  );
 }

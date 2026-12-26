@@ -219,5 +219,9 @@
   "chat.youHaveAPending": "You have a pending action that hasn't been confirmed yet. Clear chat and discard it?",
   "chat.zmwKwachaK": "ZMW — Kwacha (K)",
   "chat.pendingTransferDrafts_one": "{count} pending transfer draft — review each below.",
-  "chat.pendingTransferDrafts_other": "{count} pending transfer drafts — review each below."
+  "chat.pendingTransferDrafts_other": "{count} pending transfer drafts — review each below.",
+  "chat.assistant": "Assistant",
+  "chat.you": "You",
+  "chat.helpful": "Helpful",
+  "chat.notHelpful": "Not helpful"
 }

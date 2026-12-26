@@ -257,5 +257,9 @@
   "offline.auto.scope": "Une fois le coffre chiffré de cette société préparé et déverrouillé, les données métier validées en lecture sont actualisées lorsque l’application est ouverte et connectée. Cela n’envoie pas les transactions hors ligne et ne change pas de société.",
   "offline.auto.title": "Préparation automatique des données hors ligne",
   "offline.records.matches": "{count} enregistrements correspondants · jusqu’à 200 affichés",
-  "offline.records.savedAt": "Enregistré à {cachedAt}"
+  "offline.records.savedAt": "Enregistré à {cachedAt}",
+  "offline-workspace.directory.containers": "Conteneurs",
+  "offline-workspace.directory.accounts": "Comptes",
+  "offline-workspace.directory.parties": "Tiers",
+  "offline-workspace.directory.posCustomers": "Clients PDV"
 }

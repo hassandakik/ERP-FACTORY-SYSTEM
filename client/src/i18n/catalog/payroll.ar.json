@@ -517,5 +517,7 @@
   "payroll.workersReadyForPayment": "{count} عامل جاهز للدفع",
   "payroll.workersSelected": "{count} عامل · {count2} محدد",
   "payroll.workersThatAreNot": "العمال غير المعينين إلى مجموعة عمال.",
-  "payroll.zmwKwacha": "ZMW — كواشا"
+  "payroll.zmwKwacha": "ZMW — كواشا",
+  "payroll.cashAccountLabel": "حساب النقد",
+  "payroll.all": "الكل"
 }

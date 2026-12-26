@@ -200,9 +200,9 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
           <ToggleGroup aria-label={t("dashboard.fxHistoryView")}>
             {(
               [
-                ["accounts", "Accounts"],
-                ["transactions", "Transaction history"],
-                ["rates", "Exchange rates"],
+                ["accounts", t("dashboard.fxAccounts")],
+                ["transactions", t("dashboard.fxTransactionHistory")],
+                ["rates", t("dashboard.fxExchangeRates")],
               ] as const
             ).map(([value, label]) => (
               <ToggleGroupItem pressed={tab === value} key={value} onClick={() => setTab(value)}>

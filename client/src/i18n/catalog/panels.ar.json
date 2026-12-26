@@ -875,5 +875,15 @@
   "panels.beginning": "البداية",
   "panels.present": "حاضر",
   "panels.allDates": "كل التواريخ",
-  "panels.generated": "· أُنشئ في {generatedLabel}"
+  "panels.generated": "· أُنشئ في {generatedLabel}",
+  "panels.initialising": "جارٍ التهيئة…",
+  "panels.invalidCredentialsTryAgain": "بيانات الدخول غير صحيحة. حاول مرة أخرى.",
+  "panels.nameNotSet": "الاسم غير محدد",
+  "panels.updateUser": "تحديث المستخدم",
+  "panels.daybookLoadFailed": "تعذّر تحميل بيانات دفتر اليومية كاملة",
+  "panels.offloadCostPreviewFailed": "تعذّرت معاينة أثر التكلفة بعد التفريغ",
+  "panels.unnamedItem": "صنف بلا اسم",
+  "panels.actionNotSafeOffline": "لا يمكن حفظ هذا الإجراء بأمان دون اتصال: يجب أن يتحقق منه الخادم عند تنفيذه. حاول مرة أخرى عند عودة الاتصال.",
+  "panels.completeHistoryFailed": "تعذّرت قراءة السجل الكامل",
+  "panels.syncError": "خطأ في المزامنة"
 }

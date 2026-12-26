@@ -875,5 +875,15 @@
   "panels.beginning": "Début",
   "panels.present": "Présent",
   "panels.allDates": "Toutes les dates",
-  "panels.generated": "· Généré le {generatedLabel}"
+  "panels.generated": "· Généré le {generatedLabel}",
+  "panels.initialising": "Initialisation…",
+  "panels.invalidCredentialsTryAgain": "Identifiants incorrects. Veuillez réessayer.",
+  "panels.nameNotSet": "Nom non renseigné",
+  "panels.updateUser": "Mettre à jour l’utilisateur",
+  "panels.daybookLoadFailed": "Impossible de charger toutes les données du journal quotidien",
+  "panels.offloadCostPreviewFailed": "Impossible d’afficher l’effet sur les coûts après déchargement",
+  "panels.unnamedItem": "Article sans nom",
+  "panels.actionNotSafeOffline": "Cette action ne peut pas être enregistrée hors ligne en toute sécurité : le serveur doit la vérifier au moment où elle a lieu. Réessayez une fois en ligne.",
+  "panels.completeHistoryFailed": "Impossible de lire l’historique complet",
+  "panels.syncError": "Erreur de synchronisation"
 }

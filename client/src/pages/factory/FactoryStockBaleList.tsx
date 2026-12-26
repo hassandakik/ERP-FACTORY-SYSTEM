@@ -1,3 +1,4 @@
+import { formatDatePattern } from "@/lib/format/dates";
 import { labelSet } from "@/i18n/labelSet";
 import { useState } from "react";
 import { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
@@ -37,7 +38,7 @@ function fmtDate(val: string | null | undefined): string {
   if (!val) return "—";
   const d = new Date(val);
   if (isNaN(d.getTime())) return "—";
-  return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  return formatDatePattern(d, "dd MMM yyyy");
 }
 
 function localDay(val: string | null | undefined): string | null {

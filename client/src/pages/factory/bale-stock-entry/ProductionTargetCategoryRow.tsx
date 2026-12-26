@@ -1,3 +1,5 @@
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { TableRow, TableCell } from "@/components/ui/table";
 import { ChevronDown } from "lucide-react";
 import { useFactoryProductionTargetsState } from "./useFactoryProductionTargetsState";
@@ -14,6 +16,7 @@ export function ProductionTargetCategoryRow({
   daily: boolean;
   group: ProductionGroup;
 }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
     <TableRow className={`pt-category-row pt-category-row--${groupIndex % 4}`}>
       <TableCell colSpan={daily ? 7 : 6} className="py-2">
@@ -21,7 +24,12 @@ export function ProductionTargetCategoryRow({
           type="button"
           className="pt-category-toggle"
           aria-expanded={!collapsedGroups.has(group.label)}
-          aria-label={`${collapsedGroups.has(group.label) ? "Expand" : "Collapse"} ${group.label || "Uncategorized"}`}
+          aria-label={t(
+            collapsedGroups.has(group.label)
+              ? "factory-production.expandCategory"
+              : "factory-production.collapseCategory",
+            { category: group.label || t("factory-production.uncategorized") }
+          )}
           onClick={() =>
             setCollapsedGroups((previous) => {
               const next = new Set(previous);

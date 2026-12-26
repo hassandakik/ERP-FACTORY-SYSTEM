@@ -1,4 +1,5 @@
 // Extracted from ./ChatbotSettings.tsx to keep that module under the source-size cap.
+import { formatDatePattern } from "@/lib/format/dates";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -82,7 +83,9 @@ export function ChatbotSettingsTabsContentSection({
                       {msgCount}
                     </Badge>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-0.5">{format(new Date(lastTime), "MMM d, h:mm a")}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    {formatDatePattern(new Date(lastTime), "MMM d, h:mm a")}
+                  </p>
                 </button>
                 <Button
                   size="icon"

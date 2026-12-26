@@ -69,7 +69,7 @@ const STATUS_COLUMN: DataTableColumn<ContainerPriceImportPreviewRow> = {
 };
 
 export function ContainerDetailPriceImportDialog({ model }: { model: Model }) {
-  const { t } = useModuleTranslation(containersCatalog);
+  const { t, tNode } = useModuleTranslation(containersCatalog);
   const {
     showPriceImportDialog,
     setShowPriceImportDialog,
@@ -119,7 +119,7 @@ export function ContainerDetailPriceImportDialog({ model }: { model: Model }) {
               {t("containers.clickDragExcelFile")}
               <br />
               <span className="text-xs">
-                Columns: <code>barcode</code> and <code>price</code> (or A/B if no headers)
+                {tNode("containers.priceImportColumns", { barcode: <code>barcode</code>, price: <code>price</code> })}
               </span>
             </p>
             <HiddenFileInput
@@ -178,9 +178,9 @@ export function ContainerDetailPriceImportDialog({ model }: { model: Model }) {
             <p className="text-sm text-muted-foreground">
               {priceImportPreview.filter((r) => r.status === "will_update").length} {t("containers.itemSUpdated")}
               {priceImportPreview.some((r) => r.status === "not_found") &&
-                ` · ${priceImportPreview.filter((r) => r.status === "not_found").length} not found`}
+                ` · ${t("containers.countNotFound", { count: priceImportPreview.filter((r) => r.status === "not_found").length })}`}
               {priceImportPreview.some((r) => r.status === "not_in_container") &&
-                ` · ${priceImportPreview.filter((r) => r.status === "not_in_container").length} not in this container`}
+                ` · ${t("containers.countNotInContainer", { count: priceImportPreview.filter((r) => r.status === "not_in_container").length })}`}
             </p>
             <Button
               onClick={() => {

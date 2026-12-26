@@ -167,23 +167,28 @@ function ExampleInstructionsCard({
       </CardHeader>
       <CardContent>
         <div className="space-y-1.5">
-          {[
-            "Show me all items with stock below reorder level",
-            "Find supplier ACME and check their balance",
-            "Validate item codes: ITM001, ITM002, ITM999",
-            "Get today's sales summary and top items",
-            "Prepare a payment voucher draft for $5,000",
-            "Check pricing health — any items selling below cost?",
-          ].map((ex) => (
-            <button
-              key={ex}
-              className="w-full text-start text-xs text-muted-foreground py-1.5 px-2.5 rounded-md hover-elevate transition-colors leading-tight"
-              onClick={() => setInstruction(ex)}
-              data-testid={`button-example-${ex.slice(0, 20).replace(/\s/g, "-").toLowerCase()}`}
-            >
-              {ex}
-            </button>
-          ))}
+          {(
+            [
+              "ai-command-center.exampleLowStock",
+              "ai-command-center.exampleSupplier",
+              "ai-command-center.exampleItemCodes",
+              "ai-command-center.exampleSalesSummary",
+              "ai-command-center.examplePaymentDraft",
+              "ai-command-center.examplePricing",
+            ] as const
+          ).map((key) => {
+            const ex = t(key);
+            return (
+              <button
+                key={key}
+                className="w-full text-start text-xs text-muted-foreground py-1.5 px-2.5 rounded-md hover-elevate transition-colors leading-tight"
+                onClick={() => setInstruction(ex)}
+                data-testid={`button-example-${key.split(".")[1]}`}
+              >
+                {ex}
+              </button>
+            );
+          })}
         </div>
       </CardContent>
     </Card>

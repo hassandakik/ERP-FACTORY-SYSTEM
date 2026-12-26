@@ -875,5 +875,15 @@
   "panels.beginning": "Beginning",
   "panels.present": "Present",
   "panels.allDates": "All dates",
-  "panels.generated": "· Generated {generatedLabel}"
+  "panels.generated": "· Generated {generatedLabel}",
+  "panels.initialising": "Initialising…",
+  "panels.invalidCredentialsTryAgain": "Invalid credentials. Please try again.",
+  "panels.nameNotSet": "Name not set",
+  "panels.updateUser": "Update User",
+  "panels.daybookLoadFailed": "Failed to load complete daybook data",
+  "panels.offloadCostPreviewFailed": "Failed to preview post-offload cost impact",
+  "panels.unnamedItem": "Unnamed item",
+  "panels.actionNotSafeOffline": "This action has not been made safe to save offline: the server must check it when it happens. Try again when you are back online.",
+  "panels.completeHistoryFailed": "Unable to read complete history",
+  "panels.syncError": "Sync error"
 }

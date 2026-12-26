@@ -1,3 +1,4 @@
+import { interfaceLocale } from "@/lib/format/formatSettings";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 /**
  * RepayByMonthDialog — extracted from AdvancesView.tsx during the Phase 4 split.
@@ -106,7 +107,7 @@ export function RepayByMonthDialog({
                 const items = groups.get(monthKey) ?? [];
                 const total = items.reduce((s, a) => s + parseFloat(a.remainingBalance || "0"), 0);
                 const [year, mon] = monthKey.split("-");
-                const monthLabel = new Date(parseInt(year), parseInt(mon) - 1, 1).toLocaleString("default", {
+                const monthLabel = new Date(parseInt(year), parseInt(mon) - 1, 1).toLocaleString(interfaceLocale(), {
                   month: "long",
                   year: "numeric",
                 });
@@ -165,9 +166,12 @@ export function RepayByMonthDialog({
                           ) : (
                             <>
                               {tNode("factory-payroll.repayAllIn", {
-                                value: new Date(parseInt(year), parseInt(mon) - 1, 1).toLocaleString("default", {
-                                  month: "long",
-                                }),
+                                value: new Date(parseInt(year), parseInt(mon) - 1, 1).toLocaleString(
+                                  interfaceLocale(),
+                                  {
+                                    month: "long",
+                                  }
+                                ),
                               })}
                             </>
                           )}

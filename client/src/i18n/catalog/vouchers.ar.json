@@ -624,5 +624,8 @@
   "vouchers.transferSummary_other": "{count} أصناف · الكمية {qty}",
   "vouchers.uploadXlsxOrCsv": "ارفع جدول بيانات بصيغة .xlsx أو .csv.",
   "vouchers.fileExceedsLimit": "يتجاوز الملف الحد المسموح {limit}.",
-  "vouchers.spreadsheetWithoutWorksheet": "لا يحتوي الملف على ورقة عمل."
+  "vouchers.spreadsheetWithoutWorksheet": "لا يحتوي الملف على ورقة عمل.",
+  "vouchers.pleaseCheckAllFields": "يرجى التحقق من جميع الحقول",
+  "vouchers.saveVoucherShortcut": "حفظ السند ({keys})",
+  "vouchers.updateVoucherShortcut": "تحديث السند ({keys})"
 }

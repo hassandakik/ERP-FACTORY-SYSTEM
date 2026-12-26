@@ -1,3 +1,4 @@
+import { apiError } from "@shared/i18n/serverMessages";
 import type { Express, NextFunction, Request, Response } from "express";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import Decimal from "decimal.js";
@@ -37,7 +38,7 @@ async function readProfitCorrection(req: Request, res: Response): Promise<void> 
     const companyId = await requireSpCompany(req, res);
     if (!companyId) return;
     if (!(await isGoldenCoastCompany(db, companyId))) {
-      res.status(409).json({ message: "Monthly profit correction is available for Golden Coast only" });
+      res.status(409).json(apiError("GOLDEN_COAST_CORRECTION_ONLY"));
       return;
     }
     const periodMonth = String(req.query.periodMonth ?? "");
@@ -92,7 +93,7 @@ async function writeProfitCorrection(req: Request, res: Response): Promise<void>
     const companyId = await requireSpCompany(req, res);
     if (!companyId) return;
     if (!(await isGoldenCoastCompany(db, companyId))) {
-      res.status(409).json({ message: "Manual correction is available for Golden Coast only" });
+      res.status(409).json(apiError("GOLDEN_COAST_MANUAL_CORRECTION_ONLY"));
       return;
     }
     const periodMonth = String(req.body?.periodMonth ?? "");

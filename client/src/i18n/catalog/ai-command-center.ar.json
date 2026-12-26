@@ -44,5 +44,11 @@
   "ai-command-center.taskCreated": "تم إنشاء المهمة",
   "ai-command-center.tryAgain": "حاول مرة أخرى",
   "ai-command-center.whenAiPreparesDraft": "عندما يُعد الذكاء الاصطناعي إجراءً كمسودة، سيظهر هنا",
-  "ai-command-center.writeInstructionLeft": "اكتب تعليمات على اليسار للبدء"
+  "ai-command-center.writeInstructionLeft": "اكتب تعليمات على اليسار للبدء",
+  "ai-command-center.exampleLowStock": "اعرض لي كل الأصناف التي مخزونها أقل من حد إعادة الطلب",
+  "ai-command-center.exampleSupplier": "ابحث عن المورد ACME وتحقق من رصيده",
+  "ai-command-center.exampleItemCodes": "تحقق من رموز الأصناف: ITM001، ITM002، ITM999",
+  "ai-command-center.exampleSalesSummary": "أعطني ملخص مبيعات اليوم والأصناف الأكثر مبيعًا",
+  "ai-command-center.examplePaymentDraft": "جهّز مسودة سند دفع بمبلغ ‎$5,000",
+  "ai-command-center.examplePricing": "تحقق من سلامة الأسعار — هل تُباع أصناف بأقل من التكلفة؟"
 }

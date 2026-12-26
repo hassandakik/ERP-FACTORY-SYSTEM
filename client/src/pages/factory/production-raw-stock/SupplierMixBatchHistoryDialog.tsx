@@ -1,6 +1,7 @@
+import { formatDatePattern } from "@/lib/format/dates";
 import { labelSet } from "@/i18n/labelSet";
 import { useQuery } from "@tanstack/react-query";
-import { format } from "date-fns";
+
 import { History, PackagePlus, MinusCircle, Layers, Container } from "lucide-react";
 import { formatNumber } from "@/lib/formatNumber";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
@@ -202,7 +203,7 @@ function renderTableRow(
         </div>
       </TableCell>
       <TableCell className="py-2.5 text-sm text-muted-foreground">
-        {row.date ? format(new Date(row.date), "dd MMM yyyy") : "—"}
+        {row.date ? formatDatePattern(new Date(row.date), "dd MMM yyyy") : "—"}
       </TableCell>
       <TableCell
         className={`text-end font-mono text-sm py-2.5 ${meta.sign === "+" ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}

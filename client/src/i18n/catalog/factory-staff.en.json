@@ -783,5 +783,6 @@
   "factory-staff.workers2_other": "{count} workers",
   "factory-staff.workersRoster": "Workers roster",
   "factory-staff.workingDays": "Working Days",
-  "factory-staff.yesterday": "Yesterday"
+  "factory-staff.yesterday": "Yesterday",
+  "factory-staff.repayAllAmount": "Repay All {amount}"
 }

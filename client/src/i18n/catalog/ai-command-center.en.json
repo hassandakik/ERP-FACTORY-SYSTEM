@@ -44,5 +44,11 @@
   "ai-command-center.taskCreated": "Task created",
   "ai-command-center.tryAgain": "Try again",
   "ai-command-center.whenAiPreparesDraft": "When the AI prepares a draft action, it will appear here",
-  "ai-command-center.writeInstructionLeft": "Write an instruction on the left to get started"
+  "ai-command-center.writeInstructionLeft": "Write an instruction on the left to get started",
+  "ai-command-center.exampleLowStock": "Show me all items with stock below reorder level",
+  "ai-command-center.exampleSupplier": "Find supplier ACME and check their balance",
+  "ai-command-center.exampleItemCodes": "Validate item codes: ITM001, ITM002, ITM999",
+  "ai-command-center.exampleSalesSummary": "Get today's sales summary and top items",
+  "ai-command-center.examplePaymentDraft": "Prepare a payment voucher draft for $5,000",
+  "ai-command-center.examplePricing": "Check pricing health — any items selling below cost?"
 }

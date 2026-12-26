@@ -82,7 +82,13 @@ export function OfflineDaybook({
             >
               <TableHeader>
                 <TableRow>
-                  {["Date", "Type", "Reference", "Description", "Status"].map((column) => (
+                  {[
+                    t("daybook.date"),
+                    t("daybook.type"),
+                    t("daybook.reference"),
+                    t("daybook.description"),
+                    t("daybook.status"),
+                  ].map((column) => (
                     <TableHead key={column}>{column}</TableHead>
                   ))}
                 </TableRow>

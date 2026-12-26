@@ -80,8 +80,10 @@ function WeeklyScheduleDialog({
           </Button>
           <Button type="button" disabled={savingSchedule || !data?.canEdit} onClick={() => void saveDailySchedule()}>
             {savingSchedule
-              ? "Saving…"
-              : `Save ${SCHEDULE_DAYS.find((day) => day.id === selectedWeekday)?.name ?? "day"} schedule`}
+              ? mt("factory-production.saving")
+              : mt("factory-production.saveDaySchedule", {
+                  day: SCHEDULE_DAYS.find((day) => day.id === selectedWeekday)?.name ?? "",
+                })}
           </Button>
         </DialogFooter>
       </DialogContent>

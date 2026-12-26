@@ -130,7 +130,7 @@ export function ProductionBonusWeeklyPreviewTable({
                           {t("factory-production.categories")}{" "}
                           {worker.categories
                             .map((item) => item.categoryLabel + " (" + item.creditedBales + ")")
-                            .join(", ") || "None"}
+                            .join(", ") || t("factory-production.noneCapital")}
                         </p>
                       </div>
                     </details>

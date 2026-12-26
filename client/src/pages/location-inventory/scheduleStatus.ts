@@ -1,4 +1,5 @@
 // Extracted from ./LocationWhatsappScheduleDialog.tsx to keep that module under the source-size cap.
+import { interfaceLocale } from "@/lib/format/formatSettings";
 import { AlertTriangle, CheckCircle2, Clock3, XCircle } from "lucide-react";
 import type { InventoryLocation } from "./locationInventoryTypes";
 import { locationInventoryText } from "@/i18n/catalog/location-inventory";
@@ -96,7 +97,7 @@ export function formatDateTime(value: string | null): string {
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString(undefined, {
+  return date.toLocaleString(interfaceLocale(), {
     year: "numeric",
     month: "short",
     day: "2-digit",

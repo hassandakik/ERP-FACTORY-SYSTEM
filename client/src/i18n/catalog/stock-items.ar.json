@@ -397,5 +397,6 @@
   "stock-items.thisMonth": "هذا الشهر",
   "stock-items.last1Month": "آخر شهر",
   "stock-items.last6Months": "آخر 6 أشهر",
-  "stock-items.thisYear": "هذه السنة"
+  "stock-items.thisYear": "هذه السنة",
+  "stock-items.userTypeNotAllowed": "نوع المستخدم لديك لا يسمح بهذه العملية."
 }

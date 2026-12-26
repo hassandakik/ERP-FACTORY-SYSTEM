@@ -160,5 +160,7 @@
   "sales-report.unitProfit": "Bénéfice unitaire",
   "sales-report.useTheSelectCompanies": "Utilisez le bouton « Sélectionner les sociétés » ci-dessus",
   "sales-report.voucher": "Pièce",
-  "sales-report.yearly": "Annuel"
+  "sales-report.yearly": "Annuel",
+  "sales-report.avgPriceOf": "Prix moyen {name}",
+  "sales-report.profitOf": "Bénéfice {name}"
 }

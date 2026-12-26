@@ -23,7 +23,7 @@ export async function fetchAllV5AllocationData(baseParams = new URLSearchParams(
   const firstResponse = await fetch(buildActionUrl(baseParams, 1), options);
   if (!firstResponse.ok) {
     const body = await firstResponse.json().catch(() => ({}));
-    throw new Error(body?.message || "Failed to load complete stock allocation data");
+    throw new Error(body?.message || shellText("shell.stockAllocationLoadFailed"));
   }
 
   const first = (await firstResponse.json()) as V5AllocationData;

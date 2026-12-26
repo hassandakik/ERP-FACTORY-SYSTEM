@@ -273,7 +273,7 @@ export function FactoryWorkerAdvancesPanel(props: FactoryWorkerDetailModelProps)
                             <Loader2 className="h-4 w-4 me-1 animate-spin" /> {t("factory-staff.processing")}
                           </>
                         ) : (
-                          `Repay All ${formatUsdOrZero(totalToClear)}`
+                          t("factory-staff.repayAllAmount", { amount: formatUsdOrZero(totalToClear) })
                         )}
                       </Button>
                     </DialogFooter>

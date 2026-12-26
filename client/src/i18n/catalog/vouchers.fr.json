@@ -624,5 +624,8 @@
   "vouchers.transferSummary_other": "{count} articles · qté {qty}",
   "vouchers.uploadXlsxOrCsv": "Téléversez une feuille de calcul .xlsx ou .csv.",
   "vouchers.fileExceedsLimit": "Le fichier dépasse la limite de {limit}.",
-  "vouchers.spreadsheetWithoutWorksheet": "Le classeur ne contient aucune feuille."
+  "vouchers.spreadsheetWithoutWorksheet": "Le classeur ne contient aucune feuille.",
+  "vouchers.pleaseCheckAllFields": "Veuillez vérifier tous les champs",
+  "vouchers.saveVoucherShortcut": "Enregistrer la pièce ({keys})",
+  "vouchers.updateVoucherShortcut": "Mettre à jour la pièce ({keys})"
 }

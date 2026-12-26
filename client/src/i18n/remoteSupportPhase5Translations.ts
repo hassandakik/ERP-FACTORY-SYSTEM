@@ -1,5 +1,7 @@
 import type { ApplicationLanguage } from "@shared/applicationLanguageContract";
 import type { Phase7BackendMessagesEntry } from "./backendMessagesPhase7TranslationTypes";
+import { remoteSupportPhase4Translations } from "./remoteSupportPhase4Translations";
+import { remoteSupportPhase6Translations } from "./remoteSupportPhase6Translations";
 
 export const remoteSupportPhase5Translations: readonly Phase7BackendMessagesEntry[] = [
   { en: "Mouse control", ar: "التحكم بالماوس", fr: "Contrôle de la souris" },
@@ -233,10 +235,82 @@ export const remoteSupportPhase5Translations: readonly Phase7BackendMessagesEntr
     ar: "يلزم وجود جلسة دعم وعلامة تبويب متصفح.",
     fr: "Une session d’assistance et un onglet de navigateur sont requis.",
   },
+  { en: "Preparing live screen…", ar: "جارٍ تجهيز الشاشة المباشرة…", fr: "Préparation de l’écran en direct…" },
+  {
+    en: "Waiting for an active ERP tab…",
+    ar: "بانتظار علامة تبويب ERP نشطة…",
+    fr: "En attente d’un onglet ERP actif…",
+  },
+  {
+    en: "Waiting for the first binary frame from this ERP tab…",
+    ar: "بانتظار أول صورة من علامة تبويب ERP هذه…",
+    fr: "En attente de la première image de cet onglet ERP…",
+  },
+  { en: "No active tabs", ar: "لا توجد علامات تبويب نشطة", fr: "Aucun onglet actif" },
+  { en: "Streaming", ar: "بث مباشر", fr: "En direct" },
+  { en: "Live screen", ar: "الشاشة المباشرة", fr: "Écran en direct" },
+  { en: "Preparing frame…", ar: "جارٍ تجهيز الصورة…", fr: "Préparation de l’image…" },
+  { en: "Connecting…", ar: "جارٍ الاتصال…", fr: "Connexion…" },
+  { en: "Mouse & keyboard control", ar: "التحكم بالماوس ولوحة المفاتيح", fr: "Contrôle souris et clavier" },
+  { en: "Recent activity", ar: "النشاط الأخير", fr: "Activité récente" },
+  { en: "Selected tab", ar: "علامة التبويب المحددة", fr: "Onglet sélectionné" },
+  { en: "Connected", ar: "متصل", fr: "Connecté" },
+  { en: "Binary live feed", ar: "بث مباشر", fr: "Flux en direct" },
+  { en: "Fast mode", ar: "الوضع السريع", fr: "Mode rapide" },
+  { en: "Previous tabs", ar: "علامات التبويب السابقة", fr: "Onglets précédents" },
+  { en: "Next tabs", ar: "علامات التبويب التالية", fr: "Onglets suivants" },
+  {
+    en: "Preparing the selected ERP tab for",
+    ar: "جارٍ تجهيز علامة تبويب ERP المحددة للمستخدم",
+    fr: "Préparation de l’onglet ERP sélectionné pour",
+  },
+  {
+    en: "Waiting for the selected employee ERP tab to register for control.",
+    ar: "بانتظار تسجيل علامة تبويب ERP للموظف المحدد للتحكم.",
+    fr: "En attente de l’enregistrement de l’onglet ERP de l’employé sélectionné.",
+  },
+  {
+    en: "Remote control session did not bind to the selected ERP tab.",
+    ar: "لم ترتبط جلسة التحكم عن بُعد بعلامة تبويب ERP المحددة.",
+    fr: "La session de contrôle à distance ne s’est pas associée à l’onglet ERP sélectionné.",
+  },
+  {
+    en: "This control isn't on the allowlist — it needs a data-remote-control-action from the registry.",
+    ar: "عنصر التحكم هذا غير مسموح به للتحكم عن بُعد.",
+    fr: "Cette commande n’est pas autorisée pour le contrôle à distance.",
+  },
+  {
+    en: "Click position is outside the screen image.",
+    ar: "موضع النقر خارج صورة الشاشة.",
+    fr: "Le clic est en dehors de l’image de l’écran.",
+  },
+  { en: "No element at that position.", ar: "لا يوجد عنصر في هذا الموضع.", fr: "Aucun élément à cet endroit." },
+  {
+    en: "No clickable control at that position.",
+    ar: "لا يوجد عنصر قابل للنقر في هذا الموضع.",
+    fr: "Aucune commande cliquable à cet endroit.",
+  },
+  {
+    en: "Click failed to activate the control.",
+    ar: "فشل النقر في تفعيل العنصر.",
+    fr: "Le clic n’a pas activé la commande.",
+  },
+  { en: "Empty scroll ignored.", ar: "تم تجاهل تمرير فارغ.", fr: "Défilement vide ignoré." },
+  {
+    en: "Command timed out — the employee tab didn't respond.",
+    ar: "انتهت مهلة الأمر — لم تستجب علامة تبويب الموظف.",
+    fr: "Délai dépassé — l’onglet de l’employé n’a pas répondu.",
+  },
+  { en: "Duplicate command ignored.", ar: "تم تجاهل أمر مكرر.", fr: "Commande en double ignorée." },
 ];
 
 const translationByText = new Map<string, Phase7BackendMessagesEntry>();
-for (const entry of remoteSupportPhase5Translations) {
+// The mouse overlay also shows keyboard texts, so all three dictionaries are read; this one wins.
+for (const entry of [
+  ...remoteSupportPhase4Translations,
+  ...remoteSupportPhase6Translations,
+  ...remoteSupportPhase5Translations,
+]) {
   translationByText.set(entry.en, entry);
   translationByText.set(entry.ar, entry);
   translationByText.set(entry.fr, entry);

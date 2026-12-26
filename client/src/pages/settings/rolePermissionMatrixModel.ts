@@ -1,3 +1,4 @@
+import { settingsUsersText, type SettingsUsersMessageKey } from "@/i18n/catalog/settings-users";
 import {
   ACCESS_CONTROL_ACTIONS,
   ACCESS_CONTROL_RESOURCES,
@@ -62,9 +63,17 @@ export function pendingRoleChanges(
   }
   return result;
 }
+/** Resources the shared dictionary has no words for. */
+const RESOURCE_TEXT: Partial<Record<string, SettingsUsersMessageKey>> = {
+  stock_imports: "settings-users.resource.stockImports",
+  pos: "settings-users.resource.pos",
+  contracts: "settings-users.resource.contracts",
+  maintenance: "settings-users.resource.maintenance",
+};
+
 export function readableResource(resource: string): string {
-  return resource
-    .split(".")[1]
-    .replace(/_/g, " ")
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+  const name = resource.split(".")[1];
+  const key = RESOURCE_TEXT[name];
+  if (key) return settingsUsersText(key);
+  return name.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }

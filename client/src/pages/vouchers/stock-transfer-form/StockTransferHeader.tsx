@@ -209,7 +209,7 @@ export function StockTransferFormView({ model }: { model: StockTransferFormModel
                 description:
                   Object.values(errors)
                     .map((error) => error?.message || JSON.stringify(error))
-                    .join(", ") || "Please check all fields",
+                    .join(", ") || t("vouchers.pleaseCheckAllFields"),
                 variant: "destructive",
               });
             })

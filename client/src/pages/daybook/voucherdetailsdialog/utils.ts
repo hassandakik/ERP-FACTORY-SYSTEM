@@ -3,6 +3,7 @@
  *
  * Extracted from VoucherDetailsDialog.tsx during the Phase 4 god-file split.
  */
+import { daybookText } from "@/i18n/catalog/daybook";
 import { ViewVoucherEntry, Employee, LedgerAccount, BankAccount } from ".././types";
 import { formatNumber } from "@/lib/format/numbers";
 
@@ -66,7 +67,7 @@ export function createEntryNameResolver(
       const bank = bankAccounts.find((b) => b.id === entry.bankAccountId);
       if (bank) return bank.name;
     }
-    return entry.accountName || "Unknown Account";
+    return daybookText("daybook.unknownAccount");
   };
 }
 

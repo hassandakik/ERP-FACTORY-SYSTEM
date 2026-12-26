@@ -1,3 +1,4 @@
+import { apiError } from "@shared/i18n/serverMessages";
 import { identifyFreightEntries } from "./identifyFreightEntries";
 // Extracted from ./containerFreightReadRoutes.ts to keep that module under the source-size cap.
 import { parseId } from "../../lib/parseId";
@@ -67,7 +68,7 @@ export function registerPurchaseOrderFreightRoutes(app: Express) {
   app.get("/api/purchase-orders/parent-freight-accounts", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const configuredParentId = await storage.getParentCompanyId();
-      if (!configuredParentId) return res.status(404).json({ message: "No parent company configured" });
+      if (!configuredParentId) return res.status(404).json(apiError("PARENT_COMPANY_NOT_CONFIGURED"));
       let parentCompanyId = configuredParentId;
       const [cutover] = await db
         .select({ id: propertiesPurchasingEnrollments.erpCompanyId })

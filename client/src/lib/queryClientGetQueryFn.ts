@@ -1,4 +1,5 @@
 // Extracted from ./queryClient.ts to keep that module under the source-size cap.
+import { shellText } from "@/i18n/catalog/shell";
 import { CreateOnlyActionNotAvailableError, isCreateOnlyClientWriteBlocked } from "./createOnlyRequestGuard";
 import { isPermissionDenial, requestPermissionRevalidation } from "./permissionRevalidation";
 import type { ClientErrorLike } from "@/lib/clientError";
@@ -113,12 +114,16 @@ async function readErrorData(res: Response) {
   } catch {
     const isHtml = text.trimStart().startsWith("<");
     const fallback = isHtml
-      ? `Server error (${res.status}${res.statusText ? ` – ${res.statusText}` : ""}). Please try again.`
+      ? shellText("shell.serverErrorTryAgain", {
+          status: `${res.status}${res.statusText ? ` – ${res.statusText}` : ""}`,
+        })
       : text || res.statusText;
     return { message: fallback };
   }
   if (!errorData || typeof errorData !== "object")
-    return { message: res.statusText || `Request failed (${res.status})` };
+    return {
+      message: res.statusText || shellText("shell.requestFailedStatus", { status: String(res.status) }),
+    };
   return errorData;
 }
 

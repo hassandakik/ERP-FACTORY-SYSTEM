@@ -121,5 +121,6 @@
   "suppliers.subtitle": "Manage supplier accounts and track container shipments",
   "suppliers.weOwe": "We Owe",
   "suppliers.zeroBalancesHidden_one": "{count} supplier with a zero balance is hidden",
-  "suppliers.zeroBalancesHidden_other": "{count} suppliers with a zero balance are hidden"
+  "suppliers.zeroBalancesHidden_other": "{count} suppliers with a zero balance are hidden",
+  "suppliers.unknown": "Unknown"
 }

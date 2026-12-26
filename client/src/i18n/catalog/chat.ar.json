@@ -219,5 +219,9 @@
   "chat.youHaveAPending": "لديك إجراء معلّق لم يُؤكد بعد. هل تريد مسح الدردشة وتجاهله؟",
   "chat.zmwKwachaK": "ZMW — كواشا (K)",
   "chat.pendingTransferDrafts_one": "{count} مسودة تحويل معلّقة — راجع كلًا منها أدناه.",
-  "chat.pendingTransferDrafts_other": "{count} مسودات تحويل معلّقة — راجع كلًا منها أدناه."
+  "chat.pendingTransferDrafts_other": "{count} مسودات تحويل معلّقة — راجع كلًا منها أدناه.",
+  "chat.assistant": "المساعد",
+  "chat.you": "أنت",
+  "chat.helpful": "مفيد",
+  "chat.notHelpful": "غير مفيد"
 }

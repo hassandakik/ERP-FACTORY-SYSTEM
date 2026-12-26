@@ -397,5 +397,6 @@
   "stock-items.thisMonth": "This Month",
   "stock-items.last1Month": "Last 1 Month",
   "stock-items.last6Months": "Last 6 Months",
-  "stock-items.thisYear": "This Year"
+  "stock-items.thisYear": "This Year",
+  "stock-items.userTypeNotAllowed": "Your user type does not allow this operation."
 }

@@ -517,5 +517,7 @@
   "payroll.workersReadyForPayment": "{count} workers ready for payment",
   "payroll.workersSelected": "{count} workers · {count2} selected",
   "payroll.workersThatAreNot": "Workers that are not assigned to a worker group.",
-  "payroll.zmwKwacha": "ZMW — Kwacha"
+  "payroll.zmwKwacha": "ZMW — Kwacha",
+  "payroll.cashAccountLabel": "Cash account",
+  "payroll.all": "All"
 }

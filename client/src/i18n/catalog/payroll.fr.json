@@ -517,5 +517,7 @@
   "payroll.workersReadyForPayment": "{count} ouvriers prêts à être payés",
   "payroll.workersSelected": "{count} ouvriers · {count2} sélectionnés",
   "payroll.workersThatAreNot": "Ouvriers qui ne sont affectés à aucun groupe d’ouvriers.",
-  "payroll.zmwKwacha": "ZMW — Kwacha"
+  "payroll.zmwKwacha": "ZMW — Kwacha",
+  "payroll.cashAccountLabel": "Compte de caisse",
+  "payroll.all": "Tous"
 }

@@ -94,14 +94,20 @@ export function TicketAdminDashboardContent({
             allLabel={t("tickets.ticketAdminDashboardContent.allStatuses")}
             value={filters.status}
             onChange={(value) => set("status", value)}
-            options={["open", "seen", "working", "finalized", "reopened"].map((x) => ({ value: x, label: x }))}
+            options={(["open", "seen", "working", "finalized", "reopened"] as const).map((x) => ({
+              value: x,
+              label: t(`tickets.statusOption.${x}`),
+            }))}
           />
           <TicketSelectFilter
             label={t("tickets.ticketAdminDashboardContent.priority")}
             allLabel={t("tickets.ticketAdminDashboardContent.allPriorities")}
             value={filters.priority}
             onChange={(value) => set("priority", value)}
-            options={["low", "normal", "high", "urgent"].map((x) => ({ value: x, label: x }))}
+            options={(["low", "normal", "high", "urgent"] as const).map((x) => ({
+              value: x,
+              label: t(`tickets.priorityOption.${x}`),
+            }))}
           />
           <TicketSelectFilter
             label={t("tickets.ticketAdminDashboardContent.source")}

@@ -5,11 +5,21 @@ import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { settingsUsersCatalog } from "@/i18n/catalog/settings-users";
+import { settingsUsersCatalog, settingsUsersText, type SettingsUsersMessageKey } from "@/i18n/catalog/settings-users";
 
 export type Catalog = { companyId: number; editableRoles: string[]; mode: string; enforced: boolean };
 
+/** Actions the shared dictionary has no words for. */
+const ACTION_TEXT: Partial<Record<string, SettingsUsersMessageKey>> = {
+  manage_settings: "settings-users.action.manageSettings",
+  manage_users: "settings-users.action.manageUsers",
+  repair: "settings-users.action.repair",
+  reverse: "settings-users.action.reverse",
+};
+
 export function describeAction(action: string): string {
+  const key = ACTION_TEXT[action];
+  if (key) return settingsUsersText(key);
   return action.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 

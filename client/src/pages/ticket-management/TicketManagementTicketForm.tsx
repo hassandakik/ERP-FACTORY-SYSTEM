@@ -87,7 +87,7 @@ export function TicketForm(props: {
                 <SelectContent>
                   {priorities.map((p) => (
                     <SelectItem key={p} value={p}>
-                      {p[0].toUpperCase() + p.slice(1)}
+                      {t(`tickets.priorityOption.${p}`)}
                     </SelectItem>
                   ))}
                 </SelectContent>

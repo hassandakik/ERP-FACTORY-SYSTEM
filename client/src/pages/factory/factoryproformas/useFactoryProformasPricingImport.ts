@@ -244,7 +244,7 @@ function createHandleExcelFile({
           .replace(/\.(xlsx?|csv)$/i, "")
           .replace(/[_-]+/g, " ")
           .trim();
-        setExcelImportName(base || "Imported Proforma");
+        setExcelImportName(base || factorySalesText("factory-sales.importedProforma"));
       }
     } catch (err) {
       setExcelImportErrors([
