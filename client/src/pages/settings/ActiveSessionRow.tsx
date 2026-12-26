@@ -1,4 +1,5 @@
 // Extracted from ./ActiveSessionsTab.tsx: one signed-in session with its device, location and revoke button.
+import { CodeLabel } from "@/components/CodeLabel";
 import { formatDatePattern } from "@/lib/format/dates";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -80,7 +81,7 @@ function SessionDetails({ session }: { session: ActiveSession }) {
         )}
         {session.role && (
           <Badge variant="outline" className="text-xs capitalize">
-            {session.role}
+            <CodeLabel code={session.role} />
           </Badge>
         )}
       </div>

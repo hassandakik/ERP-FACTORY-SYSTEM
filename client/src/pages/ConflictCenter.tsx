@@ -1,3 +1,4 @@
+import { CodeLabel } from "@/components/CodeLabel";
 import { visibleTabInterval } from "@/lib/queryPolicies";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -94,7 +95,7 @@ function ConflictCard({ conflict, onResolved }: { conflict: Conflict; onResolved
               <AlertTriangle className="h-4 w-4 text-warning-soft-foreground shrink-0" />
               {conflict.entityType}
               <Badge variant="outline" className="text-xs capitalize">
-                {conflict.operation}
+                <CodeLabel code={conflict.operation} />
               </Badge>
             </CardTitle>
             <CardDescription className="text-xs">{formatTime(conflict.createdAt)}</CardDescription>

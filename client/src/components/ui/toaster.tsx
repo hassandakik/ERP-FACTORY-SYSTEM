@@ -19,7 +19,7 @@ export function Toaster() {
   }, []);
 
   return (
-    <ToastProvider>
+    <ToastProvider label={t("shell.notification")}>
       {toasts.map(function ({ id, title, description, action, shownAt, ...props }) {
         return (
           // An error stays until it is closed or replaced, so there is time to read it.

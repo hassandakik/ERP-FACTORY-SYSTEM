@@ -364,5 +364,6 @@
   "shell.stockAllocationLoadFailed": "Impossible de charger toutes les données d’allocation de stock",
   "shell.requestFailed": "Échec de la requête",
   "shell.reportBuilder": "Générateur de rapports",
-  "shell.reportStorageUnavailable": "Le stockage des rapports n’est pas encore configuré sur le serveur : les classeurs ne peuvent pas être importés et les rapports ne peuvent pas être générés, prévisualisés ou téléchargés. Un administrateur doit ajouter le disque de stockage privé et la clé de chiffrement."
+  "shell.reportStorageUnavailable": "Le stockage des rapports n’est pas encore configuré sur le serveur : les classeurs ne peuvent pas être importés et les rapports ne peuvent pas être générés, prévisualisés ou téléchargés. Un administrateur doit ajouter le disque de stockage privé et la clé de chiffrement.",
+  "shell.notification": "Notification"
 }

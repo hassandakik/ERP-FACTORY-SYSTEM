@@ -102,7 +102,6 @@ export default function BaleProductImages() {
 
   const filteredProducts = (productsQuery.data ?? []).filter((p) => productMatchesSearch(p, search));
   const images = imagesQuery.data ?? [];
-  const imageLabel = images.length === 1 ? "image" : "images";
   const renderLoadingState = () => (
     <div
       className={`min-w-0 shrink-0 flex-col md:w-72 md:border-e ${showList ? "flex border-b md:border-b-0" : "hidden md:flex"}`}
@@ -162,7 +161,7 @@ export default function BaleProductImages() {
       <div>
         <div className="mb-3 flex items-center justify-between">
           <span className="text-sm font-medium text-muted-foreground">
-            {images.length} {imageLabel}
+            {t("factory-setup.imageCount", { count: images.length })}
           </span>
         </div>
         <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3 sm:gap-4 md:grid-cols-4">

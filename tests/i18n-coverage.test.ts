@@ -87,6 +87,14 @@ describe("English-only text in source", () => {
     expect(textsIn(memo("[rows, t]"))).toEqual([]);
   });
 
+  it("finds hand-made plurals, text in printed HTML and codes given a capital letter", () => {
+    expect(textsIn('export const name = (count) => (count === 1 ? "order" : "orders");')).toEqual(["orders"]);
+    expect(textsIn("export const html = (date) => `<h2>Bulk Bonus</h2><p>${date}</p>`;")).toEqual(["Bulk Bonus"]);
+    expect(textsIn("export const Size = ({ size }) => <b>{size[0].toUpperCase() + size.slice(1)}</b>;")).toEqual([
+      "stored code",
+    ]);
+  });
+
   it("finds text a helper returns, and catalog text read once while the file loads", () => {
     expect(textsIn("export function age(minutes) { return `${minutes}m ago`; }")).toEqual(["{}m ago"]);
     const catalog = 'import { stockText } from "@/i18n/catalog/stock";';

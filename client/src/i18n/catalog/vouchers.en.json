@@ -627,5 +627,10 @@
   "vouchers.spreadsheetWithoutWorksheet": "Spreadsheet has no worksheet.",
   "vouchers.pleaseCheckAllFields": "Please check all fields",
   "vouchers.saveVoucherShortcut": "Save Voucher ({keys})",
-  "vouchers.updateVoucherShortcut": "Update Voucher ({keys})"
+  "vouchers.updateVoucherShortcut": "Update Voucher ({keys})",
+  "vouchers.saveVoucher": "Save Voucher",
+  "vouchers.updateVoucher": "Update Voucher",
+  "vouchers.savingVoucher": "Saving…",
+  "vouchers.updatingVoucher": "Updating…",
+  "vouchers.adjustmentsGroup": "Adjustments"
 }

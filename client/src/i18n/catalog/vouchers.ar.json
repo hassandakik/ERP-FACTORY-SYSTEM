@@ -627,5 +627,10 @@
   "vouchers.spreadsheetWithoutWorksheet": "لا يحتوي الملف على ورقة عمل.",
   "vouchers.pleaseCheckAllFields": "يرجى التحقق من جميع الحقول",
   "vouchers.saveVoucherShortcut": "حفظ السند ({keys})",
-  "vouchers.updateVoucherShortcut": "تحديث السند ({keys})"
+  "vouchers.updateVoucherShortcut": "تحديث السند ({keys})",
+  "vouchers.saveVoucher": "حفظ السند",
+  "vouchers.updateVoucher": "تحديث السند",
+  "vouchers.savingVoucher": "جارٍ الحفظ…",
+  "vouchers.updatingVoucher": "جارٍ التحديث…",
+  "vouchers.adjustmentsGroup": "التسويات"
 }

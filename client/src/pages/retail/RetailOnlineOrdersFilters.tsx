@@ -1,4 +1,5 @@
 // Extracted from ./RetailOnlineOrdersButton.tsx
+import { CodeLabel } from "@/components/CodeLabel";
 import { useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -60,7 +61,7 @@ export function RetailOnlineOrdersFilters({
           >
             {statuses.map((s) => (
               <DropdownMenuRadioItem key={s} value={s}>
-                {s[0].toUpperCase() + s.slice(1)}
+                <CodeLabel code={s} />
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>

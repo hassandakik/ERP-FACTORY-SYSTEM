@@ -1097,5 +1097,9 @@
   "pos.supplierPartnerStockFailed": "تعذّر تحميل مخزون شريك المورّد",
   "pos.unknownItem": "صنف غير معروف",
   "pos.goldenCoastReadinessUnverified": "تعذّر التحقق من الجاهزية المحاسبية لنقطة بيع Golden Coast.",
-  "pos.resolveGoldenCoastSetup": "عالج مشكلة إعداد محاسبة Golden Coast قبل ترحيل المبيعات."
+  "pos.resolveGoldenCoastSetup": "عالج مشكلة إعداد محاسبة Golden Coast قبل ترحيل المبيعات.",
+  "pos.posTransferOrders.orderCount_one": "طلب واحد",
+  "pos.posTransferOrders.orderCount_two": "طلبان",
+  "pos.posTransferOrders.orderCount_few": "{count} طلبات",
+  "pos.posTransferOrders.orderCount_other": "{count} طلبًا"
 }

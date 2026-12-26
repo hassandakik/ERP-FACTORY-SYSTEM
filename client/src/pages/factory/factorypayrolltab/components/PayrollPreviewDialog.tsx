@@ -276,8 +276,7 @@ function PayrollPreviewLoans({ r }: { r: FactoryPayrollState["previewRows"][numb
     <div className="border-t bg-blue-50/40 dark:bg-blue-950/20 px-3 py-2 space-y-1">
       <div className="flex items-center gap-2">
         <span className="text-xs text-muted-foreground">
-          {t("factory.payrollPreviewDialog.outstandingLoan")}
-          {(r.outstandingLoans?.length ?? 0) !== 1 ? "s" : ""}{" "}
+          {t("factory.payrollPreviewDialog.outstandingLoan")}{" "}
           {t("factory.payrollPreviewDialog.manualRepaymentNotDeductedFromSalary")}
         </span>
         <span className="text-sm font-mono font-medium text-blue-700 dark:text-blue-400">

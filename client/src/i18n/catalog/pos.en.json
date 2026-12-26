@@ -1097,5 +1097,9 @@
   "pos.supplierPartnerStockFailed": "Failed to load Supplier Partner stock",
   "pos.unknownItem": "Unknown Item",
   "pos.goldenCoastReadinessUnverified": "Unable to verify Golden Coast POS accounting readiness.",
-  "pos.resolveGoldenCoastSetup": "Resolve the Golden Coast accounting setup issue before sales can be posted."
+  "pos.resolveGoldenCoastSetup": "Resolve the Golden Coast accounting setup issue before sales can be posted.",
+  "pos.posTransferOrders.orderCount_one": "{count} order",
+  "pos.posTransferOrders.orderCount_two": "{count} orders",
+  "pos.posTransferOrders.orderCount_few": "{count} orders",
+  "pos.posTransferOrders.orderCount_other": "{count} orders"
 }

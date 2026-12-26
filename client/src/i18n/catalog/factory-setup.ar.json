@@ -536,5 +536,9 @@
   "factory-setup.workersHub": "مركز العمال",
   "factory-setup.workersList": "قائمة العمال",
   "factory-setup.writeOff": "شطب",
-  "factory-setup.yourExcelFileShould": "يجب أن يحتوي ملف إكسل على عناوين الأعمدة التالية:"
+  "factory-setup.yourExcelFileShould": "يجب أن يحتوي ملف إكسل على عناوين الأعمدة التالية:",
+  "factory-setup.imageCount_one": "صورة واحدة",
+  "factory-setup.imageCount_two": "صورتان",
+  "factory-setup.imageCount_few": "{count} صور",
+  "factory-setup.imageCount_other": "{count} صورة"
 }

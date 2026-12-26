@@ -230,5 +230,17 @@
   "chat.transferVoucherRef": " (السند {number})",
   "chat.transferCreatedMessage": "تم إنشاء تحويل المخزون من \"{source}\" إلى \"{destination}\" بتاريخ {date}. عدد الأصناف المحولة: {count}.",
   "chat.transferFailedMessage": "فشل تحويل المخزون: {error}",
-  "chat.transferIncompleteMessage": "هذه المسودة غير مكتملة (ينقصها موقع المصدر أو الوجهة أو كميات الأصناف)، لذلك لم أرسلها. يرجى تحديد موقع المصدر وموقع الوجهة والأصناف والكميات بدقة."
+  "chat.transferIncompleteMessage": "هذه المسودة غير مكتملة (ينقصها موقع المصدر أو الوجهة أو كميات الأصناف)، لذلك لم أرسلها. يرجى تحديد موقع المصدر وموقع الوجهة والأصناف والكميات بدقة.",
+  "chat.unchangedLines_one": "... سطر واحد دون تغيير ...",
+  "chat.unchangedLines_two": "... سطران دون تغيير ...",
+  "chat.unchangedLines_few": "... {count} أسطر دون تغيير ...",
+  "chat.unchangedLines_other": "... {count} سطرًا دون تغيير ...",
+  "chat.adjustmentCreatedMessage": "تم إنشاء تسوية المخزون: سند {type} بتاريخ {date} في {location}",
+  "chat.adjustmentFailedMessage": "فشلت تسوية المخزون: {error}",
+  "chat.stockItemCreatedMessage": "تم إنشاء الصنف \"{name}\" ({code}) في المجموعة \"{group}\" بنجاح.",
+  "chat.stockItemFailedMessage": "تعذّر إنشاء الصنف: {error}",
+  "chat.priceUpdatedMessage": "تم تحديث السعر: أصبح \"{item}\" بسعر {price} في \"{location}\".",
+  "chat.priceCascadedMessage": "تم تحديث السعر: أصبح \"{item}\" بسعر {price} في \"{location}\" (وطُبّق أيضًا على المواقع التابعة: {count}).",
+  "chat.priceFailedMessage": "تعذّر تحديث السعر: {error}",
+  "chat.patchFailedMessage": "تعذّر تطبيق التعديل: {error}"
 }

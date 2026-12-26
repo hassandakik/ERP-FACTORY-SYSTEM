@@ -318,5 +318,15 @@
     "en": "Check every amount, quantity and date before saving; saved entries post to stock or accounts.",
     "ar": "تحقق من كل مبلغ وكمية وتاريخ قبل الحفظ؛ فالإدخالات المحفوظة تُرحَّل إلى المخزون أو الحسابات.",
     "fr": "Vérifiez chaque montant, quantité et date avant d’enregistrer ; les saisies sont comptabilisées en stock ou en comptes."
+  },
+  {
+    "en": "Sales & Loading",
+    "ar": "المبيعات والتحميل",
+    "fr": "Ventes et chargement"
+  },
+  {
+    "en": "Supplier Returns",
+    "ar": "مرتجعات الموردين",
+    "fr": "Retours fournisseurs"
   }
 ]

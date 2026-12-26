@@ -519,5 +519,9 @@
   "payroll.workersThatAreNot": "Ouvriers qui ne sont affectés à aucun groupe d’ouvriers.",
   "payroll.zmwKwacha": "ZMW — Kwacha",
   "payroll.cashAccountLabel": "Compte de caisse",
-  "payroll.all": "Tous"
+  "payroll.all": "Tous",
+  "payroll.printTotalWorkers": "Total — ouvriers : {count}",
+  "payroll.printNotes": "Remarques :",
+  "payroll.printDate": "Date : {date}",
+  "payroll.printTotal": "Total : {amount}"
 }

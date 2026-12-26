@@ -241,9 +241,7 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
 
       <div className="pos-orders-list-heading flex items-center justify-between px-1">
         <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          {isLoading
-            ? t("pos.loading")
-            : `${displayedTransfers.length} ${displayedTransfers.length === 1 ? "order" : "orders"}`}
+          {isLoading ? t("pos.loading") : t("pos.posTransferOrders.orderCount", { count: displayedTransfers.length })}
         </span>
         <RowsExportMenu
           title={t("pos.posTransferOrders.transferOrders")}

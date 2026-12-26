@@ -1,3 +1,4 @@
+import { CodeLabel } from "@/components/CodeLabel";
 import { API } from "@/lib/api/endpoints";
 import { apiRequest } from "@/lib/queryClient";
 import { useState } from "react";
@@ -25,7 +26,9 @@ export function RestrictedPartyDirectory({ kind, companyId }: { kind: "suppliers
   );
   return (
     <section className="space-y-3 p-4">
-      <h2 className="font-semibold capitalize">{kind}</h2>
+      <h2 className="font-semibold capitalize">
+        <CodeLabel code={kind} />
+      </h2>
       <p className="text-sm text-muted-foreground">{t("parties-hub.financialBalances")}</p>
       <Input
         aria-label={t("parties-hub.searchParties")}

@@ -230,5 +230,17 @@
   "chat.transferVoucherRef": " (voucher {number})",
   "chat.transferCreatedMessage": "Stock transfer created from \"{source}\" to \"{destination}\" on {date}. {count} item(s) transferred.",
   "chat.transferFailedMessage": "Stock transfer failed: {error}",
-  "chat.transferIncompleteMessage": "This draft is incomplete (missing a resolved source/destination location or item quantities), so I didn't submit it. Please provide the exact source location, destination location, and item(s)/quantities."
+  "chat.transferIncompleteMessage": "This draft is incomplete (missing a resolved source/destination location or item quantities), so I didn't submit it. Please provide the exact source location, destination location, and item(s)/quantities.",
+  "chat.unchangedLines_one": "... {count} unchanged line ...",
+  "chat.unchangedLines_two": "... {count} unchanged lines ...",
+  "chat.unchangedLines_few": "... {count} unchanged lines ...",
+  "chat.unchangedLines_other": "... {count} unchanged lines ...",
+  "chat.adjustmentCreatedMessage": "Stock adjustment created: {type} voucher on {date} at {location}",
+  "chat.adjustmentFailedMessage": "Stock adjustment failed: {error}",
+  "chat.stockItemCreatedMessage": "Stock item \"{name}\" ({code}) created successfully in group \"{group}\".",
+  "chat.stockItemFailedMessage": "Failed to create stock item: {error}",
+  "chat.priceUpdatedMessage": "Price updated: \"{item}\" set to {price} for \"{location}\".",
+  "chat.priceCascadedMessage": "Price updated: \"{item}\" set to {price} for \"{location}\" (also applied to follower locations: {count}).",
+  "chat.priceFailedMessage": "Failed to update price: {error}",
+  "chat.patchFailedMessage": "Failed to apply patch: {error}"
 }

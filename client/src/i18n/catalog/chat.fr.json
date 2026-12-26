@@ -230,5 +230,17 @@
   "chat.transferVoucherRef": " (pièce {number})",
   "chat.transferCreatedMessage": "Transfert de stock créé de « {source} » vers « {destination} » le {date}. {count} article(s) transféré(s).",
   "chat.transferFailedMessage": "Échec du transfert de stock : {error}",
-  "chat.transferIncompleteMessage": "Ce brouillon est incomplet (emplacement source ou destination, ou quantités manquants) ; je ne l’ai donc pas envoyé. Indiquez l’emplacement source, l’emplacement de destination, les articles et les quantités."
+  "chat.transferIncompleteMessage": "Ce brouillon est incomplet (emplacement source ou destination, ou quantités manquants) ; je ne l’ai donc pas envoyé. Indiquez l’emplacement source, l’emplacement de destination, les articles et les quantités.",
+  "chat.unchangedLines_one": "... {count} ligne inchangée ...",
+  "chat.unchangedLines_two": "... {count} lignes inchangées ...",
+  "chat.unchangedLines_few": "... {count} lignes inchangées ...",
+  "chat.unchangedLines_other": "... {count} lignes inchangées ...",
+  "chat.adjustmentCreatedMessage": "Ajustement de stock créé : pièce {type} le {date} à {location}",
+  "chat.adjustmentFailedMessage": "Échec de l’ajustement de stock : {error}",
+  "chat.stockItemCreatedMessage": "Article « {name} » ({code}) créé dans le groupe « {group} ».",
+  "chat.stockItemFailedMessage": "Impossible de créer l’article : {error}",
+  "chat.priceUpdatedMessage": "Prix mis à jour : « {item} » à {price} pour « {location} ».",
+  "chat.priceCascadedMessage": "Prix mis à jour : « {item} » à {price} pour « {location} » (appliqué aussi aux emplacements liés : {count}).",
+  "chat.priceFailedMessage": "Impossible de mettre à jour le prix : {error}",
+  "chat.patchFailedMessage": "Impossible d’appliquer la modification : {error}"
 }

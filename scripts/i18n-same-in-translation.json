@@ -202,6 +202,7 @@
     "Nom français",
     "Note",
     "Notes",
+    "Notification",
     "Notifications",
     "Notifications (F8)",
     "OTW {otwQty} ·",
@@ -310,6 +311,8 @@
     "{count} articles ·",
     "{count} date",
     "{count} dates",
+    "{count} image",
+    "{count} images",
     "{count} proforma",
     "{count} proformas",
     "{count} prêtes · {value} inconnues",
@@ -398,6 +401,20 @@
         "English date"
       ]
     },
+    "pages/factory/bales-hub/refSacLabelHtml.ts": {
+      "reason": "Printed on the physical bale label, the same for every reader.",
+      "texts": [
+        "REF SAC",
+        "MASTER BALE {}",
+        "REF SAC labels"
+      ]
+    },
+    "pages/factory/dailyproductionreport/useFactoryStatusBuilderSheetEditing.ts": {
+      "reason": "Name saved with the sheet.",
+      "texts": [
+        "Page {}"
+      ]
+    },
     "pages/factory/factorycustomerstatement/FactoryCustomerStatement.tsx": {
       "reason": "Column name the Excel import reads.",
       "texts": [
@@ -436,10 +453,30 @@
         "Sheet"
       ]
     },
+    "pages/factory/loading-dispatch/FactoryLoadingDispatchPageHeaderSection.tsx": {
+      "reason": "Reason stored with the deletion, the same for every reader.",
+      "texts": [
+        "Dispatch deletion confirmed by the operator"
+      ]
+    },
     "pages/factory/ref-stock-transfer/RefTransferCodeEntry.tsx": {
       "reason": "Example reference code.",
       "texts": [
         "REF000001"
+      ]
+    },
+    "pages/git-mockup/agentCardWaHtml.ts": {
+      "reason": "Account card sent by WhatsApp to an outside agent; it does not follow the language of the sender.",
+      "texts": [
+        "In Transit",
+        "Prepaid",
+        "No open containers — account fully cleared.",
+        "All containers reconciled by manual entries — no outstanding balance.",
+        "Manual Entries",
+        "Account Balance",
+        "In Transit — {} Container{}{}",
+        "{} Upcoming Duty",
+        "s"
       ]
     },
     "pages/retail/RetailOnlineOrderCard.tsx": {

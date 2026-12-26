@@ -11,7 +11,7 @@ import { isProtectedJsx, isTranslatableText, parseSource, scanLiterals, traverse
 /** Props and object fields whose string is shown to the user. */
 const TEXT_NAME =
   /^(?:title|description|header|label|message|heading|subtitle|placeholder|caption|hint|tooltip|alt|aria-label|empty(?:Text|Title|Message|Description|State)|\w+(?:Label|Title|Message|Description|Placeholder|Heading|Hint|Caption|Tooltip))$/;
-const MESSAGE_CALL = /^(?:confirm|alert|prompt|set\w*(?:Error|Message))$/;
+const MESSAGE_CALL = /^(?:confirm|alert|prompt|send|mutate|set\w*(?:Error|Message))$/;
 const ARABIC = /[\u0600-\u06ff]/;
 /** Dates outside lib/format: their month and day names stay English in every language. */
 const MONTH_OR_DAY_NAME = /MMM|EEE|LLL|ccc/;
@@ -141,6 +141,26 @@ export function findInterfaceText(source, filename) {
       const { operator, right } = path.node;
       if (operator !== "&&" && right.type === "StringLiteral" && /^[A-Z][a-z]+(?: |$)/.test(right.value))
         addAll(right, "fallback", true);
+    },
+    BinaryExpression(path) {
+      // `value[0].toUpperCase() + value.slice(1)`: a stored code dressed as an English word.
+      const { operator, left, right } = path.node;
+      if (operator === "+" && nameOf(left.callee?.property) === "toUpperCase" && nameOf(right.callee?.property) === "slice" && path.findParent((parent) => parent.isJSXExpressionContainer()))
+        add(path.node.loc.start.line, "stored code", "shown as a word; use codeLabel");
+    },
+    ConditionalExpression(path) {
+      const [one, other] = [path.node.consequent.value, path.node.alternate.value];
+      if (typeof one !== "string" || typeof other !== "string" || inLanguageTable(path)) return;
+      // `count === 1 ? "order" : "orders"`: Arabic and French need their own plural forms.
+      const [short, long] = one.length < other.length ? [one, other] : [other, one];
+      if (/^[a-z ]*$/i.test(short) && (long === `${short}s` || long === `${short}es`)) add(path.node.loc.start.line, long, "English plural");
+    },
+    TemplateLiteral(path) {
+      // A printed or sent document: the words between its HTML tags.
+      const html = path.node.quasis.map((quasi) => quasi.value.cooked ?? "").join("{}");
+      if (!/<\/?[a-z][^>]*>/i.test(html)) return;
+      const words = html.replace(/<(style|script)\b[\s\S]*?<\/\1>/gi, "").matchAll(/>([^<>]+)(?=<)/g);
+      for (const [, text] of words) if (readsAsInterfaceText(text)) add(path.node.loc.start.line, text.trim(), "text in HTML");
     },
     ReturnStatement(path) {
       for (const text of possibleTexts(path.node.argument)) {

@@ -1258,5 +1258,13 @@
   "factory-loading.addBales_other": "إضافة {count} بالة",
   "factory-loading.addBales_two": "إضافة بالتين",
   "factory-loading.addBales_few": "إضافة {count} بالات",
-  "factory-loading.importing": "جارٍ الاستيراد…"
+  "factory-loading.importing": "جارٍ الاستيراد…",
+  "factory-loading.wasteDisposalRecord": "سجل التخلص من النفايات",
+  "factory-loading.wasteDispatchLine": "رقم الإرسال: {number} | التاريخ: {date}",
+  "factory-loading.wasteNote": "ملاحظة: {note}",
+  "factory-loading.wasteReference": "المرجع",
+  "factory-loading.wasteProduct": "المنتج",
+  "factory-loading.wasteWeight": "الوزن (كغ)",
+  "factory-loading.wasteCost": "التكلفة المشطوبة",
+  "factory-loading.wasteTotalBales": "الإجمالي — عدد البالات: {count}"
 }

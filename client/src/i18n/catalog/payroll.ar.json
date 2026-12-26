@@ -519,5 +519,9 @@
   "payroll.workersThatAreNot": "العمال غير المعينين إلى مجموعة عمال.",
   "payroll.zmwKwacha": "ZMW — كواشا",
   "payroll.cashAccountLabel": "حساب النقد",
-  "payroll.all": "الكل"
+  "payroll.all": "الكل",
+  "payroll.printTotalWorkers": "الإجمالي — عدد العمال: {count}",
+  "payroll.printNotes": "ملاحظات:",
+  "payroll.printDate": "التاريخ: {date}",
+  "payroll.printTotal": "الإجمالي: {amount}"
 }

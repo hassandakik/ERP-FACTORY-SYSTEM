@@ -1,4 +1,5 @@
 // Extracted from ./SalesReportLegacy.tsx
+import { CodeLabel } from "@/components/CodeLabel";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { TrendingUp, ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -61,7 +62,7 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
       {rules.controls}
       <p className="text-xs text-muted-foreground mb-3">
         {tNode("sales-report.salesByClickAny", {
-          value: sr.grouping.charAt(0).toUpperCase() + sr.grouping.slice(1),
+          value: <CodeLabel code={sr.grouping} />,
           value2:
             sr.filteredGroupedData.length > 0 &&
             ` ${t("sales-report.rows", { count: sr.filteredGroupedData.length, count2: sr.filteredGroupedData.length })}`,
