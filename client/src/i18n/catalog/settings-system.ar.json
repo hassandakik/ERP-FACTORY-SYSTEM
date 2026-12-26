@@ -174,6 +174,5 @@
   "settings-system.configuration": "الإعداد",
   "settings-system.developerOnly": "للمطور فقط",
   "settings-system.workspaceTools": "أدوات مساحة العمل",
-  "settings-system.showInactiveCount": "إظهار غير النشطة ({count})",
-  "settings-system.filterByCompanyType": "تصفية حسب نوع الشركة"
+  "settings-system.showInactiveCount": "إظهار غير النشطة ({count})"
 }

@@ -87,7 +87,7 @@ function CompanyTypeFilters({
     <div
       className="flex flex-wrap items-center gap-2 border-t pt-3"
       role="group"
-      aria-label={t("settings-system.filterByCompanyType")}
+      aria-label={t("settings-system.companyType")}
     >
       <Button
         size="sm"
