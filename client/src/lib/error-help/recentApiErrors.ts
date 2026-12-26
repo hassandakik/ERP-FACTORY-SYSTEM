@@ -57,6 +57,8 @@ const SUBMITTED_FIELDS: Readonly<Record<string, ErrorFactKey>> = {
 
 let errors: readonly RecentApiError[] = [];
 const listeners = new Set<() => void>();
+/** Goes up at every company change, so a reply to the previous company's request can be told apart. */
+let workspace = 0;
 
 function publish(next: readonly RecentApiError[]) {
   errors = next;
@@ -70,7 +72,11 @@ export function subscribeRecentApiErrors(listener: () => void): () => void {
 
 export const getRecentApiErrors = (): readonly RecentApiError[] => errors;
 
+/** Read before a request is sent, and handed back with its reply. */
+export const errorWorkspace = (): number => workspace;
+
 export function clearRecentApiErrors(): void {
+  workspace += 1;
   if (errors.length > 0) publish([]);
 }
 
@@ -102,10 +108,12 @@ async function readBody(response: Response): Promise<Record<string, unknown>> {
 /** Remember a refused request. `response` must be a clone: its body is read here. */
 export async function rememberApiError(
   response: Response,
-  request: { method: string; path: string; body?: unknown }
+  request: { method: string; path: string; body?: unknown },
+  sentFrom = workspace
 ): Promise<void> {
   const at = Date.now();
   const body = await readBody(response);
+  if (sentFrom !== workspace) return;
   const message =
     localizeApiErrorMessage(body, getInterfaceLanguage()) ?? (typeof body.error === "string" ? body.error : "");
   const entry: RecentApiError = {
@@ -127,12 +135,13 @@ export function rememberRefusedResponse(
   response: Response,
   path: string | undefined,
   input: RequestInfo | URL,
-  init: RequestInit | undefined
+  init: RequestInit | undefined,
+  sentFrom: number
 ): void {
   // The sign-in check answers 401 to every visitor who is not signed in.
   if (response.ok || !path?.startsWith(API_PATH_PREFIX) || path === API.auth.me.path) return;
   const method = init?.method ?? (input instanceof Request ? input.method : "GET");
-  void rememberApiError(response.clone(), { method, path, body: init?.body });
+  void rememberApiError(response.clone(), { method, path, body: init?.body }, sentFrom);
 }
 
 /** The refused request behind a message shown at `shownAt`, if one can be told. */

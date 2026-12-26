@@ -9,9 +9,11 @@ import { describeError } from "@/lib/error-help/describeError";
 import { errorTopic } from "@/lib/error-help/errorTopics";
 import {
   clearRecentApiErrors,
+  errorWorkspace,
   findApiError,
   getRecentApiErrors,
   rememberApiError,
+  rememberRefusedResponse,
   submittedFacts,
 } from "@/lib/error-help/recentApiErrors";
 
@@ -145,5 +147,25 @@ describe("the guide", () => {
     expect(describeError("Weight is required", undefined, "/").steps.length).toBeGreaterThan(1);
     const causes = Object.keys(english).filter((key) => key.endsWith(".why") && key.split(".").length === 3);
     for (const why of causes) expect(english).toHaveProperty([why.replace(/why$/, "step1")]);
+  });
+});
+
+describe("a company change while a refusal is on its way", () => {
+  const reply = () => new Response(JSON.stringify({ message: TAKEN }), { status: 400 });
+
+  it("drops a refusal whose text was still being read", async () => {
+    const reading = refuse({ message: TAKEN });
+    clearRecentApiErrors();
+    await reading;
+    expect(getRecentApiErrors()).toEqual([]);
+  });
+
+  it("drops the late reply to a request sent from the previous company, and keeps the new one's", async () => {
+    const sentFrom = errorWorkspace();
+    clearRecentApiErrors();
+    rememberRefusedResponse(reply(), "/api/vouchers/1", "/api/vouchers/1", undefined, sentFrom);
+    rememberRefusedResponse(reply(), "/api/vouchers/2", "/api/vouchers/2", undefined, errorWorkspace());
+    await vi.waitFor(() => expect(getRecentApiErrors()).not.toEqual([]));
+    expect(getRecentApiErrors().map((error) => error.path)).toEqual(["/api/vouchers/2"]);
   });
 });
