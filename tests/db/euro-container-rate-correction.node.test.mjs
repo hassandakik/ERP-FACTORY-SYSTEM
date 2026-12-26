@@ -206,5 +206,5 @@ it("moves the five containers, their batches, stock and vouchers to 1.12 once", 
     ]
   );
 
-  await tryCorrection(() => {});
+  await tryCorrection(() => db.query("SELECT 1"));
 });
