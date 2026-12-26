@@ -270,18 +270,22 @@ export const insertStockGroupLocationArchiveSchema = createInsertSchema(stockGro
 export type InsertStockGroupLocationArchive = z.infer<typeof insertStockGroupLocationArchiveSchema>;
 export type StockGroupLocationArchive = typeof stockGroupLocationArchives.$inferSelect;
 
-export const stockGroupLocationArchiveItems = pgTable("stock_group_location_archive_items", {
-  id: serial("id").primaryKey(),
-  archiveId: integer("archive_id").notNull(),
-  stockItemId: integer("stock_item_id")
-    .notNull()
-    .references(() => stockItems.id, { onDelete: "restrict" }),
-  stockItemCode: varchar("stock_item_code", { length: 50 }).notNull(),
-  stockItemName: text("stock_item_name").notNull(),
-  quantity: decimal("quantity", { precision: 15, scale: 3 }).notNull(),
-  averageRate: decimal("average_rate", { precision: 20, scale: 2 }).notNull(),
-  totalValue: decimal("total_value", { precision: 20, scale: 2 }).notNull(),
-});
+export const stockGroupLocationArchiveItems = pgTable(
+  "stock_group_location_archive_items",
+  {
+    id: serial("id").primaryKey(),
+    archiveId: integer("archive_id").notNull(),
+    stockItemId: integer("stock_item_id")
+      .notNull()
+      .references(() => stockItems.id, { onDelete: "restrict" }),
+    stockItemCode: varchar("stock_item_code", { length: 50 }).notNull(),
+    stockItemName: text("stock_item_name").notNull(),
+    quantity: decimal("quantity", { precision: 15, scale: 3 }).notNull(),
+    averageRate: decimal("average_rate", { precision: 20, scale: 2 }).notNull(),
+    totalValue: decimal("total_value", { precision: 20, scale: 2 }).notNull(),
+  },
+  (t) => [index("stock_group_location_archive_items_archive_idx").on(t.archiveId)]
+);
 
 export const insertStockGroupLocationArchiveItemSchema = createInsertSchema(stockGroupLocationArchiveItems).omit({
   id: true,

@@ -109,14 +109,18 @@ export const insertEmployeeGroupSchema = createInsertSchema(employeeGroups)
 export type InsertEmployeeGroup = z.infer<typeof insertEmployeeGroupSchema>;
 export type EmployeeGroup = typeof employeeGroups.$inferSelect;
 
-export const employeeGroupMembers = pgTable("employee_group_members", {
-  id: serial("id").primaryKey(),
-  employeeGroupId: integer("employee_group_id").notNull(),
-  employeeId: integer("employee_id")
-    .notNull()
-    .references(() => employees.id, { onDelete: "restrict" }),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+export const employeeGroupMembers = pgTable(
+  "employee_group_members",
+  {
+    id: serial("id").primaryKey(),
+    employeeGroupId: integer("employee_group_id").notNull(),
+    employeeId: integer("employee_id")
+      .notNull()
+      .references(() => employees.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("employee_group_members_group_idx").on(t.employeeGroupId)]
+);
 
 export const insertEmployeeGroupMemberSchema = createInsertSchema(employeeGroupMembers)
   .omit({
