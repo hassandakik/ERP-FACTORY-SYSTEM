@@ -113,9 +113,11 @@ const VOUCHER_POSTING_CALL =
 // The stock-path work (audit 3.6) and the stock-items recomposition (4.2) moved
 // item merge, bulk merge and unmerge inventory writes into inventory services;
 // a route calling one rewrites inventory rows just the same.
-// So do the admin stock repairs (services/inventory/admin-stock-repair).
+// So do the admin stock repairs (services/inventory/admin-stock-repair) and the
+// dispatch invoice settlement, which marks the loaded factory bales sold
+// (services/factory/dispatch-batches/settleDispatchInvoiceTx).
 const INVENTORY_SERVICE_WRITE_CALL =
-  /\b(?:mergeInventoryItemRowsTx|restoreInventoryRowsTx|bulkMergeStockItems|applyRebuiltInventory|repairCorruptedInventory|resetOrphanedNegativeStock)\s*\(/;
+  /\b(?:mergeInventoryItemRowsTx|restoreInventoryRowsTx|bulkMergeStockItems|applyRebuiltInventory|repairCorruptedInventory|resetOrphanedNegativeStock|settleDispatchInvoiceTx)\s*\(/;
 
 // A file that imports a shared single-statement writer writes its table just as
 // much as when the statement was its own.
