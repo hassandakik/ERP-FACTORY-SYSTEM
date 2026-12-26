@@ -148,7 +148,8 @@ test("main ledger automatically numbers missing notes, preserves actual merge or
       git("commit", "-qm", message);
       return git("rev-parse", "HEAD");
     };
-    const note = (file, bump, created, change) => put(`${NOTES_DIR}/${file}.json`, { bump, created, changes: [change] });
+    const note = (file, bump, created, change) =>
+      put(`${NOTES_DIR}/${file}.json`, { bump, created, changes: [change] });
     const releases = () => readReleaseHistory(directory);
     git("init", "-q", "-b", "main");
     put(HISTORY_FILE, [{ version: "1.0.0", date: "2026-12-01", changes: ["Initial"] }]);
@@ -162,12 +163,15 @@ test("main ledger automatically numbers missing notes, preserves actual merge or
     put(`${NOTES_DIR}/ledger-anchor.txt`, baseline + "\n" + floor + "\n");
     note("automation", "patch", "2026-12-01T00:00:00.000Z", "Automatic versioning");
     commit("Automatic versioning (#10) [skip ci]");
-    assert.deepEqual(releases().map(({ version, changes }) => [version, changes[0]]), [
-      ["1.1.1", "Automatic versioning"],
-      ["1.1.0", "Merged second"],
-      ["1.0.1", "Merged first"],
-      ["1.0.0", "Initial"],
-    ]);
+    assert.deepEqual(
+      releases().map(({ version, changes }) => [version, changes[0]]),
+      [
+        ["1.1.1", "Automatic versioning"],
+        ["1.1.0", "Merged second"],
+        ["1.0.1", "Merged first"],
+        ["1.0.0", "Initial"],
+      ]
+    );
     put("small.txt", "small correction");
     commit("Fix small screen (#11) [skip ci]");
     assert.equal(releases()[0].version, "1.1.2");
@@ -216,9 +220,12 @@ test("main ledger automatically numbers missing notes, preserves actual merge or
 test("a detached one-commit Render checkout can recover exact release notes with no origin", () => {
   const repo = mkdtempSync(path.join(os.tmpdir(), "release-checkpoint-"));
   const shallow = mkdtempSync(path.join(os.tmpdir(), "release-checkpoint-shallow-"));
-  const git = (cwd, ...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", ...args], {
-    cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],
-  }).trim();
+  const git = (cwd, ...args) =>
+    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", ...args], {
+      cwd,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    }).trim();
   const put = (file, value) => {
     mkdirSync(path.dirname(path.join(repo, file)), { recursive: true });
     writeFileSync(path.join(repo, file), typeof value === "string" ? value : JSON.stringify(value));
@@ -239,12 +246,15 @@ test("a detached one-commit Render checkout can recover exact release notes with
     const expected = readReleaseHistory(repo);
     put("release-notes/ledger-anchor.txt", anchor + "\n" + floor + "\n");
     put("release-notes/ledger-checkpoint.data", {
-      anchor, history: expected,
+      anchor,
+      history: expected,
       numberedHistoryBlob: git(repo, "rev-parse", `HEAD:${HISTORY_FILE}`),
       pending: { [oldFile]: git(repo, "rev-parse", `HEAD:${oldFile}`) },
     });
     put("release-notes/recovery.json", {
-      bump: "patch", created: "2026-12-25T00:00:00.000Z", changes: ["Latest merge"],
+      bump: "patch",
+      created: "2026-12-25T00:00:00.000Z",
+      changes: ["Latest merge"],
     });
     commit("Latest merge (#20)");
     git(repo, "clone", "-q", "--depth=1", `file://${repo}`, shallow);
@@ -300,7 +310,9 @@ if (base) {
       const changedPaths = git("diff", "--name-only", base, "--").trim().split("\n");
       const deleted = files("D").sort();
       const expectedDeletes = git("ls-tree", "-r", "--name-only", base, "--", NOTES_DIR)
-        .split("\n").filter((file) => /^release-notes\/[^/]+\.json$/.test(file)).sort();
+        .split("\n")
+        .filter((file) => /^release-notes\/[^/]+\.json$/.test(file))
+        .sort();
       assert.deepEqual(deleted, expectedDeletes, "Fold must remove exactly the pending explicit notes");
       assert.deepEqual(changedPaths.sort(), [HISTORY_FILE, ...deleted].sort(), "Fold must not include other changes");
     } else {

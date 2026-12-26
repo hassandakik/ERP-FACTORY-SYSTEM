@@ -4,15 +4,23 @@ import { advanceReleaseSnapshot, presentReleaseHistory } from "../scripts/lib/re
 import { createReleaseSyncController } from "../scripts/lib/releaseSyncController.mjs";
 
 const sha = (n) => n.toString(16).padStart(40, "0");
-const base = { commit: sha(1), pending: [], history: [{ version: "3.56.5", date: "2026-12-26", changes: ["Verified baseline"] }] };
+const base = {
+  commit: sha(1),
+  pending: [],
+  history: [{ version: "3.56.5", date: "2026-12-26", changes: ["Verified baseline"] }],
+};
 const explicit = { bump: "minor", created: "2026-12-25T00:00:00.000Z", changes: ["New feature"] };
 const file = "release-notes/feature.json";
 const metadata = (n, parent, title, files) => ({
-  sha: sha(n), parents: [{ sha: sha(parent) }],
-  commit: { message: title, committer: { date: "2026-12-26T10:00:00Z" } }, files,
+  sha: sha(n),
+  parents: [{ sha: sha(parent) }],
+  commit: { message: title, committer: { date: "2026-12-26T10:00:00Z" } },
+  files,
 });
 const second = metadata(2, 1, "Small fix (#20) [skip ci]", [{ filename: "source.ts", status: "modified" }]);
-const third = metadata(3, 2, "Merge pull request #21 from feature\n\nNew feature", [{ filename: file, status: "added" }]);
+const third = metadata(3, 2, "Merge pull request #21 from feature\n\nNew feature", [
+  { filename: file, status: "added" },
+]);
 third.parents.push({ sha: sha(9) });
 
 function fixture({ failThird = false } = {}) {
@@ -35,14 +43,19 @@ function fixture({ failThird = false } = {}) {
 test("disabled connectivity keeps the verified version and never claims it is the installed build", async () => {
   let saved = null;
   let online = false;
-  const controller = createReleaseSyncController({ installedCommit: sha(3), snapshot: base, syncing: true }, {
-    load: async () => saved,
-    save: async (s) => { saved = s; },
-    advance: async (s, target) => {
-      if (!online) throw new Error("Network unavailable");
-      return advanceReleaseSnapshot(s, target, fixture());
-    },
-  });
+  const controller = createReleaseSyncController(
+    { installedCommit: sha(3), snapshot: base, syncing: true },
+    {
+      load: async () => saved,
+      save: async (s) => {
+        saved = s;
+      },
+      advance: async (s, target) => {
+        if (!online) throw new Error("Network unavailable");
+        return advanceReleaseSnapshot(s, target, fixture());
+      },
+    }
+  );
   await controller.tick();
   let first = JSON.parse(controller.response())[0];
   assert.equal(first.version, "3.56.5");
@@ -68,10 +81,16 @@ test("mid-recovery failure preserves progress and a restart continues without du
   assert.equal(partial.history[0].version, "3.56.6");
   assert.match(partial.history[0].changes[0], /Small fix.*PR #20/);
   let persisted = partial;
-  const controller = createReleaseSyncController({ installedCommit: sha(3), snapshot: base, syncing: true }, {
-    load: async () => persisted, save: async (s) => { persisted = s; },
-    advance: (s, target) => advanceReleaseSnapshot(s, target, fixture()),
-  });
+  const controller = createReleaseSyncController(
+    { installedCommit: sha(3), snapshot: base, syncing: true },
+    {
+      load: async () => persisted,
+      save: async (s) => {
+        persisted = s;
+      },
+      advance: (s, target) => advanceReleaseSnapshot(s, target, fixture()),
+    }
+  );
   await controller.tick();
   const versions = persisted.history.map((r) => r.version);
   assert.deepEqual(versions, ["3.57.0", "3.56.6", "3.56.5"]);
@@ -82,11 +101,20 @@ test("mid-recovery failure preserves progress and a restart continues without du
 
 test("verified builds need no network and DB failures do not change their display", async () => {
   let writes = 0;
-  const controller = createReleaseSyncController({ installedCommit: base.commit, snapshot: base, syncing: false }, {
-    load: async () => { throw new Error("Must not load"); },
-    save: async () => { if (++writes === 1) throw new Error("DB temporarily unavailable"); },
-    advance: async () => { throw new Error("Must not fetch"); },
-  });
+  const controller = createReleaseSyncController(
+    { installedCommit: base.commit, snapshot: base, syncing: false },
+    {
+      load: async () => {
+        throw new Error("Must not load");
+      },
+      save: async () => {
+        if (++writes === 1) throw new Error("DB temporarily unavailable");
+      },
+      advance: async () => {
+        throw new Error("Must not fetch");
+      },
+    }
+  );
   await controller.tick();
   assert.equal(controller.isSynced(), true);
   await controller.tick();
@@ -97,10 +125,21 @@ test("verified builds need no network and DB failures do not change their displa
 test("concurrent retry calls share one background recovery", async () => {
   let calls = 0;
   let resolve;
-  const blocked = new Promise((r) => { resolve = r; });
-  const controller = createReleaseSyncController({ installedCommit: sha(3), snapshot: base, syncing: true }, {
-    load: async () => null, save: () => Promise.resolve(), advance: async () => { calls++; await blocked; return base; },
+  const blocked = new Promise((r) => {
+    resolve = r;
   });
+  const controller = createReleaseSyncController(
+    { installedCommit: sha(3), snapshot: base, syncing: true },
+    {
+      load: async () => null,
+      save: () => Promise.resolve(),
+      advance: async () => {
+        calls++;
+        await blocked;
+        return base;
+      },
+    }
+  );
   const first = controller.tick();
   await controller.tick();
   resolve();
@@ -109,9 +148,13 @@ test("concurrent retry calls share one background recovery", async () => {
 });
 
 test("large ordinary PRs use exact note-directory changes rather than truncated commit file lists", async () => {
-  const large = { ...second, files: Array.from({ length: 100 }, (_, i) => ({ filename: `source-${i}.ts`, status: "modified" })) };
+  const large = {
+    ...second,
+    files: Array.from({ length: 100 }, (_, i) => ({ filename: `source-${i}.ts`, status: "modified" })),
+  };
   const get = async (url) => {
-    if (url.includes("/compare/")) return JSON.stringify({ merge_base_commit: { sha: base.commit }, total_commits: 1, commits: [large] });
+    if (url.includes("/compare/"))
+      return JSON.stringify({ merge_base_commit: { sha: base.commit }, total_commits: 1, commits: [large] });
     if (url.includes("/commits/")) return JSON.stringify(large);
     if (url.endsWith("/client/src/lib/releaseHistory.json")) return JSON.stringify(base.history);
     if (url.includes("/contents/release-notes?ref=" + sha(1))) return "[]";
