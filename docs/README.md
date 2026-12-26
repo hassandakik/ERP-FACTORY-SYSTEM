@@ -469,6 +469,7 @@ Older records sit directly in `archive/`.
 - [HMD Connector Phase 10 Retail stock-count read](hmd-connector-phase10-retail-stock-count.md)
 - [HMD Connector Phase 11: canonical account-period XLSX](hmd-connector-phase11-financial-report.md)
 - [HMD connector Phase 13 PostgreSQL matrix](hmd-connector-phase13-matrix.md)
+- [HMD connector hosted read-only test service](hmd-connector-staging.md)
 - [HMD Connector Phase 6: bounded linked purchase](hmd-connector-phase6-linked-purchase.md)
 - [HMD connector Phase 6 — bounded ordinary purchase import](hmd-connector-phase6-purchase-import.md)
 - [HMD Connector Phase 7: bounded linked receipt and permanent reversal](hmd-connector-phase7-linked-receipt.md)
