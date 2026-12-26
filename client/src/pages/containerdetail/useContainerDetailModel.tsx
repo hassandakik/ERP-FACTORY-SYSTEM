@@ -57,7 +57,7 @@ function containerSalePayload(
   containerId: string | undefined,
   data: SaleFormValues
 ) {
-  if (!containerData) throw new Error("Container details are not loaded");
+  if (!containerData) throw new Error(containersText("containers.notFound"));
   const containerCost = new Decimal(containerErpTotals(containerData).grandTotal).toFixed(2);
   const totalAmount = new Decimal(containerCost).plus(data.commission).toFixed(2);
   return {
