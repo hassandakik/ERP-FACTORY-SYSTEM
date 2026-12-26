@@ -1,57 +1,80 @@
-import { describe, expect, it, vi } from "vitest";
-import express, { type Request } from "express";
-import request from "supertest";
+/** A cashier assigned to more shops than the default one may open an item's stock history at each of them. */
+import { describe, expect, it } from "vitest";
+
 import { posInventoryHistoryGuards } from "../server/routes/stock-summary-location/posInventoryCostBoundary";
+import { routeAlone } from "./helpers/money99aRoute";
+import { stockRows } from "./helpers/money99bStock";
+import { cashierAt } from "./helpers/money99dPos";
+import { strangerCompany } from "./helpers/money99dAlone";
+import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 
-vi.mock("../server/auth", () => ({ requireAuth: vi.fn(), checkPOSLocation: vi.fn() }));
-vi.mock("../server/db", () => ({ db: {} }));
-vi.mock("../server/storage", () => ({
-  storage: {
-    getLocationById: async () => ({ companyId: 7 }),
-    getStockItemById: async (id: number) => ({ companyId: id === 8985 ? 7 : 8 }),
-  },
-}));
-vi.mock("../server/services/security/namedPermissionService", () => ({
-  hydrateSessionNamedPermissions: async () => [],
-}));
-vi.mock("../server/services/security/filterReportReadAccess", () => ({
-  requireErpFinancialReportAccess: vi.fn(),
-}));
-vi.mock("../server/lib/permissionContextReply", () => ({ replyToPermissionContextError: () => false }));
-vi.mock("../server/services/security/activeCompanyPermissionContext", () => ({
-  getActiveCompanyPermissionContext: async (req: Request) => ({
-    role: req.session.currentRole,
-    companyId: 7,
-    assignedLocationId: 100,
-  }),
-}));
+const history = (location: number, item: number) => `/api/locations/${location}/stock-items/${item}/monthly-summary`;
 
-// Send a real request through the last guard, after the session role's location check.
-function history(role = "POS", sessionRole = role, item = "8985") {
-  const app = express();
-  app.use((req, _res, next) => {
-    Object.assign(req, { session: { currentCompanyId: 7, currentRole: role }, user: { role: sessionRole } });
-    next();
-  });
-  app.get("/history/:locationId/:stockItemId", posInventoryHistoryGuards[2], (_req, res) => {
-    res.json({ monthlyData: [{ inwardQty: 3, inwardValue: 45 }] });
-  });
-  return request(app).get(`/history/158/${item}`);
+/** Three units worth 45 at a second shop, and a cashier whose default shop is the first. */
+async function twoShops(w: FactoryWorld, seesCosts = false) {
+  const s = await stockRows(w);
+  const item = await s.item("Bale");
+  const shop = await s.place("Shop");
+  await s.hold(shop, item, "3", "15", "45");
+  const cashier = await cashierAt(w, w.locationId);
+  if (!seesCosts) {
+    // The test world grants every named permission to every user.
+    await w.q("DELETE FROM user_security_permissions WHERE user_id = $1", [cashier.userId]);
+  }
+  const assign = (location_id: number) =>
+    s.insert("user_locations", { user_id: cashier.userId, company_id: w.companyId, location_id });
+  await assign(w.locationId);
+  return { s, item, shop, assign, agent: cashier.agent };
 }
 
+const erp = <T>(work: (w: FactoryWorld) => Promise<T>) => withFactoryWorld(work, { companyType: "erp" });
+
 describe("stock movement at an additional assigned POS location", () => {
-  it("allows the inventory location while redacting costs", async () => {
-    const response = await history();
-    expect(response.status).toBe(200);
-    expect(response.body).toEqual({ costVisible: false, monthlyData: [{ inwardQty: 3, inwardValue: 0 }] });
-  });
+  it("opens once the shop is assigned, without costs", () =>
+    erp(async (w) => {
+      const { item, shop, assign, agent } = await twoShops(w);
+      expect((await agent.get(history(shop, item))).status).toBe(403);
+      await assign(shop);
+      const res = await agent.get(history(shop, item));
+      expect(res.status, res.text).toBe(200);
+      expect(res.body).toMatchObject({ costVisible: false, grandTotal: { closingQty: 3, closingValue: 0 } });
+    }));
 
-  it("keeps ERP location restrictions and rejects a stale session role", async () => {
-    expect((await history("Manager")).status).toBe(403);
-    expect((await history("POS", "Manager")).status).toBe(403);
-  });
+  it("shows costs only to a cashier who may see them", () =>
+    erp(async (w) => {
+      const { item, shop, assign, agent } = await twoShops(w, true);
+      await assign(shop);
+      const { body } = await agent.get(history(shop, item));
+      expect(body).toMatchObject({ grandTotal: { closingQty: 3, closingValue: 45 } });
+      expect(body).not.toHaveProperty("costVisible");
+    }));
 
-  it("rejects another company's item", async () => {
-    expect((await history("POS", "POS", "8986")).status).toBe(404);
-  });
+  it("keeps ERP location restrictions and rejects a stale session role", () =>
+    erp(async (w) => {
+      const { item, shop } = await twoShops(w);
+      const [, , boundary] = posInventoryHistoryGuards;
+      const read = (role: string) =>
+        routeAlone(w, (app) => {
+          app.use((req, _res, next) => {
+            Object.assign(req, { user: { role } });
+            next();
+          });
+          app.get("/api/locations/:locationId/stock-items/:stockItemId", boundary);
+        }).get(`/api/locations/${shop}/stock-items/${item}`);
+      await w.q("UPDATE user_company_roles SET assigned_location_id = $1 WHERE user_id = $2", [w.locationId, w.userId]);
+      await w.setRole("Manager");
+      expect((await read("Manager")).status).toBe(403);
+      await w.setRole("POS");
+      const stale = await read("Manager");
+      expect((await read("POS")).status).toBe(599);
+      expect([stale.status, stale.body.message]).toEqual([403, "Location is outside your assigned scope"]);
+    }));
+
+  it("rejects another company's item", () =>
+    erp(async (w) => {
+      const { s, shop, assign, agent } = await twoShops(w);
+      await assign(shop);
+      const foreign = await s.item("Foreign", { company_id: await strangerCompany(w) });
+      expect((await agent.get(history(shop, foreign))).status).toBe(404);
+    }));
 });
