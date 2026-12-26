@@ -43,9 +43,9 @@ function FactoryPOSScreen() {
   return (
     <div className="space-y-4 pb-6" data-testid="factory-pos-page">
       <FactorySalesDispatchSwitcher />
-      <section className="relative overflow-hidden rounded-2xl border border-warning-soft-border bg-card px-4 pt-4 shadow-sm sm:px-5 sm:pt-5">
+      <section className="relative overflow-hidden rounded-2xl border border-primary/20 bg-card px-4 pt-4 shadow-sm sm:px-5 sm:pt-5">
         <div
-          className="pointer-events-none absolute -end-12 -top-32 h-60 w-80 rounded-full bg-warning-soft blur-3xl"
+          className="pointer-events-none absolute -end-12 -top-32 h-60 w-80 rounded-full bg-primary/10 blur-3xl"
           aria-hidden="true"
         />
         <div className="relative">
@@ -151,7 +151,7 @@ function FactoryPosHeader({ model }: { model: ReturnType<typeof useFactoryPosMod
           : t("factory-sales.factoryPos")
       }
       subtitle={t("factory-sales.quickSalesForFactory")}
-      icon={<ShoppingCart className="h-5 w-5 text-warning-soft-foreground" />}
+      icon={<ShoppingCart className="h-5 w-5 text-primary" />}
     >
       <div className="flex w-full flex-wrap gap-2 sm:w-auto *:flex-1 sm:*:flex-none">
         {editSaleId ? (

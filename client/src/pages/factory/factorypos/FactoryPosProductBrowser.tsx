@@ -23,7 +23,7 @@ export function FactoryPosProductBrowser({ model }: { model: FactoryPosModel }) 
     <div className="sticky top-4 flex w-full flex-col gap-3 self-start lg:w-96">
       <Card className="rounded-2xl border-border/70 p-4 shadow-sm">
         <label htmlFor="factory-pos-desktop-notes" className="mb-2 flex items-center gap-2 text-sm font-semibold">
-          <NotepadText className="h-4 w-4 text-warning-soft-foreground" aria-hidden="true" />
+          <NotepadText className="h-4 w-4 text-primary" aria-hidden="true" />
           {t("factory-sales.notesOptional")}
         </label>
         <NotesOptionalSection model={model} />
@@ -31,7 +31,7 @@ export function FactoryPosProductBrowser({ model }: { model: FactoryPosModel }) 
       <Card className="flex min-h-[280px] flex-col overflow-hidden rounded-2xl border-border/70 shadow-sm">
         <div className="border-b border-border/70 p-4">
           <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">
-            <Package className="h-4 w-4 text-warning-soft-foreground" aria-hidden="true" />
+            <Package className="h-4 w-4 text-primary" aria-hidden="true" />
             {t("factory-sales.products3")}
           </h3>
           <p className="text-xs text-muted-foreground mb-3">{t("factory-sales.typeOrScanA")}</p>
@@ -57,7 +57,7 @@ export function FactoryPosProductBrowser({ model }: { model: FactoryPosModel }) 
         </div>
         <div className="min-h-[190px] max-h-(--workspace-side-list-max-height) flex-1 overflow-y-auto p-3">
           {!model.locationId ? (
-            <div className="flex min-h-40 flex-col items-center justify-center gap-3 rounded-xl border border-warning-soft-border bg-warning-soft text-muted-foreground">
+            <div className="flex min-h-40 flex-col items-center justify-center gap-3 rounded-xl border border-primary/20 bg-primary/5 text-muted-foreground">
               <Package className="h-9 w-9 text-primary/70" />
               <span className="text-sm">{t("factory-sales.selectALocationFirst")}</span>
             </div>
