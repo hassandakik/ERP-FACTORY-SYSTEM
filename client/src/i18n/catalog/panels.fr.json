@@ -597,7 +597,6 @@
   "panels.qzTrayConnectionTimed": "La connexion à QZ Tray a expiré.",
   "panels.qzTrayCouldNot": "QZ Tray n’a pas pu imprimer.",
   "panels.qzTrayDidNot": "QZ Tray n’a pas confirmé l’envoi de la tâche. Vérifiez la file d’attente de l’imprimante.",
-  "panels.qzTrayUnavailableBrowser": "QZ Tray indisponible — impression via le navigateur",
   "panels.rawMaterialInventory": "Stock de matières premières",
   "panels.rawMaterialMixOptimizer": "Optimiseur de mélange des matières premières",
   "panels.rawMaterials": "Matières premières",

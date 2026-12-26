@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { EyeOff, Eye, Check, Copy, FileCode, Plus, Minus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { FilePatchDraft } from "./chatWidgetTypes";
@@ -31,8 +31,13 @@ export function CodeBlock({ code, lang }: { code: string; lang: string }) {
       // Clipboard access may be denied by the browser; the code stays visible to copy by hand.
     });
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
   };
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
 
   const getPreviewSrcdoc = () => {
     if (normalizedLang === "javascript" || normalizedLang === "js") {

@@ -125,12 +125,15 @@ export function registerSupplierBulkFxPrefetchRoutes(app: Express) {
           const commCc = c.commissionCurrencyCode || c.currencyCode || currency;
           return s + (kg * rate + (freightCc === currency ? freight : 0) + (commCc === currency ? commAmt : 0));
         }, 0);
-        const resolveAvailable = () => Math.max(0, totalValue - (paymentsBySupplier[sup.id] || 0) - (fxOutBySupplier[sup.id] || 0));
+        const resolveAvailable = () =>
+          Math.max(0, totalValue - (paymentsBySupplier[sup.id] || 0) - (fxOutBySupplier[sup.id] || 0));
         const available = resolveAvailable();
         const dates = supContainers.map((c) => c.arrivalDate || c.createdAt).filter(Boolean) as string[];
-        const resolveOldestDate = () => dates.length ? dates.reduce((a, b) => (new Date(a) < new Date(b) ? a : b)) : null;
+        const resolveOldestDate = () =>
+          dates.length ? dates.reduce((a, b) => (new Date(a) < new Date(b) ? a : b)) : null;
         const oldestDate = resolveOldestDate();
-        const resolveNewestDate = () => dates.length ? dates.reduce((a, b) => (new Date(a) > new Date(b) ? a : b)) : null;
+        const resolveNewestDate = () =>
+          dates.length ? dates.reduce((a, b) => (new Date(a) > new Date(b) ? a : b)) : null;
         const newestDate = resolveNewestDate();
         if (available > 0.001) result.push({ id: sup.id, name: sup.name, available, oldestDate, newestDate });
       }

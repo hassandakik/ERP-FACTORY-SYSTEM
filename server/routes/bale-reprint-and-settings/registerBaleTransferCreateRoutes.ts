@@ -48,7 +48,8 @@ export function registerBaleTransferCreateRoutes(app: Express) {
 
         const { sourceLocationId, destinationLocationId, transferDate, notes, items } = req.body;
 
-        const hasMissingRequiredFieldsSource = () => !sourceLocationId ||
+        const hasMissingRequiredFieldsSource = () =>
+          !sourceLocationId ||
           !destinationLocationId ||
           !transferDate ||
           !items ||

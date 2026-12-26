@@ -1,7 +1,10 @@
 import type { Request, Response } from "express";
 import { HttpError } from "../../../lib/httpError";
 import { logger } from "../../../lib/logger";
-import { ActiveCompanyPermissionContextError, getActiveCompanyPermissionContext } from "../../../services/security/activeCompanyPermissionContext";
+import {
+  ActiveCompanyPermissionContextError,
+  getActiveCompanyPermissionContext,
+} from "../../../services/security/activeCompanyPermissionContext";
 import { assertMasterBaleAccess } from "../../../services/factory/masterBaleManagement";
 
 export function masterBaleRouteFailure(res: Response, error: unknown) {

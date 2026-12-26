@@ -597,7 +597,6 @@
   "panels.qzTrayConnectionTimed": "انتهت مهلة الاتصال ببرنامج QZ Tray.",
   "panels.qzTrayCouldNot": "تعذّرت الطباعة عبر QZ Tray.",
   "panels.qzTrayDidNot": "لم يؤكد QZ Tray إرسال المهمة. راجع قائمة انتظار الطابعة.",
-  "panels.qzTrayUnavailableBrowser": "برنامج QZ Tray غير متاح — الطباعة من المتصفح",
   "panels.rawMaterialInventory": "مخزون المواد الخام",
   "panels.rawMaterialMixOptimizer": "محسّن خلط المواد الخام",
   "panels.rawMaterials": "المواد الخام",

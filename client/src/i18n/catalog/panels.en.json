@@ -597,7 +597,6 @@
   "panels.qzTrayConnectionTimed": "QZ Tray connection timed out.",
   "panels.qzTrayCouldNot": "QZ Tray could not print.",
   "panels.qzTrayDidNot": "QZ Tray did not confirm job submission. Check the printer queue.",
-  "panels.qzTrayUnavailableBrowser": "QZ Tray unavailable — browser fallback",
   "panels.rawMaterialInventory": "Raw material inventory",
   "panels.rawMaterialMixOptimizer": "Raw material mix optimizer",
   "panels.rawMaterials": "Raw Materials",

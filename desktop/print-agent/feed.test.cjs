@@ -1,0 +1,30 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),crypto=require('node:crypto');
+const {spawnSync}=require('node:child_process');
+const {stage}=require('./stage-feed.cjs');
+const {sign}=require('./sign-release.cjs');
+
+test('isolated static feed serves only verified release files and fails closed on corruption',t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'hmd-feed-'));
+  t.after(()=>fs.rmSync(dir,{force:true,recursive:true}));
+  const build=cwd=>spawnSync(process.execPath,[path.join(__dirname,'../agent-feed/build.cjs')],{cwd});
+  assert.equal(build(dir).status,0);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir,'public/status.json'))).channel,'inactive');
+  const {publicKey,privateKey}=crypto.generateKeyPairSync('ed25519');
+  const bytes=Buffer.alloc(2500000);bytes.write('MZ');
+  const m=sign(bytes,privateKey,publicKey);
+  const exe=path.join(dir,path.basename(m.url)),pem=path.join(dir,'pub.pem'),manifest=path.join(dir,'manifest.json');
+  fs.writeFileSync(exe,bytes);
+  fs.writeFileSync(pem,publicKey.export({type:'spki',format:'pem'}));
+  fs.writeFileSync(manifest,JSON.stringify(m));
+  const out=path.join(dir,'feed'),web=path.join(out,'public');
+  assert.throws(()=>stage(exe,manifest,pem,out,m.version));
+  stage(exe,manifest,pem,out,'0.0.0');
+  assert.equal(build(out).status,0);
+  assert.deepEqual(fs.readFileSync(path.join(web,path.basename(exe))),bytes);
+  assert(!fs.existsSync(path.join(web,'publisher-public.pem')));
+  fs.writeFileSync(path.join(out,'installer/part-0000'),'wrong');
+  assert.notEqual(build(out).status,0);
+  assert(!fs.existsSync(path.join(web,'manifest.json')));
+});

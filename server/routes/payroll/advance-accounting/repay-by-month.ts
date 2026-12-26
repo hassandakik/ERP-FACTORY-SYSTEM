@@ -92,7 +92,11 @@ export function registerAdvanceRepayByMonthRoutes(app: Express) {
           const workerMap: Record<number, string> = Object.fromEntries(workerRows.map((w) => [w.id, w.fullName]));
 
           // Resolve/create the Factory Worker Advances ledger account once
-          let advancesAccount: { id: number } | undefined = await findLedgerAccountByRoleName(tx, companyId, "Factory Worker Advances");
+          let advancesAccount: { id: number } | undefined = await findLedgerAccountByRoleName(
+            tx,
+            companyId,
+            "Factory Worker Advances"
+          );
           if (!advancesAccount) {
             const maxCodeResult = await tx
               .select({ maxCode: sql<number | null>`MAX(CAST(code AS INTEGER))` })

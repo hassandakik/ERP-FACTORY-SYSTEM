@@ -117,9 +117,10 @@ export function registerRawStockSupplierRateRoutes(app: Express) {
             return getStableSupplierCost(tx, companyId, sid);
           });
           if (costPerKgUsd <= 0) {
-            const resolveSkipped = () => unvaluedRowIds.length > 0
-                  ? `Raw-stock rows without a USD cost: ${unvaluedRowIds.join(", ")}`
-                  : "No usable raw-stock rows";
+            const resolveSkipped = () =>
+              unvaluedRowIds.length > 0
+                ? `Raw-stock rows without a USD cost: ${unvaluedRowIds.join(", ")}`
+                : "No usable raw-stock rows";
             results.push({
               supplierId: sid,
               supplierName,
@@ -128,8 +129,7 @@ export function registerRawStockSupplierRateRoutes(app: Express) {
               rowCount: 0,
               totalReceivedKg: 0,
               // Wave 11: a row costed only in its native currency is never read as USD.
-              skipped:
-                resolveSkipped(),
+              skipped: resolveSkipped(),
             });
             continue;
           }
@@ -187,7 +187,9 @@ export function registerRawStockSupplierRateRoutes(app: Express) {
         res.json(buildDryRunDryUpdatedResponse());
       } catch (err: unknown) {
         logger.error("[supplier-rate/recompute] error:", { error: err });
-        const buildMessageMessageErrFailedResponse = () => ({ message: getErrorMessage(err) || "Failed to recompute supplier rate" });
+        const buildMessageMessageErrFailedResponse = () => ({
+          message: getErrorMessage(err) || "Failed to recompute supplier rate",
+        });
         res.status(500).json(buildMessageMessageErrFailedResponse());
       }
     }

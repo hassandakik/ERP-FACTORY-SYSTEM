@@ -162,7 +162,8 @@ export function registerFactoryPayrollPdfExportRoutes(app: Express, requireAuth:
             y = 30;
           }
           const daysLabel = getDaysLabel(totalDays, present);
-          const resolveAbsentLabel = () => totalDays > 0 ? (absent % 1 === 0 ? absent.toFixed(0) : String(absent)) : "—";
+          const resolveAbsentLabel = () =>
+            totalDays > 0 ? (absent % 1 === 0 ? absent.toFixed(0) : String(absent)) : "—";
           const absentLabel = resolveAbsentLabel();
           const resolveValues = () => [
             row.workerCode || "-",

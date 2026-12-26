@@ -21,8 +21,7 @@ export function fitBaleLabelText(doc: Document): void {
     if (!Number.isFinite(initial) || initial <= 0) continue;
     const minimum = Math.min(initial, Math.max(4, labelWidth * 0.022));
     const fits = () =>
-      content.scrollHeight <= element.clientHeight + 1 &&
-      content.scrollWidth <= element.clientWidth + 1;
+      content.scrollHeight <= element.clientHeight + 1 && content.scrollWidth <= element.clientWidth + 1;
     if (fits()) continue;
     let size = initial;
     while (!fits() && size > minimum) {

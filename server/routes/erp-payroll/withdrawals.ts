@@ -148,7 +148,7 @@ export function registerPayrollWithdrawalRoutes(app: Express) {
           employee: updatedEmployee || employee,
         });
       } catch (error: unknown) {
-        const resolveInstanceofZambiaVoucherRate = () => error instanceof ZambiaVoucherRateError ? 409 : 500;
+        const resolveInstanceofZambiaVoucherRate = () => (error instanceof ZambiaVoucherRateError ? 409 : 500);
         res.status(resolveInstanceofZambiaVoucherRate()).json({ message: getErrorMessage(error) });
       }
     }

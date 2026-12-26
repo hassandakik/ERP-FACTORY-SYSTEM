@@ -118,8 +118,8 @@ export function registerFactoryWeeklyReportExportRoutes(app: Express) {
               });
             });
           });
-          const resolveHeadersIncludes = () => headers.some((h) => h.includes("\n")) ? 8 : 0;
-          const hh = rowH + (resolveHeadersIncludes());
+          const resolveHeadersIncludes = () => (headers.some((h) => h.includes("\n")) ? 8 : 0);
+          const hh = rowH + resolveHeadersIncludes();
           const lineY = hy + hh;
           doc
             .moveTo(30, lineY)
@@ -183,7 +183,8 @@ export function registerFactoryWeeklyReportExportRoutes(app: Express) {
             .stroke();
           rowY += 3;
           doc.font("Helvetica-Bold").fontSize(7);
-          const resolveWeekTotalStockRound = () => weekTotalStockIn > 0.5 ? Math.round(weekTotalStockIn).toLocaleString() : "-";
+          const resolveWeekTotalStockRound = () =>
+            weekTotalStockIn > 0.5 ? Math.round(weekTotalStockIn).toLocaleString() : "-";
           const totVals = [
             "TOTAL",
             Math.round(weekTotalBalance).toLocaleString(),

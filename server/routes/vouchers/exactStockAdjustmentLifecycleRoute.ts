@@ -160,7 +160,8 @@ export function registerExactStockAdjustmentLifecycleRoutes(app: Express): void 
         .from(stockAdjustmentVouchers)
         .where(eq(stockAdjustmentVouchers.voucherId, voucherId))
         .limit(1);
-      const matchesAdjustmentCandidateDeletedAdjustment = () => !adjustment && !candidate.deletedAt && !isAdjustmentVoucherType(candidate.voucherType);
+      const matchesAdjustmentCandidateDeletedAdjustment = () =>
+        !adjustment && !candidate.deletedAt && !isAdjustmentVoucherType(candidate.voucherType);
       if (matchesAdjustmentCandidateDeletedAdjustment()) return next();
       if (!adjustment && !candidate.deletedAt) return next();
       if (!adjustment && candidate.deletedAt && !isAdjustmentVoucherType(candidate.voucherType)) return next();

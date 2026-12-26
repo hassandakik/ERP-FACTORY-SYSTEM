@@ -18,7 +18,13 @@
     "build:all": "electron-builder --config electron-builder.config.js --win --x64",
     "build:unsigned": "cross-env CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --config electron-builder.config.js --win appx --x64",
     "stage:offline": "node scripts/stage-local-server.mjs",
-    "build:mac": "electron-builder --config electron-builder.config.js --mac"
+    "build:mac": "electron-builder --config electron-builder.config.js --mac",
+    "build:print-agent": "electron-builder --config print-agent/electron-builder.config.cjs --win --x64 --publish never",
+    "test:print-agent": "node --test print-agent/*.test.cjs",
+    "keys:print-agent": "node print-agent/sign-release.cjs init",
+    "release:print-agent": "node print-agent/sign-release.cjs release",
+    "publish:print-agent": "node print-agent/publish.cjs",
+    "pinned:print-agent": "node print-agent/build-pinned.cjs"
   },
   "dependencies": {},
   "devDependencies": {

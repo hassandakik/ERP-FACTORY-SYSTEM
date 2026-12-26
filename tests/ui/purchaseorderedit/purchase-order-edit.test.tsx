@@ -87,6 +87,8 @@ describe("an ordinary purchase order", () => {
     expect(await screen.findByText("Search Items")).toBeInTheDocument();
     await page.user.keyboard("{ArrowDown}{ArrowDown}{ArrowUp}{Enter}");
     await waitFor(() => expect(first).toHaveValue("Bags"));
+    // Picking an item moves on to its quantity a moment later; clicking back before that loses the focus again.
+    await waitFor(() => expect(screen.getByTestId("input-quantity-0")).toHaveFocus());
     await page.user.click(first);
     await page.user.keyboard("{Tab}");
     await waitFor(() => expect(screen.getByTestId("input-item-name-1")).toHaveFocus());

@@ -60,7 +60,7 @@ export function registerAdvanceBulkRepayRoutes(app: Express) {
         const companyId = resolveCompanyId();
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const workerId = validatedInput(req, bulkRepayInput).params.id;
-        const resolveCashAccountId = () => req.body.cashAccountId ? parseInt(req.body.cashAccountId) : null;
+        const resolveCashAccountId = () => (req.body.cashAccountId ? parseInt(req.body.cashAccountId) : null);
         const cashAccountId = resolveCashAccountId();
         const repaymentDate = req.body.repaymentDate || getClientDate(req);
         const notes = req.body.notes || null;
@@ -107,7 +107,11 @@ export function registerAdvanceBulkRepayRoutes(app: Express) {
 
           let advancesAccountId: number | null = null;
           if (cashAccountId) {
-            let found: { id: number } | undefined = await findLedgerAccountByRoleName(tx, companyId, "Factory Worker Advances");
+            let found: { id: number } | undefined = await findLedgerAccountByRoleName(
+              tx,
+              companyId,
+              "Factory Worker Advances"
+            );
             if (!found) {
               const maxCodeResult = await tx
                 .select({ maxCode: sql<number | null>`MAX(CAST(code AS INTEGER))` })

@@ -24,13 +24,7 @@ export async function loadCustomerStatementExcelRows(req: Request, res: Response
   // is then split into its ledger and not-yet-in-the-ledger parts.
   const dateFromXlsx = ((req.query.dateFrom as string) || "").trim();
   const dateToXlsx = ((req.query.dateTo as string) || "").trim();
-  const { destFilterXlsx, statement } = await loadExportStatement(
-    req,
-    companyId,
-    customerId,
-    dateFromXlsx,
-    dateToXlsx
-  );
+  const { destFilterXlsx, statement } = await loadExportStatement(req, companyId, customerId, dateFromXlsx, dateToXlsx);
   const allRowsXlsx = statement.rows.map((row) => ({
     transactionDate: row.transactionDate,
     transactionType: row.transactionType,

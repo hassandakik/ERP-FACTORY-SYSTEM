@@ -24,7 +24,8 @@ export function registerVoucherCreateRoutes(app: Express) {
     try {
       const isPOS = hasRolePermission(req.user?.role, "pos.terminal");
       const voucherType = req.body.voucherType;
-      const hasPosRouteForbidden = () => isPOS && voucherType !== "StockTransfer" && voucherType !== "Stock Transfer" && voucherType !== "Transfer";
+      const hasPosRouteForbidden = () =>
+        isPOS && voucherType !== "StockTransfer" && voucherType !== "Stock Transfer" && voucherType !== "Transfer";
       if (hasPosRouteForbidden()) {
         return res.status(403).json(apiError("POS_ROUTE_FORBIDDEN"));
       }

@@ -1,4 +1,8 @@
-import { evaluatePrinterQualification, type PrinterQualification, type QualificationFormat } from "./qzPrinterQualification";
+import {
+  evaluatePrinterQualification,
+  type PrinterQualification,
+  type QualificationFormat,
+} from "./qzPrinterQualification";
 
 const SETTING_KEY = "LABEL_NATIVE_STICKER_ZPL_12DPMM";
 const A4_SETTING_KEY = "LABEL_HYBRID_A4_PRINTER";
@@ -30,9 +34,15 @@ export function setHybridA4Printer(printer: string): void {
 export function readPrinterQualification(format: QualificationFormat, printer: string): PrinterQualification | null {
   try {
     const value = JSON.parse(localStorage.getItem(qualificationKey(format)) ?? "null") as PrinterQualification | null;
-    if (!value || value.format !== format || value.printer !== printer ||
-        !Number.isFinite(value.qualifiedAt) || !Array.isArray(value.samples) ||
-        !evaluatePrinterQualification(value.samples)?.faster) return null;
+    if (
+      !value ||
+      value.format !== format ||
+      value.printer !== printer ||
+      !Number.isFinite(value.qualifiedAt) ||
+      !Array.isArray(value.samples) ||
+      !evaluatePrinterQualification(value.samples)?.faster
+    )
+      return null;
     return value;
   } catch {
     return null;

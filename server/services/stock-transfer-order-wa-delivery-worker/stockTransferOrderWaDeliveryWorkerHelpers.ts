@@ -2,7 +2,10 @@
 import { createHash, randomUUID } from "node:crypto";
 import { pool } from "../../db";
 import { createNoCostExcel } from "../stockTransferNoCostWorkbook";
-import { snapshotSha256, validateApprovedOrderNoCostSnapshot } from "../shared/stockTransferOrderApprovedWorkbookSnapshot";
+import {
+  snapshotSha256,
+  validateApprovedOrderNoCostSnapshot,
+} from "../shared/stockTransferOrderApprovedWorkbookSnapshot";
 
 export const MAX_ATTEMPTS = 3;
 

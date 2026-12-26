@@ -1,21 +1,14 @@
+import { printingText } from "@/i18n/catalog/printing";
+import { panelsText, PanelsMessage } from "@/i18n/catalog/panels";
 import { ToastAction } from "@/components/ui/toast";
 import { toast as defaultToast } from "@/hooks/use-toast";
 import { labelBannerCompanyScope } from "./labelBannerCompanyState";
-import { ensureLabelDesignSlotsForPrint } from "./labelHtmlHelpers";
 import { writeBaleLabelPair, writeBaleLabelWindow } from "./baleLabelPrintWindow";
-import { getAssignedPrinter, isDualPrinterMode, printLabelRequests, validateDualPrinters } from "./zebraPrint";
+import { isDualPrinterMode, isHmdAgentMode } from "./zebraPrint";
 
 import { createOrderedLabelPrintQueue } from "./baleLabelPrintQueue";
-import { getHybridA4Printer, getNativeStickerPrinter } from "./baleLabelFastPrintSettings";
-import {
-  directLabelFailure,
-  prepareDirectLabelJobs,
-  submitPreparedLabelJobs,
-  type DirectDeps,
-  type LabelPrintJob,
-  type PreparedLabelBatch,
-} from "./baleLabelDirectJobs";
-import { panelsText, PanelsMessage } from "@/i18n/catalog/panels";
+import { directLabelFailure, type DirectResult, type LabelPrintJob } from "./baleLabelDirectJobs";
+import { workstationPrintEngine } from "./baleLabelPrintEngines";
 export { executeDirectLabelJobs } from "./baleLabelDirectJobs";
 export type { DirectResult, LabelPrintJob } from "./baleLabelDirectJobs";
 
@@ -119,26 +112,7 @@ function showBlockedFallbacks(scope: Scope, notify: Toast): void {
   });
 }
 
-const workstationQueue = createOrderedLabelPrintQueue<PreparedLabelBatch>();
-
-function readWorkstation() {
-  const paperPrinter = getAssignedPrinter("paper"),
-    stickerPrinter = getAssignedPrinter("sticker");
-  return {
-    paperPrinter,
-    stickerPrinter,
-    nativeSticker: Boolean(stickerPrinter && getNativeStickerPrinter() === stickerPrinter),
-    hybridA4: Boolean(paperPrinter && getHybridA4Printer() === paperPrinter),
-  };
-}
-
-type Workstation = ReturnType<typeof readWorkstation>;
-
-const sameWorkstation = (before: Workstation, now: Workstation) =>
-  before.paperPrinter === now.paperPrinter &&
-  before.stickerPrinter === now.stickerPrinter &&
-  before.nativeSticker === now.nativeSticker &&
-  before.hybridA4 === now.hybridA4;
+const workstationQueue = createOrderedLabelPrintQueue<() => Promise<DirectResult>>();
 
 /** Successful direct printing creates no windows. Browser mode opens immediately;
  * direct failures open only unsent jobs, with a manual retry if popups are blocked. */
@@ -165,50 +139,15 @@ export function routeBaleLabelJobs(jobs: LabelPrintJob[], options: PrintOptions 
     closePreOpened(options.preOpened);
     return;
   }
-  if (!isDualPrinterMode()) {
+  if (!isDualPrinterMode() && !isHmdAgentMode()) {
     fallback(jobs, options.preOpened);
     return;
   }
   closePreOpened(options.preOpened);
-  // Snapshot the workstation mapping at click time, rather than silently
-  // changing destinations if settings are edited while the job is queued.
-  const workstation = readWorkstation();
-  const { paperPrinter, stickerPrinter, nativeSticker, hybridA4 } = workstation;
-  const assertDirectCurrent = () => {
-    assertCurrent();
-    if (!isDualPrinterMode() || !sameWorkstation(workstation, readWorkstation()))
-      throw new Error("Print workstation settings changed. Use the manual print fallback.");
-  };
-  let branding: Promise<void> | undefined;
-  const deps: DirectDeps = {
-    assertCurrent: assertDirectCurrent,
-    printer: (job) => (job.format === "sticker" ? stickerPrinter : paperPrinter),
-    validate: (printers) => validateDualPrinters(printers, true),
-    build: async (job) => {
-      const [, { buildBaleLabelPdf, buildNativeStickerZpl }] = await Promise.all([
-        (branding ??= ensureLabelDesignSlotsForPrint()),
-        import("./baleLabelPdf"),
-      ]);
-      assertDirectCurrent();
-      const html = job.render();
-      if (job.format === "sticker" && nativeSticker) {
-        // Conversion failure occurs before any physical submission, so the
-        // same verified PDF is safe; no native job is ever blindly retried.
-        const nativeZpl = await buildNativeStickerZpl(html, assertDirectCurrent);
-        if (nativeZpl) return { nativeZpl };
-      }
-      return hybridA4 && job.format === "A4"
-        ? buildBaleLabelPdf(html, job.format, assertDirectCurrent, { hybridA4: true })
-        : buildBaleLabelPdf(html, job.format, assertDirectCurrent);
-    },
-    submitAll: printLabelRequests,
-  };
-  const prepare = () => prepareDirectLabelJobs(jobs, deps);
-  const finish = async (prepared: PromiseSettledResult<PreparedLabelBatch>) => {
-    const result =
-      prepared.status === "fulfilled"
-        ? await submitPreparedLabelJobs(prepared.value, deps)
-        : directLabelFailure(jobs, prepared.reason);
+  const engine = workstationPrintEngine(assertCurrent);
+  const prepare = () => engine.prepare(jobs);
+  const finish = async (prepared: PromiseSettledResult<() => Promise<DirectResult>>) => {
+    const result = prepared.status === "fulfilled" ? await prepared.value() : directLabelFailure(jobs, prepared.reason);
     try {
       assertCurrent();
     } catch {
@@ -223,7 +162,7 @@ export function routeBaleLabelJobs(jobs: LabelPrintJob[], options: PrintOptions 
       return;
     }
     notify({
-      title: panelsText("panels.qzTrayUnavailableBrowser"),
+      title: printingText("printing.engineUnavailable", { name: engine.name }),
       description:
         (result.error ?? "") +
         (result.uncertain

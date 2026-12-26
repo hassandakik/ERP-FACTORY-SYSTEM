@@ -177,15 +177,16 @@ export function registerVoucherJournalCreateRoutes(app: Express) {
           durationMs: Date.now() - _t,
         });
         if (!replayed) {
-          const resolveNotifyErpCommittedResult = () => notifyErpCommitted(
-            result.voucher.optional ? "ERP_VOUCHER_CREATED" : "ERP_VOUCHER_POSTED",
-            _cid,
-            "voucher",
-            result.voucher.id,
-            _uid,
-            result.voucher.voucherNumber,
-            result.voucher.optional ? "ERP voucher created" : "ERP voucher posted"
-          );
+          const resolveNotifyErpCommittedResult = () =>
+            notifyErpCommitted(
+              result.voucher.optional ? "ERP_VOUCHER_CREATED" : "ERP_VOUCHER_POSTED",
+              _cid,
+              "voucher",
+              result.voucher.id,
+              _uid,
+              result.voucher.voucherNumber,
+              result.voucher.optional ? "ERP voucher created" : "ERP voucher posted"
+            );
           resolveNotifyErpCommittedResult();
         }
         res.json({ ...result, whatsapp: waJournalResult });

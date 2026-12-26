@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HMD • Signing setup</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf3f5;font:16px/1.5 "Segoe UI",system-ui;color:#17354a}main{max-width:740px;margin:auto;padding:30px 20px}header{display:flex;align-items:center;gap:16px}b,button{background:#07645d;color:white;border-radius:9px;padding:11px 16px}section{margin:16px 0;background:white;border:1px solid #d2e1e8;border-radius:15px;padding:22px}h1,h2{font-size:23px;margin:0}h2{font-size:19px}p{margin:8px 0 14px}input,button{font:inherit}input{display:block;width:100%;padding:9px;border-radius:7px;border:1px solid #acc1cc;margin:4px 0 12px}button{cursor:pointer;border:0;font-weight:600}button:disabled{opacity:.5;cursor:default}small{color:#426477}output{display:block;overflow-wrap:anywhere;font-weight:600;margin-top:10px}summary{cursor:pointer;font-weight:600}details[open] summary{margin-bottom:16px}.note{color:#884819}code{overflow-wrap:anywhere}
+</style></head><body><main>
+<header><b>HMD</b><div><h1>Print Agent signing setup</h1><small>Offline · Windows release owner · Ed25519</small></div></header>
+<section><h2>1 &nbsp; Create your key once</h2>
+<p>Use a trusted PC. Save the encrypted private file in a local folder outside OneDrive, your ERP repository and shared folders. Keep a second copy on a secure offline drive.</p>
+<label>Unique password (at least 16 characters)<input type="password" id="pw" autocomplete="new-password"></label>
+<label>Confirm password<input type="password" id="again" autocomplete="new-password"></label>
+<button id="create">Save encrypted private key</button>
+<output id="made" role="status"></output>
+<p class="note">Never send the private JSON or password. Losing either means manually reinstalling the agent to change keys.</p>
+</section>
+<section><h2>2 &nbsp; Verify and export</h2>
+<p>Choose the private file you just saved. For future releases start here with the same file.</p>
+<label>Encrypted private key<input type="file" id="vault" accept=".json"></label>
+<label>Password<input type="password" id="pass" autocomplete="off"></label>
+<button id="unlock">Verify and save PUBLIC file</button>
+<output id="verified" role="status"></output>
+</section>
+<section><details><summary>3 &nbsp; Sign an update later</summary>
+<p>Use only after verifying the expected SHA-256 independently. The signature authorizes automatic installation on workstations using your public key.</p>
+<label>HMD-Print-Agent-X.Y.Z.exe<input id="exe" type="file" accept=".exe"></label>
+<label>Expected installer SHA-256<input id="hash" autocomplete="off" spellcheck="false"></label>
+<button id="sign" disabled>Verify and sign manifest</button>
+<output id="result" role="status"></output>
+</details></section><small>Close this tab after use. No network access or browser storage is required.</small>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), c=crypto.subtle, enc=new TextEncoder();
+const b64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes)));
+const decode=s=>Uint8Array.from(atob(s),ch=>ch.charCodeAt(0));
+const hex=bytes=>Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
+const root='https://hmd-print-agent-updates.onrender.com/';
+const tag='HMD-Ed25519-v1';
+let active=null;
+function save(name,data){
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}));
+ a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
+async function wrappingKey(pass,salt){
+ const material=await c.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);
+ return c.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+function params(iv,pub){return {name:'AES-GCM',iv,additionalData:enc.encode(tag+'|'+pub)}}
+async function generate(pass){
+ const pair=await c.generateKey('Ed25519',true,['sign','verify']);
+ const pub=b64(await c.exportKey('spki',pair.publicKey));
+ const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+ const raw=new Uint8Array(await c.exportKey('pkcs8',pair.privateKey));
+ try{
+ const cipher=await c.encrypt(params(iv,pub),await wrappingKey(pass,salt),raw);
+ return {type:tag,salt:b64(salt),iv:b64(iv),pub,cipher:b64(cipher)};
+ }finally{raw.fill(0)}
+}
+async function openVault(v,pass){
+ if(v.type!==tag)throw Error();
+ const raw=new Uint8Array(await c.decrypt(params(decode(v.iv),v.pub),await wrappingKey(pass,decode(v.salt)),decode(v.cipher)));
+ try{
+ const key=await c.importKey('pkcs8',raw,'Ed25519',false,['sign']);
+ const pub=await c.importKey('spki',decode(v.pub),'Ed25519',false,['verify']);
+ const test=crypto.getRandomValues(new Uint8Array(32));
+ if(!await c.verify('Ed25519',pub,await c.sign('Ed25519',key,test),test))throw Error();
+ return {key,pub};
+ }finally{raw.fill(0)}
+}
+function reset(){active=null;$('sign').disabled=true;$('verified').textContent='';$('result').textContent=''}
+$('vault').onchange=reset;
+$('create').onclick=async()=>{
+ const p=$('pw').value;
+ if(p.trim().length<16||p!==$('again').value){$('made').textContent='Use a matching password of at least 16 characters.';return}
+ reset();$('create').disabled=true;
+ try{
+ const data=await generate(p);
+ save('HMD-PRIVATE-KEEP-OFFLINE.json',JSON.stringify(data));
+ $('made').textContent='Check your downloads for HMD-PRIVATE-KEEP-OFFLINE.json. Reopen it below to verify.';
+ }catch{$('made').textContent='Key creation failed. Open this file in current Chrome or Edge.';$('create').disabled=false}
+ finally{$('pw').value=$('again').value=''}
+};
+$('unlock').onclick=async()=>{
+ reset();$('unlock').disabled=true;
+ try{
+ const file=$('vault').files[0];if(!file||file.size>4096)throw Error();
+ const v=JSON.parse(await file.text());
+ const pair=await openVault(v,$('pass').value);
+ const fingerprint=hex(await c.digest('SHA-256',decode(v.pub)));
+ save('HMD-PUBLIC.pem','-----BEGIN PUBLIC KEY-----\n'+v.pub+'\n-----END PUBLIC KEY-----\n');
+ active=pair;$('sign').disabled=false;
+ $('verified').textContent='Verified. Send only HMD-PUBLIC.pem. Public key SHA-256: '+fingerprint;
+ }catch{$('verified').textContent='Could not verify. Check your private file and password. Do not generate another key.'}
+ finally{$('pass').value='';$('unlock').disabled=false}
+};
+async function signFile(pair,file,expected){
+ const match=/^HMD-Print-Agent-((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))\.exe$/.exec(file.name);
+ if(!match||file.size>200*1024*1024||file.size<1000000)throw Error('Choose a versioned HMD release installer.');
+ const bytes=await file.arrayBuffer(),sha256=hex(await c.digest('SHA-256',bytes));
+ if(new DataView(bytes).getUint16(0)!==0x4d5a||sha256!==expected.trim().toLowerCase())throw Error('Installer or hash mismatch.');
+ const version=match[1],url=root+file.name;
+ const payload=enc.encode([version,url,sha256,''].join('\n'));
+ const sig=await c.sign('Ed25519',pair.key,payload);
+ if(!await c.verify('Ed25519',pair.pub,sig,payload))throw Error('Verification failed.');
+ return {version,url,sha256,signature:b64(sig)};
+}
+$('sign').onclick=async()=>{
+ const file=$('exe').files[0];if(!file||!active)return;
+ if(!confirm('Authorize automatic installation of '+file.name+'?'))return;
+ $('sign').disabled=true;
+ try{const m=await signFile(active,file,$('hash').value);save('manifest.json',JSON.stringify(m,null,2));$('result').textContent='Signature verified. Send manifest.json for publication.'}
+ catch(e){$('result').textContent=e.message}
+ finally{$('sign').disabled=!active}
+};
+</script></body></html>

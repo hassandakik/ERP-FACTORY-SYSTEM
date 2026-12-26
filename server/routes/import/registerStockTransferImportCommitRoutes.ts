@@ -65,7 +65,8 @@ export function registerStockTransferImportCommitRoutes(app: Express) {
         if (!req.session.currentCompanyId) return res.status(400).json({ message: "No company selected" });
 
         const { sourceLocationId, destinationLocationId, transferDate, items, notes } = req.body;
-        const hasMissingRequiredFields = () => !sourceLocationId || !destinationLocationId || !transferDate || !items || !Array.isArray(items);
+        const hasMissingRequiredFields = () =>
+          !sourceLocationId || !destinationLocationId || !transferDate || !items || !Array.isArray(items);
         if (hasMissingRequiredFields()) {
           return res.status(400).json({ message: "Missing required fields" });
         }
@@ -122,17 +123,17 @@ export function registerStockTransferImportCommitRoutes(app: Express) {
           // The source's average rate; with no source row, the item's latest cost as a
           // provisional cost (selling price only when it has none; wave 17 B).
           const provisional = inventoryItem ? null : await provisionalTransferImportRate(db, companyId, stockItem);
-          const resolveRate = () => provisional ? provisional.rate : toMoney(inventoryItem.averageRate);
+          const resolveRate = () => (provisional ? provisional.rate : toMoney(inventoryItem.averageRate));
           const rate = resolveRate();
           const quantity = requestQuantity(item.quantity);
           totalValue = totalValue.plus(rate.times(quantity));
 
-          const resolveProvisionalBasis = () => provisional ? { provisional: provisional.basis } : {};
+          const resolveProvisionalBasis = () => (provisional ? { provisional: provisional.basis } : {});
           transferItems.push({
             stockItemId: stockItem.id,
             quantity,
             rate,
-            ...(resolveProvisionalBasis()),
+            ...resolveProvisionalBasis(),
           });
         }
         // Factory LAN server: the import becomes an ordinary offline transfer (same code, recorded for the cloud).

@@ -76,18 +76,19 @@ export async function updateActiveJournal(req: Request, res: Response, next: Nex
       res.status(400).json({ message: "Missing required fields" });
       return;
     }
-    const resolveBuilt = () => buildManualJournalPostingRequest({
-      companyId,
-      voucherNumber: existing.voucherNumber,
-      voucherDate,
-      entries,
-      notes,
-      currency: currency || "USD",
-      exchangeRate: exchangeRate ?? null,
-      effectiveDate: effectiveDate || null,
-      clientRequestId: clientRequestId || `journal-update-${voucherId}-${Date.now()}`,
-      actor: getActor(userId, req),
-    });
+    const resolveBuilt = () =>
+      buildManualJournalPostingRequest({
+        companyId,
+        voucherNumber: existing.voucherNumber,
+        voucherDate,
+        entries,
+        notes,
+        currency: currency || "USD",
+        exchangeRate: exchangeRate ?? null,
+        effectiveDate: effectiveDate || null,
+        clientRequestId: clientRequestId || `journal-update-${voucherId}-${Date.now()}`,
+        actor: getActor(userId, req),
+      });
     const built = resolveBuilt();
 
     // Wave 18 (B): the order-charge sync and the intercompany counterpart run

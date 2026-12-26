@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../lib/sha256";
 
 export interface FinancialAuditEventInput {
   companyId: number;
@@ -29,8 +29,8 @@ function canonicalJson(value: unknown): string {
 }
 
 export function buildFinancialAuditHash(input: FinancialAuditEventInput, previousHash: string | null): string {
-  return createHash("sha256")
-    .update(canonicalJson({
+  return sha256Hex(
+    canonicalJson({
       companyId: input.companyId,
       actorUserId: input.actorUserId ?? null,
       eventType: input.eventType,
@@ -40,8 +40,8 @@ export function buildFinancialAuditHash(input: FinancialAuditEventInput, previou
       reason: input.reason ?? null,
       payload: input.payload ?? {},
       previousHash,
-    }))
-    .digest("hex");
+    })
+  );
 }
 
 export async function appendFinancialAuditEventTx(tx: SqlExecutor, input: FinancialAuditEventInput): Promise<string> {
@@ -49,7 +49,7 @@ export async function appendFinancialAuditEventTx(tx: SqlExecutor, input: Financ
   const previous = await tx.query<{ event_hash: string }>(
     `SELECT event_hash FROM immutable_financial_audit_events
      WHERE company_id = $1 ORDER BY id DESC LIMIT 1 FOR UPDATE`,
-    [input.companyId],
+    [input.companyId]
   );
   const previousHash = previous.rows[0]?.event_hash ?? null;
   const eventHash = buildFinancialAuditHash({ ...input, eventAt }, previousHash);
@@ -69,24 +69,28 @@ export async function appendFinancialAuditEventTx(tx: SqlExecutor, input: Financ
       JSON.stringify(input.payload ?? {}),
       previousHash,
       eventHash,
-    ],
+    ]
   );
   return eventHash;
 }
 
-export async function assertFinancialDateOpenTx(tx: SqlExecutor, companyId: number, postingDate: string): Promise<void> {
+export async function assertFinancialDateOpenTx(
+  tx: SqlExecutor,
+  companyId: number,
+  postingDate: string
+): Promise<void> {
   const result = await tx.query<{ id: string }>(
     `SELECT id FROM financial_periods
      WHERE company_id = $1 AND status = 'CLOSED' AND $2::date BETWEEN period_start AND period_end
      LIMIT 1`,
-    [companyId, postingDate],
+    [companyId, postingDate]
   );
   if (result.rows.length > 0) throw new Error("FINANCIAL_PERIOD_CLOSED");
 }
 
 export async function closeFinancialPeriodTx(
   tx: SqlExecutor,
-  input: { companyId: number; periodStart: string; periodEnd: string; actorUserId: number; reason: string },
+  input: { companyId: number; periodStart: string; periodEnd: string; actorUserId: number; reason: string }
 ): Promise<void> {
   if (!input.reason.trim()) throw new Error("CLOSE_REASON_REQUIRED");
   await tx.query(
@@ -96,7 +100,7 @@ export async function closeFinancialPeriodTx(
      ON CONFLICT (company_id, period_start, period_end) DO UPDATE SET
        status='CLOSED', closed_at=NOW(), closed_by=EXCLUDED.closed_by,
        close_reason=EXCLUDED.close_reason, updated_at=NOW()`,
-    [input.companyId, input.periodStart, input.periodEnd, input.actorUserId, input.reason],
+    [input.companyId, input.periodStart, input.periodEnd, input.actorUserId, input.reason]
   );
   await appendFinancialAuditEventTx(tx, {
     companyId: input.companyId,
@@ -111,7 +115,7 @@ export async function closeFinancialPeriodTx(
 
 export async function reopenFinancialPeriodTx(
   tx: SqlExecutor,
-  input: { companyId: number; periodStart: string; periodEnd: string; actorUserId: number; reason: string },
+  input: { companyId: number; periodStart: string; periodEnd: string; actorUserId: number; reason: string }
 ): Promise<void> {
   if (!input.reason.trim()) throw new Error("REOPEN_REASON_REQUIRED");
   const updated = await tx.query<{ id: string }>(
@@ -119,7 +123,7 @@ export async function reopenFinancialPeriodTx(
        reopen_reason=$5, updated_at=NOW()
      WHERE company_id=$1 AND period_start=$2 AND period_end=$3 AND status='CLOSED'
      RETURNING id`,
-    [input.companyId, input.periodStart, input.periodEnd, input.actorUserId, input.reason],
+    [input.companyId, input.periodStart, input.periodEnd, input.actorUserId, input.reason]
   );
   if (updated.rows.length === 0) throw new Error("CLOSED_PERIOD_NOT_FOUND");
   await appendFinancialAuditEventTx(tx, {

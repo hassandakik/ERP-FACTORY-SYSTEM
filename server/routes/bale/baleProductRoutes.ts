@@ -200,7 +200,7 @@ export function registerBaleProductRoutes(app: Express) {
 
             if (!articleCode) continue;
             const resolveName = () => row.name || row.Name || row.product_name || "";
-            const name = (resolveName()) as string;
+            const name = resolveName() as string;
             if (!name) continue;
 
             const categoryName = resolveCategory(row);
@@ -232,7 +232,8 @@ export function registerBaleProductRoutes(app: Express) {
               .from(baleProducts)
               .where(and(eq(baleProducts.articleCode, articleCode), eq(baleProducts.companyId, companyId)));
             if (existing) {
-              const resolveWeightPerBaleKg = () => weightPerBaleKg ? String(weightPerBaleKg) : existing.weightPerBaleKg;
+              const resolveWeightPerBaleKg = () =>
+                weightPerBaleKg ? String(weightPerBaleKg) : existing.weightPerBaleKg;
               const resolveDescription = () => description || existing.description;
               await tx
                 .update(baleProducts)

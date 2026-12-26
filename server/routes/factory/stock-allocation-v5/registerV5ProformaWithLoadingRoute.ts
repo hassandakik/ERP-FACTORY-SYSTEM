@@ -85,10 +85,15 @@ export function registerV5ProformaWithLoadingRoute(app: Express) {
 
           // Apply the same fallback used when adding, importing or editing lines.
           const pricingByArticle = await loadProformaPriceDefaults(tx, {
-            companyId, customerId: Number(customerId), destination,
+            companyId,
+            customerId: Number(customerId),
+            destination,
           });
           const lineValues = validLines.map((l) => {
-            const pricing = resolveFactoryProformaPricing(l, pricingByArticle.get(normalizeFactoryPriceCode(l.articleCode)) ?? {});
+            const pricing = resolveFactoryProformaPricing(
+              l,
+              pricingByArticle.get(normalizeFactoryPriceCode(l.articleCode)) ?? {}
+            );
             return {
               proformaId: proforma.id,
               articleCode: l.articleCode,
@@ -152,4 +157,3 @@ export function registerV5ProformaWithLoadingRoute(app: Express) {
     }
   );
 }
-

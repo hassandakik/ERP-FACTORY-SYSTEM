@@ -122,8 +122,8 @@ export async function exportWeeklyReportExcel(req: Request, res: Response) {
           weekTotalByDay[i] += v;
         });
         const dataRow = sh.getRow(row);
-        const resolveStockRound = () => stockIn > 0.5 ? Math.round(stockIn) : null;
-        const resolveRoundTotal = () => Math.round(total) > 0 ? Math.round(total) : null;
+        const resolveStockRound = () => (stockIn > 0.5 ? Math.round(stockIn) : null);
+        const resolveRoundTotal = () => (Math.round(total) > 0 ? Math.round(total) : null);
         const resolveRoundOpenBal = () => Math.round(openBal) || 0;
         const vals: (string | number | null)[] = [
           info.name,
@@ -154,8 +154,8 @@ export async function exportWeeklyReportExcel(req: Request, res: Response) {
       }
       // ── Totals row ──
       const totRow = sh.getRow(row);
-      const resolveWeekTotalStockRound = () => weekTotalStockIn > 0.5 ? Math.round(weekTotalStockIn) : null;
-      const resolveRoundWeekTotal = () => Math.round(weekTotalTotal) > 0 ? Math.round(weekTotalTotal) : null;
+      const resolveWeekTotalStockRound = () => (weekTotalStockIn > 0.5 ? Math.round(weekTotalStockIn) : null);
+      const resolveRoundWeekTotal = () => (Math.round(weekTotalTotal) > 0 ? Math.round(weekTotalTotal) : null);
       const totVals: (string | number | null)[] = [
         "TOTAL",
         Math.round(weekTotalBalance),

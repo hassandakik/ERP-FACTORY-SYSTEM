@@ -192,7 +192,16 @@ export function registerFactoryLocationInventoryExportRoutes(app: Express) {
 
       const dateStr = getClientDate(req);
       // Build buffer BEFORE setting headers so ExcelJS errors can still return a clean JSON 500.
-      const independentSheets = req.query.view === "book" ? [] : await appendIndependentInventoryExport(workbook, req, companyId, undefined, req.query.includeSellPrice !== "0");
+      const independentSheets =
+        req.query.view === "book"
+          ? []
+          : await appendIndependentInventoryExport(
+              workbook,
+              req,
+              companyId,
+              undefined,
+              req.query.includeSellPrice !== "0"
+            );
       styleFactoryOperationalWorkbook(workbook, [
         ...independentSheets,
         { name: "Stock Summary", headerRow: 1 },

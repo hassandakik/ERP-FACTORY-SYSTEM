@@ -80,7 +80,8 @@ export function registerSalaryAdvanceWriteRoutes(app: Express) {
             .from(salaryAdvanceDeductions)
             .where(eq(salaryAdvanceDeductions.salaryAdvanceId, advanceId))
             .limit(1);
-          const matchesDeductionAdvanceFullyPaid = () => deduction || advance.fullyPaid || !toMoney(advance.amount).eq(toMoney(advance.remainingBalance));
+          const matchesDeductionAdvanceFullyPaid = () =>
+            deduction || advance.fullyPaid || !toMoney(advance.amount).eq(toMoney(advance.remainingBalance));
           if (matchesDeductionAdvanceFullyPaid()) {
             throw new HttpError(
               409,
@@ -176,10 +177,7 @@ export function registerSalaryAdvanceWriteRoutes(app: Express) {
             },
             reason: "Correct worker assigned to salary advance",
           });
-          await writeAuditEvent(
-            buildWriteAuditEventInput(),
-            tx
-          );
+          await writeAuditEvent(buildWriteAuditEventInput(), tx);
           return result;
         });
 

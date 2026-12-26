@@ -28,11 +28,13 @@ export async function readNetProfitStatement(req: Request, res: Response) {
     if (!(await requireErpFinancialReportAccess(req, res, "sales", true))) return;
     if (!(await requireErpFinancialReportAccess(req, res, "stock", true))) return;
     res.setHeader("Cache-Control", "private, no-store");
-    return res.json(await readStatementSnapshot(req, {
-      companyId,
-      startDate: typeof startDate === "string" ? startDate : null,
-      endDate: typeof endDate === "string" ? endDate : null,
-    }));
+    return res.json(
+      await readStatementSnapshot(req, {
+        companyId,
+        startDate: typeof startDate === "string" ? startDate : null,
+        endDate: typeof endDate === "string" ? endDate : null,
+      })
+    );
   } catch (error: unknown) {
     return sendHttpError(res, error);
   }
