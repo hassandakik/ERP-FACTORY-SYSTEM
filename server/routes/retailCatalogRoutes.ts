@@ -10,7 +10,8 @@ import { buildCatalogWhere, parseCatalogQuery, positiveInteger, requireRetailCom
 import { readRetailCatalogOverview } from "./retailCatalogOverview";
 import { readInventoryFilterFacets } from "./stock/retailInventoryFilterFacets";
 import { assembleProducts } from "./retailCatalogRoutesAssembleProducts";
-import { retailMediaEtag, retailMediaNotModified, retailMediaThumbnail } from "../services/retail/retailMediaResponse";
+import { retailMediaEtag, retailMediaNotModified } from "../services/retail/retailMediaResponse";
+import { readRetailThumbnail, storedFileVersion, type RetailPhotoRow } from "../services/retail/retailThumbnailCache";
 import { retailCatalogHeaderContract } from "@shared/retailCatalogHeaderFilters";
 import {
   retailCatalogHeaderPredicate,
@@ -47,7 +48,7 @@ async function serveCatalogMedia(req: Request, res: Response) {
         fileName: storedFiles.fileName,
         displayName: storedFiles.displayName,
         fileType: storedFiles.fileType,
-        fileData: storedFiles.fileData,
+        version: storedFileVersion,
       })
       .from(storedFiles)
       .where(and(eq(storedFiles.id, fileId), eq(storedFiles.companyId, companyId)))
@@ -58,12 +59,15 @@ async function serveCatalogMedia(req: Request, res: Response) {
     }
 
     const thumbnail = req.query.size === "thumb";
+    const photo = { companyId, id: fileId, type: file.fileType, version: file.version };
+    const media = thumbnail ? await readRetailThumbnail(photo) : await readFullPhoto(photo);
+    if (!media) return res.status(404).json({ message: "Image not found" });
     const etag = retailMediaEtag({
       userId: getSessionUserId(req),
       companyId,
       fileId,
       fileType: file.fileType,
-      fileData: file.fileData,
+      fileData: media.fingerprint,
       thumbnail,
     });
     // Authorization and the scoped file lookup MUST precede every 304.
@@ -81,10 +85,6 @@ async function serveCatalogMedia(req: Request, res: Response) {
       return res.status(304).end();
     }
 
-    const original = Buffer.from(file.fileData, "base64");
-    const media = thumbnail
-      ? await retailMediaThumbnail(original, file.fileType)
-      : { bytes: original, type: file.fileType, cacheable: true };
     if (media.cacheable) markCacheable();
     res.setHeader("Content-Type", media.type);
     res.setHeader("Content-Disposition", contentDisposition(file.displayName || file.fileName, "inline"));
@@ -95,6 +95,16 @@ async function serveCatalogMedia(req: Request, res: Response) {
   } catch (error: unknown) {
     return sendHttpError(res, error);
   }
+}
+
+async function readFullPhoto(photo: RetailPhotoRow) {
+  const [file] = await db
+    .select({ data: storedFiles.fileData })
+    .from(storedFiles)
+    .where(and(eq(storedFiles.id, photo.id), eq(storedFiles.companyId, photo.companyId)))
+    .limit(1);
+  if (!file) return null;
+  return { bytes: Buffer.from(file.data, "base64"), type: photo.type, cacheable: true, fingerprint: file.data };
 }
 
 // Location → category → brand browsing. Group the complete filtered catalog on the

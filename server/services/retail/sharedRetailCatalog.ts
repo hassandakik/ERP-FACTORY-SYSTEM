@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { storedFiles } from "@shared/schema";
 import { db, pool } from "../../db";
 import { catalogPhotoId } from "./catalogLink";
-import { retailMediaThumbnail } from "./retailMediaResponse";
+import { readRetailThumbnail, storedFileVersion } from "./retailThumbnailCache";
 
 interface CatalogRow {
   variant: number;
@@ -62,10 +62,10 @@ export async function readSharedRetailCatalogPhoto(companyId: number, variant: n
   const id = catalogPhotoId(row?.photo);
   if (!id) return null;
   const [file] = await db
-    .select({ type: storedFiles.fileType, data: storedFiles.fileData })
+    .select({ type: storedFiles.fileType, version: storedFileVersion })
     .from(storedFiles)
     .where(and(eq(storedFiles.companyId, companyId), eq(storedFiles.id, id)))
     .limit(1);
   if (!file?.type || !/^image\/(jpeg|png|webp|gif)$/.test(file.type)) return null;
-  return retailMediaThumbnail(Buffer.from(file.data, "base64"), file.type, detail ? 1600 : undefined);
+  return readRetailThumbnail({ companyId, id, type: file.type, version: file.version }, detail ? 1600 : undefined);
 }
