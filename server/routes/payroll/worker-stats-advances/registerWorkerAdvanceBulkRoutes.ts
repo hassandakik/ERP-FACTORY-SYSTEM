@@ -1,7 +1,7 @@
 // Extracted from ./advanceAdminRoutes.ts
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { findLedgerAccountByRoleName } from "../../../services/accounting/ledgerRoleIdentity";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
@@ -162,7 +162,7 @@ export function registerWorkerAdvanceBulkRoutes(app: Express) {
         res.json({ created: results.length, advances: results });
       } catch (error: unknown) {
         logger.error("Error creating bulk advances:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

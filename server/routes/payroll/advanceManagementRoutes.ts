@@ -1,7 +1,7 @@
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { findLedgerAccountByRoleName } from "../../services/accounting/ledgerRoleIdentity";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { getClientDate } from "../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
@@ -221,7 +221,7 @@ function registerAdvanceCashAccountRoutes(app: Express) {
       } catch (error: unknown) {
         logger.error("Error bulk-updating advance cash accounts:", { error: error });
         if (sendVoucherCorrectionRefusal(res, error)) return;
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

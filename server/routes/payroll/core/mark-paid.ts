@@ -9,7 +9,7 @@
 import type { Express, Request, Response } from "express";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { payrollFixAccountingInput, payrollMarkPaidBulkInput } from "./payrollCoreSchemas";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { getClientDate } from "../../../lib/dateUtils";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -132,7 +132,7 @@ export function registerPayrollMarkPaidRoutes(app: Express) {
           message === "Accounting entry already exists for this payroll"
         )
           return res.status(400).json({ message });
-        res.status(500).json({ message });
+        sendHttpError(res, error);
       }
     }
   );

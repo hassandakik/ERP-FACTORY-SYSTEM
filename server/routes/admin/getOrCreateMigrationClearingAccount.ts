@@ -7,6 +7,7 @@ import { CompanyAccessError } from "../../security/companyAccessBoundary";
 import { auditLog, ledgerAccounts } from "@shared/schema";
 import type { AccountMigrationControlSnapshot } from "./accountMigrationControlReferences";
 import { AccountMigrationConflict } from "./registerAccountMigrationPendingRoutes";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 const EXECUTE_ACTION = "ACCOUNT_MIGRATION_EXECUTE_SAFE";
 
@@ -181,7 +182,7 @@ export function respondWithError(res: Response, error: unknown) {
     return res.status(error.status).json({ message: error.message });
   }
   logger.error("[AccountMigration] Round-trip return failed", { error });
-  return res.status(500).json({ message: error instanceof Error ? error.message : "Account return migration failed" });
+  return sendHttpError(res, error);
 }
 
 export async function findMatchingMigration(

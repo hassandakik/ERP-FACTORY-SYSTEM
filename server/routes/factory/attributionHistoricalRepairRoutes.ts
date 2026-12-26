@@ -7,6 +7,7 @@ import { logger } from "../../lib/logger";
 import { resolveRequestCompanyId } from "../../services/security/requestCompanyScope";
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 const APPLY_CONFIRMATION = "REPAIR_TRUNCATED_USER_ATTRIBUTION";
 
@@ -204,9 +205,7 @@ export function registerAttributionHistoricalRepairRoutes(app: Express): void {
         });
       } catch (error: unknown) {
         logger.error("POST /api/factory/admin/repair-truncated-user-attribution error", { error });
-        return res.status(500).json({
-          message: error instanceof Error ? error.message : "Failed to repair historical attribution",
-        });
+        return sendHttpError(res, error);
       }
     }
   );
