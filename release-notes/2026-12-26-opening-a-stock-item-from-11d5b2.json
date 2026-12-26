@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-26T12:54:55.158Z",
+  "changes": [
+    "Opening a stock item from location inventory now shows its movement history for the selected location."
+  ]
+}

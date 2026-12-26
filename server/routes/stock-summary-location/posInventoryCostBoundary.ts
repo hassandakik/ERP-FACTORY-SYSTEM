@@ -71,6 +71,19 @@ function redactInventoryCost(value: unknown): unknown {
   return output;
 }
 
+function matchesHistoryScope(
+  req: Request,
+  context: Awaited<ReturnType<typeof getActiveCompanyPermissionContext>>,
+  locationId: number
+) {
+  if (context.companyId !== req.session.currentCompanyId) return false;
+  const pos = hasRolePermission(context.role, "pos.terminal");
+  if (pos !== hasRolePermission(req.user?.role, "pos.terminal")) return false;
+  // checkPOSLocation verified the requested shop against user_locations for POS.
+  // The role's default shop need not be the one selected in inventory.
+  return pos || context.assignedLocationId === null || context.assignedLocationId === locationId;
+}
+
 async function enforcePosInventoryCostBoundary(req: Request, res: Response, next: NextFunction) {
   res.setHeader("Cache-Control", "private, no-store");
   try {
@@ -79,10 +92,7 @@ async function enforcePosInventoryCostBoundary(req: Request, res: Response, next
     const stockItemId = canonicalId(req.params.stockItemId);
     if (locationId === null || stockItemId === null)
       return res.status(400).json({ message: "Invalid location or stock item" });
-    if (
-      context.companyId !== req.session.currentCompanyId ||
-      (context.assignedLocationId !== null && context.assignedLocationId !== locationId)
-    )
+    if (!matchesHistoryScope(req, context, locationId))
       return res.status(403).json({ message: "Location is outside your assigned scope" });
     const [location, item] = await Promise.all([
       storage.getLocationById(locationId),
