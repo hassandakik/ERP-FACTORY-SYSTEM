@@ -119,10 +119,13 @@ describe("before anything is configured", () => {
   }, 60_000);
   afterAll(() => fx?.cleanup());
 
-  it("asks for the factory expenses while they are missing", async () => {
-    const report = await read("live-profit", MARCH);
-    expect(report.setup).toBe("expenses");
-    expect(report.warnings.map((warning) => warning.code)).toContain("missing_costs");
+  it("asks for the factory expenses only where the figures count them", async () => {
+    const simulator = await read("price-simulator", MARCH);
+    expect(simulator.setup).toBe("expenses");
+    expect(simulator.warnings.map((warning) => warning.code)).toContain("missing_costs");
+    const profit = await read("live-profit", MARCH);
+    expect(profit.setup).toBeUndefined();
+    expect(profit.warnings.map((warning) => warning.code)).not.toContain("missing_costs");
   });
 
   it("lists the posted expense accounts and counts the chosen ones", async () => {

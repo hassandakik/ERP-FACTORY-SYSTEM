@@ -85,7 +85,7 @@ describe("assumptions per feature", () => {
 
   it("costs: raw material, expense accounts, spreading, assumptions and labor", async () => {
     const page = open();
-    const sheet = await configure(page, "live-profit");
+    const sheet = await configure(page, "price-simulator");
     await choose(page, "Cost per KG from", "The cost stored on each bale", sheet);
     await page.user.click(within(sheet).getByRole("switch", { name: "Add the cost of recorded waste" }));
     await pick(page, "Add an expense account", "Diesel (expense)", sheet);
@@ -129,7 +129,7 @@ describe("assumptions per feature", () => {
   it("names an expense account that no longer exists by its number", async () => {
     const rules = [{ accountId: 99, kind: "indirect" as const, behaviour: "fixed" as const, variablePercent: 50 }];
     const page = open(state({ expenses: { ...DEFAULT_INTELLIGENCE_CONFIG.expenses, rules } }));
-    expect(within(await configure(page, "live-profit")).getByText("Account 99")).toBeVisible();
+    expect(within(await configure(page, "price-simulator")).getByText("Account 99")).toBeVisible();
   });
 
   it("production schedule: hours, breaks, working days and holidays", async () => {

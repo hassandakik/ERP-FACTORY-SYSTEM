@@ -1,9 +1,11 @@
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation } from "@tanstack/react-query";
+import Decimal from "decimal.js";
 import { z } from "zod";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
 
+import { containerErpTotals } from "./containerErpTotals";
 import { sumLinkedAmounts } from "@shared/linkedPurchaseOrderAmounts";
 import { useContainerDetailMutations, saleFormSchema } from "./useContainerDetailMutations";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -56,17 +58,17 @@ function containerSalePayload(
   containerId: string | undefined,
   data: SaleFormValues
 ) {
-  const containerCost = parseFloat(containerData?.container.grandTotal || "0");
-  const commission = parseFloat(data.commission);
-  const totalAmount = containerCost + commission;
+  if (!containerData) throw new Error("Container details are not loaded");
+  const containerCost = new Decimal(containerErpTotals(containerData).grandTotal).toFixed(2);
+  const totalAmount = new Decimal(containerCost).plus(data.commission).toFixed(2);
   return {
     containerId: parseInt(containerId ?? ""),
     customerId: parseInt(data.customerId),
     saleDate: data.saleDate,
-    containerCost: containerCost.toString(),
+    containerCost,
     commission: data.commission,
     commissionAccountId: data.commissionAccountId ? parseInt(data.commissionAccountId) : undefined,
-    totalAmount: totalAmount.toString(),
+    totalAmount,
   };
 }
 

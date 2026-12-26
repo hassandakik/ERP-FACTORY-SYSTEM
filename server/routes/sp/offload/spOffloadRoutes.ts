@@ -17,6 +17,7 @@ import { readSpOffloadRequest } from "./readSpOffloadRequest";
 import { lockSpOffloadContainer, SpOffloadRouteError } from "./lockSpOffloadContainer";
 import { postSpOffloadJournals } from "./postSpOffloadJournals";
 import { recordSpOffload } from "./recordSpOffload";
+import { spParentCompanyId } from "../../../services/sp/spParentCompany";
 
 async function assertPayableAccountTx(tx: DbTransaction, charge: { creditLedgerAccountId: string }, companyId: number) {
   const [ledgerRow] = await tx
@@ -40,9 +41,7 @@ export function registerSpOffloadRoutes(app: Express) {
       const companyId = await requireSpCompany(req, res);
       if (!companyId) return;
 
-      const parentRows = await db.execute(sql`SELECT parent_company_id FROM companies WHERE id = ${companyId} LIMIT 1`);
-      const parentRow = firstRow(parentRows);
-      const parentId = parentRow?.parent_company_id ?? 1;
+      const parentId = await spParentCompanyId(companyId);
 
       const agents = await db.execute(sql`
         SELECT aa.id, aa.account_name, aa.account_id,

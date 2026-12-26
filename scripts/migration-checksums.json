@@ -460,6 +460,10 @@
     {
       "id": "0115_maintenance_scope_without_company",
       "checksum": "d45642cb9cd7de6bd69a72b60050fa728d06de43b72cc96b7ca46a7cff47e9aa"
+    },
+    {
+      "id": "0116_separate_erp_deductions_and_hand_added_items",
+      "checksum": "65079148216812d1cca65c11e4de12790eeca4845f371bcce79493b6a0dcfe51"
     }
   ]
 }

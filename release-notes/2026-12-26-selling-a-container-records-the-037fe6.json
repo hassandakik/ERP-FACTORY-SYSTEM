@@ -1,0 +1,12 @@
+{
+  "bump": "patch",
+  "created": "2026-12-26T06:45:49.399Z",
+  "changes": [
+    "Selling a container records the cost shown on the page, also when the saved total is out of date.",
+    "Container verification keeps items you added by hand and compares them with the order.",
+    "Live Factory Profit is value minus material in every table and on the owner dashboard.",
+    "Bulk employee withdrawals can be paid from a bank account.",
+    "Supplier partner offloads charge the agent in the partner's own parent company.",
+    "ERP employee deductions and Factory worker deductions are kept separate."
+  ]
+}

@@ -97,16 +97,18 @@ const TIME = new Set(["day", "week", "month"]);
 function withoutEmptyBreakdowns({ from, to }: ReportContext, charts: ReportChart[], tables: ReportTable[]) {
   // One day has nothing to compare by day, week or month.
   const useful = tables.filter((table) => from !== to || !TIME.has(table.id) || table.rows.length > 1);
-  const empty = useful.filter((table) => BREAKDOWNS.has(table.id) && !says(table.rows) &&
-    !(table.id === "destination" && table.rows.some((row) => Number(row.containers) > 0)));
+  const empty = useful.filter(
+    (table) =>
+      BREAKDOWNS.has(table.id) &&
+      !says(table.rows) &&
+      !(table.id === "destination" && table.rows.some((row) => Number(row.containers) > 0))
+  );
   return {
     charts: charts.filter((chart) => chart.type !== "rank" || (says(chart.rows) && chart.rows.length > 1)),
     tables: useful.filter((table) => !empty.includes(table)),
     ...(empty.length > 0 ? { notRecorded: empty.map((table) => table.columns[0].label.toLowerCase()) } : {}),
   };
 }
-
-const SHOWS_EXPENSES = new Set<IntelligenceFeatureKey>(["live-profit", "price-simulator"]);
 
 export function report(
   context: ReportContext,
@@ -118,9 +120,8 @@ export function report(
 ): IntelligenceReport {
   const { previous, headline, kpis, charts, tables } = parts;
   const primary = new Set(PRIMARY[feature]);
-  const shows =
-    SHOWS_EXPENSES.has(feature) ||
-    (feature === "owner-dashboard" && context.switches["live-profit"]);
+  // Only the price simulator's costs include the factory's expenses; Live Factory Profit is value minus material.
+  const shows = feature === "price-simulator";
   return {
     feature,
     title: intelligenceFeature(feature).label,
