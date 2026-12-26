@@ -17,7 +17,6 @@ export {
   freezeCanonicalInvoiceDocument,
   buildCanonicalInvoiceFilename,
   unitPriceLabel,
-  concatBuffers,
 } from "./buildCanonicalInvoiceExcelHelpers";
 
 const weightFmt = excelNumberFormat("weight");

@@ -1,10 +1,7 @@
 // Extracted from ./statement.ts
-import arabicReshaper from "arabic-reshaper";
-import bidiFactory from "bidi-js";
+import { containsArabic, drawCompanyLogo, registerArabicFont, shapeArabic, streamPdf } from "../../../lib/pdfDocument";
 import type { Response } from "express";
-import { buildSafeFilename, contentDisposition } from "../../../lib/contentDisposition";
-import path from "path";
-import fs from "fs";
+import { buildSafeFilename } from "../../../lib/contentDisposition";
 import type { buildWorkerStatementEntries } from "../../../services/payroll/workerStatementEntries";
 import type { WorkerStatementData } from "../../../services/payroll/workerStatementData";
 
@@ -43,71 +40,32 @@ export async function renderWorkerStatementPdf(
   const generatedStr = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 
   const PDFDocument = (await import("pdfkit")).default;
-  const pathMod = await import("path");
-
-  // Arabic font setup — always register so Arabic names render correctly
-  const fontDir = pathMod.join(process.cwd(), "server", "fonts");
-  const arabicFontPath = pathMod.join(fontDir, "Amiri-Regular.ttf");
-  const hasArabicFont = fs.existsSync(arabicFontPath);
 
   const doc = new PDFDocument({ margin: 40, size: "A4" });
-  if (hasArabicFont) doc.registerFont("Arabic", arabicFontPath);
-  res.setHeader("Content-Type", "application/pdf");
-  res.setHeader("Content-Disposition", contentDisposition(buildSafeFilename(["statement", workerName], "pdf")));
-  doc.pipe(res);
-
-  // Arabic reshaping helpers — always loaded
-  let wConvertArabic: ((t: string) => string) | null = null;
-  let wBidiInst: ReturnType<typeof bidiFactory> | null = null;
-  try {
-    wConvertArabic = arabicReshaper.convertArabic;
-    wBidiInst = bidiFactory();
-  } catch {
-    // Failure here is non-fatal and the surrounding flow continues deliberately.
-  }
-
-  const wContainsArabic = (text: string) => /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(text);
-  const wShapeText = (text: string): string => {
-    if (!text || !wConvertArabic) return text;
-    try {
-      const reshaped = wConvertArabic(text);
-      if (wBidiInst) {
-        const levels = wBidiInst.getEmbeddingLevels(reshaped, "rtl");
-        return wBidiInst.getReorderedString(reshaped, levels);
-      }
-      return reshaped;
-    } catch {
-      return text;
-    }
-  };
+  const hasArabicFont = registerArabicFont(doc);
+  streamPdf(res, doc, buildSafeFilename(["statement", workerName], "pdf"));
 
   // Render text with automatic Arabic font switching per cell
   const wRenderText = (text: string, x: number, yPos: number, w: number, align: "left" | "right") => {
-    const hasAr = hasArabicFont && wContainsArabic(text);
+    const hasAr = hasArabicFont && containsArabic(text);
     doc
       .font(hasAr ? "Arabic" : "Helvetica")
       .fontSize(7.5)
-      .text(hasAr ? wShapeText(text) : text, x, yPos, { width: w, align: hasAr ? "right" : align });
+      .text(hasAr ? shapeArabic(text) : text, x, yPos, { width: w, align: hasAr ? "right" : align });
   };
 
   // Header
-  const wHmdLogoPath = path.join(process.cwd(), "server", "hmd-logo.png");
-  if (fs.existsSync(wHmdLogoPath)) {
-    try {
-      doc.image(wHmdLogoPath, (doc.page.width - 220) / 2, 20, { width: 220 });
-    } catch {
-      // Failure here is non-fatal and the surrounding flow continues deliberately.
-    }
-  }
-  const wNameHasAr = hasArabicFont && wContainsArabic(workerName);
-  const resolveDocFontSize10 = () => doc
-    .fontSize(10)
-    .font(wNameHasAr ? "Arabic" : "Helvetica")
-    .fillColor("#555555")
-    .text(wNameHasAr ? `كشف حساب: ${wShapeText(workerName)}` : `Account Statement: ${workerName}`, 40, 102, {
-      width: 515,
-      align: wNameHasAr ? "right" : "center",
-    });
+  drawCompanyLogo(doc, { y: 20 });
+  const wNameHasAr = hasArabicFont && containsArabic(workerName);
+  const resolveDocFontSize10 = () =>
+    doc
+      .fontSize(10)
+      .font(wNameHasAr ? "Arabic" : "Helvetica")
+      .fillColor("#555555")
+      .text(wNameHasAr ? `كشف حساب: ${shapeArabic(workerName)}` : `Account Statement: ${workerName}`, 40, 102, {
+        width: 515,
+        align: wNameHasAr ? "right" : "center",
+      });
   resolveDocFontSize10();
   const headerBottom = 110;
   doc

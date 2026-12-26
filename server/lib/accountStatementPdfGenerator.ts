@@ -63,7 +63,7 @@ export async function generateAccountStatementPdf(opts: StatementPdfOptions): Pr
     FONT_SIZE,
     HDR_H,
     MIN_ROW_H,
-    chunks,
+    bytes,
   } = accountStatementPdf;
 
   // ── Table header ──
@@ -87,9 +87,10 @@ export async function generateAccountStatementPdf(opts: StatementPdfOptions): Pr
     colDefs.forEach((col, i) => {
       const v = vals[i];
       if (!v) return;
-      const h = (hasArabicFont && containsArabic(v)
-        ? arabicLayout(v, col.w - 4, col.align)
-        : doc.font(normalFont).heightOfString(v, { width: col.w - 4 })) + 6;
+      const h =
+        (hasArabicFont && containsArabic(v)
+          ? arabicLayout(v, col.w - 4, col.align)
+          : doc.font(normalFont).heightOfString(v, { width: col.w - 4 })) + 6;
       if (h > maxH) maxH = h;
     });
     return maxH;
@@ -185,7 +186,8 @@ export async function generateAccountStatementPdf(opts: StatementPdfOptions): Pr
     const balCol = colDefs.find(
       (c) => c.label === t.colBalance || c.label === "BALANCE" || c.label === "SOLDE" || c.label === "الرصيد"
     );
-    if (balCol && balance) drawText(balance, balCol.x + 2, y + 4.5, balCol.w - 4, "right", navy ? boldFont : normalFont);
+    if (balCol && balance)
+      drawText(balance, balCol.x + 2, y + 4.5, balCol.w - 4, "right", navy ? boldFont : normalFont);
     doc.fillColor("#000000");
   };
 
@@ -193,9 +195,6 @@ export async function generateAccountStatementPdf(opts: StatementPdfOptions): Pr
   y += 18;
   drawSummaryRow(t.closingBalance, "", "", `${fmtAmt(closingBal)} ${closingSide}`, true);
 
-  return new Promise<Buffer>((resolve, reject) => {
-    doc.on("end", () => resolve(Buffer.concat(chunks)));
-    doc.on("error", reject);
-    doc.end();
-  });
+  doc.end();
+  return bytes;
 }

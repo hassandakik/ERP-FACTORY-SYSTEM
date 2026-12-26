@@ -1,10 +1,7 @@
 import type ExcelJS from "exceljs";
 import fs from "fs";
-import path from "path";
 import { toArrayBuffer } from "./bufferCompatibility";
-
-/** The logo printed on reports. */
-export const COMPANY_LOGO_PATH = path.join(process.cwd(), "server", "hmd-logo.png");
+import { COMPANY_LOGO_PATH } from "./companyLogo";
 
 /** A plain background colour for a cell or row, such as "FF1F3864". */
 export function solidFill(argb: string): ExcelJS.FillPattern {

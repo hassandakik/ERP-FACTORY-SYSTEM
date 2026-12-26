@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-26T08:48:27.228Z",
+  "changes": [
+    "PDF reports share one way to make files, draw the logo and use the Arabic font. The files look the same."
+  ]
+}

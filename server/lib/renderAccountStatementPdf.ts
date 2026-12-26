@@ -1,4 +1,6 @@
 // Extracted from ./accountStatementPdfGenerator.ts
+import { COMPANY_LOGO_PATH } from "./companyLogo";
+import { pdfBytes, registerArabicFont } from "./pdfDocument";
 import bidiFactory from "bidi-js";
 import type { buildAccountStatementRows } from "./buildAccountStatementRows";
 import type { loadAccountStatementCompanyInfo } from "./loadAccountStatementCompanyInfo";
@@ -95,14 +97,9 @@ export async function renderAccountStatementPdf({
   // ── 6. Build PDF ──
   const PDFDocument = (await import("pdfkit")).default;
   const fs = await import("fs");
-  const pathMod = await import("path");
-
-  const fontDir = pathMod.join(process.cwd(), "server", "fonts");
-  const arabicFontPath = pathMod.join(fontDir, "Amiri-Regular.ttf");
-  const hasArabicFont = fs.existsSync(arabicFontPath);
 
   const doc = new PDFDocument({ margin: 36, size: "A4" });
-  if (hasArabicFont) doc.registerFont("Arabic", arabicFontPath);
+  const hasArabicFont = registerArabicFont(doc);
 
   const boldFont = getBoldFont(isRTL, hasArabicFont);
   const normalFont = getNormalFont(isRTL, hasArabicFont);
@@ -144,8 +141,7 @@ export async function renderAccountStatementPdf({
   const HDR_H = 16;
   const MIN_ROW_H = 14;
 
-  const chunks: Buffer[] = [];
-  doc.on("data", (chunk: Buffer) => chunks.push(chunk));
+  const bytes = pdfBytes(doc);
 
   // ── Header block ──
   const headerY = 36;
@@ -198,15 +194,14 @@ export async function renderAccountStatementPdf({
     FONT_SIZE,
     HDR_H,
     MIN_ROW_H,
-    chunks,
+    bytes,
   };
 
   function drawFallbackLogo() {
     if (logoWidth === 0) {
-      const fallbackLogo = pathMod.join(process.cwd(), "server", "hmd-logo.png");
-      if (fs.existsSync(fallbackLogo)) {
+      if (fs.existsSync(COMPANY_LOGO_PATH)) {
         try {
-          doc.image(fallbackLogo, LM, headerY, { height: 44, fit: [70, 44] });
+          doc.image(COMPANY_LOGO_PATH, LM, headerY, { height: 44, fit: [70, 44] });
           logoWidth = 80;
         } catch {
           // Failure here is non-fatal and the surrounding flow continues deliberately.
